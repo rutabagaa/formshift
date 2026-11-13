@@ -7,6 +7,10 @@
 //   #dev=event:t_shrine       start any event (land events jump to their island first)      #dev=scene:lose_fennec
 //   #dev=form:otter           whole-body form      #dev=part:tail:otter   one part (slot:part id)
 //   #dev=set:lust=70,libido=40,corr=30,mental=60,coin=99,hp=20,might=8,day=3,hour=14   set numbers
+//   #dev=roll:cursed&choose:0   force the next hidden roll (event:p_gloryhole&roll:cursed&choose:0; ids: normal normal_coin size_thief canine equine cursed; c_drink: grog cider seawater dud corvid)
+//   #dev=status:drunk
+//   #dev=event:p_gloryhole&roll:cursed&choose:0   force the next hidden roll, then pick choice 0 (gloryhole ids: normal normal_coin size_thief canine equine cursed; c_drink: grog cider seawater dud corvid)
+//   #dev=status:drunk
 //   #dev=kink:paws  unkink:paws  curse:Rut  uncurse:Rut  item:sea_charm  advance:6  ambush:imp  ship  launcher
 //   #dev=look:body|measure|records   lookenemy:fennec   (an enemy with variants takes one: fight:imp:smooth, lookenemy:imp:hooved)
 //   e.g. #dev=island:perryn:underbridge&set:lust=60,libido=30&kink:paws&fight:fennec
@@ -102,6 +106,9 @@ function devCommand(cmd) {   // one "name:arg:arg" command
     case "item": return devItem(a[0], a[1] == null ? 1 : +a[1]);
     case "advance": return advance(+a[0] || 1);
     case "ship": if (!state.aboard) { if (!state.loc) devJump(START_ISLAND); devReset(); state.area = ISLANDS[state.loc].dock; boardShip(); } return;
+    case "roll": need(); state.devRoll = a[0]; return;   // force the next hidden roll to this outcome id (ignores conds)
+    case "choose": return chooseScene(+a[0] || 0);        // pick choice N (0-based) of the open scene
+    case "status": return addStatus(a[0]);
     case "launcher": return;   // handled after render
     case "look": case "lookenemy": return;   // handled after render
     default: throw new Error(`unknown dev command "${name}"`);

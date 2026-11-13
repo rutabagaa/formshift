@@ -276,8 +276,8 @@ T("generic baseline cards: plain names, no bespoke per-part flavor; parts grant 
   const keys = Object.keys(D.CARDS).filter(id => D.CARDS[id].tf); keys.forEach(id => assert(/^(Rat|Demon|Stag|Corvid) (Strike|Tease|Surge)$/.test(id), "TF cards use generic names: " + id));
 });
 T("curses are conditions, not cards: four placeholder curses, each with a persistent effect", () => {
-  assert.deepStrictEqual(Object.keys(D.CURSES).sort(), ["Demon's Brand", "Needy", "Rut", "Sensitive Spot"]);
-  Object.keys(D.CURSES).forEach(id => { const k = D.CURSES[id]; assert(k.text && k.removeCost >= 12, id); assert(k.mods || k.stats || k.hourLust || k.compelLust != null, id + " has a real effect"); assert(!D.CARDS[id], id + " is not a card"); });
+  assert.deepStrictEqual(Object.keys(D.CURSES).sort(), ["Demon's Brand", "Hair Trigger", "Needy", "Rut", "Sensitive Spot"]);
+  Object.keys(D.CURSES).forEach(id => { const k = D.CURSES[id]; assert(k.text && k.removeCost >= 12, id); assert(k.mods || k.stats || k.hourLust || k.compelLust != null || k.onLustGain, id + " has a real effect"); assert(!D.CARDS[id], id + " is not a card"); });
   assert(!Object.values(D.CARDS).some(c => c.curse), "no curse cards remain");
   fresh("human", "m"); P().curses = ["Needy", "Sensitive Spot", "Rut", "Demon's Brand"]; assert(!FS.buildDeck(P()).some(id => D.CURSES[id]), "curses never clutter the deck");
 });
@@ -546,7 +546,7 @@ T("data: scenes, events, islands, enemies are consistent; corruption only inside
     if (e.r === "timed") { assert(e.time && e.time.length && e.time.every(x => ["morning", "afternoon", "evening", "night"].includes(x)), id + " time"); } else assert(!e.time, id + " only timed cards have time");
     assert(e.text || e.variants, id + " text"); });
   Object.keys(D.ISLANDS).forEach(k => { const I = D.ISLANDS[k]; assert(Object.keys(I.areas).length >= 2, k + " areas"); const own = Object.values(D.EVENTS).filter(e => e.at === k); assert(I.dock && I.areas[I.dock], k + " has a dock area");
-    assert(own.length >= 6 && own.length <= 12, k + " has " + own.length + " seeded events"); ["local", "timed", "unique"].forEach(r => assert(own.some(e => e.r === r), k + " lacks " + r));
+    assert(own.length >= 6 && own.length <= 16, k + " has " + own.length + " seeded events"); ["local", "timed", "unique"].forEach(r => assert(own.some(e => e.r === r), k + " lacks " + r));
     Object.keys(I.areas).forEach(a => ((I.areas[a].ambush || { list: [] }).list).forEach(x => { assert(D.ENEMIES[x.enemy]); if (x.escape) assert(x.escape.text && x.escape.cond); })); I.services.forEach(s => assert(S[s.scene], s.scene)); });
   assert(Object.values(D.EVENTS).filter(e => e.r === "common").length >= 5);
   Object.keys(D.SEA_HOURS).forEach(k => { const [a, b] = k.split("-"); assert(D.ISLANDS[a] && D.ISLANDS[b]); });

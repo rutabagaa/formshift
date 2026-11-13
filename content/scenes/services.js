@@ -2,6 +2,7 @@ FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC nam
     choices: [
       { text: "Pay 20 coin for a purging draught", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "svc_purge" },
       { text: "Ask the healer to lift a curse or a kink", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }] }, why: "You carry no curses or kinks.", next: "svc_uncurse" },
+      { text: "Ask about the hex you are carrying", cond: { curse: "Hair Trigger" }, next: "svc_salt" },
       { text: "Leave" }
     ] });
 
@@ -34,3 +35,10 @@ FS.scene("svc_loft", { text: `[placeholder: you sleep in a hay loft]`, fx: [{ k:
 FS.scene("svc_room", { text: `[placeholder: you sleep in a room at the resort]`, fx: [{ k: "coin", n: -10 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
 FS.scene("svc_warm", { text: `[placeholder: you sleep against the warm stone]`, fx: [{ k: "healFull" }, { k: "lust", n: -20 }, { k: "mental", n: 8 }] });
+
+// The seller line for the pig hex dispel: binding salt, bought here. The dispel itself is in the "lift a curse" list (healer, 120 coin plus one salt).
+FS.scene("svc_salt", { text: `[placeholder: the healer knows the hex on sight. She sells binding salt for 60 coin a pinch, and says the dispel itself is 120 coin more]`,
+    choices: [
+      { text: "Buy a pinch of binding salt (60 coin)", cond: { coinGte: 60 }, why: "You need 60 coin.", fx: [{ k: "coin", n: -60 }, { k: "item", id: "binding_salt" }] },
+      { text: "Leave" }
+    ] });

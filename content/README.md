@@ -58,6 +58,18 @@ FS.event("p_lost_cat", { r: "local", at: "perryn", area: "docks", title: "A Lost
     ] });
 ```
 
+Optional event fields: `cooldown: N` (hours; the hand dealer will not deal it again within N hours of dealing it) and, on a choice, `decline: true` (marks the "walk away" choice: Drunk never auto-picks it).
+
+A choice may carry a hidden weighted **`roll`** (seeded RNG; the odds and result are logged in dev mode only):
+
+```js
+{ text: "Drink it", roll: [
+    { id: "grog", w: 30, text: `[placeholder: plain grog]`, fx: [{ k: "status", id: "drunk" }] },   // w = weight; cond / unique / next are optional
+    { id: "dud",  w: 15, text: `[placeholder: nothing happens]` }
+] }
+```
+An outcome whose `cond` fails is skipped and the others renormalise. `unique: true` lets it fire once per game. An outcome that changes your body (`sizeThief`, `setGenitals`, `hexGenitals`) must say `reason: "contagious"` (or `"converter"`); the lint checks it. See `events/common/c_drink.js` and `events/perryn/p_gloryhole.js`. Dev: `#dev=event:p_gloryhole&roll:cursed&choose:0`.
+
 `r` is `common` (anywhere, no `at`), `local` (needs `at`, optional `area`), `timed` (also needs `time: ["evening", "night"]`) or `unique` (once, set a flag with `{ k: "flag", f: "..." }`). `cond` gates it. A choice may `next` a scene id for a longer chain.
 
 ### Sea event
@@ -82,7 +94,7 @@ A kink card only appears against a foe whose `kinkTags` include one of the kink'
 FS.curse("Clumsy", { removeCost: 15, stats: { grace: -2 }, text: "Grace -2." });
 ```
 
-Optional `compelLust: 50` compels sexual cards at that much Lust. Reference it from a scene with `{ k: "curse", pool: ["Clumsy"] }` or from an enemy's `lossCurse`.
+Optional `compelLust: 50` compels sexual cards at that much Lust. Optional `onLustGain: { chance, needs: "attracted", text }` (Hair Trigger: a Lust gain in a fight may put you straight to 100) and `dispel: { coin, item, why }` (the curse can only be removed by the healer's dispel: that much coin plus one of that item, never by a normal lift; see `curses/hair_trigger.js`). Reference it from a scene with `{ k: "curse", pool: ["Clumsy"] }` or from an enemy's `lossCurse`.
 
 ### Species (parts, genitals, form, relief text)
 
@@ -108,6 +120,12 @@ FS.card("Jab", { cost: 0, fx: [{ k: "dmg", n: 4 }], text: "Deal 4 damage." });
 
 Card effect kinds: `dmg block draw heal lust selfLust selfDmg pressure energy handMinus`. Give a card to a part with `cards: ["Jab"]` in its `FS.part`.
 
+A part may carry its own `shape: { girth, ball, flare, flareName }` (ratios of cock length) instead of its species one (see `parts/pig_pirate.js`). Genitals parts named `<set>_m` / `<set>_f` can be applied with `{ k: "setGenitals", set: "<set>" }` (see `canine_*` in `parts/fennec.js`, `equine_*` in `parts/stag.js`).
+
+### Status, and the pig pirate's name
+
+Timed statuses are a table, `STATUSES` in `src/constants.js` (`drunk`: hours, stat mods, `autoChoice` chance). Apply with `{ k: "status", id: "drunk" }`. The pig pirate has no name yet: every file uses the constant `PIG_PIRATE_NAME` (also in `src/constants.js`), so the name is swapped in one place.
+
 ### Item, bad end, scene
 
 ```js
@@ -118,4 +136,4 @@ FS.scene("my_scene", { text: `[placeholder]`, fx: [], choices: [{ text: "On", ne
 
 ### Effects you can use in scenes and choices
 
-`lust mental coin hp corr libido time` (each `{ k, n }`; `lust` may add `lib: true` to also add Libido/10), `stat {s, n}`, `item {id}`, `flag {f}`, `curse {pool:[..]}`, `uncurse {id}`, `kink {id}`, `unkink {id}`, `tf {form, n}`, `tfPart {slot, id}`, `grow {what, n}`, `swap {by, kinks}` (kinks: true to swap kinks too), `swapBack`, `combat {enemy}`, `moveTo {loc}`, `healFull`, `cleanse`, `record`, `board`. Conditions (`cond`): see `COND_KEYS` in `scripts/lint_content.js`.
+`lust mental coin hp corr libido time` (each `{ k, n }`; `lust` may add `lib: true` to also add Libido/10), `stat {s, n}`, `item {id, n}` (n: -1 uses one up), `flag {f}`, `curse {pool:[..]}`, `uncurse {id}`, `kink {id}`, `unkink {id}`, `tf {form, n}`, `tfPart {slot, id}`, `grow {what, n}`, `swap {by, kinks}` (kinks: true to swap kinks too), `swapBack`, `status {id}`, `sizeThief`, `returnInches`, `setGenitals {set}`, `hexGenitals {part, curse, kink, cockLen, ballMult}`, `dispelHex {curse}`, `combat {enemy}`, `moveTo {loc}`, `healFull`, `cleanse`, `record`, `board`. Conditions (`cond`): see `COND_KEYS` in `scripts/lint_content.js`.

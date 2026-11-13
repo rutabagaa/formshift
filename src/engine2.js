@@ -5,7 +5,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: {}, losses: {}, thief: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null };
+    combat: null, scene: null, flags: {}, losses: {}, thief: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -35,7 +35,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
-  s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
+  s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
   if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
@@ -106,7 +106,7 @@ function runTrig(id, when) {
   const cb = state.combat, p = state.player;
   (CARDS[id].trig || []).forEach(t => {
     if (t.when !== when) return;
-    if (t.k === "selfLust") { addLust(p, t.n); log(CARDS[id].kink ? `*${id}: ${cardFlavor(id)} +${t.n} lust.*` : `*${id}: +${t.n} lust.*`); }
+    if (t.k === "selfLust") { addLust(p, t.n); log(CARDS[id].kink ? `*${id}: ${cardFlavor(id)} +${t.n} lust.*` : `*${id}: +${t.n} lust.*`); if (when !== "onDraw") lustGainHook(t.n); }
     else if (t.k === "energy") { cb.energy = Math.max(0, cb.energy + t.n); log(`*${id}: ${t.n} energy.*`); }
   });
 }
@@ -149,8 +149,63 @@ function addKink(id) {
   p.kinks.push(id); log(`*Kink gained: ${K.name}. ${K.text}*`); return true;
 }
 function removeKink(id) {
-  const p = state.player; if (id === "any") id = p.kinks[0]; const i = p.kinks.indexOf(id); if (i < 0) return false;
+  const p = state.player; if (id === "any") id = p.kinks.find(k => !(p.hex && p.hex.kinkLocked === k)); const i = p.kinks.indexOf(id); if (i < 0 || (p.hex && p.hex.kinkLocked === id)) return false;
   p.kinks.splice(i, 1); log(`*Kink lifted: ${KINKS[id].name}.*`); return true;
+}
+// ---------------------------------------------------------------- body-changing event effects (the Gloryhole and its comebacks)
+// Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches for a later comeback.
+function sizeThief() {
+  const p = state.player, b = p.body; if (!derive(p).tags.has("cock") || p.hex) return;
+  if (b.cockLen < 3) {
+    const sp = PARTS.genitals[p.parts.genitals].species || "human", f = PARTS.genitals[sp + "_f"] ? sp + "_f" : "human_f";
+    state.stolen = { genitals: p.parts.genitals, cockLen: b.cockLen }; state.flags.stolen_inches = b.cockLen; setPart(p, "genitals", f);
+    log(`*Your cock is gone, and you have a pussy where it was. (${state.stolen.cockLen} inches stolen.)*`);
+  } else {
+    const lost = Math.round((b.cockLen - 1) * 10) / 10; b.cockLen = 1; state.flags.stolen_inches = Math.round(((state.flags.stolen_inches || 0) + lost) * 10) / 10;
+    log(`*Your cock is now 1 inch long. (${lost} inches stolen.)*`);
+  }
+}
+function returnInches() {
+  const p = state.player, n = state.flags.stolen_inches; if (!n) return;
+  if (state.stolen && !derive(p).tags.has("cock") && !p.hex) { setPart(p, "genitals", state.stolen.genitals); p.body.cockLen = clampEndow("cockLen", state.stolen.cockLen); }
+  else if (derive(p).tags.has("cock")) p.body.cockLen = clampEndow("cockLen", p.body.cockLen + n);
+  else return;
+  delete state.stolen; delete state.flags.stolen_inches; log(`*Your cock is back, with the ${n} stolen inches.*`);
+}
+// Canine / equine: the whole genitals set of the species (sheath and knot or flare, with balls), male or female to match you. A hex blocks it.
+function setGenitalsSet(set) {
+  const p = state.player, id = set + "_" + sexOf(p); if (p.hex || !PARTS.genitals[id]) return;
+  setPart(p, "genitals", id); log("*" + prose(PARTS.genitals[id].tf, { c: p }) + "*");
+}
+// The pig hex: a dedicated genitals part, the curse and an imposed orientation kink, all pinned until dispelHex. Your previous genitals and numbers are stored on c.hex (it travels with the body).
+function hexGenitals(f) {
+  const p = state.player, b = p.body; if (p.hex) return;
+  const replaced = p.kinks.filter(k => KINKS[k] && KINKS[k].orient && k !== f.kink);
+  p.hex = { id: f.id || "hex", part: f.part, prev: { genitals: p.parts.genitals, cockLen: b.cockLen, vagDepth: b.vagDepth, vagLoose: b.vagLoose, ballMult: b.ballMult }, replaced, kinkLocked: null };
+  p.parts.genitals = f.part; if (f.cockLen) b.cockLen = f.cockLen; if (f.ballMult) b.ballMult = f.ballMult;
+  if (f.curse && CURSES[f.curse] && !p.curses.includes(f.curse)) p.curses.push(f.curse);
+  if (f.kink) { p.kinks = p.kinks.filter(k => !(KINKS[k] && KINKS[k].orient)); if (!p.kinks.includes(f.kink)) { p.kinks.push(f.kink); p.hex.kinkLocked = f.kink; } }
+  state.flags.pig_hexed = true; syncChest(p);
+  log(`*Curse gained: ${f.curse}. Your genitals are now ${PARTS.genitals[f.part].name}, and they will not change back until the hex is broken.*`);
+}
+function dispelHex(curse) {
+  const p = state.player, h = p.hex, b = p.body; if (curse) removeCurse(curse, true);
+  if (!h) return;
+  p.parts.genitals = h.prev.genitals; b.cockLen = h.prev.cockLen; b.vagDepth = h.prev.vagDepth; b.vagLoose = h.prev.vagLoose; if (h.prev.ballMult == null) delete b.ballMult; else b.ballMult = h.prev.ballMult;
+  if (h.kinkLocked) p.kinks = p.kinks.filter(k => k !== h.kinkLocked);
+  (h.replaced || []).forEach(k => { if (!p.kinks.includes(k)) p.kinks.push(k); });
+  delete p.hex; syncChest(p); log("*The hex breaks. Your own body comes back.*");
+}
+// Hair Trigger and its kind (curse field onLustGain: { chance, needs: "attracted", text }): when Lust rises in a fight, and the foe is one your orientation applies to,
+// the chance may put you straight to 100 Lust, and the normal lust-defeat flow takes it from there. Called only where a combat-end check follows.
+function lustGainHook(n) {
+  const cb = state.combat, p = state.player; if (!cb || !(n > 0) || p.lust >= 100) return;
+  const fs = cb.body ? sexOf(cb.body) : ENEMIES[cb.enemyId].sex;
+  (p.curses || []).forEach(id => {
+    const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= 100) return;
+    if (T.needs === "attracted" && attractedTo(p, fs) !== true) return;
+    if (rand() < T.chance) { p.lust = 100; log(`*${T.text}*`); }
+  });
 }
 function randomKink() { const own = state.player.kinks, pool = Object.keys(KINKS).filter(k => !own.includes(k)); return pool.length ? pool[randInt(pool.length)] : null; }
 function kinkShare(c, nSlots, nk) {   // how many of your cards turn into kink cards: scales with Lust and with how many of your kinks this foe triggers
@@ -269,7 +324,7 @@ function applyCardFx(card, id) {
   const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), def = ENEMIES[cb.enemyId];
   const sexual = isSexual(id); let sexMult = 1;
   if (sexual) { cb.sexThisTurn++; sexMult = Math.max(0.25, 1 - LUST_DIMINISH * (cb.sexThisTurn - 1)); }
-  const msg = [];
+  const msg = []; let gained = 0;
   card.fx.forEach(f => {
     if (f.if && !checkCond(f.if, p)) return;
     switch (f.k) {
@@ -281,7 +336,7 @@ function applyCardFx(card, id) {
       case "heal": healPlayer(f.n); msg.push(`heal ${f.n}`); break;
       case "pressure": applyPressure(f.form, f.n * ((derive(p).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); break;
       case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
-      case "selfLust": addLust(p, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
+      case "selfLust": addLust(p, f.n); gained += Math.max(0, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
       case "lust": {
         const mult = enemyLustMult(def, p) * sexMult * (1 + (m.lustDealtPct || 0) / 100) * orientMult(p, def);
         const base = f.n + (f.scale ? f.scale.n * (derive(p).species[f.scale.sp] || 0) : 0);
@@ -291,7 +346,7 @@ function applyCardFx(card, id) {
     }
   });
   if (card.clear) { cb.clearHead = true; msg.push("clear head"); }
-  log(`You play ${id}: ${msg.join(", ")}.`);
+  log(`You play ${id}: ${msg.join(", ")}.`); lustGainHook(gained);
   if (card.clear) revertTakeover(2);
   updateTakeover();
 }
@@ -323,15 +378,15 @@ function endTurn() {
 }
 function enemyAct() {
   const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), it = intentOf(cb);
-  e.block = 0; const msg = [];
+  e.block = 0; const msg = []; let lustIn = 0;
   if (it.block) { e.block += it.block; msg.push(`guards (${it.block})`); }
   if (it.dmg) { const soak = Math.min(cb.block, it.dmg); cb.block -= soak; p.hp -= it.dmg - soak; msg.push(`${it.dmg} damage (${soak} blocked)`); }
   if (it.lust) {
     let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1) * orientMult(p, ENEMIES[cb.enemyId]);
-    n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
+    n = Math.max(1, Math.round(n)); addLust(p, n); lustIn = n; msg.push(`${n} lust`);
   }
   if (it.mental) { const lost = Math.min(it.mental, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); addMental(-lost); msg.push(lost < it.mental ? `Mental -${lost} (you hold on)` : `Mental -${lost}`); }
-  log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
+  log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`); lustGainHook(lustIn);
   e.idx++;
   updateTakeover();
   checkCombatEnd();
@@ -380,7 +435,15 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
   if (s.text) log(prose(s.text));
   state.mode = "explore"; state.scene = null;
   applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
-  if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; }
+  if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; if (!chain && /^ev_/.test(id)) drunkAutoChoice(); }
+}
+// Drunk: with a small chance an event-start scene picks a random available non-Decline choice for you, and says so. (Chained scenes never do.)
+const isDecline = ch => ch.decline || /^(Decline|Leave|Walk on|Walk away|Ignore|Refuse|Look away)\b/i.test(ch.text);
+function drunkAutoChoice() {
+  if (!hasStatus("drunk") || state.mode !== "scene" || rand() >= STATUSES.drunk.autoChoice) return;
+  const all = allChoices(sceneDef(state.scene.id, state.scene.v)), ok = all.map((c, i) => ({ c, i })).filter(x => !isDecline(x.c) && checkCond(x.c.cond));
+  if (!ok.length) return;
+  const pick = ok[randInt(ok.length)]; log(`*You are drunk, and the choice makes itself: "${pick.c.text}".*`); chooseScene(pick.i);
 }
 function sceneChoices() {
   if (!state.scene) return [];
@@ -390,9 +453,10 @@ function sceneChoices() {
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
   const out = [];
-  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const cost = CURSES[id].removeCost || 12;
-    out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
-  if (s.gen === "curseRemoval") state.player.kinks.forEach(id => { const cost = KINK_REMOVE_COST;
+  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
+    if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
+    else out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
+  if (s.gen === "curseRemoval") state.player.kinks.filter(id => !(state.player.hex && state.player.hex.kinkLocked === id)).forEach(id => { const cost = KINK_REMOVE_COST;
     out.push({ text: `Lift ${KINKS[id].name} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "unkink", id }] }); });
   return out.concat(s.choices || []);
 }
@@ -409,8 +473,22 @@ function chooseScene(i) {
     return true;
   }
   applyFx(ch.fx || [], "choice");
+  if (ch.roll && state.mode !== "end") rollOutcome(ch.roll);
   if (ch.next && state.mode !== "combat" && state.mode !== "end") runScene(ch.next, null, true);
   return true;
+}
+// A hidden weighted roll on a choice: ch.roll = [{ id, w, cond, unique, reason, text, fx, next }]. Uses the seeded RNG. Outcomes whose cond fails (or a unique one already fired) are left out and the
+// rest renormalise. The odds and the result are logged in dev mode only. state.devRoll (the #dev=roll:<id> hook) forces an outcome and ignores conds.
+function rollOutcome(list) {
+  const ok = list.filter(o => !(o.unique && state.flags["rolled_" + o.id]) && checkCond(o.cond)), total = ok.reduce((s, o) => s + o.w, 0);
+  let pick = state.devRoll && list.find(o => o.id === state.devRoll); state.devRoll = null;
+  if (!pick) { let r = rand() * total; pick = ok.find(o => (r -= o.w) < 0) || ok[ok.length - 1]; }
+  if (!pick) return;
+  if (devMode()) log(`*(dev) roll: ${pick.id}. Odds: ${ok.map(o => `${o.id} ${Math.round(100 * o.w / total)}%`).join(", ")}.*`);
+  if (pick.unique) state.flags["rolled_" + pick.id] = true;
+  if (pick.text) log(prose(pick.text));
+  applyFx(pick.fx || [], "choice");
+  if (pick.next && state.mode !== "combat" && state.mode !== "end") runScene(pick.next, null, true);
 }
 function applyFx(list, src) {
   list.forEach(f => {
@@ -433,11 +511,17 @@ function applyFx(list, src) {
       case "stat": addStat(f.s, f.n); break;
       case "time": advance(f.n); break;
       case "pressure": applyPressure(f.form, f.n); break;
-      case "item": p.items[f.id] = (p.items[f.id] || 0) + 1; log(`*Gained: ${ITEMS[f.id].name}.*`); break;
+      case "item": { const n = f.n == null ? 1 : f.n; p.items[f.id] = Math.max(0, (p.items[f.id] || 0) + n); log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Used: ${ITEMS[f.id].name}.*`); break; }
+      case "status": addStatus(f.id); break;
+      case "sizeThief": sizeThief(); break;
+      case "returnInches": returnInches(); break;
+      case "setGenitals": setGenitalsSet(f.set); break;
+      case "hexGenitals": hexGenitals(f); break;
+      case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;
       case "curse": addCurse(f.pool || f.id); break;
       case "uncurse": removeCurse(f.id); break;
-      case "uncurseAll": state.player.curses.length = 0; state.player.kinks.length = 0; log("*Every curse and kink is lifted.*"); break;
+      case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;
       case "unflag": delete state.flags[f.f]; break;
       case "tf": transformToward(p, f.form, f.n); break;
@@ -465,6 +549,7 @@ function eventEligible(id) {
   if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
   else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
+  if (e.cooldown && state.dealt[id] != null && state.clock - state.dealt[id] < e.cooldown) return false;   // cooldown N: not dealt again within N hours of being dealt
   return checkCond(e.cond);
 }
 function makeAmbushBody(enemy, variantId) { return makeFoeBody(enemy, variantId); }
@@ -485,9 +570,10 @@ function drawHand() {
   const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: RARITY_W[EVENTS[id].r] })), cards = [];
   while (cards.length < EVENT_HAND_SIZE && pool.length) { const x = weightedPick(pool); cards.push(x.id); pool.splice(pool.indexOf(x), 1); }
   if (cards.length < EVENT_HAND_SIZE) {   // thin deck: repeatable cards may appear twice in one hand (uniques never do)
-    const rep = Object.keys(EVENTS).filter(id => eventEligible(id) && EVENTS[id].r !== "unique");
+    const rep = Object.keys(EVENTS).filter(id => eventEligible(id) && EVENTS[id].r !== "unique" && !EVENTS[id].cooldown);
     while (cards.length < EVENT_HAND_SIZE && rep.length) cards.push(rep[randInt(rep.length)]);
   }
+  cards.forEach(id => { if (EVENTS[id].cooldown) state.dealt[id] = state.clock; });
   return (state.hand = { kind: "events", cards });
 }
 // What you see: while sailing, a sea hand (or, once the event is over, you arrive); aboard at a dock, the ship screen; otherwise the island hand.

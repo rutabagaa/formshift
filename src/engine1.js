@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -80,7 +80,7 @@ function growBody(c, what, n, quiet) {
   return changed ? n : 0;
 }
 // ---- derived proportions (never stored; always consistent with the driving numbers)
-function shapeOf(c) { return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
+function shapeOf(c) { const gp = PARTS.genitals[c.parts.genitals]; if (gp && gp.shape) return gp.shape; return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
 function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * 10) / 10; }
 function flareOf(c) { const s = shapeOf(c); return s.flare > 1 ? Math.round(girthOf(c) * s.flare * 10) / 10 : 0; }
 function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * (c.body.ballMult || 1) * 10) / 10; }   // body.ballMult: a body whose balls do not follow its cock (some imps)
@@ -256,7 +256,10 @@ function describeBody(c) {
 }
 
 // ---------------------------------------------------------------- transformation & body exchange
+// A hex (c.hex, set by the hexGenitals effect) pins the genitals slot: no TF, drift or pressure changes it until dispelHex.
+const slotLocked = (c, slot) => slot === "genitals" && !!c.hex;
 function setPart(c, slot, id) {
+  if (slotLocked(c, slot) && id !== (c.hex.part)) return;
   if (slot === "genitals" && c.body && PARTS.genitals[c.parts.genitals]) {
     const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
     if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
@@ -266,12 +269,13 @@ function setPart(c, slot, id) {
   c.hp = Math.min(c.hp, derive(c).maxHp);
 }
 function transformPart(c, slot, id, announce) {
+  if (slotLocked(c, slot)) return;
   setPart(c, slot, id);
   if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
   if (c === state.player) checkTfThresholds();
 }
 function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : FORMS[formId].parts[slot]; }
-function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => c.parts[slot] !== formTarget(c, formId, slot)); }
+function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && c.parts[slot] !== formTarget(c, formId, slot)); }
 // ---- curses (permanent, carried in c.curses; swapped with the body)
 function curseAllowed(id) { return !!CURSES[id]; }
 function addCurse(pool) {
@@ -280,9 +284,11 @@ function addCurse(pool) {
   if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
   const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CURSES[id].text})*`); return id;
 }
-function removeCurse(id) {
-  const cs = state.player.curses; if (!cs.length) return null;
-  const k = id === "any" || cs.indexOf(id) < 0 ? cs.length - 1 : cs.indexOf(id); const gone = cs.splice(k, 1)[0];
+const curseLocked = id => !!(CURSES[id] && CURSES[id].dispel);   // a curse with a dispel can only be removed by its dispel (dispelHex), never by an ordinary lift
+function removeCurse(id, force) {
+  const cs = state.player.curses.filter(x => force || !curseLocked(x)); if (!cs.length) return null;
+  if (id !== "any" && !cs.includes(id)) id = "any";
+  const gone = id === "any" ? cs[cs.length - 1] : id; state.player.curses.splice(state.player.curses.indexOf(gone), 1);
   log(`*Curse lifted: ${gone}.*`); return gone;
 }
 function checkTfThresholds() {
@@ -382,8 +388,11 @@ function advance(h) {
 function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
   c = c || state.player; let v = (c.stats || {})[s] || 0;
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
+  if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
   return Math.max(0, v);
 }
+const hasStatus = id => !!(state && state.status && state.status[id] > state.clock);   // timed statuses (STATUSES in constants.js): state.status[id] is the clock hour they end
+function addStatus(id) { const S = STATUSES[id]; state.status[id] = state.clock + S.hours; log(`*${S.name}: ${S.text} (about ${S.hours} hours)*`); }
 function addStat(s, n) {
   const p = state.player, before = p.stats[s]; p.stats[s] = clamp(before + n, 1, STAT_MAX);
   if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);

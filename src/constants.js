@@ -173,3 +173,12 @@ const TAKEOVER_LOSS = [
   `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
 ];
 
+
+// The pig pirate has no name yet: every file that needs it uses this one constant, so the writer swaps it in one place.
+const PIG_PIRATE_NAME = "(placeholder: pig pirate name)";   // round brackets on purpose: it is used inside [placeholder: ...] text, where square brackets would read as a prose tag
+
+// Timed statuses (applied with the fx { k: "status", id }). hours: how long it lasts. stats: stat modifiers while it lasts.
+// autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).
+const STATUSES = {
+  drunk: { name: "Drunk", hours: 4, stats: { charm: 1, wit: -2 }, autoChoice: 0.15, text: "Charm +1, Wit -2, and now and then a choice makes itself." }
+};

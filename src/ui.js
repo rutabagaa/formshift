@@ -25,6 +25,10 @@ function recordsHtml() {   // read-only, ONE record: what your character underst
   const R = recordLines();
   return `<div class="rec cur" id="recCur"><b>Your record</b>${R.record.map(l => `<div>${esc(l)}</div>`).join("")}<div style="margin-top:6px">${R.now.map(l => `<div>${esc(l)}</div>`).join("")}</div></div>`;
 }
+function statusHtml() {
+  const on = Object.keys(STATUSES).filter(hasStatus); if (!on.length) return "";
+  return `<h3 style="margin-top:12px">Status</h3>` + on.map(id => `<div class="small curse" title="${esc(STATUSES[id].text)}"><b>${esc(STATUSES[id].name)}</b>: ${esc(STATUSES[id].text)} (${Math.max(1, Math.ceil(state.status[id] - state.clock))}h left)</div>`).join("");
+}
 function cursesHtml(p) {
   return p.curses.length ? `<h3 style="margin-top:12px">Curses</h3>` + p.curses.map(id => `<div class="small curse" title="${esc(CURSES[id].text)}"><b>${esc(id)}</b>: ${esc(CURSES[id].text)}</div>`).join("") : "";
 }
@@ -48,7 +52,7 @@ function renderSheet() {
     <div class="small">Coin: <b>${p.coin}</b> &nbsp; <span title="Libido makes Lust build faster as the hours pass (${(p.libido * LIB_HOURLY).toFixed(1)} an hour out of combat).">Libido: <b>${p.libido}</b></span> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
     ${statsHtml(p)}
     <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>
-    ${cursesHtml(p)}${kinksHtml(p)}
+    ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
     ${devMode() ? tfProgressHtml(p, d) : ""}
     <div class="small" style="margin-top:8px">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
     <h3 style="margin-top:12px">Passives</h3>
