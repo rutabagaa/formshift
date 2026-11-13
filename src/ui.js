@@ -103,6 +103,7 @@ function renderCombat() {
 }
 // ---- event hand: its own container and classes (never shares #hand / .card with combat)
 const RARITY_GLYPH = { common: "\u25C7", local: "\u2302", timed: "\u25F7", unique: "\u2605", ambush: "\u2694" };
+const clip = s => (s.length > 120 ? s.slice(0, 118).replace(/\s+\S*$/, "") + "..." : s);
 function eventCardEl(opts) {
   const d = document.createElement("div");
   d.className = "ecard " + opts.cls + (opts.disabled ? " cant" : "");
@@ -120,12 +121,12 @@ function renderEvents() {
   const box = $("eventHand"); box.innerHTML = "";
   if (h.kind === "ambush") {
     const def = ENEMIES[h.enemy];
-    box.appendChild(eventCardEl({ cls: "ambush", label: "Fight", title: "Fight: " + def.name, h: 1, text: def.desc.slice(0, 110), badges: ["Fight"], src: I.name + " · " + A.name, onclick: () => { fightAmbush(); render(); } }));
+    box.appendChild(eventCardEl({ cls: "ambush", label: "Fight", title: "Fight: " + def.name, h: 1, text: clip(def.desc), badges: ["Fight"], src: I.name + " · " + A.name, onclick: () => { fightAmbush(); render(); } }));
     if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: "Escape", title: h.escape.text.replace(/ \(.*\)$/, ""), h: h.escape.h || 1, text: "[placeholder: get away without a fight]", badges: [h.escape.text.replace(/^[^(]*\(/, "").replace(/\)$/, "")], src: "Only offered because you qualify", onclick: () => { escapeAmbush(); render(); } }));
     $("eventExtra").innerHTML = "";
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
-      box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r] + (e.time ? " · " + e.time.join("/") : ""), title: e.title, h: e.h || 1, text: e.text.replace(/\n[\s\S]*$/, "").replace(/^\[placeholder: ?/, "[").slice(0, 110), badges: eventBadges(id),
+      box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(e.text.replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.time ? [e.time.join("/") + " only"] : []).concat(eventBadges(id)),
         src: e.r === "common" ? "Anywhere" : I.areas[e.area || state.area].name + (e.area ? "" : " (island)"), onclick: () => { pickEvent(i); render(); } })); });
     $("eventExtra").innerHTML = `<button id="btnRest">Rest / wait (${REST_HOURS}h): redraw</button>`; $("btnRest").onclick = () => { rest(); render(); };
   }
