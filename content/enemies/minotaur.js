@@ -2,9 +2,14 @@ FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bu
     body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
     lust: { max: 95, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
-    desc: `[placeholder: describe the minotaur. A huge horned bull-man, always in rut, with a musk you can smell from across the field]`,
+    desc: `The minotaur stands 6'8" before you count the horns: a wall of brown hide and muscle with a brass ring through his nose. He wears a leather belt with a purse on it and nothing else. His 15 inch cock hangs half-hard between his thighs, dark and wet at the tip, over a pair of balls as big as your fists. You smell him before you see him. Hot musk, sweat and hay, carried on the wind across the whole field. He snorts, scrapes the dirt with a hoof, and lowers his horns.`,
     pattern: [{ name: "Snort", block: 8, lust: 6 }, { name: "Gore", dmg: 16 }, { name: "Charge", dmg: 26 }, { name: "Pin Down", dmg: 10, lust: 12 }] });
 
-FS.scene("win_minotaur", { text: `[placeholder: win scene, Minotaur]`, choices: [{ text: "Take his coin (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Spend time with him", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
+FS.scene("win_minotaur", { text: `The minotaur drops to one knee, then onto his back in the grass, chest heaving. His cock hasn't softened at all. It lies up along his belly, all 15 inches, leaking a clear puddle into his hide.
+"Hrrn. Good fight," he rumbles. "You want something, take it. Purse is on the belt."
+He doesn't get up. He watches you and lets his thighs fall a little wider.`, choices: [{ text: "Take his coin (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Spend time with him", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
-FS.scene("lose_minotaur", { text: `[placeholder: loss scene, Minotaur. He rolls you over and his musk soaks into you]`, fx: [{ k: "mental", n: -4 }] });
+FS.scene("lose_minotaur", { text: `You hit the dirt and stay there. The minotaur's hand closes over the back of your neck and rolls you onto your front, easy as turning a sack of feed. He drops his weight on you. His musk is everywhere now, in your nose and your mouth, so thick you can taste it.
+[x]He spits in his palm, slicks his cock and lines up. [if pussy]He finds your pussy and shoves in, 15 inches of hot bull stretching you open until his balls slap against you.[else]He pushes against your ass until it gives, then works himself in an inch at a time, grunting, until his balls press against you.[/if] Then he ruts. No rhythm, no care, only long hard strokes that shove you forward through the grass. He snorts hot breath on your neck. When he comes he bellows and holds himself deep, and you feel it pump into you, more and more, until it leaks out around him and runs down your thighs.
+He pulls out with a wet sound and pats your rump. "Good," he says, and walks off.[|]He grinds against you, slow and heavy, until he bellows and soaks your back. Then he pats your rump and walks off.[/x]
+You lie there a long while. Your skin is hot all over. When you sniff your wrist, the musk is coming off you too.`, fx: [{ k: "mental", n: -4 }] });

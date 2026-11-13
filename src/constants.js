@@ -5,7 +5,7 @@
 //   [tail] [wings] [sex] [chest] [ass]
 //   numbers: [cocklen] [cockgirth] [flare] [balls] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]
-//   Conditions: derived tags (taur winged tailed passing mixed monstrous
+//   Conditions: derived tags (taur winged tailed tinycock bigcock passing mixed monstrous
 //   supernatural cock pussy male female flat breasts small large corrupt
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================

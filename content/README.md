@@ -4,7 +4,7 @@ One file per thing. A content file is just a registration call; the build gather
 
 If the lint complains, it names the file, the kind and the id. Fix and rebuild. `./build.sh --no-lint` skips the check (use sparingly).
 
-Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No NPC dialogue in quotes. No em dashes.
+Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No em dashes.
 
 ## Layout
 

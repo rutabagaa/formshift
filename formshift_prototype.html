@@ -240,7 +240,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   [tail] [wings] [sex] [chest] [ass]
 //   numbers: [cocklen] [cockgirth] [flare] [balls] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]
-//   Conditions: derived tags (taur winged tailed passing mixed monstrous
+//   Conditions: derived tags (taur winged tailed tinycock bigcock passing mixed monstrous
 //   supernatural cock pussy male female flat breasts small large corrupt
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
@@ -1101,7 +1101,10 @@ FS.enemy("goblin_f", { name: "Goblin Pirate (F)", species: "goblin", archetype: 
 
 FS.scene("win_goblin_f", { text: `[placeholder: win scene, Goblin Pirate (F)]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
-FS.scene("lose_goblin_f", { text: `[placeholder: loss scene, Goblin Pirate (F). She pins you down and uses you to breed on, and takes coin]`, fx: [{ k: "coin", n: -6 }, { k: "mental", n: -4 }] });
+FS.scene("lose_goblin_f", { text: `Your legs go out from under you, and the goblin is on you before you hit the deck, all green thighs and elbows. She plants her rump on your chest and cackles.
+"Gotcha! Don't squirm, sweetie. This'll be quick. Probably."
+[x][if tinycock]She shuffles back, yanks your clothes down, and stops. She squints at your cock and flicks it with one finger. "[cocklen] inches? That's it? Can't breed with that." She shuffles back up and sits on your face instead, grinding her soaking pussy on your tongue until she squeals. Your little cock twitches the whole time and she doesn't touch it once. "Grow something next time."[else][if cock]She shuffles back, yanks your clothes down and wraps her fingers around your cock. "[cocklen] inches. That'll do." She sinks down on it in one go. Her pussy is soaking and hot, and she squeezes on purpose. She bounces on you hard and fast, tits slapping, one hand pinning your wrists over your head. "Come on, come on, fill me up!" You do. She grinds down and keeps you inside her until you stop twitching, then hops off and pats her belly.[else]She looks between your legs and clicks her tongue. "No cock? Ugh. Fine." She shuffles up and sits on your face. Her pussy is soaking and smells strong and salty, and she grinds it on your tongue with her thick thighs clamped over your ears until she squeals and soaks your chin. "Grow something useful next time." She hops off before you get anything for yourself. [if pussy]You're left on your back with your own pussy dripping onto the deck, clenching on nothing.[else]You're left on your back, flushed and aching, with nothing to show for it but the taste of her.[/if][/if][/if][|]She grinds on you through your clothes until she squeals, then hops off.[/x]
+She digs through your pockets on the way up and comes out with a fistful of coin. "Breeding fee," she says, and swaggers off, still dripping.`, fx: [{ k: "coin", n: -6 }, { k: "mental", n: -4 }] });
 CUR_FILE = "content/enemies/goblin_m.js";
 FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", sex: "m", hp: 52, reason: "none",
     body: { form: "goblin", sex: "m", pro: "he", height: 140, coin: 12 },
@@ -1147,12 +1150,17 @@ FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bu
     body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
     lust: { max: 95, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
-    desc: `[placeholder: describe the minotaur. A huge horned bull-man, always in rut, with a musk you can smell from across the field]`,
+    desc: `The minotaur stands 6'8" before you count the horns: a wall of brown hide and muscle with a brass ring through his nose. He wears a leather belt with a purse on it and nothing else. His 15 inch cock hangs half-hard between his thighs, dark and wet at the tip, over a pair of balls as big as your fists. You smell him before you see him. Hot musk, sweat and hay, carried on the wind across the whole field. He snorts, scrapes the dirt with a hoof, and lowers his horns.`,
     pattern: [{ name: "Snort", block: 8, lust: 6 }, { name: "Gore", dmg: 16 }, { name: "Charge", dmg: 26 }, { name: "Pin Down", dmg: 10, lust: 12 }] });
 
-FS.scene("win_minotaur", { text: `[placeholder: win scene, Minotaur]`, choices: [{ text: "Take his coin (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Spend time with him", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
+FS.scene("win_minotaur", { text: `The minotaur drops to one knee, then onto his back in the grass, chest heaving. His cock hasn't softened at all. It lies up along his belly, all 15 inches, leaking a clear puddle into his hide.
+"Hrrn. Good fight," he rumbles. "You want something, take it. Purse is on the belt."
+He doesn't get up. He watches you and lets his thighs fall a little wider.`, choices: [{ text: "Take his coin (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Spend time with him", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
-FS.scene("lose_minotaur", { text: `[placeholder: loss scene, Minotaur. He rolls you over and his musk soaks into you]`, fx: [{ k: "mental", n: -4 }] });
+FS.scene("lose_minotaur", { text: `You hit the dirt and stay there. The minotaur's hand closes over the back of your neck and rolls you onto your front, easy as turning a sack of feed. He drops his weight on you. His musk is everywhere now, in your nose and your mouth, so thick you can taste it.
+[x]He spits in his palm, slicks his cock and lines up. [if pussy]He finds your pussy and shoves in, 15 inches of hot bull stretching you open until his balls slap against you.[else]He pushes against your ass until it gives, then works himself in an inch at a time, grunting, until his balls press against you.[/if] Then he ruts. No rhythm, no care, only long hard strokes that shove you forward through the grass. He snorts hot breath on your neck. When he comes he bellows and holds himself deep, and you feel it pump into you, more and more, until it leaks out around him and runs down your thighs.
+He pulls out with a wet sound and pats your rump. "Good," he says, and walks off.[|]He grinds against you, slow and heavy, until he bellows and soaks your back. Then he pats your rump and walks off.[/x]
+You lie there a long while. Your skin is hot all over. When you sniff your wrist, the musk is coming off you too.`, fx: [{ k: "mental", n: -4 }] });
 CUR_FILE = "content/enemies/orc.js";
 FS.enemy("orc", { name: "Orc Brute", species: "human", archetype: "sweaty bruiser", sex: "m", hp: 108, reason: "none",
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 205, torso: "stocky", coin: 10, numbers: { cockLen: 9 } },
@@ -1414,7 +1422,7 @@ FS.event("t_floor", { r: "local", at: "tsuzumi", area: "veranda", title: "The Ga
     choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `"Oho, a lucky streak! There are good things in store for you tonight, my friend, I can certainly tell."`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "luck", n: 1 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
 CUR_FILE = "content/events/tsuzumi/t_greet.js";
 FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", title: "Nuki Greets You", h: 1,
-    text: `[placeholder: describe Nuki, a short portly tanuki in good clothes]\n"Well, well! Always a pleasure to see a new guest... tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
+    text: `A tanuki waddles out from behind the bar to meet you. He stands about 4'4", round in the face and rounder in the tummy, in a moss-green haori over a waistcoat that strains at its bottom button. Under it, his fundoshi does its best with a heavy pair of balls. His bushy tail sways behind him. He looks you over from head to toe, slow, the way a shopkeeper looks over stock, and grins with all his teeth.\n"Well, well! Always a pleasure to see a new guest... tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
     choices: [{ text: "Accept a pear cider", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] });
 CUR_FILE = "content/events/tsuzumi/t_kitsune.js";
 FS.event("t_kitsune", { r: "local", at: "tsuzumi", area: "veranda", title: "A Snooty Kitsune", h: 1, text: `[placeholder: describe the snooty kitsune guest. Romanceable]`,
@@ -1620,6 +1628,7 @@ function derive(c) {
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {};
   if (tags.has("cock") && b.cockLen >= 10) tags.add("bigcock");
+  if (tags.has("cock") && b.cockLen < 3) tags.add("tinycock");
   if (b.breasts >= 7) tags.add("bigbust");
   if (b.ass >= 8) tags.add("bigass");
   if (tags.has("cock") && b.cockLen >= 10) passives.push({ id: "endow_cock", source: "endowments", text: "Impressive endowments: your lust attacks deal 10% more.", mods: { lustDealtPct: 10 } });

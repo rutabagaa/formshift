@@ -133,6 +133,7 @@ function derive(c) {
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {};
   if (tags.has("cock") && b.cockLen >= 10) tags.add("bigcock");
+  if (tags.has("cock") && b.cockLen < 3) tags.add("tinycock");
   if (b.breasts >= 7) tags.add("bigbust");
   if (b.ass >= 8) tags.add("bigass");
   if (tags.has("cock") && b.cockLen >= 10) passives.push({ id: "endow_cock", source: "endowments", text: "Impressive endowments: your lust attacks deal 10% more.", mods: { lustDealtPct: 10 } });
