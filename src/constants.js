@@ -184,5 +184,6 @@ const ITEM_CARD_CHANCE = 0.5, ITEM_CARD_MAX = 2;
 // Timed statuses (applied with the fx { k: "status", id }). hours: how long it lasts. stats: stat modifiers while it lasts.
 // autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).
 const STATUSES = {
-  drunk: { name: "Drunk", hours: 4, stats: { charm: 1, wit: -2 }, autoChoice: 0.15, text: "Charm +1, Wit -2, and now and then a choice makes itself." }
+  drunk: { name: "Drunk", hours: 4, stats: { charm: 1, wit: -2 }, autoChoice: 0.15, text: "Charm +1, Wit -2, and now and then a choice makes itself." },
+  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -1, grace: -1 }, text: "Might -1, Grace -1." }
 };

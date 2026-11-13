@@ -170,7 +170,7 @@ function removeKink(id) {
   p.kinks.splice(i, 1); log(`*Kink lifted: ${KINKS[id].name}.*`); return true;
 }
 // ---------------------------------------------------------------- body-changing event effects (the Gloryhole and its comebacks)
-// Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches for a later comeback.
+// Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches (the big orc who took them recurs in other events; flag met_size_orc).
 function sizeThief() {
   const p = state.player, b = p.body; if (!derive(p).tags.has("cock") || p.hex) return;
   if (b.cockLen < 3) {

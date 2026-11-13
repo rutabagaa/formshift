@@ -424,7 +424,8 @@ const ITEM_CARD_CHANCE = 0.5, ITEM_CARD_MAX = 2;
 // Timed statuses (applied with the fx { k: "status", id }). hours: how long it lasts. stats: stat modifiers while it lasts.
 // autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).
 const STATUSES = {
-  drunk: { name: "Drunk", hours: 4, stats: { charm: 1, wit: -2 }, autoChoice: 0.15, text: "Charm +1, Wit -2, and now and then a choice makes itself." }
+  drunk: { name: "Drunk", hours: 4, stats: { charm: 1, wit: -2 }, autoChoice: 0.15, text: "Charm +1, Wit -2, and now and then a choice makes itself." },
+  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -1, grace: -1 }, text: "Might -1, Grace -1." }
 };
 CUR_FILE = "content/parts/body.js";
 // Species-neutral body parts: tailless / wingless, torso builds, chests, and rumps.
@@ -1423,7 +1424,8 @@ FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underbridge", cond: {
         { id: "normal", w: 45, text: `[x][if cock]You push your cock through the hole. A warm mouth takes it right away and works you over with a lot of tongue and no hurry. It doesn't let go until you've emptied out.[else][if pussy]You press your pussy up to the hole. A broad, wet tongue finds you right away and keeps at it until your thighs shake against the planks.[else]You press up to the hole. A pair of hands find you and rub until you're gasping against the planks.[/if][/if][|]Someone on the other side takes care of you.[/x] You leave lighter.` },
         { id: "normal_coin", w: 25, text: `[x][if cock]You push your cock through. Someone on the other side grabs it with both hands and sucks like they've been waiting all day. You come fast and they swallow every drop.[else][if pussy]You press your pussy to the hole. Fingers spread you open and an eager mouth gets to work. You come grinding against the wall.[else]You press up to the hole. Eager hands find you and keep at it until you're gasping.[/if][/if][|]Someone on the other side takes care of you, eagerly.[/x] When you step back, three coins are sitting on the sill.`, fx: [{ k: "coin", n: 3 }] },
         { id: "size_thief", w: 10, reason: "contagious", cond: { tag: "cock", notCurse: "Hair Trigger" },
-          text: `You push your cock through the hole. Fingers close around it, gentle, then something cold and tight slides down over the tip: the rim of a jar. A hard pull, a wet pop, and a giggle from the other side. You yank back. [if tinycock]Your cock is gone entirely, and there's a pussy in its place.[else]Your cock is shorter than it was.[/if] Footsteps run off across the planks, fast and light.`, fx: [{ k: "sizeThief" }] },
+          text: `You push your cock through the hole. Fingers close around it, gentle, then something cold and tight slides down over the tip: the rim of a jar. A hard pull, a wet pop. You yank back. [if tinycock]Your cock is gone entirely, and there's a pussy in its place.[else]Your cock is shorter than it was.[/if] (Writer: big orc leaves, player drained and weak-kneed)`,
+          fx: [{ k: "sizeThief" }, { k: "lust", n: -100 }, { k: "status", id: "weak_knees" }, { k: "flag", f: "met_size_orc" }] },   // the inches go in flag stolen_inches (the orc counter, for later events)
         { id: "canine_oral", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
           text: `[x]You push your cock through the hole. Someone takes it in their mouth right away and sucks, slow and deep. You come hard, and they keep sucking until you're empty.[|]Someone on the other side takes care of you.[/x] Your groin goes hot and pulls in tight, and it keeps pulling after they let go. The other side goes quiet. You step back and look down. Your cock and balls are gone. In their place is a bitch's pussy, dark, puffy-lipped and already wet. On your way up the planks, you glance back. A golden retriever in a sleeveless shirt is leaning on the far side of the wall, licking his lips, tail going like mad. He catches your eye, grins and winks.`, fx: [{ k: "setGenitals", set: "canine", sex: "f" }] },
         { id: "canine_ride", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
@@ -1444,6 +1446,15 @@ FS.event("p_goblins", { r: "local", at: "perryn", area: "underbridge", title: "G
 CUR_FILE = "content/events/perryn/p_gossip.js";
 FS.event("p_gossip", { r: "local", at: "perryn", area: "docks", title: "Sailors' Gossip", h: 2, text: `[placeholder: sailors trade rumours on the docks]`,
     choices: [{ text: "Listen for something useful", check: { stat: "wit", dc: 8 }, pass: { text: `[placeholder: you pick out a useful rumour about dragons at Tsuzumi Isle]`, fx: [{ k: "stat", s: "wit", n: 1 }, { k: "flag", f: "heard_dragons" }] }, fail: { text: `[placeholder: it is all noise]` } }, { text: "Move on" }] });
+CUR_FILE = "content/events/perryn/p_grunt_reaction.js";
+// Placeholder reaction event (Writer is drafting): a local on the docks reacts to you wearing the pig pirate's parts (flag pig_hexed, set by the Gloryhole's cursed outcome).
+// Does not introduce the pig pirate himself. Fires once.
+FS.event("p_grunt_reaction", { r: "unique", at: "perryn", area: "docks", cond: { flag: "pig_hexed" }, title: "[placeholder: a local reacts to your parts]", h: 1,
+    text: `[placeholder: a local on the docks notices what you are wearing between your legs and reacts]`,
+    choices: [
+      { text: "Let them look", fx: [{ k: "mental", n: -2 }] },
+      { text: "Walk away", decline: true }
+    ] });
 CUR_FILE = "content/events/perryn/p_market.js";
 FS.event("p_market", { r: "timed", at: "perryn", area: "docks", time: ["evening", "night"], title: "Lantern Market", h: 2, text: `[placeholder: lantern stalls open along the docks after dark]`,
     choices: [
@@ -1455,27 +1466,9 @@ FS.event("p_market", { r: "timed", at: "perryn", area: "docks", time: ["evening"
 CUR_FILE = "content/events/perryn/p_nets.js";
 FS.event("p_nets", { r: "timed", at: "perryn", area: "docks", time: ["morning"], title: "Nets at Dawn", h: 2, text: `[placeholder: crews haul in the nets]`,
     choices: [{ text: "Lend a hand", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: they pay you in coin]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: you only get in the way]` } }, { text: "Leave them to it" }] });
-CUR_FILE = "content/events/perryn/p_pig_pirate.js";
-// Comeback stub: you meet the pig pirate once you have worn his equipment (flag pig_hexed, set by the Gloryhole's cursed outcome).
-FS.event("p_pig_pirate", { r: "unique", at: "perryn", area: "docks", cond: { flag: "pig_hexed" }, title: `[placeholder: meeting ${PIG_PIRATE_NAME}]`, h: 1,
-    text: `[placeholder: ${PIG_PIRATE_NAME} sees you on the docks and recognises his own equipment on you. He is very pleased]`,
-    choices: [
-      { text: "Talk to him", fx: [{ k: "flag", f: "met_pig_pirate" }, { k: "mental", n: -2 }] },
-      { text: "Walk away", decline: true }
-    ] });
 CUR_FILE = "content/events/perryn/p_ropes.js";
 FS.event("p_ropes", { r: "local", at: "perryn", area: "underbridge", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
     choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you find a purse tied to a post]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you fall]`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });
-CUR_FILE = "content/events/perryn/p_size_chase.js";
-// Comeback stub: a chase for your stolen inches (flag stolen_inches, set by the Gloryhole's size thief). Returns them on a pass; repeatable until then.
-FS.event("p_size_chase", { r: "local", at: "perryn", area: "docks", cond: { flag: "stolen_inches" }, title: "A Familiar Thief", h: 2,
-    text: `[placeholder: you spot the thief from the gloryhole running along the docks with a small jar under one arm. You think it is yours]`,
-    choices: [
-      { text: "Give chase (Grace check)", check: { stat: "grace", dc: 8 },
-        pass: { text: `[placeholder: you catch the thief and take the jar back]`, fx: [{ k: "returnInches" }] },
-        fail: { text: `[placeholder: the thief gets away. The jar is still out there]` } },
-      { text: "Let it go", decline: true }
-    ] });
 CUR_FILE = "content/events/perryn/p_toll.js";
 FS.event("p_toll", { r: "local", at: "perryn", area: "underbridge", cond: { flag: "bridge_fixed" }, title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] });
 CUR_FILE = "content/events/perryn/p_wall.js";
@@ -2248,7 +2241,7 @@ function removeKink(id) {
   p.kinks.splice(i, 1); log(`*Kink lifted: ${KINKS[id].name}.*`); return true;
 }
 // ---------------------------------------------------------------- body-changing event effects (the Gloryhole and its comebacks)
-// Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches for a later comeback.
+// Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches (the big orc who took them recurs in other events; flag met_size_orc).
 function sizeThief() {
   const p = state.player, b = p.body; if (!derive(p).tags.has("cock") || p.hex) return;
   if (b.cockLen < 3) {
