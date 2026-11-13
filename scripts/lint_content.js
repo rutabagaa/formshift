@@ -128,7 +128,12 @@ function check(ctx) {
     if (c.onLustGain && (typeof c.onLustGain.chance !== "number" || typeof c.onLustGain.text !== "string")) E("curse", id, "onLustGain needs { chance, needs, text }");
     if (c.dispel && (typeof c.dispel.coin !== "number" || !has(T.ITEMS, c.dispel.item) || typeof c.dispel.why !== "string")) E("curse", id, "dispel needs { coin, item (an item id), why }"); if (c.removeCost != null && typeof c.removeCost !== "number") E("curse", id, "removeCost must be a number"); });
   T.TF_CURSES.forEach(t => (t.pool || []).forEach(c => { if (!has(T.CURSES, c)) errors.push(`src/constants.js: TF_CURSES names unknown curse "${c}"`); }));
-  Object.keys(T.ITEMS).forEach(id => { const c = T.ITEMS[id]; if (!c.name || !c.text) E("item", id, "needs a name and a text"); });
+  Object.keys(T.ITEMS).forEach(id => { const c = T.ITEMS[id]; if (!c.name || !c.text) E("item", id, "needs a name and a text");
+    unknownKeys("item", id, c, ["name", "text", "use", "card", "cardChance", "cardId"]);
+    if (c.use) walkFx("item", id, c.use, "use");
+    if (c.card && (typeof c.card.cost !== "number" || !Array.isArray(c.card.fx) || !c.card.fx.length || typeof c.card.text !== "string")) E("item", id, "card needs { cost, fx, text } (the in-combat effect)");
+    if (c.cardChance != null && (typeof c.cardChance !== "number" || c.cardChance < 0 || c.cardChance > 1)) E("item", id, "cardChance must be 0 to 1");
+    if (c.cardChance != null && !c.card) E("item", id, "cardChance needs a card"); });
   Object.keys(T.BAD_ENDS).forEach(id => { const c = T.BAD_ENDS[id]; if (!c.title || !c.text) E("bad end", id, "needs a title and a text"); });
   // ---- kinks
   Object.keys(T.KINKS).forEach(id => { const k = T.KINKS[id];

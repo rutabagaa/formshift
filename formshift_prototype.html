@@ -63,6 +63,7 @@
   .card .src { height: 16px; line-height: 16px; font-size: 9.5px; color: var(--muted); text-align: center; background: rgba(0,0,0,.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
   .card .kw { color: #e9c46a; font-weight: 700; }
   .card.attack .band { background: #a8512f; } .card.attack .art { color: #d9825c; }
+  .card.item { border-color: #6fa86a; background: linear-gradient(#142015, var(--panel2)); } .card.item .band { background: #6fa86a; } .card.item .art { color: #9fd49a; }
   .card.skill .band { background: #4b7c8f; } .card.skill .art { color: #7fb7d9; }
   .card.lust { border-color: var(--lust); background: linear-gradient(#26151f, var(--panel2)); } .card.lust .band { background: var(--lust); } .card.lust .art { color: #ff7fb1; }
   .card.tf { border-color: #4f8fb8; background: linear-gradient(#111f29, var(--panel2)); } .card.tf .band { background: #4f8fb8; } .card.tf .art { color: #9ad0ee; }
@@ -187,7 +188,11 @@ function reg(kind, table, id, def) {
 }
 FS.card = (id, def) => reg("card", CARDS, id, def);
 FS.curse = (id, def) => reg("curse", CURSES, id, def);
-FS.item = (id, def) => reg("item", ITEMS, id, def);
+FS.item = (id, def) => {   // an item with a `card` also makes its item card (named like the item), which can be shuffled into the deck when a fight starts
+  reg("item", ITEMS, id, def);
+  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, cost: def.card.cost || 0, exhaust: true, fx: def.card.fx, text: def.card.text + " Exhaust. Uses up the item." }); }
+  return def;
+};
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, def);
@@ -411,6 +416,10 @@ const TAKEOVER_LOSS = [
 
 // The pig pirate has no name yet: every file that needs it uses this one constant, so the writer swaps it in one place.
 const PIG_PIRATE_NAME = "(placeholder: pig pirate name)";   // round brackets on purpose: it is used inside [placeholder: ...] text, where square brackets would read as a prose tag
+
+// Item cards: when a fight starts, each unit of a carried item that has a `card` (at most ITEM_CARD_MAX per item) is shuffled into the deck with
+// the item's own cardChance (default ITEM_CARD_CHANCE). Playing the card uses the item up; a card never drawn leaves the item in your pack.
+const ITEM_CARD_CHANCE = 0.5, ITEM_CARD_MAX = 2;
 
 // Timed statuses (applied with the fx { k: "status", id }). hours: how long it lasts. stats: stat modifiers while it lasts.
 // autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).
@@ -1016,8 +1025,20 @@ CUR_FILE = "content/curses/sensitive_spot.js";
 FS.curse("Sensitive Spot", { removeCost: 15, mods: { lustTakenPct: 25 }, stats: { grace: -1 }, text: "You take 25% more lust. Grace -1." });
 CUR_FILE = "content/items/binding_salt.js";
 FS.item("binding_salt", { name: "Binding Salt", text: "[placeholder item] A pinch of grey salt. Needed to break a hex that will not lift." });
+CUR_FILE = "content/items/cooling_tonic.js";
+FS.item("cooling_tonic", { name: "Cooling Tonic", text: "[placeholder item] A cold, bitter tonic that takes the heat out of you.",
+    use: [{ k: "lust", n: -25 }],
+    card: { cost: 1, fx: [{ k: "selfLust", n: -12 }], text: "Lose 12 lust." } });
 CUR_FILE = "content/items/dragon_token.js";
 FS.item("dragon_token", { name: "Dragon Token", text: "[placeholder item] A scale on a cord. Proof you have been to Scalefall." });
+CUR_FILE = "content/items/grog_bottle.js";
+FS.item("grog_bottle", { name: "Grog Bottle", text: "[placeholder item] A bottle of rough grog.",
+    use: [{ k: "status", id: "drunk" }],                                                   // used from the pack, outside combat
+    card: { cost: 0, fx: [{ k: "selfLust", n: 3 }, { k: "draw", n: 1 }], text: "Gain 3 lust. Draw 1." } });   // as a card in a fight (cardChance defaults to 50%)
+CUR_FILE = "content/items/healing_ration.js";
+FS.item("healing_ration", { name: "Healing Ration", text: "[placeholder item] A dense, salty ration that mends you.",
+    use: [{ k: "hp", n: 15 }],
+    card: { cost: 1, fx: [{ k: "heal", n: 10 }], text: "Heal 10." } });
 CUR_FILE = "content/items/sea_charm.js";
 FS.item("sea_charm", { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." });
 CUR_FILE = "content/kinks/feet.js";
@@ -1097,6 +1118,9 @@ FS.scene("svc_uncurse", { text: `[placeholder: the healer names a price for each
 
 FS.scene("svc_tonics", { text: `[placeholder: the tonic stall sells bottles that make parts grow or shrink. 10 coin each. NPC name TBD]`,
     choices: [
+      { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }] },
+      { text: "Buy a cooling tonic to carry (8 coin)", cond: { coinGte: 8 }, why: "You need 8 coin.", fx: [{ k: "coin", n: -8 }, { k: "item", id: "cooling_tonic" }] },
+      { text: "Buy a healing ration (6 coin)", cond: { coinGte: 6 }, why: "You need 6 coin.", fx: [{ k: "coin", n: -6 }, { k: "item", id: "healing_ration" }] },
       { text: "Swell your cock (+1.5 in, 10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: 1.5 }] },
       { text: "Shrink your cock (-1.5 in, 10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: -1.5 }] },
       { text: "Bust-up (+1 cup, 10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "bust", n: 1 }] },
@@ -1343,6 +1367,8 @@ FS.event("c_drink", { r: "common", title: "A Stranger's Drink", h: 1, text: `[pl
         { id: "grog", w: 30, text: `[placeholder: plain grog, rough and strong]`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }] },
         { id: "cider", w: 25, text: `[placeholder: sweet cider, cold and clean]`, fx: [{ k: "mental", n: 8 }] },
         { id: "seawater", w: 20, text: `[placeholder: seawater, and a coin at the bottom of the cup]`, fx: [{ k: "coin", n: 1 }] },
+        { id: "grog_gift", w: 6, text: `[placeholder: plain grog, and the stranger presses a spare bottle into your hand]`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }, { k: "item", id: "grog_bottle" }] },
+        { id: "cider_gift", w: 4, text: `[placeholder: sweet cider, and the stranger gives you a cooling tonic for the road]`, fx: [{ k: "mental", n: 8 }, { k: "item", id: "cooling_tonic" }] },
         { id: "dud", w: 15, text: `[placeholder: nothing happens. The stranger laughs at you]` },
         { id: "corvid", w: 10, text: `[placeholder: it tastes of feathers and rain]`, fx: [{ k: "pressure", form: "corvid", n: 2 }, { k: "lust", n: 4 }] }
       ] },
@@ -1417,6 +1443,8 @@ CUR_FILE = "content/events/perryn/p_market.js";
 FS.event("p_market", { r: "timed", at: "perryn", area: "docks", time: ["evening", "night"], title: "Lantern Market", h: 2, text: `[placeholder: lantern stalls open along the docks after dark]`,
     choices: [
       { text: "Buy a sea-glass charm (12 coin)", cond: { coinGte: 12, notItem: "sea_charm" }, why: "You need 12 coin and no charm yet.", fx: [{ k: "coin", n: -12 }, { k: "item", id: "sea_charm" }] },
+      { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }] },
+      { text: "Buy a healing ration (6 coin)", cond: { coinGte: 6 }, why: "You need 6 coin.", fx: [{ k: "coin", n: -6 }, { k: "item", id: "healing_ration" }] },
       { text: "Browse", fx: [{ k: "mental", n: 1 }] }
     ] });
 CUR_FILE = "content/events/perryn/p_nets.js";
@@ -2101,11 +2129,27 @@ function loadGame() {
 }
 
 // ---------------------------------------------------------------- deck
+// Item cards (see ITEM_CARD_CHANCE): the cards to shuffle into the deck for the items you carry. #dev=itemcards forces every roll.
+function itemCards(c) {
+  const out = [];
+  Object.keys(c.items || {}).forEach(id => {
+    const it = ITEMS[id]; if (!it || !it.card) return;
+    for (let k = 0; k < Math.min(c.items[id], ITEM_CARD_MAX); k++) if (state.devItemCards || rand() < (it.cardChance == null ? ITEM_CARD_CHANCE : it.cardChance)) out.push(it.cardId);
+  });
+  return out;
+}
+// Using an item from the pack (outside combat only): applies its `use` effects and uses one up.
+const itemUsable = id => !!(ITEMS[id] && ITEMS[id].use);
+function useItem(id) {
+  const p = state.player, it = ITEMS[id];
+  if (state.mode !== "explore" || !itemUsable(id) || !(p.items[id] > 0)) return false;
+  p.items[id]--; log(`*You use the ${it.name}.*`); applyFx(it.use, "choice"); return true;
+}
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these; tests cover them)
-function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
-const TYPE_LABEL = { takeover: "Lust takeover", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
-const TYPE_GLYPH = { takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
+function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.item ? "item" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
+const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
+const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
 function condLabel(k) {
   if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
   if (k.lustGte != null) return "Lust " + k.lustGte + "+"; if (k.corrGte != null) return "Corruption " + k.corrGte + "+";
@@ -2116,6 +2160,7 @@ function cardSource(id, c) {
   c = c || (state && state.player); const card = CARDS[id];
   if (card.kink) return "Kink: " + KINKS[card.kink].name;
   if (card.takeover) return "Lust takeover";
+  if (card.item) return "Item";
   if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
   const hit = [];
   if (c) Object.keys(c.parts).forEach(sl => { const pt = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (pt && (pt.cards || []).indexOf(id) >= 0) hit.push(pt.name); });
@@ -2346,7 +2391,8 @@ function startCombat(enemyId, opts) {
   const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId));
   state.combat = { enemyId, hunt: !!opts.hunt, body,
     enemy: { name: opts.hunt ? e.name + " (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
-    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
+    draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
+  if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
   state.mode = "combat"; state.scene = null; state.hand = null;
   // entering a fight flushes the text log so the fight reads on a clean page, but the lead-in (the event that started it) is kept
   state.log = opts.lead && state.leadFrom != null ? state.log.slice(state.leadFrom) : []; state.leadFrom = null;
@@ -2404,6 +2450,7 @@ function playCard(index) {
   cb.energy -= card.cost; cb.hand.splice(index, 1);
   (card.exhaust ? cb.exhaust : cb.discard).push(id);
   applyCardFx(card, id);
+  if (card.item && state.player.items[card.item] > 0) { state.player.items[card.item]--; log(`*${ITEMS[card.item].name} used up.*`); }
   checkCombatEnd();
   return true;
 }
@@ -2975,11 +3022,19 @@ function render() {
 function overlay(html, wire) { $("overlayBox").innerHTML = html; $("overlay").classList.remove("hidden"); if (wire) wire(); }
 function closeOverlay() { $("overlay").classList.add("hidden"); }
 // "Look at yourself": a menu with sub-buttons (tabs): Appearance, Measurements, Records. Everything read-only.
-const LOOK_TABS = [["body", "Appearance"], ["measure", "Measurements"], ["records", "Records"]];
+const LOOK_TABS = [["body", "Appearance"], ["measure", "Measurements"], ["records", "Records"], ["pack", "Pack"]];
+function packHtml() {
+  const p = state.player, have = Object.keys(p.items).filter(id => p.items[id] > 0 && ITEMS[id]);
+  if (!have.length) return `<p class="small" style="font-family:system-ui" id="pack">Your pack is empty.</p>`;
+  return `<div id="pack" style="font-family:system-ui">${have.map(id => { const it = ITEMS[id], ch = it.card ? Math.round((it.cardChance == null ? ITEM_CARD_CHANCE : it.cardChance) * 100) : 0;
+    return `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid #3a3020;padding:6px 0"><div style="flex:1"><b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}${it.card ? ` <i>In a fight it may turn up as a card (${ch}% each): ${esc(it.card.text)}</i>` : ""}</div></div>
+      ${itemUsable(id) ? `<button data-use="${id}"${state.mode === "explore" ? "" : " disabled"} title="${state.mode === "explore" ? "" : "Not while something is happening"}">Use</button>` : ""}</div>`; }).join("")}</div>`;
+}
 let lookTab = "body";
 function lookContent(tab) {
   const d = derive(state.player);
   if (tab === "measure") return `<div class="small look-measure" id="measure" style="font-family:system-ui">${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>`;
+  if (tab === "pack") return packHtml();
   if (tab === "records") return `<div style="font-family:system-ui" id="lookRecords">${recordsHtml()}</div>`;
   return `${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p>`;
 }
@@ -2991,6 +3046,7 @@ function showLook(tab) {
     <div id="lookBody">${lookContent(lookTab)}</div><button id="ovClose" style="margin-top:10px">Close</button>`, () => {
     $("ovClose").onclick = closeOverlay;
     $("overlayBox").querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => showLook(b.getAttribute("data-tab")); });
+    $("overlayBox").querySelectorAll("[data-use]").forEach(b => { b.onclick = () => { useItem(b.getAttribute("data-use")); render(); showLook("pack"); }; });
   });
 }
 const showAppearance = () => showLook("body");
@@ -3064,6 +3120,7 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
+    useItem, itemCards, itemUsable,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
     DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
@@ -3078,11 +3135,11 @@ if (typeof window !== "undefined") {
 //   #dev=form:otter           whole-body form      #dev=part:tail:otter   one part (slot:part id)
 //   #dev=set:lust=70,libido=40,corr=30,mental=60,coin=99,hp=20,might=8,day=3,hour=14   set numbers
 //   #dev=roll:cursed&choose:0   force the next hidden roll (event:p_gloryhole&roll:cursed&choose:0; ids: normal normal_coin size_thief canine equine cursed; c_drink: grog cider seawater dud corvid)
-//   #dev=status:drunk
+//   #dev=status:drunk   itemcards (every carried item becomes a card: #dev=item:grog_bottle:2&itemcards&fight:orc)   look:pack
 //   #dev=event:p_gloryhole&roll:cursed&choose:0   force the next hidden roll, then pick choice 0 (gloryhole ids: normal normal_coin size_thief canine equine cursed; c_drink: grog cider seawater dud corvid)
 //   #dev=status:drunk
 //   #dev=kink:paws  unkink:paws  curse:Rut  uncurse:Rut  item:sea_charm  advance:6  ambush:imp  ship  launcher
-//   #dev=look:body|measure|records   lookenemy:fennec   (an enemy with variants takes one: fight:imp:smooth, lookenemy:imp:hooved)
+//   #dev=look:body|measure|records|pack   lookenemy:fennec   (an enemy with variants takes one: fight:imp:smooth, lookenemy:imp:hooved)
 //   e.g. #dev=island:perryn:underbridge&set:lust=60,libido=30&kink:paws&fight:fennec
 // Older preset names still work: creation hand ambush combat look lookmeasure lookrecords ship kink lookenemy.
 // ======================================================================
@@ -3179,6 +3236,7 @@ function devCommand(cmd) {   // one "name:arg:arg" command
     case "roll": need(); state.devRoll = a[0]; return;   // force the next hidden roll to this outcome id (ignores conds)
     case "choose": return chooseScene(+a[0] || 0);        // pick choice N (0-based) of the open scene
     case "status": return addStatus(a[0]);
+    case "itemcards": state.devItemCards = true; return;   // every item you carry becomes a card in the next fights
     case "launcher": return;   // handled after render
     case "look": case "lookenemy": return;   // handled after render
     default: throw new Error(`unknown dev command "${name}"`);
@@ -3213,7 +3271,7 @@ function devBoot(spec) {
   if (after) {
     const [n, arg, a2] = after.split(":");
     if (n === "launcher") devLauncher();
-    else if (n === "look") showLook({ body: "body", measure: "measure", records: "records" }[arg] || "body");
+    else if (n === "look") showLook({ body: "body", measure: "measure", records: "records", pack: "pack" }[arg] || "body");
     else if (n === "lookenemy") { const id = devFind(ENEMIES, arg || (state.combat && state.combat.enemyId), "enemy", E => E.name); showFoeLook(id, a2 ? makeFoeBody(id, a2) : state.hand && state.hand.body || state.combat && state.combat.body || makeAmbushBody(id)); }
   }
 }

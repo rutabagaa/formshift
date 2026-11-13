@@ -177,6 +177,10 @@ const TAKEOVER_LOSS = [
 // The pig pirate has no name yet: every file that needs it uses this one constant, so the writer swaps it in one place.
 const PIG_PIRATE_NAME = "(placeholder: pig pirate name)";   // round brackets on purpose: it is used inside [placeholder: ...] text, where square brackets would read as a prose tag
 
+// Item cards: when a fight starts, each unit of a carried item that has a `card` (at most ITEM_CARD_MAX per item) is shuffled into the deck with
+// the item's own cardChance (default ITEM_CARD_CHANCE). Playing the card uses the item up; a card never drawn leaves the item in your pack.
+const ITEM_CARD_CHANCE = 0.5, ITEM_CARD_MAX = 2;
+
 // Timed statuses (applied with the fx { k: "status", id }). hours: how long it lasts. stats: stat modifiers while it lasts.
 // autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).
 const STATUSES = {

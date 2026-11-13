@@ -129,10 +129,16 @@ Timed statuses are a table, `STATUSES` in `src/constants.js` (`drunk`: hours, st
 ### Item, bad end, scene
 
 ```js
-FS.item("rope", { name: "Rope", text: "[placeholder item]" });
+FS.item("rope", { name: "Rope", text: "[placeholder item]" });   // a plain item: shown in the Pack, no effect
+FS.item("grog_bottle", { name: "Grog Bottle", text: "[placeholder item] A bottle of rough grog.",
+    use:  [{ k: "status", id: "drunk" }],                                                      // optional: effects (any scene fx) when used from the Pack, outside combat only
+    card: { cost: 0, fx: [{ k: "selfLust", n: 3 }, { k: "draw", n: 1 }], text: "Gain 3 lust. Draw 1." },   // optional: the in-combat effect, written like a card's fx
+    cardChance: 0.5 });                                                                         // optional: 0 to 1, default ITEM_CARD_CHANCE (0.5)
 FS.badEnd("drowned", { title: "Drowned", text: `[placeholder: bad end]` });
 FS.scene("my_scene", { text: `[placeholder]`, fx: [], choices: [{ text: "On", next: "other_scene" }] });
 ```
+
+Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fight; no pack use mid-fight). Items with `card` can turn up in a fight: when it starts, each unit you carry (up to `ITEM_CARD_MAX` = 2 per item, in `src/constants.js`) rolls `cardChance` to be shuffled into the deck as a card named after the item. Playing the card uses one up and exhausts the card; a card you never draw leaves the item in your pack. Give items with `{ k: "item", id, n }` (n: -1 uses one up). Dev: `#dev=item:grog_bottle:2&itemcards&fight:orc` puts every carried item card in the opening hand; `#dev=look:pack` opens the Pack.
 
 ### Effects you can use in scenes and choices
 

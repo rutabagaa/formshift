@@ -19,7 +19,11 @@ function reg(kind, table, id, def) {
 }
 FS.card = (id, def) => reg("card", CARDS, id, def);
 FS.curse = (id, def) => reg("curse", CURSES, id, def);
-FS.item = (id, def) => reg("item", ITEMS, id, def);
+FS.item = (id, def) => {   // an item with a `card` also makes its item card (named like the item), which can be shuffled into the deck when a fight starts
+  reg("item", ITEMS, id, def);
+  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, cost: def.card.cost || 0, exhaust: true, fx: def.card.fx, text: def.card.text + " Exhaust. Uses up the item." }); }
+  return def;
+};
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, def);
