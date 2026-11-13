@@ -181,8 +181,8 @@ likes a bargain more than the thing bargained for.
 - **Shirogane.** "A tribute. How quaint. Come here, let me see what they sent. Hm. Not what I'd have chosen, but I'm sure you'll do."
 - **Karasu Ten**, tengu, a courier, fast, loud, wrong about how funny he is. "Mail for you! No, mail for the person you'll be
   by the time I find them! Same thing!"
-- **Okiku**, bakeneko, the guest-house keeper, barely hides that she's reading your bag. "Your cat is welcome. Oh, you don't
-  have one. You do now."
+- **Okiku**, bakeneko, the guest-house keeper, barely hides that she's reading your bag. "Your cat is welcome. You don't
+  have one? You do now."
 
 **Locals on...** *Walkers:* a nice change of subject. Humans amuse, elves are tolerated as rivals, orcs are a spectacle. *Anthros:*
 fine, unless you pick the wrong house. *Corrupt bodies:* an open insult, and a hobby. The court collects interesting
