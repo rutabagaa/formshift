@@ -21,26 +21,34 @@ function statsHtml(p) {   // effective stats: base plus curse modifiers (a modif
   return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0);
     return `<div class="stat${mod ? " modded" : ""}" title="${esc(STAT_USE[s] + (mod ? " (base " + p.stats[s] + ", curses " + (mod > 0 ? "+" : "") + mod + ")" : ""))}"><span>${STAT_NAMES[s]}</span><b>${v}</b></div>`; }).join("")}</div>`;
 }
-function recordsHtml() {   // read-only: neither record can be edited by the player
+function recordsHtml() {   // read-only, ONE record: what your character understands about themselves now (the original is hidden backend truth)
   const R = recordLines();
-  return `<div class="rec orig${R.overwritten ? " overwritten" : ""}" id="recOrig"><b>Original record</b>${R.original.map(l => `<div>${esc(l)}</div>`).join("")}${R.overwritten ? `<div class="owmsg">${corr("Overwritten by " + R.by.join(" and ") + ".")}</div>` : ""}</div>
-    <div class="rec cur" id="recCur"><b>Current record</b>${R.current.map(l => `<div>${esc(l)}</div>`).join("")}</div>`;
+  return `<div class="rec cur" id="recCur"><b>Your record</b>${R.record.map(l => `<div>${esc(l)}</div>`).join("")}<div style="margin-top:6px">${R.now.map(l => `<div>${esc(l)}</div>`).join("")}</div></div>`;
 }
 function cursesHtml(p) {
   return p.curses.length ? `<h3 style="margin-top:12px">Curses</h3>` + p.curses.map(id => `<div class="small curse" title="${esc(CURSES[id].text)}"><b>${esc(id)}</b>: ${esc(CURSES[id].text)}</div>`).join("") : "";
+}
+function kinksHtml(p) {
+  return (p.kinks || []).length ? `<h3 style="margin-top:12px">Kinks</h3>` + p.kinks.map(id => `<div class="small curse" title="${esc(KINKS[id].text)}"><b>${esc(KINKS[id].name)}</b>: ${esc(KINKS[id].text)}</div>`).join("") : "";
+}
+function whereHtml() {
+  if (state.voyage) return `<b>At sea</b><br>${esc(prose(SEA.desc))}`;
+  const I = ISLANDS[state.loc]; if (!I) return "<b>At sea</b>";
+  if (state.aboard) return `<b>Your ship</b> &middot; docked at ${esc(I.name)}<br>${esc(prose(SHIP.desc))}`;
+  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}<br>${esc(I.desc)}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
 }
 function renderSheet() {
   const p = state.player, d = derive(p), mods = getMods(p);
   const tags = [...d.tags].filter(t => ["taur", "winged", "tailed", "passing", "mixed", "monstrous", "small", "large", "corrupt", "furred", "horned", "elf", "orc"].includes(t));
   const act = new Set(d.passives.filter(x => checkCond(x.cond, p)).map(x => x.id));
-  const I = state.loc ? ISLANDS[state.loc] : null, where = I ? `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}<br>${esc(I.desc)}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}` : "<b>At sea</b>";
+  const where = whereHtml();
   $("sheet").innerHTML = `<h3>${esc(p.name || "You")} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar("HP", p.hp, d.maxHp, "f-hp")}${bar("Lust", p.lust, 100, "f-lust")}${bar("Corruption", p.corruption, 100, "f-corr")}${bar("Mental", p.mental, 100, "f-mental")}
-    <div class="small">Coin: <b>${p.coin}</b> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
+    <div class="small">Coin: <b>${p.coin}</b> &nbsp; <span title="Libido sets a floor under Lust (currently ${lustFloor(p)}) and raises the Lust you take.">Libido: <b>${p.libido}</b></span> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
     ${statsHtml(p)}
     <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>
-    ${cursesHtml(p)}
+    ${cursesHtml(p)}${kinksHtml(p)}
     ${devMode() ? tfProgressHtml(p, d) : ""}
     <div class="small" style="margin-top:8px">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
     <h3 style="margin-top:12px">Passives</h3>
@@ -72,7 +80,9 @@ function cardEl(id, i, cb) {
   d.className = "card " + type + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
   const tx = corr(esc(c.text)).replace(/\b(Retain|Exhaust|Unplayable|Clear your head)\b/g, '<span class="kw">$1</span>');
   d.title = id + " (" + TYPE_LABEL[type] + ", cost " + c.cost + "): " + c.text + (c.flavor ? "\n" + c.flavor : "") + (comp ? " Compelled: you must play this." : "");
-  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${comp ? " · compelled" : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
+  const kf = c.kink ? cardFlavor(id) : "";
+  if (kf) d.title += "\n" + kf;
+  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${comp ? " · compelled" : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
   if (cb.flash && cb.flash.indexOf(i) >= 0) d.classList.add("fresh");
   d.onclick = () => { playCard(i); render(); };
   return d;
@@ -84,8 +94,9 @@ function renderCombat() {
   const e = cb.enemy, def = ENEMIES[cb.enemyId], it = intentOf(cb), L = def.lust;
   const lustInfo = L.max <= 0 ? `<div class="small">Lust: immune. ${esc(L.note)}</div>`
     : bar("Enemy lust (full = lust victory)", e.lust, e.lustMax, "f-lust") + `<div class="small">${L.resist >= 0.5 ? "Resists lust" : L.resist < 0 ? "Weak to lust" : "Normal lust"}${L.likes.length ? " · likes: " + L.likes.join(", ") : ""}${L.dislikes.length ? " · dislikes: " + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`;
-  const att = attractedTo(state.player, def.sex), orientInfo = att === null ? "" : `<div class="small">${att ? "You are attracted to this enemy: lust dealt and taken x" + (1 + ORIENT_MULT).toFixed(1) + "." : "You are not attracted to this enemy: lust dealt and taken x" + (1 - ORIENT_MULT).toFixed(1) + "."}</div>`;
-  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;(guard " + e.block + ")" : ""}</h3>${bar("HP", e.hp, e.maxHp, "f-hp")}${lustInfo}${orientInfo}<div class="intent">Next: ${esc(intentText(it))}</div>`;
+  const att = attractedTo(state.player, cb.body ? sexOf(cb.body) : def.sex), orientInfo = att === null ? "" : `<div class="small">${att ? "You are attracted to this enemy: lust dealt and taken x" + (1 + ORIENT_MULT).toFixed(1) + "." : "You are not attracted to this enemy: lust dealt and taken x" + (1 - ORIENT_MULT).toFixed(1) + "."}</div>`;
+  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;(guard " + e.block + ")" : ""}</h3>${bar("HP", e.hp, e.maxHp, "f-hp")}${lustInfo}${orientInfo}<div class="intent">Next: ${esc(intentText(it))}</div><button id="btnLookFoe" style="margin-top:6px">Look at ${esc(def.name)}</button>`;
+  $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
   const lines = (cb.log || []).slice(-40);
   $("combatLog").innerHTML = `<h3>Combat log</h3>` + lines.map(m => `<p class="${/^You play /.test(m) ? "me" : ""}">${fmt(m)}</p>`).join("");
   $("combatLog").scrollTop = $("combatLog").scrollHeight;
@@ -114,23 +125,37 @@ function eventCardEl(opts) {
   d.title = opts.title + " (" + opts.label + ", " + opts.h + " hours)";
   d.onclick = opts.onclick; return d;
 }
+function showFoeLook(id, body) {   // "Look at" a foe: third person, the same part model as you
+  const L = foeLook(id, body);
+  overlay(`<h2>${esc(L.name)}</h2><div class="small" style="font-family:system-ui" id="foeSub">${esc(L.species)}, ${esc(L.archetype)}, ${esc(L.sex)}</div>
+    <div id="foeLook">${L.paras.map(p => `<p>${fmt(p)}</p>`).join("")}</div>
+    <div class="small look-measure" style="font-family:system-ui">${L.parts.map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
+    <div class="small look-measure" id="foeMeasure" style="font-family:system-ui;margin-top:8px">${L.rows.map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
+    <p class="small" style="font-family:system-ui" id="foeFlags">${L.flags.length ? "Flags: " + esc(L.flags.join(", ")) + "." : "No flags."}${devMode() ? " Reason: " + esc(L.reason) + "." : ""}</p>
+    <button id="ovClose" style="margin-top:6px">Close</button>`, () => { $("ovClose").onclick = closeOverlay; });
+}
 function renderEvents() {
-  const bar = $("eventbar"), h = state.mode === "explore" && state.loc ? curHand() : null;
+  const bar = $("eventbar"), h = state.mode === "explore" ? curHand() : null;
   bar.classList.toggle("hidden", !h);
   if (!h) return;
-  const I = ISLANDS[state.loc], A = I.areas[state.area];
-  $("eventStrip").innerHTML = `<b>${esc(I.name)}</b> &middot; ${esc(A.name)} &nbsp;|&nbsp; ${esc(timeText())}` + (h.kind === "ambush" ? ` <span class="trouble">Trouble finds you.</span>` : "");
+  const sea = !!state.voyage, I = state.loc ? ISLANDS[state.loc] : null, A = sea ? SEA : (I ? I.areas[state.area] : SEA);
+  const place = sea ? `<b>At sea</b> &middot; ${esc(ISLANDS[state.voyage.from].short)} to ${esc(ISLANDS[state.voyage.dest].short)}` : h.kind === "ship" ? `<b>Your ship</b> &middot; docked at ${esc(I.name)}` : `<b>${esc(I.name)}</b> &middot; ${esc(A.name)}`;
+  $("eventStrip").innerHTML = `${place} &nbsp;|&nbsp; ${esc(timeText())}` + (h.kind === "ambush" ? ` <span class="trouble">Trouble finds you.</span>` : "");
   const box = $("eventHand"); box.innerHTML = "";
-  if (h.kind === "ambush") {
-    const def = ENEMIES[h.enemy];
-    box.appendChild(eventCardEl({ cls: "ambush", label: "Fight", title: "Fight: " + def.name, h: 1, text: clip(def.desc), badges: ["Fight"], src: I.name + " · " + A.name, onclick: () => { fightAmbush(); render(); } }));
-    if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: "Escape", title: h.escape.text.replace(/ \(.*\)$/, ""), h: h.escape.h || 1, text: "[placeholder: get away without a fight]", badges: [h.escape.text.replace(/^[^(]*\(/, "").replace(/\)$/, "")], src: "Only offered because you qualify", onclick: () => { escapeAmbush(); render(); } }));
+  const srcName = sea ? "At sea" : I.name + " · " + A.name;
+  if (h.kind === "ship") {
+    SHIP.slots.forEach(s => box.appendChild(eventCardEl({ cls: "common", label: "Ship", title: s.name, h: 0, text: s.text, badges: ["Not built yet"], src: "Your ship", disabled: true, onclick: () => {} })));
     $("eventExtra").innerHTML = "";
+  } else if (h.kind === "ambush") {
+    const def = ENEMIES[h.enemy];
+    box.appendChild(eventCardEl({ cls: "ambush", label: "Fight", title: "Fight: " + def.name, h: 1, text: clip(def.desc), badges: ["Fight"], src: srcName, onclick: () => { fightAmbush(); render(); } }));
+    if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: "Escape", title: h.escape.text.replace(/ \(.*\)$/, ""), h: h.escape.h || 1, text: "[placeholder: get away without a fight]", badges: [h.escape.text.replace(/^[^(]*\(/, "").replace(/\)$/, "")], src: "Only offered because you qualify", onclick: () => { escapeAmbush(); render(); } }));
+    $("eventExtra").innerHTML = `<button id="btnLookAmb">Look at ${esc(def.name)}</button>`; $("btnLookAmb").onclick = () => showFoeLook(h.enemy, h.body);
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
       box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(e.text.replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.time ? [e.time.join("/") + " only"] : []).concat(eventBadges(id)),
-        src: e.r === "common" ? "Anywhere" : I.areas[e.area || state.area].name + (e.area ? "" : " (island)"), onclick: () => { pickEvent(i); render(); } })); });
-    $("eventExtra").innerHTML = `<button id="btnRest">Rest / wait (${REST_HOURS}h): redraw</button>`; $("btnRest").onclick = () => { rest(); render(); };
+        src: e.r === "common" ? (sea ? "At sea" : "Anywhere") : sea ? "On this route" : I.areas[e.area || state.area].name + (e.area ? "" : " (island)"), onclick: () => { pickEvent(i); render(); } })); });
+    $("eventExtra").innerHTML = sea ? "" : `<button id="btnRest">Rest / wait (${REST_HOURS}h): redraw</button>`; if (!sea) $("btnRest").onclick = () => { rest(); render(); };
   }
 }
 function renderActions() {
@@ -145,11 +170,18 @@ function renderActions() {
     A.innerHTML = `<h3>Choose</h3>` + sceneChoices().map(c => btn(c.text + (c.check ? ` [${c.check.label} check, DC ${c.check.dc}, ${c.check.pct}%]` : "") + (c.h ? ` (+${c.h}h)` : ""), c.ok ? null : c.why, "c" + c.i, "choice", c.corr)).join("");
   } else if (inAmbush()) {
     A.innerHTML = `<h3>Trouble</h3><p class="small">There is nothing else to do right now.</p>`;   // an ambush offers only the fight and, if you qualify, the escape (both are cards)
+  } else if (state.voyage) {
+    A.innerHTML = `<h3>At sea</h3><p class="small">You are between ports. Something is happening on the water: pick a card.</p>` + `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve");
+  } else if (state.aboard) {
+    const sea = seaOptions();
+    A.innerHTML = `<h3>Your ship</h3>` + btn("Sleep in your bunk (" + SHIP.sleepHours + "h, free)", null, "shipsleep") + btn("Look at yourself", null, "lookself") +
+      btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve") +
+      `<h3 style="margin-top:12px">Set sail</h3>` + sea.map(t => btn("Sail to " + t.name + " (" + t.h + "h)", t.why, "t" + t.dest)).join("") +
+      `<h3 style="margin-top:12px">Ashore</h3>` + btn("Disembark to the " + ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase(), null, "disembark");
   } else {
-    const sv = serviceActions(), ar = areaOptions(), sea = seaOptions();
-    A.innerHTML = (sv.length ? `<h3>Services</h3>` + sv.map(a => btn(a.text + " (" + a.h + "h)", a.why, a.kind === "hunt" ? "hunt" : "s" + a.i)).join("") : "") +
+    const sv = serviceActions(), ar = areaOptions();
+    A.innerHTML = (sv.length ? `<h3>Services</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt" : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
       (ar.length ? `<h3 style="margin-top:12px">Walk</h3>` + ar.map(a => btn("Go to " + a.name + " (" + a.h + "h)", null, "g" + a.id)).join("") : "") +
-      `<h3 style="margin-top:12px">Sea chart</h3>` + sea.map(t => btn("Sail to " + t.name + " (" + t.h + "h)", t.why, "t" + t.dest)).join("") +
       `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve");
   }
   if (debugOn && devMode()) A.innerHTML += debugHtml();
@@ -161,6 +193,10 @@ function onAction(id) {
   if (id === "surrender") surrender();
   else if (id === "hunt") doHunt();
   else if (id === "relieve") doRelieve();
+  else if (id === "board") boardShip();
+  else if (id === "disembark") disembark();
+  else if (id === "shipsleep") shipSleep();
+  else if (id === "lookself") { showLook(); return; }
   else if (id[0] === "c") chooseScene(+id.slice(1));
   else if (id[0] === "s") doService(+id.slice(1));
   else if (id[0] === "g") goArea(id.slice(1));
@@ -169,6 +205,7 @@ function onAction(id) {
 }
 function render() {
   if (!state) return;
+  if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
   renderSheet(); renderLog(); renderCombat(); renderEvents(); renderActions();
   $("btnDebug").classList.toggle("hidden", !devMode());
   $('hdrVer').textContent = 'v' + GAME_VERSION.replace(/\.0$/, '') + ' prototype · adults only';
@@ -246,8 +283,8 @@ function debugHtml() {
     <div class="small" style="margin-top:6px">Force an ambush here:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="ambush:${f}">${f}</button>`).join(" ")}</div>`;
 }
 function debugAmbush(enemy) {
-  const list = (ISLANDS[state.loc].areas[state.area].ambush || { list: [] }).list, hit = list.find(x => x.enemy === enemy);
-  state.hand = { kind: "ambush", enemy, escape: hit && hit.escape && checkCond(hit.escape.cond) ? hit.escape : null };
+  const list = ((state.voyage ? SEA : ISLANDS[state.loc].areas[state.area]).ambush || { list: [] }).list, hit = list.find(x => x.enemy === enemy);
+  state.hand = { kind: "ambush", enemy, body: makeAmbushBody(enemy), escape: hit && hit.escape && checkCond(hit.escape.cond) ? hit.escape : null };
 }
 function wireDebug() {
   $("actions").querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => {
@@ -272,9 +309,12 @@ function devBoot(mode) {
   sessionOpts = { seed: 11, name: "Mara", pro: "she", orient: "both", origin: "elf", sex: "f", skipIntro: true }; newGame(sessionOpts);
   const p = state.player; p.stats.charm = 6; p.stats.grace = 6; p.stats.wit = 5; p.coin = 34;
   if (mode === "hand") { moveTo("tsuzumi"); state.clock = 24 + 19; state.flags.dragon_noticed = true; state.hand = { kind: "events", cards: ["t_floor", "t_show", "t_passage"] }; }
-  if (mode === "ambush") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("bruiser"); }
+  if (mode === "ambush") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
   if (mode === "combat") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
+  if (mode === "ship") { moveTo("perryn"); state.clock = 24 + 17; boardShip(); }
+  if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 4; startCombat("orc"); }
   render();
+  if (mode === "lookenemy") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("fennec"); render(); showFoeLook("fennec", state.hand.body); return; }
   if (/^look/.test(mode)) showLook({ look: "body", lookmeasure: "measure", lookrecords: "records" }[mode]);
 }
 if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
@@ -289,9 +329,9 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showGate(); }
 }
 if (typeof window !== "undefined") {
-  window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode,
+  window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, lustFloor, libidoMult, libidoFloor, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink, fixationKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
+    DATA: { KINKS, SHIP, SEA, TRAVEL_EVENT_CHANCE, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
 }

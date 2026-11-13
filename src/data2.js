@@ -121,42 +121,116 @@ const ITEMS = {
   dragon_token: { name: "Dragon Token", text: "[placeholder item] A scale on a cord. Proof you have been to Scalefall." }
 };
 
-// ---------------------------------------------------------------- ENEMIES (all names and descriptions are placeholders; the mechanics are the old templates)
-// lust: {max, resist (0..1 reduction, 1=immune, negative=weak), likes[], dislikes[]} -- likes/dislikes are body tags.
-// sex: "m" | "f" | null. Your orientation nudges lust dealt and taken against sexed enemies (see orientMult).
-// lossTf: {form, n}: the transformation a loss applies (null = none; only clearly thematic losses have one, see docs/COMBAT_AUDIT.md).
-// lossCurse / lossCurseChance: the curse a loss may give (default chance 1). Curses are rare (see CURSES).
-// corruptionOnLoss: the ONLY way an enemy raises Corruption, and only demons have it. (Victory never does.)
+// ---------------------------------------------------------------- ENEMIES (v0.7: a clear species + a tropey archetype; all names and descriptions are placeholders)
+// Every enemy has a real body in the SAME part model as the player (species, parts, measurements, sex, tags): it can be looked at, copied
+// (a TF or a body swap uses its actual parts) and flagged for kinks. `body` is a makeCreature spec; null = built when met (the Skin-thief).
+//   species / archetype: the label shown on the Look panel ("Fennec-morph, pirate").
+//   reason: why a loss may change you. "contagious" (its body or musk spreads), "converter" (changing others is its goal) or "none".
+//           Only a foe with a reason may have lossTf / theft / corruptionOnLoss. The test-suite enforces this (see docs/COMBAT_AUDIT.md).
+//   kinkTags: what an imposed kink can fixate on (see KINKS).  lossKink / lossKinkChance: a kink a loss may impose.
+//   lust: {max, resist (0..1 reduction; 1 = immune, none are for now: constructs may be later), likes[], dislikes[]}; likes/dislikes are body tags.
+//   lossTf: {form, n}.  lossCurse / lossCurseChance.  corruptionOnLoss: only demons.  (Victory never changes Corruption.)
 const ENEMIES = {
-  bruiser: { name: "Hired Bruiser", sex: "m", hp: 88, tags: ["human", "muscle"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
-    lust: { max: 0, resist: 1, likes: [], dislikes: ["monstrous"], note: "[placeholder] Lust-immune template." },
-    desc: `[placeholder: describe the hired bruiser]. He is here to hurt you for coin.`,
-    pattern: [{ name: "Heavy Swing", dmg: 23 }, { name: "Brace", block: 10 }, { name: "Shove", dmg: 13, mental: 4 }] },
-  scavenger: { name: "Pier Scavenger", sex: "m", hp: 80, tags: ["rat", "vermin"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
-    lust: { max: 58, resist: -0.25, likes: ["small", "rat"], dislikes: [], note: "[placeholder] Weak to lust." },
-    desc: `[placeholder: describe the pier scavenger]. He is grinning at you.`,
-    pattern: [{ name: "Gnaw", dmg: 21 }, { name: "Skitter", block: 7 }, { name: "Dirty Rush", dmg: 10, lust: 14 }] },
-  imp: { name: "Contract Imp", sex: "f", hp: 94, tags: ["demon", "supernatural"], corruptionOnLoss: 22, lossCurse: ["Demon's Brand"], lossCurseChance: 1, lossTf: { form: "demon", n: 2 },
-    lust: { max: 90, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it costs Corruption and brands you." },
-    desc: `[placeholder: describe the contract imp]. She is holding out a pen.`,
-    pattern: [{ name: "Fine Print", block: 10 }, { name: "Hellfire Claw", dmg: 22 }, { name: "Silken Offer", lust: 14, mental: 4 }, { name: "Hellfire Claw", dmg: 26 }] },
-  fiend: { name: "Cinder Fiend", sex: "f", hp: 72, tags: ["demon", "supernatural"], corruptionOnLoss: 18, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: { form: "demon", n: 1 },
-    lust: { max: 65, resist: 0.5, likes: ["corrupt"], dislikes: [], note: "[placeholder] Demon. Mental drain, lust-resistant." },
-    desc: `[placeholder: describe the cinder fiend]. It is made of smoke and ash.`,
-    pattern: [{ name: "Ash Grasp", dmg: 18 }, { name: "Whisper", mental: 6, lust: 7 }, { name: "Choke", dmg: 25 }] },
-  warden: { name: "Field Warden", sex: "f", hp: 90, tags: ["stag", "taur", "supernatural"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: null,
-    lust: { max: 83, resist: 0.15, likes: ["human", "passing"], dislikes: ["rat", "vermin"], note: "[placeholder] Stag-taur. Charges for big damage." },
-    desc: `[placeholder: describe the field warden]. She is a stag-taur with a spear.`,
-    pattern: [{ name: "Stalk", block: 8 }, { name: "Spear Jab", dmg: 15 }, { name: "Charge", dmg: 24 }] },
-  thief: { name: "Skin-thief", sex: null, hp: 86, tags: ["supernatural", "doppel"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, theft: true,
+  goblin_m: { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", sex: "m", hp: 52, reason: "none",
+    body: { form: "goblin", sex: "m", pro: "he", height: 118, coin: 12 },
+    tags: ["goblin", "pirate"], kinkTags: ["sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 58, resist: -0.25, likes: ["small"], dislikes: [], note: "[placeholder] Easily toppled. Weak to lust." },
+    desc: `[placeholder: describe the goblin pirate. A scrawny cutthroat with a rusty cutlass and a lot of nerve]`,
+    pattern: [{ name: "Cutlass Slash", dmg: 17 }, { name: "Dodge", block: 6 }, { name: "Dirty Trick", dmg: 8, lust: 10 }] },
+  goblin_f: { name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 74, reason: "none",
+    body: { form: "goblin", sex: "f", pro: "she", height: 122, coin: 14, numbers: { breasts: 8, ass: 8 } },
+    tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
+    lust: { max: 85, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },
+    desc: `[placeholder: describe the goblin pirate. Busty, green, half-dressed, and entirely focused on getting you under her]`,
+    pattern: [{ name: "Grab", dmg: 12, lust: 6 }, { name: "Rub Up", lust: 14, mental: 3 }, { name: "Cutlass Slash", dmg: 17 }, { name: "Dodge", block: 7 }] },
+  imp: { name: "Imp", species: "demon", archetype: "contract-pusher", sex: "m", hp: 80, reason: "converter",
+    body: { form: "demon", sex: "m", pro: "he", height: 140, corruption: 35, coin: 25, numbers: { cockLen: 6 } },
+    tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
+    lust: { max: 90, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
+    desc: `[placeholder: describe the imp. A small horned demon in a clerk's waistcoat, holding out a pen and a very long contract]`,
+    pattern: [{ name: "Fine Print", block: 10 }, { name: "Hellfire Claw", dmg: 20 }, { name: "Silken Offer", lust: 14, mental: 4 }, { name: "Hellfire Claw", dmg: 24 }] },
+  minotaur: { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 118, reason: "contagious",
+    body: { form: "bull", sex: "m", pro: "he", height: 224, coin: 8, numbers: { cockLen: 15 } },
+    tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
+    lossKink: "musk", lossKinkChance: 0.5,
+    lust: { max: 95, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
+    desc: `[placeholder: describe the minotaur. A huge horned bull-man, always in rut, with a musk you can smell from across the field]`,
+    pattern: [{ name: "Snort", block: 8, lust: 6 }, { name: "Gore", dmg: 16 }, { name: "Charge", dmg: 26 }, { name: "Pin Down", dmg: 10, lust: 12 }] },
+  otter: { name: "Otter Pirate", species: "otter", archetype: "salty sailor", sex: "m", hp: 76, reason: "none",
+    body: { form: "otter", sex: "m", pro: "he", height: 172, coin: 16 },
+    tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, lossKink: "musk", lossKinkChance: 0.5,
+    lust: { max: 75, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
+    desc: `[placeholder: describe the otter pirate. A sleek brown otter in a stained sailor's vest, smelling of brine and old sweat]`,
+    pattern: [{ name: "Boarding Axe", dmg: 18 }, { name: "Roll With It", block: 8 }, { name: "Wink and Grin", lust: 12, mental: 2 }] },
+  orc: { name: "Orc Brute", species: "human", archetype: "sweaty bruiser", sex: "m", hp: 108, reason: "none",
+    body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 205, torso: "stocky", coin: 10, numbers: { cockLen: 9 } },
+    tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, lossKink: "size", lossKinkChance: 0.5,
+    lust: { max: 70, resist: 0.15, likes: ["small"], dislikes: ["monstrous"], note: "[placeholder] Big, sweaty and plain." },
+    desc: `[placeholder: describe the orc brute. A tusked, scarred dockhand the size of a doorway, sweating through his shirt]`,
+    pattern: [{ name: "Heavy Swing", dmg: 22 }, { name: "Brace", block: 10 }, { name: "Shove", dmg: 12, mental: 4 }] },
+  fennec: { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", sex: "f", hp: 70, reason: "none",
+    body: { form: "fennec", sex: "f", pro: "she", height: 156, coin: 18 },
+    tags: ["fennec", "pirate", "furred"], kinkTags: ["paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, lossKink: "paws", lossKinkChance: 0.5,
+    lust: { max: 72, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "[placeholder] A small, quick, flirty scoundrel." },
+    desc: `[placeholder: describe the fennec pirate. A small sand-furred fox with huge ears, a tricorn hat, and quick, bare, clever feet]`,
+    pattern: [{ name: "Quick Stab", dmg: 15 }, { name: "Skip Away", block: 8 }, { name: "Playful Nip", lust: 12, dmg: 6 }] },
+  thief: { name: "Skin-thief", species: "doppelganger", archetype: "body thief", sex: null, hp: 86, reason: "converter", body: null,
+    tags: ["supernatural", "doppel"], kinkTags: [], corruptionOnLoss: 0, lossCurse: null, lossTf: null, theft: true,
     lust: { max: 60, resist: 0, likes: ["passing"], dislikes: [], note: "It wants what you are wearing." },
-    desc: `[placeholder: describe the skin-thief]. It is wearing a face it hasn't finished choosing.`,
-    pattern: [{ name: "Slip", dmg: 22 }, { name: "Mimic", block: 8 }, { name: "Wear Your Face", dmg: 11, mental: 5 }] },
-  wraith: { name: "Fog Wraith", sex: null, hp: 70, tags: ["spirit", "supernatural"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
-    lust: { max: 65, resist: 0.5, likes: [], dislikes: [], note: "[placeholder] Spirit. Barely a body." },
-    desc: `[placeholder: describe the fog wraith]. It drifts closer.`,
-    pattern: [{ name: "Cold Grasp", dmg: 18 }, { name: "Whisper", mental: 6, lust: 7 }, { name: "Choke", dmg: 24 }] }
+    desc: `[placeholder: describe the skin-thief. A doppelganger wearing a body it has not finished choosing]`,
+    pattern: [{ name: "Slip", dmg: 22 }, { name: "Mimic", block: 8 }, { name: "Wear Your Face", dmg: 11, mental: 5 }] }
 };
+// ---------------------------------------------------------------- KINKS (v0.7)
+// Imposed conditions (curses, events, TF, demons). While you carry one, "Fantasize" blocked cards (unplayable, like lust takeover) enter your
+// hand, more often as Lust climbs. The card's line is generated from the foe you are fighting: the first of KINKS[id].tags (in order) that the
+// foe's kinkTags has picks the line. No match = the "someone from Pencreak" fallback. Straight / gay are different: they pick the line by the
+// foe's sex vs. yours and fixate on the matching body parts with real measurements.  Lines are short placeholder prose, no dialogue.
+// Line tags: [race] [his] [him] [hands] [covering] [chest] [cocklen] [cockgirth] [cup] [height] and [if cock]..[else]..[/if].
+const MAX_KINKS = 3;
+const KINK_REMOVE_COST = 25;
+const KINK_CARD_LUST = 3;
+const KINKS = {
+  musk: { name: "Musk", card: "Fantasize: Musk", text: "Strong smells pull you in. Fantasize cards appear as Lust climbs.",
+    tags: ["rutting", "salty", "sweaty", "musky"],
+    lines: {
+      rutting: `You can almost smell the [race]'s rut from here. You picture burying your face in [his] [covering].`,
+      salty: `You picture the [race]'s [covering], damp with sea salt, and breathe in.`,
+      sweaty: `You picture pressing your face into the [race]'s sweaty [chest].`,
+      musky: `You picture the [race]'s musk, thick in [his] [covering], and your mouth waters.`
+    },
+    fallback: `Nothing here smells like much, so you think of a sailor on the Pencreak boat and how his bunk smelled.` },
+  paws: { name: "Paws and feet", card: "Fantasize: Feet", text: "Paws and bare feet fix your attention. Fantasize cards appear as Lust climbs.",
+    tags: ["paws", "feet"],
+    lines: {
+      paws: `You picture the [race]'s [hands] held against your face.`,
+      feet: `You look at the [race]'s feet and keep looking.`
+    },
+    fallback: `You think of a pair of bare feet on the Pencreak docks, and who they belonged to.` },
+  size: { name: "Size", card: "Fantasize: Size", text: "Big bodies get to you. Fantasize cards appear as Lust climbs.",
+    tags: ["huge", "big"],
+    lines: {
+      huge: `[if cock]The [race]'s cock is [cocklen] inches long and [cockgirth] inches thick. You keep doing the maths.[else]The [race] is huge, and you keep picturing being underneath [him].[/if]`,
+      big: `The [race] stands [height] tall. You picture being picked up.`
+    },
+    fallback: `You think of the biggest person you ever saw, and what it would be like to be under them.` },
+  straight: { name: "Straight (imposed)", card: "Fixate: Straight", orient: "straight", text: "You are only drawn to the opposite sex, and badly. Fixation cards appear as Lust climbs.",
+    lines: {
+      m: `Your eyes keep dropping to the [race]'s [if cock][cocklen] inch cock[else]hips[/if].`,
+      f: `Your eyes keep dropping to the [race]'s [if breasts][cup]-cup chest[else]hips[/if].`
+    },
+    fallback: `That is not who you want. You picture someone who is, back in Pencreak.` },
+  gay: { name: "Gay (imposed)", card: "Fixate: Gay", orient: "gay", text: "You are only drawn to your own sex, and badly. Fixation cards appear as Lust climbs.",
+    lines: {
+      m: `Your eyes keep dropping to the [race]'s [if cock][cocklen] inch cock[else]hips[/if].`,
+      f: `Your eyes keep dropping to the [race]'s [if breasts][cup]-cup chest[else]hips[/if].`
+    },
+    fallback: `That is not who you want. You picture someone who is, back in Pencreak.` }
+};
+Object.keys(KINKS).forEach(id => {
+  const k = KINKS[id];
+  CARDS[k.card] = { takeover: true, kink: id, level: 1, cost: 0, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: KINK_CARD_LUST }],
+    text: `Unplayable. At end of turn, if in hand: Gain ${KINK_CARD_LUST} lust.` };
+});
 const BAD_ENDS = {
   fallen: { title: "Corruption", text: `[placeholder: bad end. Your Corruption reached 100 and you stopped being someone who could come back from it.]` },
   hollow: { title: "Hollow", text: `[placeholder: bad end. Your Mental ran out and nothing in you minds anymore.]` }

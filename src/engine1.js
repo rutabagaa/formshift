@@ -46,7 +46,8 @@ function makeCreature(o) {
   const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
     stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
     parts, body, height: o.height || (useOrigin ? og.height : f.height),
-    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, curses: [] };
+    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, curses: [], libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [] };
+  if (o.numbers) Object.assign(c.body, o.numbers);
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
@@ -171,6 +172,11 @@ function checkCond(k, c) {
   if (k.item && !(c.items[k.item] > 0)) return false;
   if (k.notItem && c.items[k.notItem] > 0) return false;
   if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
+  if (k.hasKink && !((c.kinks || []).length > 0)) return false;
+  if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
+  if (k.noThief && state.thief) return false;
+  if (k.aboard != null && !!state.aboard !== k.aboard) return false;
+  if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
   if (k.curse && !(c.curses || []).includes(k.curse)) return false;
   if (k.notCurse && (c.curses || []).includes(k.notCurse)) return false;
   if (k.orient && !arr(k.orient).includes(c.orient)) return false;
@@ -313,30 +319,33 @@ function makeThiefBody() {
   const c = makeCreature({ form, sex, lust: 15, corruption: 10, mental: 60, coin: 18, pro: rand() < 0.2 ? "they" : null });
   return c;
 }
-function doSwap() {
+function doSwap(by) {
+  by = by || "thief"; const def = ENEMIES[by], who = def ? def.name : "the thief";
   if (settings.noTheft) {
     state.player.coin = Math.max(0, state.player.coin - 20); addMental(-5);
     log("*(Body theft is disabled in your content settings: it picks your pocket instead, and is gone.)*"); return;
   }
-  if (!state.thief) state.thief = { rec: makeThiefBody(), loc: pickThiefLoc() };
+  if (!state.thief) {   // the thief takes the body it was wearing in the fight (a copy of the foe's real body); a bare call makes one up
+    const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeThiefBody();
+    state.thief = { rec, loc: pickThiefLoc(), by };
+  }
   const before = state.player.corruption;
   swapBodies(state.player, state.thief.rec);
   state.thief.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
-  state.identity.byTheft = true;
-  log(`*You are now ${raceLabel(state.player)}, and everything that was theirs is yours: the body, the purse, and the Corruption they were carrying. Your old body is walking away somewhere on the islands.*`);
-  log("*Your original record no longer matches the body you wear.*");
+  state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
+  log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
   checkEnds();
 }
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
 function doSwapBack() {
   if (!state.thief) return;
-  swapBodies(state.player, state.thief.rec); state.thief = null; state.identity.byTheft = false;
+  swapBodies(state.player, state.thief.rec); state.thief = null; state.identity.byTheft = false; state.identity.theftAs = null;
   log("*You take your body back, and the thief goes, empty-handed.*");
 }
 
 // ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
-function log(msg) { state.log.push(msg); if (state.log.length > 80) state.log.shift(); if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
+function log(msg) { state.log.push(msg); if (state.log.length > 80) { state.log.shift(); if (state.leadFrom > 0) state.leadFrom--; } if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
 function gainCorruption(n, src) {
   const kind = String(src).split(":")[0];
   if (CORR_SOURCES.indexOf(kind) < 0) throw new Error("Corruption may only rise from player choice, loss to a corrupting enemy, or body exchange; got: " + src);
@@ -347,7 +356,10 @@ function gainCorruption(n, src) {
   checkEnds();
 }
 function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
-function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
+const lustFloor = c => libidoFloor(c && c.libido);
+function addLust(c, n) { c.lust = clamp(c.lust + n, lustFloor(c), 100); }   // lust never touches anything but lust; Libido sets the floor
+function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100); p.lust = Math.max(p.lust, lustFloor(p));
+  if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now never drops below ${lustFloor(p)}.*`); }
 function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
@@ -385,21 +397,31 @@ function rollCheck(stat, dc) { const roll = randInt(10) + 1, total = roll + stat
 // ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
 function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
   if (!sex) return null;
+  const kk = c.kinks || [];
+  if (kk.includes("straight")) return sex !== sexOf(c);
+  if (kk.includes("gay")) return sex === sexOf(c);
   const o = c.orient; return o === "both" || (o === "men" && sex === "m") || (o === "women" && sex === "f");
 }
-function orientMult(c, enemyDef) { const a = attractedTo(c, enemyDef && enemyDef.sex); return a === null ? 1 : a ? 1 + ORIENT_MULT : 1 - ORIENT_MULT; }
-// ---------------------------------------------------------------- records (original identity is kept; corruption or full body theft can overwrite it)
-function recordOverwritten() { return !!(state.identity && (state.identity.byCorr || state.identity.byTheft)); }
+function orientMult(c, enemyDef) {   // an imposed orientation kink doubles the swing
+  const a = attractedTo(c, enemyDef && enemyDef.sex), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
+  return a === null ? 1 : a ? 1 + ORIENT_MULT * k : 1 - ORIENT_MULT * k;
+}
+// ---------------------------------------------------------------- records (v0.7: ONE record)
+// state.identity.orig is the hidden backend truth, and is never shown. The Records tab shows the in-character understanding derived from it:
+// Corruption 80+ overwrites it for good (corrAs), body theft overwrites it until you swap back (theftAs), and an event can overwrite it (eventAs).
+const artOf = race => (/^[aeiou]/i.test(race) ? "an " : "a ") + race;
+function recordOverwritten() { return !!(state.identity && (state.identity.byCorr || state.identity.byTheft || state.identity.eventAs)); }
 function checkOverwrite() {
   const id = state.identity; if (!id || id.byCorr || state.player.corruption < OVERWRITE_CORR) return;
-  id.byCorr = true; log("*{c}Your original record is overwritten. It still exists, but it is no longer yours.{/c}*");
+  id.byCorr = true; id.corrAs = artOf(raceLabel(state.player)); log("*{c}Your record now says you were always like this. You almost believe it.{/c}*");
 }
 function recordLines() {
   const id = state.identity, o = id.orig, p = state.player;
-  const original = [`You started your journey as ${ORIGINS[o.origin].art}. You set off from Pencreak on ${o.date}.`,
-    `Name: ${o.name || "(none)"}. Pronouns: ${o.pro}. Attracted to: ${ORIENTATIONS[o.orient]}.`];
-  const current = [`Name: ${p.name || "(none)"}. Pronouns: ${p.pro}. Attracted to: ${ORIENTATIONS[p.orient]}.`, `You are ${/^[aeiou]/i.test(raceLabel(p)) ? "an" : "a"} ${raceLabel(p)}, ${heightText(p)} tall. It is ${timeText()}.`];
-  return { original, current, overwritten: recordOverwritten(), by: [id.byCorr ? "corruption" : null, id.byTheft ? "body theft" : null].filter(Boolean) };
+  const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
+  const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
+    `Name: ${p.name || "(none)"}. Pronouns: ${p.pro}. Attracted to: ${ORIENTATIONS[p.orient]}.`];
+  const now = [`You are ${artOf(raceLabel(p))}, ${heightText(p)} tall. It is ${timeText()}.`];
+  return { record: rec, now };
 }
 function setCurrentRecord(o) {   // the current record is free to change at any time
   const p = state.player;

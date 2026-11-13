@@ -5,17 +5,19 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: {}, losses: {}, thief: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null };
+    combat: null, scene: null, flags: {}, losses: {}, thief: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
-  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false };
+  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
   log(`*Formshift v${GAME_VERSION}.*`);
   if (opts.skipIntro) { advance(30); moveTo(START_ISLAND); }
   else runScene("intro_pencreak");
   return state;
 }
 // v0.5 was a clean reset: nothing older than SAVE_VERSION loads. Future bumps add MIGRATIONS[n] (n -> n+1) here.
-const MIGRATIONS = { 6: s => s };   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
+const MIGRATIONS = { 6: s => s,
+  7: s => { s.player.libido = LIBIDO_BASE; s.player.kinks = []; s.aboard = false; s.voyage = null; s.foe = null; s.leadFrom = null; if (s.thief) s.thief.by = s.thief.by || "thief";
+    if (s.identity) { s.identity.theftAs = null; s.identity.corrAs = null; s.identity.eventAs = null; } return s; } };   // 7 -> 8 (v0.7): libido, kinks, the ship, one record format   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
 function migrate(s) {
   if (!s || typeof s !== "object") throw new Error("bad save");
   let v = s.saveVersion || 1;
@@ -24,14 +26,20 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CURSES[id]);
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
-  if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = Object.keys(ISLANDS[s.loc].areas)[0];
-  s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false };
+  s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
+  if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
+  if (s.voyage) s.loc = null;
+  if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "thief";
+  if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
+  if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
+  s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+  s.player.lust = Math.max(s.player.lust || 0, libidoFloor(s.player.libido));
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
   return s;
 }
@@ -59,6 +67,7 @@ function condLabel(k) {
 }
 function cardSource(id, c) {
   c = c || (state && state.player); const card = CARDS[id];
+  if (card.kink) return "Kink: " + KINKS[card.kink].name;
   if (card.takeover) return "Lust takeover";
   if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
   const hit = [];
@@ -95,7 +104,7 @@ function runTrig(id, when) {
   const cb = state.combat, p = state.player;
   (CARDS[id].trig || []).forEach(t => {
     if (t.when !== when) return;
-    if (t.k === "selfLust") { addLust(p, t.n); log(`*${id}: +${t.n} lust.*`); }
+    if (t.k === "selfLust") { addLust(p, t.n); log(CARDS[id].kink ? `*${id}: ${cardFlavor(id)} +${t.n} lust.*` : `*${id}: +${t.n} lust.*`); }
     else if (t.k === "energy") { cb.energy = Math.max(0, cb.energy + t.n); log(`*${id}: ${t.n} energy.*`); }
   });
 }
@@ -107,7 +116,7 @@ function takeoverLevel(c) {   // a curse can shift the level up (only once Lust 
   const shift = c.lust >= 5 ? (c.curses || []).reduce((s, id) => s + ((CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) || 0), 0) : 0;
   return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP) + shift);
 }
-function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && (!k.needTag || hasTag(c, k.needTag)) && (!k.needAny || k.needAny.some(t => hasTag(c, t))) && (!k.notTag || !hasTag(c, k.notTag)); }
+function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && !k.kink && (!k.needTag || hasTag(c, k.needTag)) && (!k.needAny || k.needAny.some(t => hasTag(c, t))) && (!k.notTag || !hasTag(c, k.notTag)); }
 function takeoverPick(level, c) {
   const pool = Object.keys(CARDS).filter(id => takeoverOk(id, c) && CARDS[id].level <= level), w = id => CARDS[id].level * CARDS[id].level;
   let r = rand() * pool.reduce((s, id) => s + w(id), 0);
@@ -116,22 +125,62 @@ function takeoverPick(level, c) {
 }
 function takeoverStats(cb) {
   const ids = cb.hand.concat(cb.draw).filter(id => !CARDS[id].junk);
-  return { total: ids.length, swapped: ids.filter(id => CARDS[id].takeover).length, hand: cb.hand.filter(id => CARDS[id].takeover).length };
+  return { total: ids.length, swapped: ids.filter(id => CARDS[id].takeover && !CARDS[id].kink).length, hand: cb.hand.filter(id => CARDS[id].takeover && !CARDS[id].kink).length, kink: ids.filter(id => CARDS[id].kink).length };
+}
+// ---------------------------------------------------------------- KINK cards (v0.7)
+// Kinks are imposed conditions. "Fantasize" blocked cards of each kind you carry enter your hand and draw pile more often as Lust climbs.
+function kinkLine(kinkId, def, body) {   // the line for this kink against this foe (see KINKS in data2 for the rules)
+  const K = KINKS[kinkId]; if (!K) return ""; const p = state.player; let line = null;
+  if (K.orient) { const fs = body ? sexOf(body) : (def && def.sex); if (fs && attractedTo(p, fs) && K.lines[fs]) line = K.lines[fs]; }
+  else for (const tg of K.tags) if (def && (def.kinkTags || []).includes(tg) && K.lines[tg]) { line = K.lines[tg]; break; }
+  return prose(line || K.fallback, { c: line && body ? body : p });
+}
+function cardFlavor(id) {   // the generated line for a kink card against the current foe ("" for any other card or out of combat)
+  const k = CARDS[id] && CARDS[id].kink, cb = state.combat; if (!k || !cb) return "";
+  return kinkLine(k, ENEMIES[cb.enemyId], cb.body);
+}
+function addKink(id) {
+  const p = state.player, K = KINKS[id]; if (!K || p.kinks.includes(id)) return false;
+  if (K.orient) p.kinks = p.kinks.filter(x => !KINKS[x].orient);   // straight and gay exclude each other
+  if (p.kinks.length >= MAX_KINKS) { log("*You already carry as many kinks as you can hold.*"); return false; }
+  p.kinks.push(id); log(`*Kink gained: ${K.name}. ${K.text}*`); return true;
+}
+function removeKink(id) {
+  const p = state.player; if (id === "any") id = p.kinks[0]; const i = p.kinks.indexOf(id); if (i < 0) return false;
+  p.kinks.splice(i, 1); log(`*Kink lifted: ${KINKS[id].name}.*`); return true;
+}
+function randomKink() { const own = state.player.kinks, pool = Object.keys(KINKS).filter(k => !own.includes(k)); return pool.length ? pool[randInt(pool.length)] : null; }
+function fixationKink() {   // the imp's gift: you fixate on whoever the imp was (same sex = gay, otherwise straight)
+  const f = state.foe && state.foe.body; return f && sexOf(f) === sexOf(state.player) ? "gay" : "straight";
+}
+function kinkShare(c, nSlots) {   // how many of your cards turn into kink cards: scales with Lust and with how many kinks you carry
+  const nk = (c.kinks || []).length; return nk ? Math.round(nSlots * Math.min(0.4, (c.lust / 100) * 0.25 * nk)) : 0;
 }
 function updateTakeover() {
   const cb = state.combat; if (!cb) return; const p = state.player, level = takeoverLevel(p); cb.takeLevel = level; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
-  if (!level) return;
   const slots = []; cb.hand.forEach((id, i) => slots.push({ a: cb.hand, i, hand: true })); cb.draw.forEach((id, i) => slots.push({ a: cb.draw, i }));
   const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.junk; });
-  const have = counted.filter(s => CARDS[s.a[s.i]].takeover).length;
-  const want = level >= TAKEOVER_MAX ? counted.length : Math.ceil(counted.length * level / TAKEOVER_MAX);
-  const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
-  let n = 0;
-  for (let k = 0; k < Math.max(0, want - have) && k < elig.length; k++) {
-    const s = elig[k], repl = takeoverPick(level, p);
-    cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
+  const isKink = s => !!CARDS[s.a[s.i]].kink, isTake = s => CARDS[s.a[s.i]].takeover && !isKink(s);
+  let n = 0, nk = 0;
+  if (level) {
+    const have = counted.filter(isTake).length;
+    const want = level >= TAKEOVER_MAX ? counted.length : Math.ceil(counted.length * level / TAKEOVER_MAX);
+    const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
+    for (let k = 0; k < Math.max(0, want - have) && k < elig.length; k++) {
+      const s = elig[k], repl = takeoverPick(level, p);
+      cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
+    }
+  }
+  const kwant = kinkShare(p, counted.length), khave = counted.filter(isKink).length;
+  if (kwant > khave) {
+    const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
+    for (let k = 0; k < kwant - khave && k < elig.length; k++) {
+      const s = elig[k], repl = KINKS[p.kinks[randInt(p.kinks.length)]].card;
+      cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; nk++; if (s.hand) cb.flash.push(s.i);
+    }
   }
   if (n) log(`*Lust ${Math.round(p.lust)}: takeover level ${level}. ${n} card${n > 1 ? "s" : ""} in your head turn into something else.*`);
+  if (nk) log(`*Your kinks surface: ${nk} card${nk > 1 ? "s" : ""} in your head turn into fantasies.*`);
 }
 function revertTakeover(n) {
   const cb = state.combat; let done = 0; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
@@ -163,15 +212,34 @@ function enemyLustMult(e, c) {
   if (L.dislikes.some(t => hasTag(c, t))) m *= 0.75;
   return m;
 }
+function makeFoeBody(id) {   // a real creature in the same part model as the player (null for foes built when met, i.e. the Skin-thief)
+  const def = ENEMIES[id]; if (!def.body) return null;
+  const c = makeCreature(Object.assign({}, def.body, { name: def.name })); c.hp = derive(c).maxHp; return c;
+}
+// opts: {hunt: fight the foe wearing your old body, body: a body drawn earlier, lead: keep the text of the event that started this fight}
+// ---------------------------------------------------------------- the Look panel for a foe (third person; the same part model as yours)
+function foeLook(id, body) {
+  const def = ENEMIES[id], c = body || makeFoeBody(id) || makeThiefBody(), d = derive(c), race = raceLabel(c);
+  const P = slot => PARTS[slot][c.parts[slot]], build = P("torso").name.replace(" build", "");
+  const partRows = [["Head", "head"], ["Covering", "covering"], ["Arms", "arms"], ["Legs", "lowerBody"], ["Tail", "tail"], ["Wings", "wings"], ["Sex", "genitals"]]
+    .filter(r => P(r[1]).species !== null || r[1] === "genitals").map(r => [r[0], P(r[1]).name]);
+  const rows = measurements(c).filter(r => !settings.hideExplicit || ["Height", "Weight", "Build"].includes(r[0]));
+  const flags = (def.kinkTags || []).slice();
+  return { id, name: def.name, species: SPECIES_LABEL[def.species] || def.species, archetype: def.archetype, sex: sexOf(c) === "f" ? "female" : "male", reason: def.reason,
+    paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${heightText(c)} tall, about ${weightLb(c)} lb.`.replace(/^./, m => m.toUpperCase())],
+    parts: partRows, rows, flags, tags: Array.from(d.tags) };
+}
 function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
-  state.combat = { enemyId, hunt: !!opts.hunt,
-    enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
+  const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId) || makeThiefBody());
+  state.combat = { enemyId, hunt: !!opts.hunt, body,
+    enemy: { name: opts.hunt ? e.name + " (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   state.mode = "combat"; state.scene = null; state.hand = null;
-  state.log = [];   // entering a fight flushes the text log, so the fight reads on a clean page
+  // entering a fight flushes the text log so the fight reads on a clean page, but the lead-in (the event that started it) is kept
+  state.log = opts.lead && state.leadFrom != null ? state.log.slice(state.leadFrom) : []; state.leadFrom = null;
   const open = getMods(p).openLust || 0; if (open) { addLust(p, Math.max(0, Math.min(open, 99 - p.lust))); log(`*Your curse acts up: you start this fight with ${Math.round(p.lust)} lust.*`); }
-  log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  log(prose(e.desc, { c: body }) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
   updateTakeover();
   playerTurnStart(true);
 }
@@ -248,7 +316,7 @@ function enemyAct() {
   if (it.dmg) { const soak = Math.min(cb.block, it.dmg); cb.block -= soak; p.hp -= it.dmg - soak; msg.push(`${it.dmg} damage (${soak} blocked)`); }
   if (it.lust) {
     let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1) * orientMult(p, ENEMIES[cb.enemyId]);
-    n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
+    n = Math.max(1, Math.round(n * libidoMult(p.libido))); addLust(p, n); msg.push(`${n} lust`);
   }
   if (it.mental) { const lost = Math.min(it.mental, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); addMental(-lost); msg.push(lost < it.mental ? `Mental -${lost} (you hold on)` : `Mental -${lost}`); }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
@@ -266,20 +334,21 @@ function checkCombatEnd() {
 }
 function endCombat(result, cause) {
   const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt;
-  state.lastEnd = cause; state.combat = null; state.mode = "explore"; state.hand = null;
+  state.lastEnd = cause; state.foe = { id, body: cb.body }; state.combat = null; state.mode = "explore"; state.hand = null;
   if (result === "win") {
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : `*${def.name} is beaten.*`);
-    runScene("win_" + id + (hunt ? "_hunt" : ""));      // victories NEVER grant corruption; only a player's choice inside can
+    runScene(hunt ? "win_hunt" : "win_" + id);      // victories NEVER grant corruption; only a player's choice inside can
   } else {
     state.losses[id] = (state.losses[id] || 0) + 1;
     const p = state.player;
-    p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
+    p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.max(lustFloor(p), Math.min(p.lust, 30));
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
-    runScene("lose_" + id + (hunt ? "_hunt" : ""), "loss");
+    runScene(hunt ? "lose_hunt" : "lose_" + id, "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
     if (!hunt && def.lossCurse && state.mode !== "end" && rand() < (def.lossCurseChance == null ? 1 : def.lossCurseChance)) addCurse(def.lossCurse);
+    if (!hunt && def.lossKink && state.mode !== "end" && rand() < (def.lossKinkChance == null ? 1 : def.lossKinkChance)) addKink(def.lossKink);
     state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
     checkEnds();
   }
@@ -293,8 +362,9 @@ function sceneDef(id, v) {
   return s;
 }
 function pickVariant(base) { if (!base.variants) return -1; for (let i = 0; i < base.variants.length; i++) if (checkCond(base.variants[i].cond)) return i; return -1; }
-function runScene(id, src) {
+function runScene(id, src, chain) {   // chain: a follow-on scene of the same event (keeps the lead-in marker)
   const base = SCENES[id]; if (!base) throw new Error("missing scene " + id);
+  if (!chain) state.leadFrom = state.log.length;
   const v = pickVariant(base), s = sceneDef(id, v);
   if (s.text) log(prose(s.text));
   state.mode = "explore"; state.scene = null;
@@ -311,6 +381,8 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
   const out = [];
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const cost = CURSES[id].removeCost || 12;
     out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
+  if (s.gen === "curseRemoval") state.player.kinks.forEach(id => { const cost = KINK_REMOVE_COST;
+    out.push({ text: `Lift ${KINKS[id].name} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "unkink", id }] }); });
   return out.concat(s.choices || []);
 }
 function chooseScene(i) {
@@ -322,11 +394,11 @@ function chooseScene(i) {
   if (ch.check) {
     const r = rollCheck(ch.check.stat, ch.check.dc), br = r.pass ? ch.pass : ch.fail;
     log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}): rolled ${r.roll} + ${statOf(state.player, ch.check.stat)} = ${r.total}. ${r.pass ? "Success" : "Failure"}.*`);
-    if (br) { if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (br.next && state.mode !== "combat" && state.mode !== "end") runScene(br.next); }
+    if (br) { if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (br.next && state.mode !== "combat" && state.mode !== "end") runScene(br.next, null, true); }
     return true;
   }
   applyFx(ch.fx || [], "choice");
-  if (ch.next && state.mode !== "combat" && state.mode !== "end") runScene(ch.next);
+  if (ch.next && state.mode !== "combat" && state.mode !== "end") runScene(ch.next, null, true);
   return true;
 }
 function applyFx(list, src) {
@@ -339,7 +411,11 @@ function applyFx(list, src) {
         gainCorruption(f.n, "choice"); break;
       case "cleanse": cleanse(f.n); break;
       case "mental": addMental(f.n); break;
-      case "lust": addLust(p, f.n); break;
+      case "lust": addLust(p, f.n > 0 ? Math.round(f.n * libidoMult(p.libido)) : f.n); break;
+      case "libido": addLibido(f.n); break;
+      case "kink": addKink(f.id === "random" ? randomKink() : f.id === "fixation" ? fixationKink() : f.id); break;
+      case "unkink": removeKink(f.id); break;
+      case "record": state.identity.eventAs = f.art ? f.art : null; log(f.art ? "*Your record changes to match.*" : "*Your record goes back to what it was.*"); break;
       case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
       case "healFull": p.hp = derive(p).maxHp; break;
       case "coin": p.coin = Math.max(0, p.coin + f.n); break;
@@ -350,17 +426,18 @@ function applyFx(list, src) {
       case "grow": growBody(p, f.what, f.n); break;
       case "curse": addCurse(f.pool || f.id); break;
       case "uncurse": removeCurse(f.id); break;
-      case "uncurseAll": state.player.curses.length = 0; log("*Every curse is lifted.*"); break;
+      case "uncurseAll": state.player.curses.length = 0; state.player.kinks.length = 0; log("*Every curse and kink is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;
       case "unflag": delete state.flags[f.f]; break;
       case "tf": transformToward(p, f.form, f.n); break;
       case "tfPart": transformPart(p, f.slot, f.id); break;
-      case "swap": doSwap(); break;
+      case "swap": doSwap(f.by); break;
       case "swapBack": doSwapBack(); break;
       case "moveTo": moveTo(f.loc); break;
+      case "board": state.aboard = true; state.hand = null; break;
       case "combat":
         if (ENEMIES[f.enemy].theft && !f.hunt && (settings.noTheft || state.thief)) { log("*Something stirs, and thinks better of it.*"); break; }
-        startCombat(f.enemy, { hunt: !!f.hunt }); break;
+        startCombat(f.enemy, { hunt: !!f.hunt, lead: true }); break;
     }
   });
 }
@@ -372,21 +449,26 @@ const RARITY_W = { common: 2, local: 3, timed: 4, unique: 3 };
 const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique: "Unique", ambush: "Trouble" };
 const EVENT_HAND_SIZE = 3;
 function eventEligible(id) {
-  const e = EVENTS[id];
+  const e = EVENTS[id], sea = e.at === "sea";
+  if (sea !== !!state.voyage) return false;   // sea events (and only they) are dealt while you are sailing
   if (e.r === "unique" && state.flags["done_" + id]) return false;
-  if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
+  if (sea) { if (e.route && state.voyage && e.route.indexOf(state.voyage.from) < 0 && e.route.indexOf(state.voyage.dest) < 0) return false; }
+  else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   return checkCond(e.cond);
 }
+function makeAmbushBody(enemy) { return makeFoeBody(enemy) || makeThiefBody(); }
 // draw: in an ambush spot the roll may replace the WHOLE hand with one red Fight card (plus an escape card only if you qualify)
 function drawHand() {
-  const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = Object.keys(I.areas)[0];
-  const area = I.areas[state.area], A = area.ambush;
+  let area;
+  if (state.voyage) area = SEA;
+  else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
+  const A = area.ambush;
   if (A && !state.noAmbush && rand() < A.chance) {
     const list = A.list.filter(x => checkCond(x.cond) && !(x.theft && (settings.noTheft || state.thief)));
     if (list.length) {
       const pick = weightedPick(list);
-      return (state.hand = { kind: "ambush", enemy: pick.enemy, escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });
+      return (state.hand = { kind: "ambush", enemy: pick.enemy, body: makeAmbushBody(pick.enemy), escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });
     }
   }
   state.noAmbush = false;
@@ -398,31 +480,43 @@ function drawHand() {
   }
   return (state.hand = { kind: "events", cards });
 }
-function curHand() { if (!state || state.mode !== "explore" || !state.loc) return null; if (!state.hand) drawHand(); return state.hand; }
+// What you see: while sailing, a sea hand (or, once the event is over, you arrive); aboard at a dock, the ship screen; otherwise the island hand.
+function curHand() {
+  if (!state || state.mode !== "explore") return null;
+  if (state.voyage) {
+    if (state.voyage.stage >= 1) { finishVoyage(); return curHand(); }
+    if (!state.hand) drawHand(); return state.hand;
+  }
+  if (!state.loc) return null;
+  if (state.aboard) return { kind: "ship" };
+  if (!state.hand) drawHand(); return state.hand;
+}
 const inAmbush = () => { const h = curHand(); return !!h && h.kind === "ambush"; };
+const ashore = () => { const h = curHand(); return h && h.kind === "events" && !state.voyage ? h : null; };
 function pickEvent(i) {
   const h = curHand(); if (!h || h.kind !== "events") return false;
   const id = h.cards[i]; if (!id) return false;
   state.hand = null; state.turnCount++; advance(EVENTS[id].h || 1);
+  if (state.voyage) state.voyage.stage = 1;
   if (EVENTS[id].r === "unique") state.flags["done_" + id] = true;
   runScene("ev_" + id); return true;
 }
 function fightAmbush() {
   const h = curHand(); if (!h || h.kind !== "ambush") return false;
-  state.hand = null; state.noAmbush = true; state.turnCount++; advance(1); startCombat(h.enemy); return true;
+  state.hand = null; state.noAmbush = true; state.turnCount++; advance(1); if (state.voyage) state.voyage.stage = 1; startCombat(h.enemy, { body: h.body }); return true;
 }
 function escapeAmbush() {
   const h = curHand(); if (!h || h.kind !== "ambush" || !h.escape) return false;
-  const esc = h.escape; state.hand = null; state.noAmbush = true; state.turnCount++; advance(esc.h || 1);
+  const esc = h.escape; state.hand = null; state.noAmbush = true; state.turnCount++; advance(esc.h || 1); if (state.voyage) state.voyage.stage = 1;
   runScene("escape"); applyFx(esc.fx || [], "choice"); return true;
 }
-function rest() {   // wait: costs hours, heals a little, redraws the hand
-  const h = curHand(); if (!h || h.kind !== "events") return false;
+function rest() {   // wait: costs hours, heals a little, redraws the hand (not at sea, not aboard)
+  if (!ashore()) return false;
   state.hand = null; state.turnCount++; advance(REST_HOURS); runScene("rest"); return true;
 }
 const REST_HOURS = 2;
 function goArea(id) {
-  const h = curHand(); if (!h || h.kind !== "events") return false;
+  if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
   state.area = id; state.hand = null; state.turnCount++; advance(1); log(prose(I.areas[id].desc)); return true;
 }
@@ -430,27 +524,52 @@ function areaOptions() { const I = ISLANDS[state.loc]; return Object.keys(I.area
 function serviceActions() {
   const I = ISLANDS[state.loc], out = [];
   I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
-  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: "Confront the thief wearing your old body", h: 1, why: null });
+  if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
+  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: `Confront the ${ENEMIES[state.thief.by].name} wearing your old body`, h: 1, why: null });
   return out;
 }
 function doService(i) {
-  const h = curHand(); if (!h || h.kind !== "events") return false;
+  if (!ashore()) return false;
   const s = ISLANDS[state.loc].services[i]; if (!s || checkReqs(s.reqs)) return false;
   state.hand = null; state.turnCount++; advance(s.h || 1); runScene(s.scene); return true;
 }
 function doHunt() {
-  const h = curHand(); if (!h || h.kind !== "events" || !state.thief || state.thief.loc !== state.loc) return false;
-  state.hand = null; advance(1); startCombat("thief", { hunt: true }); return true;
+  if (!ashore() || !state.thief || state.thief.loc !== state.loc) return false;
+  state.hand = null; advance(1); startCombat(state.thief.by, { hunt: true }); return true;
+}
+// ---------------------------------------------------------------- the ship (a location: sleep, look at yourself, sail, future content)
+function boardShip() {
+  if (!ashore() || state.area !== ISLANDS[state.loc].dock) return false;
+  state.aboard = true; state.hand = null; state.turnCount++; log(prose(SHIP.board)); return true;
+}
+function disembark() {
+  if (!state.aboard || state.voyage || state.mode !== "explore") return false;
+  state.aboard = false; state.hand = null; state.area = ISLANDS[state.loc].dock; state.turnCount++; log(prose(SHIP.leave)); return true;
+}
+function shipSleep() {
+  if (!state.aboard || state.voyage || state.mode !== "explore") return false;
+  state.turnCount++; advance(SHIP.sleepHours); runScene("svc_ship"); return true;
 }
 function seaOptions() {
   return Object.keys(ISLANDS).filter(d => d !== state.loc).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: islandLock(d) }));
 }
+// Sailing is a voyage in two legs. Most voyages (TRAVEL_EVENT_CHANCE) deal a sea hand between them; you arrive once it is resolved.
 function sail(dest) {
-  const h = curHand(); if (!h || h.kind !== "events" || !ISLANDS[dest] || dest === state.loc || islandLock(dest)) return false;
-  advance(seaHours(state.loc, dest)); moveTo(dest); return true;
+  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest)) return false;
+  const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
+  log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", ISLANDS[dest].name));
+  advance(first); state.turnCount++;
+  state.voyage = { from: state.loc, dest, rest: total - first, stage: 0 }; state.loc = null; state.hand = null; state.noAmbush = false;
+  if (rand() >= TRAVEL_EVENT_CHANCE) state.voyage.stage = 1;
+  curHand();   // settles an uneventful voyage straight away
+  return true;
 }
-function moveTo(dest) {
-  state.loc = dest; state.area = Object.keys(ISLANDS[dest].areas)[0]; state.hand = null; state.turnCount++; state.noAmbush = false;
+function finishVoyage() {
+  const v = state.voyage; if (!v) return;
+  advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, true);
+}
+function moveTo(dest, aboard) {
+  state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
   log(prose(ISLANDS[dest].arrive));
   if (state.thief) {
     if (rand() < 0.4) state.thief.loc = pickThiefLoc();
@@ -469,7 +588,7 @@ function eventBadges(id) {   // what a card promises, read off its data (shown o
 // ---------------------------------------------------------------- relieve (out-of-combat lust relief): lust only, never corruption
 function relieveText(c) {
   c = c || state.player; const d = derive(c), b = c.body, R = RELIEVE, pick = a => a[randInt(a.length)];
-  const sp = PARTS.genitals[c.parts.genitals].species, parts = [R.where[state.loc] || R.where.sea];
+  const sp = PARTS.genitals[c.parts.genitals].species, parts = [(!state.aboard && R.where[state.loc]) || R.where.sea];
   const hasCock = d.tags.has("cock"), hasPussy = d.tags.has("pussy");
   if (!hasCock && !hasPussy) parts.push(R.nothing);
   if (hasCock) { parts.push(pick(R.cock[sp])); if (b.cockLen >= 10) parts.push(R.extras.bigcock); else if (b.cockLen < 5) parts.push(R.extras.smallcock); if (ballOf(c) >= 3.5) parts.push(R.extras.bigballs); }
@@ -484,10 +603,10 @@ function relieveText(c) {
   return prose(parts.join(" "), { c });
 }
 function doRelieve() {
-  if (!state || state.mode !== "explore" || (state.loc && inAmbush())) return false;
+  if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush())) return false;
   const p = state.player, before = p.lust, corr = p.corruption;
   log(relieveText(p));
-  p.lust = before >= 15 ? Math.max(0, before - RELIEVE.RELIEF) : 0;
+  p.lust = Math.max(lustFloor(p), before >= 15 ? before - RELIEVE.RELIEF : 0);
   addMental(2);
   state.turnCount++; advance(1); state.hand = null;
   log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);

@@ -9,15 +9,17 @@
 //   -> when you draw a hand there and the roll hits, the whole hand is replaced by ONE red Fight card (+ the escape card if you qualify).
 // services: fixed actions (curse removal, tonic stall, bunk), each costs hours. lock: {cond, why} (a locked island cannot be sailed to).
 const ISLANDS = {
-  perryn: { name: "Port Perryn", short: "Perryn",
+  perryn: { name: "Port Perryn", short: "Perryn", dock: "docks",
     desc: `[placeholder: describe Port Perryn, a ramshackle sailors' port on bridges and floating houses]`,
     arrive: `[placeholder: you arrive at Port Perryn]`,
     areas: {
       docks: { name: "Docks", desc: `[placeholder: describe the docks]` },
       underbridge: { name: "Underbridge", desc: `[placeholder: describe the underbridge]`,
         ambush: { chance: 0.4, list: [
-          { enemy: "bruiser", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-          { enemy: "scavenger", w: 2, escape: { text: "Talk him down (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+          { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
+          { enemy: "goblin_f", w: 2, escape: { text: "Shove past her (Might 6+)", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } },
+          { enemy: "otter", w: 2, escape: { text: "Talk him down (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+          { enemy: "fennec", w: 2, escape: { text: "Out-think her (Wit 6+)", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
           { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer (Will 7+)", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
         ] } }
     },
@@ -26,44 +28,50 @@ const ISLANDS = {
       { text: "Browse the tonic stall [placeholder NPC]", scene: "svc_tonics", h: 1 },
       { text: "Rent a bunk (5 coin, sleep 8 hours)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] }
     ] },
-  stangus: { name: "St. Angus", short: "St. Angus",
+  stangus: { name: "St. Angus", short: "St. Angus", dock: "landing",
     desc: `[placeholder: describe St. Angus, fertile idyllic farmland. The Treatment and the herd culture are not written yet]`,
     arrive: `[placeholder: you arrive at St. Angus]`,
     areas: {
-      farmlands: { name: "Farmlands", desc: `[placeholder: describe the farmlands]` },
+      landing: { name: "Landing", desc: `[placeholder: describe the landing stage where the ferries and cattle barges come in]` },
+      farmlands: { name: "Farmlands", desc: `[placeholder: describe the farmlands]`,
+        ambush: { chance: 0.25, list: [
+          { enemy: "minotaur", w: 1, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
+        ] } },
       backfields: { name: "Back Fields", desc: `[placeholder: describe the back fields]`,
-        ambush: { chance: 0.4, list: [
-          { enemy: "warden", w: 3, escape: { text: "Talk your way past (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+        ambush: { chance: 0.45, list: [
+          { enemy: "minotaur", w: 3, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
           { enemy: "thief", w: 1, theft: true, escape: { text: "Spot it first (Wit 7+)", cond: { statGte: { wit: 7 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
         ] } }
     },
     services: [
       { text: "Rent a hay-loft bed (3 coin, sleep 8 hours)", scene: "svc_loft", h: 8, reqs: [{ cond: { coinGte: 3 }, why: "You need 3 coin." }] }
     ] },
-  tsuzumi: { name: "Tsuzumi Isle", short: "Tsuzumi",
+  tsuzumi: { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
     desc: `[placeholder: describe Tsuzumi Isle, Nuki's resort-casino. Yokai and spirit content lives here]`,
     arrive: `[placeholder: you arrive at Tsuzumi Isle]`,
     areas: {
+      pier: { name: "Pier", desc: `[placeholder: describe the resort pier and its lanterns]` },
       veranda: { name: "Veranda", desc: `[placeholder: describe the veranda and the casino floor]` },
       springs: { name: "Hot Springs", desc: `[placeholder: describe the hot springs]` },
       path: { name: "Lantern Path", desc: `[placeholder: describe the lantern path]`,
         ambush: { chance: 0.4, list: [
-          { enemy: "wraith", w: 3, escape: { text: "Hold your ground (Will 6+)", cond: { anyOf: [{ statGte: { will: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } },
-          { enemy: "bruiser", w: 1, escape: { text: "Show you are a guest (Charm 6+)", cond: { statGte: { charm: 6 } }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } }
+          { enemy: "orc", w: 3, escape: { text: "Show you are a guest (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+          { enemy: "fennec", w: 1, escape: { text: "Out-think her (Wit 6+)", cond: { statGte: { wit: 6 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
         ] } }
     },
     services: [
       { text: "Book a room (10 coin, sleep 8 hours)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
     ] },
-  scalefall: { name: "Scalefall", short: "Scalefall",
+  scalefall: { name: "Scalefall", short: "Scalefall", dock: "beach",
     desc: `[placeholder: describe Scalefall, a scorched dragon homeland]`,
     arrive: `[placeholder: you arrive at Scalefall]`,
     lock: { cond: { anyOf: [{ flag: "scalefall_open" }, { dayGte: 10 }] }, why: "[placeholder: you do not know the way yet. A dragon guest at Tsuzumi Isle might, or wait until day 10.]" },
     areas: {
+      beach: { name: "Black Beach", desc: `[placeholder: describe the black beach where your ship is pulled up]` },
       flats: { name: "Ash Flats", desc: `[placeholder: describe the ash flats]`,
         ambush: { chance: 0.45, list: [
-          { enemy: "fiend", w: 3, escape: { text: "Face it down (Will 7+)", cond: { statGte: { will: 7 } }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } },
-          { enemy: "imp", w: 1, escape: { text: "Refuse the offer (Will 7+)", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
+          { enemy: "imp", w: 3, escape: { text: "Refuse the offer (Will 7+)", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } },
+          { enemy: "orc", w: 1, escape: { text: "Face him down (Will 7+)", cond: { statGte: { will: 7 } }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
         ] } },
       roost: { name: "Roost", desc: `[placeholder: describe the dragon roost]` }
     },
@@ -71,6 +79,24 @@ const ISLANDS = {
       { text: "Sleep in the warm stone (sleep 8 hours)", scene: "svc_warm", h: 8 }
     ] }
 };
+// ---------------------------------------------------------------- THE SHIP and THE SEA (v0.7)
+// Your ship is a location: you board it at an island's dock area and sail from it. It is a hub stub for now (sleep, look at yourself, sail,
+// placeholder slots for later content, like a camp or a ship's deck). Sailing is a voyage in two legs with a sea event hand between them.
+const TRAVEL_EVENT_CHANCE = 0.85;
+const SHIP = {
+  board: `[placeholder: you go aboard your ship]`, leave: `[placeholder: you go back down to the dock]`,
+  cast: `[placeholder: you cast off from [from] and set a course for [to]]`, sleepHours: 8,
+  desc: `[placeholder: describe your ship, a small boat with a bunk, a lamp and a locker]`,
+  slots: [{ name: "Cargo hold", text: "[placeholder] Later: stored goods." }, { name: "Crew quarters", text: "[placeholder] Later: crew." }, { name: "Captain's cabin", text: "[placeholder] Later: your cabin, and whoever you bring to it." }]
+};
+// the open sea: the same ambush mechanic as an island area (a pirate boarding party replaces the hand with one Fight card)
+const SEA = { name: "At sea", desc: `[placeholder: open water]`,
+  ambush: { chance: 0.3, list: [
+    { enemy: "goblin_m", w: 2, escape: { text: "Outrun them (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
+    { enemy: "goblin_f", w: 1, escape: { text: "Outrun them (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
+    { enemy: "otter", w: 2, escape: { text: "Bluff them off (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+    { enemy: "fennec", w: 1, escape: { text: "Out-sail her (Wit 6+)", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
+  ] } };
 const START_ISLAND = "perryn";
 // sailing hours between islands (symmetric)
 const SEA_HOURS = { "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9 };
@@ -118,13 +144,15 @@ const EVENTS = {
     choices: [{ text: "Listen for something useful", check: { stat: "wit", dc: 8 }, pass: { text: `[placeholder: you pick out a useful rumour about dragons at Tsuzumi Isle]`, fx: [{ k: "stat", s: "wit", n: 1 }, { k: "flag", f: "heard_dragons" }] }, fail: { text: `[placeholder: it is all noise]` } }, { text: "Move on" }] },
   p_dice: { r: "local", at: "perryn", area: "docks", title: "Otter Dice Game", h: 1, cond: { coinGte: 5 }, text: `[placeholder: scruffy otter pirates run a dice game on an upturned barrel]`,
     choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you win]`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] },
-  p_bruiser: { r: "local", at: "perryn", area: "underbridge", title: "A Bruiser Wants a Word", h: 1, text: `[placeholder: a hired bruiser blocks the bridge]`,
-    choices: [{ text: "Fight him", fx: [{ k: "combat", enemy: "bruiser" }] }, { text: "Back off" }] },
+  p_goblins: { r: "local", at: "perryn", area: "underbridge", title: "Goblins on the Bridge", h: 1, text: `[placeholder: a goblin pirate blocks the bridge with a rusty cutlass]`,
+    choices: [{ text: "Fight him", fx: [{ k: "combat", enemy: "goblin_m" }] }, { text: "Back off" }] },
+  p_potion: { r: "local", at: "perryn", area: "docks", title: "A Dubious Bottle", h: 1, text: `[placeholder: a sailor sells a bottle with no label. [x]He says it will give you a taste for something[|]He says it will change your tastes[/x]]`,
+    choices: [{ text: "Drink it (a random kink, 1 coin)", cond: { coinGte: 1 }, why: "You need 1 coin.", fx: [{ k: "coin", n: -1 }, { k: "kink", id: "random" }, { k: "lust", n: 4 }] }, { text: "Pass" }] },
   p_ropes: { r: "local", at: "perryn", area: "underbridge", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
     choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you find a purse tied to a post]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you fall]`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] },
   p_agent: { r: "local", at: "perryn", area: "underbridge", title: "A Demon's Agent", h: 1, text: `[placeholder: a demon's agent offers you a bargain: coin and power in exchange for your signature]`,
     choices: [
-      { text: "Sign", fx: [{ k: "corr", n: 8 }, { k: "coin", n: 30 }, { k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }] },
+      { text: "Sign", fx: [{ k: "corr", n: 8 }, { k: "coin", n: 30 }, { k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 5 }] },
       { text: "Decline" }
     ] },
   p_market: { r: "timed", at: "perryn", area: "docks", time: ["evening", "night"], title: "Lantern Market", h: 2, text: `[placeholder: lantern stalls open along the docks after dark]`,
@@ -153,12 +181,14 @@ const EVENTS = {
   s_orchard: { r: "local", at: "stangus", area: "farmlands", title: "The Orchard", h: 2, text: `[placeholder: you rest in the orchard and eat fruit]`, fx: [{ k: "hp", n: 8 }, { k: "lust", n: 3 }] },
   s_farmhand: { r: "local", at: "stangus", area: "farmlands", title: "A Farmhand", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: a farmhand you find attractive leans on a fence]`,
     choices: [{ text: "Chat", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: a pleasant hour]`, fx: [{ k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: they are busy]` } }, { text: "Move on" }] },
-  s_warden: { r: "local", at: "stangus", area: "backfields", title: "A Warden on the Path", h: 1, text: `[placeholder: a field warden blocks the path]`,
+  s_bull: { r: "local", at: "stangus", area: "backfields", title: "A Bull in the Path", h: 1, text: `[placeholder: a minotaur stands in the path, huge and in rut, and the wind is carrying his scent straight to you]`,
     choices: [
-      { text: "Fight her", fx: [{ k: "combat", enemy: "warden" }] },
-      { text: "Talk past her", check: { stat: "charm", dc: 10 }, pass: { text: `[placeholder: she lets you through]`, fx: [{ k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: she does not let you through]`, fx: [{ k: "combat", enemy: "warden" }] } },
+      { text: "Fight him", fx: [{ k: "combat", enemy: "minotaur" }] },
+      { text: "Slip past", check: { stat: "grace", dc: 10 }, pass: { text: `[placeholder: you get past him]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: he notices you]`, fx: [{ k: "combat", enemy: "minotaur" }] } },
       { text: "Turn back" }
     ] },
+  s_cart: { r: "local", at: "stangus", area: "landing", title: "A Hay Cart", h: 1, text: `[placeholder: a farmer is loading a hay cart at the landing and needs a hand]`,
+    choices: [{ text: "Help load", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: you earn a few coins]`, fx: [{ k: "coin", n: 6 }] }, fail: { text: `[placeholder: you strain yourself]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Move on" }] },
   s_dance: { r: "timed", at: "stangus", area: "farmlands", time: ["evening"], title: "Barn Dance", h: 3, text: `[placeholder: the farms hold a dance in the big barn]`,
     choices: [{ text: "Dance", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you dance well]`, fx: [{ k: "lust", n: 8 }, { k: "coin", n: 4 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you dance badly]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Sit it out" }] },
   s_milking: { r: "timed", at: "stangus", area: "farmlands", time: ["morning"], title: "Dawn Milking", h: 2, text: `[placeholder: the dairy hands are milking at dawn]`,
@@ -171,6 +201,8 @@ const EVENTS = {
     choices: [{ text: "Touch it (corvid transformation +3)", fx: [{ k: "pressure", form: "corvid", n: 3 }, { k: "flag", f: "scarecrow_gone" }] }, { text: "Take its coat", fx: [{ k: "coin", n: 8 }, { k: "flag", f: "scarecrow_gone" }] }, { text: "Leave it" }] },
 
   // ---------------------------------------------------------------- Tsuzumi Isle
+  t_porters: { r: "local", at: "tsuzumi", area: "pier", title: "Tanuki Porters", h: 1, text: `[placeholder: tanuki porters carry guests' bags up from the pier]`,
+    choices: [{ text: "Carry a bag", fx: [{ k: "coin", n: 4 }] }, { text: "Move on" }] },
   t_greet: { r: "local", at: "tsuzumi", area: "veranda", title: "Nuki Greets You", h: 1,
     text: `[placeholder: describe Nuki, a short portly tanuki in good clothes]\n"Well, well! Always a pleasure to see a new guest... tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
     choices: [{ text: "Accept a pear cider", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] },
@@ -194,6 +226,8 @@ const EVENTS = {
   t_show: { r: "timed", at: "tsuzumi", area: "veranda", time: ["evening", "night"], title: "Evening Show", h: 2, text: `[placeholder: the tanuki staff put on a show on the veranda]`, fx: [{ k: "lust", n: 6 }, { k: "mental", n: 2 }] },
 
   // ---------------------------------------------------------------- Scalefall
+  f_wreck: { r: "local", at: "scalefall", area: "beach", title: "A Wreck on the Beach", h: 2, text: `[placeholder: a burnt wreck is half buried in the black sand]`,
+    choices: [{ text: "Search it", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you find coin in the hull]`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `[placeholder: nothing left but ash]` } }, { text: "Leave it" }] },
   f_ash: { r: "local", at: "scalefall", area: "flats", title: "Walk the Ash", h: 3, text: `[placeholder: you walk the ash flats under a red sky]`,
     choices: [{ text: "Push on", check: { stat: "will", dc: 9 }, pass: { text: `[placeholder: you find coin in the ash]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "will", n: 1 }] }, fail: { text: `[placeholder: the heat wears you down]`, fx: [{ k: "hp", n: -6 }] } }, { text: "Turn back" }] },
   f_ledge: { r: "local", at: "scalefall", area: "flats", title: "A Ledge Over Lava", h: 2, text: `[placeholder: a cracked ledge crosses a lava flow]`,
@@ -208,8 +242,25 @@ const EVENTS = {
     choices: [{ text: "Approach him", check: { stat: "charm", dc: 11 }, pass: { text: `[placeholder: he is interested]`, fx: [{ k: "flag", f: "ormund_noticed" }, { k: "lust", n: 10 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: he is distracted]` } }, { text: "Keep your distance" }] },
   f_warm: { r: "local", at: "scalefall", area: "roost", title: "Warm Stone", h: 4, text: `[placeholder: you sleep against the warm stone of the roost]`, fx: [{ k: "healFull" }, { k: "lust", n: -10 }, { k: "pressure", form: "demon", n: 1 }] },
   f_roost_night: { r: "timed", at: "scalefall", area: "roost", time: ["night"], title: "Sleeping Dragons", h: 2, text: `[placeholder: the dragons sleep on the ridge. Their hoard is right there]`,
-    choices: [{ text: "Sneak in", check: { stat: "grace", dc: 11 }, pass: { text: `[placeholder: you take a handful of coin]`, fx: [{ k: "coin", n: 25 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: something wakes]`, fx: [{ k: "combat", enemy: "fiend" }] } }, { text: "Leave them to sleep" }] },
+    choices: [{ text: "Sneak in", check: { stat: "grace", dc: 11 }, pass: { text: `[placeholder: you take a handful of coin]`, fx: [{ k: "coin", n: 25 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: something wakes]`, fx: [{ k: "combat", enemy: "imp" }] } }, { text: "Leave them to sleep" }] },
   f_egg: { r: "unique", at: "scalefall", area: "flats", title: "A Cracked Egg", h: 2, text: `[placeholder: a cracked eggshell lies in the ash]`, fx: [{ k: "flag", f: "egg_found" }, { k: "coin", n: 20 }, { k: "stat", s: "luck", n: 1 }] },
+  // ---------------------------------------------------------------- at sea (dealt only while sailing; "route" limits an event to voyages touching those islands)
+  sea_flotsam: { r: "common", at: "sea", title: "Flotsam", h: 1, text: `[placeholder: crates and rope float past the ship]`,
+    choices: [{ text: "Haul it in", check: { stat: "luck", dc: 8 }, pass: { text: `[placeholder: one crate is sealed and dry]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: it is all rotten]` } }, { text: "Sail on" }] },
+  sea_squall: { r: "common", at: "sea", title: "A Squall", h: 1, text: `[placeholder: a squall comes down on the ship]`,
+    choices: [{ text: "Ride it out", check: { stat: "grace", dc: 8 }, pass: { text: `[placeholder: you keep the ship steady]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: the sea throws you across the deck]`, fx: [{ k: "hp", n: -6 }] } }] },
+  sea_dolphins: { r: "common", at: "sea", title: "Dolphins", h: 1, text: `[placeholder: dolphins race the bow for an hour]`, fx: [{ k: "mental", n: 3 }, { k: "lust", n: -3 }] },
+  sea_boat: { r: "common", at: "sea", title: "A Trader's Boat", h: 1, text: `[placeholder: a small trading boat hails you]`,
+    choices: [{ text: "Haggle", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: you sell something for a fair price]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they get the better of you]`, fx: [{ k: "coin", n: -4 }] } }, { text: "Sail past" }] },
+  sea_lights: { r: "timed", at: "sea", time: ["night"], title: "Lights Under the Water", h: 1, text: `[placeholder: pale lights drift under the keel]`,
+    choices: [{ text: "Lean over and look", fx: [{ k: "mental", n: 3 }, { k: "lust", n: 5 }] }, { text: "Keep away from the side" }] },
+  sea_fog: { r: "timed", at: "sea", time: ["morning"], title: "A Bank of Fog", h: 1, text: `[placeholder: fog closes in around the ship]`,
+    choices: [{ text: "Steer by the sound of the water", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you find a drifting purse]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you scrape a reef]`, fx: [{ k: "hp", n: -4 }] } }] },
+  sea_bottle: { r: "unique", at: "sea", title: "A Message in a Bottle", h: 1, text: `[placeholder: a bottle bobs beside the hull with a note inside. The note is a map that does not match any chart you have seen]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "luck", n: 1 }] },
+  sea_wreck: { r: "local", at: "sea", route: ["perryn", "scalefall"], title: "A Burnt Wreck", h: 2, text: `[placeholder: a burnt wreck drifts on the way to Scalefall]`,
+    choices: [{ text: "Board it", check: { stat: "luck", dc: 10 }, pass: { text: `[placeholder: you find a cache]`, fx: [{ k: "coin", n: 20 }] }, fail: { text: `[placeholder: you are not alone aboard it]`, fx: [{ k: "combat", enemy: "fennec" }] } }, { text: "Sail past" }] },
+  sea_barge: { r: "local", at: "sea", route: ["stangus"], title: "A Cattle Barge", h: 1, text: `[placeholder: a cattle barge passes on its way to St. Angus. A minotaur deckhand watches you across the water]`,
+    choices: [{ text: "Wave", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: he grins and waves back]`, fx: [{ k: "lust", n: 8 }] }, fail: { text: `[placeholder: he looks away]` } }, { text: "Look away" }] },
   f_door: { r: "unique", at: "scalefall", area: "roost", title: "The Sealed Door", h: 3, text: `[placeholder: a sealed door in the rock]`,
     choices: [{ text: "Force it", check: { stat: "might", dc: 11 }, pass: { text: `[placeholder: it opens on a store room]`, fx: [{ k: "flag", f: "hoard_open" }, { k: "coin", n: 40 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: it does not open, and you hurt your shoulder]`, fx: [{ k: "hp", n: -8 }] } }, { text: "Leave it" }] }
 };
@@ -229,12 +280,12 @@ const SCENES = {
   svc_healer: { text: `[placeholder: the healer looks you over. NPC name TBD]`,
     choices: [
       { text: "Pay 20 coin for a purging draught", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "svc_purge" },
-      { text: "Ask the healer to lift a curse", cond: { hasCurse: true }, why: "You carry no curses.", next: "svc_uncurse" },
+      { text: "Ask the healer to lift a curse or a kink", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }] }, why: "You carry no curses or kinks.", next: "svc_uncurse" },
       { text: "Leave" }
     ] },
   svc_purge: { text: `[placeholder: you drink the draught. It is bitter and it works]` },
   svc_uncurse: { text: `[placeholder: the healer names a price for each curse. A Demon's Brand costs extra]`, gen: "curseRemoval",
-    choices: [{ text: "Purge them all (40 coin)", cond: { hasCurse: true, coinGte: 40 }, why: "You need 40 coin and at least one curse.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] },
+    choices: [{ text: "Purge them all (40 coin)", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }], coinGte: 40 }, why: "You need 40 coin and at least one curse or kink.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] },
   svc_tonics: { text: `[placeholder: the tonic stall sells bottles that make parts grow or shrink. 10 coin each. NPC name TBD]`,
     choices: [
       { text: "Swell your cock (+1.5 in, 10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: 1.5 }] },
@@ -244,34 +295,47 @@ const SCENES = {
       { text: "Deepening drops (+2 in, 10 coin)", cond: { coinGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "pussy", n: 2 }] },
       { text: "Tightening drops (-2 in, 10 coin)", cond: { coinGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "pussy", n: -2 }] },
       { text: "Ass-up (+1, 10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: 1 }] },
+      { text: "Libido tonic (+10 Libido, 10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: 10 }] },
+      { text: "Cooling tonic (-10 Libido, 10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: -10 }] },
       { text: "Ass-down (-1, 10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: -1 }] },
       { text: "Leave" }
     ] },
   svc_bunk: { text: `[placeholder: you rent a bunk and sleep]`, fx: [{ k: "coin", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
+  svc_ship: { text: `[placeholder: you sleep in your bunk aboard your ship]`, fx: [{ k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
   svc_loft: { text: `[placeholder: you sleep in a hay loft]`, fx: [{ k: "coin", n: -3 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
   svc_room: { text: `[placeholder: you sleep in a room at the resort]`, fx: [{ k: "coin", n: -10 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
   svc_warm: { text: `[placeholder: you sleep against the warm stone]`, fx: [{ k: "healFull" }, { k: "lust", n: -20 }, { k: "mental", n: 8 }] },
   escape: { text: `[placeholder: you slip away from the trouble]` },
-  rest: { text: `[placeholder: you rest for a while]`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }] },
+  rest: { text: `[placeholder: you rest for a while]`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }, { k: "lust", n: -4 }] },
 
   // ------------------------------------------------------------ fights: wins and losses (placeholder). Win scenes never grant corruption by themselves.
-  win_bruiser: { text: `[placeholder: win scene, Hired Bruiser]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] },
-  lose_bruiser: { text: `[placeholder: loss scene, Hired Bruiser. He takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] },
-  win_scavenger: { text: `[placeholder: win scene, Pier Scavenger]`, choices: [{ text: "Take his coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
-  lose_scavenger: { text: `[placeholder: loss scene, Pier Scavenger. He takes coin]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] },
-  win_imp: { text: `[placeholder: win scene, Contract Imp]`, choices: [{ text: "Take her purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on her", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] },
-  lose_imp: { text: `[placeholder: loss scene, Contract Imp. She changes you, brands you, and costs you Corruption]`, fx: [{ k: "mental", n: -5 }] },
-  win_fiend: { text: `[placeholder: win scene, Cinder Fiend]`, choices: [{ text: "Take the ash-coins (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away", fx: [{ k: "mental", n: 3 }] }] },
-  lose_fiend: { text: `[placeholder: loss scene, Cinder Fiend. Mental damage, a small change, and Corruption]`, fx: [{ k: "mental", n: -8 }] },
-  win_warden: { text: `[placeholder: win scene, Field Warden]`, choices: [{ text: "Take her coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Spend time with her", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
-  lose_warden: { text: `[placeholder: loss scene, Field Warden. She sends you off]`, fx: [{ k: "mental", n: -3 }] },
-  win_wraith: { text: `[placeholder: win scene, Fog Wraith]`, fx: [{ k: "mental", n: 4 }] },
-  lose_wraith: { text: `[placeholder: loss scene, Fog Wraith]`, fx: [{ k: "mental", n: -8 }] },
+  // A loss may change you only if the foe has a reason (ENEMIES[*].reason: contagious or converter). See docs/COMBAT_AUDIT.md.
+  win_goblin_m: { text: `[placeholder: win scene, Goblin Pirate (M)]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] },
+  lose_goblin_m: { text: `[placeholder: loss scene, Goblin Pirate (M). He takes coin]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] },
+  win_goblin_f: { text: `[placeholder: win scene, Goblin Pirate (F)]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
+  lose_goblin_f: { text: `[placeholder: loss scene, Goblin Pirate (F). She pins you down and uses you to breed on, and takes coin]`, fx: [{ k: "coin", n: -6 }, { k: "mental", n: -4 }] },
+  win_imp: { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] },
+  lose_imp: { text: `[placeholder: loss scene, Imp. He has you on your knees and offers two ways to go]`, fx: [{ k: "mental", n: -4 }],
+    choices: [
+      { text: "Suck him off", fx: [{ k: "tf", form: "demon", n: 2 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "kink", id: "fixation" }, { k: "lust", n: -20 }], next: "imp_suck" },
+      { text: "Sign the Deal (you feel like this might be a very bad idea...)", cond: { noThief: true }, why: "Something else is already wearing your old body.", fx: [{ k: "swap", by: "imp" }], next: "imp_deal" }
+    ] },
+  imp_suck: { text: `[placeholder: you do it, and it is thorough. He leaves a mark on you, and a taste you do not shake]` },
+  imp_deal: { text: `[placeholder: you sign. The imp walks off wearing your old body, and you are left in his]` },
+  win_minotaur: { text: `[placeholder: win scene, Minotaur]`, choices: [{ text: "Take his coin (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Spend time with him", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
+  lose_minotaur: { text: `[placeholder: loss scene, Minotaur. He rolls you over and his musk soaks into you]`, fx: [{ k: "mental", n: -4 }] },
+  win_otter: { text: `[placeholder: win scene, Otter Pirate]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
+  lose_otter: { text: `[placeholder: loss scene, Otter Pirate. He takes coin and leaves you smelling of him]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] },
+  win_orc: { text: `[placeholder: win scene, Orc Brute]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] },
+  lose_orc: { text: `[placeholder: loss scene, Orc Brute. He takes coin and carries you off like luggage]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] },
+  win_fennec: { text: `[placeholder: win scene, Fennec Pirate]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
+  lose_fennec: { text: `[placeholder: loss scene, Fennec Pirate. She takes coin and sits on you while she counts it]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] },
   win_thief: { text: `[placeholder: win scene, Skin-thief]`, choices: [{ text: "Squeeze it for a rumour", fx: [{ k: "flag", f: "thief_hint" }] }, { text: "Take its coin (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Walk away" }] },
-  lose_thief: { text: `[placeholder: loss scene, Skin-thief. It steals your body and leaves you in its old one]`, fx: [{ k: "swap" }] },
-  win_thief_hunt: { text: `[placeholder: win scene, the thief wearing your old body]`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] },
+  lose_thief: { text: `[placeholder: loss scene, Skin-thief. It steals your body and leaves you in its old one]`, fx: [{ k: "swap", by: "thief" }] },
+  // hunts: you fight whoever is wearing your old body (win_hunt / lose_hunt for every thief)
+  win_hunt: { text: `[placeholder: win scene, the thief wearing your old body]`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] },
   thief_swapback: { text: `[placeholder: you take your body back]` },
-  lose_thief_hunt: { text: `[placeholder: loss scene, the thief in your old body. It takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -8 }] }
+  lose_hunt: { text: `[placeholder: loss scene, the thief in your old body. It takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -8 }] }
 };
 // events are scenes too (id "ev_<id>"), so they share the same machinery
 Object.keys(EVENTS).forEach(k => { SCENES["ev_" + k] = EVENTS[k]; });

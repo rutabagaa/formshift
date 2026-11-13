@@ -9,8 +9,8 @@
 //   supernatural cock pussy male female flat breasts small large corrupt
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
-const GAME_VERSION = "0.6.0";
-const SAVE_VERSION = 7;
+const GAME_VERSION = "0.7.0";
+const SAVE_VERSION = 8;
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -23,7 +23,7 @@ const PRONOUNS = {
 
 // Slots in fixed description / transformation-priority order.
 const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"];
-const SPECIES_LABEL = { human: "human", rat: "rat-morph", demon: "demon", stag: "stag", corvid: "corvid-morph" };
+const SPECIES_LABEL = { human: "human", rat: "rat-morph", demon: "demon", stag: "stag", corvid: "corvid-morph", goblin: "goblin", bull: "minotaur", otter: "otter-morph", fennec: "fennec-morph" };
 
 // ---------------------------------------------------------------- NUMERIC BODY (inches)
 // c.body stores only the *driving* numbers: cockLen, vagDepth, vagLoose 1-5, breasts (cup rating 0-19), ass 1-10.
@@ -35,7 +35,11 @@ const ENDOW_BASE = {
   rat:    { cockLen: 4.5, vagDepth: 4.5, vagLoose: 1 },
   demon:  { cockLen: 8,   vagDepth: 7,   vagLoose: 2 },
   stag:   { cockLen: 11,  vagDepth: 9,   vagLoose: 3 },
-  corvid: { cockLen: 3.5, vagDepth: 4,   vagLoose: 1 }
+  corvid: { cockLen: 3.5, vagDepth: 4,   vagLoose: 1 },
+  goblin: { cockLen: 5,   vagDepth: 5,   vagLoose: 2 },
+  bull:   { cockLen: 12,  vagDepth: 9,   vagLoose: 3 },
+  otter:  { cockLen: 6,   vagDepth: 5.5, vagLoose: 2 },
+  fennec: { cockLen: 5,   vagDepth: 5,   vagLoose: 1 }
 };
 // girth = thickness ACROSS (diameter, CoC-style) as a fraction of length: a 6" human cock is about 1.4" thick;
 // ball = diameter as a fraction of length; flare = extra thickness multiplier at a
@@ -45,7 +49,11 @@ const GENITAL_SHAPE = {
   rat:    { girth: 0.2,  ball: 0.26, flare: 1,    flareName: "" },
   demon:  { girth: 0.23, ball: 0.28, flare: 1.2,  flareName: "ridge" },
   stag:   { girth: 0.2,  ball: 0.24, flare: 1.4,  flareName: "flare" },
-  corvid: { girth: 0.19, ball: 0.25, flare: 1,    flareName: "" }
+  corvid: { girth: 0.19, ball: 0.25, flare: 1,    flareName: "" },
+  goblin: { girth: 0.25, ball: 0.3,  flare: 1,    flareName: "" },
+  bull:   { girth: 0.22, ball: 0.3,  flare: 1,    flareName: "" },
+  otter:  { girth: 0.2,  ball: 0.26, flare: 1,    flareName: "" },
+  fennec: { girth: 0.21, ball: 0.27, flare: 1.4,  flareName: "knot" }
 };
 const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
 const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
@@ -212,6 +220,74 @@ const PARTS = {
   genitals: {}
 };
 
+// ---- v0.7 species (placeholder prose: short and plain). Enemies use exactly the same part model as the player.
+// goblin (small, green), bull (the minotaur), otter, fennec. Each also exists as a form, so a TF or a body swap can copy them.
+(function () {
+  const P = (slot, id, def) => { PARTS[slot][id] = Object.assign({ passives: [], cards: [] }, def); };
+  P("head", "goblin", { name: "goblin head", noun: "face", species: "goblin", tags: ["goblin"], cards: ["Wild Strike"],
+    desc: `Your face is small and sharp, with a long nose, big pointed ears and yellow eyes that never stop looking for something to steal.`,
+    tf: `Your ears stretch out into big points and your nose lengthens. You have a goblin's face.` });
+  P("covering", "goblin", { name: "green hide", noun: "skin", species: "goblin", tags: ["goblin"],
+    desc: `Your skin is green and a little rough, darker over your knuckles and the tips of your ears.`,
+    tf: `Your skin darkens to a rough green.` });
+  P("arms", "goblin", { name: "goblin arms", noun: "hands", species: "goblin", tags: ["goblin"], cards: ["Quick Strike"],
+    desc: `Your arms are thin and strong, with long fingers and sharp little nails.`,
+    tf: `Your arms thin out and your fingers lengthen into a goblin's quick hands.` });
+  P("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "goblin", tags: ["goblin", "biped"], heightMod: -45,
+    desc: `You stand on short, strong legs with wide flat feet.`,
+    tf: `Your legs shorten and your feet go wide and flat. You lose a lot of height.`,
+    passives: [{ id: "scurry", text: "Scurrying: start every combat with 2 block.", mods: { openBlock: 2 } }] });
+  P("head", "bull", { name: "bull head", noun: "muzzle", species: "bull", tags: ["bull", "horned"], cards: ["Heavy Strike"],
+    desc: `Your head is a bull's: a broad wet muzzle, a ring of dark skin around the nostrils, and two thick curved horns above your eyes.`,
+    tf: `Your face pushes out into a bull's muzzle and two thick horns grow from your brow.`,
+    passives: [{ id: "horns", text: "Horned: your attacks deal +1 damage.", mods: { attackBonus: 1 } }] });
+  P("covering", "bull", { name: "bull hide", noun: "fur", species: "bull", tags: ["bull", "furred"],
+    desc: `Short, coarse brown hide covers you, thick over the shoulders and neck.`,
+    tf: `Coarse brown hide spreads over your skin.` });
+  P("arms", "bull", { name: "heavy arms", noun: "hands", species: "bull", tags: ["bull"], cards: ["Hard Strike"],
+    desc: `Your arms are thick and corded, ending in big hands with blunt nails.`,
+    tf: `Your arms thicken and your hands go broad and blunt.` });
+  P("lowerBody", "bull", { name: "bull legs", noun: "legs", species: "bull", tags: ["bull", "hooved", "biped"], heightMod: 20,
+    desc: `You stand on thick legs that bend backward at the ankle and end in cloven hooves.`,
+    tf: `Your legs thicken, your ankles lift, and your feet harden into cloven hooves. You gain height.`,
+    passives: [{ id: "hoofed", text: "Hooved: +1 block at the start of each turn.", mods: { startBlock: 1 } }] });
+  P("tail", "bull", { name: "bull tail", noun: "tail", species: "bull", tags: ["bull", "tailed"],
+    desc: `A ropy tail with a tuft of black hair on the end swishes behind you.`,
+    tf: `A ropy tail with a tuft at the end pushes out above your rump.` });
+  P("head", "otter", { name: "otter head", noun: "muzzle", species: "otter", tags: ["otter"],
+    desc: `Your face is a round, whiskered otter's face, with small round ears and bright dark eyes.`,
+    tf: `Your face rounds out into a whiskered otter's muzzle.` });
+  P("covering", "otter", { name: "wet fur", noun: "fur", species: "otter", tags: ["otter", "furred"],
+    desc: `Dense brown fur covers you, always a little damp and smelling of salt.`,
+    tf: `Dense brown fur grows in, already damp.` });
+  P("arms", "otter", { name: "otter paws", noun: "paws", species: "otter", tags: ["otter"], cards: ["Feint"],
+    desc: `Your hands are webbed paws with short claws and tough dark pads.`,
+    tf: `Your hands web between the fingers and your palms go to dark pads.` });
+  P("lowerBody", "otter", { name: "otter legs", noun: "legs", species: "otter", tags: ["otter", "biped"], heightMod: -8,
+    desc: `You stand on short, strong legs with webbed feet.`,
+    tf: `Your legs shorten and your feet web.`,
+    passives: [{ id: "slippery", text: "Slippery: start every combat with 2 block.", mods: { openBlock: 2 } }] });
+  P("tail", "otter", { name: "otter tail", noun: "tail", species: "otter", tags: ["otter", "tailed"],
+    desc: `A thick, muscular tail, flat underneath, trails behind you.`,
+    tf: `A thick, muscular tail grows out above your rump.` });
+  P("head", "fennec", { name: "fennec head", noun: "muzzle", species: "fennec", tags: ["fennec", "furred"],
+    desc: `Your face is a small fox's face with huge ears that turn toward every sound.`,
+    tf: `Your face narrows into a small fox's muzzle and your ears grow huge.` });
+  P("covering", "fennec", { name: "sand fur", noun: "fur", species: "fennec", tags: ["fennec", "furred"],
+    desc: `Pale sand-coloured fur covers you, soft and thick.`,
+    tf: `Soft, pale sand-coloured fur grows in.` });
+  P("arms", "fennec", { name: "fennec paws", noun: "paws", species: "fennec", tags: ["fennec"], cards: ["Quick Strike"],
+    desc: `Your hands are small padded paws with neat black claws.`,
+    tf: `Your hands shrink into small padded paws.` });
+  P("lowerBody", "fennec", { name: "fennec legs", noun: "legs", species: "fennec", tags: ["fennec", "biped"], heightMod: -10,
+    desc: `You stand on light legs that bend backward at the ankle, with padded feet.`,
+    tf: `Your legs go light and your feet pad out.`,
+    passives: [{ id: "fleet", text: "Fleet: +1 block at the start of each turn.", mods: { startBlock: 1 } }] });
+  P("tail", "fennec", { name: "fennec tail", noun: "tail", species: "fennec", tags: ["fennec", "tailed"],
+    desc: `A bushy tail with a dark tip swings behind you.`,
+    tf: `A bushy, dark-tipped tail grows out above your rump.` });
+})();
+
 // Genital parts are generated per species x sex. Adult prose, played for fun. Numbers come from c.body.
 (function () {
   const G = {
@@ -224,7 +300,15 @@ const PARTS = {
     stag_m:  ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] thick, tapered, [cockadj], and flaring to [flare] inches across at the tip. Behind it hangs a heavy pair of [balls]-inch balls.`],
     stag_f:  ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] inches deep and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
     corvid_m:["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cocklen] inches long and [cockgirth] thick corkscrews out, followed by two [balls]-inch swellings no feather can hide.`],
-    corvid_f:["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] inches deep and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`]
+    corvid_f:["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] inches deep and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`],
+    goblin_m: ["goblin cock", "cock", ["cock", "male", "goblin"], `You have a stubby green goblin cock, [cocklen] inches long and [cockgirth] inches thick, with a heavy pair of [balls]-inch balls under it.`],
+    goblin_f: ["goblin pussy", "pussy", ["pussy", "female", "goblin"], `Your goblin pussy is green-lipped and always damp, [vdepth] inches deep and [vloose], and it wants attention all the time.`],
+    bull_m:   ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cocklen] inches long and [cockgirth] inches thick, over a heavy sack of [balls]-inch balls. It is always a little wet at the tip.`],
+    bull_f:   ["cow pussy", "pussy", ["pussy", "female", "bull"], `Your cow pussy is dark-lipped and deep, [vdepth] inches and [vloose], and it smells strongly of you.`],
+    otter_m:  ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cocklen] inches long and [cockgirth] inches thick, with [balls]-inch balls under it.`],
+    otter_f:  ["otter pussy", "pussy", ["pussy", "female", "otter"], `Your otter pussy is a damp slit in dark fur, [vdepth] inches deep and [vloose].`],
+    fennec_m: ["fennec cock", "cock", ["cock", "male", "fennec"], `Your fennec cock slides out of its sheath when you are worked up: [cocklen] inches long and [cockgirth] inches thick, swelling to [flare] inches across at the knot.`],
+    fennec_f: ["fennec pussy", "pussy", ["pussy", "female", "fennec"], `Your fennec pussy is a small, neat slit in pale fur, [vdepth] inches deep and [vloose].`]
   };
   Object.keys(G).forEach(id => {
     const [name, noun, tags, desc] = G[id];
@@ -233,7 +317,7 @@ const PARTS = {
       name, noun, species: sp, tags, desc,
       tf: `Between your legs, a deep, warm, ticklish shift rolls through you as your sex remakes itself into a ${name}. You peek. It's a *really* good one.`,
       passives: sp === "demon" ? [{ id: "sensitive", text: "Hypersensitive: you take 20% more lust.", mods: { lustTakenPct: 20 } }] : [],
-      cards: { rat: ["Tempt"], demon: ["Full Tease"], stag: ["Show Off"], corvid: ["Wink"], human: [] }[sp]
+      cards: { rat: ["Tempt"], demon: ["Full Tease"], stag: ["Show Off"], corvid: ["Wink"], human: [], goblin: ["Wink"], bull: ["Show Off"], otter: ["Charm"], fennec: ["Wink"] }[sp]
     };
   });
 })();
@@ -255,7 +339,19 @@ const FORMS = {
             desc: "Four-legged, antlered, and far too much animal for a human boat." },
   corvid: { name: "Corvid-morph", species: "corvid", height: 172, torso: "wiry",
             parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
-            desc: "Black-feathered and winged." }
+            desc: "Black-feathered and winged." },
+  goblin: { name: "Goblin", species: "goblin", height: 124, torso: "wiry",
+            parts: { head: "goblin", covering: "goblin", arms: "goblin", lowerBody: "goblin", tail: "none", wings: "none" },
+            desc: "Small, green and pushy." },
+  bull:   { name: "Minotaur", species: "bull", height: 215, torso: "stocky",
+            parts: { head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
+            desc: "Huge, horned and rutting." },
+  otter:  { name: "Otter-morph", species: "otter", height: 168, torso: "soft",
+            parts: { head: "otter", covering: "otter", arms: "otter", lowerBody: "otter", tail: "otter", wings: "none" },
+            desc: "Sleek, wet and salty." },
+  fennec: { name: "Fennec-morph", species: "fennec", height: 158, torso: "lean",
+            parts: { head: "fennec", covering: "fennec", arms: "fennec", lowerBody: "fennec", tail: "fennec", wings: "none" },
+            desc: "Small, quick and big-eared." }
 };
 // ---------------------------------------------------------------- ORIGINS (soft defaults: just a starting body and stat lean; every part can be transformed away)
 const ORIGINS = {
@@ -274,8 +370,15 @@ const START_HOUR = 8;            // day 1 begins at 08:00
 const TOD = [["night", 0, 5], ["morning", 5, 12], ["afternoon", 12, 18], ["evening", 18, 22], ["night", 22, 24]];
 const START_DATE = { month: 2, day: 4 };   // 4 March; placeholder calendar (real month names)
 const MONTHS = [["January", 31], ["February", 28], ["March", 31], ["April", 30], ["May", 31], ["June", 30], ["July", 31], ["August", 31], ["September", 30], ["October", 31], ["November", 30], ["December", 31]];
+// ---------------------------------------------------------------- LIBIDO (CoC-style)
+// Libido (0-100, 20 is the neutral start) sets a floor under Lust (rest and relief cannot take you below it) and raises the lust you take.
+const LIBIDO_BASE = 20;
+const libidoFloor = l => Math.floor(Math.max(0, (l == null ? LIBIDO_BASE : l) - LIBIDO_BASE) / 2);
+const libidoMult = l => 1 + Math.max(0, (l == null ? LIBIDO_BASE : l) - LIBIDO_BASE) / 200;
 const OVERWRITE_CORR = 80;       // Corruption at or above this overwrites the original record (permanent)
 const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not attracted: x0.8
 // transformation priority (which slot changes first when partially transformed toward a form)
 const TF_PRIORITY = { stag: ["lowerBody", "head", "covering", "tail", "arms", "genitals"], rat: ["tail", "head", "covering", "arms", "lowerBody", "genitals"],
-  demon: ["wings", "head", "tail", "covering", "arms", "lowerBody", "genitals"], corvid: ["wings", "arms", "head", "covering", "tail", "lowerBody", "genitals"], human: ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"] };
+  demon: ["wings", "head", "tail", "covering", "arms", "lowerBody", "genitals"], corvid: ["wings", "arms", "head", "covering", "tail", "lowerBody", "genitals"], human: ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"],
+  goblin: ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"], bull: ["lowerBody", "head", "tail", "covering", "arms", "wings", "genitals"],
+  otter: ["tail", "head", "covering", "arms", "lowerBody", "wings", "genitals"], fennec: ["tail", "head", "covering", "arms", "lowerBody", "wings", "genitals"] };
