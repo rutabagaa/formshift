@@ -161,16 +161,28 @@ function renderEvents() {
     $("eventExtra").innerHTML = sea ? "" : `<button id="btnRest">Rest / wait (${REST_HOURS}h): redraw</button>`; if (!sea) $("btnRest").onclick = () => { rest(); render(); };
   }
 }
+// Scene progression as a row of pseudo-cards under the main text (events, intro, combat aftermath, Continue, a new run after a bad end).
+// The side menu keeps travel, locations, the ship and Look at yourself.
+function renderChoices() {
+  const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end";
+  bar.classList.toggle("hidden", !(scene || end)); box.innerHTML = ""; if (!(scene || end)) return;
+  const items = end ? [{ id: "new", text: "Start a new run", ok: true, badges: [], cls: "cont" }]
+    : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
+      badges: (c.check ? [`${c.check.label} check, DC ${c.check.dc}, ${c.check.pct}%`] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
+  items.forEach(c => { const b = document.createElement("button"); b.className = "pcard " + c.cls; b.setAttribute("data-id", c.id); if (!c.ok) b.disabled = true;
+    b.innerHTML = `<div class="ptx">${esc(c.text)}</div>${c.badges.length ? `<div class="pbad">${c.badges.map(x => `<span class="${/Corruption/.test(x) ? "corr" : ""}">${esc(x)}</span>`).join("")}</div>` : ""}${c.ok ? "" : `<div class="pwhy">${esc(c.why)}</div>`}`;
+    b.onclick = () => onAction(c.id); box.appendChild(b); });
+}
 function renderActions() {
   const A = $("actions"); let h = "";
   const btn = (txt, why, id, cls, corrN) => `<button class="abtn ${cls || ""}" data-id="${id}" ${why ? "disabled" : ""}>${esc(txt)}${corrN ? ` <span class="corr">[+${corrN} Corruption]</span>` : ""}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
   if (state.mode === "end") {
     const e = BAD_ENDS[state.endId];
-    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><button class="abtn" data-id="new">Start a new run</button>`;
+    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><p class="small">The choice is in the cards under the text.</p>`;
   } else if (state.mode === "combat") {
     A.innerHTML = `<h3>Combat</h3><p class="small">${corr("Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.")} As your Lust climbs, ordinary cards turn into lust cards.</p><button class="abtn" data-id="surrender">Surrender (take the loss scene)</button>`;
   } else if (state.mode === "scene") {
-    A.innerHTML = `<h3>Choose</h3>` + sceneChoices().map(c => btn(c.text + (c.check ? ` [${c.check.label} check, DC ${c.check.dc}, ${c.check.pct}%]` : "") + (c.h ? ` (+${c.h}h)` : ""), c.ok ? null : c.why, "c" + c.i, "choice", c.corr)).join("");
+    A.innerHTML = `<h3>Choose</h3><p class="small">Pick a card under the text.</p>`;
   } else if (inAmbush()) {
     A.innerHTML = `<h3>Trouble</h3><p class="small">There is nothing else to do right now.</p>`;   // an ambush offers only the fight and, if you qualify, the escape (both are cards)
   } else if (state.voyage) {
@@ -209,7 +221,7 @@ function onAction(id) {
 function render() {
   if (!state) return;
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
-  renderSheet(); renderLog(); renderCombat(); renderEvents(); renderActions();
+  renderSheet(); renderLog(); renderCombat(); renderChoices(); renderEvents(); renderActions();
   $("btnDebug").classList.toggle("hidden", !devMode());
   $('hdrVer').textContent = 'v' + GAME_VERSION.replace(/\.0$/, '') + ' prototype · adults only';
 }
@@ -232,7 +244,7 @@ function lookContent(tab) {
   if (tab === "measure") return `<div class="small look-measure" id="measure" style="font-family:system-ui">${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>`;
   if (tab === "pack") return packHtml();
   if (tab === "records") return `<div style="font-family:system-ui" id="lookRecords">${recordsHtml()}</div>`;
-  return `${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p>`;
+  return `${state.player.name ? `<p class="small" id="lookName" style="font-family:system-ui">You go by <b>${esc(state.player.name)}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p>`;
 }
 function showLook(tab) {
   if (!state) return;

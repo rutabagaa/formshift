@@ -179,6 +179,15 @@ const TAKEOVER_LOSS = [
 const SIZE_ORC_NAME = "Rughar";
 const PIG_PIRATE_NAME = "Cap'n Grunt";   // round brackets on purpose: it is used inside [placeholder: ...] text, where square brackets would read as a prose tag
 
+// Under 4'0" (121.9 cm) you are "tiny": the Gloryhole is out of reach, and events may call out your size.
+const TINY_CM = 122;
+// The Imp's Deal: after losing to an imp, the Deal is offered with this chance (rolled each time), until you sign it (flag imp_deal_signed).
+const IMP_DEAL_CHANCE = 0.35;
+// Placeholder imp names: signing the Deal gives you one of these (seeded pick), and the imp takes yours.
+const IMP_NAMES = ["Snik", "Grubbit", "Pellick", "Vexle", "Murk", "Tibbet", "Zibble", "Crumb"];
+// Beg (lust takeover card): chance that it also raises the foe's lust, and by how much (a basic lust card, Flirt, is 4).
+const BEG_FOE_CHANCE = 0.5, BEG_FOE_LUST = 5;
+
 // Item cards: when a fight starts, each unit of a carried item that has a `card` (at most ITEM_CARD_MAX per item) is shuffled into the deck with
 // the item's own cardChance (default ITEM_CARD_CHANCE). Playing the card uses the item up; a card never drawn leaves the item in your pack.
 const ITEM_CARD_CHANCE = 0.5, ITEM_CARD_MAX = 2;

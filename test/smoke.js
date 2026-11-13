@@ -45,6 +45,7 @@ function fight(enemy, mode, opts) {
     if (st().mode === "combat") assert.strictEqual(P().corruption, before, "corruption moved during a combat action");
   }
   assert(g < 500, "fight did not terminate");
+  if (enemy === "imp") st().flags.imp_deal_offered = true;   // the Deal is now a 35% offer; these tests assume it was offered
   return corrBefore;
 }
 const allowedSrc = s => /^(choice|loss|swap)/.test(s);
@@ -71,7 +72,7 @@ T("card text matches implemented effects (lint)", () => {
     all.forEach(f => { if (f.scale) assert(new RegExp("\\+" + f.scale.n + " per " + f.scale.sp + " part").test(text), id + " scale text"); });
     assert.strictEqual(/ per \w+ part/.test(text), all.some(f => f.scale), id + " scale text/flag");
     assert.strictEqual(/Exhaust a curse in hand/.test(text), c.fx.some(f => f.k === "exorcise"), id + " exorcise text");
-    c.fx.forEach(f => assert(["dmg", "block", "lust", "selfLust", "selfDmg", "draw", "heal", "pressure", "exorcise"].includes(f.k), id + " unknown fx " + f.k));
+    c.fx.forEach(f => assert(["dmg", "block", "lust", "selfLust", "selfDmg", "draw", "heal", "pressure", "exorcise", "foeLust"].includes(f.k), id + " unknown fx " + f.k));
     (c.trig || []).forEach(f => assert(["selfLust", "energy", "handMinus"].includes(f.k) && ["onDraw", "handEnd"].includes(f.when), id + " bad trig"));
     if (c.curse) { assert(c.fx.length === 0, id + " curse has no play fx"); assert(c.unplayable || c.exhaust, id + " curse must be clearable or unplayable"); }
     if (c.tf) assert(c.fx.some(f => f.k === "pressure"), id + " tf card needs pressure");
@@ -516,7 +517,7 @@ T("corruption is purple through one class everywhere it is applied or shown", ()
   fresh("human", "m"); FS.gainCorruption(7, "choice"); assert(/\{c\}Corruption \+7/.test(st().log[st().log.length - 1]), "log marks corruption"); FS.chooseScene && 0;
   if (usingJsdom) {
     const d = win.document; FS.render(); assert(d.querySelector("#log .corr"), "log line is purple"); assert(d.querySelector("#sheet .bar .lbl .corr"), "sheet label purple");
-    st().mode = "explore"; FS.runScene("ev_p_agent"); FS.render(); assert(/class="corr">\[\+8 Corruption\]/.test(d.getElementById("actions").innerHTML), "choice that costs corruption is tagged purple");
+    st().mode = "explore"; FS.runScene("ev_p_agent"); FS.render(); assert(/class="corr">\+8 Corruption</.test(d.getElementById("choicebar").innerHTML), "choice that costs corruption is tagged purple");
     FS.render(); P().corruption = 60; FS.render(); assert(d.querySelector("#sheet .tag-pill.corr"), "corrupt tag pill purple"); FS.showLook("body"); assert(d.querySelector("#overlayBox .corr"), "appearance heat line purple");
     d.getElementById("ovClose").click();
   }
@@ -1001,8 +1002,8 @@ if (usingJsdom) {
     assert(w.FS.state === null, "still no game: creation comes next"); ["cName", "cPro", "cOrient", "cOrigin", "cSex"].forEach(id => assert(d.getElementById(id), id)); assert(/Might \d/.test(d.getElementById("cOriginStats").textContent));
     d.getElementById("cName").value = "Ilu"; d.getElementById("cPro").value = "they"; d.getElementById("cOrient").value = "women"; d.getElementById("cOrigin").value = "elf"; d.getElementById("cSex").value = "f"; d.getElementById("ovBegin").click();
     assert(d.getElementById("overlay").classList.contains("hidden")); const S = w.FS.state; assert.strictEqual(S.player.name, "Ilu"); assert.strictEqual(S.player.pro, "they"); assert.strictEqual(S.player.orient, "women"); assert.strictEqual(S.player.origin, "elf"); assert.strictEqual(S.player.parts.genitals, "human_f"); assert.strictEqual(w.FS.settings.adultOk, true);
-    assert.strictEqual(S.mode, "scene"); assert(/Pencreak/.test(d.getElementById("log").textContent) && /Board the boat/.test(d.getElementById("actions").textContent));
-    d.querySelector("#actions button[data-id=c0]").click(); d.querySelector("#actions button[data-id=c0]").click(); assert.strictEqual(w.FS.state.loc, "perryn"); assert.strictEqual(d.querySelectorAll("#eventHand .ecard").length, 3);
+    assert.strictEqual(S.mode, "scene"); assert(/Pencreak/.test(d.getElementById("log").textContent) && /Board the boat/.test(d.getElementById("choicebar").textContent));
+    d.querySelector("#choicebar button[data-id=c0]").click(); d.querySelector("#choicebar button[data-id=c0]").click(); assert.strictEqual(w.FS.state.loc, "perryn"); assert.strictEqual(d.querySelectorAll("#eventHand .ecard").length, 3);
     assert(d.getElementById("btnDebug").classList.contains("hidden"), "no Debug button outside dev mode");
     d.getElementById("btnSettings").click(); ["sHide", "sTheft", "sBad", "sDev"].forEach(id => assert(d.getElementById(id), id + " lives in Settings")); d.getElementById("sHide").checked = true; d.getElementById("sDev").checked = true; d.getElementById("ovClose").click();
     assert.strictEqual(w.FS.settings.hideExplicit, true); assert(JSON.parse(w.localStorage.getItem("formshift_settings_v1")).hideExplicit === true); assert(w.FS.devMode() && JSON.parse(w.localStorage.getItem("formshift_settings_v1")).dev === true);

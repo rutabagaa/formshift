@@ -105,6 +105,14 @@
   button, .btn { background: #241d13; color: var(--text); border: 1px solid var(--line); padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; font-family: inherit; }
   button:hover:not(:disabled) { border-color: var(--brass); color: #fff; }
   button:disabled { opacity: .45; cursor: not-allowed; }
+  /* scene choices as pseudo-cards under the text (simpler than hand cards); they wrap, never scroll sideways */
+  #choicebar { flex: none; padding: 8px; }
+  #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .pcard { flex: 1 1 150px; max-width: 250px; min-width: 0; min-height: 70px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-align: left; padding: 8px 10px 6px; border: 1px solid var(--brass-dim); border-top: 4px solid var(--brass-dim); border-radius: 8px; background: linear-gradient(#211a10, var(--panel2)); color: var(--text); font-family: system-ui, sans-serif; font-size: 13.5px; line-height: 1.3; box-shadow: 0 2px 6px rgba(0,0,0,.4); overflow-wrap: anywhere; }
+  .pcard:hover:not(:disabled) { border-color: var(--brass); border-top-color: var(--brass); transform: translateY(-2px); }
+  .pcard .pbad { display: flex; flex-wrap: wrap; gap: 3px; } .pcard .pbad span { font-size: 10.5px; background: #0c0a07; border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; color: var(--muted); }
+  .pcard .pwhy { font-size: 11px; color: var(--muted); }
+  .pcard.cont { min-height: 50px; flex: 0 1 200px; } .pcard.cont .ptx { text-align: center; }
   .abtn { display: block; width: 100%; text-align: left; margin: 0 0 6px 0; }
   .abtn .why { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
   .abtn.choice { border-color: var(--brass-dim); }
@@ -144,6 +152,7 @@
   <div id="sheet" class="panel"></div>
   <div id="center">
     <div id="log" class="panel"></div>
+    <div id="choicebar" class="panel hidden"><div id="choiceCards"></div></div>
     <div id="eventbar" class="panel hidden">
       <div id="eventStrip" class="small"></div>
       <div id="eventHand"></div>
@@ -418,6 +427,15 @@ const TAKEOVER_LOSS = [
 // The big orc who takes your inches at the Gloryhole is Rughar. His name is never shown on screen: he is "an orc, broad as a door, with a gold ring on one tusk".
 const SIZE_ORC_NAME = "Rughar";
 const PIG_PIRATE_NAME = "Cap'n Grunt";   // round brackets on purpose: it is used inside [placeholder: ...] text, where square brackets would read as a prose tag
+
+// Under 4'0" (121.9 cm) you are "tiny": the Gloryhole is out of reach, and events may call out your size.
+const TINY_CM = 122;
+// The Imp's Deal: after losing to an imp, the Deal is offered with this chance (rolled each time), until you sign it (flag imp_deal_signed).
+const IMP_DEAL_CHANCE = 0.35;
+// Placeholder imp names: signing the Deal gives you one of these (seeded pick), and the imp takes yours.
+const IMP_NAMES = ["Snik", "Grubbit", "Pellick", "Vexle", "Murk", "Tibbet", "Zibble", "Crumb"];
+// Beg (lust takeover card): chance that it also raises the foe's lust, and by how much (a basic lust card, Flirt, is 4).
+const BEG_FOE_CHANCE = 0.5, BEG_FOE_LUST = 5;
 
 // Item cards: when a fight starts, each unit of a carried item that has a `card` (at most ITEM_CARD_MAX per item) is shuffled into the deck with
 // the item's own cardChance (default ITEM_CARD_CHANCE). Playing the card uses the item up; a card never drawn leaves the item in your pack.
@@ -1006,7 +1024,7 @@ FS.card("Distracted", { takeover: true, level: 1, cost: 1, unplayable: true, fx:
 FS.card("Aroused", { takeover: true, level: 1, cost: 0, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust." });
 FS.card("Weighed Down", { takeover: true, level: 1, cost: 0, unplayable: true, needAny: ["bigcock", "bigbust", "bigass", "taur"], fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Unplayable. At end of turn, if in hand: Gain 3 lust." });
 FS.card("Touch Yourself", { takeover: true, level: 1, cost: 0, fx: [{ k: "selfLust", n: 5 }], text: "Gain 5 lust." });
-FS.card("Beg", { takeover: true, level: 2, cost: 1, fx: [{ k: "selfLust", n: 8 }], text: "Gain 8 lust." });
+FS.card("Beg", { takeover: true, level: 2, cost: 1, fx: [{ k: "selfLust", n: 8 }, { k: "foeLust", n: BEG_FOE_LUST, chance: BEG_FOE_CHANCE, text: "(placeholder: your begging seems to work on them)" }], text: "Gain 8 lust. Half the time, they get 5 lust too." });
 FS.card("Present Yourself", { takeover: true, level: 3, cost: 1, fx: [{ k: "selfLust", n: 10 }], text: "Gain 10 lust." });
 FS.card("Moan", { takeover: true, level: 4, cost: 1, fx: [{ k: "selfLust", n: 9 }], text: "Gain 9 lust." });
 FS.card("Drop To Your Knees", { takeover: true, level: 5, cost: 0, fx: [{ k: "selfLust", n: 15 }], text: "Gain 15 lust." });
@@ -1212,10 +1230,12 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
 
 FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
 
-FS.scene("lose_imp", { text: `[placeholder: loss scene, Imp. He has you on your knees and offers two ways to go]`, fx: [{ k: "mental", n: -4 }],
+// The Deal is offered with chance IMP_DEAL_CHANCE each time you lose to an imp (rolled when this scene opens), until you sign it (flag imp_deal_signed, set on signing, not on offering).
+// Declining (the other choice) just means it can turn up again after a later imp fight. Signing swaps you into that imp's body and deck, and he takes your name (state.swappedWith).
+FS.scene("lose_imp", { text: `[placeholder: loss scene, Imp. He has you on your knees and offers two ways to go]`, fx: [{ k: "mental", n: -4 }, { k: "rollFlag", f: "imp_deal_offered", chance: IMP_DEAL_CHANCE }],
     choices: [
       { text: "Suck him off", fx: [{ k: "tf", form: "demon", n: 2 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "lust", n: -20 }], next: "imp_suck" },
-      { text: "Sign the Deal (you feel like this might be a very bad idea...)", cond: { canSwap: true }, why: "Something is already wearing your old body, or body swaps are off in your content settings.", fx: [{ k: "swap", by: "imp" }], next: "imp_deal" }
+      { text: "Sign the Deal (you feel like this might be a very bad idea...)", show: { flag: "imp_deal_offered", notFlag: "imp_deal_signed" }, cond: { canSwap: true }, why: "Something is already wearing your old body, or body swaps are off in your content settings.", fx: [{ k: "flag", f: "imp_deal_signed" }, { k: "swap", by: "imp", named: true }], next: "imp_deal" }
     ] });
 
 FS.scene("imp_suck", { text: `[placeholder: you do it, and it is thorough. He leaves a mark on you, and a taste you do not shake]` });
@@ -1420,9 +1440,11 @@ CUR_FILE = "content/events/perryn/p_gloryhole.js";
 // Dev: #dev=event:p_gloryhole&roll:cursed&choose:0   (roll ids: normal normal_coin size_thief canine_oral canine_ride equine_oral equine_ride cursed)
 // canine_oral / equine_oral: the unseen partner goes down on you and you end up with that species' PUSSY. canine_ride / equine_ride: you end up with that species' COCK set (setGenitals sex "f" / "m").
 FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underbridge", cond: { tag: "cock" }, cooldown: 8, title: "A Gloryhole", h: 1,
-    text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.`,
+    text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.[if tiny]
+(Writer: the hole is at hip height for an average person. At [height] and as [race], you would need a crate to reach it. No outcome.)[/if]`,
     choices: [
-      { text: "Use it", fx: [{ k: "lust", n: -100 }], roll: [
+      // Height gate: under 4'0" (the "tiny" tag) you cannot reach the hole, and there is no outcome. The line is a placeholder for Writer: call out the player's form and height.
+      { text: "Use it", cond: { notTag: "tiny" }, why: "You cannot reach it.", fx: [{ k: "lust", n: -100 }], roll: [
         { id: "normal", w: 45, text: `[x][if cock]You push your cock through the hole. A warm mouth takes it right away and works you over with a lot of tongue and no hurry. It doesn't let go until you've emptied out.[else][if pussy]You press your pussy up to the hole. A broad, wet tongue finds you right away and keeps at it until your thighs shake against the planks.[else]You press up to the hole. A pair of hands find you and rub until you're gasping against the planks.[/if][/if][|]Someone on the other side takes care of you.[/x] You leave lighter.` },
         { id: "normal_coin", w: 25, text: `[x][if cock]You push your cock through. Someone on the other side grabs it with both hands and sucks like they've been waiting all day. You come fast and they swallow every drop.[else][if pussy]You press your pussy to the hole. Fingers spread you open and an eager mouth gets to work. You come grinding against the wall.[else]You press up to the hole. Eager hands find you and keep at it until you're gasping.[/if][/if][|]Someone on the other side takes care of you, eagerly.[/x] When you step back, three coins are sitting on the sill.`, fx: [{ k: "coin", n: 3 }] },
         // The orc is Rughar: his name is never shown on screen (SIZE_ORC_NAME in src/constants.js). Gold ring on one tusk. Flag met_size_orc; the inches go in flag stolen_inches.
@@ -1637,7 +1659,7 @@ FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yours
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "deck"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -1762,6 +1784,7 @@ function derive(c) {
   const height = c.height + heightMod;
   if (tags.has("taur") || height >= 195) tags.add("large");
   if (height < 155) tags.add("small");
+  if (height < TINY_CM) tags.add("tiny");   // under 4'0": cannot reach things set at hip height for an average person (the Gloryhole)
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {};
   if (tags.has("cock") && b.cockLen >= 10) tags.add("bigcock");
@@ -1810,6 +1833,8 @@ function checkCond(k, c) {
   if (k.canSwap && (state.thief || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body, and swaps are not disabled
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
+  if (k.heightLtIn != null && derive(c).heightCm / 2.54 >= k.heightLtIn) return false;
+  if (k.heightGteIn != null && derive(c).heightCm / 2.54 < k.heightGteIn) return false;
   if (k.curse && !(c.curses || []).includes(k.curse)) return false;
   if (k.notCurse && (c.curses || []).includes(k.notCurse)) return false;
   if (k.orient && !arr(k.orient).includes(c.orient)) return false;
@@ -1947,8 +1972,11 @@ function transformToward(c, formId, n) {
   }
   return changed;
 }
+// The deck goes with the body: c.deck is null for your own (built from your parts as usual) or a list of card ids (the foe's deck, as player cards).
+// Swapping stores each side's deck on the other, so a swap back restores yours. opts.names: the names swap too (the imp's Deal).
 function swapBodies(a, b, opts) {
   SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
+  if (opts && opts.names) { const t = a.name; a.name = b.name; b.name = t; }
   if (opts && opts.kinks) { const t = a.kinks; a.kinks = b.kinks || []; b.kinks = t || []; }
   a.hp = clamp(a.hp, 1, derive(a).maxHp); b.hp = clamp(b.hp, 1, derive(b).maxHp);
 }
@@ -1959,20 +1987,26 @@ function doSwap(by, opts) {
   if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
   if (!state.thief) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
     const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by);
+    rec.deck = enemyDeck(by);   // their deck becomes yours (converted to player cards); yours is stored on their body for the swap back
     state.thief = { rec, loc: pickThiefLoc(), by, kinks: !!(opts && opts.kinks) };
+    if (opts && opts.named && !state.swappedWith) {   // the Imp's Deal: that imp is a named character; you take his name, he takes yours and remembers it
+      const nm = IMP_NAMES[randInt(IMP_NAMES.length)];
+      state.swappedWith = { id: by, name: nm, originalPlayerName: state.player.name, variant: rec.variant || null }; rec.name = nm;
+    }
   }
   const before = state.player.corruption;
-  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks });
+  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks, names: !!state.swappedWith });
   state.thief.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
   state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
-  log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
+  log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, the deck, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
+  if (state.swappedWith) log(`*(placeholder: the imp's name was ${state.swappedWith.name}, and now it is yours. He leaves wearing your old body and answering to ${state.swappedWith.originalPlayerName}.)*`);
   checkEnds();
 }
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
 function doSwapBack() {
   if (!state.thief) return;
-  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks }); state.thief = null; state.identity.byTheft = false; state.identity.theftAs = null;
+  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks, names: !!state.swappedWith }); state.thief = null; state.swappedWith = null; state.identity.byTheft = false; state.identity.theftAs = null;
   log("*You take your body back, and they go, empty-handed.*");
 }
 
@@ -2086,7 +2120,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: {}, losses: {}, thief: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: {}, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -2169,6 +2203,7 @@ function cardSource(id, c) {
   if (card.kink) return "Kink: " + KINKS[card.kink].name;
   if (card.takeover) return "Lust takeover";
   if (card.item) return "Item";
+  if (card.foeMove) return "Taken from " + ENEMIES[card.foeMove].name;
   if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
   const hit = [];
   if (c) Object.keys(c.parts).forEach(sl => { const pt = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (pt && (pt.cards || []).indexOf(id) >= 0) hit.push(pt.name); });
@@ -2176,7 +2211,21 @@ function cardSource(id, c) {
   const st = STAT_CARDS.find(s => s.card === id); if (st) return condLabel(st.cond);
   return "Special";
 }
+// ---- enemy decks as player cards (body swaps): each move of the foe's pattern becomes a card (dmg, block, lust; a move with none of those blocks 5).
+// Built once at load. The card is named "<move> (<foe>)"; same-named moves with different numbers get a 2, 3...
+const ENEMY_DECKS = {};
+function buildEnemyDecks() {
+  Object.keys(ENEMIES).forEach(eid => { const def = ENEMIES[eid];
+    ENEMY_DECKS[eid] = (def.pattern || []).map(mv => {
+      const fx = [], tx = []; if (mv.dmg) { fx.push({ k: "dmg", n: mv.dmg }); tx.push(`Deal ${mv.dmg} damage.`); } if (mv.block) { fx.push({ k: "block", n: mv.block }); tx.push(`Gain ${mv.block} block.`); }
+      if (mv.lust) { fx.push({ k: "lust", n: mv.lust }); tx.push(`Apply ${mv.lust} lust.`); } if (!fx.length) { fx.push({ k: "block", n: 5 }); tx.push("Gain 5 block."); }
+      const text = tx.join(" "), same = id => CARDS[id] && CARDS[id].text === text;
+      let id = mv.name + " (" + def.name + ")"; for (let k = 2; CARDS[id] && !same(id); k++) id = mv.name + " (" + def.name + " " + k + ")";
+      if (!CARDS[id]) Object.defineProperty(CARDS, id, { value: { cost: 1, fx, text, foeMove: eid }, enumerable: false, writable: true, configurable: true }); return id; }); });   // not enumerable: these are not part of the content card list
+}
+const enemyDeck = eid => (ENEMY_DECKS[eid] || []).slice();
 function buildDeck(c) {
+  if (c.deck && c.deck.length) return c.deck.slice();   // a swapped-in body brings its own deck (see swapBodies)
   const list = BASE_DECK.slice();
   derive(c).cards.forEach(id => { if (list.indexOf(id) < 0) list.push(id); });
   STAT_CARDS.forEach(s => { if (checkCond(s.cond, c)) list.push(s.card); });
@@ -2398,7 +2447,7 @@ function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId));
   state.combat = { enemyId, hunt: !!opts.hunt, body,
-    enemy: { name: opts.hunt ? e.name + " (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
+    enemy: { name: opts.hunt ? (state.swappedWith && body.name ? `${body.name} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
   state.mode = "combat"; state.scene = null; state.hand = null;
@@ -2423,7 +2472,7 @@ function applyCardFx(card, id) {
   const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), def = ENEMIES[cb.enemyId];
   const sexual = isSexual(id); let sexMult = 1;
   if (sexual) { cb.sexThisTurn++; sexMult = Math.max(0.25, 1 - LUST_DIMINISH * (cb.sexThisTurn - 1)); }
-  const msg = []; let gained = 0;
+  const msg = [], extra = []; let gained = 0;
   card.fx.forEach(f => {
     if (f.if && !checkCond(f.if, p)) return;
     switch (f.k) {
@@ -2436,6 +2485,9 @@ function applyCardFx(card, id) {
       case "pressure": applyPressure(f.form, f.n * ((derive(p).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); break;
       case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
       case "selfLust": addLust(p, f.n); gained += Math.max(0, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
+      case "foeLust": if (rand() < f.chance) {   // a chance to also raise the foe's lust (Beg); logs its own line
+        const mult = enemyLustMult(def, p) * orientMult(p, def), n = mult > 0 && e.lustMax > 0 ? Math.max(1, Math.round(f.n * mult)) : 0;
+        if (n) { e.lust = Math.min(e.lustMax, e.lust + n); msg.push(`${n} lust to ${e.name}`); extra.push("*" + f.text + "*"); } } break;
       case "lust": {
         const mult = enemyLustMult(def, p) * sexMult * (1 + (m.lustDealtPct || 0) / 100) * orientMult(p, def);
         const base = f.n + (f.scale ? f.scale.n * (derive(p).species[f.scale.sp] || 0) : 0);
@@ -2445,7 +2497,7 @@ function applyCardFx(card, id) {
     }
   });
   if (card.clear) { cb.clearHead = true; msg.push("clear head"); }
-  log(`You play ${id}: ${msg.join(", ")}.`); lustGainHook(gained);
+  log(`You play ${id}: ${msg.join(", ")}.`); extra.forEach(log); lustGainHook(gained);
   if (card.clear) revertTakeover(2);
   updateTakeover();
 }
@@ -2541,14 +2593,15 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
 const isDecline = ch => ch.decline || /^(Decline|Leave|Walk on|Walk away|Ignore|Refuse|Look away)\b/i.test(ch.text);
 function drunkAutoChoice() {
   if (!hasStatus("drunk") || state.mode !== "scene" || rand() >= STATUSES.drunk.autoChoice) return;
-  const all = allChoices(sceneDef(state.scene.id, state.scene.v)), ok = all.map((c, i) => ({ c, i })).filter(x => !isDecline(x.c) && checkCond(x.c.cond));
+  const all = allChoices(sceneDef(state.scene.id, state.scene.v)), ok = all.map((c, i) => ({ c, i })).filter(x => !isDecline(x.c) && choiceShown(x.c) && checkCond(x.c.cond));
   if (!ok.length) return;
   const pick = ok[randInt(ok.length)]; log(`*You are drunk, and the choice makes itself: "${pick.c.text}".*`); chooseScene(pick.i);
 }
+const choiceShown = c => !c.show || checkCond(c.show);   // choice key `show`: a cond that decides whether the choice is listed at all (cond only greys it out)
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
+  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
     check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
@@ -2563,7 +2616,7 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
 function chooseScene(i) {
   if (state.mode !== "scene" || !state.scene) return false;
   const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
-  if (!ch || !checkCond(ch.cond)) return false;
+  if (!ch || !choiceShown(ch) || !checkCond(ch.cond)) return false;
   state.scene = null; state.mode = "explore";
   if (ch.h) advance(ch.h);
   if (ch.check) {
@@ -2624,9 +2677,10 @@ function applyFx(list, src) {
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;
       case "unflag": delete state.flags[f.f]; break;
+      case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
       case "tf": transformToward(p, f.form, f.n); break;
       case "tfPart": transformPart(p, f.slot, f.id); break;
-      case "swap": doSwap(f.by, { kinks: !!f.kinks }); break;
+      case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
       case "swapBack": doSwapBack(); break;
       case "moveTo": moveTo(f.loc); break;
       case "board": state.aboard = true; state.hand = null; break;
@@ -2722,7 +2776,7 @@ function serviceActions() {
   const I = ISLANDS[state.loc], out = [];
   I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
-  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: `Confront the ${ENEMIES[state.thief.by].name} wearing your old body`, h: 1, why: null });
+  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: state.swappedWith && state.thief.rec.name ? `Confront ${state.thief.rec.name}, the ${ENEMIES[state.thief.by].name} wearing your old body` : `Confront the ${ENEMIES[state.thief.by].name} wearing your old body`, h: 1, why: null });
   return out;
 }
 function doService(i) {
@@ -2810,6 +2864,8 @@ function doRelieve() {
   if (p.corruption !== corr) throw new Error("relieve must never change corruption");
   return true;
 }
+
+buildEnemyDecks();
 
 // ======================================================================
 // UI  (DOM glue; the engine never touches the DOM)
@@ -2973,16 +3029,28 @@ function renderEvents() {
     $("eventExtra").innerHTML = sea ? "" : `<button id="btnRest">Rest / wait (${REST_HOURS}h): redraw</button>`; if (!sea) $("btnRest").onclick = () => { rest(); render(); };
   }
 }
+// Scene progression as a row of pseudo-cards under the main text (events, intro, combat aftermath, Continue, a new run after a bad end).
+// The side menu keeps travel, locations, the ship and Look at yourself.
+function renderChoices() {
+  const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end";
+  bar.classList.toggle("hidden", !(scene || end)); box.innerHTML = ""; if (!(scene || end)) return;
+  const items = end ? [{ id: "new", text: "Start a new run", ok: true, badges: [], cls: "cont" }]
+    : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
+      badges: (c.check ? [`${c.check.label} check, DC ${c.check.dc}, ${c.check.pct}%`] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
+  items.forEach(c => { const b = document.createElement("button"); b.className = "pcard " + c.cls; b.setAttribute("data-id", c.id); if (!c.ok) b.disabled = true;
+    b.innerHTML = `<div class="ptx">${esc(c.text)}</div>${c.badges.length ? `<div class="pbad">${c.badges.map(x => `<span class="${/Corruption/.test(x) ? "corr" : ""}">${esc(x)}</span>`).join("")}</div>` : ""}${c.ok ? "" : `<div class="pwhy">${esc(c.why)}</div>`}`;
+    b.onclick = () => onAction(c.id); box.appendChild(b); });
+}
 function renderActions() {
   const A = $("actions"); let h = "";
   const btn = (txt, why, id, cls, corrN) => `<button class="abtn ${cls || ""}" data-id="${id}" ${why ? "disabled" : ""}>${esc(txt)}${corrN ? ` <span class="corr">[+${corrN} Corruption]</span>` : ""}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
   if (state.mode === "end") {
     const e = BAD_ENDS[state.endId];
-    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><button class="abtn" data-id="new">Start a new run</button>`;
+    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><p class="small">The choice is in the cards under the text.</p>`;
   } else if (state.mode === "combat") {
     A.innerHTML = `<h3>Combat</h3><p class="small">${corr("Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.")} As your Lust climbs, ordinary cards turn into lust cards.</p><button class="abtn" data-id="surrender">Surrender (take the loss scene)</button>`;
   } else if (state.mode === "scene") {
-    A.innerHTML = `<h3>Choose</h3>` + sceneChoices().map(c => btn(c.text + (c.check ? ` [${c.check.label} check, DC ${c.check.dc}, ${c.check.pct}%]` : "") + (c.h ? ` (+${c.h}h)` : ""), c.ok ? null : c.why, "c" + c.i, "choice", c.corr)).join("");
+    A.innerHTML = `<h3>Choose</h3><p class="small">Pick a card under the text.</p>`;
   } else if (inAmbush()) {
     A.innerHTML = `<h3>Trouble</h3><p class="small">There is nothing else to do right now.</p>`;   // an ambush offers only the fight and, if you qualify, the escape (both are cards)
   } else if (state.voyage) {
@@ -3021,7 +3089,7 @@ function onAction(id) {
 function render() {
   if (!state) return;
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
-  renderSheet(); renderLog(); renderCombat(); renderEvents(); renderActions();
+  renderSheet(); renderLog(); renderCombat(); renderChoices(); renderEvents(); renderActions();
   $("btnDebug").classList.toggle("hidden", !devMode());
   $('hdrVer').textContent = 'v' + GAME_VERSION.replace(/\.0$/, '') + ' prototype · adults only';
 }
@@ -3044,7 +3112,7 @@ function lookContent(tab) {
   if (tab === "measure") return `<div class="small look-measure" id="measure" style="font-family:system-ui">${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>`;
   if (tab === "pack") return packHtml();
   if (tab === "records") return `<div style="font-family:system-ui" id="lookRecords">${recordsHtml()}</div>`;
-  return `${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p>`;
+  return `${state.player.name ? `<p class="small" id="lookName" style="font-family:system-ui">You go by <b>${esc(state.player.name)}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p>`;
 }
 function showLook(tab) {
   if (!state) return;

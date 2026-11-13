@@ -5,7 +5,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: {}, losses: {}, thief: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: {}, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -88,6 +88,7 @@ function cardSource(id, c) {
   if (card.kink) return "Kink: " + KINKS[card.kink].name;
   if (card.takeover) return "Lust takeover";
   if (card.item) return "Item";
+  if (card.foeMove) return "Taken from " + ENEMIES[card.foeMove].name;
   if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
   const hit = [];
   if (c) Object.keys(c.parts).forEach(sl => { const pt = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (pt && (pt.cards || []).indexOf(id) >= 0) hit.push(pt.name); });
@@ -95,7 +96,21 @@ function cardSource(id, c) {
   const st = STAT_CARDS.find(s => s.card === id); if (st) return condLabel(st.cond);
   return "Special";
 }
+// ---- enemy decks as player cards (body swaps): each move of the foe's pattern becomes a card (dmg, block, lust; a move with none of those blocks 5).
+// Built once at load. The card is named "<move> (<foe>)"; same-named moves with different numbers get a 2, 3...
+const ENEMY_DECKS = {};
+function buildEnemyDecks() {
+  Object.keys(ENEMIES).forEach(eid => { const def = ENEMIES[eid];
+    ENEMY_DECKS[eid] = (def.pattern || []).map(mv => {
+      const fx = [], tx = []; if (mv.dmg) { fx.push({ k: "dmg", n: mv.dmg }); tx.push(`Deal ${mv.dmg} damage.`); } if (mv.block) { fx.push({ k: "block", n: mv.block }); tx.push(`Gain ${mv.block} block.`); }
+      if (mv.lust) { fx.push({ k: "lust", n: mv.lust }); tx.push(`Apply ${mv.lust} lust.`); } if (!fx.length) { fx.push({ k: "block", n: 5 }); tx.push("Gain 5 block."); }
+      const text = tx.join(" "), same = id => CARDS[id] && CARDS[id].text === text;
+      let id = mv.name + " (" + def.name + ")"; for (let k = 2; CARDS[id] && !same(id); k++) id = mv.name + " (" + def.name + " " + k + ")";
+      if (!CARDS[id]) Object.defineProperty(CARDS, id, { value: { cost: 1, fx, text, foeMove: eid }, enumerable: false, writable: true, configurable: true }); return id; }); });   // not enumerable: these are not part of the content card list
+}
+const enemyDeck = eid => (ENEMY_DECKS[eid] || []).slice();
 function buildDeck(c) {
+  if (c.deck && c.deck.length) return c.deck.slice();   // a swapped-in body brings its own deck (see swapBodies)
   const list = BASE_DECK.slice();
   derive(c).cards.forEach(id => { if (list.indexOf(id) < 0) list.push(id); });
   STAT_CARDS.forEach(s => { if (checkCond(s.cond, c)) list.push(s.card); });
@@ -317,7 +332,7 @@ function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId));
   state.combat = { enemyId, hunt: !!opts.hunt, body,
-    enemy: { name: opts.hunt ? e.name + " (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
+    enemy: { name: opts.hunt ? (state.swappedWith && body.name ? `${body.name} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
   state.mode = "combat"; state.scene = null; state.hand = null;
@@ -342,7 +357,7 @@ function applyCardFx(card, id) {
   const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), def = ENEMIES[cb.enemyId];
   const sexual = isSexual(id); let sexMult = 1;
   if (sexual) { cb.sexThisTurn++; sexMult = Math.max(0.25, 1 - LUST_DIMINISH * (cb.sexThisTurn - 1)); }
-  const msg = []; let gained = 0;
+  const msg = [], extra = []; let gained = 0;
   card.fx.forEach(f => {
     if (f.if && !checkCond(f.if, p)) return;
     switch (f.k) {
@@ -355,6 +370,9 @@ function applyCardFx(card, id) {
       case "pressure": applyPressure(f.form, f.n * ((derive(p).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); break;
       case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
       case "selfLust": addLust(p, f.n); gained += Math.max(0, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
+      case "foeLust": if (rand() < f.chance) {   // a chance to also raise the foe's lust (Beg); logs its own line
+        const mult = enemyLustMult(def, p) * orientMult(p, def), n = mult > 0 && e.lustMax > 0 ? Math.max(1, Math.round(f.n * mult)) : 0;
+        if (n) { e.lust = Math.min(e.lustMax, e.lust + n); msg.push(`${n} lust to ${e.name}`); extra.push("*" + f.text + "*"); } } break;
       case "lust": {
         const mult = enemyLustMult(def, p) * sexMult * (1 + (m.lustDealtPct || 0) / 100) * orientMult(p, def);
         const base = f.n + (f.scale ? f.scale.n * (derive(p).species[f.scale.sp] || 0) : 0);
@@ -364,7 +382,7 @@ function applyCardFx(card, id) {
     }
   });
   if (card.clear) { cb.clearHead = true; msg.push("clear head"); }
-  log(`You play ${id}: ${msg.join(", ")}.`); lustGainHook(gained);
+  log(`You play ${id}: ${msg.join(", ")}.`); extra.forEach(log); lustGainHook(gained);
   if (card.clear) revertTakeover(2);
   updateTakeover();
 }
@@ -460,14 +478,15 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
 const isDecline = ch => ch.decline || /^(Decline|Leave|Walk on|Walk away|Ignore|Refuse|Look away)\b/i.test(ch.text);
 function drunkAutoChoice() {
   if (!hasStatus("drunk") || state.mode !== "scene" || rand() >= STATUSES.drunk.autoChoice) return;
-  const all = allChoices(sceneDef(state.scene.id, state.scene.v)), ok = all.map((c, i) => ({ c, i })).filter(x => !isDecline(x.c) && checkCond(x.c.cond));
+  const all = allChoices(sceneDef(state.scene.id, state.scene.v)), ok = all.map((c, i) => ({ c, i })).filter(x => !isDecline(x.c) && choiceShown(x.c) && checkCond(x.c.cond));
   if (!ok.length) return;
   const pick = ok[randInt(ok.length)]; log(`*You are drunk, and the choice makes itself: "${pick.c.text}".*`); chooseScene(pick.i);
 }
+const choiceShown = c => !c.show || checkCond(c.show);   // choice key `show`: a cond that decides whether the choice is listed at all (cond only greys it out)
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
+  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
     check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
@@ -482,7 +501,7 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
 function chooseScene(i) {
   if (state.mode !== "scene" || !state.scene) return false;
   const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
-  if (!ch || !checkCond(ch.cond)) return false;
+  if (!ch || !choiceShown(ch) || !checkCond(ch.cond)) return false;
   state.scene = null; state.mode = "explore";
   if (ch.h) advance(ch.h);
   if (ch.check) {
@@ -543,9 +562,10 @@ function applyFx(list, src) {
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;
       case "unflag": delete state.flags[f.f]; break;
+      case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
       case "tf": transformToward(p, f.form, f.n); break;
       case "tfPart": transformPart(p, f.slot, f.id); break;
-      case "swap": doSwap(f.by, { kinks: !!f.kinks }); break;
+      case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
       case "swapBack": doSwapBack(); break;
       case "moveTo": moveTo(f.loc); break;
       case "board": state.aboard = true; state.hand = null; break;
@@ -641,7 +661,7 @@ function serviceActions() {
   const I = ISLANDS[state.loc], out = [];
   I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
-  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: `Confront the ${ENEMIES[state.thief.by].name} wearing your old body`, h: 1, why: null });
+  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: state.swappedWith && state.thief.rec.name ? `Confront ${state.thief.rec.name}, the ${ENEMIES[state.thief.by].name} wearing your old body` : `Confront the ${ENEMIES[state.thief.by].name} wearing your old body`, h: 1, why: null });
   return out;
 }
 function doService(i) {
@@ -729,3 +749,5 @@ function doRelieve() {
   if (p.corruption !== corr) throw new Error("relieve must never change corruption");
   return true;
 }
+
+buildEnemyDecks();

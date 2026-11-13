@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "deck"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -130,6 +130,7 @@ function derive(c) {
   const height = c.height + heightMod;
   if (tags.has("taur") || height >= 195) tags.add("large");
   if (height < 155) tags.add("small");
+  if (height < TINY_CM) tags.add("tiny");   // under 4'0": cannot reach things set at hip height for an average person (the Gloryhole)
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {};
   if (tags.has("cock") && b.cockLen >= 10) tags.add("bigcock");
@@ -178,6 +179,8 @@ function checkCond(k, c) {
   if (k.canSwap && (state.thief || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body, and swaps are not disabled
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
+  if (k.heightLtIn != null && derive(c).heightCm / 2.54 >= k.heightLtIn) return false;
+  if (k.heightGteIn != null && derive(c).heightCm / 2.54 < k.heightGteIn) return false;
   if (k.curse && !(c.curses || []).includes(k.curse)) return false;
   if (k.notCurse && (c.curses || []).includes(k.notCurse)) return false;
   if (k.orient && !arr(k.orient).includes(c.orient)) return false;
@@ -315,8 +318,11 @@ function transformToward(c, formId, n) {
   }
   return changed;
 }
+// The deck goes with the body: c.deck is null for your own (built from your parts as usual) or a list of card ids (the foe's deck, as player cards).
+// Swapping stores each side's deck on the other, so a swap back restores yours. opts.names: the names swap too (the imp's Deal).
 function swapBodies(a, b, opts) {
   SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
+  if (opts && opts.names) { const t = a.name; a.name = b.name; b.name = t; }
   if (opts && opts.kinks) { const t = a.kinks; a.kinks = b.kinks || []; b.kinks = t || []; }
   a.hp = clamp(a.hp, 1, derive(a).maxHp); b.hp = clamp(b.hp, 1, derive(b).maxHp);
 }
@@ -327,20 +333,26 @@ function doSwap(by, opts) {
   if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
   if (!state.thief) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
     const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by);
+    rec.deck = enemyDeck(by);   // their deck becomes yours (converted to player cards); yours is stored on their body for the swap back
     state.thief = { rec, loc: pickThiefLoc(), by, kinks: !!(opts && opts.kinks) };
+    if (opts && opts.named && !state.swappedWith) {   // the Imp's Deal: that imp is a named character; you take his name, he takes yours and remembers it
+      const nm = IMP_NAMES[randInt(IMP_NAMES.length)];
+      state.swappedWith = { id: by, name: nm, originalPlayerName: state.player.name, variant: rec.variant || null }; rec.name = nm;
+    }
   }
   const before = state.player.corruption;
-  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks });
+  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks, names: !!state.swappedWith });
   state.thief.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
   state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
-  log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
+  log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, the deck, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
+  if (state.swappedWith) log(`*(placeholder: the imp's name was ${state.swappedWith.name}, and now it is yours. He leaves wearing your old body and answering to ${state.swappedWith.originalPlayerName}.)*`);
   checkEnds();
 }
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
 function doSwapBack() {
   if (!state.thief) return;
-  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks }); state.thief = null; state.identity.byTheft = false; state.identity.theftAs = null;
+  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks, names: !!state.swappedWith }); state.thief = null; state.swappedWith = null; state.identity.byTheft = false; state.identity.theftAs = null;
   log("*You take your body back, and they go, empty-handed.*");
 }
 
