@@ -1024,19 +1024,19 @@ FS.curse("Rut", { removeCost: 15, compelLust: 50, stats: { might: 1, charm: 1, w
 CUR_FILE = "content/curses/sensitive_spot.js";
 FS.curse("Sensitive Spot", { removeCost: 15, mods: { lustTakenPct: 25 }, stats: { grace: -1 }, text: "You take 25% more lust. Grace -1." });
 CUR_FILE = "content/items/binding_salt.js";
-FS.item("binding_salt", { name: "Binding Salt", text: "[placeholder item] A pinch of grey salt. Needed to break a hex that will not lift." });
+FS.item("binding_salt", { name: "Binding Salt", text: "A pinch of grey salt in a twist of paper, cold to the touch. Healers use it to break hexes that won't lift." });
 CUR_FILE = "content/items/cooling_tonic.js";
-FS.item("cooling_tonic", { name: "Cooling Tonic", text: "[placeholder item] A cold, bitter tonic that takes the heat out of you.",
+FS.item("cooling_tonic", { name: "Cooling Tonic", text: "A little blue bottle of cold, bitter tonic. One swallow takes the heat out of you.",
     use: [{ k: "lust", n: -25 }],
     card: { cost: 1, fx: [{ k: "selfLust", n: -12 }], text: "Lose 12 lust." } });
 CUR_FILE = "content/items/dragon_token.js";
 FS.item("dragon_token", { name: "Dragon Token", text: "[placeholder item] A scale on a cord. Proof you have been to Scalefall." });
 CUR_FILE = "content/items/grog_bottle.js";
-FS.item("grog_bottle", { name: "Grog Bottle", text: "[placeholder item] A bottle of rough grog.",
+FS.item("grog_bottle", { name: "Grog Bottle", text: "A corked bottle of rough grog. It smells strong enough to strip paint.",
     use: [{ k: "status", id: "drunk" }],                                                   // used from the pack, outside combat
     card: { cost: 0, fx: [{ k: "selfLust", n: 3 }, { k: "draw", n: 1 }], text: "Gain 3 lust. Draw 1." } });   // as a card in a fight (cardChance defaults to 50%)
 CUR_FILE = "content/items/healing_ration.js";
-FS.item("healing_ration", { name: "Healing Ration", text: "[placeholder item] A dense, salty ration that mends you.",
+FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hardtack and salt fish. It tastes awful, and it mends you.",
     use: [{ k: "hp", n: 15 }],
     card: { cost: 1, fx: [{ k: "heal", n: 10 }], text: "Heal 10." } });
 CUR_FILE = "content/items/sea_charm.js";
@@ -1361,15 +1361,15 @@ FS.event("c_driftwood", { r: "common", title: "Something Washed Up", h: 2, text:
 CUR_FILE = "content/events/common/c_drink.js";
 // A stranger's drink: one entry from the weighted pool below is rolled each time (w = weight; the player cannot see which). Add a drink by adding an entry.
 // Risky drinks have low weights. Odds and the result show in the log in dev mode only.
-FS.event("c_drink", { r: "common", title: "A Stranger's Drink", h: 1, text: `[placeholder: a stranger offers you an odd-looking drink]`,
+FS.event("c_drink", { r: "common", title: "A Stranger's Drink", h: 1, text: `A stranger slides a cup across to you and nods at it. The drink is cloudy and a little green, and it smells of fruit and tar.`,
     choices: [
       { text: "Drink it", roll: [
-        { id: "grog", w: 30, text: `[placeholder: plain grog, rough and strong]`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }] },
-        { id: "cider", w: 25, text: `[placeholder: sweet cider, cold and clean]`, fx: [{ k: "mental", n: 8 }] },
-        { id: "seawater", w: 20, text: `[placeholder: seawater, and a coin at the bottom of the cup]`, fx: [{ k: "coin", n: 1 }] },
-        { id: "grog_gift", w: 6, text: `[placeholder: plain grog, and the stranger presses a spare bottle into your hand]`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }, { k: "item", id: "grog_bottle" }] },
-        { id: "cider_gift", w: 4, text: `[placeholder: sweet cider, and the stranger gives you a cooling tonic for the road]`, fx: [{ k: "mental", n: 8 }, { k: "item", id: "cooling_tonic" }] },
-        { id: "dud", w: 15, text: `[placeholder: nothing happens. The stranger laughs at you]` },
+        { id: "grog", w: 30, text: `It's grog, rough and strong. It burns all the way down and leaves your face hot.`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }] },
+        { id: "cider", w: 25, text: `It's sweet cider, cold and clean. Your head clears.`, fx: [{ k: "mental", n: 8 }] },
+        { id: "seawater", w: 20, text: `It's seawater. You spit most of it back out. At the bottom of the cup, a coin glints, and you keep it.`, fx: [{ k: "coin", n: 1 }] },
+        { id: "grog_gift", w: 6, text: `It's grog, rough and strong, and it burns all the way down. The stranger laughs, claps your shoulder and presses a spare bottle into your hand.`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }, { k: "item", id: "grog_bottle" }] },
+        { id: "cider_gift", w: 4, text: `It's sweet cider, cold and clean. Before the stranger goes, they push a little blue bottle into your hand. "For the road. Takes the heat out."`, fx: [{ k: "mental", n: 8 }, { k: "item", id: "cooling_tonic" }] },
+        { id: "dud", w: 15, text: `You drink it. Nothing happens. The stranger watches you, waits, then bursts out laughing and walks off.` },
         { id: "corvid", w: 10, text: `[placeholder: it tastes of feathers and rain]`, fx: [{ k: "pressure", form: "corvid", n: 2 }, { k: "lust", n: 4 }] }
       ] },
       { text: "Decline", decline: true }
@@ -1416,13 +1416,13 @@ CUR_FILE = "content/events/perryn/p_gloryhole.js";
 // reason: "contagious" marks an outcome that changes your body (the existing TF reason rule). The cursed outcome is unique: it can fire once per game.
 // Dev: #dev=event:p_gloryhole&roll:cursed&choose:0   (roll ids: normal normal_coin size_thief canine equine cursed)
 FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underbridge", cooldown: 8, title: "A Gloryhole", h: 1,
-    text: `[placeholder: a hole in a plank wall under the bridge, with a hand-painted sign that says nothing useful]`,
+    text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.`,
     choices: [
       { text: "Use it", fx: [{ k: "lust", n: -100 }], roll: [
-        { id: "normal", w: 45, text: `[placeholder: it is exactly what it looks like, and you leave lighter]` },
-        { id: "normal_coin", w: 25, text: `[placeholder: it is exactly what it looks like. Someone leaves a few coins on the sill]`, fx: [{ k: "coin", n: 3 }] },
+        { id: "normal", w: 45, text: `[x][if cock]You push your cock through the hole. A warm mouth takes it right away and works you over with a lot of tongue and no hurry. It doesn't let go until you've emptied out.[else][if pussy]You press your pussy up to the hole. A broad, wet tongue finds you right away and keeps at it until your thighs shake against the planks.[else]You press up to the hole. A pair of hands find you and rub until you're gasping against the planks.[/if][/if][|]Someone on the other side takes care of you.[/x] You leave lighter.` },
+        { id: "normal_coin", w: 25, text: `[x][if cock]You push your cock through. Someone on the other side grabs it with both hands and sucks like they've been waiting all day. You come fast and they swallow every drop.[else][if pussy]You press your pussy to the hole. Fingers spread you open and an eager mouth gets to work. You come grinding against the wall.[else]You press up to the hole. Eager hands find you and keep at it until you're gasping.[/if][/if][|]Someone on the other side takes care of you, eagerly.[/x] When you step back, three coins are sitting on the sill.`, fx: [{ k: "coin", n: 3 }] },
         { id: "size_thief", w: 10, reason: "contagious", cond: { tag: "cock", notCurse: "Hair Trigger" },
-          text: `[placeholder: something on the other side takes more than it was given]`, fx: [{ k: "sizeThief" }] },
+          text: `You push your cock through the hole. Fingers close around it, gentle, then something cold and tight slides down over the tip: the rim of a jar. A hard pull, a wet pop, and a giggle from the other side. You yank back. [if tinycock]Your cock is gone entirely, and there's a pussy in its place.[else]Your cock is shorter than it was.[/if] Footsteps run off across the planks, fast and light.`, fx: [{ k: "sizeThief" }] },
         { id: "canine", w: 6, reason: "contagious", cond: { notCurse: "Hair Trigger" },
           text: `[placeholder: the one on the other side is picky, and canine. You walk out changed]`, fx: [{ k: "setGenitals", set: "canine" }] },
         { id: "equine", w: 6, reason: "contagious", cond: { notCurse: "Hair Trigger" },

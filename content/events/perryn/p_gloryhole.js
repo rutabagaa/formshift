@@ -3,13 +3,13 @@
 // reason: "contagious" marks an outcome that changes your body (the existing TF reason rule). The cursed outcome is unique: it can fire once per game.
 // Dev: #dev=event:p_gloryhole&roll:cursed&choose:0   (roll ids: normal normal_coin size_thief canine equine cursed)
 FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underbridge", cooldown: 8, title: "A Gloryhole", h: 1,
-    text: `[placeholder: a hole in a plank wall under the bridge, with a hand-painted sign that says nothing useful]`,
+    text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.`,
     choices: [
       { text: "Use it", fx: [{ k: "lust", n: -100 }], roll: [
-        { id: "normal", w: 45, text: `[placeholder: it is exactly what it looks like, and you leave lighter]` },
-        { id: "normal_coin", w: 25, text: `[placeholder: it is exactly what it looks like. Someone leaves a few coins on the sill]`, fx: [{ k: "coin", n: 3 }] },
+        { id: "normal", w: 45, text: `[x][if cock]You push your cock through the hole. A warm mouth takes it right away and works you over with a lot of tongue and no hurry. It doesn't let go until you've emptied out.[else][if pussy]You press your pussy up to the hole. A broad, wet tongue finds you right away and keeps at it until your thighs shake against the planks.[else]You press up to the hole. A pair of hands find you and rub until you're gasping against the planks.[/if][/if][|]Someone on the other side takes care of you.[/x] You leave lighter.` },
+        { id: "normal_coin", w: 25, text: `[x][if cock]You push your cock through. Someone on the other side grabs it with both hands and sucks like they've been waiting all day. You come fast and they swallow every drop.[else][if pussy]You press your pussy to the hole. Fingers spread you open and an eager mouth gets to work. You come grinding against the wall.[else]You press up to the hole. Eager hands find you and keep at it until you're gasping.[/if][/if][|]Someone on the other side takes care of you, eagerly.[/x] When you step back, three coins are sitting on the sill.`, fx: [{ k: "coin", n: 3 }] },
         { id: "size_thief", w: 10, reason: "contagious", cond: { tag: "cock", notCurse: "Hair Trigger" },
-          text: `[placeholder: something on the other side takes more than it was given]`, fx: [{ k: "sizeThief" }] },
+          text: `You push your cock through the hole. Fingers close around it, gentle, then something cold and tight slides down over the tip: the rim of a jar. A hard pull, a wet pop, and a giggle from the other side. You yank back. [if tinycock]Your cock is gone entirely, and there's a pussy in its place.[else]Your cock is shorter than it was.[/if] Footsteps run off across the planks, fast and light.`, fx: [{ k: "sizeThief" }] },
         { id: "canine", w: 6, reason: "contagious", cond: { notCurse: "Hair Trigger" },
           text: `[placeholder: the one on the other side is picky, and canine. You walk out changed]`, fx: [{ k: "setGenitals", set: "canine" }] },
         { id: "equine", w: 6, reason: "contagious", cond: { notCurse: "Hair Trigger" },
