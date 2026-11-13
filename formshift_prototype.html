@@ -12,7 +12,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(circle at 50% 0%, #1b150d 0%, var(--ink) 70%); color: var(--text); }
-  #app { display: grid; grid-template-columns: 290px minmax(0, 1fr) 310px; grid-template-rows: auto minmax(0, 1fr); height: 100vh; gap: 8px; padding: 8px; }
+  #app { display: grid; grid-template-columns: minmax(210px, 270px) minmax(0, 1fr) minmax(220px, 290px); grid-template-rows: auto minmax(0, 1fr); height: 100vh; gap: 8px; padding: 8px; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-y: auto; box-shadow: inset 0 0 0 1px #000; }
   #header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px;
     border-color: var(--brass-dim); background: linear-gradient(#1d160e, #130f0a); }
@@ -20,13 +20,19 @@
   #title small { color: var(--muted); letter-spacing: 1px; font-size: 11px; margin-left: 8px; text-transform: none; }
   #sheet { grid-column: 1; grid-row: 2; }
   #center { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-  #actions { grid-column: 3; grid-row: 2; }
+  #right { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #actions { flex: 1; min-height: 120px; }
+  #combatLog { flex: 1; min-height: 100px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  #combatLog p { margin: 0 0 4px 0; } #combatLog p.me { color: var(--text); }
+  #combatPanel { flex: 0 0 auto; }
+  .corr { color: #a98bff; font-weight: 600; }   /* Corruption: every place it is applied or shown uses this one class */
+  .f-corr { background: #7d4bc9; }
   #log { flex: 1; min-height: 120px; line-height: 1.55; font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
   #log p { margin: 0 0 10px 0; }
   #log p.sys { color: var(--muted); font-size: 13px; font-family: system-ui, sans-serif; margin-bottom: 6px; }
   #log em { color: #d9c28a; }
   #combatPanel { border-color: var(--brass-dim); }
-  #handbar { display: flex; gap: 12px; align-items: stretch; padding: 10px; border-color: var(--brass-dim); background: linear-gradient(#1d160e, #14100b); }
+  #handbar { display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 8px 10px; border-color: var(--brass-dim); background: linear-gradient(#1d160e, #14100b); }
   #turnbox { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; min-width: 150px; }
   #endTurn { background: linear-gradient(#d3a63f, #9a7222); color: #1a1205; border: 2px solid #f0cf7a; font-size: 20px; font-weight: 800; letter-spacing: 1px;
     padding: 16px 20px; border-radius: 8px; cursor: pointer; width: 100%; text-transform: uppercase; box-shadow: 0 0 14px rgba(199,154,59,.35); }
@@ -35,15 +41,21 @@
   #energy { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   #energyOrb { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe19a, #c79a3b 55%, #5c4413); color: #1a1205;
     font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; border: 2px solid #f0cf7a; }
-  #hand { display: flex; gap: 8px; flex-wrap: nowrap; align-items: flex-start; flex: 1; height: 204px; min-height: 204px; overflow-x: auto; overflow-y: hidden; padding: 4px 4px 8px 4px; }
-  #handbar { height: 232px; min-height: 232px; }
-  #combatPanel { min-height: 150px; }
+  #hand { display: flex; gap: 6px; flex-wrap: nowrap; align-items: flex-start; justify-content: center; flex: 1; height: 202px; min-height: 202px; overflow: hidden; padding: 4px 2px; }
+  #handbar { height: 272px; min-height: 272px; }
+  #strip { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; }
+  #strip #endTurn { width: auto; padding: 8px 22px; font-size: 16px; flex: 0 0 auto; }
+  #strip #pileTxt { margin-left: auto; }
+  #tkMeter { flex: 1 1 auto; min-width: 120px; font-size: 11px; color: var(--muted); }
+  #tkMeter .pips { display: flex; gap: 3px; margin-top: 3px; } #tkMeter .pips i { flex: 1; height: 8px; background: #0c0a07; border: 1px solid #5a2a46; border-radius: 2px; } #tkMeter .pips i.on { background: #e0509a; box-shadow: 0 0 6px #e0509a; }
+  #tkMeter b { color: #ff7fb8; }
+  
   #pileTxt { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
   #pileTxt span { background: #0c0a07; border: 1px solid var(--line); border-radius: 10px; padding: 1px 7px; font-size: 11px; color: var(--muted); }
   /* ---- portrait cards: fixed size, nothing reflows on hover or state change */
-  .card { flex: 0 0 auto; width: 126px; height: 188px; box-sizing: border-box; background: var(--panel2); border: 2px solid var(--brass-dim); border-radius: 8px; padding: 0; cursor: pointer; font-size: 11.5px; position: relative; overflow: hidden; display: flex; flex-direction: column; user-select: none; }
+  .card { flex: 0 0 auto; width: 100px; height: 192px; box-sizing: border-box; background: var(--panel2); border: 2px solid var(--brass-dim); border-radius: 8px; padding: 0; cursor: pointer; font-size: 11.5px; position: relative; overflow: hidden; display: flex; flex-direction: column; user-select: none; }
   .card:hover { border-color: var(--brass); box-shadow: 0 0 10px rgba(199,154,59,.45); }
-  .card .nm { font-weight: 700; color: #f0e4c6; font-size: 12.5px; line-height: 1.15; height: 29px; padding: 4px 6px 0 28px; overflow: hidden; display: flex; align-items: center; }
+  .card .nm { font-weight: 700; color: #f0e4c6; font-size: 12px; line-height: 1.15; height: 29px; padding: 4px 6px 0 28px; overflow: hidden; display: flex; align-items: center; }
   .card .cost { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe19a, #c79a3b 60%, #5c4413); color: #1a1205; font-weight: 800; text-align: center; font-size: 13px; line-height: 22px; border: 1px solid #f0cf7a; z-index: 2; }
   .card .band { height: 14px; line-height: 14px; font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; text-align: center; color: #1a1205; background: var(--brass-dim); font-weight: 700; }
   .card .art { height: 36px; display: flex; align-items: center; justify-content: center; font-size: 25px; color: var(--brass); background: rgba(0,0,0,.28); border-bottom: 1px solid rgba(0,0,0,.5); }
@@ -57,6 +69,10 @@
   .card.curse { border-color: #86b13e; background: linear-gradient(#1f2a12, #141a0c); } .card.curse .band { background: #86b13e; } .card.curse .art { color: #9fc45a; } .card.curse .nm { color: #c9e58f; } .card.curse .cost { background: #86b13e; border-color: #c9e58f; }
   .card.junk { border-color: #55503f; } .card.junk .band { background: #55503f; color: #ddd; }
   .card.sexual { }
+  .card.takeover { border-color: #ff4fa3; background: linear-gradient(#3a1028, #1f1019); box-shadow: 0 0 9px rgba(255,79,163,.5); } .card.takeover .band { background: #ff4fa3; } .card.takeover .art { color: #ff7fb8; background: rgba(60,0,35,.5); } .card.takeover .nm { color: #ffc2de; } .card.takeover .cost { background: #ff4fa3; border-color: #ffc2de; }
+  .card.takeover.unplayable { filter: saturate(.7) brightness(.8); }
+  .card.fresh { animation: tkflip .9s ease-out; }
+  @keyframes tkflip { 0% { transform: rotateY(90deg) scale(.9); filter: hue-rotate(0deg); box-shadow: 0 0 22px #fff; } 55% { transform: rotateY(0deg) scale(1.08); box-shadow: 0 0 26px #ff4fa3; } 100% { transform: none; } }
   .card.cant, .card.unplayable { filter: grayscale(.85) brightness(.62); cursor: not-allowed; }
   .card.curse.unplayable { filter: brightness(.8); }
   .card.compelled { box-shadow: 0 0 12px var(--lust); }
@@ -86,13 +102,13 @@
   #overlay .box p { font-family: Georgia, serif; line-height: 1.6; font-size: 15px; }
   #overlay label { display: block; margin: 8px 0; font-size: 14px; }
   .debugbox { border-color: #6a2a2a; }
-  @media (max-width: 1000px) { #app { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; height: auto; } #sheet, #center, #actions { grid-column: 1; grid-row: auto; } #log { max-height: 50vh; } }
+  @media (max-width: 1000px) { #app { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; height: auto; } #sheet, #center, #right { grid-column: 1; grid-row: auto; } #log { max-height: 50vh; } }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="header" class="panel">
-    <div id="title">Formshift<small>v0.3 prototype · adults only</small></div>
+    <div id="title">Formshift<small>v0.4 prototype · adults only</small></div>
     <div class="row">
       <button id="btnLook">Look at yourself</button>
       <button id="btnSave">Save</button><button id="btnLoad">Load</button><button id="btnNew">New Run</button>
@@ -102,17 +118,21 @@
   <div id="sheet" class="panel"></div>
   <div id="center">
     <div id="log" class="panel"></div>
-    <div id="combatPanel" class="panel hidden"></div>
     <div id="handbar" class="panel hidden">
-      <div id="turnbox">
+      <div id="strip">
         <div id="energy"><div id="energyOrb">3</div><div>energy<br><span id="blockTxt"></span></div></div>
         <button id="endTurn">End Turn</button>
+        <div id="tkMeter"></div>
         <div class="small" id="pileTxt"></div>
       </div>
       <div id="hand"></div>
     </div>
   </div>
-  <div id="actions" class="panel"></div>
+  <div id="right">
+    <div id="combatPanel" class="panel hidden"></div>
+    <div id="combatLog" class="panel hidden"></div>
+    <div id="actions" class="panel"></div>
+  </div>
 </div>
 <div id="overlay" class="hidden"><div class="box" id="overlayBox"></div></div>
 <script>
@@ -121,14 +141,14 @@
 //   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
 //   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
 //   [tail] [wings] [sex] [chest] [ass]
-//   numbers: [cocklen] [cockgirth] [balls] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
+//   numbers: [cocklen] [cockgirth] [flare] [balls] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]
 //   Conditions: derived tags (taur winged tailed passing mixed monstrous
 //   supernatural cock pussy male female flat breasts small large corrupt
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
-const GAME_VERSION = "0.3.0";
-const SAVE_VERSION = 4;
+const GAME_VERSION = "0.4.0";
+const SAVE_VERSION = 5;
 const SAVE_KEY = "formshift_save_v2";
 const SETTINGS_KEY = "formshift_settings_v1";
 
@@ -142,20 +162,32 @@ const PRONOUNS = {
 const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"];
 const SPECIES_LABEL = { human: "human", rat: "rat-morph", demon: "hellcat", stag: "stag", corvid: "corvid-morph" };
 
-// ---------------------------------------------------------------- NUMERIC ENDOWMENTS (Fenoxo-style; inches)
-// Every creature carries c.body = {cockLen, cockGirth (circumference), ball (diameter), vagDepth, vagLoose 1-5, breasts (cup rating), ass 1-10}.
+// ---------------------------------------------------------------- NUMERIC BODY (inches)
+// c.body stores only the *driving* numbers: cockLen, vagDepth, vagLoose 1-5, breasts (cup rating 0-19), ass 1-10.
+// Everything proportional is DERIVED from them (see engine1 girthOf/ballOf/flareOf/bandOf/waistOf/hipsOf), so growth and
+// shrinkage always keep sane ratios. Species set the ratios (GENITAL_SHAPE); torso build and height set the band.
 // Changing genital species shifts the numbers by the difference between the species baselines, so growth you earned survives a TF.
 const ENDOW_BASE = {
-  human:  { cockLen: 6,   cockGirth: 4.5, ball: 1.8, vagDepth: 6,   vagLoose: 2 },
-  rat:    { cockLen: 4.5, cockGirth: 3,   ball: 1.2, vagDepth: 4.5, vagLoose: 1 },
-  demon:  { cockLen: 8,   cockGirth: 5,   ball: 2.2, vagDepth: 7,   vagLoose: 2 },
-  stag:   { cockLen: 11,  cockGirth: 5.5, ball: 2.5, vagDepth: 9,   vagLoose: 3 },
-  corvid: { cockLen: 3.5, cockGirth: 2.5, ball: 1,   vagDepth: 4,   vagLoose: 1 }
+  human:  { cockLen: 6,   vagDepth: 6,   vagLoose: 2 },
+  rat:    { cockLen: 4.5, vagDepth: 4.5, vagLoose: 1 },
+  demon:  { cockLen: 8,   vagDepth: 7,   vagLoose: 2 },
+  stag:   { cockLen: 11,  vagDepth: 9,   vagLoose: 3 },
+  corvid: { cockLen: 3.5, vagDepth: 4,   vagLoose: 1 }
 };
+// girth = circumference as a fraction of length; ball = diameter as a fraction of length; flare = extra girth multiplier at a
+// flared/knotted/ridged tip or base (1 = none, shown as a separate measurement when above 1)
+const GENITAL_SHAPE = {
+  human:  { girth: 0.75, ball: 0.28, flare: 1,    flareName: "" },
+  rat:    { girth: 0.62, ball: 0.26, flare: 1,    flareName: "" },
+  demon:  { girth: 0.72, ball: 0.28, flare: 1.2,  flareName: "ridge" },
+  stag:   { girth: 0.62, ball: 0.24, flare: 1.4,  flareName: "flare" },
+  corvid: { girth: 0.6,  ball: 0.25, flare: 1,    flareName: "" }
+};
+const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
 const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
-const ENDOW_LIMITS = { cockLen: [1, 30], cockGirth: [1.5, 18], ball: [0.5, 12], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10] };
+const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10] };
 const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
-const ENDOW_NAMES = { cockLen: "cock length", cockGirth: "cock girth", ball: "ball size", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
+const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
 const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
 const ADJ = {   // [threshold, word] ascending: the first row whose threshold exceeds the number wins
   cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [18, "monstrous"], [99, "frankly structural"]],
@@ -312,7 +344,7 @@ const PARTS = {
     rat_f:   ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with [vdepth] inches of [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
     demon_m: ["barbed hellcat cock", "cock", ["cock", "male", "demon"], `Your hellcat cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches around and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
     demon_f: ["hellcat pussy", "pussy", ["pussy", "female", "demon"], `Your hellcat pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
-    stag_m:  ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its velvety sheath when you're worked up: [cocklen] inches long and [cockgirth] around, a tapered, [cockadj], rubbery thing flared at the tip like a pink trumpet of regret, followed by a heavy pair of [balls]-inch balls that slap with real conviction.`],
+    stag_m:  ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] around, tapered, [cockadj], and flaring to [flare] inches around at the tip. Behind it hangs a heavy pair of [balls]-inch balls.`],
     stag_f:  ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] inches deep and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
     corvid_m:["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cocklen] inches long and [cockgirth] around corkscrews out, followed by two [balls]-inch swellings no feather can hide.`],
     corvid_f:["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] inches deep and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`]
@@ -359,7 +391,7 @@ const TF_PRIORITY = { stag: ["lowerBody", "head", "covering", "tail", "arms", "g
 const CARDS = {
   "Strike":   { cost: 1, fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." },
   "Defend":   { cost: 1, fx: [{ k: "block", n: 5 }], text: "Gain 5 block." },
-  "Focus":    { cost: 1, fx: [{ k: "selfLust", n: -8 }, { k: "block", n: 2 }], clear: true, text: "Lose 8 lust. Gain 2 block. Clear your head." },
+  "Focus":    { cost: 1, fx: [{ k: "selfLust", n: -8 }, { k: "block", n: 2 }], clear: true, text: "Lose 8 lust. Gain 2 block. Clear your head: 2 swapped cards turn back." },
   "Analyze":  { cost: 0, fx: [{ k: "draw", n: 1 }, { k: "block", n: 2 }], text: "Draw 1 card. Gain 2 block." },
   "Cold Logic": { cost: 1, fx: [{ k: "block", n: 6 }, { k: "selfLust", n: -6 }], text: "Gain 6 block. Lose 6 lust." },
   "Flirt":    { cost: 1, fx: [{ k: "lust", n: 4 }], text: "Apply 4 lust." },
@@ -399,7 +431,7 @@ const CARDS = {
   "Shake It Off":  { cost: 1, fx: [{ k: "exorcise" }, { k: "block", n: 3 }], text: "Exhaust a curse in hand. Gain 3 block." },
   // --- CURSES (distinct frame). trig: when = onDraw | handEnd. unplayable cards can only be removed outside combat.
   // needTag: the curse only applies to bodies with that tag. removeCost: scrip price at Dr. Vey (default 12).
-  "Heat":   { curse: true, cost: 1, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Curse. At end of turn, if in hand: Gain 3 lust. Exhaust." },
+  "Needy":   { curse: true, cost: 1, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Curse. At end of turn, if in hand: Gain 3 lust. Exhaust." },
   "Rut":    { curse: true, cost: 2, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 5 }], text: "Curse. At end of turn, if in hand: Gain 5 lust. Exhaust." },
   "Sensitive Spot": { curse: true, cost: 0, unplayable: true, fx: [], trig: [{ when: "onDraw", k: "selfLust", n: 3 }], text: "Curse. Unplayable. When drawn: Gain 3 lust." },
   "Twitchy Tail": { curse: true, cost: 0, unplayable: true, needTag: "tailed", fx: [], trig: [{ when: "handEnd", k: "handMinus", n: 1 }], text: "Curse. Unplayable. At end of turn, if in hand: Next turn's hand has 1 fewer card." },
@@ -410,6 +442,25 @@ const CARDS = {
   "Brimstone Kiss": { cost: 2, tf: true, fx: [{ k: "lust", n: 12, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 12 lust, +1 per demon part. Gain 5 lust. +1 demon pressure." },
   "Stampede":     { cost: 2, tf: true, fx: [{ k: "dmg", n: 12, scale: { sp: "stag", n: 1 } }, { k: "block", n: 4 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 12 damage, +1 per stag part. Gain 4 block. +1 stag pressure." },
   "Murder Storm": { cost: 1, tf: true, fx: [{ k: "dmg", n: 4, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 4 damage, +1 per corvid part. Draw 1 card. +1 corvid pressure." },
+  // ---- LUST TAKEOVER cards: never in your deck. As Lust climbs during a fight, ordinary cards in your hand and draw pile are
+  // swapped for these (see updateTakeover). They revert when the fight ends. level = first takeover level that can produce it.
+  "Distracted":        { takeover: true, level: 1, cost: 1, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "You lost the plan three seconds ago. Your skin is louder than your thoughts." },
+  "Touch Yourself":    { takeover: true, level: 1, cost: 0, fx: [{ k: "selfLust", n: 5 }], text: "Gain 5 lust.", flavor: "Your hand is already there. You don't remember sending it." },
+  "Beg":               { takeover: true, level: 2, cost: 1, fx: [{ k: "selfLust", n: 8 }], text: "Gain 8 lust.", flavor: "\"Please\" comes out of your mouth before the rest of you has agreed to anything." },
+  "Present Yourself":  { takeover: true, level: 3, cost: 1, notTag: "taur", fx: [{ k: "selfLust", n: 10 }], text: "Gain 10 lust.", flavor: "You turn, bend, and stick it out. The fight is still going on. You are not a part of it." },
+  "Raise Your Rump":   { takeover: true, level: 3, cost: 1, needTag: "taur", fx: [{ k: "selfLust", n: 12 }], text: "Gain 12 lust.", flavor: "Your tail goes up and your forelegs go down. Your hindquarters have apparently made a decision." },
+  "Moan":              { takeover: true, level: 4, cost: 1, fx: [{ k: "selfLust", n: 9 }], text: "Gain 9 lust.", flavor: "The sound that comes out of you is not a battle cry." },
+  "Drop To Your Knees": { takeover: true, level: 5, cost: 0, fx: [{ k: "selfLust", n: 15 }], text: "Gain 15 lust.", flavor: "Your legs fold on their own. Floor, then hands, then whatever comes next." },
+  "Give In":           { takeover: true, level: 6, cost: 0, fx: [{ k: "selfLust", n: 30 }], text: "Gain 30 lust.", flavor: "There is nothing left in your head but yes." },
+  "Stroke Yourself":   { takeover: true, level: 2, cost: 0, needTag: "cock", fx: [{ k: "selfLust", n: 7 }], text: "Gain 7 lust.", flavor: "One slow pull, base to tip. Then another. You are in a fight." },
+  "Rub Yourself":      { takeover: true, level: 2, cost: 0, needTag: "pussy", fx: [{ k: "selfLust", n: 7 }], text: "Gain 7 lust.", flavor: "Two fingers, flat, slow circles. Your thighs close around your own wrist." },
+  "Grope Your Chest":  { takeover: true, level: 2, cost: 0, needTag: "breasts", fx: [{ k: "selfLust", n: 6 }], text: "Gain 6 lust.", flavor: "You squeeze, thumb across the nipple, and your breath catches." },
+  "Tail Between Your Legs": { takeover: true, level: 2, cost: 0, needTag: "tailed", fx: [{ k: "selfLust", n: 6 }], text: "Gain 6 lust.", flavor: "Your tail curls up between your thighs and starts working, and you let it." },
+  "In The Way":        { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "bigcock", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Unplayable. At end of turn, if in hand: Gain 3 lust.", flavor: "It is hard, it is long, and it is pressed against everything you try to do." },
+  "Heavy Chest":       { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "bigbust", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Unplayable. At end of turn, if in hand: Gain 3 lust.", flavor: "Every step swings them, and every swing is a hand on your nipples." },
+  "Swaying Hips":      { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "bigass", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "You can feel how you walk. Everyone else can see it." },
+  "Hooves Shuffling":  { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "taur", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "You keep shifting your weight from hoof to hoof, and your barrel is warm and your flanks are twitching." },
+  "Dripping":          { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "pussy", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "Wet down the inside of one thigh, and you know it shows." },
   "Intrusive Thought": { cost: 0, fx: [{ k: "selfLust", n: 5 }], exhaust: true, junk: true, text: "Gain 5 lust. Exhaust." }
 };
 // Base deck + stat-derived additions (in priority order; the last ones are dropped first when the
@@ -440,10 +491,12 @@ const TF_CURSES = [
   { id: "tail", when: { tag: "tailed" }, pool: ["Twitchy Tail"] },
   { id: "bounce", when: { allOf: [{ tag: "taur" }, { tag: "breasts" }] }, pool: ["Distracting Bounce"] },
   { id: "erection", when: { allOf: [{ tag: "cock" }, { tag: "monstrous" }] }, pool: ["Unwanted Erection"] },
-  { id: "heat", when: { tag: "demon" }, pool: ["Heat"] }
+  { id: "needy", when: { tag: "demon" }, pool: ["Needy"] }
 ];
 const SEX_CARD_CAP = 0.4;      // sexual cards may be at most 40% of the deck
 const LUST_PER_TURN_CAP = 14;  // incoming lust per enemy action
+const TAKEOVER_STEP = 15;           // Lust per takeover level (levels 0-6; level 6 = lust 90+)
+const TAKEOVER_MAX = 6;
 const COMBAT_MENTAL_FLOOR = 10;   // enemy Mental drain cannot push you below this during a fight (no mid-fight Hollow end)
 const LUST_DIMINISH = 0.25;    // each further sexual card in one turn is 25% weaker
 
@@ -461,10 +514,10 @@ const ENEMIES = {
     lust: { max: 0, resist: 1, likes: [], dislikes: ["mixed", "monstrous"], note: "Procedure does not blush." },
     desc: `A Foundry Constable in a soot-grey coat with a brass badge and a sealed visor, hands steady on a shock-baton, and a truly heroic degree of professional restraint around the cod-piece. [if passing]He nods at you like a colleague, then remembers he is working.[else]His visor sweeps over your [covering] and [legs], and the baton comes up.[/if]`,
     pattern: [{ name: "Baton Strike", dmg: 23 }, { name: "Cite Violation", block: 10 }, { name: "Restraint Order", dmg: 13, mental: 4 }] },
-  rat: { name: "Sump Rat", hp: 80, tags: ["rat", "vermin"], corruptionOnLoss: 12, lossCurse: ["Heat"],
+  rat: { name: "Sump Rat", hp: 80, tags: ["rat", "vermin"], corruptionOnLoss: 12, lossCurse: ["Needy"],
     lust: { max: 58, resist: -0.25, likes: ["small", "rat"], dislikes: ["passing"], note: "Filthy, hungry, and not shy." },
     desc: `A hunched, sooty rat-man the size of a big dog on his hind legs, whiskers twitching, grinning with too many yellow teeth. He smells of damp wool and old drains and musk, and he is looking at you with plain, greedy, cheerfully filthy interest, tail thrashing behind him like a happy dog's.`,
-    pattern: [{ name: "Gnaw", dmg: 21 }, { name: "Skitter", block: 7 }, { name: "Filthy Frenzy", dmg: 10, lust: 14, curse: ["Heat"] }] },
+    pattern: [{ name: "Gnaw", dmg: 21 }, { name: "Skitter", block: 7 }, { name: "Filthy Frenzy", dmg: 10, lust: 14, curse: ["Needy"] }] },
   broker: { name: "Brass Broker", hp: 94, tags: ["demon", "supernatural"], corruptionOnLoss: 22, lossCurse: ["Brand of the Broker"],
     lust: { max: 90, resist: 0.3, likes: [], dislikes: ["passing"], note: "A professional; she has seen it all, twice." },
     desc: `A hellcat in a waistcoat of riveted brass plates, her black fur lit orange along the ribs, two ledger-books chained to her belt and a smile that costs extra. Her tail curls round a pen as she looks you over. [if passing]"Citizen. Slumming?"[else]"Oh, I do like a customer who's already halfway to mine."[/if]`,
@@ -758,95 +811,104 @@ At dawn, she's gone. The grove has put a deer's body on you, and you feel *extre
 };
 
 // ---------------------------------------------------------------- RELIEVE (out-of-combat lust relief)
-// Body-aware, playful, explicit. Composed in order: where + body + extras + climax + after.
-// Never touches corruption (test-enforced). All text goes through prose() with [x]explicit[|]soft[/x] support.
+// Body-aware, explicit. Composed in order: where + body + extras + climax + after.
+// Never touches corruption (test-enforced). Goes through prose() with [x]explicit[|]soft[/x] support.
+// Written to docs/STYLE.md and linted strictly against docs/banned_phrases.txt.
 const RELIEVE = {
   where: {
-    ward: `You duck into a quiet alley behind the foundry, check twice for Constables, and then, because you are a responsible adult who pays its taxes, take matters into your own hands.`,
-    seam: `You slip behind a stack of lantern-crates at the edge of the Seam market, where the only witnesses are a sleeping dog and a very nosy moth, and give yourself a few minutes of private attention.`,
-    sump: `You find a dry-ish ledge in the Sump, brush off a cheerful cockroach, and decide that nobody in the dark is going to judge you for what you are about to do. (Something somewhere approves, wetly.)`,
-    thorn: `You find a mossy hollow under a hawthorn, a place that looks designed for lying around and thinking about nothing in particular, and start thinking about something *very* particular.`
+    ward: `You find a quiet alley, check both ends, and get your hand on yourself.`,
+    seam: `You slip behind a stack of crates at the edge of the market, out of the lantern light, and get your hand on yourself.`,
+    sump: `You find a dry ledge in the tunnel, shove a rat's nest aside with your boot, and get your hand on yourself.`,
+    thorn: `You find a mossy hollow under a hawthorn, lie back, and get your hand on yourself.`
   },
   cock: {
     human: [
-      `[x]You wrap a hand round your [cocklen]-inch cock, [cockadj], and stroke slowly from root to tip, thumbing the head on every upstroke. Your balls, [ballsadj], tighten and roll in their sac as the pace builds.[|]You settle in and take care of yourself, nice and slow, until the knot of tension in you starts to unwind.[/x]`,
-      `[x]You give your [cocklen]-inch cock a few loving squeezes, spit in your palm, and start working it in long, deliberate pulls, the girth of it ([cockgirth] inches around) just filling your fist. Every stroke wrings a hot little shiver out of you.[|]You take a few quiet minutes to ease the pressure, humming a little to yourself.[/x]`
+      `[x]You wrap your hand around your [cocklen] inch cock and stroke it from root to tip, thumb over the head on every upstroke. Your balls, [balls] inches across, pull up tight as you speed up.[|]You settle in and take care of yourself until the tension lets go.[/x]`,
+      `[x]You spit in your palm and get it going, [cocklen] inches of cock in a fist that doesn't quite close around the [cockgirth] inch girth. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]`
     ],
     rat: [
-      `[x]Your rat-cock is [cocklen] inches of ridged, slick, twitchy enthusiasm, and the moment you touch it, it bobs in your grip like it has been waiting all day. You jerk it fast and sloppy, the way it likes, [if tailed]your [tail] lashing behind you and [/if]your [ballsadj] balls slapping your fist.[|]You get things going quickly, a little squeaky, a little greedy, and a lot relieved.[/x]`,
-      `[x]Your ridged rat-cock, [cocklen] inches of it, pulses in your hand. You rub your thumb up the underside along the ridges and your whole body squirms, [if tailed]tail-tip flicking, [/if]a high little *eep* escaping before you can stop it.[|]You squeak a little, and work out the tension in a fast, flustered rush.[/x]`
+      `[x]Your rat-cock is [cocklen] inches of ridged, slick, twitching cock, and it jumps the moment you touch it. You work it fast and sloppy, [if tailed]tail lashing behind you, [/if]balls slapping your wrist.[|]You get things going quickly and finish quickly.[/x]`,
+      `[x]You run your thumb up the underside of your rat-cock, over every ridge, and your whole body squirms. [if tailed]Your tail-tip flicks. [/if]You squeak, and keep going.[|]You work it out of your system in a fast, flustered rush.[/x]`
     ],
     demon: [
-      `[x]Your demon cock is [cocklen] inches of ridged, barbed, hot-as-a-forge flesh, [cockadj], and a faint orange glow pulses along the length of it as you grip it. You stroke yourself into the glow, slowly, and every pulse sends heat radiating through your bones.[|]You indulge a little heat, giving yourself a slow, warm, glowing release.[/x]`,
-      `[x]You grip the whole [cocklen]-inch length of your barbed, brass-veined demon cock and squeeze, and heat crawls up your spine as the little barbs catch your palm. You grind down slowly, savouring the burn, until the glow runs up the shaft in time with your pulse.[|]You spend a long, hot minute taking the edge off.[/x]`
+      `[x]Your demon cock is [cocklen] inches long with a ridge of barbs along the underside, and it runs hot in your hand. You stroke slowly against the barbs and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]`,
+      `[x]You grip all [cocklen] inches of your barbed cock and squeeze. The barbs catch your palm and you grind down into the burn, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]`
     ],
     stag: [
-      `[x]Your stag-cock is [cocklen] inches long and [cockgirth] around, [cockadj], with a flared ring at the base that swells as you stroke. You pump it steadily, hips rocking, the swing of your [ballsadj] balls against your palm and a low, rutting grunt building in your chest.[|]You settle into a steady rhythm and let the old animal heat burn itself out.[/x]`,
-      `[x]Your stag-cock is thick, hot, and [cocklen] inches of proud musky meat. You work it in long strokes and the base starts to swell, the whole thing getting heavier and harder, and a thick, low groan escapes you.[|]You take your time and burn off the heat in long, slow strokes.[/x]`
+      `[x]Your stag-cock is [cocklen] inches long, [cockgirth] around and flaring to [flare] at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]`,
+      `[x]Your stag-cock comes out of its sheath thick and slick, [cocklen] inches of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]`
     ],
     corvid: [
-      `[x]Your corvid cock is a [cocklen]-inch curve of slick, slightly alien warmth, [cockadj], and when you handle it, it throbs and *clicks* in your grip. You tease along the curve with a fingertip, shuddering, a quiet chitter escaping you.[|]You tease and tinker with yourself with a bird's curiosity, and it feels very good.[/x]`,
-      `[x]Your sleek, curved corvid cock jumps when you touch it, [cocklen] inches of shiny, twitchy sensitivity. You pet it, tickle it, stroke it, and a faint chirp escapes you.[|]You take the edge off with a bright, fluttering, over-sensitive session.[/x]`
+      `[x]Your corvid cock is a [cocklen] inch curve of slick warmth, and it throbs and clicks in your fingers. You trace along the curve with one fingertip and your breath stutters.[|]You tease yourself with a bird's curiosity, and it works.[/x]`,
+      `[x]Your curved corvid cock jumps when you touch it, [cocklen] inches of oversensitive nerve. You stroke it, tickle it, squeeze it, and it makes you chirp.[|]You take the edge off in a quick, jittery session.[/x]`
     ]
   },
   pussy: {
     human: [
-      `[x]You slip a hand between your thighs and find yourself already slick. Two fingers glide into your [vloose] pussy, curling at the [vdepth]-inch depth you know by heart, while your thumb circles your clit in lazy, steady loops.[|]You settle in and take care of yourself slowly, until the knot of tension in you starts to unwind.[/x]`,
-      `[x]You stroke yourself through your folds, wet and hot, and tease a finger in at the pace of a held breath. Your pussy, [vloose] and [vdepth] inches deep, closes round it with a soft, grabby squeeze, and your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure, humming a little to yourself.[/x]`
+      `[x]You slide a hand between your thighs and find yourself already wet. Two fingers go into your [vloose] pussy and curl at the [vdepth] inch depth you know by heart, while your thumb circles your clit.[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]`,
+      `[x]You stroke along your folds, wet and hot, and ease a finger in. Your pussy is [vloose] and [vdepth] inches deep, and it closes around the finger and holds on. Your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure.[/x]`
     ],
     rat: [
-      `[x]Your rat-pussy is hot, quick, and *embarrassingly* eager. You press your fingers in and [if tailed]your tail curls, tip tapping the ground, [/if]while you work them in and out of your [vloose], [vdepth]-inch depths, at a fast, giggly, squeaky pace you couldn't slow if you tried.[|]You get things going quickly, a little squeaky, a little greedy, and a lot relieved.[/x]`,
-      `[x]You slip a hand down and your rat-pussy is already soaked, twitching round every fingertip. You rub quick circles, [if tailed]your [tail] lashing, [/if]a thin whining squeak building in your throat until you bite your own knuckle to stop it.[|]You squeak a little, and work out the tension in a fast, flustered rush.[/x]`
+      `[x]Your rat-pussy is hot, tight, and already slick. You push two fingers in and work them fast, [if tailed]tail curling, [/if]hips jerking, [vdepth] inches of tight channel clamping down on every thrust.[|]You get things going quickly and finish quickly.[/x]`,
+      `[x]You reach down and your rat-pussy is soaked and twitching round your fingertips. You rub quick circles on your clit, [if tailed]tail lashing, [/if]and a thin whine builds in your throat until you bite your own knuckle to keep it down.[|]You work it out of your system in a fast, flustered rush.[/x]`
     ],
     demon: [
-      `[x]Your demon pussy is flushed and burning-warm, a faint orange glow pulsing in the folds as you touch yourself. You work two fingers into your [vloose], [vdepth]-inch heat, and the glow brightens with every thrust, hot enough to make your toes curl.[|]You indulge a little heat, giving yourself a slow, warm, glowing release.[/x]`,
-      `[x]You stroke the hot, slick, glowing lips of your demon pussy, and smoke curls between your fingers. A shiver rolls up your spine as you dip in, [vdepth] inches deep, hot as a kiln and soft as velvet.[|]You spend a long, hot minute taking the edge off.[/x]`
+      `[x]Your demon pussy is flushed and hot to the touch, and it glows faintly orange between the folds. You work two fingers into the [vdepth] inches of [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]`,
+      `[x]You stroke the slick, glowing lips of your demon pussy and steam curls off your fingers. You dip in to the knuckle, then deeper, [vdepth] inches of heat gripping you.[|]You spend a long hot minute taking the edge off.[/x]`
     ],
     stag: [
-      `[x]Your doe-hot pussy flushes and clenches as you reach down. You work it with long, firm strokes, [vloose] and [vdepth] inches deep, hips rocking, a low, throaty sound building in you that is almost a bellow.[|]You settle into a steady rhythm and let the old animal heat burn itself out.[/x]`,
-      `[x]You stroke along the full, heavy folds of your stag-pussy, which are slick, swollen, and impossible to ignore. Two fingers sink in, and a deep, musky heat floods your whole lower body.[|]You take your time and burn off the heat in long, slow strokes.[/x]`
+      `[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth] inches deep, hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]`,
+      `[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]`
     ],
     corvid: [
-      `[x]Your corvid pussy is sleek and warm and bizarrely sensitive. You slip a fingertip in, [vloose] and [vdepth] inches deep, and your whole body clicks and shivers, a quiet chitter slipping out as you rub in slow bright circles.[|]You tease and tinker with yourself with a bird's curiosity, and it feels very good.[/x]`,
-      `[x]You explore your sleek corvid pussy with both hands, spreading, rubbing, and prodding at the *very* sensitive places until you jerk and flutter with a startled little chirp.[|]You take the edge off with a bright, fluttering, over-sensitive session.[/x]`
+      `[x]Your corvid pussy is sleek, warm, and very sensitive. You slip a fingertip in, [vdepth] inches of [vloose] channel, and your whole body clicks and trembles. You rub slow circles and chitter.[|]You tease yourself with a bird's curiosity, and it works.[/x]`,
+      `[x]You spread your corvid pussy with both hands and rub, press, and probe until you find the spot that makes you jerk and chirp.[|]You take the edge off in a quick, jittery session.[/x]`
     ]
   },
   extras: {
-    taur_cock: `[x]Being a taur makes things... awkward. You can't reach your own cock without a contortion that would make a yoga instructor weep, so you rear half up against a tree, hooves scraping, and finally get a hand under your barrel to the right spot. A hoof slips. You swear. It is the least sexy ballet in the world, and, somehow, it still works.[|]Being a taur makes this awkward, and you have to improvise with a tree and some creative balance, but you get there.[/x]`,
-    taur_pussy: `[x]Being a taur makes things... awkward. Your hands can't quite reach, so you back up against a convenient low branch and grind on it, hooves shuffling and tail flicking out of the way. It is not elegant. It is, however, very effective.[|]Being a taur makes this awkward, and you have to improvise with a branch and some creative balance, but you get there.[/x]`,
-    tail: `[x]Your [tail] gets involved without being asked, wrapping lazily up your thigh and teasing wherever it can reach.[|]Your [tail] flicks along, joining in.[/x]`,
-    wings: `[x]Your [wings] shiver and half-unfurl, every tiny feather sensitive to the tension, and one wingtip drags down your side, making you gasp.[|]Your [wings] twitch along with you.[/x]`,
-    bust: `[x]With your other hand you cup your [cup]-cup breasts, [bustadj], thumbing a nipple until it hardens and the heavy weight of them quivers in your palm.[|]You give your chest some attention while you're at it.[/x]`,
-    flat: `[x]With your other hand you rub across your flat chest, finding your nipples and pinching them until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
-    bigcock: `[x]At [cocklen] inches, it takes both hands to do the job properly, and the head still bobs at your chin. You have to admit: it's a lot of cock.[|]There's quite a lot of you to take care of.[/x]`,
-    smallcock: `[x]At just [cocklen] inches, it's a little hard to get a real grip, but what it lacks in length it makes up in sensitivity, and you tease the tiny head until your toes curl.[|]It's a small job, and a sweet one.[/x]`,
-    bigballs: `[x]Your balls, [balls] inches each, are practically sloshing, and your hand is soon sloppy with leaked pre as you squeeze them.[|]There's a lot of tension to work out.[/x]`,
-    deeppussy: `[x]Your pussy is a deep one, [vdepth] inches, and you have to reach properly to find the sweet spot, which, once found, has you clutching at the ground.[|]It's a thorough job.[/x]`
+    taur_cock: `[x]Being a taur makes this a problem. You can't reach your own cock, so you rear up against a tree, hooves scraping, and get a hand under your barrel. A hoof slips. You swear and keep going.[|]Being a taur makes this awkward, and you improvise with a tree and some balance, but you get there.[/x]`,
+    taur_pussy: `[x]Being a taur makes this a problem. Your hands can't reach, so you back up to a low branch and grind on it, hooves shuffling, tail flicked out of the way. It works.[|]Being a taur makes this awkward, and you improvise with a branch and some balance, but you get there.[/x]`,
+    tail: `[x]Your [tail] curls up your thigh and joins in, pressing wherever it can reach.[|]Your [tail] flicks along with you.[/x]`,
+    wings: `[x]Your [wings] flare out and shake. One wingtip drags down your side and you gasp.[|]Your [wings] twitch along with you.[/x]`,
+    bust: `[x]With your other hand you squeeze one of your [cup] cup breasts and roll the nipple under your thumb until it goes hard.[|]You give your chest some attention while you're at it.[/x]`,
+    flat: `[x]With your other hand you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
+    bigcock: `[x]At [cocklen] inches it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
+    smallcock: `[x]At [cocklen] inches there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
+    bigballs: `[x]Your balls are [balls] inches across and heavy, and your hand is slick with precum by the time you squeeze them.[|]There's a lot of tension to work out.[/x]`,
+    deeppussy: `[x]Your pussy is [vdepth] inches deep, so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
   },
   climax: {
     cock: {
-      human: `[x]You come with a shuddering groan, painting the ground in thick, hot ropes.[|]You finish with a shuddering sigh.[/x]`,
-      rat: `[x]You come with a squeak that echoes right down the tunnel, jerking and spurting in sticky, runny spasms.[|]You finish with a quick, high squeak.[/x]`,
-      demon: `[x]You come with a roar, and the glow flares and spatters hot and heavy, a little cloud of steam rising off the stones.[|]You finish with a low, warm shudder.[/x]`,
-      stag: `[x]You come with a deep, bugling groan, hips jerking, hot and heavy and many-pulsed, a huge rutting mess.[|]You finish with a long, low breath.[/x]`,
-      corvid: `[x]You come with a bright, startled *caw*, a thin glossy spatter, and a full-body flutter.[|]You finish with a startled little chirp.[/x]`
+      human: `[x]You come with a groan, thick ropes of cum hitting the ground.[|]You finish with a long breath out.[/x]`,
+      rat: `[x]You come with a squeak that echoes down the tunnel, jerking and spurting in sticky pulses.[|]You finish with a quick, high squeak.[/x]`,
+      demon: `[x]You come with a roar. The glow flares, and hot cum spatters the stones and steams.[|]You finish with a low, warm shudder.[/x]`,
+      stag: `[x]You come with a deep bugling groan, hips jerking, shot after heavy shot.[|]You finish with a long, low breath.[/x]`,
+      corvid: `[x]You come with a loud caw, a thin spatter, and a full body flutter.[|]You finish with a startled chirp.[/x]`
     },
     pussy: {
-      human: `[x]You come with a gasp, clenching around your fingers in long, pulsing waves.[|]You finish with a shuddering sigh.[/x]`,
-      rat: `[x]You come with a squeak that echoes right down the tunnel, soaking your hand and kicking your heels.[|]You finish with a quick, high squeak.[/x]`,
-      demon: `[x]You come with a roar, the glow flaring, wet heat flooding your hand.[|]You finish with a low, warm shudder.[/x]`,
-      stag: `[x]You come with a deep, bugling groan, thighs shaking, soaking the ground beneath you.[|]You finish with a long, low breath.[/x]`,
-      corvid: `[x]You come with a bright, startled *caw*, a full-body flutter, and a flood of slick warmth.[|]You finish with a startled little chirp.[/x]`
+      human: `[x]You come with a gasp, clenching around your fingers in long pulses.[|]You finish with a long breath out.[/x]`,
+      rat: `[x]You come with a squeak that echoes down the tunnel, soaking your hand, heels kicking.[|]You finish with a quick, high squeak.[/x]`,
+      demon: `[x]You come with a roar. The glow flares and wet heat floods your hand.[|]You finish with a low, warm shudder.[/x]`,
+      stag: `[x]You come with a deep bugling groan, thighs shaking, soaking the ground under you.[|]You finish with a long, low breath.[/x]`,
+      corvid: `[x]You come with a loud caw and a full body flutter, slick all down your hand.[|]You finish with a startled chirp.[/x]`
     }
   },
   after: [
-    `You flop back, panting, and the lust bleeds out of you, leaving you loose-limbed, clear-headed and grinning at the sky.`,
-    `You lie there for a minute, blissfully empty-headed, then mop up and straighten your clothes, feeling like a brand-new person. A brand-new person with slightly sticky fingers.`,
-    `For a few precious minutes, you feel lighter than air. Your thoughts are your own again.`
+    `You lie back and breathe. The edge is off.`,
+    `You wipe your hand on the grass and lie there until your legs work again.`,
+    `You stay put a few minutes with your eyes shut. When you stand up your head is quiet.`
   ],
-  nothing: `You're not particularly wound up right now, but you give yourself a quick, friendly once-over anyway. It's pleasant, if not strictly necessary.`,
+  nothing: `You're not wound up right now. You give yourself a quick touch anyway, and it's pleasant.`,
   RELIEF: 60
 };
+
+// ---------------------------------------------------------------- TAKEOVER LOSS (shown when a fight ends by lust after deep takeover)
+// Body-aware; goes through prose(). The enemy's own loss scene follows.
+const TAKEOVER_LOSS = [
+  `[x]You stopped reading your cards a while ago. Your hand is between your legs, [if cock]around your [cocklen] inch cock[/if][if pussy]rubbing at your wet pussy[/if], and your knees are already on the ground. You don't decide to finish. You just do.[|]Your hands move on their own, your knees give out, and you stop trying to fight.[/x]`,
+  `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you come, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
+  `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
+];
 
 // ======================================================================
 // ENGINE  (fixed mechanics: no content lives below this line)
@@ -889,7 +951,7 @@ function makeCreature(o) {
     torso: o.torso || f.torso, chest: "flat",
     genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
-  const body = { cockLen: base.cockLen, cockGirth: base.cockGirth, ball: base.ball, vagDepth: base.vagDepth, vagLoose: base.vagLoose,
+  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
   const c = { label: f.name, pro: o.pro || (sex === "f" ? "she" : "he"), parts, body, height: o.height || f.height,
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, scrip: o.scrip == null ? 10 : o.scrip, items: {}, curses: [] };
@@ -903,12 +965,12 @@ function growBody(c, what, n, quiet) {
   const up = n > 0, ab = Math.abs(n);
   if (what === "cock") {
     if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
-    b.cockLen = clampEndow("cockLen", b.cockLen + n); b.cockGirth = clampEndow("cockGirth", b.cockGirth + n * 0.35); b.ball = clampEndow("ball", b.ball + n * 0.12);
-    msg = up ? `Your cock swells and stretches with a hot, tingly rush, gaining ${fmtNum(b.cockLen - before.cockLen)} inches: it's now ${fmtNum(b.cockLen)} inches long and ${fmtNum(b.cockGirth)} around, with balls the size of ${fmtNum(b.ball)}-inch ${b.ball > 3 ? "plums" : "walnuts"} to match.`
-      : `Your cock shivers and shrinks back with a shy little twitch, losing ${fmtNum(before.cockLen - b.cockLen)} inches: it's now ${fmtNum(b.cockLen)} inches long and ${fmtNum(b.cockGirth)} around.`;
+    b.cockLen = clampEndow("cockLen", b.cockLen + n);
+    msg = up ? `Your cock swells with a hot, tingling rush and gains ${fmtNum(b.cockLen - before.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} around, and your balls have grown to ${fmtNum(ballOf(c))} inches across to match.`
+      : `Your cock shrinks back, losing ${fmtNum(before.cockLen - b.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} around.`;
   } else if (what === "bust") {
     b.breasts = clampEndow("breasts", b.breasts + n); syncChest(c);
-    msg = up ? `A warm, heavy tingle runs through your chest, and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"} to ${b.breasts ? CUPS[b.breasts] + "-cup" : "something you could call flat only generously"}. The fit of everything you own has changed.`
+    msg = up ? `A heavy tingle runs through your chest and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"}, to ${b.breasts ? bandOf(c) + CUPS[b.breasts] : "barely there"}. Nothing you own fits the same.`
       : b.breasts ? `Your breasts deflate in a soft, ticklish rush down to ${CUPS[b.breasts]}-cup.` : `Your breasts deflate away entirely, leaving a flat chest and a faint sense of loss.`;
   } else if (what === "pussy") {
     if (!d.tags.has("pussy")) { if (!quiet && me) log("*Nothing much happens: you'd need a pussy for that.*"); return 0; }
@@ -924,19 +986,36 @@ function growBody(c, what, n, quiet) {
   if (me && changed) checkTfThresholds();
   return changed ? n : 0;
 }
+// ---- derived proportions (never stored; always consistent with the driving numbers)
+function shapeOf(c) { return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
+function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * 10) / 10; }
+function flareOf(c) { const s = shapeOf(c); return s.flare > 1 ? Math.round(girthOf(c) * s.flare * 10) / 10 : 0; }
+function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * 10) / 10; }
+function bandOf(c) {   // chest band in inches: build + height, even numbers, 26-50
+  const inch = derive(c).heightCm / 2.54, base = BAND_BY_BUILD[c.parts.torso] || 34;
+  return clamp(2 * Math.round((base + (inch - 67) / 3) / 2), 26, 50);
+}
+function waistOf(c) { return bandOf(c) - 2 + (c.parts.torso === "soft" ? 2 : 0); }
+function hipsOf(c) { return Math.round(waistOf(c) + 6 + c.body.ass * 1.5); }
+function bustOf(c) { return bandOf(c) + c.body.breasts; }
 // ---- measurements (shown on the sheet and the Appearance screen)
 function heightText(c) { const inches = Math.round(derive(c).heightCm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function lengthText(cm) { const inches = Math.round(cm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function weightLb(c) {
   const d = derive(c), inch = d.heightCm / 2.54, bmi = { lean: 21, stocky: 26, soft: 27, wiry: 19.5 }[c.parts.torso] || 22;
-  let w = inch * inch * bmi / 703; if (d.tags.has("taur")) w *= 3.4; w += c.body.breasts * 1.2 + (d.tags.has("cock") ? c.body.ball * 0.4 : 0);
+  let w = inch * inch * bmi / 703; if (d.tags.has("taur")) w *= 3.4; w += c.body.breasts * 1.2 + (d.tags.has("cock") ? ballOf(c) * 0.4 : 0);
   return Math.round(w / 5) * 5;
 }
 function measurements(c) {
   c = c || state.player; const d = derive(c), b = c.body, rows = [];
   rows.push(["Height", heightText(c)]); rows.push(["Weight", weightLb(c) + " lb"]); rows.push(["Build", PARTS.torso[c.parts.torso].name.replace(" build", "")]);
-  rows.push(["Breasts", b.breasts > 0 ? `${CUPS[b.breasts]}-cup (rating ${b.breasts})` : "flat"]);
-  if (d.tags.has("cock")) { rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(b.cockGirth)}" around`]); rows.push(["Balls", `${fmtNum(b.ball)}" each`]); }
+  rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${bustOf(c)}")` : `flat (band ${bandOf(c)}")`]);
+  rows.push(["Waist / hips", `${waistOf(c)}" / ${hipsOf(c)}"`]);
+  if (d.tags.has("cock")) {
+    const s = shapeOf(c); rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(girthOf(c))}" around`]);
+    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${fmtNum(flareOf(c))}" around`]);
+    rows.push(["Balls", `${fmtNum(ballOf(c))}" each`]);
+  }
   if (d.tags.has("pussy")) rows.push(["Pussy", `${fmtNum(b.vagDepth)}" deep, ${LOOSE_WORDS[b.vagLoose]}`]);
   rows.push(["Ass", `${adjFor("ass", b.ass)} (${b.ass}/10)`]);
   return rows;
@@ -960,7 +1039,10 @@ function derive(c) {
   if (height < 155) tags.add("small");
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {};
-  if (tags.has("cock") && (b.cockLen >= 10 || b.ball >= 3.5)) passives.push({ id: "endow_cock", source: "endowments", text: "Impressive endowments: your lust attacks deal 10% more.", mods: { lustDealtPct: 10 } });
+  if (tags.has("cock") && b.cockLen >= 10) tags.add("bigcock");
+  if (b.breasts >= 7) tags.add("bigbust");
+  if (b.ass >= 8) tags.add("bigass");
+  if (tags.has("cock") && b.cockLen >= 10) passives.push({ id: "endow_cock", source: "endowments", text: "Impressive endowments: your lust attacks deal 10% more.", mods: { lustDealtPct: 10 } });
   if (b.breasts >= 7) passives.push({ id: "endow_bust", source: "endowments", text: "Heavy chest: lust attacks deal 10% more, but you take 10% more lust.", mods: { lustDealtPct: 10, lustTakenPct: 10 } });
   if ((tags.has("cock") && b.cockLen >= 16) || b.breasts >= 14 || b.ass >= 9) passives.push({ id: "unwieldy", source: "endowments", text: "Unwieldy: -1 block at the start of each turn.", mods: { startBlock: -1 } });
   Object.keys(species).forEach(sp => { if (sp !== "human" && species[sp] >= ATTUNE_PARTS) passives.push({ id: "attuned_" + sp, source: "attunement", text: `Attuned to the ${SPECIES_LABEL[sp]}: your ${sp} transformation cards add double pressure.`, mods: {} }); });
@@ -1021,7 +1103,7 @@ function prose(s, ctx) {
   let prev;
   do { prev = out; out = out.replace(re, (m, neg, cond, a, b) => ((condTrue(cond, c) !== !!neg) ? a : (b || ""))); } while (out !== prev);
   const b = c.body || {};
-  const num = { cocklen: fmtNum(b.cockLen), cockgirth: fmtNum(b.cockGirth), balls: fmtNum(b.ball), cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", b.ball),
+  const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
   out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", sex: "genitals", chest: "chest", ass: "ass" };
@@ -1058,7 +1140,7 @@ function describeBody(c) {
   paras.push(r(g));
   const mood = [];
   if (c.lust >= 60) mood.push("You are flushed and acutely aware of every brush of air on your skin.");
-  if (c.corruption >= 40) mood.push("There is a heat under you that was never there before, patient and pleased with itself.");
+  if (c.corruption >= 40) mood.push("{c}There is a heat under you that was never there before, patient and pleased with itself.{/c}");
   if (c.mental < 30) mood.push("Your thoughts keep slipping away from you, like soap in a bath.");
   if (mood.length) paras.push(mood.join(" "));
   return paras;
@@ -1068,7 +1150,7 @@ function describeBody(c) {
 function setPart(c, slot, id) {
   if (slot === "genitals" && c.body && PARTS.genitals[c.parts.genitals]) {
     const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
-    if (o && n && o !== n) ["cockLen", "cockGirth", "ball", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
+    if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
   }
   c.parts[slot] = id;
   if (slot === "lowerBody") c.parts.ass = PARTS.lowerBody[id].tags.indexOf("taur") >= 0 ? "taur" : "biped";
@@ -1150,17 +1232,17 @@ function doSwapBack() {
 }
 
 // ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
-function log(msg) { state.log.push(msg); if (state.log.length > 80) state.log.shift(); }
+function log(msg) { state.log.push(msg); if (state.log.length > 80) state.log.shift(); if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
 function gainCorruption(n, src) {
   const kind = String(src).split(":")[0];
   if (CORR_SOURCES.indexOf(kind) < 0) throw new Error("Corruption may only rise from player choice, loss to a corrupting enemy, or body exchange; got: " + src);
   if (n <= 0) return;
   const c = state.player, before = c.corruption; c.corruption = clamp(before + n, 0, 100); n = c.corruption - before;
   state.corrLog.push({ n, src, t: state.turnCount });
-  log(`*Corruption +${n} (${kind === "choice" ? "your choice" : kind === "loss" ? "defeat" : "exchange"}).*`);
+  log(`*{c}Corruption +${n} (${kind === "choice" ? "your choice" : kind === "loss" ? "defeat" : "exchange"}).{/c}*`);
   checkEnds();
 }
-function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*Corruption -${n}.*`); }
+function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
 function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
 function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
@@ -1191,8 +1273,11 @@ function newGame(opts) {
 }
 const MIGRATIONS = {
   // v1 -> v2 example hook: add fields introduced in v2 (kept so future bumps follow the same shape)
+  4: s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { c.curses = (c.curses || []).map(id => (id === "Heat" ? "Needy" : id)); });
+    return MIGRATIONS["4b"](s); },
+  "4b": s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { if (c.body) { delete c.body.cockGirth; delete c.body.ball; } }); return s; },
   3: s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { if (!c.body) { const sp = PARTS.genitals[c.parts.genitals] ? PARTS.genitals[c.parts.genitals].species : "human", B = ENDOW_BASE[sp];
-      c.body = { cockLen: B.cockLen, cockGirth: B.cockGirth, ball: B.ball, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: { flat: 0, modest: 3, full: 7 }[c.parts.chest] || 0, ass: c.parts.genitals.endsWith("_f") ? 5 : 3 }; } }); return s; },
+      c.body = { cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: { flat: 0, modest: 3, full: 7 }[c.parts.chest] || 0, ass: c.parts.genitals.endsWith("_f") ? 5 : 3 }; } }); return s; },
   2: s => { s.tfPressure = s.tfPressure || {}; s.player.curses = s.player.curses || []; if (s.thief) s.thief.rec.curses = s.thief.rec.curses || []; return s; },
   1: s => { s.corrLog = s.corrLog || []; s.losses = s.losses || {}; s.swapCount = s.swapCount || 0; s.turnCount = s.turnCount || 0; return s; }
 };
@@ -1205,7 +1290,7 @@ function migrate(s) {
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
   const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse);
-    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, cockGirth: B.cockGirth, ball: B.ball, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); syncChest(c); };
+    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c); };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
@@ -1224,9 +1309,9 @@ function loadGame() {
 // ---------------------------------------------------------------- deck
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these; tests cover them)
-function cardType(id) { const c = CARDS[id]; return c.curse ? "curse" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
-const TYPE_LABEL = { curse: "Curse", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
-const TYPE_GLYPH = { curse: "\u2620", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
+function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.curse ? "curse" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
+const TYPE_LABEL = { takeover: "Lust takeover", curse: "Curse", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
+const TYPE_GLYPH = { takeover: "\u2764", curse: "\u2620", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
 function condLabel(k) {
   if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
   if (k.lustGte != null) return "Lust " + k.lustGte + "+"; if (k.corrGte != null) return "Corruption " + k.corrGte + "+";
@@ -1236,6 +1321,7 @@ function condLabel(k) {
 function cardSource(id, c) {
   c = c || (state && state.player); const card = CARDS[id];
   if (card.curse) return "Curse";
+  if (card.takeover) return "Lust takeover";
   if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
   const hit = [];
   if (c) Object.keys(c.parts).forEach(sl => { const pt = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (pt && (pt.cards || []).indexOf(id) >= 0) hit.push(pt.name); });
@@ -1264,7 +1350,7 @@ function handSize(c) {
 function drawCards(n) {
   const cb = state.combat;
   while (n-- > 0) {
-    if (!cb.draw.length) { if (!cb.discard.length) return; cb.draw = shuffle(cb.discard); cb.discard = []; }
+    if (!cb.draw.length) { if (!cb.discard.length) return; cb.draw = shuffle(cb.discard); cb.discard = []; updateTakeover(); }
     const id = cb.draw.pop(); cb.hand.push(id); runTrig(id, "onDraw");
   }
 }
@@ -1276,6 +1362,48 @@ function runTrig(id, when) {
     else if (t.k === "energy") { cb.energy = Math.max(0, cb.energy + t.n); log(`*${id}: ${t.n} energy.*`); }
     else if (t.k === "handMinus") { cb.handPenalty += t.n; log(`*${id}: next turn's hand is ${t.n} card smaller.*`); }
   });
+}
+// ---------------------------------------------------------------- LUST TAKEOVER (the deck reflects your state)
+// Level = floor(Lust / TAKEOVER_STEP), 0..6. During a fight, level/6 of the ordinary cards in hand + draw pile are swapped
+// for takeover cards (body-aware, mostly harmful or dead). Swaps are recorded so Focus-style "clear your head" can undo some;
+// all of it lives in combat piles only, so it ends with the fight. At level 6 everything you draw is a takeover card.
+function takeoverLevel(c) { return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP)); }
+function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && (!k.needTag || hasTag(c, k.needTag)) && (!k.notTag || !hasTag(c, k.notTag)); }
+function takeoverPick(level, c) {
+  const pool = Object.keys(CARDS).filter(id => takeoverOk(id, c) && CARDS[id].level <= level), w = id => CARDS[id].level * CARDS[id].level;
+  let r = rand() * pool.reduce((s, id) => s + w(id), 0);
+  for (const id of pool) { r -= w(id); if (r <= 0) return id; }
+  return pool[pool.length - 1];
+}
+function takeoverStats(cb) {
+  const ids = cb.hand.concat(cb.draw).filter(id => !CARDS[id].curse && !CARDS[id].junk);
+  return { total: ids.length, swapped: ids.filter(id => CARDS[id].takeover).length, hand: cb.hand.filter(id => CARDS[id].takeover).length };
+}
+function updateTakeover() {
+  const cb = state.combat; if (!cb) return; const p = state.player, level = takeoverLevel(p); cb.takeLevel = level; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
+  if (!level) return;
+  const slots = []; cb.hand.forEach((id, i) => slots.push({ a: cb.hand, i, hand: true })); cb.draw.forEach((id, i) => slots.push({ a: cb.draw, i }));
+  const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.curse && !k.junk; });
+  const have = counted.filter(s => CARDS[s.a[s.i]].takeover).length;
+  const want = level >= TAKEOVER_MAX ? counted.length : Math.ceil(counted.length * level / TAKEOVER_MAX);
+  const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
+  let n = 0;
+  for (let k = 0; k < Math.max(0, want - have) && k < elig.length; k++) {
+    const s = elig[k], repl = takeoverPick(level, p);
+    cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
+  }
+  if (n) log(`*Lust ${Math.round(p.lust)}: takeover level ${level}. ${n} card${n > 1 ? "s" : ""} in your head turn into something else.*`);
+}
+function revertTakeover(n) {
+  const cb = state.combat; let done = 0; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
+  for (let k = cb.swaps.length - 1; k >= 0 && done < n; k--) {
+    const sw = cb.swaps[k]; let pile = null, at = -1;
+    for (const a of [cb.hand, cb.draw, cb.discard]) { const i = a.indexOf(sw.repl); if (i >= 0) { pile = a; at = i; break; } }
+    if (!pile) continue;
+    pile[at] = sw.orig; cb.swaps.splice(k, 1); done++; if (pile === cb.hand) cb.flash.push(at);
+  }
+  if (done) log(`*Your head clears a little: ${done} card${done > 1 ? "s" : ""} turn back into what they were.*`);
+  return done;
 }
 const isCompelled = id => state.player.mental < 15 && isSexual(id);
 
@@ -1299,9 +1427,10 @@ function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   state.combat = { enemyId, hunt: !!opts.hunt,
     enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
-    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0 };
+    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   state.mode = "combat"; state.scene = null;
   log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  updateTakeover();
   playerTurnStart(true);
 }
 function playerTurnStart(first) {
@@ -1310,6 +1439,7 @@ function playerTurnStart(first) {
   cb.energy = 3 + (m.energy || 0); cb.sexThisTurn = 0; cb.clearHead = false;
   if (m.hpRegen && p.hp > 0) healPlayer(m.hpRegen);
   const n = Math.max(first ? 1 : 0, handSize(p) - cb.handPenalty - cb.hand.length); cb.handPenalty = 0;
+  updateTakeover();
   drawCards(n);
   if (p.mental < 15) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
 }
@@ -1341,6 +1471,8 @@ function applyCardFx(card, id) {
   });
   if (card.clear) { cb.clearHead = true; msg.push("clear head"); }
   log(`You play ${id}: ${msg.join(", ")}.`);
+  if (card.clear) revertTakeover(2);
+  updateTakeover();
 }
 function playCard(index) {
   const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
@@ -1381,6 +1513,7 @@ function enemyAct() {
   if (it.curse) { const ok = it.curse.filter(id => curseAllowed(id, p)); if (ok.length) { const id = ok[randInt(ok.length)]; cb.discard.push(id); msg.push(`shuffles ${id} (curse) into your deck for this fight`); } }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
   e.idx++;
+  updateTakeover();
   checkCombatEnd();
 }
 function checkCombatEnd() {
@@ -1402,6 +1535,7 @@ function endCombat(result, cause) {
     const p = state.player;
     p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
+    if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
     runScene("lose_" + id + (hunt ? "_hunt" : ""), "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossCurse && state.mode !== "end") addCurse(def.lossCurse);
@@ -1429,7 +1563,7 @@ function runScene(id, src) {
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available." }));
+  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0) }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
   const out = [];
@@ -1501,7 +1635,7 @@ function relieveText(c) {
   const sp = PARTS.genitals[c.parts.genitals].species, parts = [R.where[state.loc]];
   const hasCock = d.tags.has("cock"), hasPussy = d.tags.has("pussy");
   if (!hasCock && !hasPussy) parts.push(R.nothing);
-  if (hasCock) { parts.push(pick(R.cock[sp])); if (b.cockLen >= 10) parts.push(R.extras.bigcock); else if (b.cockLen < 5) parts.push(R.extras.smallcock); if (b.ball >= 3.5) parts.push(R.extras.bigballs); }
+  if (hasCock) { parts.push(pick(R.cock[sp])); if (b.cockLen >= 10) parts.push(R.extras.bigcock); else if (b.cockLen < 5) parts.push(R.extras.smallcock); if (ballOf(c) >= 3.5) parts.push(R.extras.bigballs); }
   if (hasPussy) { parts.push(pick(R.pussy[sp])); if (b.vagDepth >= 10) parts.push(R.extras.deeppussy); }
   if (d.tags.has("taur")) parts.push(hasCock ? R.extras.taur_cock : R.extras.taur_pussy);
   if (b.breasts >= 3) parts.push(R.extras.bust); else if (b.breasts === 0 && (hasCock || hasPussy)) parts.push(R.extras.flat);
@@ -1554,11 +1688,16 @@ function moveTo(dest) {
 // ======================================================================
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const fmt = s => esc(s).replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");
+// Corruption is rare, and every place it is applied or shown goes through corr(): ONE css class, `.corr`.
+// Engine strings may mark spans with {c}...{/c}; bare words (Corruption, corrupt, corrupted, corruption) are caught automatically.
+const corr = s => String(s).replace(/\{c\}([\s\S]*?)\{\/c\}/g, '<span class="corr">$1</span>')
+  .replace(/(^|[^\w>-])((?:Corruption|corruption|corrupt(?:ed|ion|ing)?))(?![\w-]*<\/span>)/g, (m, a, w) => a + '<span class="corr">' + w + "</span>");
+const fmt = s => corr(esc(s)).replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");
+const plain = s => String(s).replace(/\{\/?c\}/g, "");
 let debugOn = false;
 
 function bar(label, v, max, cls) {
-  return `<div class="bar"><div class="lbl"><span>${label}</span><span>${v}/${max}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
+  return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${v}/${max}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
 }
 function renderSheet() {
   const p = state.player, d = derive(p), mods = getMods(p);
@@ -1567,14 +1706,14 @@ function renderSheet() {
   $("sheet").innerHTML = `<h3>${esc(raceLabel(p))}</h3>
     ${bar("HP", p.hp, d.maxHp, "f-hp")}${bar("Lust", p.lust, 100, "f-lust")}${bar("Corruption", p.corruption, 100, "f-corr")}${bar("Mental", p.mental, 100, "f-mental")}
     <div class="small">Scrip: <b>${p.scrip}</b> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
-    <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill">${t}</span>`).join("")}</div>
+    <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>
     ${p.curses.length ? `<div class="small" style="margin-top:6px;color:#9fc45a">Curses: ${p.curses.map(esc).join(", ")}</div>` : ""}
     ${tfProgressHtml(p, d)}
     <h3 style="margin-top:12px">Measurements</h3>
     <div class="small" id="measure">${measurements(p).map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
     <div class="small">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
     <h3 style="margin-top:12px">Passives</h3>
-    <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${esc(x.text)}</div>`).join("") : "None."}</div>
+    <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : "None."}</div>
     <h3 style="margin-top:12px">Where</h3><div class="small"><b>${esc(LOCATIONS[state.loc].name)}</b><br>${esc(LOCATIONS[state.loc].desc)}</div>
     ${state.flags.thief_hint && state.thief ? `<div class="small" style="margin-top:6px">Rumour: the thief was last seen in <b>${esc(LOCATIONS[state.thief.loc].name)}</b>.</div>` : ""}
     <div style="margin-top:10px"><button id="btnLook2" style="width:100%">Look at yourself</button></div>`;
@@ -1600,36 +1739,48 @@ function cardEl(id, i, cb) {
   const cant = cb.energy < c.cost || !!c.unplayable;
   const d = document.createElement("div");
   d.className = "card " + type + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
-  const tx = esc(c.text).replace(/\b(Retain|Exhaust|Unplayable|Clear your head)\b/g, '<span class="kw">$1</span>');
-  d.title = id + " (" + TYPE_LABEL[type] + ", cost " + c.cost + "): " + c.text + (comp ? " Compelled: you must play this." : "");
-  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${comp ? " · compelled" : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}</div><div class="src">${esc(cardSource(id))}</div>`;
+  const tx = corr(esc(c.text)).replace(/\b(Retain|Exhaust|Unplayable|Clear your head)\b/g, '<span class="kw">$1</span>');
+  d.title = id + " (" + TYPE_LABEL[type] + ", cost " + c.cost + "): " + c.text + (c.flavor ? "\n" + c.flavor : "") + (comp ? " Compelled: you must play this." : "");
+  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${comp ? " · compelled" : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
+  if (cb.flash && cb.flash.indexOf(i) >= 0) d.classList.add("fresh");
   d.onclick = () => { playCard(i); render(); };
   return d;
 }
 function renderCombat() {
   const cb = state.combat, show = state.mode === "combat" && cb;
-  $("combatPanel").classList.toggle("hidden", !show); $("handbar").classList.toggle("hidden", !show);
+  ["combatPanel", "combatLog", "handbar"].forEach(id => $(id).classList.toggle("hidden", !show));
   if (!show) return;
   const e = cb.enemy, def = ENEMIES[cb.enemyId], it = intentOf(cb), L = def.lust;
   const lustInfo = L.max <= 0 ? `<div class="small">Lust: immune. ${esc(L.note)}</div>`
     : bar("Enemy lust (full = lust victory)", e.lust, e.lustMax, "f-lust") + `<div class="small">${L.resist >= 0.5 ? "Resists lust" : L.resist < 0 ? "Weak to lust" : "Normal lust"}${L.likes.length ? " · likes: " + L.likes.join(", ") : ""}${L.dislikes.length ? " · dislikes: " + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`;
   $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;(guard " + e.block + ")" : ""}</h3>${bar("HP", e.hp, e.maxHp, "f-hp")}${lustInfo}<div class="intent">Next: ${esc(intentText(it))}</div>`;
+  const lines = (cb.log || []).slice(-40);
+  $("combatLog").innerHTML = `<h3>Combat log</h3>` + lines.map(m => `<p class="${/^You play /.test(m) ? "me" : ""}">${fmt(m)}</p>`).join("");
+  $("combatLog").scrollTop = $("combatLog").scrollHeight;
   $("energyOrb").textContent = cb.energy; $("blockTxt").textContent = "block " + cb.block;
+  const ts = takeoverStats(cb), lvl = cb.takeLevel || 0;
+  $("tkMeter").innerHTML = `Lust takeover <b>${lvl}/${TAKEOVER_MAX}</b> &middot; ${ts.swapped}/${ts.total} cards in hand + draw swapped<div class="pips">${Array.from({ length: TAKEOVER_MAX }, (_, i) => `<i class="${i < lvl ? "on" : ""}"></i>`).join("")}</div>`;
   $("pileTxt").innerHTML = `<span>draw ${cb.draw.length}</span><span>discard ${cb.discard.length}</span><span>exhaust ${cb.exhaust.length}</span><span>turn ${cb.turn}</span>`;
   const hand = $("hand"); hand.innerHTML = "";
   cb.hand.forEach((id, i) => hand.appendChild(cardEl(id, i, cb)));
+  cb.flash = [];
+  const avail = hand.clientWidth, n = cb.hand.length, cardW = 100, gap = 6;
+  if (avail > 0 && n > 1 && n * cardW + (n - 1) * gap > avail) {   // more cards than fit: overlap them, never scroll
+    const over = Math.ceil((n * cardW + (n - 1) * gap - avail) / (n - 1));
+    [...hand.children].forEach((c, i) => { c.style.marginLeft = i ? "-" + over + "px" : "0"; });
+  }
   $("endTurn").onclick = () => { endTurn(); render(); };
 }
 function renderActions() {
   const A = $("actions"); let h = "";
-  const btn = (txt, why, id, cls) => `<button class="abtn ${cls || ""}" data-id="${id}" ${why ? "disabled" : ""}>${esc(txt)}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
+  const btn = (txt, why, id, cls, corrN) => `<button class="abtn ${cls || ""}" data-id="${id}" ${why ? "disabled" : ""}>${esc(txt)}${corrN ? ` <span class="corr">[+${corrN} Corruption]</span>` : ""}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
   if (state.mode === "end") {
     const e = BAD_ENDS[state.endId];
-    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${esc(e.text)}</p><button class="abtn" data-id="new">Start a new run</button>`;
+    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><button class="abtn" data-id="new">Start a new run</button>`;
   } else if (state.mode === "combat") {
-    A.innerHTML = `<h3>Combat</h3><p class="small">Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.</p><button class="abtn" data-id="surrender">Surrender (take the loss scene)</button>`;
+    A.innerHTML = `<h3>Combat</h3><p class="small">${corr("Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.")} As your Lust climbs, ordinary cards turn into lust cards.</p><button class="abtn" data-id="surrender">Surrender (take the loss scene)</button>`;
   } else if (state.mode === "scene") {
-    A.innerHTML = `<h3>Choose</h3>` + sceneChoices().map(c => btn(c.text, c.ok ? null : c.why, "c" + c.i, "choice")).join("");
+    A.innerHTML = `<h3>Choose</h3>` + sceneChoices().map(c => btn(c.text, c.ok ? null : c.why, "c" + c.i, "choice", c.corr)).join("");
   } else {
     const acts = locationActions(), tr = travelOptions();
     A.innerHTML = `<h3>${esc(LOCATIONS[state.loc].name)}</h3>` + acts.map(a => btn(a.text, a.why, a.kind === "hunt" ? "hunt" : "a" + a.i)).join("") +
@@ -1660,7 +1811,7 @@ function overlay(html, wire) { $("overlayBox").innerHTML = html; $("overlay").cl
 function closeOverlay() { $("overlay").classList.add("hidden"); }
 function showAppearance() {
   const d = derive(state.player);
-  overlay(`<h2>You, looked at closely</h2>${describeBody().map(p => `<p>${esc(p)}</p>`).join("")}
+  overlay(`<h2>You, looked at closely</h2>${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}
     <div class="small" style="font-family:system-ui"><b>Measurements</b>${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
     <p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p><button id="ovClose">Close</button>`, () => { $("ovClose").onclick = closeOverlay; });
 }
@@ -1724,8 +1875,8 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
 if (typeof window !== "undefined") {
   window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doAction, doHunt, travel,
     explore, runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
-    saveGame, loadGame, migrate, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, locationActions, travelOptions, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, LOCATIONS, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
+    saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, locationActions, travelOptions, isSexual, rand, render: typeof document !== "undefined" ? render : null,
+    DATA: { TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, LOCATIONS, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
 }
 </script>
 </body>

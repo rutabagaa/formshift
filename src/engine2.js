@@ -13,8 +13,11 @@ function newGame(opts) {
 }
 const MIGRATIONS = {
   // v1 -> v2 example hook: add fields introduced in v2 (kept so future bumps follow the same shape)
+  4: s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { c.curses = (c.curses || []).map(id => (id === "Heat" ? "Needy" : id)); });
+    return MIGRATIONS["4b"](s); },
+  "4b": s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { if (c.body) { delete c.body.cockGirth; delete c.body.ball; } }); return s; },
   3: s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { if (!c.body) { const sp = PARTS.genitals[c.parts.genitals] ? PARTS.genitals[c.parts.genitals].species : "human", B = ENDOW_BASE[sp];
-      c.body = { cockLen: B.cockLen, cockGirth: B.cockGirth, ball: B.ball, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: { flat: 0, modest: 3, full: 7 }[c.parts.chest] || 0, ass: c.parts.genitals.endsWith("_f") ? 5 : 3 }; } }); return s; },
+      c.body = { cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: { flat: 0, modest: 3, full: 7 }[c.parts.chest] || 0, ass: c.parts.genitals.endsWith("_f") ? 5 : 3 }; } }); return s; },
   2: s => { s.tfPressure = s.tfPressure || {}; s.player.curses = s.player.curses || []; if (s.thief) s.thief.rec.curses = s.thief.rec.curses || []; return s; },
   1: s => { s.corrLog = s.corrLog || []; s.losses = s.losses || {}; s.swapCount = s.swapCount || 0; s.turnCount = s.turnCount || 0; return s; }
 };
@@ -27,7 +30,7 @@ function migrate(s) {
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
   const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse);
-    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, cockGirth: B.cockGirth, ball: B.ball, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); syncChest(c); };
+    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c); };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
@@ -46,9 +49,9 @@ function loadGame() {
 // ---------------------------------------------------------------- deck
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these; tests cover them)
-function cardType(id) { const c = CARDS[id]; return c.curse ? "curse" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
-const TYPE_LABEL = { curse: "Curse", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
-const TYPE_GLYPH = { curse: "\u2620", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
+function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.curse ? "curse" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
+const TYPE_LABEL = { takeover: "Lust takeover", curse: "Curse", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
+const TYPE_GLYPH = { takeover: "\u2764", curse: "\u2620", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
 function condLabel(k) {
   if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
   if (k.lustGte != null) return "Lust " + k.lustGte + "+"; if (k.corrGte != null) return "Corruption " + k.corrGte + "+";
@@ -58,6 +61,7 @@ function condLabel(k) {
 function cardSource(id, c) {
   c = c || (state && state.player); const card = CARDS[id];
   if (card.curse) return "Curse";
+  if (card.takeover) return "Lust takeover";
   if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
   const hit = [];
   if (c) Object.keys(c.parts).forEach(sl => { const pt = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (pt && (pt.cards || []).indexOf(id) >= 0) hit.push(pt.name); });
@@ -86,7 +90,7 @@ function handSize(c) {
 function drawCards(n) {
   const cb = state.combat;
   while (n-- > 0) {
-    if (!cb.draw.length) { if (!cb.discard.length) return; cb.draw = shuffle(cb.discard); cb.discard = []; }
+    if (!cb.draw.length) { if (!cb.discard.length) return; cb.draw = shuffle(cb.discard); cb.discard = []; updateTakeover(); }
     const id = cb.draw.pop(); cb.hand.push(id); runTrig(id, "onDraw");
   }
 }
@@ -98,6 +102,48 @@ function runTrig(id, when) {
     else if (t.k === "energy") { cb.energy = Math.max(0, cb.energy + t.n); log(`*${id}: ${t.n} energy.*`); }
     else if (t.k === "handMinus") { cb.handPenalty += t.n; log(`*${id}: next turn's hand is ${t.n} card smaller.*`); }
   });
+}
+// ---------------------------------------------------------------- LUST TAKEOVER (the deck reflects your state)
+// Level = floor(Lust / TAKEOVER_STEP), 0..6. During a fight, level/6 of the ordinary cards in hand + draw pile are swapped
+// for takeover cards (body-aware, mostly harmful or dead). Swaps are recorded so Focus-style "clear your head" can undo some;
+// all of it lives in combat piles only, so it ends with the fight. At level 6 everything you draw is a takeover card.
+function takeoverLevel(c) { return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP)); }
+function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && (!k.needTag || hasTag(c, k.needTag)) && (!k.notTag || !hasTag(c, k.notTag)); }
+function takeoverPick(level, c) {
+  const pool = Object.keys(CARDS).filter(id => takeoverOk(id, c) && CARDS[id].level <= level), w = id => CARDS[id].level * CARDS[id].level;
+  let r = rand() * pool.reduce((s, id) => s + w(id), 0);
+  for (const id of pool) { r -= w(id); if (r <= 0) return id; }
+  return pool[pool.length - 1];
+}
+function takeoverStats(cb) {
+  const ids = cb.hand.concat(cb.draw).filter(id => !CARDS[id].curse && !CARDS[id].junk);
+  return { total: ids.length, swapped: ids.filter(id => CARDS[id].takeover).length, hand: cb.hand.filter(id => CARDS[id].takeover).length };
+}
+function updateTakeover() {
+  const cb = state.combat; if (!cb) return; const p = state.player, level = takeoverLevel(p); cb.takeLevel = level; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
+  if (!level) return;
+  const slots = []; cb.hand.forEach((id, i) => slots.push({ a: cb.hand, i, hand: true })); cb.draw.forEach((id, i) => slots.push({ a: cb.draw, i }));
+  const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.curse && !k.junk; });
+  const have = counted.filter(s => CARDS[s.a[s.i]].takeover).length;
+  const want = level >= TAKEOVER_MAX ? counted.length : Math.ceil(counted.length * level / TAKEOVER_MAX);
+  const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
+  let n = 0;
+  for (let k = 0; k < Math.max(0, want - have) && k < elig.length; k++) {
+    const s = elig[k], repl = takeoverPick(level, p);
+    cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
+  }
+  if (n) log(`*Lust ${Math.round(p.lust)}: takeover level ${level}. ${n} card${n > 1 ? "s" : ""} in your head turn into something else.*`);
+}
+function revertTakeover(n) {
+  const cb = state.combat; let done = 0; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
+  for (let k = cb.swaps.length - 1; k >= 0 && done < n; k--) {
+    const sw = cb.swaps[k]; let pile = null, at = -1;
+    for (const a of [cb.hand, cb.draw, cb.discard]) { const i = a.indexOf(sw.repl); if (i >= 0) { pile = a; at = i; break; } }
+    if (!pile) continue;
+    pile[at] = sw.orig; cb.swaps.splice(k, 1); done++; if (pile === cb.hand) cb.flash.push(at);
+  }
+  if (done) log(`*Your head clears a little: ${done} card${done > 1 ? "s" : ""} turn back into what they were.*`);
+  return done;
 }
 const isCompelled = id => state.player.mental < 15 && isSexual(id);
 
@@ -121,9 +167,10 @@ function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   state.combat = { enemyId, hunt: !!opts.hunt,
     enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
-    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0 };
+    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   state.mode = "combat"; state.scene = null;
   log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  updateTakeover();
   playerTurnStart(true);
 }
 function playerTurnStart(first) {
@@ -132,6 +179,7 @@ function playerTurnStart(first) {
   cb.energy = 3 + (m.energy || 0); cb.sexThisTurn = 0; cb.clearHead = false;
   if (m.hpRegen && p.hp > 0) healPlayer(m.hpRegen);
   const n = Math.max(first ? 1 : 0, handSize(p) - cb.handPenalty - cb.hand.length); cb.handPenalty = 0;
+  updateTakeover();
   drawCards(n);
   if (p.mental < 15) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
 }
@@ -163,6 +211,8 @@ function applyCardFx(card, id) {
   });
   if (card.clear) { cb.clearHead = true; msg.push("clear head"); }
   log(`You play ${id}: ${msg.join(", ")}.`);
+  if (card.clear) revertTakeover(2);
+  updateTakeover();
 }
 function playCard(index) {
   const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
@@ -203,6 +253,7 @@ function enemyAct() {
   if (it.curse) { const ok = it.curse.filter(id => curseAllowed(id, p)); if (ok.length) { const id = ok[randInt(ok.length)]; cb.discard.push(id); msg.push(`shuffles ${id} (curse) into your deck for this fight`); } }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
   e.idx++;
+  updateTakeover();
   checkCombatEnd();
 }
 function checkCombatEnd() {
@@ -224,6 +275,7 @@ function endCombat(result, cause) {
     const p = state.player;
     p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
+    if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
     runScene("lose_" + id + (hunt ? "_hunt" : ""), "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossCurse && state.mode !== "end") addCurse(def.lossCurse);
@@ -251,7 +303,7 @@ function runScene(id, src) {
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available." }));
+  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0) }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
   const out = [];
@@ -323,7 +375,7 @@ function relieveText(c) {
   const sp = PARTS.genitals[c.parts.genitals].species, parts = [R.where[state.loc]];
   const hasCock = d.tags.has("cock"), hasPussy = d.tags.has("pussy");
   if (!hasCock && !hasPussy) parts.push(R.nothing);
-  if (hasCock) { parts.push(pick(R.cock[sp])); if (b.cockLen >= 10) parts.push(R.extras.bigcock); else if (b.cockLen < 5) parts.push(R.extras.smallcock); if (b.ball >= 3.5) parts.push(R.extras.bigballs); }
+  if (hasCock) { parts.push(pick(R.cock[sp])); if (b.cockLen >= 10) parts.push(R.extras.bigcock); else if (b.cockLen < 5) parts.push(R.extras.smallcock); if (ballOf(c) >= 3.5) parts.push(R.extras.bigballs); }
   if (hasPussy) { parts.push(pick(R.pussy[sp])); if (b.vagDepth >= 10) parts.push(R.extras.deeppussy); }
   if (d.tags.has("taur")) parts.push(hasCock ? R.extras.taur_cock : R.extras.taur_pussy);
   if (b.breasts >= 3) parts.push(R.extras.bust); else if (b.breasts === 0 && (hasCock || hasPussy)) parts.push(R.extras.flat);

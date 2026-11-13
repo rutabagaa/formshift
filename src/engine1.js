@@ -40,7 +40,7 @@ function makeCreature(o) {
     torso: o.torso || f.torso, chest: "flat",
     genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
-  const body = { cockLen: base.cockLen, cockGirth: base.cockGirth, ball: base.ball, vagDepth: base.vagDepth, vagLoose: base.vagLoose,
+  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
   const c = { label: f.name, pro: o.pro || (sex === "f" ? "she" : "he"), parts, body, height: o.height || f.height,
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, scrip: o.scrip == null ? 10 : o.scrip, items: {}, curses: [] };
@@ -54,12 +54,12 @@ function growBody(c, what, n, quiet) {
   const up = n > 0, ab = Math.abs(n);
   if (what === "cock") {
     if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
-    b.cockLen = clampEndow("cockLen", b.cockLen + n); b.cockGirth = clampEndow("cockGirth", b.cockGirth + n * 0.35); b.ball = clampEndow("ball", b.ball + n * 0.12);
-    msg = up ? `Your cock swells and stretches with a hot, tingly rush, gaining ${fmtNum(b.cockLen - before.cockLen)} inches: it's now ${fmtNum(b.cockLen)} inches long and ${fmtNum(b.cockGirth)} around, with balls the size of ${fmtNum(b.ball)}-inch ${b.ball > 3 ? "plums" : "walnuts"} to match.`
-      : `Your cock shivers and shrinks back with a shy little twitch, losing ${fmtNum(before.cockLen - b.cockLen)} inches: it's now ${fmtNum(b.cockLen)} inches long and ${fmtNum(b.cockGirth)} around.`;
+    b.cockLen = clampEndow("cockLen", b.cockLen + n);
+    msg = up ? `Your cock swells with a hot, tingling rush and gains ${fmtNum(b.cockLen - before.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} around, and your balls have grown to ${fmtNum(ballOf(c))} inches across to match.`
+      : `Your cock shrinks back, losing ${fmtNum(before.cockLen - b.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} around.`;
   } else if (what === "bust") {
     b.breasts = clampEndow("breasts", b.breasts + n); syncChest(c);
-    msg = up ? `A warm, heavy tingle runs through your chest, and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"} to ${b.breasts ? CUPS[b.breasts] + "-cup" : "something you could call flat only generously"}. The fit of everything you own has changed.`
+    msg = up ? `A heavy tingle runs through your chest and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"}, to ${b.breasts ? bandOf(c) + CUPS[b.breasts] : "barely there"}. Nothing you own fits the same.`
       : b.breasts ? `Your breasts deflate in a soft, ticklish rush down to ${CUPS[b.breasts]}-cup.` : `Your breasts deflate away entirely, leaving a flat chest and a faint sense of loss.`;
   } else if (what === "pussy") {
     if (!d.tags.has("pussy")) { if (!quiet && me) log("*Nothing much happens: you'd need a pussy for that.*"); return 0; }
@@ -75,19 +75,36 @@ function growBody(c, what, n, quiet) {
   if (me && changed) checkTfThresholds();
   return changed ? n : 0;
 }
+// ---- derived proportions (never stored; always consistent with the driving numbers)
+function shapeOf(c) { return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
+function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * 10) / 10; }
+function flareOf(c) { const s = shapeOf(c); return s.flare > 1 ? Math.round(girthOf(c) * s.flare * 10) / 10 : 0; }
+function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * 10) / 10; }
+function bandOf(c) {   // chest band in inches: build + height, even numbers, 26-50
+  const inch = derive(c).heightCm / 2.54, base = BAND_BY_BUILD[c.parts.torso] || 34;
+  return clamp(2 * Math.round((base + (inch - 67) / 3) / 2), 26, 50);
+}
+function waistOf(c) { return bandOf(c) - 2 + (c.parts.torso === "soft" ? 2 : 0); }
+function hipsOf(c) { return Math.round(waistOf(c) + 6 + c.body.ass * 1.5); }
+function bustOf(c) { return bandOf(c) + c.body.breasts; }
 // ---- measurements (shown on the sheet and the Appearance screen)
 function heightText(c) { const inches = Math.round(derive(c).heightCm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function lengthText(cm) { const inches = Math.round(cm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function weightLb(c) {
   const d = derive(c), inch = d.heightCm / 2.54, bmi = { lean: 21, stocky: 26, soft: 27, wiry: 19.5 }[c.parts.torso] || 22;
-  let w = inch * inch * bmi / 703; if (d.tags.has("taur")) w *= 3.4; w += c.body.breasts * 1.2 + (d.tags.has("cock") ? c.body.ball * 0.4 : 0);
+  let w = inch * inch * bmi / 703; if (d.tags.has("taur")) w *= 3.4; w += c.body.breasts * 1.2 + (d.tags.has("cock") ? ballOf(c) * 0.4 : 0);
   return Math.round(w / 5) * 5;
 }
 function measurements(c) {
   c = c || state.player; const d = derive(c), b = c.body, rows = [];
   rows.push(["Height", heightText(c)]); rows.push(["Weight", weightLb(c) + " lb"]); rows.push(["Build", PARTS.torso[c.parts.torso].name.replace(" build", "")]);
-  rows.push(["Breasts", b.breasts > 0 ? `${CUPS[b.breasts]}-cup (rating ${b.breasts})` : "flat"]);
-  if (d.tags.has("cock")) { rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(b.cockGirth)}" around`]); rows.push(["Balls", `${fmtNum(b.ball)}" each`]); }
+  rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${bustOf(c)}")` : `flat (band ${bandOf(c)}")`]);
+  rows.push(["Waist / hips", `${waistOf(c)}" / ${hipsOf(c)}"`]);
+  if (d.tags.has("cock")) {
+    const s = shapeOf(c); rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(girthOf(c))}" around`]);
+    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${fmtNum(flareOf(c))}" around`]);
+    rows.push(["Balls", `${fmtNum(ballOf(c))}" each`]);
+  }
   if (d.tags.has("pussy")) rows.push(["Pussy", `${fmtNum(b.vagDepth)}" deep, ${LOOSE_WORDS[b.vagLoose]}`]);
   rows.push(["Ass", `${adjFor("ass", b.ass)} (${b.ass}/10)`]);
   return rows;
@@ -111,7 +128,10 @@ function derive(c) {
   if (height < 155) tags.add("small");
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {};
-  if (tags.has("cock") && (b.cockLen >= 10 || b.ball >= 3.5)) passives.push({ id: "endow_cock", source: "endowments", text: "Impressive endowments: your lust attacks deal 10% more.", mods: { lustDealtPct: 10 } });
+  if (tags.has("cock") && b.cockLen >= 10) tags.add("bigcock");
+  if (b.breasts >= 7) tags.add("bigbust");
+  if (b.ass >= 8) tags.add("bigass");
+  if (tags.has("cock") && b.cockLen >= 10) passives.push({ id: "endow_cock", source: "endowments", text: "Impressive endowments: your lust attacks deal 10% more.", mods: { lustDealtPct: 10 } });
   if (b.breasts >= 7) passives.push({ id: "endow_bust", source: "endowments", text: "Heavy chest: lust attacks deal 10% more, but you take 10% more lust.", mods: { lustDealtPct: 10, lustTakenPct: 10 } });
   if ((tags.has("cock") && b.cockLen >= 16) || b.breasts >= 14 || b.ass >= 9) passives.push({ id: "unwieldy", source: "endowments", text: "Unwieldy: -1 block at the start of each turn.", mods: { startBlock: -1 } });
   Object.keys(species).forEach(sp => { if (sp !== "human" && species[sp] >= ATTUNE_PARTS) passives.push({ id: "attuned_" + sp, source: "attunement", text: `Attuned to the ${SPECIES_LABEL[sp]}: your ${sp} transformation cards add double pressure.`, mods: {} }); });
@@ -172,7 +192,7 @@ function prose(s, ctx) {
   let prev;
   do { prev = out; out = out.replace(re, (m, neg, cond, a, b) => ((condTrue(cond, c) !== !!neg) ? a : (b || ""))); } while (out !== prev);
   const b = c.body || {};
-  const num = { cocklen: fmtNum(b.cockLen), cockgirth: fmtNum(b.cockGirth), balls: fmtNum(b.ball), cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", b.ball),
+  const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
   out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", sex: "genitals", chest: "chest", ass: "ass" };
@@ -209,7 +229,7 @@ function describeBody(c) {
   paras.push(r(g));
   const mood = [];
   if (c.lust >= 60) mood.push("You are flushed and acutely aware of every brush of air on your skin.");
-  if (c.corruption >= 40) mood.push("There is a heat under you that was never there before, patient and pleased with itself.");
+  if (c.corruption >= 40) mood.push("{c}There is a heat under you that was never there before, patient and pleased with itself.{/c}");
   if (c.mental < 30) mood.push("Your thoughts keep slipping away from you, like soap in a bath.");
   if (mood.length) paras.push(mood.join(" "));
   return paras;
@@ -219,7 +239,7 @@ function describeBody(c) {
 function setPart(c, slot, id) {
   if (slot === "genitals" && c.body && PARTS.genitals[c.parts.genitals]) {
     const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
-    if (o && n && o !== n) ["cockLen", "cockGirth", "ball", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
+    if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
   }
   c.parts[slot] = id;
   if (slot === "lowerBody") c.parts.ass = PARTS.lowerBody[id].tags.indexOf("taur") >= 0 ? "taur" : "biped";
@@ -301,17 +321,17 @@ function doSwapBack() {
 }
 
 // ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
-function log(msg) { state.log.push(msg); if (state.log.length > 80) state.log.shift(); }
+function log(msg) { state.log.push(msg); if (state.log.length > 80) state.log.shift(); if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
 function gainCorruption(n, src) {
   const kind = String(src).split(":")[0];
   if (CORR_SOURCES.indexOf(kind) < 0) throw new Error("Corruption may only rise from player choice, loss to a corrupting enemy, or body exchange; got: " + src);
   if (n <= 0) return;
   const c = state.player, before = c.corruption; c.corruption = clamp(before + n, 0, 100); n = c.corruption - before;
   state.corrLog.push({ n, src, t: state.turnCount });
-  log(`*Corruption +${n} (${kind === "choice" ? "your choice" : kind === "loss" ? "defeat" : "exchange"}).*`);
+  log(`*{c}Corruption +${n} (${kind === "choice" ? "your choice" : kind === "loss" ? "defeat" : "exchange"}).{/c}*`);
   checkEnds();
 }
-function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*Corruption -${n}.*`); }
+function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
 function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
 function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }

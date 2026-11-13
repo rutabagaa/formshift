@@ -3,14 +3,14 @@
 //   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
 //   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
 //   [tail] [wings] [sex] [chest] [ass]
-//   numbers: [cocklen] [cockgirth] [balls] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
+//   numbers: [cocklen] [cockgirth] [flare] [balls] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]
 //   Conditions: derived tags (taur winged tailed passing mixed monstrous
 //   supernatural cock pussy male female flat breasts small large corrupt
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
-const GAME_VERSION = "0.3.0";
-const SAVE_VERSION = 4;
+const GAME_VERSION = "0.4.0";
+const SAVE_VERSION = 5;
 const SAVE_KEY = "formshift_save_v2";
 const SETTINGS_KEY = "formshift_settings_v1";
 
@@ -24,20 +24,32 @@ const PRONOUNS = {
 const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"];
 const SPECIES_LABEL = { human: "human", rat: "rat-morph", demon: "hellcat", stag: "stag", corvid: "corvid-morph" };
 
-// ---------------------------------------------------------------- NUMERIC ENDOWMENTS (Fenoxo-style; inches)
-// Every creature carries c.body = {cockLen, cockGirth (circumference), ball (diameter), vagDepth, vagLoose 1-5, breasts (cup rating), ass 1-10}.
+// ---------------------------------------------------------------- NUMERIC BODY (inches)
+// c.body stores only the *driving* numbers: cockLen, vagDepth, vagLoose 1-5, breasts (cup rating 0-19), ass 1-10.
+// Everything proportional is DERIVED from them (see engine1 girthOf/ballOf/flareOf/bandOf/waistOf/hipsOf), so growth and
+// shrinkage always keep sane ratios. Species set the ratios (GENITAL_SHAPE); torso build and height set the band.
 // Changing genital species shifts the numbers by the difference between the species baselines, so growth you earned survives a TF.
 const ENDOW_BASE = {
-  human:  { cockLen: 6,   cockGirth: 4.5, ball: 1.8, vagDepth: 6,   vagLoose: 2 },
-  rat:    { cockLen: 4.5, cockGirth: 3,   ball: 1.2, vagDepth: 4.5, vagLoose: 1 },
-  demon:  { cockLen: 8,   cockGirth: 5,   ball: 2.2, vagDepth: 7,   vagLoose: 2 },
-  stag:   { cockLen: 11,  cockGirth: 5.5, ball: 2.5, vagDepth: 9,   vagLoose: 3 },
-  corvid: { cockLen: 3.5, cockGirth: 2.5, ball: 1,   vagDepth: 4,   vagLoose: 1 }
+  human:  { cockLen: 6,   vagDepth: 6,   vagLoose: 2 },
+  rat:    { cockLen: 4.5, vagDepth: 4.5, vagLoose: 1 },
+  demon:  { cockLen: 8,   vagDepth: 7,   vagLoose: 2 },
+  stag:   { cockLen: 11,  vagDepth: 9,   vagLoose: 3 },
+  corvid: { cockLen: 3.5, vagDepth: 4,   vagLoose: 1 }
 };
+// girth = circumference as a fraction of length; ball = diameter as a fraction of length; flare = extra girth multiplier at a
+// flared/knotted/ridged tip or base (1 = none, shown as a separate measurement when above 1)
+const GENITAL_SHAPE = {
+  human:  { girth: 0.75, ball: 0.28, flare: 1,    flareName: "" },
+  rat:    { girth: 0.62, ball: 0.26, flare: 1,    flareName: "" },
+  demon:  { girth: 0.72, ball: 0.28, flare: 1.2,  flareName: "ridge" },
+  stag:   { girth: 0.62, ball: 0.24, flare: 1.4,  flareName: "flare" },
+  corvid: { girth: 0.6,  ball: 0.25, flare: 1,    flareName: "" }
+};
+const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
 const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
-const ENDOW_LIMITS = { cockLen: [1, 30], cockGirth: [1.5, 18], ball: [0.5, 12], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10] };
+const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10] };
 const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
-const ENDOW_NAMES = { cockLen: "cock length", cockGirth: "cock girth", ball: "ball size", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
+const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
 const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
 const ADJ = {   // [threshold, word] ascending: the first row whose threshold exceeds the number wins
   cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [18, "monstrous"], [99, "frankly structural"]],
@@ -194,7 +206,7 @@ const PARTS = {
     rat_f:   ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with [vdepth] inches of [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
     demon_m: ["barbed hellcat cock", "cock", ["cock", "male", "demon"], `Your hellcat cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches around and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
     demon_f: ["hellcat pussy", "pussy", ["pussy", "female", "demon"], `Your hellcat pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
-    stag_m:  ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its velvety sheath when you're worked up: [cocklen] inches long and [cockgirth] around, a tapered, [cockadj], rubbery thing flared at the tip like a pink trumpet of regret, followed by a heavy pair of [balls]-inch balls that slap with real conviction.`],
+    stag_m:  ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] around, tapered, [cockadj], and flaring to [flare] inches around at the tip. Behind it hangs a heavy pair of [balls]-inch balls.`],
     stag_f:  ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] inches deep and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
     corvid_m:["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cocklen] inches long and [cockgirth] around corkscrews out, followed by two [balls]-inch swellings no feather can hide.`],
     corvid_f:["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] inches deep and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`]

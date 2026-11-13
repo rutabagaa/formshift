@@ -1,4 +1,6 @@
-// Balance bot. Run: node test/balance.js [N seeds=60] [file.html]
+// SANITY SIM ONLY (v0.4): the owner wants an unbalanced game, so this is a crash/invariant smoke run, NOT a tuning target.
+// It plays N fights per form x enemy with a simple bot and prints win rates; nothing here should be tuned to hit a band.
+// Run: node test/balance.js [N seeds=60] [file.html]
 // Each fight: a fresh character of the form (full HP, lust 0, Mental 70, no curses) vs one enemy.
 // The bot commits to the closer victory track (HP or lust), plays the most progress per energy, blocks when hit hard,
 // uses Focus when lust runs high, and respects unplayable/junk/retain. It is a rough "reasonable player", not an optimiser.

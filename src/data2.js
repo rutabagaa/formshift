@@ -6,7 +6,7 @@
 const CARDS = {
   "Strike":   { cost: 1, fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." },
   "Defend":   { cost: 1, fx: [{ k: "block", n: 5 }], text: "Gain 5 block." },
-  "Focus":    { cost: 1, fx: [{ k: "selfLust", n: -8 }, { k: "block", n: 2 }], clear: true, text: "Lose 8 lust. Gain 2 block. Clear your head." },
+  "Focus":    { cost: 1, fx: [{ k: "selfLust", n: -8 }, { k: "block", n: 2 }], clear: true, text: "Lose 8 lust. Gain 2 block. Clear your head: 2 swapped cards turn back." },
   "Analyze":  { cost: 0, fx: [{ k: "draw", n: 1 }, { k: "block", n: 2 }], text: "Draw 1 card. Gain 2 block." },
   "Cold Logic": { cost: 1, fx: [{ k: "block", n: 6 }, { k: "selfLust", n: -6 }], text: "Gain 6 block. Lose 6 lust." },
   "Flirt":    { cost: 1, fx: [{ k: "lust", n: 4 }], text: "Apply 4 lust." },
@@ -46,7 +46,7 @@ const CARDS = {
   "Shake It Off":  { cost: 1, fx: [{ k: "exorcise" }, { k: "block", n: 3 }], text: "Exhaust a curse in hand. Gain 3 block." },
   // --- CURSES (distinct frame). trig: when = onDraw | handEnd. unplayable cards can only be removed outside combat.
   // needTag: the curse only applies to bodies with that tag. removeCost: scrip price at Dr. Vey (default 12).
-  "Heat":   { curse: true, cost: 1, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Curse. At end of turn, if in hand: Gain 3 lust. Exhaust." },
+  "Needy":   { curse: true, cost: 1, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Curse. At end of turn, if in hand: Gain 3 lust. Exhaust." },
   "Rut":    { curse: true, cost: 2, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 5 }], text: "Curse. At end of turn, if in hand: Gain 5 lust. Exhaust." },
   "Sensitive Spot": { curse: true, cost: 0, unplayable: true, fx: [], trig: [{ when: "onDraw", k: "selfLust", n: 3 }], text: "Curse. Unplayable. When drawn: Gain 3 lust." },
   "Twitchy Tail": { curse: true, cost: 0, unplayable: true, needTag: "tailed", fx: [], trig: [{ when: "handEnd", k: "handMinus", n: 1 }], text: "Curse. Unplayable. At end of turn, if in hand: Next turn's hand has 1 fewer card." },
@@ -57,6 +57,25 @@ const CARDS = {
   "Brimstone Kiss": { cost: 2, tf: true, fx: [{ k: "lust", n: 12, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 12 lust, +1 per demon part. Gain 5 lust. +1 demon pressure." },
   "Stampede":     { cost: 2, tf: true, fx: [{ k: "dmg", n: 12, scale: { sp: "stag", n: 1 } }, { k: "block", n: 4 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 12 damage, +1 per stag part. Gain 4 block. +1 stag pressure." },
   "Murder Storm": { cost: 1, tf: true, fx: [{ k: "dmg", n: 4, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 4 damage, +1 per corvid part. Draw 1 card. +1 corvid pressure." },
+  // ---- LUST TAKEOVER cards: never in your deck. As Lust climbs during a fight, ordinary cards in your hand and draw pile are
+  // swapped for these (see updateTakeover). They revert when the fight ends. level = first takeover level that can produce it.
+  "Distracted":        { takeover: true, level: 1, cost: 1, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "You lost the plan three seconds ago. Your skin is louder than your thoughts." },
+  "Touch Yourself":    { takeover: true, level: 1, cost: 0, fx: [{ k: "selfLust", n: 5 }], text: "Gain 5 lust.", flavor: "Your hand is already there. You don't remember sending it." },
+  "Beg":               { takeover: true, level: 2, cost: 1, fx: [{ k: "selfLust", n: 8 }], text: "Gain 8 lust.", flavor: "\"Please\" comes out of your mouth before the rest of you has agreed to anything." },
+  "Present Yourself":  { takeover: true, level: 3, cost: 1, notTag: "taur", fx: [{ k: "selfLust", n: 10 }], text: "Gain 10 lust.", flavor: "You turn, bend, and stick it out. The fight is still going on. You are not a part of it." },
+  "Raise Your Rump":   { takeover: true, level: 3, cost: 1, needTag: "taur", fx: [{ k: "selfLust", n: 12 }], text: "Gain 12 lust.", flavor: "Your tail goes up and your forelegs go down. Your hindquarters have apparently made a decision." },
+  "Moan":              { takeover: true, level: 4, cost: 1, fx: [{ k: "selfLust", n: 9 }], text: "Gain 9 lust.", flavor: "The sound that comes out of you is not a battle cry." },
+  "Drop To Your Knees": { takeover: true, level: 5, cost: 0, fx: [{ k: "selfLust", n: 15 }], text: "Gain 15 lust.", flavor: "Your legs fold on their own. Floor, then hands, then whatever comes next." },
+  "Give In":           { takeover: true, level: 6, cost: 0, fx: [{ k: "selfLust", n: 30 }], text: "Gain 30 lust.", flavor: "There is nothing left in your head but yes." },
+  "Stroke Yourself":   { takeover: true, level: 2, cost: 0, needTag: "cock", fx: [{ k: "selfLust", n: 7 }], text: "Gain 7 lust.", flavor: "One slow pull, base to tip. Then another. You are in a fight." },
+  "Rub Yourself":      { takeover: true, level: 2, cost: 0, needTag: "pussy", fx: [{ k: "selfLust", n: 7 }], text: "Gain 7 lust.", flavor: "Two fingers, flat, slow circles. Your thighs close around your own wrist." },
+  "Grope Your Chest":  { takeover: true, level: 2, cost: 0, needTag: "breasts", fx: [{ k: "selfLust", n: 6 }], text: "Gain 6 lust.", flavor: "You squeeze, thumb across the nipple, and your breath catches." },
+  "Tail Between Your Legs": { takeover: true, level: 2, cost: 0, needTag: "tailed", fx: [{ k: "selfLust", n: 6 }], text: "Gain 6 lust.", flavor: "Your tail curls up between your thighs and starts working, and you let it." },
+  "In The Way":        { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "bigcock", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Unplayable. At end of turn, if in hand: Gain 3 lust.", flavor: "It is hard, it is long, and it is pressed against everything you try to do." },
+  "Heavy Chest":       { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "bigbust", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Unplayable. At end of turn, if in hand: Gain 3 lust.", flavor: "Every step swings them, and every swing is a hand on your nipples." },
+  "Swaying Hips":      { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "bigass", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "You can feel how you walk. Everyone else can see it." },
+  "Hooves Shuffling":  { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "taur", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "You keep shifting your weight from hoof to hoof, and your barrel is warm and your flanks are twitching." },
+  "Dripping":          { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "pussy", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "Wet down the inside of one thigh, and you know it shows." },
   "Intrusive Thought": { cost: 0, fx: [{ k: "selfLust", n: 5 }], exhaust: true, junk: true, text: "Gain 5 lust. Exhaust." }
 };
 // Base deck + stat-derived additions (in priority order; the last ones are dropped first when the
@@ -87,10 +106,12 @@ const TF_CURSES = [
   { id: "tail", when: { tag: "tailed" }, pool: ["Twitchy Tail"] },
   { id: "bounce", when: { allOf: [{ tag: "taur" }, { tag: "breasts" }] }, pool: ["Distracting Bounce"] },
   { id: "erection", when: { allOf: [{ tag: "cock" }, { tag: "monstrous" }] }, pool: ["Unwanted Erection"] },
-  { id: "heat", when: { tag: "demon" }, pool: ["Heat"] }
+  { id: "needy", when: { tag: "demon" }, pool: ["Needy"] }
 ];
 const SEX_CARD_CAP = 0.4;      // sexual cards may be at most 40% of the deck
 const LUST_PER_TURN_CAP = 14;  // incoming lust per enemy action
+const TAKEOVER_STEP = 15;           // Lust per takeover level (levels 0-6; level 6 = lust 90+)
+const TAKEOVER_MAX = 6;
 const COMBAT_MENTAL_FLOOR = 10;   // enemy Mental drain cannot push you below this during a fight (no mid-fight Hollow end)
 const LUST_DIMINISH = 0.25;    // each further sexual card in one turn is 25% weaker
 
@@ -108,10 +129,10 @@ const ENEMIES = {
     lust: { max: 0, resist: 1, likes: [], dislikes: ["mixed", "monstrous"], note: "Procedure does not blush." },
     desc: `A Foundry Constable in a soot-grey coat with a brass badge and a sealed visor, hands steady on a shock-baton, and a truly heroic degree of professional restraint around the cod-piece. [if passing]He nods at you like a colleague, then remembers he is working.[else]His visor sweeps over your [covering] and [legs], and the baton comes up.[/if]`,
     pattern: [{ name: "Baton Strike", dmg: 23 }, { name: "Cite Violation", block: 10 }, { name: "Restraint Order", dmg: 13, mental: 4 }] },
-  rat: { name: "Sump Rat", hp: 80, tags: ["rat", "vermin"], corruptionOnLoss: 12, lossCurse: ["Heat"],
+  rat: { name: "Sump Rat", hp: 80, tags: ["rat", "vermin"], corruptionOnLoss: 12, lossCurse: ["Needy"],
     lust: { max: 58, resist: -0.25, likes: ["small", "rat"], dislikes: ["passing"], note: "Filthy, hungry, and not shy." },
     desc: `A hunched, sooty rat-man the size of a big dog on his hind legs, whiskers twitching, grinning with too many yellow teeth. He smells of damp wool and old drains and musk, and he is looking at you with plain, greedy, cheerfully filthy interest, tail thrashing behind him like a happy dog's.`,
-    pattern: [{ name: "Gnaw", dmg: 21 }, { name: "Skitter", block: 7 }, { name: "Filthy Frenzy", dmg: 10, lust: 14, curse: ["Heat"] }] },
+    pattern: [{ name: "Gnaw", dmg: 21 }, { name: "Skitter", block: 7 }, { name: "Filthy Frenzy", dmg: 10, lust: 14, curse: ["Needy"] }] },
   broker: { name: "Brass Broker", hp: 94, tags: ["demon", "supernatural"], corruptionOnLoss: 22, lossCurse: ["Brand of the Broker"],
     lust: { max: 90, resist: 0.3, likes: [], dislikes: ["passing"], note: "A professional; she has seen it all, twice." },
     desc: `A hellcat in a waistcoat of riveted brass plates, her black fur lit orange along the ribs, two ledger-books chained to her belt and a smile that costs extra. Her tail curls round a pen as she looks you over. [if passing]"Citizen. Slumming?"[else]"Oh, I do like a customer who's already halfway to mine."[/if]`,

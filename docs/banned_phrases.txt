@@ -1,0 +1,26 @@
+# One regex per line (JS syntax, case-insensitive), then "  # note". Read by test/smoke.js (style lint) and listed in STYLE.md.
+\bsomehow\b  # vague explanation-skipping
+\bthe (least|most) [a-z' -]{3,30} (in|of) the (world|city|ward|room|seam|sump|wood)  # superlative quip
+\band yet\b  # false-contrast hinge
+[\u2014\u2013]  # em / en dashes; use commas, periods, or a colon
+\ba testament to\b
+\bsomething (primal|ancient|deep|old|hungry|wild)\b  # unnamed stuff stirring
+\b(can't|cannot|couldn't|could not) help (but|yourself)\b
+\bevery (fib(er|re)|nerve ending|inch of you)\b
+\bit'?s not [^.!?]{1,50}, it'?s\b  # "it's not X, it's Y"
+\bit isn'?t [^.!?]{1,50}, it'?s\b
+(^|[.!?] )Oh[.,!]  # narrator "Oh."
+\b(a )?(mix|mixture|blend|cocktail) of\b
+\b(shiver|shudder|tingle)s? (runs?|ran|races?|raced|crawls?|crawled|snakes?) (up|down|through)\b
+\b(symphony|tapestry|dance) of\b
+\bministrations\b
+\b(delectable|exquisite|unmistakabl[ey])\b
+\bthe air (is|was|felt) (thick|heavy|charged) with\b
+\bfor what (feels|felt) like\b
+\bin a way that (makes|made) you\b
+\bbecause you are a [a-z ]+ who\b  # narrator winking at the player
+\b(naughty|wicked|filthy|delicious|cheeky) little\b
+\bwhich is (the whole point|more than)\b
+\bisn't (strictly )?(respectable|necessary|clinical)\b
+\b(orbs|core)\b  # eyes / "your core"
+\b(a|the) (low|soft|long|small) (moan|sigh|groan) escapes you\b
