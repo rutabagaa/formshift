@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formshift Prototype</title>
+<style>
+  :root {
+    --bg: #0f0f12;
+    --panel: #1a1a22;
+    --border: #2a2a35;
+    --text: #e8e6e3;
+    --accent: #c9a227;
+    --danger: #c43c3c;
+    --good: #3c8c4a;
+    --lust: #c43c8a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  #app {
+    display: grid;
+    grid-template-columns: 280px 1fr 300px;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+    gap: 8px;
+    padding: 8px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    overflow-y: auto;
+  }
+  #header {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+  }
+  #log {
+    grid-column: 2;
+    grid-row: 2;
+    white-space: pre-wrap;
+    line-height: 1.5;
+    font-size: 15px;
+  }
+  #sheet {
+    grid-column: 1;
+    grid-row: 2 / 4;
+  }
+  #hand {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    min-height: 120px;
+  }
+  #actions {
+    grid-column: 3;
+    grid-row: 2 / 4;
+  }
+  .card {
+    background: #252530;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    width: 140px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: transform 0.1s;
+  }
+  .card:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .card.sexual { border-color: var(--lust); }
+  .card .name { font-weight: 600; margin-bottom: 4px; }
+  .card .cost { color: var(--accent); font-size: 12px; }
+  button, .btn {
+    background: #2a2a35;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin: 4px 4px 4px 0;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  .stat { margin: 4px 0; font-size: 14px; }
+  .stat strong { color: var(--accent); }
+  .form-tag { display: inline-block; background: #333; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; }
+  h3 { margin: 0 0 8px 0; font-size: 16px; }
+  .enemy-intent { color: #e8a87c; font-style: italic; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <strong>Formshift Prototype</strong>
+    <div>
+      <button onclick="saveGame()">Save</button>
+      <button onclick="loadGame()">Load</button>
+      <button onclick="newGame()">New Run</button>
+    </div>
+  </div>
+  <div id="sheet" class="panel">
+    <h3>Character</h3>
+    <div id="sheet-content"></div>
+  </div>
+  <div id="log" class="panel"></div>
+  <div id="hand"></div>
+  <div id="actions" class="panel">
+    <h3>Actions</h3>
+    <div id="action-buttons"></div>
+    <div id="enemy-info"></div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const FORMS = {
+  human: {
+    id: "human",
+    name: "Human",
+    bodyType: "humanoid",
+    tags: ["human", "industrial", "logical"],
+    passives: ["+1 energy if corruption < 20"],
+    baseCards: ["Strike", "Defend", "Analyze"],
+    description: "Baseline industrial human. Fits the city's systems."
+  },
+  taur: {
+    id: "taur",
+    name: "Taur",
+    bodyType: "taur",
+    tags: ["supernatural", "bestial", "large"],
+    passives: ["Extra body for blocking", "Harder to use stairs/elevators"],
+    baseCards: ["Charge", "Trample", "Hoof Kick"],
+    description: "Four-legged lower body. Power and presence, poor fit for human infrastructure."
+  },
+  corrupted: {
+    id: "corrupted",
+    name: "Corrupted",
+    bodyType: "humanoid",
+    tags: ["supernatural", "lustful", "changed"],
+    passives: ["Lust cards cheaper", "Social options shift toward desire"],
+    baseCards: ["Tease", "Touch", "Strike"],
+    description: "Body and mind twisted toward carnal supernatural influence."
+  }
+};
+
+const CARDS = {
+  Strike: { name: "Strike", cost: 1, damage: 6, type: "attack", text: "Deal 6 damage." },
+  Defend: { name: "Defend", cost: 1, block: 5, type: "skill", text: "Gain 5 block." },
+  Analyze: { name: "Analyze", cost: 0, type: "skill", text: "Draw 1. If human-tagged, gain 2 block." },
+  Charge: { name: "Charge", cost: 1, damage: 8, type: "attack", text: "Deal 8. If taur, +4 damage." },
+  Trample: { name: "Trample", cost: 2, damage: 5, type: "attack", text: "Deal 5. Gain 3 block if taur." },
+  "Hoof Kick": { name: "Hoof Kick", cost: 1, damage: 7, type: "attack", text: "Deal 7." },
+  Tease: { name: "Tease", cost: 1, lustDamage: 4, type: "sexual", text: "Apply 4 lust. If high corruption, also deal 3 damage." },
+  Touch: { name: "Touch", cost: 1, lustDamage: 6, type: "sexual", text: "Apply 6 lust. Heal 2 if lust > 15." },
+  "Lustful Strike": { name: "Lustful Strike", cost: 1, damage: 4, lustDamage: 4, type: "sexual", text: "Deal 4 damage and 4 lust." },
+  "Seduce": { name: "Seduce", cost: 2, lustDamage: 10, type: "sexual", text: "Apply 10 lust. Draw 1." }
+};
+
+// ===== STATE =====
+let state = {};
+
+function newGame() {
+  state = {
+    player: {
+      name: "You",
+      form: "human",
+      bodyType: "humanoid",
+      tags: ["human", "industrial", "logical"],
+      hp: 40,
+      maxHp: 40,
+      block: 0,
+      energy: 3,
+      maxEnergy: 3,
+      corruption: 0,
+      lust: 0,
+      mental: 50,
+      deck: [],
+      hand: [],
+      discard: []
+    },
+    enemy: null,
+    location: "street",
+    log: ["You step into the industrial district. The air smells of ozone and regulated magic. Something feels off tonight."],
+    mode: "explore",
+    flags: {}
+  };
+  rebuildDeck();
+  drawHand();
+  render();
+}
+
+function rebuildDeck() {
+  const form = FORMS[state.player.form];
+  let cards = [...form.baseCards];
+  if (state.player.corruption >= 15) cards.push("Lustful Strike");
+  if (state.player.corruption >= 30) cards.push("Seduce");
+  if (state.player.lust >= 20) cards.push("Tease");
+  state.player.deck = cards.map(id => ({ ...CARDS[id], id }));
+  for (let i = state.player.deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [state.player.deck[i], state.player.deck[j]] = [state.player.deck[j], state.player.deck[i]];
+  }
+}
+
+function drawHand(n = 5) {
+  state.player.hand = [];
+  for (let i = 0; i < n && state.player.deck.length; i++) {
+    state.player.hand.push(state.player.deck.pop());
+  }
+  if (state.player.hand.length < n && state.player.discard.length) {
+    state.player.deck = [...state.player.discard];
+    state.player.discard = [];
+    rebuildDeck();
+    while (state.player.hand.length < n && state.player.deck.length) {
+      state.player.hand.push(state.player.deck.pop());
+    }
+  }
+}
+
+function log(msg) {
+  state.log.push(msg);
+  if (state.log.length > 40) state.log.shift();
+}
+
+function startCombat(enemyId) {
+  const enemies = {
+    street_thug: {
+      name: "Street Thug",
+      hp: 30,
+      maxHp: 30,
+      intent: "Attack 7",
+      damage: 7,
+      lust: 0,
+      tags: ["human"]
+    },
+    lust_spirit: {
+      name: "Lust Spirit",
+      hp: 22,
+      maxHp: 22,
+      intent: "Lust 6 + Attack 4",
+      damage: 4,
+      lust: 6,
+      tags: ["supernatural", "lustful"]
+    }
+  };
+  state.enemy = { ...enemies[enemyId], id: enemyId };
+  state.mode = "combat";
+  state.player.block = 0;
+  state.player.energy = state.player.maxEnergy;
+  rebuildDeck();
+  drawHand();
+  log(`Combat starts with ${state.enemy.name}.`);
+  render();
+}
+
+function playCard(index) {
+  if (state.mode !== "combat" || !state.enemy) return;
+  const card = state.player.hand[index];
+  if (state.player.energy < card.cost) {
+    log("Not enough energy.");
+    return;
+  }
+  state.player.energy -= card.cost;
+  state.player.hand.splice(index, 1);
+  state.player.discard.push(card);
+
+  let msg = `You play ${card.name}. `;
+  if (card.damage) {
+    let dmg = card.damage;
+    if (card.name === "Charge" && state.player.bodyType === "taur") dmg += 4;
+    if (card.name === "Tease" && state.player.corruption >= 25) dmg = 3;
+    state.enemy.hp -= dmg;
+    msg += `Deal ${dmg} damage. `;
+  }
+  if (card.block) {
+    state.player.block += card.block;
+    msg += `Gain ${card.block} block. `;
+  }
+  if (card.lustDamage) {
+    state.enemy.lust = (state.enemy.lust || 0) + card.lustDamage;
+    msg += `Apply ${card.lustDamage} lust. `;
+  }
+  if (card.name === "Analyze" && state.player.tags.includes("human")) {
+    state.player.block += 2;
+    msg += "Human analysis grants extra block. ";
+  }
+  if (card.name === "Touch" && state.player.lust > 15) {
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
+    msg += "You feel a surge. ";
+  }
+
+  log(msg.trim());
+
+  if (state.enemy.hp <= 0) {
+    endCombat(true);
+    return;
+  }
+  render();
+}
+
+function endTurn() {
+  if (state.mode !== "combat" || !state.enemy) return;
+  let dmg = state.enemy.damage || 0;
+  if (state.enemy.lust) {
+    state.player.lust += state.enemy.lust;
+    log(`${state.enemy.name} fills you with lust (+${state.enemy.lust}).`);
+  }
+  if (dmg) {
+    const blocked = Math.min(state.player.block, dmg);
+    const taken = dmg - blocked;
+    state.player.block -= blocked;
+    state.player.hp -= taken;
+    log(`${state.enemy.name} attacks for ${dmg} (${blocked} blocked, ${taken} taken).`);
+  }
+  if (state.player.lust >= 30) {
+    state.player.corruption += 2;
+    log("High lust feeds your corruption.");
+  }
+  if (state.player.hp <= 0) {
+    log("You collapse...");
+    state.mode = "explore";
+    state.enemy = null;
+    state.player.hp = Math.floor(state.player.maxHp * 0.3);
+    state.player.lust = Math.min(15, state.player.lust);
+    render();
+    return;
+  }
+  state.player.block = 0;
+  state.player.energy = state.player.maxEnergy;
+  if (state.player.corruption < 20 && state.player.form === "human") state.player.energy += 1;
+  drawHand();
+  log("--- New turn ---");
+  render();
+}
+
+function endCombat(victory) {
+  state.mode = "explore";
+  state.enemy = null;
+  if (victory) {
+    log("Enemy defeated. You catch your breath.");
+    state.player.corruption += 3;
+    state.player.lust = Math.max(0, state.player.lust - 5);
+  }
+  render();
+}
+
+function explore() {
+  const options = [];
+  if (state.location === "street") {
+    options.push({ text: "Approach a human vendor", action: () => social("vendor") });
+    options.push({ text: "Enter a side alley (supernatural feel)", action: () => social("alley") });
+    options.push({ text: "Look for trouble", action: () => startCombat("street_thug") });
+  }
+  if (state.flags.metSpirit) {
+    options.push({ text: "Seek the Lust Spirit again", action: () => startCombat("lust_spirit") });
+  }
+  options.push({ text: "Rest and reflect", action: rest });
+  options.push({ text: "Attempt body-swap ritual (demo)", action: bodySwapDemo });
+  return options;
+}
+
+function social(type) {
+  if (type === "vendor") {
+    if (state.player.tags.includes("human") && state.player.corruption < 20) {
+      log("The vendor nods respectfully. 'Standard rates for registered citizens.' You get a small discount on nothing important, but the interaction is smooth.");
+    } else if (state.player.bodyType === "taur") {
+      log("The vendor stares at your lower body. 'You'll have to stay outside. City ordinance.' The interaction is stiff and limited.");
+    } else if (state.player.corruption >= 25 || state.player.lust >= 20) {
+      log("The vendor's eyes linger. Their voice drops. 'Special rates... if you're interested in other services.' The conversation turns carnal.");
+      state.player.lust += 3;
+    } else {
+      log("The vendor is polite but distant. You don't quite fit.");
+    }
+  } else if (type === "alley") {
+    log("The alley hums with wrong magic. Symbols crawl on the brick.");
+    if (state.player.tags.includes("supernatural")) {
+      log("The air welcomes you. A spirit-like presence brushes your form. 'You belong here more than you think.'");
+      state.player.corruption += 2;
+    } else {
+      log("It feels hostile. Your human instincts scream to leave.");
+      state.player.mental -= 5;
+    }
+    if (!state.flags.metSpirit) {
+      log("A Lust Spirit coalesces. It looks at you hungrily.");
+      state.flags.metSpirit = true;
+      startCombat("lust_spirit");
+      return;
+    }
+  }
+  render();
+}
+
+function rest() {
+  state.player.hp = Math.min(state.player.maxHp, state.player.hp + 8);
+  state.player.lust = Math.max(0, state.player.lust - 8);
+  state.player.mental = Math.min(100, state.player.mental + 5);
+  log("You rest. Body recovers a little; mind steadies.");
+  render();
+}
+
+function bodySwapDemo() {
+  const other = {
+    name: "Stolen Self",
+    form: state.player.form === "human" ? "taur" : "corrupted",
+    bodyType: state.player.form === "human" ? "taur" : "humanoid",
+    tags: state.player.form === "human" ? ["supernatural", "bestial", "large"] : ["supernatural", "lustful", "changed"],
+    hp: 35,
+    maxHp: 35,
+    corruption: 25,
+    lust: 10,
+    mental: 40
+  };
+  const temp = {
+    form: state.player.form,
+    bodyType: state.player.bodyType,
+    tags: [...state.player.tags],
+    corruption: state.player.corruption,
+    lust: state.player.lust,
+    mental: state.player.mental,
+    hp: state.player.hp,
+    maxHp: state.player.maxHp
+  };
+  state.player.form = other.form;
+  state.player.bodyType = other.bodyType;
+  state.player.tags = other.tags;
+  state.player.corruption = other.corruption;
+  state.player.lust = other.lust;
+  state.player.mental = other.mental;
+  state.player.hp = other.hp;
+  state.player.maxHp = other.maxHp;
+
+  log("The ritual completes. Your entire form, mind, and state exchange with the other. You are no longer who you were.");
+  rebuildDeck();
+  render();
+}
+
+function changeForm(formId) {
+  const form = FORMS[formId];
+  state.player.form = formId;
+  state.player.bodyType = form.bodyType;
+  state.player.tags = [...form.tags];
+  log(`Your body shifts into ${form.name}. ${form.description}`);
+  rebuildDeck();
+  render();
+}
+
+function render() {
+  document.getElementById("log").textContent = state.log.join("\n\n");
+  document.getElementById("log").scrollTop = document.getElementById("log").scrollHeight;
+
+  const p = state.player;
+  const form = FORMS[p.form];
+  document.getElementById("sheet-content").innerHTML = `
+    <div class="stat">Form: <strong>${form.name}</strong> (${p.bodyType})</div>
+    <div class="stat">HP: <strong>${p.hp}/${p.maxHp}</strong> | Block: ${p.block}</div>
+    <div class="stat">Energy: <strong>${p.energy}/${p.maxEnergy}</strong></div>
+    <div class="stat">Corruption: <strong>${p.corruption}</strong> | Lust: <strong>${p.lust}</strong></div>
+    <div class="stat">Mental: <strong>${p.mental}</strong></div>
+    <div class="stat">Tags: ${p.tags.map(t => `<span class="form-tag">${t}</span>`).join("")}</div>
+    <div class="stat" style="margin-top:8px;font-size:13px;color:#aaa">${form.description}</div>
+    <div class="stat" style="font-size:12px;color:#888">Passives: ${form.passives.join("; ")}</div>
+    <div style="margin-top:12px">
+      <button onclick="changeForm('human')">Shift Human</button>
+      <button onclick="changeForm('taur')">Shift Taur</button>
+      <button onclick="changeForm('corrupted')">Shift Corrupted</button>
+    </div>
+  `;
+
+  const handEl = document.getElementById("hand");
+  handEl.innerHTML = "";
+  if (state.mode === "combat") {
+    p.hand.forEach((card, i) => {
+      const div = document.createElement("div");
+      div.className = "card" + (card.type === "sexual" ? " sexual" : "");
+      div.innerHTML = `<div class="name">${card.name}</div><div class="cost">Cost ${card.cost}</div><div>${card.text}</div>`;
+      div.onclick = () => playCard(i);
+      handEl.appendChild(div);
+    });
+  }
+
+  const actEl = document.getElementById("action-buttons");
+  actEl.innerHTML = "";
+  if (state.mode === "combat" && state.enemy) {
+    const btn = document.createElement("button");
+    btn.textContent = "End Turn";
+    btn.onclick = endTurn;
+    actEl.appendChild(btn);
+    document.getElementById("enemy-info").innerHTML = `
+      <h3>${state.enemy.name}</h3>
+      <div class="stat">HP: ${state.enemy.hp}/${state.enemy.maxHp}</div>
+      <div class="stat">Lust: ${state.enemy.lust || 0}</div>
+      <div class="enemy-intent">Intent: ${state.enemy.intent}</div>
+    `;
+  } else {
+    document.getElementById("enemy-info").innerHTML = "";
+    const opts = explore();
+    opts.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.textContent = opt.text;
+      btn.onclick = opt.action;
+      actEl.appendChild(btn);
+    });
+  }
+}
+
+function saveGame() {
+  localStorage.setItem("formshift_proto", JSON.stringify(state));
+  log("Game saved.");
+  render();
+}
+function loadGame() {
+  const s = localStorage.getItem("formshift_proto");
+  if (s) {
+    state = JSON.parse(s);
+    log("Game loaded.");
+    render();
+  } else log("No save found.");
+}
+
+newGame();
+</script>
+</body>
+</html>
