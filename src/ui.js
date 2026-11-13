@@ -10,19 +10,24 @@ const corr = s => String(s).replace(/\{c\}([\s\S]*?)\{\/c\}/g, '<span class="cor
   .replace(/(^|[^\w>-])((?:Corruption|corruption|corrupt(?:ed|ion|ing)?))(?![\w-]*<\/span>)/g, (m, a, w) => a + '<span class="corr">' + w + "</span>");
 const fmt = s => corr(esc(s)).replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");
 const plain = s => String(s).replace(/\{\/?c\}/g, "");
-let debugOn = false;
+let debugOn = false, urlDev = false;
+// Dev mode (shows the transformation-progress panel and the Debug button): the Settings checkbox, or a #dev... URL hash.
+const devMode = () => !!(settings.dev || urlDev);
 
 function bar(label, v, max, cls) {
   return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${v}/${max}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
 }
-function statsHtml(p) {
-  return `<div class="stats">${STATS.map(s => `<div class="stat" title="${esc(STAT_USE[s])}"><span>${STAT_NAMES[s]}</span><b>${p.stats[s]}</b></div>`).join("")}</div>`;
+function statsHtml(p) {   // effective stats: base plus curse modifiers (a modified stat is outlined and explained on hover)
+  return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0);
+    return `<div class="stat${mod ? " modded" : ""}" title="${esc(STAT_USE[s] + (mod ? " (base " + p.stats[s] + ", curses " + (mod > 0 ? "+" : "") + mod + ")" : ""))}"><span>${STAT_NAMES[s]}</span><b>${v}</b></div>`; }).join("")}</div>`;
 }
-function recordsHtml() {
+function recordsHtml() {   // read-only: neither record can be edited by the player
   const R = recordLines();
-  return `<h3 style="margin-top:12px">Records</h3>
-    <div class="rec orig${R.overwritten ? " overwritten" : ""}" id="recOrig"><b>Original record</b>${R.original.map(l => `<div>${esc(l)}</div>`).join("")}${R.overwritten ? `<div class="owmsg">${corr("Overwritten by " + R.by.join(" and ") + ".")}</div>` : ""}</div>
-    <div class="rec cur" id="recCur"><b>Current record</b>${R.current.map(l => `<div>${esc(l)}</div>`).join("")}<button id="btnRec" style="margin-top:6px">Edit current record</button></div>`;
+  return `<div class="rec orig${R.overwritten ? " overwritten" : ""}" id="recOrig"><b>Original record</b>${R.original.map(l => `<div>${esc(l)}</div>`).join("")}${R.overwritten ? `<div class="owmsg">${corr("Overwritten by " + R.by.join(" and ") + ".")}</div>` : ""}</div>
+    <div class="rec cur" id="recCur"><b>Current record</b>${R.current.map(l => `<div>${esc(l)}</div>`).join("")}</div>`;
+}
+function cursesHtml(p) {
+  return p.curses.length ? `<h3 style="margin-top:12px">Curses</h3>` + p.curses.map(id => `<div class="small curse" title="${esc(CURSES[id].text)}"><b>${esc(id)}</b>: ${esc(CURSES[id].text)}</div>`).join("") : "";
 }
 function renderSheet() {
   const p = state.player, d = derive(p), mods = getMods(p);
@@ -35,18 +40,15 @@ function renderSheet() {
     <div class="small">Coin: <b>${p.coin}</b> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
     ${statsHtml(p)}
     <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>
-    ${p.curses.length ? `<div class="small" style="margin-top:6px;color:#9fc45a">Curses: ${p.curses.map(esc).join(", ")}</div>` : ""}
-    ${tfProgressHtml(p, d)}
-    <h3 style="margin-top:12px">Measurements</h3>
-    <div class="small" id="measure">${measurements(p).map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
-    <div class="small">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
-    ${recordsHtml()}
+    ${cursesHtml(p)}
+    ${devMode() ? tfProgressHtml(p, d) : ""}
+    <div class="small" style="margin-top:8px">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
     <h3 style="margin-top:12px">Passives</h3>
     <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : "None."}</div>
     <h3 style="margin-top:12px">Where</h3><div class="small">${where}</div>
     ${state.flags.thief_hint && state.thief ? `<div class="small" style="margin-top:6px">Rumour: the thief was last seen at <b>${esc(ISLANDS[state.thief.loc].name)}</b>.</div>` : ""}
     <div style="margin-top:10px"><button id="btnLook2" style="width:100%">Look at yourself</button></div>`;
-  $("btnLook2").onclick = showAppearance; $("btnRec").onclick = showRecordEdit;
+  $("btnLook2").onclick = () => showLook();
 }
 function tfProgressHtml(p, d) {
   const rows = Object.keys(FORMS).filter(f => f !== "human").map(f => {
@@ -56,7 +58,7 @@ function tfProgressHtml(p, d) {
     const pips = Array.from({ length: total }, (_, i) => `<i class="${i < have ? "on" : ""}"></i>`).join("");
     return `<div class="tfrow" data-form="${f}"><span class="tfname">${esc(SPECIES_LABEL[f])}</span><span class="pips">${pips}</span><span class="small">${have}/${total} parts &middot; pressure ${press}/${TF_PRESSURE_THRESHOLD}${have >= ATTUNE_PARTS ? " &middot; <b>attuned</b>" : ""}</span></div>`;
   }).join("");
-  return rows ? `<h3 style="margin-top:12px">Transformation progress</h3>${rows}` : "";
+  return rows ? `<h3 style="margin-top:12px">Transformation progress <span class="small">(dev)</span></h3>${rows}` : "";
 }
 function renderLog() {
   const L = $("log");
@@ -150,9 +152,9 @@ function renderActions() {
       `<h3 style="margin-top:12px">Sea chart</h3>` + sea.map(t => btn("Sail to " + t.name + " (" + t.h + "h)", t.why, "t" + t.dest)).join("") +
       `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve");
   }
-  if (debugOn) A.innerHTML += debugHtml();
+  if (debugOn && devMode()) A.innerHTML += debugHtml();
   A.querySelectorAll("button[data-id]").forEach(b => { b.onclick = () => onAction(b.getAttribute("data-id")); });
-  if (debugOn) wireDebug();
+  if (debugOn && devMode()) wireDebug();
 }
 function onAction(id) {
   if (id === "new") return startNew();
@@ -168,36 +170,47 @@ function onAction(id) {
 function render() {
   if (!state) return;
   renderSheet(); renderLog(); renderCombat(); renderEvents(); renderActions();
+  $("btnDebug").classList.toggle("hidden", !devMode());
   $('hdrVer').textContent = 'v' + GAME_VERSION.replace(/\.0$/, '') + ' prototype · adults only';
 }
 
 // ---- overlays
 function overlay(html, wire) { $("overlayBox").innerHTML = html; $("overlay").classList.remove("hidden"); if (wire) wire(); }
 function closeOverlay() { $("overlay").classList.add("hidden"); }
-function showAppearance() {
+// "Look at yourself": a menu with sub-buttons (tabs): Appearance, Measurements, Records. Everything read-only.
+const LOOK_TABS = [["body", "Appearance"], ["measure", "Measurements"], ["records", "Records"]];
+let lookTab = "body";
+function lookContent(tab) {
   const d = derive(state.player);
-  overlay(`<h2>You, looked at closely</h2>${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}
-    <div class="small" style="font-family:system-ui"><b>Measurements</b>${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
-    <p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p><button id="ovClose">Close</button>`, () => { $("ovClose").onclick = closeOverlay; });
+  if (tab === "measure") return `<div class="small look-measure" id="measure" style="font-family:system-ui">${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>`;
+  if (tab === "records") return `<div style="font-family:system-ui" id="lookRecords">${recordsHtml()}</div>`;
+  return `${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p>`;
 }
+function showLook(tab) {
+  if (!state) return;
+  lookTab = LOOK_TABS.some(x => x[0] === tab) ? tab : (LOOK_TABS.some(x => x[0] === lookTab) ? lookTab : "body");
+  overlay(`<h2>You, looked at closely</h2>
+    <div class="looktabs">${LOOK_TABS.map(([id, label]) => `<button class="lookbtn${id === lookTab ? " on" : ""}" data-tab="${id}">${label}</button>`).join("")}</div>
+    <div id="lookBody">${lookContent(lookTab)}</div><button id="ovClose" style="margin-top:10px">Close</button>`, () => {
+    $("ovClose").onclick = closeOverlay;
+    $("overlayBox").querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => showLook(b.getAttribute("data-tab")); });
+  });
+}
+const showAppearance = () => showLook("body");
 function settingsHtml() {
   return `<label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> Hide explicit text (scenes fade to black; appearance is reduced to a summary)</label>
     <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> Disable body theft (the Skin-thief only robs you; no encounters)</label>
-    <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> Disable bad ends (you are pulled back from the edge)</label>`;
+    <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> Disable bad ends (you are pulled back from the edge)</label>
+    <label><input type="checkbox" id="sDev" ${settings.dev ? "checked" : ""}> Developer mode (shows transformation progress and the Debug button)</label>`;
 }
-function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; saveSettings(); }
+function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; settings.dev = $("sDev").checked; saveSettings(); }
 function showSettings() {
   overlay(`<h2>Content settings</h2>${settingsHtml()}<p class="small">Stored in this browser only. They apply immediately.</p><button id="ovClose">Done</button>`,
     () => { $("ovClose").onclick = () => { readSettings(); closeOverlay(); render(); }; });
 }
-function showGate() {
-  overlay(`<h2>Formshift: adults only (18+)</h2>
-    <p>Formshift is a fictional, adult game with explicit sexual content, transformation, body-swapping, and furry and unrealistic anatomy. Every character in it is an adult. It contains bad ends and loss scenes.</p>
-    ${settingsHtml()}
-    <label><input type="checkbox" id="sAge"> I am 18 or older and want to continue.</label>
-    <button id="ovEnter" disabled>Continue</button>`, () => {
-    $("sAge").onchange = () => { $("ovEnter").disabled = !$("sAge").checked; };
-    $("ovEnter").onclick = () => { readSettings(); settings.adultOk = true; saveSettings(); showCreation(); };
+function showGate() {   // v0.6: just the age confirmation; content settings live in the Settings menu
+  overlay(`<h2>Formshift</h2><p>This is an adult game.</p><button id="ovEnter">I confirm I am 18+</button>`, () => {
+    $("ovEnter").onclick = () => { settings.adultOk = true; saveSettings(); showCreation(); };
   });
 }
 const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
@@ -218,17 +231,6 @@ function showCreation() {
     $("cSex").onchange = () => { if (!$("cName").dataset.touchedPro) $("cPro").value = $("cSex").value === "f" ? "she" : "he"; };
     $("cPro").onchange = () => { $("cName").dataset.touchedPro = "1"; };
     $("ovBegin").onclick = () => { sessionOpts = { name: $("cName").value.trim() || "Wanderer", pro: $("cPro").value, orient: $("cOrient").value, origin: $("cOrigin").value, sex: $("cSex").value }; closeOverlay(); startNew(); };
-  });
-}
-function showRecordEdit() {
-  const p = state.player;
-  overlay(`<h2>Edit current record</h2><p class="small" style="font-family:system-ui">Your original record is kept as it was. This changes who you are now, and it is free.</p>
-    <label>Name <input type="text" id="rName" maxlength="24" value="${esc(p.name)}"></label>
-    <label>Pronouns ${sel("rPro", PRO_OPTS, p.pro)}</label>
-    <label>Attracted to ${sel("rOrient", ORIENT_OPTS, p.orient)}</label>
-    <button id="ovSave">Save</button> <button id="ovClose">Cancel</button>`, () => {
-    $("ovClose").onclick = closeOverlay;
-    $("ovSave").onclick = () => { setCurrentRecord({ name: $("rName").value, pro: $("rPro").value, orient: $("rOrient").value }); closeOverlay(); render(); };
   });
 }
 let sessionOpts = { sex: "f" };
@@ -265,13 +267,15 @@ function wireDebug() {
 // ---- boot
 // Dev hook for screenshots / manual checks only: open the file with #dev=creation | hand | ambush (skips the gate, seeds a state).
 function devBoot(mode) {
-  settings.adultOk = true;
+  settings.adultOk = true; urlDev = true;
   if (mode === "creation") { showCreation(); return; }
   sessionOpts = { seed: 11, name: "Mara", pro: "she", orient: "both", origin: "elf", sex: "f", skipIntro: true }; newGame(sessionOpts);
   const p = state.player; p.stats.charm = 6; p.stats.grace = 6; p.stats.wit = 5; p.coin = 34;
   if (mode === "hand") { moveTo("tsuzumi"); state.clock = 24 + 19; state.flags.dragon_noticed = true; state.hand = { kind: "events", cards: ["t_floor", "t_show", "t_passage"] }; }
   if (mode === "ambush") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("bruiser"); }
+  if (mode === "combat") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
   render();
+  if (/^look/.test(mode)) showLook({ look: "body", lookmeasure: "measure", lookrecords: "records" }[mode]);
 }
 if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   loadSettings();
@@ -281,13 +285,13 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   $("btnNew").onclick = () => { if (confirm("Start a new run? Unsaved progress is lost.")) showCreation(); };
   $("btnSettings").onclick = showSettings;
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
-  const dev = /^#dev=(\w+)/.exec(location.hash || "");
-  if (dev) devBoot(dev[1]); else showGate();
+  const dev = /^#dev(?:=(\w+))?/.exec(location.hash || "");
+  if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showGate(); }
 }
 if (typeof window !== "undefined") {
-  window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush,
+  window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
+    DATA: { CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
 }

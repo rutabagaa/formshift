@@ -139,6 +139,12 @@ const EVENTS = {
     choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { text: `[placeholder: it holds]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: you do what you can]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "hp", n: -4 }] } }, { text: "Leave it" }] },
   p_toll: { r: "local", at: "perryn", area: "underbridge", cond: { flag: "bridge_fixed" }, title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] },
 
+  // events that only appear while you carry a particular curse (curses are conditions: they change which cards you are dealt)
+  p_brand: { r: "local", at: "perryn", area: "docks", cond: { curse: "Demon's Brand" }, title: "A Sailor Sees the Brand", h: 1, text: `[placeholder: a sailor stares at your Demon's Brand]`,
+    choices: [{ text: "Show it off", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: it earns you a drink and a coin]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they back away]`, fx: [{ k: "mental", n: -3 }] } }, { text: "Cover it up" }] },
+  c_curse_itch: { r: "common", title: "Your Curse Acts Up", h: 1, cond: { hasCurse: true }, text: `[placeholder: your curse acts up]`,
+    choices: [{ text: "Ride it out", check: { stat: "will", dc: 8 }, pass: { text: `[placeholder: it passes]`, fx: [{ k: "mental", n: 2 }] }, fail: { text: `[placeholder: it does not pass]`, fx: [{ k: "lust", n: 12 }] } }, { text: "Ignore it" }] },
+
   // ---------------------------------------------------------------- St. Angus
   s_harvest: { r: "local", at: "stangus", area: "farmlands", title: "Harvest Help", h: 3, text: `[placeholder: the harvest needs hands]`,
     choices: [{ text: "Work the rows", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: a good day's work]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: a poor day's work]`, fx: [{ k: "coin", n: 4 }] } }, { text: "Move on" }] },
@@ -227,7 +233,7 @@ const SCENES = {
       { text: "Leave" }
     ] },
   svc_purge: { text: `[placeholder: you drink the draught. It is bitter and it works]` },
-  svc_uncurse: { text: `[placeholder: the healer names a price for each curse. Demon's Brands cost extra]`, gen: "curseRemoval",
+  svc_uncurse: { text: `[placeholder: the healer names a price for each curse. A Demon's Brand costs extra]`, gen: "curseRemoval",
     choices: [{ text: "Purge them all (40 coin)", cond: { hasCurse: true, coinGte: 40 }, why: "You need 40 coin and at least one curse.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] },
   svc_tonics: { text: `[placeholder: the tonic stall sells bottles that make parts grow or shrink. 10 coin each. NPC name TBD]`,
     choices: [
@@ -252,13 +258,13 @@ const SCENES = {
   win_bruiser: { text: `[placeholder: win scene, Hired Bruiser]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] },
   lose_bruiser: { text: `[placeholder: loss scene, Hired Bruiser. He takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] },
   win_scavenger: { text: `[placeholder: win scene, Pier Scavenger]`, choices: [{ text: "Take his coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
-  lose_scavenger: { text: `[placeholder: loss scene, Pier Scavenger. Rat transformation]`, fx: [{ k: "tf", form: "rat", n: 1 }, { k: "mental", n: -3 }] },
+  lose_scavenger: { text: `[placeholder: loss scene, Pier Scavenger. He takes coin]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] },
   win_imp: { text: `[placeholder: win scene, Contract Imp]`, choices: [{ text: "Take her purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on her", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] },
-  lose_imp: { text: `[placeholder: loss scene, Contract Imp. Demon transformation, a brand, and Corruption]`, fx: [{ k: "tf", form: "demon", n: 2 }, { k: "mental", n: -5 }] },
+  lose_imp: { text: `[placeholder: loss scene, Contract Imp. She changes you, brands you, and costs you Corruption]`, fx: [{ k: "mental", n: -5 }] },
   win_fiend: { text: `[placeholder: win scene, Cinder Fiend]`, choices: [{ text: "Take the ash-coins (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away", fx: [{ k: "mental", n: 3 }] }] },
-  lose_fiend: { text: `[placeholder: loss scene, Cinder Fiend. Mental damage and Corruption]`, fx: [{ k: "mental", n: -8 }] },
+  lose_fiend: { text: `[placeholder: loss scene, Cinder Fiend. Mental damage, a small change, and Corruption]`, fx: [{ k: "mental", n: -8 }] },
   win_warden: { text: `[placeholder: win scene, Field Warden]`, choices: [{ text: "Take her coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Spend time with her", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
-  lose_warden: { text: `[placeholder: loss scene, Field Warden. Stag transformation]`, fx: [{ k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }] },
+  lose_warden: { text: `[placeholder: loss scene, Field Warden. She sends you off]`, fx: [{ k: "mental", n: -3 }] },
   win_wraith: { text: `[placeholder: win scene, Fog Wraith]`, fx: [{ k: "mental", n: 4 }] },
   lose_wraith: { text: `[placeholder: loss scene, Fog Wraith]`, fx: [{ k: "mental", n: -8 }] },
   win_thief: { text: `[placeholder: win scene, Skin-thief]`, choices: [{ text: "Squeeze it for a rumour", fx: [{ k: "flag", f: "thief_hint" }] }, { text: "Take its coin (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Walk away" }] },

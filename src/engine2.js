@@ -15,7 +15,7 @@ function newGame(opts) {
   return state;
 }
 // v0.5 was a clean reset: nothing older than SAVE_VERSION loads. Future bumps add MIGRATIONS[n] (n -> n+1) here.
-const MIGRATIONS = {};
+const MIGRATIONS = { 6: s => s };   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
 function migrate(s) {
   if (!s || typeof s !== "object") throw new Error("bad save");
   let v = s.saveVersion || 1;
@@ -24,7 +24,7 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse);
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CURSES[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
@@ -48,18 +48,17 @@ function loadGame() {
 // ---------------------------------------------------------------- deck
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these; tests cover them)
-function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.curse ? "curse" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
-const TYPE_LABEL = { takeover: "Lust takeover", curse: "Curse", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
-const TYPE_GLYPH = { takeover: "\u2764", curse: "\u2620", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
+function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
+const TYPE_LABEL = { takeover: "Lust takeover", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
+const TYPE_GLYPH = { takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
 function condLabel(k) {
   if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
   if (k.lustGte != null) return "Lust " + k.lustGte + "+"; if (k.corrGte != null) return "Corruption " + k.corrGte + "+";
   if (k.mentalGte != null) return "Mental " + k.mentalGte + "+"; if (k.mentalLt != null) return "Mental under " + k.mentalLt;
-  if (k.spGte) return k.spGte[0] + " parts " + k.spGte[1] + "+"; if (k.hasCurse) return "carrying a curse"; return "body";
+  if (k.spGte) return k.spGte[0] + " parts " + k.spGte[1] + "+"; return "body";
 }
 function cardSource(id, c) {
   c = c || (state && state.player); const card = CARDS[id];
-  if (card.curse) return "Curse";
   if (card.takeover) return "Lust takeover";
   if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
   const hit = [];
@@ -78,7 +77,6 @@ function buildDeck(c) {
     let k = -1; for (let i = list.length - 1; i >= 0; i--) if (isSexual(list[i])) { k = i; break; }
     list.splice(k, 1);
   }
-  (c.curses || []).forEach(id => list.push(id));   // permanent curses ride in the deck (outside the sexual cap)
   return list;
 }
 function handSize(c) {
@@ -99,15 +97,17 @@ function runTrig(id, when) {
     if (t.when !== when) return;
     if (t.k === "selfLust") { addLust(p, t.n); log(`*${id}: +${t.n} lust.*`); }
     else if (t.k === "energy") { cb.energy = Math.max(0, cb.energy + t.n); log(`*${id}: ${t.n} energy.*`); }
-    else if (t.k === "handMinus") { cb.handPenalty += t.n; log(`*${id}: next turn's hand is ${t.n} card smaller.*`); }
   });
 }
 // ---------------------------------------------------------------- LUST TAKEOVER (the deck reflects your state)
 // Level = floor(Lust / TAKEOVER_STEP), 0..6. During a fight, level/6 of the ordinary cards in hand + draw pile are swapped
 // for takeover cards (body-aware, mostly harmful or dead). Swaps are recorded so Focus-style "clear your head" can undo some;
 // all of it lives in combat piles only, so it ends with the fight. At level 6 everything you draw is a takeover card.
-function takeoverLevel(c) { return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP)); }
-function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && (!k.needTag || hasTag(c, k.needTag)) && (!k.notTag || !hasTag(c, k.notTag)); }
+function takeoverLevel(c) {   // a curse can shift the level up (only once Lust is 5+, so a calm fight stays calm)
+  const shift = c.lust >= 5 ? (c.curses || []).reduce((s, id) => s + ((CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) || 0), 0) : 0;
+  return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP) + shift);
+}
+function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && (!k.needTag || hasTag(c, k.needTag)) && (!k.needAny || k.needAny.some(t => hasTag(c, t))) && (!k.notTag || !hasTag(c, k.notTag)); }
 function takeoverPick(level, c) {
   const pool = Object.keys(CARDS).filter(id => takeoverOk(id, c) && CARDS[id].level <= level), w = id => CARDS[id].level * CARDS[id].level;
   let r = rand() * pool.reduce((s, id) => s + w(id), 0);
@@ -115,14 +115,14 @@ function takeoverPick(level, c) {
   return pool[pool.length - 1];
 }
 function takeoverStats(cb) {
-  const ids = cb.hand.concat(cb.draw).filter(id => !CARDS[id].curse && !CARDS[id].junk);
+  const ids = cb.hand.concat(cb.draw).filter(id => !CARDS[id].junk);
   return { total: ids.length, swapped: ids.filter(id => CARDS[id].takeover).length, hand: cb.hand.filter(id => CARDS[id].takeover).length };
 }
 function updateTakeover() {
   const cb = state.combat; if (!cb) return; const p = state.player, level = takeoverLevel(p); cb.takeLevel = level; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
   if (!level) return;
   const slots = []; cb.hand.forEach((id, i) => slots.push({ a: cb.hand, i, hand: true })); cb.draw.forEach((id, i) => slots.push({ a: cb.draw, i }));
-  const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.curse && !k.junk; });
+  const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.junk; });
   const have = counted.filter(s => CARDS[s.a[s.i]].takeover).length;
   const want = level >= TAKEOVER_MAX ? counted.length : Math.ceil(counted.length * level / TAKEOVER_MAX);
   const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
@@ -144,7 +144,9 @@ function revertTakeover(n) {
   if (done) log(`*Your head clears a little: ${done} card${done > 1 ? "s" : ""} turn back into what they were.*`);
   return done;
 }
-const isCompelled = id => state.player.mental < 15 && isSexual(id);
+// sexual cards are compelled at very low Mental, or by a curse (Rut) while Lust is high enough
+function compelOn(c) { return c.mental < 15 || (c.curses || []).some(id => CURSES[id] && CURSES[id].compelLust != null && c.lust >= CURSES[id].compelLust); }
+const isCompelled = id => compelOn(state.player) && isSexual(id);
 
 // ---------------------------------------------------------------- combat
 function intentOf(cb) { const e = ENEMIES[cb.enemyId]; return e.pattern[cb.enemy.idx % e.pattern.length]; }
@@ -152,8 +154,7 @@ function intentText(it) {
   const t = [];
   if (it.dmg) t.push("Attack " + it.dmg); if (it.block) t.push("Guard " + it.block);
   if (it.lust) t.push("Lust " + it.lust); if (it.mental) t.push("Mental -" + it.mental);
-  if (it.curse) t.push("Curse: " + it.curse.join("/"));
-  return it.name + ": " + t.join(", ");
+    return it.name + ": " + t.join(", ");
 }
 function enemyLustMult(e, c) {
   const L = e.lust; if (L.max <= 0) return 0;
@@ -168,6 +169,8 @@ function startCombat(enemyId, opts) {
     enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   state.mode = "combat"; state.scene = null; state.hand = null;
+  state.log = [];   // entering a fight flushes the text log, so the fight reads on a clean page
+  const open = getMods(p).openLust || 0; if (open) { addLust(p, Math.max(0, Math.min(open, 99 - p.lust))); log(`*Your curse acts up: you start this fight with ${Math.round(p.lust)} lust.*`); }
   log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
   updateTakeover();
   playerTurnStart(true);
@@ -180,7 +183,7 @@ function playerTurnStart(first) {
   const n = Math.max(first ? 1 : 0, handSize(p) - cb.handPenalty - cb.hand.length); cb.handPenalty = 0;
   updateTakeover();
   drawCards(n);
-  if (p.mental < 15) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
+  if (compelOn(p)) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
 }
 function applyCardFx(card, id) {
   const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), def = ENEMIES[cb.enemyId];
@@ -197,7 +200,6 @@ function applyCardFx(card, id) {
       case "block": cb.block += f.n; msg.push(`${f.n} block`); break;
       case "heal": healPlayer(f.n); msg.push(`heal ${f.n}`); break;
       case "pressure": applyPressure(f.form, f.n * ((derive(p).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); break;
-      case "exorcise": { const k = cb.hand.findIndex(h => CARDS[h].curse); if (k >= 0) { const gone = cb.hand.splice(k, 1)[0]; cb.exhaust.push(gone); msg.push(`exhaust ${gone}`); } else msg.push("no curse in hand"); break; }
       case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
       case "selfLust": addLust(p, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
       case "lust": {
@@ -249,7 +251,6 @@ function enemyAct() {
     n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
   }
   if (it.mental) { const lost = Math.min(it.mental, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); addMental(-lost); msg.push(lost < it.mental ? `Mental -${lost} (you hold on)` : `Mental -${lost}`); }
-  if (it.curse) { const ok = it.curse.filter(id => curseAllowed(id, p)); if (ok.length) { const id = ok[randInt(ok.length)]; cb.discard.push(id); msg.push(`shuffles ${id} (curse) into your deck for this fight`); } }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
   e.idx++;
   updateTakeover();
@@ -277,7 +278,8 @@ function endCombat(result, cause) {
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
     runScene("lose_" + id + (hunt ? "_hunt" : ""), "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
-    if (!hunt && def.lossCurse && state.mode !== "end") addCurse(def.lossCurse);
+    if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
+    if (!hunt && def.lossCurse && state.mode !== "end" && rand() < (def.lossCurseChance == null ? 1 : def.lossCurseChance)) addCurse(def.lossCurse);
     state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
     checkEnds();
   }
@@ -307,7 +309,7 @@ function sceneChoices() {
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
   const out = [];
-  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const cost = CARDS[id].removeCost || 12;
+  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const cost = CURSES[id].removeCost || 12;
     out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
   return out.concat(s.choices || []);
 }

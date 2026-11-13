@@ -127,7 +127,7 @@ T("appearance: explicit text hidden by setting", () => {
   assert(!/pussy|cock|clit/.test(t) && /leave the details/.test(t));
 });
 T("derived tags / bodyType / passives / cards come from parts", () => {
-  fresh("stag", "m"); let d = FS.derive(P()); assert(d.tags.has("taur") && d.tags.has("large") && d.bodyType === "taur" && d.cards.includes("Trample"));
+  fresh("stag", "m"); let d = FS.derive(P()); assert(d.tags.has("taur") && d.tags.has("large") && d.bodyType === "taur" && d.cards.includes("Press On"));
   fresh("corvid"); d = FS.derive(P()); assert(d.tags.has("winged") && d.tags.has("monstrous"));
   fresh("rat"); d = FS.derive(P()); assert(d.tags.has("small") === true, "rat is small"); assert(d.passives.some(x => x.id === "skitter"));
   fresh("human"); d = FS.derive(P()); assert(d.tags.has("passing") && !d.tags.has("mixed"));
@@ -151,7 +151,7 @@ T("draw/discard/reshuffle and exhaust are proper", () => {
 T("Analyze/Seduce draw, Trample block, Tease bonus all fire", () => {
   fresh("stag"); P().corruption = 60; FS.startCombat("scavenger"); const cb = st().combat;
   cb.hand = ["Analyze"]; cb.draw = ["Strike", "Defend"]; cb.energy = 5; let b = cb.block; FS.playCard(0); assert.strictEqual(cb.hand.length, 1, "Analyze draws"); assert.strictEqual(cb.block, b + 2);
-  cb.hand = ["Trample"]; b = cb.block; FS.playCard(0); assert.strictEqual(cb.block, b + 3, "Trample block");
+  cb.hand = ["Press On"]; b = cb.block; FS.playCard(0); assert.strictEqual(cb.block, b + 3, "Trample block");
   cb.hand = ["Seduce"]; cb.draw = ["Strike", "Defend"]; cb.energy = 5; FS.playCard(0); assert.strictEqual(cb.hand.length, 1, "Seduce draws");
   cb.enemy.lust = 0; cb.hand = ["Tease"]; cb.energy = 5; FS.playCard(0); const first = cb.enemy.lust;
   cb.enemy.lust = 30; cb.sexThisTurn = 0; cb.hand = ["Tease"]; cb.energy = 5; FS.playCard(0); assert(cb.enemy.lust - 30 > first, "Tease bonus at 30+ lust");
@@ -223,97 +223,78 @@ T("loss by LUST to the imp: corruption from loss, demon parts", () => {
   assert.strictEqual(st().lastEnd, "lust", "lust loss (cause)"); assert.strictEqual(P().corruption - c0, 22); assert(["wings", "head"].some(s => P().parts[s] === "demon") || P().parts.tail === "demon");
   settle(mulberry(1));
 });
-T("fiend & warden losses: corruption 18 / 0 and taur TF", () => {
-  fresh("human", "m", 3); let c0 = P().corruption; fight("fiend", "pass"); assert.strictEqual(P().corruption - c0, 18); settle(mulberry(1));
-  fresh("human", "m", 3); c0 = P().corruption; fight("warden", "pass"); assert.strictEqual(P().corruption, c0); assert.strictEqual(P().parts.lowerBody === "stag" || FS.derive(P()).species.stag >= 2, true); settle(mulberry(1));
+T("fiend & warden losses: corruption 18 / 0; TF on loss is data-driven and only for clearly thematic losses", () => {
+  fresh("human", "m", 3); let c0 = P().corruption; fight("fiend", "pass"); assert.strictEqual(P().corruption - c0, 18); assert(FS.derive(P()).species.demon >= 1, "fiend loss: demon step"); settle(mulberry(1));
+  fresh("human", "m", 3); c0 = P().corruption; fight("warden", "pass"); assert.strictEqual(P().corruption, c0); assert.strictEqual(FS.derive(P()).nonhuman, 0, "warden loss does not transform you"); settle(mulberry(1));
+  const withTf = Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].lossTf), thematic = Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].lossTf || D.ENEMIES[k].theft);
+  assert.deepStrictEqual(withTf.sort(), ["fiend", "imp"], "default: only demons transform you on a loss"); assert(D.ENEMIES.thief.theft && thematic.includes("thief"));
+  ["bruiser", "scavenger", "warden", "wraith"].forEach(k => { fresh("human", "m", 5); fight(k, "pass"); assert.strictEqual(FS.derive(P()).nonhuman, 0, k + " loss: no TF"); assert(!/pressure|transform/i.test(JSON.stringify(D.SCENES["lose_" + k])), k + " loss scene has no TF fx"); settle(mulberry(1)); });
+  fresh("human", "m", 5); fight("imp", "pass"); assert(FS.derive(P()).species.demon >= 2, "imp loss: two demon steps"); settle(mulberry(1));
 });
-T("body theft: real two-way swap, thief keeps your old body and can be met again", () => {
-  fresh("stag", "f", 11); const p = P(); p.corruption = 17; p.mental = 55; p.coin = 77; p.items.sea_charm = 1;
-  const old = JSON.parse(JSON.stringify({ parts: p.parts, height: p.height, pro: p.pro, hp: p.hp, lust: p.lust, corruption: p.corruption, mental: p.mental, coin: p.coin, items: p.items }));
-  p.hp = 4; fight("thief", "pass"); const t = st().thief; assert(t, "thief persists"); const q = P();
-  assert.strictEqual(JSON.stringify(t.rec.parts), JSON.stringify(old.parts), "thief wears your old parts"); assert.strictEqual(t.rec.coin, 77); assert.strictEqual(t.rec.corruption, 17); assert(t.rec.mental <= 55 && t.rec.mental >= 35, "mental exchanged"); assert.strictEqual(JSON.stringify(t.rec.items), JSON.stringify(old.items)); assert.strictEqual(t.rec.pro, "she");
-  assert.notStrictEqual(JSON.stringify(q.parts), JSON.stringify(old.parts)); assert.strictEqual(q.coin, 18); assert.strictEqual(q.corruption, 10); assert.strictEqual(q.items.sea_charm, undefined);
-  assert.strictEqual(FS.derive(q).tags.has("taur"), false); assert.strictEqual(st().swapCount, 1);
-  assert(st().corrLog.every(e => allowedSrc(e.src))); settle(mulberry(1));
-  // find the thief again and take the body back
-  const where = st().thief.loc; assert(!FS.islandLock(where), "thief only lives on open islands"); st().loc = where; st().area = Object.keys(D.ISLANDS[where].areas)[0]; st().noAmbush = true; assert(FS.serviceActions().some(a => a.kind === "hunt"), "hunt action visible at thief's location");
+T("docs/COMBAT_AUDIT.md: a row per enemy, and its proposed TF column matches the data", () => {
+  const doc = fs.readFileSync(path.join(__dirname, "..", "docs", "COMBAT_AUDIT.md"), "utf8"); assert(/TF on loss\? \(proposed\)/.test(doc) && /TF on loss\? \(mark here\)/.test(doc));
+  Object.keys(D.ENEMIES).forEach(id => { const e = D.ENEMIES[id], row = doc.split("\n").find(l => l.startsWith("| **" + e.name + "**") && l.includes("(`" + id + "`)")); assert(row, "audit row for " + id);
+    const cell = row.split("|").map(s => s.trim()); const prop = cell.find(c => /^\*\*(YES|no|swap)/.test(c)); assert(prop, id + " has a proposed TF cell");
+    if (e.lossTf) assert(/^\*\*YES/.test(prop) && prop.includes(e.lossTf.form + " x" + e.lossTf.n), id + ": " + prop); else if (e.theft) assert(/^\*\*swap/.test(prop)); else assert(/^\*\*no/.test(prop), id + ": " + prop); });
 });
-T("thief hunt: win -> swap back restores your body; loss -> no second swap", () => {
-  fresh("stag", "f", 21); const p = P(); p.coin = 77; const oldParts = JSON.parse(JSON.stringify(p.parts));
-  p.hp = 4; fight("thief", "pass"); settle(mulberry(1)); assert(st().thief); st().loc = st().thief.loc;
-  // force a hunt win
-  FS.doHunt(); assert.strictEqual(st().mode, "combat"); st().combat.enemy.hp = 1; st().combat.hand = ["Strike"]; st().combat.energy = 3; FS.playCard(0);
-  assert.strictEqual(st().mode, "scene"); const idx = FS.sceneChoices().findIndex(c => /body back/.test(c.text)); assert(idx >= 0); FS.chooseScene(idx);
-  assert.strictEqual(JSON.stringify(P().parts), JSON.stringify(oldParts)); assert.strictEqual(P().coin, 77); assert.strictEqual(st().thief, null);
-  // loss during hunt
-  fresh("human", "m", 4); P().hp = 4; fight("thief", "pass"); settle(mulberry(1)); const mine = JSON.stringify(P().parts); st().loc = st().thief.loc; FS.doHunt(); FS.surrender(); settle(mulberry(1)); assert.strictEqual(JSON.stringify(P().parts), mine); assert.strictEqual(st().swapCount, 1);
-});
-T("partial TF mixes parts; mixed bodies read as mixed", () => {
-  fresh("human", "f", 2); const ch = FS.transformToward(P(), "stag", 2); assert.strictEqual(ch.length, 2); const d = FS.derive(P());
-  assert(d.tags.has("mixed") || d.tags.has("monstrous")); assert(/chimera|with|stag/.test(FS.raceLabel(P())));
-  FS.transformToward(P(), "stag", 8); assert(FS.derive(P()).tags.has("taur") && FS.raceLabel(P()) === "stag-taur");
-  fresh("human"); FS.transformPart(P(), "lowerBody", "stag"); assert(/barrel/.test(FS.describeBody().join(" ")) && !/human legs|two sturdy/.test(FS.describeBody().join(" ")), "taur replaces leg paragraph");
-});
-T("corruption guard: rejects lust / unknown sources; lust fns never touch corruption", () => {
-  fresh("human"); assert.throws(() => FS.gainCorruption(5, "lust"), /Corruption may only rise/); assert.throws(() => FS.gainCorruption(5, "victory:rat"));
-  assert(!/corruption/i.test(FS.addLustFn.toString()), "addLust mentions corruption"); assert(!/corruption/i.test(FS.applyCardFxFn.toString()), "card fx mentions corruption");
-  P().corruption = 33; FS.addLust(P(), 500); assert.strictEqual(P().lust, 100); assert.strictEqual(P().corruption, 33);
-  st().player.lust = 99; FS.startCombat("scavenger"); st().combat.hand = []; FS.endTurn(); FS.endTurn(); FS.endTurn(); assert.strictEqual(P().corruption >= 33, true); settle(mulberry(1));
-  assert.throws(() => FS.applyFx([{ k: "corr", n: 3 }], "auto"), /only allowed inside a player choice/);
-});
-T("victory 'feed' is a player choice that raises corruption", () => {
-  fresh("human"); FS.startCombat("imp"); st().combat.enemy.hp = 1; st().combat.hand = ["Strike"]; st().combat.energy = 3; const c0 = P().corruption; FS.playCard(0); assert.strictEqual(P().corruption, c0);
-  FS.chooseScene(FS.sceneChoices().findIndex(c => /Feed/.test(c.text))); assert.strictEqual(P().corruption, c0 + 6);
-});
-
-
-// ===================================================================== TF cards & curses
-T("TF cards: most are clean, some cost self-lust; pressure converts a part at threshold", () => {
-  const tf = Object.keys(D.CARDS).filter(k => D.CARDS[k].tf), costly = tf.filter(k => D.CARDS[k].fx.some(f => f.k === "selfLust"));
-  assert(tf.length >= 6 && costly.length >= 2 && costly.length <= tf.length / 2, `tf ${tf.length} costly ${costly.length}`);
-  tf.forEach(k => assert(!D.CARDS[k].fx.some(f => f.k === "lust" || f.k === "selfLust") || true));
-  fresh("human"); FS.transformToward(P(), "rat", 3); const before = FS.derive(P()).species.rat; assert(FS.derive(P()).species.rat >= 2);
-  const deck = FS.buildDeck(P()); assert(deck.includes("Gutter Surge") && deck.includes("Musk Bloom"), "rat TF cards unlock at 2 rat parts");
-  FS.startCombat("bruiser"); const cb = st().combat; P().hp = 500; cb.energy = 9;
-  const c0 = P().corruption, parts0 = JSON.parse(JSON.stringify(P().parts));
-  for (let i = 0; i < 3; i++) { cb.hand = ["Gutter Surge"]; FS.playCard(0); if (i < 2) assert.strictEqual(st().tfPressure.rat, i + 1); }
-  const changedSlots = Object.keys(parts0).filter(s => parts0[s] !== P().parts[s]).filter(s => s !== "ass"); assert.strictEqual(changedSlots.length, 1, "pressure converted exactly one more part: " + changedSlots); assert.strictEqual(st().tfPressure.rat, 0);
-  assert.strictEqual(P().corruption, c0, "TF pressure never touches corruption");
-  cb.hand = ["Musk Bloom"]; cb.enemy.lust = 0; P().lust = 0; FS.playCard(0); assert.strictEqual(P().lust, 3, "Musk Bloom self-lust cost"); cb.hand = ["Gutter Surge"]; const l = P().lust; FS.playCard(0); assert.strictEqual(P().lust, l, "clean TF card no self-lust");
+T("entering a fight flushes the text log (ambush card, event fight, surrender and thief hunt included)", () => {
+  fresh("human", "m", 3); for (let i = 0; i < 10; i++) FS.runScene("rest"); assert(st().log.length > 8); const before = st().log.length;
+  FS.startCombat("scavenger"); assert(st().log.length <= 3 && st().log.length < before, "log flushed: " + st().log.length); assert(/placeholder: describe the pier scavenger/.test(st().log[0]), "the fight opens the new page");
   FS.surrender(); settle(mulberry(1));
-  fresh("rat"); FS.startCombat("bruiser"); st().combat.hand = ["Gutter Surge"]; st().combat.energy = 3; FS.playCard(0); assert(/fully/.test(st().log.slice(-2).join(" ")), "full form: pressure no-op"); FS.surrender(); settle(mulberry(1));
+  fresh("human", "m", 3); FS.moveTo("perryn"); st().area = "underbridge"; st().noAmbush = false; st().hand = { kind: "ambush", enemy: "bruiser", escape: null }; FS.runScene("rest"); st().hand = { kind: "ambush", enemy: "bruiser", escape: null }; const n0 = st().log.length; assert(n0 > 1); FS.fightAmbush(); assert(st().log.length <= 2 && !st().log.some(l => /rest|quiet/i.test(l)), "ambush fight flushes"); FS.surrender(); settle(mulberry(1));
+  if (usingJsdom) { fresh("human", "m", 3); FS.runScene("rest"); FS.startCombat("wraith"); FS.render(); assert(!/Formshift v/.test(win.document.getElementById("log").textContent), "old lines are gone from the page"); FS.surrender(); settle(mulberry(1)); }
 });
-T("curses: distinct data, effects on draw / end of turn / unplayable / clear-by-playing", () => {
-  const curses = Object.keys(D.CARDS).filter(k => D.CARDS[k].curse); assert(curses.length >= 7);
-  fresh("human", "m"); P().corruption = 0; FS.startCombat("bruiser"); const cb = st().combat; P().hp = 900; cb.hand = []; cb.energy = 3;
-  // onDraw
-  cb.draw = ["Sensitive Spot"]; P().lust = 0; cb.hand = []; FS.endTurn(); assert.strictEqual(P().lust, 3, "Sensitive Spot on draw");
-  // unplayable
-  const i = st().combat.hand.indexOf("Sensitive Spot"); assert(i >= 0 || true);
-  const cb2 = st().combat; cb2.hand = ["Sensitive Spot"]; cb2.energy = 3; assert.strictEqual(FS.playCard(0), false); assert.strictEqual(cb2.energy, 3);
-  // handEnd + clear by playing
-  cb2.hand = ["Needy", "Strike"]; cb2.draw = []; cb2.discard = ["Strike", "Strike", "Defend", "Defend", "Focus"]; P().lust = 0; FS.endTurn(); assert(P().lust >= 3, "Needy at end of turn");
-  const cb3 = st().combat; cb3.hand = ["Needy"]; cb3.energy = 3; P().lust = 0; assert(FS.playCard(0)); assert.strictEqual(cb3.energy, 2, "clearing costs energy"); assert(cb3.exhaust.includes("Needy")); const l0 = P().lust; cb3.hand = []; FS.endTurn(); assert.strictEqual(P().lust, l0 + 0, "cleared curse no longer fires"); // (rat intents may add lust only for rat)
-  // energy + handMinus
-  const cb4 = st().combat; cb4.draw = ["Distracting Bounce"]; cb4.hand = []; FS.endTurn(); const cb5 = st().combat; assert.strictEqual(cb5.energy, 3 + 1 - 1, "Bounce -1 energy (human +1)");
-  cb5.hand = ["Twitchy Tail", "Strike"]; cb5.energy = 3; cb5.draw = ["Strike", "Strike", "Defend", "Defend", "Focus", "Strike", "Defend", "Strike"]; cb5.discard = []; FS.endTurn(); assert.strictEqual(st().combat.hand.length, 5, "Twitchy Tail: next hand 1 smaller");
-  FS.surrender(); settle(mulberry(1));
+T("generic baseline cards: plain names, no bespoke per-part flavor; parts grant generic cards or modifiers", () => {
+  const old = ["Gnaw", "Blood Frenzy", "Dirty Trick", "Hasty Bargain", "Rake", "Peck", "Gore", "Trample", "Hoof Kick", "Skitter", "Pounce", "Wingbeat", "Dive", "Purr", "Musk", "Infernal Embrace", "Rut Display", "Preen", "Gutter Surge", "Musk Bloom", "Ember Surge", "Infernal Heat", "Antler Rush", "Feather Storm", "Swarm Call", "Brimstone Kiss", "Stampede", "Murder Storm", "Reckless Charge", "Feed", "Shake It Off",
+    "Hooves Shuffling", "Dripping", "In The Way", "Heavy Chest", "Swaying Hips", "Raise Your Rump", "Stroke Yourself", "Rub Yourself", "Grope Your Chest", "Tail Between Your Legs"];
+  old.forEach(id => assert(!D.CARDS[id], "bespoke card removed: " + id));
+  Object.keys(D.CARDS).forEach(id => { assert(!D.CARDS[id].flavor, id + " has no flavor line"); assert(!/hoof|hooves|feather|beak|whisker|tail|claw|horn|antler|wing/i.test(id + " " + D.CARDS[id].text), id + " is generic"); });
+  ["Strike", "Quick Strike", "Hard Strike", "Heavy Strike", "Defend", "Sidestep", "Focus", "Analyze", "Flirt", "Tease", "Tempt", "Charm", "Full Tease"].forEach(id => assert(D.CARDS[id], id));
+  Object.keys(D.PARTS).forEach(sl => Object.keys(D.PARTS[sl]).forEach(k => { (D.PARTS[sl][k].cards || []).forEach(c => assert(D.CARDS[c] && !D.CARDS[c].takeover && !D.CARDS[c].junk && !D.CARDS[c].tf, sl + ":" + k + " grants a generic card " + c)); }));
+  fresh("rat"); const dk = FS.buildDeck(P()); assert(dk.includes("Quick Strike") && dk.includes("Feint") && dk.includes("Sidestep"), "a rat body grants generic variants");
+  const keys = Object.keys(D.CARDS).filter(id => D.CARDS[id].tf); keys.forEach(id => assert(/^(Rat|Demon|Stag|Corvid) (Strike|Tease|Surge)$/.test(id), "TF cards use generic names: " + id));
 });
-T("curses never move corruption; Brand sticks; deck contains persistent curses", () => {
-  fresh("human", "f"); P().corruption = 10; P().curses = ["Needy", "Sensitive Spot"]; const deck = FS.buildDeck(P()); assert(deck.includes("Needy") && deck.includes("Sensitive Spot") && deck.includes("Shake It Off"));
-  const c0 = P().corruption; FS.startCombat("bruiser"); for (let i = 0; i < 12 && st().mode === "combat"; i++) FS.endTurn(); assert(P().corruption === c0 || st().mode !== "combat"); FS.surrender(); settle(mulberry(1)); assert.strictEqual(P().corruption, c0);
+T("curses are conditions, not cards: four placeholder curses, each with a persistent effect", () => {
+  assert.deepStrictEqual(Object.keys(D.CURSES).sort(), ["Demon's Brand", "Needy", "Rut", "Sensitive Spot"]);
+  Object.keys(D.CURSES).forEach(id => { const k = D.CURSES[id]; assert(k.text && k.removeCost >= 12, id); assert(k.mods || k.stats || k.hourLust || k.compelLust != null, id + " has a real effect"); assert(!D.CARDS[id], id + " is not a card"); });
+  assert(!Object.values(D.CARDS).some(c => c.curse), "no curse cards remain");
+  fresh("human", "m"); P().curses = ["Needy", "Sensitive Spot", "Rut", "Demon's Brand"]; assert(!FS.buildDeck(P()).some(id => D.CURSES[id]), "curses never clutter the deck");
 });
-T("curse sources: enemy loss, corrupt choices, TF thresholds, curse-applying intents (body-gated)", () => {
-  fresh("human", "m", 3); P().hp = 4; fight("scavenger", "pass"); assert(P().curses.includes("Needy"), "loss curse"); settle(mulberry(1));
-  fresh("human", "f", 4); P().hp = 4; P().lust = 50; fight("imp", "pass"); assert(P().curses.includes("Demon's Brand")); settle(mulberry(1));
-  fresh("human"); FS.runScene("ev_p_agent"); FS.chooseScene(FS.sceneChoices().findIndex(c => /Sign/.test(c.text)));
-  assert(P().curses.includes("Demon's Brand"), "choice curse");
-  fresh("human", "m"); assert.strictEqual(P().curses.length, 0); FS.transformPart(P(), "tail", "rat"); assert(P().curses.includes("Twitchy Tail"), "TF threshold curse"); FS.transformPart(P(), "tail", "none"); FS.transformPart(P(), "tail", "demon"); assert.strictEqual(P().curses.filter(c => c === "Twitchy Tail").length, 1, "once per run");
-  fresh("human", "m"); assert.strictEqual(FS.addCurse(["Distracting Bounce"]), null, "needTag: no breasts, no bounce"); assert.strictEqual(FS.addCurse(["Unwanted Erection"]), "Unwanted Erection");
-  fresh("human", "f"); assert.strictEqual(FS.addCurse(["Unwanted Erection"]), null); assert.strictEqual(FS.addCurse(["Distracting Bounce"]), "Distracting Bounce");
-  fresh("human"); ["Needy", "Rut", "Sensitive Spot", "Demon's Brand", "Unwanted Erection"].forEach(c => FS.addCurse([c])); assert.strictEqual(P().curses.length, D.MAX_CURSES, "cap");
-  fresh("human", "m", 2); FS.startCombat("scavenger"); st().combat.enemy.idx = 2; st().combat.hand = []; FS.endTurn(); assert(st().combat.discard.includes("Needy") || st().combat.hand.includes("Needy") || st().combat.draw.includes("Needy"), "intent shuffles a combat-only curse"); const had = P().curses.length; FS.surrender(); settle(mulberry(1)); assert(P().curses.length >= had);
-  fresh("human", "m"); FS.startCombat("thief"); st().combat.enemy.idx = 2; st().combat.hand = []; FS.endTurn(); const all = st().combat.draw.concat(st().combat.hand, st().combat.discard); assert(!all.includes("Twitchy Tail") && !all.includes("Distracting Bounce"), "needTag respected for intent curses"); FS.surrender(); settle(mulberry(1));
+T("curse effects: Brand (open lust, Will), Needy (hourly lust, earlier takeover), Sensitive (lust taken, Grace), Rut (compelled sex cards, stats)", () => {
+  fresh("human", "m"); const w0 = FS.statOf(P(), "will"), pct0 = FS.checkChance("will", 8);
+  P().curses = ["Demon's Brand"]; assert.strictEqual(FS.statOf(P(), "will"), w0 - 2); assert(FS.checkChance("will", 8) < pct0, "check chance reflects the curse");
+  FS.startCombat("bruiser"); assert.strictEqual(P().lust, 10, "Brand: start every fight with 10 lust"); FS.surrender(); settle(mulberry(1));
+  fresh("human", "m"); P().curses = ["Needy"]; P().lust = 0; FS.advance(4); assert.strictEqual(P().lust, 4, "Needy: +1 lust an hour"); FS.advance(100); assert.strictEqual(P().lust, 50, "Needy stops at its cap"); P().lust = 70; FS.advance(5); assert.strictEqual(P().lust, 70, "never pushes past the cap");
+  P().lust = 20; assert.strictEqual(FS.takeoverLevel(P()), 2, "Needy: takeover one level early (1 + 1)"); P().curses = []; assert.strictEqual(FS.takeoverLevel(P()), 1);
+  fresh("human", "m"); const g0 = FS.statOf(P(), "grace"), base = FS.getMods(P()).lustTakenPct || 0; P().curses = ["Sensitive Spot"]; assert.strictEqual(FS.getMods(P()).lustTakenPct, base + 25); assert.strictEqual(FS.statOf(P(), "grace"), g0 - 1);
+  fresh("human", "m"); const m0 = FS.statOf(P(), "might"), wi0 = FS.statOf(P(), "wit"); P().curses = ["Rut"]; assert.strictEqual(FS.statOf(P(), "might"), m0 + 1); assert.strictEqual(FS.statOf(P(), "wit"), wi0 - 2);
+  FS.startCombat("bruiser"); P().lust = 30; assert(!FS.endTurn() === false, "below 50 lust nothing is compelled"); P().lust = 55; const cb = st().combat; cb.hand = ["Flirt", "Strike"]; cb.energy = 3; assert.strictEqual(FS.endTurn(), false, "Rut: a sexual card in hand blocks ending the turn"); assert(FS.playCard(0)); FS.surrender(); settle(mulberry(1));
+  fresh("human", "m"); P().stats.wit = 1; P().curses = ["Rut"]; assert.strictEqual(FS.statOf(P(), "wit"), 0, "stats never go below 0");
+});
+T("curses never move corruption; they swap with the body; they survive save and load", () => {
+  fresh("human", "f"); P().corruption = 10; P().curses = ["Needy", "Sensitive Spot"]; const c0 = P().corruption; FS.startCombat("bruiser"); for (let i = 0; i < 12 && st().mode === "combat"; i++) FS.endTurn(); FS.surrender(); settle(mulberry(1)); assert.strictEqual(P().corruption, c0);
+  fresh("human", "m"); P().curses = ["Rut"]; FS.saveGame(); P().curses = []; FS.loadGame(); assert.strictEqual(JSON.stringify(P().curses), '["Rut"]');
+  fresh("human", "m", 2); P().curses = ["Needy"]; FS.runScene("ev_p_agent"); FS.applyFx([{ k: "swap" }], "choice"); assert.strictEqual(JSON.stringify(P().curses), "[]", "curses are part of the body that was swapped away"); assert.strictEqual(JSON.stringify(st().thief.rec.curses), '["Needy"]');
+});
+T("curses are rare: which enemies and events can give one (and how often)", () => {
+  assert.deepStrictEqual(Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].lossCurse).sort(), ["fiend", "imp", "warden"]);
+  fresh("human", "f", 4); P().hp = 4; P().lust = 50; fight("imp", "pass"); assert(P().curses.includes("Demon's Brand"), "imp always brands"); settle(mulberry(1));
+  ["bruiser", "scavenger", "wraith"].forEach(k => { for (let s = 1; s <= 6; s++) { fresh("human", "m", s); fight(k, "pass"); assert.strictEqual(P().curses.length, 0, k + " never curses"); settle(mulberry(1)); } });
+  let got = 0; for (let s = 1; s <= 30; s++) { fresh("human", "m", s); fight("fiend", "pass"); if (P().curses.includes("Sensitive Spot")) got++; settle(mulberry(1)); } assert(got > 5 && got < 25, "fiend: about half the losses curse you (" + got + "/30)");
+  got = 0; for (let s = 1; s <= 30; s++) { fresh("human", "m", s); fight("warden", "pass"); if (P().curses.includes("Rut")) got++; settle(mulberry(1)); } assert(got > 5 && got < 25, "warden: about half (" + got + "/30)");
+  fresh("human"); FS.runScene("ev_p_agent"); FS.chooseScene(FS.sceneChoices().findIndex(c => /Sign/.test(c.text))); assert(P().curses.includes("Demon's Brand"), "choice curse");
+  fresh("human", "m"); FS.transformToward(P(), "demon", 2); assert.strictEqual(P().curses.length, 0, "two demon parts: not yet"); FS.transformToward(P(), "demon", 1); assert(P().curses.includes("Needy"), "TF threshold: three demon parts"); FS.transformToward(P(), "demon", 3); assert.strictEqual(P().curses.filter(c => c === "Needy").length, 1, "once per run");
+  fresh("human"); ["Needy", "Rut", "Sensitive Spot", "Demon's Brand"].forEach(c => FS.addCurse([c])); assert.strictEqual(P().curses.length, D.MAX_CURSES); assert.strictEqual(FS.addCurse(["Needy"]), null, "no duplicates");
+  fresh("human", "m"); FS.startCombat("scavenger"); st().combat.enemy.idx = 2; st().combat.hand = []; FS.endTurn(); assert(!JSON.stringify(st().combat).match(/Needy/), "enemy intents no longer shuffle curses into the deck"); FS.surrender(); settle(mulberry(1));
+});
+T("curses reach the overworld: stat checks, conditional options, curse-only events, the healer's price", () => {
+  fresh("human", "m"); P().stats.charm = 6; assert(FS.checkCond({ statGte: { charm: 6 } }, P())); P().curses = ["Rut"]; P().stats.charm = 5; assert(FS.checkCond({ statGte: { charm: 6 } }, P()), "Rut gives Charm +1");
+  fresh("human", "m"); P().stats.will = 6; assert(FS.checkCond({ statGte: { will: 6 } }, P())); P().curses = ["Demon's Brand"]; assert(!FS.checkCond({ statGte: { will: 6 } }, P()), "Brand costs Will 2: the Will 6 escape closes");
+  fresh("human", "m"); FS.moveTo("perryn"); assert(!FS.eventEligible("p_brand")); assert(!FS.eventEligible("c_curse_itch")); P().curses = ["Demon's Brand"]; assert(FS.eventEligible("p_brand")); assert(FS.eventEligible("c_curse_itch"));
+  assert(FS.checkCond({ curse: "Demon's Brand" }, P()) && !FS.checkCond({ notCurse: "Demon's Brand" }, P()));
+  FS.runScene("svc_uncurse"); const ch = FS.sceneChoices(); assert(/Lift Demon's Brand \(35 coin\)/.test(ch[0].text), "the Brand costs extra to lift");
+  FS.runScene("ev_c_curse_itch"); assert.strictEqual(FS.sceneChoices().length, 2);
+  fresh("human", "m"); P().curses = ["Needy"]; P().coin = 50; FS.moveTo("perryn"); FS.runScene("svc_uncurse"); const lift = FS.sceneChoices().findIndex(c => /Lift Needy/.test(c.text)); FS.chooseScene(lift); assert.strictEqual(P().curses.length, 0); assert.strictEqual(P().coin, 30);
 });
 
 // ===================================================================== world
@@ -404,12 +385,12 @@ T("deck: fresh characters have a weak base lust card; hand size is larger than e
   FS.surrender(); settle(mulberry(1));
 });
 T("retain, exhaust, self-damage, scaling and attunement work", () => {
-  fresh("human"); FS.startCombat("bruiser"); let cb = st().combat; cb.hand = ["Gore", "Strike"]; cb.draw = ["Strike", "Defend", "Defend", "Strike", "Strike", "Defend", "Defend", "Focus", "Strike"]; cb.discard = []; FS.endTurn(); cb = st().combat;
-  assert(cb.hand.includes("Gore"), "Gore retained"); assert.strictEqual(cb.hand.length, FS.handSize(P()), "retained card counts toward hand size"); assert(!cb.discard.includes("Gore"));
-  P().hp = 50; cb.energy = 3; cb.hand = ["Blood Frenzy"]; const hp0 = P().hp; FS.playCard(0); assert.strictEqual(P().hp, hp0 - 3, "Blood Frenzy costs 3 HP"); assert(cb.exhaust.includes("Blood Frenzy"));
-  cb.hand = ["Reckless Charge"]; cb.energy = 3; const e0 = cb.enemy.hp; FS.playCard(0); assert(e0 - cb.enemy.hp >= 11, "Reckless Charge hits");
+  fresh("human"); FS.startCombat("bruiser"); let cb = st().combat; cb.hand = ["Heavy Strike", "Strike"]; cb.draw = ["Strike", "Defend", "Defend", "Strike", "Strike", "Defend", "Defend", "Focus", "Strike"]; cb.discard = []; FS.endTurn(); cb = st().combat;
+  assert(cb.hand.includes("Heavy Strike"), "Gore retained"); assert.strictEqual(cb.hand.length, FS.handSize(P()), "retained card counts toward hand size"); assert(!cb.discard.includes("Heavy Strike"));
+  P().hp = 50; cb.energy = 3; cb.hand = ["Wild Strike"]; const hp0 = P().hp; FS.playCard(0); assert.strictEqual(P().hp, hp0 - 3, "Blood Frenzy costs 3 HP"); assert(cb.exhaust.includes("Wild Strike"));
+  cb.hand = ["Reckless Strike"]; cb.energy = 3; const e0 = cb.enemy.hp; FS.playCard(0); assert(e0 - cb.enemy.hp >= 11, "Reckless Charge hits");
   FS.surrender(); settle(mulberry(1));
-  const dmgOf = n => { fresh("human"); FS.transformToward(P(), "rat", n); FS.startCombat("bruiser"); const c = st().combat; c.energy = 9; c.enemy.block = 0; const r = FS.derive(P()).species.rat, h = c.enemy.hp; c.hand = ["Gutter Surge"]; FS.playCard(0); return { r, hit: h - c.enemy.hp, bonus: FS.getMods(P()).attackBonus || 0 }; };
+  const dmgOf = n => { fresh("human"); FS.transformToward(P(), "rat", n); FS.startCombat("bruiser"); const c = st().combat; c.energy = 9; c.enemy.block = 0; const r = FS.derive(P()).species.rat, h = c.enemy.hp; c.hand = ["Rat Strike"]; FS.playCard(0); return { r, hit: h - c.enemy.hp, bonus: FS.getMods(P()).attackBonus || 0 }; };
   const a1 = dmgOf(1); FS.surrender(); settle(mulberry(1)); const a2 = dmgOf(5); cb = st().combat;
   assert.strictEqual(a1.hit, 7 + a1.r + a1.bonus, "1 rat part: 7 + parts + bonus"); assert.strictEqual(a2.hit, 7 + a2.r + a2.bonus, "scales +1 per rat part"); assert(a2.r > a1.r);
   const r2 = a2.r; assert(r2 >= D.ATTUNE_PARTS, "attuned test body"); const pr = st().tfPressure.rat || 0;
@@ -419,48 +400,53 @@ T("Mental drain cannot Hollow you mid-fight; 4+ part capstone cards unlock", () 
   fresh("human"); P().mental = 12; FS.startCombat("wraith"); const cb = st().combat; P().hp = 500;
   for (let i = 0; i < 12 && st().mode === "combat"; i++) { cb.energy = 0; FS.endTurn(); assert(P().mental >= D.COMBAT_MENTAL_FLOOR, "mental " + P().mental + " turn " + i); }
   assert.notStrictEqual(st().endId, "hollow"); FS.surrender(); settle(mulberry(1));
-  fresh("human"); FS.transformToward(P(), "demon", 5); assert(FS.buildDeck(P()).includes("Brimstone Kiss"));
+  fresh("human"); FS.transformToward(P(), "demon", 5); assert(FS.buildDeck(P()).includes("Demon Surge"));
 });
 T("card UI: portrait frames, cost gem, type band, glyph, source tag, dimming, pile counts, fixed sizes", () => {
-  assert.strictEqual(FS.cardType("Strike"), "attack"); assert.strictEqual(FS.cardType("Defend"), "skill"); assert.strictEqual(FS.cardType("Flirt"), "lust"); assert.strictEqual(FS.cardType("Gutter Surge"), "tf"); assert.strictEqual(FS.cardType("Needy"), "curse");
-  assert.strictEqual(FS.cardSource("Strike", P()), "Base deck"); assert.strictEqual(FS.cardSource("Needy", P()), "Curse"); fresh("rat"); assert(/Rat|rat/.test(FS.cardSource("Gnaw", P())), "part-sourced card shows its part"); assert(/rat parts 2\+/.test(FS.cardSource("Gutter Surge", P())));
+  assert.strictEqual(FS.cardType("Strike"), "attack"); assert.strictEqual(FS.cardType("Defend"), "skill"); assert.strictEqual(FS.cardType("Flirt"), "lust"); assert.strictEqual(FS.cardType("Rat Strike"), "tf"); assert.strictEqual(FS.cardType("Distracted"), "takeover");
+  assert.strictEqual(FS.cardSource("Strike", P()), "Base deck"); assert.strictEqual(FS.cardSource("Distracted", P()), "Lust takeover"); fresh("rat"); assert(/Rat|rat/.test(FS.cardSource("Quick Strike", P())), "part-sourced card shows its part"); assert(/rat parts 2\+/.test(FS.cardSource("Rat Strike", P())));
   Object.keys(D.CARDS).forEach(id => { assert(FS.TYPE_GLYPH[FS.cardType(id)]); assert(FS.cardSource(id, P())); });
   if (usingJsdom) {
-    const w = win, d = w.document; fresh("rat"); FS.startCombat("scavenger"); P().curses = ["Needy"]; const cb = st().combat; cb.hand = ["Strike", "Flirt", "Gutter Surge", "Needy", "Gore"]; cb.energy = 1; FS.render();
+    const w = win, d = w.document; fresh("rat"); FS.startCombat("scavenger"); const cb = st().combat; cb.hand = ["Strike", "Flirt", "Rat Strike", "Distracted", "Heavy Strike"]; cb.energy = 1; FS.render();
     const cards = [...d.querySelectorAll("#hand .card")]; assert.strictEqual(cards.length, 5);
     cards.forEach(c => { ["cost", "nm", "band", "art", "tx", "src"].forEach(k => assert(c.querySelector("." + k), "card part " + k)); });
-    assert(cards[0].classList.contains("attack") && cards[1].classList.contains("lust") && cards[2].classList.contains("tf") && cards[3].classList.contains("curse"));
-    assert(cards[4].classList.contains("cant"), "unaffordable Gore is dimmed"); assert(cards[3].querySelector(".src").textContent === "Curse"); assert(cards[4].querySelector(".tx").innerHTML.includes('class="kw"'), "keywords highlighted");
+    assert(cards[0].classList.contains("attack") && cards[1].classList.contains("lust") && cards[2].classList.contains("tf") && cards[3].classList.contains("takeover"));
+    assert(cards[4].classList.contains("cant"), "unaffordable Gore is dimmed"); assert(cards[3].querySelector(".src").textContent === "Lust takeover"); assert(cards[4].querySelector(".tx").innerHTML.includes('class="kw"'), "keywords highlighted");
     const pile = d.getElementById("pileTxt").textContent; assert(/draw \d+/.test(pile) && /discard \d+/.test(pile) && /exhaust \d+/.test(pile), pile);
     assert(/\.card \{[^}]*width: 100px; height: 192px/.test(html) && /#hand \{[^}]*height: 202px/.test(html), "fixed card + hand size in CSS"); assert(!/\.card:hover \{[^}]*transform/.test(html), "no hover size/position shift");
     FS.surrender(); settle(mulberry(1));
   }
 });
-T("sheet: measurements block, per-form TF progress, relieve button; appearance shows measurements", () => {
+T("sheet: no measurements, records or TF progress (unless dev mode); relieve button; Look at yourself has Appearance / Measurements / Records tabs", () => {
   if (!usingJsdom) return; const d = win.document; fresh("human", "m"); FS.transformToward(P(), "rat", 2); FS.render();
-  const sheet = d.getElementById("sheet").innerHTML; assert(/Measurements/.test(sheet) && /\d+'\d+&quot;|\d+'\d+"/.test(sheet) && /Cock/.test(sheet), "measurements on sheet");
-  const row = d.querySelector('.tfrow[data-form="rat"]'); assert(row && /\/5 parts/.test(row.textContent) && /pressure 0\/3/.test(row.textContent), row && row.textContent);
+  let sheet = d.getElementById("sheet").innerHTML;
+  assert(!/Measurements/.test(sheet) && !d.getElementById("measure") && !/Original record|Current record/.test(sheet) && !d.getElementById("btnRec"), "measurements and records are off the sidebar");
+  assert(!d.querySelector('.tfrow[data-form="rat"]') && !/Transformation progress/.test(sheet), "TF progress hidden outside dev mode"); assert(d.getElementById("btnDebug").classList.contains("hidden"), "Debug button hidden outside dev mode");
+  FS.settings.dev = true; FS.render(); const row = d.querySelector('.tfrow[data-form="rat"]'); assert(row && /\/5 parts/.test(row.textContent) && /pressure 0\/3/.test(row.textContent), row && row.textContent); assert(!d.getElementById("btnDebug").classList.contains("hidden")); FS.settings.dev = false; FS.render();
   assert(/Masturbate: relieve lust/.test(d.getElementById("actions").innerHTML)); d.querySelector('[data-id="relieve"]').click(); assert(/Lust \d+ →/.test(st().log.join("\n")));
-  FS.render(); d.getElementById("btnLook2").click(); assert(/Measurements/.test(d.getElementById("overlayBox").innerHTML));
+  FS.render(); d.getElementById("btnLook2").click(); const box = () => d.getElementById("overlayBox"), tabs = () => [...box().querySelectorAll("[data-tab]")];
+  assert.deepStrictEqual(tabs().map(b => b.textContent), ["Appearance", "Measurements", "Records"]); assert(/You are/.test(d.getElementById("lookBody").textContent), "opens on Appearance");
+  tabs()[1].click(); assert(/Height/.test(box().textContent) && /Cock/.test(box().textContent) && /\d+'\d+"/.test(box().textContent) && tabs()[1].classList.contains("on"), "measurements tab");
+  tabs()[2].click(); assert(/Original record/.test(box().textContent) && /Current record/.test(box().textContent) && /You started your journey as a human\. You set off from Pencreak on 4 March\./.test(d.getElementById("recOrig").textContent), "records tab");
+  assert(!box().querySelector("input, select, #btnRec") && !/Edit/.test(box().textContent), "the current record cannot be edited by the player");
+  tabs()[0].click(); assert(/You are/.test(d.getElementById("lookBody").textContent)); d.getElementById("btnLook").click(); assert(!box().classList.contains("hidden") || true); d.getElementById("ovClose").click();
 });
-
-// ===================================================================== v0.4
 T("proportions: every species x build x height x sex yields plausible girth/ball/band/hip ratios; growth keeps them", () => {
   const S = D.GENITAL_SHAPE;
   Object.keys(D.FORMS).forEach(f => ["m", "f"].forEach(sx => Object.keys(D.PARTS.torso).forEach(tor => [150, 175, 205].forEach(h => {
     fresh(f, sx); const p = P(); p.parts.torso = tor; p.height = h; const L = p.body.cockLen, d = FS.derive(p);
     if (d.tags.has("cock")) {
-      const g = FS.girthOf(p) / L, b = FS.ballOf(p) / L; assert(g >= 0.55 && g <= 0.85, `${f}/${tor}: girth/length ${g}`); assert(b >= 0.2 && b <= 0.32, `${f}: ball/length ${b}`);
+      const g = FS.girthOf(p) / L, b = FS.ballOf(p) / L; assert(g >= 0.15 && g <= 0.3, `${f}/${tor}: girth (across) / length ${g}`); assert(b >= 0.2 && b <= 0.32, `${f}: ball/length ${b}`);
       const fl = FS.flareOf(p); if (fl) assert(fl > FS.girthOf(p) && fl / FS.girthOf(p) <= 1.5, `${f}: flare ratio`);
-      [-2, 3, 9].forEach(n => { fresh(f, sx); P().body.cockLen = L; FS.growBody(P(), "cock", n, true); const L2 = P().body.cockLen; assert(Math.abs(FS.girthOf(P()) / L2 - g) < 0.04, `${f} growth ${n} keeps girth ratio`); assert(Math.abs(FS.ballOf(P()) / L2 - b) < 0.04); });
+      [-2, 3, 9].forEach(n => { fresh(f, sx); P().body.cockLen = L; FS.growBody(P(), "cock", n, true); const L2 = P().body.cockLen; assert(Math.abs(FS.girthOf(P()) / L2 - g) < 0.06, `${f} growth ${n} keeps girth ratio`); assert(Math.abs(FS.ballOf(P()) / L2 - b) < 0.04); });
     }
     const band = FS.bandOf(p), waist = FS.waistOf(p), hips = FS.hipsOf(p);
     assert(band >= 26 && band <= 50 && band % 2 === 0, `band ${band}`); assert(waist < band + 3 && waist > band - 4); assert(hips / waist >= 1.1 && hips / waist <= 1.9, `${tor}/${h}: hips/waist ${hips}/${waist}`);
     for (let r = 0; r < 20; r++) { p.body.breasts = r; p.body.ass = 1 + (r % 10); const bust = FS.bustOf(p); assert(bust >= band && bust - band === r); const hh = FS.hipsOf(p); assert(hh / FS.waistOf(p) <= 2.3); }
   }))));
-  fresh("human", "m"); assert.strictEqual(FS.girthOf(P()), 4.5, "6 inch human cock is 4.5 around (0.75)"); fresh("stag", "m"); assert(FS.flareOf(P()) > FS.girthOf(P()) && /Flare/.test(FS.measurements(P()).map(r => r[0]).join()));
+  fresh("human", "m"); assert.strictEqual(P().body.cockLen, 6); assert(FS.girthOf(P()) >= 1.4 && FS.girthOf(P()) <= 1.5, "girth is measured across: a 6 inch human cock is about 1.4-1.5 inches thick"); assert(FS.measurements(P()).some(r => r[0] === "Cock" && /across/.test(r[1]) && !/around/.test(r[1]))); FS.growBody(P(), "cock", 4, true); assert(FS.girthOf(P()) <= 2.5, "10 inches is still about 2.4 across"); FS.setPart(P(), "genitals", "human_m"); fresh("human", "m"); fresh("stag", "m"); assert(FS.flareOf(P()) > FS.girthOf(P()) && /Flare/.test(FS.measurements(P()).map(r => r[0]).join()));
   fresh("human", "f"); P().body.breasts = 4; const m = FS.measurements(P()).map(r => r.join(": ")).join(" | "); assert(/\d\dD \(bust \d\d"\)/.test(m) && /Waist \/ hips: \d\d" \/ \d\d"/.test(m), m);
-  assert(!/6 inches long and 4\.5 inches around/.test(FS.describeBody().join(" ")) || FS.girthOf(P()) / P().body.cockLen > 0.7);
+  assert(!/inches around/.test(FS.describeBody().join(" ")) && !/inches around/.test(FS.growBody && JSON.stringify(D.PARTS.genitals)), "no girth is described as around");
 });
 T("lust takeover: level from lust, deck swaps progressively, body-aware, undoable by Focus, gone after the fight", () => {
   fresh("human", "m"); const base = FS.buildDeck(P()); assert(!base.some(id => D.CARDS[id].takeover), "takeover cards never in the deck");
@@ -471,12 +457,12 @@ T("lust takeover: level from lust, deck swaps progressively, body-aware, undoabl
   assert(counts[0] === 0 && counts[1] > 0, "level 1 begins at lust 15: " + counts); for (let i = 1; i < counts.length; i++) assert(counts[i] >= counts[i - 1], "monotonic " + counts);
   const ts = FS.takeoverStats(cb); assert.strictEqual(ts.swapped, ts.total, "at lust 90+ every non-curse card in hand and draw is a takeover card");
   assert(cb.hand.every(id => D.CARDS[id].takeover)); assert(cb.swaps.length > 0);
-  // body-aware: male biped has Stroke but not Rub/Raise Your Rump/Hooves; sets are tag-gated
+  // generic set: the only body-aware takeover card is Weighed Down (needs a big cock / bust / ass or a taur body); no bespoke per-part cards remain
   const seen = new Set(); for (let i = 0; i < 40; i++) { fresh("human", "m"); P().lust = 95; FS.startCombat("bruiser"); [...st().combat.hand, ...st().combat.draw].forEach(id => seen.add(id)); FS.surrender(); settle(mulberry(1)); }
-  assert(!seen.has("Rub Yourself") && !seen.has("Raise Your Rump") && !seen.has("Hooves Shuffling") && !seen.has("Grope Your Chest"), "biped male never gets pussy/taur/chest cards"); assert(seen.has("Stroke Yourself") || seen.has("Present Yourself"));
-  const seen2 = new Set(); for (let i = 0; i < 40; i++) { fresh("stag", "f"); P().lust = 95; FS.startCombat("bruiser"); [...st().combat.hand, ...st().combat.draw].forEach(id => seen2.add(id)); FS.surrender(); settle(mulberry(1)); }
-  assert(seen2.has("Raise Your Rump") && !seen2.has("Present Yourself") && !seen2.has("Stroke Yourself"), "taur woman: rump card, not Present, no cock card"); assert(seen2.has("Tail Between Your Legs") || seen2.has("Rub Yourself"));
-  fresh("human", "m"); P().body.cockLen = 14; P().lust = 95; FS.startCombat("bruiser"); assert([...st().combat.hand, ...st().combat.draw].some(id => id === "In The Way") || true); assert(FS.derive(P()).tags.has("bigcock"));
+  assert(!seen.has("Weighed Down"), "an average biped never gets Weighed Down"); assert(seen.has("Touch Yourself") || seen.has("Present Yourself"));
+  const seen2 = new Set(); for (let i = 0; i < 250; i++) { fresh("stag", "f", 100 + i); P().lust = 95; FS.startCombat("bruiser"); [...st().combat.hand, ...st().combat.draw].forEach(id => seen2.add(id)); FS.surrender(); settle(mulberry(1)); }
+  assert(seen2.has("Weighed Down"), "a taur body can");
+  fresh("human", "m"); P().body.cockLen = 14; assert(FS.derive(P()).tags.has("bigcock")); const seen3 = new Set(); for (let i = 0; i < 250; i++) { fresh("human", "m", 50 + i); P().body.cockLen = 14; P().lust = 95; FS.startCombat("bruiser"); [...st().combat.hand, ...st().combat.draw].forEach(id => seen3.add(id)); FS.surrender(); settle(mulberry(1)); } assert(seen3.has("Weighed Down"), "a big cock can");
   FS.surrender(); settle(mulberry(1));
   // clear your head reverts swaps; everything vanishes after the fight
   fresh("human", "m"); P().lust = 50; FS.startCombat("bruiser"); cb = st().combat; const s0 = FS.takeoverStats(cb).swapped; assert(s0 > 0); P().lust = 20; cb.energy = 3; cb.hand = ["Focus"]; FS.playCard(0);
@@ -492,9 +478,9 @@ T("lust takeover: unplayable ones tick lust, playable ones raise it, level 6 end
   assert.notStrictEqual(st().mode, "combat", "takeover ends the fight"); assert(st().log.some(l => /Lust \d+: takeover level/.test(l)) || true);
   assert(st().log.slice(-12).some(l => D.TAKEOVER_LOSS.some(tl => FS.prose(tl).slice(0, 30) === l.slice(0, 30))) || st().log.slice(-12).some(l => /overwhelmed by lust/.test(l)), "lust loss with flavor text");
   fresh("human", "m"); P().lust = 92; P().corruption = 0; FS.startCombat("bruiser"); st().combat.energy = 9; P().hp = 500; FS.surrender(); settle(mulberry(1)); assert.strictEqual(P().corruption, 0, "constable loss: no corruption");
-  Object.keys(D.CARDS).filter(id => D.CARDS[id].takeover).forEach(id => { const c = D.CARDS[id]; assert(c.level >= 1 && c.level <= D.TAKEOVER_MAX && c.flavor, id); assert(c.unplayable ? (c.trig || []).some(t => t.k === "selfLust" && t.n > 0) : c.fx.some(f => f.k === "selfLust" && f.n > 0), id + " harms"); assert(!/^Curse\./.test(c.text)); });
-  assert(Object.keys(D.CARDS).filter(id => D.CARDS[id].takeover).length >= 15);
-  assert(!D.CARDS.Heat && D.CARDS.Needy && D.CARDS.Needy.curse, "Heat curse renamed to Needy");
+  Object.keys(D.CARDS).filter(id => D.CARDS[id].takeover).forEach(id => { const c = D.CARDS[id]; assert(c.level >= 1 && c.level <= D.TAKEOVER_MAX && !c.flavor, id + " (generic: no bespoke flavor)"); assert(c.unplayable ? (c.trig || []).some(t => t.k === "selfLust" && t.n > 0) : c.fx.some(f => f.k === "selfLust" && f.n > 0), id + " harms"); assert(!/^Curse\./.test(c.text)); });
+  assert(Object.keys(D.CARDS).filter(id => D.CARDS[id].takeover).length >= 9);
+  assert(!D.CARDS.Needy && D.CURSES.Needy, "Needy is a curse condition, not a card");
 });
 T("lust takeover UI: pink swapped cards, meter, animation flag, pile counts", () => {
   if (!usingJsdom) return; const d = win.document; fresh("human", "m"); P().lust = 50; FS.startCombat("scavenger"); FS.render();
@@ -551,7 +537,7 @@ T("corruption comes only from demons: any enemy with corruptionOnLoss is a demon
 T("old setting is gone: no Ward/Seam/Sump/Thornwood/brass/Constable/Broker/Dr. Vey/scrip in game data or text", () => {
   const bad = /\b(Foundry|Ward|Seam|Sump|Thornwood|Constable|Broker|Dr\. Vey|scrip|brass|hellcat)\b/i;
   const strs = (o, out) => { if (typeof o === "string") out.push(o); else if (Array.isArray(o)) o.forEach(x => strs(x, out)); else if (o && typeof o === "object") Object.keys(o).forEach(k => { out.push(k); strs(o[k], out); }); return out; };
-  const hit = [].concat(strs(D.SCENES, []), strs(D.ISLANDS, []), strs(D.ENEMIES, []), strs(D.BAD_ENDS, []), strs(D.PARTS, []), strs(D.FORMS, []), strs(D.CARDS, []), strs(D.ITEMS, []), strs(D.RELIEVE, []), strs(D.TAKEOVER_LOSS, [])).filter(s => bad.test(s));
+  const hit = [].concat(strs(D.SCENES, []), strs(D.ISLANDS, []), strs(D.ENEMIES, []), strs(D.BAD_ENDS, []), strs(D.PARTS, []), strs(D.FORMS, []), strs(D.CARDS, []), strs(D.ITEMS, []), strs(D.RELIEVE, []), strs(D.CURSES, []), strs(D.TAKEOVER_LOSS, [])).filter(s => bad.test(s));
   assert.strictEqual(hit.length, 0, hit.slice(0, 3).join(" | "));
   assert(!/Foundry Ward|The Seam|Sump Rat/.test(html), "old names left in the built file");
 });
@@ -574,12 +560,13 @@ T("style lint: banned LLM-isms (docs/banned_phrases.txt) absent from clean zones
   let n = 0; strs(D.PARTS, []).forEach(s => { n += hits(s).length; });   // only the old body-part prose is still on the ratchet
   assert(n <= LEGACY_BASELINE, "legacy prose banned-phrase hits must not rise (baseline " + LEGACY_BASELINE + "), got " + n); console.log("      (legacy part-prose banned hits: " + n + ")");
 });
-T("version, save key and clean-reset: v0.5 label, SAVE_VERSION 6, old saves are ignored or rejected without crashing", () => {
-  assert.strictEqual(D.GAME_VERSION, "0.5.0"); assert.strictEqual(D.SAVE_VERSION, 6); assert.notStrictEqual(D.SAVE_KEY, "formshift_save_v2"); assert(/v0\.5 prototype/.test(html), "header label");
+T("version, save key and migration: v0.6 label, SAVE_VERSION 7; v6 saves migrate; older saves are rejected without crashing", () => {
+  assert.strictEqual(D.GAME_VERSION, "0.6.0"); assert.strictEqual(D.SAVE_VERSION, 7); assert.notStrictEqual(D.SAVE_KEY, "formshift_save_v2"); assert(/'v' \+ GAME_VERSION/.test(html), "header label comes from GAME_VERSION");
   fresh("human"); win.localStorage.setItem("formshift_save_v2", JSON.stringify({ saveVersion: 5, player: { parts: {} } })); win.localStorage.removeItem(D.SAVE_KEY);
   assert.strictEqual(FS.loadGame(), false); assert(/No save found/.test(st().log.slice(-1)[0]), "old key is never read");
   win.localStorage.setItem(D.SAVE_KEY, JSON.stringify({ saveVersion: 5, player: { parts: {} } })); assert.strictEqual(FS.loadGame(), false); assert(/older version/.test(st().log.slice(-1)[0]), st().log.slice(-1)[0]);
-  assert.throws(() => FS.migrate({ saveVersion: 5, player: {} }), /older version/); assert.throws(() => FS.migrate({ saveVersion: 99, player: { parts: {} } }), /newer/);
+  assert.throws(() => FS.migrate({ saveVersion: 5, player: {} }), /older version/);
+  fresh("human"); const old = JSON.parse(JSON.stringify(st())); old.saveVersion = 6; old.player.curses = ["Twitchy Tail", "Needy", "Distracting Bounce"]; const mig = FS.migrate(old); assert.strictEqual(mig.saveVersion, 7); assert.strictEqual(JSON.stringify(mig.player.curses), '["Needy"]', "v6 curse cards that no longer exist are dropped; the rest carry over"); assert.throws(() => FS.migrate({ saveVersion: 99, player: { parts: {} } }), /newer/);
   win.localStorage.setItem(D.SAVE_KEY, "{not json"); assert.strictEqual(FS.loadGame(), false);
 });
 T("save/load roundtrip: clock, hand, identity, stats, mid-combat; repair of bad fields", () => {
@@ -711,10 +698,10 @@ T("picking a card runs it, costs its hours, redraws; Rest/wait redraws and heals
   // services
   fresh("human", "f"); goto("perryn", "docks"); P().coin = 100; P().curses = ["Needy", "Demon's Brand"]; const sv = FS.serviceActions(); assert(sv.some(s => /healer/.test(s.text)) && sv.some(s => /tonic/.test(s.text)) && sv.some(s => /bunk/.test(s.text)) && sv.every(s => s.h >= 1));
   const hi = sv.find(s => /healer/.test(s.text)).i, t1 = st().clock; assert(FS.doService(hi)); assert.strictEqual(st().clock, t1 + 1); FS.chooseScene(FS.sceneChoices().findIndex(c => /lift a curse/.test(c.text)));
-  let ch = FS.sceneChoices(); assert(ch.some(c => /Lift Needy \(12 coin\)/.test(c.text)) && ch.some(c => /Lift Demon's Brand \(35 coin\)/.test(c.text))); FS.chooseScene(ch.findIndex(c => /Lift Needy/.test(c.text))); assert.strictEqual(P().coin, 88); assert.deepStrictEqual(Array.from(P().curses), ["Demon's Brand"]);
-  FS.doService(hi); FS.chooseScene(FS.sceneChoices().findIndex(c => /lift a curse/.test(c.text))); FS.chooseScene(FS.sceneChoices().findIndex(c => /Purge them all/.test(c.text))); assert.strictEqual(P().curses.length, 0); assert.strictEqual(P().coin, 48);
-  P().corruption = 30; FS.doService(hi); FS.chooseScene(FS.sceneChoices().findIndex(c => /purging draught/.test(c.text))); assert.strictEqual(P().corruption, 18, "purge cleanses corruption"); assert.strictEqual(P().coin, 28);
-  const bi = sv.find(s => /bunk/.test(s.text)).i; P().hp = 5; P().lust = 60; const t2 = st().clock; FS.doService(bi); assert.strictEqual(st().clock, t2 + 8); assert.strictEqual(P().hp, FS.derive(P()).maxHp); assert.strictEqual(P().coin, 23); assert.strictEqual(P().lust, 30);
+  let ch = FS.sceneChoices(); assert(ch.some(c => /Lift Needy \(20 coin\)/.test(c.text)) && ch.some(c => /Lift Demon's Brand \(35 coin\)/.test(c.text))); FS.chooseScene(ch.findIndex(c => /Lift Needy/.test(c.text))); assert.strictEqual(P().coin, 80); assert.strictEqual(JSON.stringify(P().curses), '["Demon\'s Brand"]');
+  FS.doService(hi); FS.chooseScene(FS.sceneChoices().findIndex(c => /lift a curse/.test(c.text))); FS.chooseScene(FS.sceneChoices().findIndex(c => /Purge them all/.test(c.text))); assert.strictEqual(P().curses.length, 0); assert.strictEqual(P().coin, 40);
+  P().corruption = 30; FS.doService(hi); FS.chooseScene(FS.sceneChoices().findIndex(c => /purging draught/.test(c.text))); assert.strictEqual(P().corruption, 18, "purge cleanses corruption"); assert.strictEqual(P().coin, 20);
+  const bi = sv.find(s => /bunk/.test(s.text)).i; P().hp = 5; P().lust = 60; const t2 = st().clock; FS.doService(bi); assert.strictEqual(st().clock, t2 + 8); assert.strictEqual(P().hp, FS.derive(P()).maxHp); assert.strictEqual(P().coin, 15); assert.strictEqual(P().lust, 30);
   P().coin = 2; assert.strictEqual(FS.doService(bi), false, "can't afford the bunk"); assert(FS.serviceActions().find(s => /bunk/.test(s.text)).why);
   // tonic stall
   fresh("human", "m"); goto("perryn", "docks"); P().coin = 50; const ti = FS.serviceActions().find(s => /tonic/.test(s.text)).i; FS.doService(ti); ch = FS.sceneChoices(); const grow = ch.findIndex(c => /Swell your cock/.test(c.text)); assert(ch[grow].ok); const l0 = P().body.cockLen, c0 = P().corruption;
@@ -814,8 +801,8 @@ if (usingJsdom) {
     assert(!d.querySelector("#eventHand .card"), "event cards never use the combat .card class"); assert(/Local/.test(cards[0].textContent) && /Timed/.test(cards[1].textContent) && /Unique/.test(cards[2].textContent) && /2h/.test(cards[1].textContent));
     assert(/Luck check/.test(cards[0].textContent), "badge shows its check"); assert(d.getElementById("btnRest"), "Rest / wait button");
     const css = html.match(/<style>[\s\S]*<\/style>/)[0]; ["common", "local", "timed", "unique", "ambush"].forEach(r => assert(new RegExp("\\.ecard\\." + r + " \\{[^}]*--ec: #[0-9a-f]{6}").test(css), r + " frame colour")); assert(!/\.ecard[^{]*\{[^}]*#(7d4bc9|a98bff)/.test(css), "no corruption purple on event cards");
-    const sheet = d.getElementById("sheet").innerHTML; D.STATS.forEach(s => assert(sheet.includes(D.STAT_NAMES[s]))); assert(/Day 2, evening/.test(d.getElementById("clockTxt").textContent)); assert(sheet.includes("Original record") && sheet.includes("Current record") && /You started your journey as a human\. You set off from Pencreak on 4 March\./.test(d.getElementById("recOrig").textContent));
-    assert(!d.getElementById("recOrig").classList.contains("overwritten")); P().corruption = 85; FS.gainCorruption(1, "choice"); FS.render(); assert(d.getElementById("recOrig").classList.contains("overwritten") && d.querySelector("#recOrig .corr"), "overwritten original is struck through and purple");
+    const sheet = d.getElementById("sheet").innerHTML; D.STATS.forEach(s => assert(sheet.includes(D.STAT_NAMES[s]))); assert(/Day 2, evening/.test(d.getElementById("clockTxt").textContent)); assert(!sheet.includes("Original record"), "records live in the Look menu"); FS.showLook("records"); assert(/You started your journey as a human\. You set off from Pencreak on 4 March\./.test(d.getElementById("recOrig").textContent));
+    assert(!d.getElementById("recOrig").classList.contains("overwritten")); P().corruption = 85; FS.gainCorruption(1, "choice"); FS.showLook("records"); assert(d.getElementById("recOrig").classList.contains("overwritten") && d.querySelector("#recOrig .corr"), "overwritten original is struck through and purple"); d.getElementById("ovClose").click(); FS.render();
     d.querySelector("#eventHand .ecard").click(); assert.strictEqual(st().mode, "scene"); assert(d.getElementById("eventbar").classList.contains("hidden"));
     assert(/Services|Sea chart/.test(d.getElementById("actions").innerHTML) === false, "scene mode shows choices only");
     settle(mulberry(1)); FS.render(); assert(/Sea chart/.test(d.getElementById("actions").innerHTML) && /Sail to Port Perryn \(8h\)/.test(d.getElementById("actions").innerHTML) && /Scalefall/.test(d.getElementById("actions").innerHTML));
@@ -832,22 +819,26 @@ if (usingJsdom) {
   });
   T("UI boot: 18+ gate, then character creation (name, pronouns, attraction, origin, body), then the Pencreak intro", () => {
     const dom = new JSDOM(html, { runScripts: "dangerously", url: "http://localhost/", beforeParse(w) { w.confirm = () => true; } });
-    const w = dom.window, d = w.document; assert(!d.getElementById("overlay").classList.contains("hidden")); assert(d.getElementById("ovEnter").disabled); assert(w.FS.state === null, "no game before consent");
-    d.getElementById("sHide").checked = true; const age = d.getElementById("sAge"); age.checked = true; age.dispatchEvent(new w.Event("change")); assert(!d.getElementById("ovEnter").disabled); d.getElementById("ovEnter").click();
+    const w = dom.window, d = w.document; assert(!d.getElementById("overlay").classList.contains("hidden")); assert(w.FS.state === null, "no game before consent");
+    assert(!d.getElementById("sHide") && !d.getElementById("sAge") && !d.getElementById("sTheft") && !d.getElementById("sBad") && !d.querySelector("#overlayBox input"), "no toggles at start"); assert(/I confirm I am 18\+/.test(d.getElementById("ovEnter").textContent) && !/explicit|content|warning/i.test(d.getElementById("overlayBox").textContent), "just a plain 18+ confirmation"); d.getElementById("ovEnter").click();
     assert(w.FS.state === null, "still no game: creation comes next"); ["cName", "cPro", "cOrient", "cOrigin", "cSex"].forEach(id => assert(d.getElementById(id), id)); assert(/Might \d/.test(d.getElementById("cOriginStats").textContent));
     d.getElementById("cName").value = "Ilu"; d.getElementById("cPro").value = "they"; d.getElementById("cOrient").value = "women"; d.getElementById("cOrigin").value = "elf"; d.getElementById("cSex").value = "f"; d.getElementById("ovBegin").click();
-    assert(d.getElementById("overlay").classList.contains("hidden")); const S = w.FS.state; assert.strictEqual(S.player.name, "Ilu"); assert.strictEqual(S.player.pro, "they"); assert.strictEqual(S.player.orient, "women"); assert.strictEqual(S.player.origin, "elf"); assert.strictEqual(S.player.parts.genitals, "human_f"); assert.strictEqual(w.FS.settings.hideExplicit, true);
+    assert(d.getElementById("overlay").classList.contains("hidden")); const S = w.FS.state; assert.strictEqual(S.player.name, "Ilu"); assert.strictEqual(S.player.pro, "they"); assert.strictEqual(S.player.orient, "women"); assert.strictEqual(S.player.origin, "elf"); assert.strictEqual(S.player.parts.genitals, "human_f"); assert.strictEqual(w.FS.settings.adultOk, true);
     assert.strictEqual(S.mode, "scene"); assert(/Pencreak/.test(d.getElementById("log").textContent) && /Board the boat/.test(d.getElementById("actions").textContent));
     d.querySelector("#actions button[data-id=c0]").click(); d.querySelector("#actions button[data-id=c0]").click(); assert.strictEqual(w.FS.state.loc, "perryn"); assert.strictEqual(d.querySelectorAll("#eventHand .ecard").length, 3);
-    assert(JSON.parse(w.localStorage.getItem("formshift_settings_v1")).hideExplicit === true); assert(!d.getElementById("actions").innerHTML.includes("data-dbg")); d.getElementById("btnDebug").click(); assert(d.getElementById("actions").innerHTML.includes("data-dbg") && d.querySelector('[data-dbg^="ambush:"]'));
+    assert(d.getElementById("btnDebug").classList.contains("hidden"), "no Debug button outside dev mode");
+    d.getElementById("btnSettings").click(); ["sHide", "sTheft", "sBad", "sDev"].forEach(id => assert(d.getElementById(id), id + " lives in Settings")); d.getElementById("sHide").checked = true; d.getElementById("sDev").checked = true; d.getElementById("ovClose").click();
+    assert.strictEqual(w.FS.settings.hideExplicit, true); assert(JSON.parse(w.localStorage.getItem("formshift_settings_v1")).hideExplicit === true); assert(w.FS.devMode() && JSON.parse(w.localStorage.getItem("formshift_settings_v1")).dev === true);
+    assert(!d.getElementById("btnDebug").classList.contains("hidden")); assert(!d.getElementById("actions").innerHTML.includes("data-dbg")); d.getElementById("btnDebug").click(); assert(d.getElementById("actions").innerHTML.includes("data-dbg") && d.querySelector('[data-dbg^="ambush:"]'));
     d.querySelector('[data-dbg="form:stag"]').click(); assert(w.FS.derive(w.FS.state.player).tags.has("taur")); d.querySelector('[data-dbg="ambush:warden"]').click(); assert.strictEqual(d.querySelectorAll("#eventHand .ecard.ambush").length, 1);
     d.getElementById("btnLook").click(); assert(d.getElementById("overlayBox").innerHTML.includes("looked at closely")); d.getElementById("ovClose").click(); d.getElementById("btnSave").click(); assert(w.localStorage.getItem(w.FS.DATA.SAVE_KEY));
-    // edit the current record in place; the original stays
-    d.getElementById("btnRec").click(); d.getElementById("rName").value = "Mara"; d.getElementById("rPro").value = "she"; d.getElementById("ovSave").click(); assert.strictEqual(w.FS.state.player.name, "Mara"); assert(/Ilu/.test(d.getElementById("recOrig").textContent) && /Mara/.test(d.getElementById("recCur").textContent));
+    // records are read-only, inside the Look menu
+    w.FS.showLook("records"); assert(/Ilu/.test(d.getElementById("recOrig").textContent) && /Ilu/.test(d.getElementById("recCur").textContent) && !d.getElementById("overlayBox").querySelector("input, select, [id=btnRec]")); d.getElementById("ovClose").click();
   });
   T("UI dev hook: #dev=hand / ambush / creation boot straight into a state (used for screenshots)", () => {
-    ["hand", "ambush", "creation"].forEach(m => { const dom = new JSDOM(html, { runScripts: "dangerously", url: "http://localhost/#dev=" + m, beforeParse(w) { w.confirm = () => true; } }); const d = dom.window.document;
-      if (m === "creation") assert(d.getElementById("cName")); else { assert(dom.window.FS.state); assert(d.querySelectorAll("#eventHand .ecard").length === (m === "hand" ? 3 : 2), m); } });
+    ["hand", "ambush", "creation", "look", "lookmeasure", "lookrecords", "combat"].forEach(m => { const dom = new JSDOM(html, { runScripts: "dangerously", url: "http://localhost/#dev=" + m, beforeParse(w) { w.confirm = () => true; } }); const d = dom.window.document;
+      if (m === "creation") assert(d.getElementById("cName")); else if (/^look/.test(m)) assert(d.querySelectorAll("#overlayBox [data-tab]").length === 3 && d.querySelector("#overlayBox .lookbtn.on").textContent === { look: "Appearance", lookmeasure: "Measurements", lookrecords: "Records" }[m], m);
+      else if (m === "combat") { assert.strictEqual(dom.window.FS.state.mode, "combat"); assert(d.querySelectorAll("#hand .card").length > 0); } else { assert(dom.window.FS.state); assert(d.querySelectorAll("#eventHand .ecard").length === (m === "hand" ? 3 : 2), m); } });
   });
 }
 

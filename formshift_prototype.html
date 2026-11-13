@@ -82,6 +82,9 @@
   .stat { background: #0c0a07; border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); } .stat b { color: var(--text); }
   .rec { font-size: 12px; color: var(--muted); line-height: 1.4; border: 1px solid var(--line); border-radius: 4px; padding: 6px; margin: 6px 0; } .rec b { color: var(--brass); display: block; margin-bottom: 2px; }
   .rec.overwritten > div:not(.owmsg) { text-decoration: line-through; opacity: .5; } .rec .owmsg { margin-top: 4px; }
+  .looktabs { display: flex; gap: 6px; margin: 4px 0 10px; } .lookbtn.on { border-color: var(--brass); color: #fff; background: #2a2114; }
+  .stat.modded { outline: 1px solid #9fc45a; } .small.curse { color: #9fc45a; margin: 3px 0; }
+  .look-measure .mrow { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 3px 0; font-size: 13px; }
   #eventbar { flex: 0 0 auto; padding: 8px 10px; border-color: var(--brass-dim); background: linear-gradient(#1d160e, #14100b); display: flex; flex-direction: column; gap: 6px; }
   #eventStrip .trouble { color: #ff6b6b; font-weight: 700; margin-left: 8px; }
   #eventHand { display: flex; gap: 10px; justify-content: center; align-items: flex-start; height: 252px; }
@@ -173,9 +176,10 @@
 //   supernatural cock pussy male female flat breasts small large corrupt
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
-const GAME_VERSION = "0.5.0";
-const SAVE_VERSION = 6;
-const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose
+const GAME_VERSION = "0.6.0";
+const SAVE_VERSION = 7;
+const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
+// v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
 
 const PRONOUNS = {
@@ -200,14 +204,15 @@ const ENDOW_BASE = {
   stag:   { cockLen: 11,  vagDepth: 9,   vagLoose: 3 },
   corvid: { cockLen: 3.5, vagDepth: 4,   vagLoose: 1 }
 };
-// girth = circumference as a fraction of length; ball = diameter as a fraction of length; flare = extra girth multiplier at a
+// girth = thickness ACROSS (diameter, CoC-style) as a fraction of length: a 6" human cock is about 1.4" thick;
+// ball = diameter as a fraction of length; flare = extra thickness multiplier at a
 // flared/knotted/ridged tip or base (1 = none, shown as a separate measurement when above 1)
 const GENITAL_SHAPE = {
-  human:  { girth: 0.75, ball: 0.28, flare: 1,    flareName: "" },
-  rat:    { girth: 0.62, ball: 0.26, flare: 1,    flareName: "" },
-  demon:  { girth: 0.72, ball: 0.28, flare: 1.2,  flareName: "ridge" },
-  stag:   { girth: 0.62, ball: 0.24, flare: 1.4,  flareName: "flare" },
-  corvid: { girth: 0.6,  ball: 0.25, flare: 1,    flareName: "" }
+  human:  { girth: 0.24, ball: 0.28, flare: 1,    flareName: "" },
+  rat:    { girth: 0.2,  ball: 0.26, flare: 1,    flareName: "" },
+  demon:  { girth: 0.23, ball: 0.28, flare: 1.2,  flareName: "ridge" },
+  stag:   { girth: 0.2,  ball: 0.24, flare: 1.4,  flareName: "flare" },
+  corvid: { girth: 0.19, ball: 0.25, flare: 1,    flareName: "" }
 };
 const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
 const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
@@ -247,22 +252,22 @@ const PARTS = {
       desc: `A tapering rat's muzzle sits where your face used to be, whiskers twitching at every draught, nose wet and endlessly busy. Round, mobile ears swivel toward every drip in the plumbing, and behind your lips sit long yellow incisors that never stop growing and never stop itching to gnaw. You have, regrettably, started to enjoy chewing on things.`,
       tf: `Your nose stretches into a whiskered, twitchy muzzle with a moist *snnrrk*; your ears slide up your skull, and your front teeth lengthen until you have to gnaw something. Anything. The doorframe looks good.`,
       passives: [{ id: "nose", text: "Scavenger's Nose: heal 1 HP at the start of each of your turns.", mods: { hpRegen: 1 } }],
-      cards: ["Gnaw", "Blood Frenzy"] },
+      cards: ["Quick Strike", "Wild Strike"] },
     demon: { name: "demon face", noun: "face", species: "demon", tags: ["demon", "horned"],
       desc: `A sleek feline face, sharp-chinned and a little smug, with slit-pupilled eyes that glow like furnace windows. Two backswept horns of dark bone curve from your brow, and your smile always shows a few more teeth than is polite, which you consider a feature.`,
       tf: `Heat pools behind your eyes. Your pupils slit, your canines sharpen, and two horns push up through your brow, hot as coals. You purr. You didn't mean to purr.`,
       passives: [{ id: "grace", text: "Infernal Grace: your lust attacks deal 20% more.", mods: { lustDealtPct: 20 } }],
-      cards: ["Purr"] },
+      cards: ["Charm"] },
     stag: { name: "stag head", noun: "muzzle", species: "stag", tags: ["stag", "cervid", "horned"],
       desc: `A long, delicate deer's face looks back from every reflection: wide dark eyes, a damp black nose, big ears that flick independently of each other and betray everything you're thinking. Antlers branch above your brow like a bare winter tree, velvet-soft at the tines and extremely good at catching doorframes.`,
       tf: `Your face lengthens into a soft-nosed muzzle, your ears slide up and out, and a tender pressure on your brow blossoms into velvet-wrapped antlers. You immediately bump them on something.`,
       passives: [{ id: "antlers", text: "Antlered: your attacks deal +1 damage.", mods: { attackBonus: 1 } }],
-      cards: ["Gore"] },
+      cards: ["Heavy Strike"] },
     corvid: { name: "corvid beak", noun: "beak", species: "corvid", tags: ["corvid", "avian"],
       desc: `A sharp black beak has taken over where your nose and mouth used to be, glossy as wet slate and very good at looking judgmental. Your eyes are small and bright and bead-like, and a crest of oil-dark feathers rises when you're excited, alarmed, or being complimented.`,
       tf: `Your lips harden and project into a glossy black beak with a series of rapid-fire *clicks*; your sight sharpens until you can count the rivets on a distant gantry and judge the person who installed them.`,
       passives: [{ id: "keen", text: "Keen-eyed: draw 1 extra card each turn.", mods: { handSize: 1 } }],
-      cards: ["Peck"] }
+      cards: ["Light Strike"] }
   },
   covering: {
     human: { name: "bare skin", noun: "skin", species: "human", tags: ["human"],
@@ -294,10 +299,10 @@ const PARTS = {
       tf: `Your arms narrow and your hands reshape into plain five-fingered ones. Opposable thumbs: welcome back.`, passives: [{ id: "practised", text: "Practised hands: your attacks deal +1 damage.", mods: { attackBonus: 1 } }], cards: [] },
     rat: { name: "rat paws", noun: "paws", species: "rat", tags: ["rat"],
       desc: `Your hands are quick, pink-palmed little paws, fingers long and dexterous, tipped with short dark claws that are great for picking locks and terrible for gloves.`,
-      tf: `Your fingers lengthen, your palms go pink and pebbled, and little claws slide out of your fingertips with a satisfying *snick*.`, passives: [], cards: ["Dirty Trick"] },
+      tf: `Your fingers lengthen, your palms go pink and pebbled, and little claws slide out of your fingertips with a satisfying *snick*.`, passives: [], cards: ["Feint"] },
     demon: { name: "clawed arms", noun: "claws", species: "demon", tags: ["demon"],
       desc: `Your forearms are corded and fur-backed, ending in long-fingered hands with black, retractable claws you can't help flexing when you're pleased, which is often when other people are about to be hurt.`,
-      tf: `Your hands elongate into dark-furred, long-fingered claws; with a flick, black talons spring from the tips. You pose, for no reason, dramatically.`, passives: [], cards: ["Rake", "Hasty Bargain"] },
+      tf: `Your hands elongate into dark-furred, long-fingered claws; with a flick, black talons spring from the tips. You pose, for no reason, dramatically.`, passives: [], cards: ["Hard Strike", "Gamble"] },
     stag: { name: "slender arms", noun: "hands", species: "stag", tags: ["stag"],
       desc: `Your arms are slim and tawny, ending in graceful hands with blunt, hoof-hard nails and dark leathery palms that are strangely soft for something so hard-edged.`,
       tf: `Your arms slim and furred; your nails thicken and darken into blunt little hooves that click against everything you pick up.`, passives: [], cards: [] },
@@ -312,15 +317,15 @@ const PARTS = {
     rat: { name: "rat legs", noun: "legs", species: "rat", tags: ["rat", "biped", "nimble", "small"], heightMod: -20,
       desc: `You walk on digitigrade rat legs, a little hunched, thighs lean and springy, your feet long, bare-soled, and clawed. You always seem to be on your toes, about to bolt, or about to steal something.`,
       tf: `Your legs fold backward at the ankle, thin out, and stretch into the long, clawed feet of a rat. You drop six inches in height and gain, somehow, six inches of attitude.`,
-      passives: [{ id: "skitter", text: "Skittering: start every combat with 4 block.", mods: { openBlock: 4 } }], cards: ["Skitter"] },
+      passives: [{ id: "skitter", text: "Skittering: start every combat with 4 block.", mods: { openBlock: 4 } }], cards: ["Sidestep"] },
     demon: { name: "demon legs", noun: "legs", species: "demon", tags: ["demon", "biped"], heightMod: 0,
       desc: `You walk on digitigrade, fur-covered legs that end in padded, clawed feet, with the silent, rolling gait of a cat that is absolutely about to do something to you.`,
-      tf: `Your calves lengthen and your heels lift; fur and padded toes finish the change. Your walk turns into a strut without asking.`, passives: [], cards: ["Pounce"] },
+      tf: `Your calves lengthen and your heels lift; fur and padded toes finish the change. Your walk turns into a strut without asking.`, passives: [], cards: ["Combo"] },
     stag: { name: "stag-taur body", noun: "legs", species: "stag", tags: ["stag", "taur", "hooved"], heightMod: 8,
       desc: `Below the waist you are not a biped at all: your human-shaped torso rises from the shoulders of a long, deep-chested stag's body with a barrel as broad as a cart, four slender, powerful legs ending in cloven hooves, and a lithe, muscled rump behind. Your hooves ring on stone, your weight makes boards complain, and you will never, ever fit in a rowboat.`,
       tf: `Your spine lengthens and your hips slide backward; with a wrenching, joyous heave you drop onto four legs and a deer's barrel, hooves clicking on the ground where your feet were. You take two experimental steps. Then you *gallop* two experimental steps.`,
       passives: [{ id: "fourfold", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
-      cards: ["Trample", "Hoof Kick", "Charge", "Reckless Charge"] },
+      cards: ["Press On", "Kick", "Charge", "Reckless Strike"] },
     corvid: { name: "taloned legs", noun: "legs", species: "corvid", tags: ["corvid", "biped"], heightMod: -4,
       desc: `Your thighs are feathered like trousers, and your lower legs are thin, scaled, and bird-jointed, ending in three-toed talons that click on the floor and announce you everywhere.`,
       tf: `Your shins thin and scale over; your feet split into clicking, three-toed talons. Walking quietly is no longer a thing you do.`, passives: [], cards: [] }
@@ -345,10 +350,10 @@ const PARTS = {
     demon: { name: "leathern wings", noun: "wings", species: "demon", tags: ["demon", "winged"],
       desc: `Leathery, bat-fingered wings fold along your back, veined dark red and warm as a kettle. Spread, they cast a wide dark shape on the walls and lift you in short, heavy bursts that rattle windows and reputations.`,
       tf: `Your shoulder blades itch and then split; leathery, red-veined wings tear free and unfold with a wet *flap*, hot as a kettle.`,
-      passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Wingbeat"] },
+      passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Guarded Strike"] },
     corvid: { name: "black wings", noun: "wings", species: "corvid", tags: ["corvid", "winged"],
       desc: `Broad black wings sweep from your shoulder blades, feathers glossy to the tips, and fan out whenever you're showing off. Spread, they will carry you light as a scrap of burnt paper over any rooftop.`,
-      tf: `Your shoulder blades heave and sprout; black wings unfold, aching to be used, and immediately knock a lamp off a nearby table.`, passives: [], cards: ["Dive"] }
+      tf: `Your shoulder blades heave and sprout; black wings unfold, aching to be used, and immediately knock a lamp off a nearby table.`, passives: [], cards: ["Finisher"] }
   },
   torso: {
     lean:   { name: "lean build",   noun: "build", species: null, tags: [], hpMod: 0, desc: `Your build is lean and long-muscled, built for walking all day and being underestimated by anyone who doesn't.` },
@@ -377,15 +382,15 @@ const PARTS = {
 // Genital parts are generated per species x sex. Adult prose, played for fun. Numbers come from c.body.
 (function () {
   const G = {
-    human_m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a [cockadj] human cock, [cocklen] inches long and [cockgirth] inches around, uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes. Underneath hang a pair of [ballsadj] [balls]-inch balls in a tight, wrinkly sack that has absolutely no sense of discretion.`],
+    human_m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a [cockadj] human cock, [cocklen] inches long and [cockgirth] inches thick, uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes. Underneath hang a pair of [ballsadj] [balls]-inch balls in a tight, wrinkly sack that has absolutely no sense of discretion.`],
     human_f: ["human pussy", "pussy", ["pussy", "female", "human"], `Between your thighs sits a human pussy, soft-lipped and [if furred]nested in a neat patch of [covering][else]neatly trimmed[/if], a wet pink cleft that runs [vdepth] inches deep and feels [vloose] around anything you invite in. Your clit pokes out the instant anyone so much as looks at it, and it has opinions about being looked at.`],
-    rat_m:   ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: [cocklen] inches of squirmy enthusiasm, [cockgirth] inches around, glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] [balls]-inch balls ride behind it, twitchy and never, ever bored.`],
+    rat_m:   ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: [cocklen] inches of squirmy enthusiasm, [cockgirth] inches thick, glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] [balls]-inch balls ride behind it, twitchy and never, ever bored.`],
     rat_f:   ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with [vdepth] inches of [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
-    demon_m: ["barbed demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches around and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
+    demon_m: ["barbed demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches thick and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
     demon_f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
-    stag_m:  ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] around, tapered, [cockadj], and flaring to [flare] inches around at the tip. Behind it hangs a heavy pair of [balls]-inch balls.`],
+    stag_m:  ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] thick, tapered, [cockadj], and flaring to [flare] inches across at the tip. Behind it hangs a heavy pair of [balls]-inch balls.`],
     stag_f:  ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] inches deep and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
-    corvid_m:["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cocklen] inches long and [cockgirth] around corkscrews out, followed by two [balls]-inch swellings no feather can hide.`],
+    corvid_m:["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cocklen] inches long and [cockgirth] thick corkscrews out, followed by two [balls]-inch swellings no feather can hide.`],
     corvid_f:["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] inches deep and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`]
   };
   Object.keys(G).forEach(id => {
@@ -395,7 +400,7 @@ const PARTS = {
       name, noun, species: sp, tags, desc,
       tf: `Between your legs, a deep, warm, ticklish shift rolls through you as your sex remakes itself into a ${name}. You peek. It's a *really* good one.`,
       passives: sp === "demon" ? [{ id: "sensitive", text: "Hypersensitive: you take 20% more lust.", mods: { lustTakenPct: 20 } }] : [],
-      cards: { rat: ["Musk"], demon: ["Infernal Embrace"], stag: ["Rut Display"], corvid: ["Preen"], human: [] }[sp]
+      cards: { rat: ["Tempt"], demon: ["Full Tease"], stag: ["Show Off"], corvid: ["Wink"], human: [] }[sp]
     };
   });
 })();
@@ -447,79 +452,82 @@ const TF_PRIORITY = { stag: ["lowerBody", "head", "covering", "tail", "arms", "g
 // flags: exhaust, clear (clears compulsion). fx may carry  if:{cond}  (tag, enemyLustGte, lustGte, ...)
 // Card text is hand-written; the test-suite lints it against fx so they cannot drift.
 const CARDS = {
+  // --- generic baseline set (v0.6): plain names, plain text. Bespoke per-species cards come later.
+  // attacks
   "Strike":   { cost: 1, fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." },
+  "Light Strike": { cost: 0, fx: [{ k: "dmg", n: 2 }], text: "Deal 2 damage." },
+  "Quick Strike": { cost: 0, fx: [{ k: "dmg", n: 3 }], text: "Deal 3 damage." },
+  "Hard Strike": { cost: 1, fx: [{ k: "dmg", n: 8 }], text: "Deal 8 damage." },
+  "Heavy Strike": { cost: 2, retain: true, fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage. Retain." },
+  "Wild Strike": { cost: 0, exhaust: true, fx: [{ k: "dmg", n: 7 }, { k: "selfDmg", n: 3 }], text: "Deal 7 damage. Lose 3 HP. Exhaust." },
+  "Reckless Strike": { cost: 1, retain: true, fx: [{ k: "dmg", n: 11 }, { k: "selfDmg", n: 5 }], text: "Deal 11 damage. Lose 5 HP. Retain." },
+  "Charge":   { cost: 2, retain: true, fx: [{ k: "dmg", n: 8 }, { k: "dmg", n: 6, if: { tag: "taur" } }], text: "Deal 8 damage. If taur, +6 damage. Retain." },
+  "Finisher": { cost: 2, retain: true, exhaust: true, fx: [{ k: "dmg", n: 12 }], text: "Deal 12 damage. Exhaust. Retain." },
+  // block and utility
   "Defend":   { cost: 1, fx: [{ k: "block", n: 5 }], text: "Gain 5 block." },
   "Focus":    { cost: 1, fx: [{ k: "selfLust", n: -8 }, { k: "block", n: 2 }], clear: true, text: "Lose 8 lust. Gain 2 block. Clear your head: 2 swapped cards turn back." },
   "Analyze":  { cost: 0, fx: [{ k: "draw", n: 1 }, { k: "block", n: 2 }], text: "Draw 1 card. Gain 2 block." },
   "Cold Logic": { cost: 1, fx: [{ k: "block", n: 6 }, { k: "selfLust", n: -6 }], text: "Gain 6 block. Lose 6 lust." },
+  "Sidestep": { cost: 1, fx: [{ k: "block", n: 4 }, { k: "draw", n: 1 }], text: "Gain 4 block. Draw 1 card." },
+  "Gamble":   { cost: 0, fx: [{ k: "draw", n: 2 }, { k: "selfLust", n: 4 }], text: "Draw 2 cards. Gain 4 lust." },
+  "Drain":    { cost: 1, fx: [{ k: "dmg", n: 5 }, { k: "heal", n: 5 }], text: "Deal 5 damage. Heal 5 HP." },
+  // attack and block
+  "Feint":    { cost: 1, fx: [{ k: "dmg", n: 3 }, { k: "block", n: 3 }], text: "Deal 3 damage. Gain 3 block." },
+  "Guarded Strike": { cost: 1, fx: [{ k: "dmg", n: 2 }, { k: "block", n: 4 }], text: "Deal 2 damage. Gain 4 block." },
+  "Press On": { cost: 2, fx: [{ k: "dmg", n: 5 }, { k: "block", n: 3 }], text: "Deal 5 damage. Gain 3 block." },
+  "Kick":     { cost: 1, fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." },
+  // lust (tease) cards
   "Flirt":    { cost: 1, fx: [{ k: "lust", n: 4 }], text: "Apply 4 lust." },
-  "Gnaw":     { cost: 0, fx: [{ k: "dmg", n: 3 }], text: "Deal 3 damage." },
-  "Dirty Trick": { cost: 1, fx: [{ k: "dmg", n: 3 }, { k: "block", n: 3 }], text: "Deal 3 damage. Gain 3 block." },
-  "Blood Frenzy": { cost: 0, exhaust: true, fx: [{ k: "dmg", n: 7 }, { k: "selfDmg", n: 3 }], text: "Deal 7 damage. Lose 3 HP. Exhaust." },
-  "Reckless Charge": { cost: 1, retain: true, fx: [{ k: "dmg", n: 11 }, { k: "selfDmg", n: 5 }], text: "Deal 11 damage. Lose 5 HP. Retain." },
-  "Hasty Bargain": { cost: 0, fx: [{ k: "draw", n: 2 }, { k: "selfLust", n: 4 }], text: "Draw 2 cards. Gain 4 lust." },
-  "Rake":     { cost: 1, fx: [{ k: "dmg", n: 8 }], text: "Deal 8 damage." },
-  "Peck":     { cost: 0, fx: [{ k: "dmg", n: 2 }], text: "Deal 2 damage." },
-  "Gore":     { cost: 2, retain: true, fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage. Retain." },
-  "Charge":   { cost: 2, retain: true, fx: [{ k: "dmg", n: 8 }, { k: "dmg", n: 6, if: { tag: "taur" } }], text: "Deal 8 damage. If taur, +6 damage. Retain." },
-  "Trample":  { cost: 2, fx: [{ k: "dmg", n: 5 }, { k: "block", n: 3 }], text: "Deal 5 damage. Gain 3 block." },
-  "Hoof Kick": { cost: 1, fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." },
-  "Skitter":  { cost: 1, fx: [{ k: "block", n: 4 }, { k: "draw", n: 1 }], text: "Gain 4 block. Draw 1 card." },
-  "Pounce":   { cost: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 4 }], text: "Deal 6 damage. Apply 4 lust." },
-  "Wingbeat": { cost: 1, fx: [{ k: "dmg", n: 2 }, { k: "block", n: 4 }], text: "Deal 2 damage. Gain 4 block." },
-  "Dive":     { cost: 2, retain: true, exhaust: true, fx: [{ k: "dmg", n: 12 }], text: "Deal 12 damage. Exhaust. Retain." },
-  "Purr":     { cost: 1, fx: [{ k: "lust", n: 4 }, { k: "block", n: 3 }], text: "Apply 4 lust. Gain 3 block." },
+  "Wink":     { cost: 0, fx: [{ k: "lust", n: 2 }], text: "Apply 2 lust." },
   "Tease":    { cost: 1, fx: [{ k: "lust", n: 5 }, { k: "lust", n: 3, if: { enemyLustGte: 30 } }], text: "Apply 5 lust. If the enemy has 30+ lust, +3 lust." },
+  "Tempt":    { cost: 1, fx: [{ k: "lust", n: 4 }, { k: "draw", n: 1 }], text: "Apply 4 lust. Draw 1 card." },
+  "Charm":    { cost: 1, fx: [{ k: "lust", n: 4 }, { k: "block", n: 3 }], text: "Apply 4 lust. Gain 3 block." },
   "Touch":    { cost: 1, fx: [{ k: "lust", n: 6 }, { k: "selfLust", n: 2 }], text: "Apply 6 lust. Gain 2 lust." },
+  "Show Off": { cost: 1, fx: [{ k: "lust", n: 6 }, { k: "lust", n: 3, if: { tag: "taur" } }], text: "Apply 6 lust. If taur, +3 lust." },
   "Lustful Strike": { cost: 1, fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 4 }], text: "Deal 4 damage. Apply 4 lust." },
+  "Combo":    { cost: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 4 }], text: "Deal 6 damage. Apply 4 lust." },
   "Seduce":   { cost: 2, retain: true, fx: [{ k: "lust", n: 10 }, { k: "draw", n: 1 }], text: "Apply 10 lust. Draw 1 card. Retain." },
-  "Feed":     { cost: 1, fx: [{ k: "dmg", n: 5 }, { k: "heal", n: 5 }], text: "Deal 5 damage. Heal 5 HP." },
-  "Musk":     { cost: 1, fx: [{ k: "lust", n: 4 }, { k: "draw", n: 1 }], text: "Apply 4 lust. Draw 1 card." },
-  "Infernal Embrace": { cost: 2, exhaust: true, fx: [{ k: "lust", n: 16 }, { k: "selfLust", n: 4 }], text: "Apply 16 lust. Gain 4 lust. Exhaust." },
-  "Rut Display": { cost: 1, fx: [{ k: "lust", n: 6 }, { k: "lust", n: 3, if: { tag: "taur" } }], text: "Apply 6 lust. If taur, +3 lust." },
-  "Preen":    { cost: 0, fx: [{ k: "lust", n: 2 }], text: "Apply 2 lust." },
-  // --- transformation cards: clean by default (effect + TF pressure); two carry a self-lust cost.
+  "Full Tease": { cost: 2, exhaust: true, fx: [{ k: "lust", n: 16 }, { k: "selfLust", n: 4 }], text: "Apply 16 lust. Gain 4 lust. Exhaust." },
+  // --- transformation cards (generic names): effect + TF pressure; two carry a self-lust cost.
   // "+1 <form> pressure": 3 pressure on one form converts one more part of your body toward it.
-  "Gutter Surge":  { cost: 1, tf: true, fx: [{ k: "dmg", n: 7, scale: { sp: "rat", n: 1 } }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 7 damage, +1 per rat part. +1 rat pressure." },
-  "Musk Bloom":    { cost: 1, tf: true, fx: [{ k: "lust", n: 6, scale: { sp: "rat", n: 1 } }, { k: "selfLust", n: 3 }, { k: "pressure", form: "rat", n: 1 }], text: "Apply 6 lust, +1 per rat part. Gain 3 lust. +1 rat pressure." },
-  "Ember Surge":   { cost: 1, tf: true, fx: [{ k: "dmg", n: 6, scale: { sp: "demon", n: 1 } }, { k: "block", n: 3 }, { k: "pressure", form: "demon", n: 1 }], text: "Deal 6 damage, +1 per demon part. Gain 3 block. +1 demon pressure." },
-  "Infernal Heat": { cost: 2, tf: true, fx: [{ k: "lust", n: 11, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 4 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 11 lust, +1 per demon part. Gain 4 lust. +1 demon pressure." },
-  "Antler Rush":   { cost: 1, tf: true, fx: [{ k: "dmg", n: 9, scale: { sp: "stag", n: 1 } }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 9 damage, +1 per stag part. +1 stag pressure." },
-  "Feather Storm": { cost: 1, tf: true, fx: [{ k: "dmg", n: 4, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 4 damage, +1 per corvid part. Draw 1 card. +1 corvid pressure." },
-  "Shake It Off":  { cost: 1, fx: [{ k: "exorcise" }, { k: "block", n: 3 }], text: "Exhaust a curse in hand. Gain 3 block." },
-  // --- CURSES (distinct frame). trig: when = onDraw | handEnd. unplayable cards can only be removed outside combat.
-  // needTag: the curse only applies to bodies with that tag. removeCost: coin price at a healer (default 12).
-  "Needy":   { curse: true, cost: 1, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Curse. At end of turn, if in hand: Gain 3 lust. Exhaust." },
-  "Rut":    { curse: true, cost: 2, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 5 }], text: "Curse. At end of turn, if in hand: Gain 5 lust. Exhaust." },
-  "Sensitive Spot": { curse: true, cost: 0, unplayable: true, fx: [], trig: [{ when: "onDraw", k: "selfLust", n: 3 }], text: "Curse. Unplayable. When drawn: Gain 3 lust." },
-  "Twitchy Tail": { curse: true, cost: 0, unplayable: true, needTag: "tailed", fx: [], trig: [{ when: "handEnd", k: "handMinus", n: 1 }], text: "Curse. Unplayable. At end of turn, if in hand: Next turn's hand has 1 fewer card." },
-  "Unwanted Erection": { curse: true, cost: 2, exhaust: true, needTag: "cock", fx: [], trig: [{ when: "onDraw", k: "selfLust", n: 2 }], text: "Curse. When drawn: Gain 2 lust. Exhaust." },
-  "Distracting Bounce": { curse: true, cost: 0, unplayable: true, needTag: "breasts", fx: [], trig: [{ when: "onDraw", k: "energy", n: -1 }], text: "Curse. Unplayable. When drawn: Lose 1 energy." },
-  "Demon's Brand": { curse: true, cost: 0, unplayable: true, removeCost: 35, fx: [], trig: [{ when: "onDraw", k: "energy", n: -1 }, { when: "handEnd", k: "selfLust", n: 2 }], text: "Curse. Unplayable. When drawn: Lose 1 energy. At end of turn, if in hand: Gain 2 lust." },
-  "Swarm Call":   { cost: 2, tf: true, fx: [{ k: "dmg", n: 10, scale: { sp: "rat", n: 1 } }, { k: "lust", n: 5 }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 10 damage, +1 per rat part. Apply 5 lust. +1 rat pressure." },
-  "Brimstone Kiss": { cost: 2, tf: true, fx: [{ k: "lust", n: 12, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 12 lust, +1 per demon part. Gain 5 lust. +1 demon pressure." },
-  "Stampede":     { cost: 2, tf: true, fx: [{ k: "dmg", n: 12, scale: { sp: "stag", n: 1 } }, { k: "block", n: 4 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 12 damage, +1 per stag part. Gain 4 block. +1 stag pressure." },
-  "Murder Storm": { cost: 1, tf: true, fx: [{ k: "dmg", n: 4, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 4 damage, +1 per corvid part. Draw 1 card. +1 corvid pressure." },
+  "Rat Strike":   { cost: 1, tf: true, fx: [{ k: "dmg", n: 7, scale: { sp: "rat", n: 1 } }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 7 damage, +1 per rat part. +1 rat pressure." },
+  "Rat Tease":    { cost: 1, tf: true, fx: [{ k: "lust", n: 6, scale: { sp: "rat", n: 1 } }, { k: "selfLust", n: 3 }, { k: "pressure", form: "rat", n: 1 }], text: "Apply 6 lust, +1 per rat part. Gain 3 lust. +1 rat pressure." },
+  "Demon Strike": { cost: 1, tf: true, fx: [{ k: "dmg", n: 6, scale: { sp: "demon", n: 1 } }, { k: "block", n: 3 }, { k: "pressure", form: "demon", n: 1 }], text: "Deal 6 damage, +1 per demon part. Gain 3 block. +1 demon pressure." },
+  "Demon Tease":  { cost: 2, tf: true, fx: [{ k: "lust", n: 11, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 4 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 11 lust, +1 per demon part. Gain 4 lust. +1 demon pressure." },
+  "Stag Strike":  { cost: 1, tf: true, fx: [{ k: "dmg", n: 9, scale: { sp: "stag", n: 1 } }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 9 damage, +1 per stag part. +1 stag pressure." },
+  "Corvid Strike": { cost: 1, tf: true, fx: [{ k: "dmg", n: 4, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 4 damage, +1 per corvid part. Draw 1 card. +1 corvid pressure." },
+  "Rat Surge":    { cost: 2, tf: true, fx: [{ k: "dmg", n: 10, scale: { sp: "rat", n: 1 } }, { k: "lust", n: 5 }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 10 damage, +1 per rat part. Apply 5 lust. +1 rat pressure." },
+  "Demon Surge":  { cost: 2, tf: true, fx: [{ k: "lust", n: 12, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 12 lust, +1 per demon part. Gain 5 lust. +1 demon pressure." },
+  "Stag Surge":   { cost: 2, tf: true, fx: [{ k: "dmg", n: 12, scale: { sp: "stag", n: 1 } }, { k: "block", n: 4 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 12 damage, +1 per stag part. Gain 4 block. +1 stag pressure." },
+  "Corvid Surge": { cost: 1, tf: true, fx: [{ k: "dmg", n: 4, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 4 damage, +1 per corvid part. Draw 1 card. +1 corvid pressure." },
   // ---- LUST TAKEOVER cards: never in your deck. As Lust climbs during a fight, ordinary cards in your hand and draw pile are
   // swapped for these (see updateTakeover). They revert when the fight ends. level = first takeover level that can produce it.
-  "Distracted":        { takeover: true, level: 1, cost: 1, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "You lost the plan three seconds ago. Your skin is louder than your thoughts." },
-  "Touch Yourself":    { takeover: true, level: 1, cost: 0, fx: [{ k: "selfLust", n: 5 }], text: "Gain 5 lust.", flavor: "Your hand is already there. You don't remember sending it." },
-  "Beg":               { takeover: true, level: 2, cost: 1, fx: [{ k: "selfLust", n: 8 }], text: "Gain 8 lust.", flavor: "\"Please\" comes out of your mouth before the rest of you has agreed to anything." },
-  "Present Yourself":  { takeover: true, level: 3, cost: 1, notTag: "taur", fx: [{ k: "selfLust", n: 10 }], text: "Gain 10 lust.", flavor: "You turn, bend, and stick it out. The fight is still going on. You are not a part of it." },
-  "Raise Your Rump":   { takeover: true, level: 3, cost: 1, needTag: "taur", fx: [{ k: "selfLust", n: 12 }], text: "Gain 12 lust.", flavor: "Your tail goes up and your forelegs go down. Your hindquarters have apparently made a decision." },
-  "Moan":              { takeover: true, level: 4, cost: 1, fx: [{ k: "selfLust", n: 9 }], text: "Gain 9 lust.", flavor: "The sound that comes out of you is not a battle cry." },
-  "Drop To Your Knees": { takeover: true, level: 5, cost: 0, fx: [{ k: "selfLust", n: 15 }], text: "Gain 15 lust.", flavor: "Your legs fold on their own. Floor, then hands, then whatever comes next." },
-  "Give In":           { takeover: true, level: 6, cost: 0, fx: [{ k: "selfLust", n: 30 }], text: "Gain 30 lust.", flavor: "There is nothing left in your head but yes." },
-  "Stroke Yourself":   { takeover: true, level: 2, cost: 0, needTag: "cock", fx: [{ k: "selfLust", n: 7 }], text: "Gain 7 lust.", flavor: "One slow pull, base to tip. Then another. You are in a fight." },
-  "Rub Yourself":      { takeover: true, level: 2, cost: 0, needTag: "pussy", fx: [{ k: "selfLust", n: 7 }], text: "Gain 7 lust.", flavor: "Two fingers, flat, slow circles. Your thighs close around your own wrist." },
-  "Grope Your Chest":  { takeover: true, level: 2, cost: 0, needTag: "breasts", fx: [{ k: "selfLust", n: 6 }], text: "Gain 6 lust.", flavor: "You squeeze, thumb across the nipple, and your breath catches." },
-  "Tail Between Your Legs": { takeover: true, level: 2, cost: 0, needTag: "tailed", fx: [{ k: "selfLust", n: 6 }], text: "Gain 6 lust.", flavor: "Your tail curls up between your thighs and starts working, and you let it." },
-  "In The Way":        { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "bigcock", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Unplayable. At end of turn, if in hand: Gain 3 lust.", flavor: "It is hard, it is long, and it is pressed against everything you try to do." },
-  "Heavy Chest":       { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "bigbust", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Unplayable. At end of turn, if in hand: Gain 3 lust.", flavor: "Every step swings them, and every swing is a hand on your nipples." },
-  "Swaying Hips":      { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "bigass", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "You can feel how you walk. Everyone else can see it." },
-  "Hooves Shuffling":  { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "taur", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "You keep shifting your weight from hoof to hoof, and your barrel is warm and your flanks are twitching." },
-  "Dripping":          { takeover: true, level: 1, cost: 0, unplayable: true, needTag: "pussy", fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust.", flavor: "Wet down the inside of one thigh, and you know it shows." },
+  // needAny: the card only appears if the body has at least one of those tags.
+  "Distracted":        { takeover: true, level: 1, cost: 1, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust." },
+  "Aroused":           { takeover: true, level: 1, cost: 0, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 2 }], text: "Unplayable. At end of turn, if in hand: Gain 2 lust." },
+  "Weighed Down":      { takeover: true, level: 1, cost: 0, unplayable: true, needAny: ["bigcock", "bigbust", "bigass", "taur"], fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Unplayable. At end of turn, if in hand: Gain 3 lust." },
+  "Touch Yourself":    { takeover: true, level: 1, cost: 0, fx: [{ k: "selfLust", n: 5 }], text: "Gain 5 lust." },
+  "Beg":               { takeover: true, level: 2, cost: 1, fx: [{ k: "selfLust", n: 8 }], text: "Gain 8 lust." },
+  "Present Yourself":  { takeover: true, level: 3, cost: 1, fx: [{ k: "selfLust", n: 10 }], text: "Gain 10 lust." },
+  "Moan":              { takeover: true, level: 4, cost: 1, fx: [{ k: "selfLust", n: 9 }], text: "Gain 9 lust." },
+  "Drop To Your Knees": { takeover: true, level: 5, cost: 0, fx: [{ k: "selfLust", n: 15 }], text: "Gain 15 lust." },
+  "Give In":           { takeover: true, level: 6, cost: 0, fx: [{ k: "selfLust", n: 30 }], text: "Gain 30 lust." },
   "Intrusive Thought": { cost: 0, fx: [{ k: "selfLust", n: 5 }], exhaust: true, junk: true, text: "Gain 5 lust. Exhaust." }
+};
+// ---------------------------------------------------------------- CURSES (v0.6)
+// Curses are no longer cards. Each is a persistent condition with a real effect, carried in c.curses (max MAX_CURSES) and swapped with the body.
+//   mods:      combat/passive modifiers merged into getMods (lustTakenPct, lustDealtPct, openLust = lust you start every fight with,
+//              takeoverShift = lust-takeover levels added once Lust is 5+)
+//   stats:     overworld stat modifiers (apply to every event check, and to conditional options)
+//   hourLust:  Lust gained per hour passing outside combat, up to hourLustCap (never past it)
+//   compelLust: while Lust is at least this, sexual cards are compelled (the same rule as very low Mental)
+//   removeCost: coin price at a healer (default 12)
+// They are rare on purpose: see ENEMIES (lossCurse / lossCurseChance), TF_CURSES and the events that offer one.
+const CURSES = {
+  "Demon's Brand": { removeCost: 35, mods: { openLust: 10 }, stats: { will: -2 }, text: "You start every fight with +10 lust. Will -2." },
+  "Needy": { removeCost: 20, hourLust: 1, hourLustCap: 50, mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier." },
+  "Sensitive Spot": { removeCost: 15, mods: { lustTakenPct: 25 }, stats: { grace: -1 }, text: "You take 25% more lust. Grace -1." },
+  "Rut": { removeCost: 15, compelLust: 50, stats: { might: 1, charm: 1, wit: -2 }, text: "While Lust is 50+, your sexual cards are compelled. Might +1, Charm +1, Wit -2." }
 };
 // Base deck + stat-derived additions (in priority order; the last ones are dropped first when the
 // sexual-card cap is hit -- see buildDeck).
@@ -529,27 +537,24 @@ const STAT_CARDS = [
   { card: "Touch",  cond: { lustGte: 40 } },
   { card: "Lustful Strike", cond: { corrGte: 15 } },
   { card: "Seduce", cond: { corrGte: 30 } },
-  { card: "Feed",   cond: { corrGte: 50 } },
+  { card: "Drain",  cond: { corrGte: 50 } },
   { card: "Cold Logic", cond: { mentalGte: 70 } },
-  { card: "Gutter Surge", cond: { spGte: ["rat", 2] } }, { card: "Musk Bloom", cond: { spGte: ["rat", 2] } },
-  { card: "Ember Surge", cond: { spGte: ["demon", 2] } }, { card: "Infernal Heat", cond: { spGte: ["demon", 2] } },
-  { card: "Antler Rush", cond: { spGte: ["stag", 2] } }, { card: "Feather Storm", cond: { spGte: ["corvid", 2] } },
-  { card: "Swarm Call", cond: { spGte: ["rat", 4] } }, { card: "Brimstone Kiss", cond: { spGte: ["demon", 4] } },
-  { card: "Stampede", cond: { spGte: ["stag", 4] } }, { card: "Murder Storm", cond: { spGte: ["corvid", 4] } },
-  { card: "Shake It Off", cond: { hasCurse: true } },
+  { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
+  { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } },
+  { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } },
+  { card: "Rat Surge", cond: { spGte: ["rat", 4] } }, { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
+  { card: "Stag Surge", cond: { spGte: ["stag", 4] } }, { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
   { card: "Focus",  cond: { lustGte: 60 } },
   { card: "Intrusive Thought", cond: { mentalLt: 30 } },
   { card: "Intrusive Thought", cond: { mentalLt: 15 } }
 ];
 const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
-const MAX_CURSES = 4;             // persistent curses carried at once
-// TF thresholds: first time your body meets the condition (via a transformation), you gain the curse (once per run).
+const MAX_CURSES = 4;             // persistent curses carried at once (only 4 exist for now)
+// TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
+// v0.6: only one is left, so curses stay rare.
 const TF_CURSES = [
-  { id: "tail", when: { tag: "tailed" }, pool: ["Twitchy Tail"] },
-  { id: "bounce", when: { allOf: [{ tag: "taur" }, { tag: "breasts" }] }, pool: ["Distracting Bounce"] },
-  { id: "erection", when: { allOf: [{ tag: "cock" }, { tag: "monstrous" }] }, pool: ["Unwanted Erection"] },
-  { id: "needy", when: { tag: "demon" }, pool: ["Needy"] }
+  { id: "needy", when: { spGte: ["demon", 3] }, pool: ["Needy"] }
 ];
 const SEX_CARD_CAP = 0.4;      // sexual cards may be at most 40% of the deck
 const LUST_PER_TURN_CAP = 14;  // incoming lust per enemy action
@@ -567,36 +572,38 @@ const ITEMS = {
 // ---------------------------------------------------------------- ENEMIES (all names and descriptions are placeholders; the mechanics are the old templates)
 // lust: {max, resist (0..1 reduction, 1=immune, negative=weak), likes[], dislikes[]} -- likes/dislikes are body tags.
 // sex: "m" | "f" | null. Your orientation nudges lust dealt and taken against sexed enemies (see orientMult).
+// lossTf: {form, n}: the transformation a loss applies (null = none; only clearly thematic losses have one, see docs/COMBAT_AUDIT.md).
+// lossCurse / lossCurseChance: the curse a loss may give (default chance 1). Curses are rare (see CURSES).
 // corruptionOnLoss: the ONLY way an enemy raises Corruption, and only demons have it. (Victory never does.)
 const ENEMIES = {
-  bruiser: { name: "Hired Bruiser", sex: "m", hp: 88, tags: ["human", "muscle"], corruptionOnLoss: 0, lossCurse: null,
+  bruiser: { name: "Hired Bruiser", sex: "m", hp: 88, tags: ["human", "muscle"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 0, resist: 1, likes: [], dislikes: ["monstrous"], note: "[placeholder] Lust-immune template." },
     desc: `[placeholder: describe the hired bruiser]. He is here to hurt you for coin.`,
     pattern: [{ name: "Heavy Swing", dmg: 23 }, { name: "Brace", block: 10 }, { name: "Shove", dmg: 13, mental: 4 }] },
-  scavenger: { name: "Pier Scavenger", sex: "m", hp: 80, tags: ["rat", "vermin"], corruptionOnLoss: 0, lossCurse: ["Needy"],
-    lust: { max: 58, resist: -0.25, likes: ["small", "rat"], dislikes: [], note: "[placeholder] Weak to lust, shuffles Needy into your deck." },
+  scavenger: { name: "Pier Scavenger", sex: "m", hp: 80, tags: ["rat", "vermin"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 58, resist: -0.25, likes: ["small", "rat"], dislikes: [], note: "[placeholder] Weak to lust." },
     desc: `[placeholder: describe the pier scavenger]. He is grinning at you.`,
-    pattern: [{ name: "Gnaw", dmg: 21 }, { name: "Skitter", block: 7 }, { name: "Dirty Rush", dmg: 10, lust: 14, curse: ["Needy"] }] },
-  imp: { name: "Contract Imp", sex: "f", hp: 94, tags: ["demon", "supernatural"], corruptionOnLoss: 22, lossCurse: ["Demon's Brand"],
+    pattern: [{ name: "Gnaw", dmg: 21 }, { name: "Skitter", block: 7 }, { name: "Dirty Rush", dmg: 10, lust: 14 }] },
+  imp: { name: "Contract Imp", sex: "f", hp: 94, tags: ["demon", "supernatural"], corruptionOnLoss: 22, lossCurse: ["Demon's Brand"], lossCurseChance: 1, lossTf: { form: "demon", n: 2 },
     lust: { max: 90, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it costs Corruption and brands you." },
     desc: `[placeholder: describe the contract imp]. She is holding out a pen.`,
-    pattern: [{ name: "Fine Print", block: 10 }, { name: "Hellfire Claw", dmg: 22 }, { name: "Silken Offer", lust: 14, mental: 4, curse: ["Rut"] }, { name: "Hellfire Claw", dmg: 26 }] },
-  fiend: { name: "Cinder Fiend", sex: "f", hp: 72, tags: ["demon", "supernatural"], corruptionOnLoss: 18, lossCurse: ["Sensitive Spot"],
+    pattern: [{ name: "Fine Print", block: 10 }, { name: "Hellfire Claw", dmg: 22 }, { name: "Silken Offer", lust: 14, mental: 4 }, { name: "Hellfire Claw", dmg: 26 }] },
+  fiend: { name: "Cinder Fiend", sex: "f", hp: 72, tags: ["demon", "supernatural"], corruptionOnLoss: 18, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: { form: "demon", n: 1 },
     lust: { max: 65, resist: 0.5, likes: ["corrupt"], dislikes: [], note: "[placeholder] Demon. Mental drain, lust-resistant." },
     desc: `[placeholder: describe the cinder fiend]. It is made of smoke and ash.`,
-    pattern: [{ name: "Ash Grasp", dmg: 18 }, { name: "Whisper", mental: 6, lust: 7, curse: ["Sensitive Spot"] }, { name: "Choke", dmg: 25 }] },
-  warden: { name: "Field Warden", sex: "f", hp: 90, tags: ["stag", "taur", "supernatural"], corruptionOnLoss: 0, lossCurse: ["Rut"],
+    pattern: [{ name: "Ash Grasp", dmg: 18 }, { name: "Whisper", mental: 6, lust: 7 }, { name: "Choke", dmg: 25 }] },
+  warden: { name: "Field Warden", sex: "f", hp: 90, tags: ["stag", "taur", "supernatural"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 83, resist: 0.15, likes: ["human", "passing"], dislikes: ["rat", "vermin"], note: "[placeholder] Stag-taur. Charges for big damage." },
     desc: `[placeholder: describe the field warden]. She is a stag-taur with a spear.`,
     pattern: [{ name: "Stalk", block: 8 }, { name: "Spear Jab", dmg: 15 }, { name: "Charge", dmg: 24 }] },
-  thief: { name: "Skin-thief", sex: null, hp: 86, tags: ["supernatural", "doppel"], corruptionOnLoss: 0, lossCurse: null, theft: true,
+  thief: { name: "Skin-thief", sex: null, hp: 86, tags: ["supernatural", "doppel"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, theft: true,
     lust: { max: 60, resist: 0, likes: ["passing"], dislikes: [], note: "It wants what you are wearing." },
     desc: `[placeholder: describe the skin-thief]. It is wearing a face it hasn't finished choosing.`,
-    pattern: [{ name: "Slip", dmg: 22 }, { name: "Mimic", block: 8 }, { name: "Wear Your Face", dmg: 11, mental: 5, curse: ["Twitchy Tail", "Distracting Bounce"] }] },
-  wraith: { name: "Fog Wraith", sex: null, hp: 70, tags: ["spirit", "supernatural"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"],
+    pattern: [{ name: "Slip", dmg: 22 }, { name: "Mimic", block: 8 }, { name: "Wear Your Face", dmg: 11, mental: 5 }] },
+  wraith: { name: "Fog Wraith", sex: null, hp: 70, tags: ["spirit", "supernatural"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 65, resist: 0.5, likes: [], dislikes: [], note: "[placeholder] Spirit. Barely a body." },
     desc: `[placeholder: describe the fog wraith]. It drifts closer.`,
-    pattern: [{ name: "Cold Grasp", dmg: 18 }, { name: "Whisper", mental: 6, lust: 7, curse: ["Sensitive Spot"] }, { name: "Choke", dmg: 24 }] }
+    pattern: [{ name: "Cold Grasp", dmg: 18 }, { name: "Whisper", mental: 6, lust: 7 }, { name: "Choke", dmg: 24 }] }
 };
 const BAD_ENDS = {
   fallen: { title: "Corruption", text: `[placeholder: bad end. Your Corruption reached 100 and you stopped being someone who could come back from it.]` },
@@ -743,6 +750,12 @@ const EVENTS = {
     choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { text: `[placeholder: it holds]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: you do what you can]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "hp", n: -4 }] } }, { text: "Leave it" }] },
   p_toll: { r: "local", at: "perryn", area: "underbridge", cond: { flag: "bridge_fixed" }, title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] },
 
+  // events that only appear while you carry a particular curse (curses are conditions: they change which cards you are dealt)
+  p_brand: { r: "local", at: "perryn", area: "docks", cond: { curse: "Demon's Brand" }, title: "A Sailor Sees the Brand", h: 1, text: `[placeholder: a sailor stares at your Demon's Brand]`,
+    choices: [{ text: "Show it off", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: it earns you a drink and a coin]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they back away]`, fx: [{ k: "mental", n: -3 }] } }, { text: "Cover it up" }] },
+  c_curse_itch: { r: "common", title: "Your Curse Acts Up", h: 1, cond: { hasCurse: true }, text: `[placeholder: your curse acts up]`,
+    choices: [{ text: "Ride it out", check: { stat: "will", dc: 8 }, pass: { text: `[placeholder: it passes]`, fx: [{ k: "mental", n: 2 }] }, fail: { text: `[placeholder: it does not pass]`, fx: [{ k: "lust", n: 12 }] } }, { text: "Ignore it" }] },
+
   // ---------------------------------------------------------------- St. Angus
   s_harvest: { r: "local", at: "stangus", area: "farmlands", title: "Harvest Help", h: 3, text: `[placeholder: the harvest needs hands]`,
     choices: [{ text: "Work the rows", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: a good day's work]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: a poor day's work]`, fx: [{ k: "coin", n: 4 }] } }, { text: "Move on" }] },
@@ -831,7 +844,7 @@ const SCENES = {
       { text: "Leave" }
     ] },
   svc_purge: { text: `[placeholder: you drink the draught. It is bitter and it works]` },
-  svc_uncurse: { text: `[placeholder: the healer names a price for each curse. Demon's Brands cost extra]`, gen: "curseRemoval",
+  svc_uncurse: { text: `[placeholder: the healer names a price for each curse. A Demon's Brand costs extra]`, gen: "curseRemoval",
     choices: [{ text: "Purge them all (40 coin)", cond: { hasCurse: true, coinGte: 40 }, why: "You need 40 coin and at least one curse.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] },
   svc_tonics: { text: `[placeholder: the tonic stall sells bottles that make parts grow or shrink. 10 coin each. NPC name TBD]`,
     choices: [
@@ -856,13 +869,13 @@ const SCENES = {
   win_bruiser: { text: `[placeholder: win scene, Hired Bruiser]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] },
   lose_bruiser: { text: `[placeholder: loss scene, Hired Bruiser. He takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] },
   win_scavenger: { text: `[placeholder: win scene, Pier Scavenger]`, choices: [{ text: "Take his coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
-  lose_scavenger: { text: `[placeholder: loss scene, Pier Scavenger. Rat transformation]`, fx: [{ k: "tf", form: "rat", n: 1 }, { k: "mental", n: -3 }] },
+  lose_scavenger: { text: `[placeholder: loss scene, Pier Scavenger. He takes coin]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] },
   win_imp: { text: `[placeholder: win scene, Contract Imp]`, choices: [{ text: "Take her purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on her", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] },
-  lose_imp: { text: `[placeholder: loss scene, Contract Imp. Demon transformation, a brand, and Corruption]`, fx: [{ k: "tf", form: "demon", n: 2 }, { k: "mental", n: -5 }] },
+  lose_imp: { text: `[placeholder: loss scene, Contract Imp. She changes you, brands you, and costs you Corruption]`, fx: [{ k: "mental", n: -5 }] },
   win_fiend: { text: `[placeholder: win scene, Cinder Fiend]`, choices: [{ text: "Take the ash-coins (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away", fx: [{ k: "mental", n: 3 }] }] },
-  lose_fiend: { text: `[placeholder: loss scene, Cinder Fiend. Mental damage and Corruption]`, fx: [{ k: "mental", n: -8 }] },
+  lose_fiend: { text: `[placeholder: loss scene, Cinder Fiend. Mental damage, a small change, and Corruption]`, fx: [{ k: "mental", n: -8 }] },
   win_warden: { text: `[placeholder: win scene, Field Warden]`, choices: [{ text: "Take her coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Spend time with her", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
-  lose_warden: { text: `[placeholder: loss scene, Field Warden. Stag transformation]`, fx: [{ k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }] },
+  lose_warden: { text: `[placeholder: loss scene, Field Warden. She sends you off]`, fx: [{ k: "mental", n: -3 }] },
   win_wraith: { text: `[placeholder: win scene, Fog Wraith]`, fx: [{ k: "mental", n: 4 }] },
   lose_wraith: { text: `[placeholder: loss scene, Fog Wraith]`, fx: [{ k: "mental", n: -8 }] },
   win_thief: { text: `[placeholder: win scene, Skin-thief]`, choices: [{ text: "Squeeze it for a rumour", fx: [{ k: "flag", f: "thief_hint" }] }, { text: "Take its coin (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Walk away" }] },
@@ -889,7 +902,7 @@ const RELIEVE = {
   cock: {
     human: [
       `[x]You wrap your hand around your [cocklen] inch cock and stroke it from root to tip, thumb over the head on every upstroke. Your balls, [balls] inches across, pull up tight as you speed up.[|]You settle in and take care of yourself until the tension lets go.[/x]`,
-      `[x]You spit in your palm and get it going, [cocklen] inches of cock in a fist that doesn't quite close around the [cockgirth] inch girth. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]`
+      `[x]You spit in your palm and get it going, [cocklen] inches of cock in your fist, [cockgirth] inches thick. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]`
     ],
     rat: [
       `[x]Your rat-cock is [cocklen] inches of ridged, slick, twitching cock, and it jumps the moment you touch it. You work it fast and sloppy, [if tailed]tail lashing behind you, [/if]balls slapping your wrist.[|]You get things going quickly and finish quickly.[/x]`,
@@ -900,7 +913,7 @@ const RELIEVE = {
       `[x]You grip all [cocklen] inches of your barbed cock and squeeze. The barbs catch your palm and you grind down into the burn, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]`
     ],
     stag: [
-      `[x]Your stag-cock is [cocklen] inches long, [cockgirth] around and flaring to [flare] at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]`,
+      `[x]Your stag-cock is [cocklen] inches long, [cockgirth] thick and flaring to [flare] across at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]`,
       `[x]Your stag-cock comes out of its sheath thick and slick, [cocklen] inches of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]`
     ],
     corvid: [
@@ -979,7 +992,7 @@ const TAKEOVER_LOSS = [
 // ENGINE  (fixed mechanics: no content lives below this line)
 // ======================================================================
 let state = null;
-let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false };
+let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
 const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses"];
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
@@ -1034,8 +1047,8 @@ function growBody(c, what, n, quiet) {
   if (what === "cock") {
     if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
     b.cockLen = clampEndow("cockLen", b.cockLen + n);
-    msg = up ? `Your cock swells with a hot, tingling rush and gains ${fmtNum(b.cockLen - before.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} around, and your balls have grown to ${fmtNum(ballOf(c))} inches across to match.`
-      : `Your cock shrinks back, losing ${fmtNum(before.cockLen - b.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} around.`;
+    msg = up ? `Your cock swells with a hot, tingling rush and gains ${fmtNum(b.cockLen - before.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick, and your balls have grown to ${fmtNum(ballOf(c))} inches across to match.`
+      : `Your cock shrinks back, losing ${fmtNum(before.cockLen - b.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick.`;
   } else if (what === "bust") {
     b.breasts = clampEndow("breasts", b.breasts + n); syncChest(c);
     msg = up ? `A heavy tingle runs through your chest and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"}, to ${b.breasts ? bandOf(c) + CUPS[b.breasts] : "barely there"}. Nothing you own fits the same.`
@@ -1080,8 +1093,8 @@ function measurements(c) {
   rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${bustOf(c)}")` : `flat (band ${bandOf(c)}")`]);
   rows.push(["Waist / hips", `${waistOf(c)}" / ${hipsOf(c)}"`]);
   if (d.tags.has("cock")) {
-    const s = shapeOf(c); rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(girthOf(c))}" around`]);
-    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${fmtNum(flareOf(c))}" around`]);
+    const s = shapeOf(c); rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(girthOf(c))}" across`]);
+    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${fmtNum(flareOf(c))}" across`]);
     rows.push(["Balls", `${fmtNum(ballOf(c))}" each`]);
   }
   if (d.tags.has("pussy")) rows.push(["Pussy", `${fmtNum(b.vagDepth)}" deep, ${LOOSE_WORDS[b.vagLoose]}`]);
@@ -1124,8 +1137,9 @@ function hasTag(c, t) {
   return derive(c).tags.has(t);
 }
 function getMods(c) {
-  const m = {};
-  derive(c).passives.forEach(p => { if (checkCond(p.cond, c)) Object.keys(p.mods || {}).forEach(k => { m[k] = (m[k] || 0) + p.mods[k]; }); });
+  const m = {}, add = mods => Object.keys(mods || {}).forEach(k => { m[k] = (m[k] || 0) + mods[k]; });
+  derive(c).passives.forEach(p => { if (checkCond(p.cond, c)) add(p.mods); });
+  (c.curses || []).forEach(id => { if (CURSES[id]) add(CURSES[id].mods); });   // curses are persistent conditions with real effects
   return m;
 }
 function checkCond(k, c) {
@@ -1145,7 +1159,9 @@ function checkCond(k, c) {
   if (k.hasCurse && !((c.curses || []).length > 0)) return false;
   if (k.item && !(c.items[k.item] > 0)) return false;
   if (k.notItem && c.items[k.notItem] > 0) return false;
-  if (k.statGte && !Object.keys(k.statGte).every(s => ((c.stats || {})[s] || 0) >= k.statGte[s])) return false;
+  if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
+  if (k.curse && !(c.curses || []).includes(k.curse)) return false;
+  if (k.notCurse && (c.curses || []).includes(k.notCurse)) return false;
   if (k.orient && !arr(k.orient).includes(c.orient)) return false;
   if (k.notOrient && arr(k.notOrient).includes(c.orient)) return false;
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
@@ -1239,12 +1255,12 @@ function transformPart(c, slot, id, announce) {
 function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : FORMS[formId].parts[slot]; }
 function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => c.parts[slot] !== formTarget(c, formId, slot)); }
 // ---- curses (permanent, carried in c.curses; swapped with the body)
-function curseAllowed(id, c) { const k = CARDS[id]; return !!k && !!k.curse && (!k.needTag || hasTag(c || state.player, k.needTag)); }
+function curseAllowed(id) { return !!CURSES[id]; }
 function addCurse(pool) {
   const p = state.player, ids = (Array.isArray(pool) ? pool : [pool]).filter(id => curseAllowed(id, p) && p.curses.indexOf(id) < 0);
   if (!ids.length) return null;
   if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
-  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CARDS[id].text})*`); return id;
+  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CURSES[id].text})*`); return id;
 }
 function removeCurse(id) {
   const cs = state.player.curses; if (!cs.length) return null;
@@ -1336,9 +1352,19 @@ function dateText(day) {   // placeholder calendar: real month names, no year
   while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }
   return d + " " + MONTHS[m][0];
 }
-function advance(h) { state.clock += Math.max(0, h || 0); }
+function advance(h) {
+  h = Math.max(0, h || 0); state.clock += h;
+  if (state.mode === "combat" || !h) return;
+  const p = state.player; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
+  (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
+  if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
+}
 // ---------------------------------------------------------------- overworld stats
-function statOf(c, s) { return ((c || state.player).stats || {})[s] || 0; }
+function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
+  c = c || state.player; let v = (c.stats || {})[s] || 0;
+  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
+  return Math.max(0, v);
+}
 function addStat(s, n) {
   const p = state.player, before = p.stats[s]; p.stats[s] = clamp(before + n, 1, STAT_MAX);
   if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
@@ -1400,7 +1426,7 @@ function newGame(opts) {
   return state;
 }
 // v0.5 was a clean reset: nothing older than SAVE_VERSION loads. Future bumps add MIGRATIONS[n] (n -> n+1) here.
-const MIGRATIONS = {};
+const MIGRATIONS = { 6: s => s };   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
 function migrate(s) {
   if (!s || typeof s !== "object") throw new Error("bad save");
   let v = s.saveVersion || 1;
@@ -1409,7 +1435,7 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse);
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CURSES[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
@@ -1433,18 +1459,17 @@ function loadGame() {
 // ---------------------------------------------------------------- deck
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these; tests cover them)
-function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.curse ? "curse" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
-const TYPE_LABEL = { takeover: "Lust takeover", curse: "Curse", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
-const TYPE_GLYPH = { takeover: "\u2764", curse: "\u2620", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
+function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
+const TYPE_LABEL = { takeover: "Lust takeover", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
+const TYPE_GLYPH = { takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
 function condLabel(k) {
   if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
   if (k.lustGte != null) return "Lust " + k.lustGte + "+"; if (k.corrGte != null) return "Corruption " + k.corrGte + "+";
   if (k.mentalGte != null) return "Mental " + k.mentalGte + "+"; if (k.mentalLt != null) return "Mental under " + k.mentalLt;
-  if (k.spGte) return k.spGte[0] + " parts " + k.spGte[1] + "+"; if (k.hasCurse) return "carrying a curse"; return "body";
+  if (k.spGte) return k.spGte[0] + " parts " + k.spGte[1] + "+"; return "body";
 }
 function cardSource(id, c) {
   c = c || (state && state.player); const card = CARDS[id];
-  if (card.curse) return "Curse";
   if (card.takeover) return "Lust takeover";
   if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
   const hit = [];
@@ -1463,7 +1488,6 @@ function buildDeck(c) {
     let k = -1; for (let i = list.length - 1; i >= 0; i--) if (isSexual(list[i])) { k = i; break; }
     list.splice(k, 1);
   }
-  (c.curses || []).forEach(id => list.push(id));   // permanent curses ride in the deck (outside the sexual cap)
   return list;
 }
 function handSize(c) {
@@ -1484,15 +1508,17 @@ function runTrig(id, when) {
     if (t.when !== when) return;
     if (t.k === "selfLust") { addLust(p, t.n); log(`*${id}: +${t.n} lust.*`); }
     else if (t.k === "energy") { cb.energy = Math.max(0, cb.energy + t.n); log(`*${id}: ${t.n} energy.*`); }
-    else if (t.k === "handMinus") { cb.handPenalty += t.n; log(`*${id}: next turn's hand is ${t.n} card smaller.*`); }
   });
 }
 // ---------------------------------------------------------------- LUST TAKEOVER (the deck reflects your state)
 // Level = floor(Lust / TAKEOVER_STEP), 0..6. During a fight, level/6 of the ordinary cards in hand + draw pile are swapped
 // for takeover cards (body-aware, mostly harmful or dead). Swaps are recorded so Focus-style "clear your head" can undo some;
 // all of it lives in combat piles only, so it ends with the fight. At level 6 everything you draw is a takeover card.
-function takeoverLevel(c) { return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP)); }
-function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && (!k.needTag || hasTag(c, k.needTag)) && (!k.notTag || !hasTag(c, k.notTag)); }
+function takeoverLevel(c) {   // a curse can shift the level up (only once Lust is 5+, so a calm fight stays calm)
+  const shift = c.lust >= 5 ? (c.curses || []).reduce((s, id) => s + ((CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) || 0), 0) : 0;
+  return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP) + shift);
+}
+function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && (!k.needTag || hasTag(c, k.needTag)) && (!k.needAny || k.needAny.some(t => hasTag(c, t))) && (!k.notTag || !hasTag(c, k.notTag)); }
 function takeoverPick(level, c) {
   const pool = Object.keys(CARDS).filter(id => takeoverOk(id, c) && CARDS[id].level <= level), w = id => CARDS[id].level * CARDS[id].level;
   let r = rand() * pool.reduce((s, id) => s + w(id), 0);
@@ -1500,14 +1526,14 @@ function takeoverPick(level, c) {
   return pool[pool.length - 1];
 }
 function takeoverStats(cb) {
-  const ids = cb.hand.concat(cb.draw).filter(id => !CARDS[id].curse && !CARDS[id].junk);
+  const ids = cb.hand.concat(cb.draw).filter(id => !CARDS[id].junk);
   return { total: ids.length, swapped: ids.filter(id => CARDS[id].takeover).length, hand: cb.hand.filter(id => CARDS[id].takeover).length };
 }
 function updateTakeover() {
   const cb = state.combat; if (!cb) return; const p = state.player, level = takeoverLevel(p); cb.takeLevel = level; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
   if (!level) return;
   const slots = []; cb.hand.forEach((id, i) => slots.push({ a: cb.hand, i, hand: true })); cb.draw.forEach((id, i) => slots.push({ a: cb.draw, i }));
-  const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.curse && !k.junk; });
+  const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.junk; });
   const have = counted.filter(s => CARDS[s.a[s.i]].takeover).length;
   const want = level >= TAKEOVER_MAX ? counted.length : Math.ceil(counted.length * level / TAKEOVER_MAX);
   const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
@@ -1529,7 +1555,9 @@ function revertTakeover(n) {
   if (done) log(`*Your head clears a little: ${done} card${done > 1 ? "s" : ""} turn back into what they were.*`);
   return done;
 }
-const isCompelled = id => state.player.mental < 15 && isSexual(id);
+// sexual cards are compelled at very low Mental, or by a curse (Rut) while Lust is high enough
+function compelOn(c) { return c.mental < 15 || (c.curses || []).some(id => CURSES[id] && CURSES[id].compelLust != null && c.lust >= CURSES[id].compelLust); }
+const isCompelled = id => compelOn(state.player) && isSexual(id);
 
 // ---------------------------------------------------------------- combat
 function intentOf(cb) { const e = ENEMIES[cb.enemyId]; return e.pattern[cb.enemy.idx % e.pattern.length]; }
@@ -1537,8 +1565,7 @@ function intentText(it) {
   const t = [];
   if (it.dmg) t.push("Attack " + it.dmg); if (it.block) t.push("Guard " + it.block);
   if (it.lust) t.push("Lust " + it.lust); if (it.mental) t.push("Mental -" + it.mental);
-  if (it.curse) t.push("Curse: " + it.curse.join("/"));
-  return it.name + ": " + t.join(", ");
+    return it.name + ": " + t.join(", ");
 }
 function enemyLustMult(e, c) {
   const L = e.lust; if (L.max <= 0) return 0;
@@ -1553,6 +1580,8 @@ function startCombat(enemyId, opts) {
     enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   state.mode = "combat"; state.scene = null; state.hand = null;
+  state.log = [];   // entering a fight flushes the text log, so the fight reads on a clean page
+  const open = getMods(p).openLust || 0; if (open) { addLust(p, Math.max(0, Math.min(open, 99 - p.lust))); log(`*Your curse acts up: you start this fight with ${Math.round(p.lust)} lust.*`); }
   log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
   updateTakeover();
   playerTurnStart(true);
@@ -1565,7 +1594,7 @@ function playerTurnStart(first) {
   const n = Math.max(first ? 1 : 0, handSize(p) - cb.handPenalty - cb.hand.length); cb.handPenalty = 0;
   updateTakeover();
   drawCards(n);
-  if (p.mental < 15) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
+  if (compelOn(p)) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
 }
 function applyCardFx(card, id) {
   const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), def = ENEMIES[cb.enemyId];
@@ -1582,7 +1611,6 @@ function applyCardFx(card, id) {
       case "block": cb.block += f.n; msg.push(`${f.n} block`); break;
       case "heal": healPlayer(f.n); msg.push(`heal ${f.n}`); break;
       case "pressure": applyPressure(f.form, f.n * ((derive(p).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); break;
-      case "exorcise": { const k = cb.hand.findIndex(h => CARDS[h].curse); if (k >= 0) { const gone = cb.hand.splice(k, 1)[0]; cb.exhaust.push(gone); msg.push(`exhaust ${gone}`); } else msg.push("no curse in hand"); break; }
       case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
       case "selfLust": addLust(p, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
       case "lust": {
@@ -1634,7 +1662,6 @@ function enemyAct() {
     n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
   }
   if (it.mental) { const lost = Math.min(it.mental, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); addMental(-lost); msg.push(lost < it.mental ? `Mental -${lost} (you hold on)` : `Mental -${lost}`); }
-  if (it.curse) { const ok = it.curse.filter(id => curseAllowed(id, p)); if (ok.length) { const id = ok[randInt(ok.length)]; cb.discard.push(id); msg.push(`shuffles ${id} (curse) into your deck for this fight`); } }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
   e.idx++;
   updateTakeover();
@@ -1662,7 +1689,8 @@ function endCombat(result, cause) {
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
     runScene("lose_" + id + (hunt ? "_hunt" : ""), "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
-    if (!hunt && def.lossCurse && state.mode !== "end") addCurse(def.lossCurse);
+    if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
+    if (!hunt && def.lossCurse && state.mode !== "end" && rand() < (def.lossCurseChance == null ? 1 : def.lossCurseChance)) addCurse(def.lossCurse);
     state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
     checkEnds();
   }
@@ -1692,7 +1720,7 @@ function sceneChoices() {
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
   const out = [];
-  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const cost = CARDS[id].removeCost || 12;
+  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const cost = CURSES[id].removeCost || 12;
     out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
   return out.concat(s.choices || []);
 }
@@ -1889,19 +1917,24 @@ const corr = s => String(s).replace(/\{c\}([\s\S]*?)\{\/c\}/g, '<span class="cor
   .replace(/(^|[^\w>-])((?:Corruption|corruption|corrupt(?:ed|ion|ing)?))(?![\w-]*<\/span>)/g, (m, a, w) => a + '<span class="corr">' + w + "</span>");
 const fmt = s => corr(esc(s)).replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");
 const plain = s => String(s).replace(/\{\/?c\}/g, "");
-let debugOn = false;
+let debugOn = false, urlDev = false;
+// Dev mode (shows the transformation-progress panel and the Debug button): the Settings checkbox, or a #dev... URL hash.
+const devMode = () => !!(settings.dev || urlDev);
 
 function bar(label, v, max, cls) {
   return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${v}/${max}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
 }
-function statsHtml(p) {
-  return `<div class="stats">${STATS.map(s => `<div class="stat" title="${esc(STAT_USE[s])}"><span>${STAT_NAMES[s]}</span><b>${p.stats[s]}</b></div>`).join("")}</div>`;
+function statsHtml(p) {   // effective stats: base plus curse modifiers (a modified stat is outlined and explained on hover)
+  return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0);
+    return `<div class="stat${mod ? " modded" : ""}" title="${esc(STAT_USE[s] + (mod ? " (base " + p.stats[s] + ", curses " + (mod > 0 ? "+" : "") + mod + ")" : ""))}"><span>${STAT_NAMES[s]}</span><b>${v}</b></div>`; }).join("")}</div>`;
 }
-function recordsHtml() {
+function recordsHtml() {   // read-only: neither record can be edited by the player
   const R = recordLines();
-  return `<h3 style="margin-top:12px">Records</h3>
-    <div class="rec orig${R.overwritten ? " overwritten" : ""}" id="recOrig"><b>Original record</b>${R.original.map(l => `<div>${esc(l)}</div>`).join("")}${R.overwritten ? `<div class="owmsg">${corr("Overwritten by " + R.by.join(" and ") + ".")}</div>` : ""}</div>
-    <div class="rec cur" id="recCur"><b>Current record</b>${R.current.map(l => `<div>${esc(l)}</div>`).join("")}<button id="btnRec" style="margin-top:6px">Edit current record</button></div>`;
+  return `<div class="rec orig${R.overwritten ? " overwritten" : ""}" id="recOrig"><b>Original record</b>${R.original.map(l => `<div>${esc(l)}</div>`).join("")}${R.overwritten ? `<div class="owmsg">${corr("Overwritten by " + R.by.join(" and ") + ".")}</div>` : ""}</div>
+    <div class="rec cur" id="recCur"><b>Current record</b>${R.current.map(l => `<div>${esc(l)}</div>`).join("")}</div>`;
+}
+function cursesHtml(p) {
+  return p.curses.length ? `<h3 style="margin-top:12px">Curses</h3>` + p.curses.map(id => `<div class="small curse" title="${esc(CURSES[id].text)}"><b>${esc(id)}</b>: ${esc(CURSES[id].text)}</div>`).join("") : "";
 }
 function renderSheet() {
   const p = state.player, d = derive(p), mods = getMods(p);
@@ -1914,18 +1947,15 @@ function renderSheet() {
     <div class="small">Coin: <b>${p.coin}</b> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
     ${statsHtml(p)}
     <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>
-    ${p.curses.length ? `<div class="small" style="margin-top:6px;color:#9fc45a">Curses: ${p.curses.map(esc).join(", ")}</div>` : ""}
-    ${tfProgressHtml(p, d)}
-    <h3 style="margin-top:12px">Measurements</h3>
-    <div class="small" id="measure">${measurements(p).map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
-    <div class="small">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
-    ${recordsHtml()}
+    ${cursesHtml(p)}
+    ${devMode() ? tfProgressHtml(p, d) : ""}
+    <div class="small" style="margin-top:8px">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
     <h3 style="margin-top:12px">Passives</h3>
     <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : "None."}</div>
     <h3 style="margin-top:12px">Where</h3><div class="small">${where}</div>
     ${state.flags.thief_hint && state.thief ? `<div class="small" style="margin-top:6px">Rumour: the thief was last seen at <b>${esc(ISLANDS[state.thief.loc].name)}</b>.</div>` : ""}
     <div style="margin-top:10px"><button id="btnLook2" style="width:100%">Look at yourself</button></div>`;
-  $("btnLook2").onclick = showAppearance; $("btnRec").onclick = showRecordEdit;
+  $("btnLook2").onclick = () => showLook();
 }
 function tfProgressHtml(p, d) {
   const rows = Object.keys(FORMS).filter(f => f !== "human").map(f => {
@@ -1935,7 +1965,7 @@ function tfProgressHtml(p, d) {
     const pips = Array.from({ length: total }, (_, i) => `<i class="${i < have ? "on" : ""}"></i>`).join("");
     return `<div class="tfrow" data-form="${f}"><span class="tfname">${esc(SPECIES_LABEL[f])}</span><span class="pips">${pips}</span><span class="small">${have}/${total} parts &middot; pressure ${press}/${TF_PRESSURE_THRESHOLD}${have >= ATTUNE_PARTS ? " &middot; <b>attuned</b>" : ""}</span></div>`;
   }).join("");
-  return rows ? `<h3 style="margin-top:12px">Transformation progress</h3>${rows}` : "";
+  return rows ? `<h3 style="margin-top:12px">Transformation progress <span class="small">(dev)</span></h3>${rows}` : "";
 }
 function renderLog() {
   const L = $("log");
@@ -2029,9 +2059,9 @@ function renderActions() {
       `<h3 style="margin-top:12px">Sea chart</h3>` + sea.map(t => btn("Sail to " + t.name + " (" + t.h + "h)", t.why, "t" + t.dest)).join("") +
       `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve");
   }
-  if (debugOn) A.innerHTML += debugHtml();
+  if (debugOn && devMode()) A.innerHTML += debugHtml();
   A.querySelectorAll("button[data-id]").forEach(b => { b.onclick = () => onAction(b.getAttribute("data-id")); });
-  if (debugOn) wireDebug();
+  if (debugOn && devMode()) wireDebug();
 }
 function onAction(id) {
   if (id === "new") return startNew();
@@ -2047,36 +2077,47 @@ function onAction(id) {
 function render() {
   if (!state) return;
   renderSheet(); renderLog(); renderCombat(); renderEvents(); renderActions();
+  $("btnDebug").classList.toggle("hidden", !devMode());
   $('hdrVer').textContent = 'v' + GAME_VERSION.replace(/\.0$/, '') + ' prototype · adults only';
 }
 
 // ---- overlays
 function overlay(html, wire) { $("overlayBox").innerHTML = html; $("overlay").classList.remove("hidden"); if (wire) wire(); }
 function closeOverlay() { $("overlay").classList.add("hidden"); }
-function showAppearance() {
+// "Look at yourself": a menu with sub-buttons (tabs): Appearance, Measurements, Records. Everything read-only.
+const LOOK_TABS = [["body", "Appearance"], ["measure", "Measurements"], ["records", "Records"]];
+let lookTab = "body";
+function lookContent(tab) {
   const d = derive(state.player);
-  overlay(`<h2>You, looked at closely</h2>${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}
-    <div class="small" style="font-family:system-ui"><b>Measurements</b>${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
-    <p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p><button id="ovClose">Close</button>`, () => { $("ovClose").onclick = closeOverlay; });
+  if (tab === "measure") return `<div class="small look-measure" id="measure" style="font-family:system-ui">${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>`;
+  if (tab === "records") return `<div style="font-family:system-ui" id="lookRecords">${recordsHtml()}</div>`;
+  return `${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p>`;
 }
+function showLook(tab) {
+  if (!state) return;
+  lookTab = LOOK_TABS.some(x => x[0] === tab) ? tab : (LOOK_TABS.some(x => x[0] === lookTab) ? lookTab : "body");
+  overlay(`<h2>You, looked at closely</h2>
+    <div class="looktabs">${LOOK_TABS.map(([id, label]) => `<button class="lookbtn${id === lookTab ? " on" : ""}" data-tab="${id}">${label}</button>`).join("")}</div>
+    <div id="lookBody">${lookContent(lookTab)}</div><button id="ovClose" style="margin-top:10px">Close</button>`, () => {
+    $("ovClose").onclick = closeOverlay;
+    $("overlayBox").querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => showLook(b.getAttribute("data-tab")); });
+  });
+}
+const showAppearance = () => showLook("body");
 function settingsHtml() {
   return `<label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> Hide explicit text (scenes fade to black; appearance is reduced to a summary)</label>
     <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> Disable body theft (the Skin-thief only robs you; no encounters)</label>
-    <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> Disable bad ends (you are pulled back from the edge)</label>`;
+    <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> Disable bad ends (you are pulled back from the edge)</label>
+    <label><input type="checkbox" id="sDev" ${settings.dev ? "checked" : ""}> Developer mode (shows transformation progress and the Debug button)</label>`;
 }
-function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; saveSettings(); }
+function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; settings.dev = $("sDev").checked; saveSettings(); }
 function showSettings() {
   overlay(`<h2>Content settings</h2>${settingsHtml()}<p class="small">Stored in this browser only. They apply immediately.</p><button id="ovClose">Done</button>`,
     () => { $("ovClose").onclick = () => { readSettings(); closeOverlay(); render(); }; });
 }
-function showGate() {
-  overlay(`<h2>Formshift: adults only (18+)</h2>
-    <p>Formshift is a fictional, adult game with explicit sexual content, transformation, body-swapping, and furry and unrealistic anatomy. Every character in it is an adult. It contains bad ends and loss scenes.</p>
-    ${settingsHtml()}
-    <label><input type="checkbox" id="sAge"> I am 18 or older and want to continue.</label>
-    <button id="ovEnter" disabled>Continue</button>`, () => {
-    $("sAge").onchange = () => { $("ovEnter").disabled = !$("sAge").checked; };
-    $("ovEnter").onclick = () => { readSettings(); settings.adultOk = true; saveSettings(); showCreation(); };
+function showGate() {   // v0.6: just the age confirmation; content settings live in the Settings menu
+  overlay(`<h2>Formshift</h2><p>This is an adult game.</p><button id="ovEnter">I confirm I am 18+</button>`, () => {
+    $("ovEnter").onclick = () => { settings.adultOk = true; saveSettings(); showCreation(); };
   });
 }
 const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
@@ -2097,17 +2138,6 @@ function showCreation() {
     $("cSex").onchange = () => { if (!$("cName").dataset.touchedPro) $("cPro").value = $("cSex").value === "f" ? "she" : "he"; };
     $("cPro").onchange = () => { $("cName").dataset.touchedPro = "1"; };
     $("ovBegin").onclick = () => { sessionOpts = { name: $("cName").value.trim() || "Wanderer", pro: $("cPro").value, orient: $("cOrient").value, origin: $("cOrigin").value, sex: $("cSex").value }; closeOverlay(); startNew(); };
-  });
-}
-function showRecordEdit() {
-  const p = state.player;
-  overlay(`<h2>Edit current record</h2><p class="small" style="font-family:system-ui">Your original record is kept as it was. This changes who you are now, and it is free.</p>
-    <label>Name <input type="text" id="rName" maxlength="24" value="${esc(p.name)}"></label>
-    <label>Pronouns ${sel("rPro", PRO_OPTS, p.pro)}</label>
-    <label>Attracted to ${sel("rOrient", ORIENT_OPTS, p.orient)}</label>
-    <button id="ovSave">Save</button> <button id="ovClose">Cancel</button>`, () => {
-    $("ovClose").onclick = closeOverlay;
-    $("ovSave").onclick = () => { setCurrentRecord({ name: $("rName").value, pro: $("rPro").value, orient: $("rOrient").value }); closeOverlay(); render(); };
   });
 }
 let sessionOpts = { sex: "f" };
@@ -2144,13 +2174,15 @@ function wireDebug() {
 // ---- boot
 // Dev hook for screenshots / manual checks only: open the file with #dev=creation | hand | ambush (skips the gate, seeds a state).
 function devBoot(mode) {
-  settings.adultOk = true;
+  settings.adultOk = true; urlDev = true;
   if (mode === "creation") { showCreation(); return; }
   sessionOpts = { seed: 11, name: "Mara", pro: "she", orient: "both", origin: "elf", sex: "f", skipIntro: true }; newGame(sessionOpts);
   const p = state.player; p.stats.charm = 6; p.stats.grace = 6; p.stats.wit = 5; p.coin = 34;
   if (mode === "hand") { moveTo("tsuzumi"); state.clock = 24 + 19; state.flags.dragon_noticed = true; state.hand = { kind: "events", cards: ["t_floor", "t_show", "t_passage"] }; }
   if (mode === "ambush") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("bruiser"); }
+  if (mode === "combat") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
   render();
+  if (/^look/.test(mode)) showLook({ look: "body", lookmeasure: "measure", lookrecords: "records" }[mode]);
 }
 if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   loadSettings();
@@ -2160,15 +2192,15 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   $("btnNew").onclick = () => { if (confirm("Start a new run? Unsaved progress is lost.")) showCreation(); };
   $("btnSettings").onclick = showSettings;
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
-  const dev = /^#dev=(\w+)/.exec(location.hash || "");
-  if (dev) devBoot(dev[1]); else showGate();
+  const dev = /^#dev(?:=(\w+))?/.exec(location.hash || "");
+  if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showGate(); }
 }
 if (typeof window !== "undefined") {
-  window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush,
+  window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
+    DATA: { CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
 }
 </script>
 </body>

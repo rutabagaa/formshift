@@ -3,7 +3,7 @@
 // ENGINE  (fixed mechanics: no content lives below this line)
 // ======================================================================
 let state = null;
-let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false };
+let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
 const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses"];
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
@@ -58,8 +58,8 @@ function growBody(c, what, n, quiet) {
   if (what === "cock") {
     if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
     b.cockLen = clampEndow("cockLen", b.cockLen + n);
-    msg = up ? `Your cock swells with a hot, tingling rush and gains ${fmtNum(b.cockLen - before.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} around, and your balls have grown to ${fmtNum(ballOf(c))} inches across to match.`
-      : `Your cock shrinks back, losing ${fmtNum(before.cockLen - b.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} around.`;
+    msg = up ? `Your cock swells with a hot, tingling rush and gains ${fmtNum(b.cockLen - before.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick, and your balls have grown to ${fmtNum(ballOf(c))} inches across to match.`
+      : `Your cock shrinks back, losing ${fmtNum(before.cockLen - b.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick.`;
   } else if (what === "bust") {
     b.breasts = clampEndow("breasts", b.breasts + n); syncChest(c);
     msg = up ? `A heavy tingle runs through your chest and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"}, to ${b.breasts ? bandOf(c) + CUPS[b.breasts] : "barely there"}. Nothing you own fits the same.`
@@ -104,8 +104,8 @@ function measurements(c) {
   rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${bustOf(c)}")` : `flat (band ${bandOf(c)}")`]);
   rows.push(["Waist / hips", `${waistOf(c)}" / ${hipsOf(c)}"`]);
   if (d.tags.has("cock")) {
-    const s = shapeOf(c); rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(girthOf(c))}" around`]);
-    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${fmtNum(flareOf(c))}" around`]);
+    const s = shapeOf(c); rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(girthOf(c))}" across`]);
+    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${fmtNum(flareOf(c))}" across`]);
     rows.push(["Balls", `${fmtNum(ballOf(c))}" each`]);
   }
   if (d.tags.has("pussy")) rows.push(["Pussy", `${fmtNum(b.vagDepth)}" deep, ${LOOSE_WORDS[b.vagLoose]}`]);
@@ -148,8 +148,9 @@ function hasTag(c, t) {
   return derive(c).tags.has(t);
 }
 function getMods(c) {
-  const m = {};
-  derive(c).passives.forEach(p => { if (checkCond(p.cond, c)) Object.keys(p.mods || {}).forEach(k => { m[k] = (m[k] || 0) + p.mods[k]; }); });
+  const m = {}, add = mods => Object.keys(mods || {}).forEach(k => { m[k] = (m[k] || 0) + mods[k]; });
+  derive(c).passives.forEach(p => { if (checkCond(p.cond, c)) add(p.mods); });
+  (c.curses || []).forEach(id => { if (CURSES[id]) add(CURSES[id].mods); });   // curses are persistent conditions with real effects
   return m;
 }
 function checkCond(k, c) {
@@ -169,7 +170,9 @@ function checkCond(k, c) {
   if (k.hasCurse && !((c.curses || []).length > 0)) return false;
   if (k.item && !(c.items[k.item] > 0)) return false;
   if (k.notItem && c.items[k.notItem] > 0) return false;
-  if (k.statGte && !Object.keys(k.statGte).every(s => ((c.stats || {})[s] || 0) >= k.statGte[s])) return false;
+  if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
+  if (k.curse && !(c.curses || []).includes(k.curse)) return false;
+  if (k.notCurse && (c.curses || []).includes(k.notCurse)) return false;
   if (k.orient && !arr(k.orient).includes(c.orient)) return false;
   if (k.notOrient && arr(k.notOrient).includes(c.orient)) return false;
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
@@ -263,12 +266,12 @@ function transformPart(c, slot, id, announce) {
 function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : FORMS[formId].parts[slot]; }
 function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => c.parts[slot] !== formTarget(c, formId, slot)); }
 // ---- curses (permanent, carried in c.curses; swapped with the body)
-function curseAllowed(id, c) { const k = CARDS[id]; return !!k && !!k.curse && (!k.needTag || hasTag(c || state.player, k.needTag)); }
+function curseAllowed(id) { return !!CURSES[id]; }
 function addCurse(pool) {
   const p = state.player, ids = (Array.isArray(pool) ? pool : [pool]).filter(id => curseAllowed(id, p) && p.curses.indexOf(id) < 0);
   if (!ids.length) return null;
   if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
-  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CARDS[id].text})*`); return id;
+  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CURSES[id].text})*`); return id;
 }
 function removeCurse(id) {
   const cs = state.player.curses; if (!cs.length) return null;
@@ -360,9 +363,19 @@ function dateText(day) {   // placeholder calendar: real month names, no year
   while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }
   return d + " " + MONTHS[m][0];
 }
-function advance(h) { state.clock += Math.max(0, h || 0); }
+function advance(h) {
+  h = Math.max(0, h || 0); state.clock += h;
+  if (state.mode === "combat" || !h) return;
+  const p = state.player; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
+  (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
+  if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
+}
 // ---------------------------------------------------------------- overworld stats
-function statOf(c, s) { return ((c || state.player).stats || {})[s] || 0; }
+function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
+  c = c || state.player; let v = (c.stats || {})[s] || 0;
+  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
+  return Math.max(0, v);
+}
 function addStat(s, n) {
   const p = state.player, before = p.stats[s]; p.stats[s] = clamp(before + n, 1, STAT_MAX);
   if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);

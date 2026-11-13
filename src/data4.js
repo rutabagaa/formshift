@@ -14,7 +14,7 @@ const RELIEVE = {
   cock: {
     human: [
       `[x]You wrap your hand around your [cocklen] inch cock and stroke it from root to tip, thumb over the head on every upstroke. Your balls, [balls] inches across, pull up tight as you speed up.[|]You settle in and take care of yourself until the tension lets go.[/x]`,
-      `[x]You spit in your palm and get it going, [cocklen] inches of cock in a fist that doesn't quite close around the [cockgirth] inch girth. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]`
+      `[x]You spit in your palm and get it going, [cocklen] inches of cock in your fist, [cockgirth] inches thick. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]`
     ],
     rat: [
       `[x]Your rat-cock is [cocklen] inches of ridged, slick, twitching cock, and it jumps the moment you touch it. You work it fast and sloppy, [if tailed]tail lashing behind you, [/if]balls slapping your wrist.[|]You get things going quickly and finish quickly.[/x]`,
@@ -25,7 +25,7 @@ const RELIEVE = {
       `[x]You grip all [cocklen] inches of your barbed cock and squeeze. The barbs catch your palm and you grind down into the burn, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]`
     ],
     stag: [
-      `[x]Your stag-cock is [cocklen] inches long, [cockgirth] around and flaring to [flare] at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]`,
+      `[x]Your stag-cock is [cocklen] inches long, [cockgirth] thick and flaring to [flare] across at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]`,
       `[x]Your stag-cock comes out of its sheath thick and slick, [cocklen] inches of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]`
     ],
     corvid: [
