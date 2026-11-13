@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "height", "pro", "label", "hp", "lust", "corruption", "mental", "scrip", "items"];
+const SWAP_KEYS = ["parts", "height", "pro", "label", "hp", "lust", "corruption", "mental", "scrip", "items", "curses"];
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -37,7 +37,7 @@ function makeCreature(o) {
     genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
   const c = { label: f.name, pro: o.pro || (sex === "f" ? "she" : "he"), parts, height: o.height || f.height,
-    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, scrip: o.scrip == null ? 10 : o.scrip, items: {} };
+    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, scrip: o.scrip == null ? 10 : o.scrip, items: {}, curses: [] };
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
 }
@@ -86,6 +86,8 @@ function checkCond(k, c) {
   if (k.lustGte != null && c.lust < k.lustGte) return false;
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.scripGte != null && c.scrip < k.scripGte) return false;
+  if (k.spGte && !((derive(c).species[k.spGte[0]] || 0) >= k.spGte[1])) return false;
+  if (k.hasCurse && !((c.curses || []).length > 0)) return false;
   if (k.item && !(c.items[k.item] > 0)) return false;
   if (k.notItem && c.items[k.notItem] > 0) return false;
   if (k.flag && !(state.flags || {})[k.flag]) return false;
@@ -162,19 +164,44 @@ function setPart(c, slot, id) {
 function transformPart(c, slot, id, announce) {
   setPart(c, slot, id);
   if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
+  if (c === state.player) checkTfThresholds();
+}
+function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : FORMS[formId].parts[slot]; }
+function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => c.parts[slot] !== formTarget(c, formId, slot)); }
+// ---- curses (permanent, carried in c.curses; swapped with the body)
+function curseAllowed(id, c) { const k = CARDS[id]; return !!k && !!k.curse && (!k.needTag || hasTag(c || state.player, k.needTag)); }
+function addCurse(pool) {
+  const p = state.player, ids = (Array.isArray(pool) ? pool : [pool]).filter(id => curseAllowed(id, p) && p.curses.indexOf(id) < 0);
+  if (!ids.length) return null;
+  if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
+  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CARDS[id].text})*`); return id;
+}
+function removeCurse(id) {
+  const cs = state.player.curses; if (!cs.length) return null;
+  const k = id === "any" || cs.indexOf(id) < 0 ? cs.length - 1 : cs.indexOf(id); const gone = cs.splice(k, 1)[0];
+  log(`*Curse lifted: ${gone}.*`); return gone;
+}
+function checkTfThresholds() {
+  TF_CURSES.forEach(r => {
+    const key = "tfc_" + r.id; if (state.flags[key] || !checkCond(r.when)) return;
+    state.flags[key] = true; addCurse(r.pool);
+  });
+}
+function applyPressure(formId, n) {
+  const p = state.player, F = FORMS[formId];
+  if (!differingSlots(p, formId).length) { log(`*Your body is already fully ${F.name}: the ${formId} pressure has nowhere left to go.*`); return; }
+  state.tfPressure[formId] = (state.tfPressure[formId] || 0) + n;
+  if (state.tfPressure[formId] >= TF_PRESSURE_THRESHOLD) { state.tfPressure[formId] = 0; log(`*The ${formId} pressure breaks, and the change takes hold.*`); transformToward(p, formId, 1); }
+  else log(`*${formId} pressure ${state.tfPressure[formId]}/${TF_PRESSURE_THRESHOLD}.*`);
 }
 // Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
 function transformToward(c, formId, n) {
-  const f = FORMS[formId], changed = [];
+  const changed = [];
   for (let step = 0; step < n; step++) {
-    const cand = TF_PRIORITY[formId].filter(slot => {
-      const target = slot === "genitals" ? f.species + "_" + sexOf(c) : f.parts[slot];
-      return c.parts[slot] !== target;
-    });
+    const cand = differingSlots(c, formId);
     if (!cand.length) break;
     const slot = cand[randInt(Math.min(3, cand.length))];
-    const target = slot === "genitals" ? f.species + "_" + sexOf(c) : f.parts[slot];
-    transformPart(c, slot, target); changed.push(slot);
+    transformPart(c, slot, formTarget(c, formId, slot)); changed.push(slot);
   }
   return changed;
 }

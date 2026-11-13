@@ -9,7 +9,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.2.0";
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 const SAVE_KEY = "formshift_save_v2";
 const SETTINGS_KEY = "formshift_settings_v1";
 

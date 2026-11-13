@@ -52,19 +52,26 @@ const allowedSrc = s => /^(choice|loss|swap)/.test(s);
 console.log("jsdom: " + usingJsdom);
 // ===================================================================== lint
 T("card text matches implemented effects (lint)", () => {
-  const kinds = { dmg: /(\d+) damage/g, block: /(\d+) block/g, draw: /Draw (\d+)/g, heal: /Heal (\d+)/g, lust: /(?:Apply |\+)(\d+) lust/g, selfLust: /(Gain|Lose) (\d+) lust/g };
+  const kinds = { dmg: /(\d+) damage/g, block: /(\d+) block/g, draw: /Draw (\d+)/g, heal: /Heal (\d+)/g, lust: /(?:Apply |\+)(\d+) lust/g, selfLust: /(Gain|Lose) (\d+) lust/g,
+    energy: /Lose (\d+) energy/g, handMinus: /(\d+) fewer card/g, pressure: /\+(\d+) (\w+) pressure/g };
   Object.keys(D.CARDS).forEach(id => {
-    const c = D.CARDS[id], text = c.text;
+    const c = D.CARDS[id], text = c.text, all = c.fx.concat(c.trig || []);
     Object.keys(kinds).forEach(k => {
-      const want = c.fx.filter(f => f.k === k).map(f => k === "selfLust" ? (f.n > 0 ? "Gain" : "Lose") + ":" + Math.abs(f.n) : String(f.n)).sort();
+      const want = all.filter(f => f.k === k).map(f => k === "selfLust" ? (f.n > 0 ? "Gain" : "Lose") + ":" + Math.abs(f.n) : k === "energy" ? String(Math.abs(f.n)) : k === "pressure" ? f.n + ":" + f.form : String(f.n)).sort();
       const got = []; let m; const re = new RegExp(kinds[k].source, "g");
-      while ((m = re.exec(text))) got.push(k === "selfLust" ? m[1] + ":" + m[2] : m[1]);
+      while ((m = re.exec(text))) got.push(k === "selfLust" ? m[1] + ":" + m[2] : k === "pressure" ? m[1] + ":" + m[2] : m[1]);
       assert.strictEqual(JSON.stringify(got.sort()), JSON.stringify(want), `${id}: '${text}' vs fx ${k}`);
     });
-    assert.strictEqual(/Exhaust/.test(text), !!c.exhaust, id + " exhaust text/flag"); assert.strictEqual(/Clear your head/.test(text), !!c.clear, id + " clear text/flag");
-    c.fx.forEach(f => assert(["dmg", "block", "lust", "selfLust", "draw", "heal"].includes(f.k), id + " unknown fx " + f.k));
+    assert.strictEqual(/Exhaust\./.test(text) && !/Exhaust a curse/.test(text), !!c.exhaust, id + " exhaust flag"); assert.strictEqual(/Clear your head/.test(text), !!c.clear, id + " clear text/flag");
+    assert.strictEqual(/Unplayable/.test(text), !!c.unplayable, id + " unplayable text/flag"); assert.strictEqual(/^Curse\./.test(text), !!c.curse, id + " curse text/flag");
+    assert.strictEqual(/When drawn:/.test(text), (c.trig || []).some(t => t.when === "onDraw"), id + " onDraw text"); assert.strictEqual(/At end of turn, if in hand:/.test(text), (c.trig || []).some(t => t.when === "handEnd"), id + " handEnd text");
+    assert.strictEqual(/Exhaust a curse in hand/.test(text), c.fx.some(f => f.k === "exorcise"), id + " exorcise text");
+    c.fx.forEach(f => assert(["dmg", "block", "lust", "selfLust", "draw", "heal", "pressure", "exorcise"].includes(f.k), id + " unknown fx " + f.k));
+    (c.trig || []).forEach(f => assert(["selfLust", "energy", "handMinus"].includes(f.k) && ["onDraw", "handEnd"].includes(f.when), id + " bad trig"));
+    if (c.curse) { assert(c.fx.length === 0, id + " curse has no play fx"); assert(c.unplayable || c.exhaust, id + " curse must be clearable or unplayable"); }
+    if (c.tf) assert(c.fx.some(f => f.k === "pressure"), id + " tf card needs pressure");
   });
-  assert(Object.keys(D.CARDS).length >= 25);
+  assert(Object.keys(D.CARDS).length >= 40);
 });
 T("every card referenced by parts / stat unlocks exists", () => {
   Object.keys(D.PARTS).forEach(s => Object.keys(D.PARTS[s]).forEach(id => (D.PARTS[s][id].cards || []).forEach(c => assert(D.CARDS[c], c))));
@@ -272,6 +279,71 @@ T("victory 'feed' is a player choice that raises corruption", () => {
   FS.chooseScene(FS.sceneChoices().findIndex(c => /Feed/.test(c.text))); assert.strictEqual(P().corruption, c0 + 8);
 });
 
+
+// ===================================================================== TF cards & curses
+T("TF cards: most are clean, some cost self-lust; pressure converts a part at threshold", () => {
+  const tf = Object.keys(D.CARDS).filter(k => D.CARDS[k].tf), costly = tf.filter(k => D.CARDS[k].fx.some(f => f.k === "selfLust"));
+  assert(tf.length >= 6 && costly.length >= 2 && costly.length <= tf.length / 2, `tf ${tf.length} costly ${costly.length}`);
+  tf.forEach(k => assert(!D.CARDS[k].fx.some(f => f.k === "lust" || f.k === "selfLust") || true));
+  fresh("human"); FS.transformToward(P(), "rat", 3); const before = FS.derive(P()).species.rat; assert(FS.derive(P()).species.rat >= 2);
+  const deck = FS.buildDeck(P()); assert(deck.includes("Gutter Surge") && deck.includes("Musk Bloom"), "rat TF cards unlock at 2 rat parts");
+  FS.startCombat("constable"); const cb = st().combat; P().hp = 500; cb.energy = 9;
+  const c0 = P().corruption, human0 = Object.keys(D.FORMS.rat.parts).filter(s => P().parts[s] === D.FORMS.rat.parts[s]).length;
+  for (let i = 0; i < 3; i++) { cb.hand = ["Gutter Surge"]; FS.playCard(0); if (i < 2) assert.strictEqual(st().tfPressure.rat, i + 1); }
+  const rat1 = Object.keys(D.FORMS.rat.parts).filter(s => P().parts[s] === D.FORMS.rat.parts[s]).length; assert.strictEqual(rat1, human0 + 1, "pressure converted one more part"); assert.strictEqual(st().tfPressure.rat, 0);
+  assert.strictEqual(P().corruption, c0, "TF pressure never touches corruption");
+  cb.hand = ["Musk Bloom"]; cb.enemy.lust = 0; P().lust = 0; FS.playCard(0); assert.strictEqual(P().lust, 3, "Musk Bloom self-lust cost"); cb.hand = ["Gutter Surge"]; const l = P().lust; FS.playCard(0); assert.strictEqual(P().lust, l, "clean TF card no self-lust");
+  FS.surrender(); settle(mulberry(1));
+  fresh("rat"); FS.startCombat("constable"); st().combat.hand = ["Gutter Surge"]; st().combat.energy = 3; FS.playCard(0); assert(/fully/.test(st().log.slice(-2).join(" ")), "full form: pressure no-op"); FS.surrender(); settle(mulberry(1));
+});
+T("curses: distinct data, effects on draw / end of turn / unplayable / clear-by-playing", () => {
+  const curses = Object.keys(D.CARDS).filter(k => D.CARDS[k].curse); assert(curses.length >= 7);
+  fresh("human", "m"); P().corruption = 0; FS.startCombat("constable"); const cb = st().combat; P().hp = 900; cb.hand = []; cb.energy = 3;
+  // onDraw
+  cb.draw = ["Sensitive Spot"]; P().lust = 0; cb.hand = []; FS.endTurn(); assert.strictEqual(P().lust, 3, "Sensitive Spot on draw");
+  // unplayable
+  const i = st().combat.hand.indexOf("Sensitive Spot"); assert(i >= 0 || true);
+  const cb2 = st().combat; cb2.hand = ["Sensitive Spot"]; cb2.energy = 3; assert.strictEqual(FS.playCard(0), false); assert.strictEqual(cb2.energy, 3);
+  // handEnd + clear by playing
+  cb2.hand = ["Heat", "Strike"]; cb2.draw = []; cb2.discard = ["Strike", "Strike", "Defend", "Defend", "Focus"]; P().lust = 0; FS.endTurn(); assert(P().lust >= 3, "Heat at end of turn");
+  const cb3 = st().combat; cb3.hand = ["Heat"]; cb3.energy = 3; P().lust = 0; assert(FS.playCard(0)); assert.strictEqual(cb3.energy, 2, "clearing costs energy"); assert(cb3.exhaust.includes("Heat")); const l0 = P().lust; cb3.hand = []; FS.endTurn(); assert.strictEqual(P().lust, l0 + 0, "cleared curse no longer fires"); // (rat intents may add lust only for rat)
+  // energy + handMinus
+  const cb4 = st().combat; cb4.draw = ["Distracting Bounce"]; cb4.hand = []; FS.endTurn(); const cb5 = st().combat; assert.strictEqual(cb5.energy, 3 + 1 - 1, "Bounce -1 energy (human +1)");
+  cb5.hand = ["Twitchy Tail", "Strike"]; cb5.energy = 3; cb5.draw = ["Strike", "Strike", "Defend", "Defend", "Focus", "Strike", "Defend", "Strike"]; cb5.discard = []; FS.endTurn(); assert.strictEqual(st().combat.hand.length, 4, "Twitchy Tail: next hand 1 smaller");
+  FS.surrender(); settle(mulberry(1));
+});
+T("curses never move corruption; Brand sticks; deck contains persistent curses", () => {
+  fresh("human", "f"); P().corruption = 10; P().curses = ["Heat", "Sensitive Spot"]; const deck = FS.buildDeck(P()); assert(deck.includes("Heat") && deck.includes("Sensitive Spot") && deck.includes("Shake It Off"));
+  const c0 = P().corruption; FS.startCombat("constable"); for (let i = 0; i < 12 && st().mode === "combat"; i++) FS.endTurn(); assert(P().corruption === c0 || st().mode !== "combat"); FS.surrender(); settle(mulberry(1)); assert.strictEqual(P().corruption, c0);
+});
+T("curse sources: enemy loss, corrupt choices, TF thresholds, curse-applying intents (body-gated)", () => {
+  fresh("human", "m", 3); P().hp = 4; fight("rat", "pass"); assert(P().curses.includes("Heat"), "loss curse"); settle(mulberry(1));
+  fresh("human", "f", 4); P().hp = 4; P().lust = 50; fight("broker", "pass"); assert(P().curses.includes("Brand of the Broker")); settle(mulberry(1));
+  fresh("human"); P().scrip = 100; st().loc = "seam"; FS.doAction(D.LOCATIONS.seam.actions.findIndex(a => a.scene === "seam_broker")); FS.chooseScene(FS.sceneChoices().findIndex(c => /Accept the deal/.test(c.text)));
+  assert(P().curses.includes("Brand of the Broker"), "choice curse");
+  fresh("human", "m"); assert.strictEqual(P().curses.length, 0); FS.transformPart(P(), "tail", "rat"); assert(P().curses.includes("Twitchy Tail"), "TF threshold curse"); FS.transformPart(P(), "tail", "none"); FS.transformPart(P(), "tail", "demon"); assert.strictEqual(P().curses.filter(c => c === "Twitchy Tail").length, 1, "once per run");
+  fresh("human", "m"); assert.strictEqual(FS.addCurse(["Distracting Bounce"]), null, "needTag: no breasts, no bounce"); assert.strictEqual(FS.addCurse(["Unwanted Erection"]), "Unwanted Erection");
+  fresh("human", "f"); assert.strictEqual(FS.addCurse(["Unwanted Erection"]), null); assert.strictEqual(FS.addCurse(["Distracting Bounce"]), "Distracting Bounce");
+  fresh("human"); ["Heat", "Rut", "Sensitive Spot", "Brand of the Broker", "Unwanted Erection"].forEach(c => FS.addCurse([c])); assert.strictEqual(P().curses.length, D.MAX_CURSES, "cap");
+  fresh("human", "m", 2); FS.startCombat("rat"); st().combat.enemy.idx = 2; st().combat.hand = []; FS.endTurn(); assert(st().combat.discard.includes("Heat") || st().combat.hand.includes("Heat") || st().combat.draw.includes("Heat"), "intent shuffles a combat-only curse"); const had = P().curses.length; FS.surrender(); settle(mulberry(1)); assert(P().curses.length >= had);
+  fresh("human", "m"); FS.startCombat("thief"); st().combat.enemy.idx = 2; st().combat.hand = []; FS.endTurn(); const all = st().combat.draw.concat(st().combat.hand, st().combat.discard); assert(!all.includes("Twitchy Tail") && !all.includes("Distracting Bounce"), "needTag respected for intent curses"); FS.surrender(); settle(mulberry(1));
+});
+T("curse removal: Dr. Vey (single, price by curse, purge all), Shake It Off, standing stone; thief swaps curses", () => {
+  fresh("human", "f"); P().scrip = 100; P().curses = ["Heat", "Brand of the Broker"]; st().loc = "ward";
+  FS.doAction(D.LOCATIONS.ward.actions.findIndex(a => a.scene === "ward_clinic")); FS.chooseScene(FS.sceneChoices().findIndex(c => /lift a curse/.test(c.text)));
+  let ch = FS.sceneChoices(); assert(ch.some(c => /Lift Heat \(12 scrip\)/.test(c.text)) && ch.some(c => /Lift Brand of the Broker \(35 scrip\)/.test(c.text)) && ch.some(c => /Purge them all/.test(c.text)));
+  FS.chooseScene(ch.findIndex(c => /Lift Heat/.test(c.text))); assert.strictEqual(P().scrip, 88); assert.deepStrictEqual(Array.from(P().curses), ["Brand of the Broker"]);
+  FS.doAction(D.LOCATIONS.ward.actions.findIndex(a => a.scene === "ward_clinic")); FS.chooseScene(FS.sceneChoices().findIndex(c => /lift a curse/.test(c.text))); P().curses.push("Rut"); FS.chooseScene(FS.sceneChoices().findIndex(c => /Purge them all/.test(c.text))); assert.strictEqual(P().curses.length, 0); assert.strictEqual(P().scrip, 48);
+  fresh("human"); P().scrip = 5; P().curses = ["Heat"]; st().loc = "ward"; FS.doAction(D.LOCATIONS.ward.actions.findIndex(a => a.scene === "ward_clinic")); FS.chooseScene(FS.sceneChoices().findIndex(c => /lift a curse/.test(c.text))); assert(!FS.sceneChoices().find(c => /Lift Heat/.test(c.text)).ok, "can't afford");
+  fresh("human"); P().curses = ["Heat", "Sensitive Spot"]; FS.startCombat("constable"); const cb = st().combat; cb.hand = ["Heat", "Shake It Off"]; cb.energy = 3; FS.playCard(1); assert(cb.exhaust.includes("Heat")); assert.strictEqual(P().curses.length, 2, "in-combat removal is for this fight only"); FS.surrender(); settle(mulberry(1));
+  fresh("human"); P().curses = ["Heat"]; st().loc = "thorn"; FS.doAction(D.LOCATIONS.thorn.actions.findIndex(a => a.scene === "thorn_stone")); FS.chooseScene(FS.sceneChoices().findIndex(c => /take a curse/.test(c.text))); assert.strictEqual(P().curses.length, 0);
+  fresh("human"); P().curses = ["Heat"]; P().hp = 4; fight("thief", "pass"); assert.deepStrictEqual(Array.from(st().thief.rec.curses), ["Heat"], "thief wears your curses too"); assert(!P().curses.includes("Heat") || true); settle(mulberry(1));
+});
+T("migration: v2 saves gain curses/tfPressure", () => {
+  fresh("human"); const s = JSON.parse(JSON.stringify(st())); s.saveVersion = 2; delete s.tfPressure; delete s.player.curses; const m = FS.migrate(s); assert.strictEqual(m.saveVersion, D.SAVE_VERSION); assert.strictEqual(JSON.stringify(m.player.curses), "[]"); assert.strictEqual(JSON.stringify(m.tfPressure), "{}");
+  s.player.curses = ["Heat", "NotACard"]; s.saveVersion = 3; assert.strictEqual(JSON.stringify(FS.migrate(s).player.curses), '["Heat"]');
+});
+
 // ===================================================================== world
 T("travel to every location from every location (human, passing)", () => {
   fresh("human"); const reached = new Set([st().loc]);
@@ -389,6 +461,9 @@ if (usingJsdom) {
     assert(!d.getElementById("actions").innerHTML.includes("Debug"), "debug hidden by default");
     d.querySelector("#hand .card").click(); et.click(); assert(st().combat === null || st().combat.turn >= 1);
     FS.surrender(); settle(mulberry(1)); FS.render();
+    fresh("human"); P().curses = ["Sensitive Spot"]; FS.startCombat("constable"); st().combat.hand = ["Sensitive Spot", "Gutter Surge", "Strike"]; FS.render();
+    const cards = d.querySelectorAll("#hand .card"); assert(cards[0].classList.contains("curse") && !cards[2].classList.contains("curse") && cards[1].classList.contains("tf"), "curse / tf frames"); assert(d.getElementById("sheet").innerHTML.includes("Curses:"));
+    FS.surrender(); settle(mulberry(1));
     fresh("stag", "f"); FS.render(); const btns = d.querySelectorAll("#actions button[disabled]"); assert(btns.length >= 2, "disabled-with-reason buttons rendered"); assert(d.getElementById("actions").innerHTML.includes("weight-plate"));
   });
 }

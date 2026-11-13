@@ -72,6 +72,7 @@ const SCENES = {
       { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `Dr. Ansel Vey is a spare, tired man in a white coat, with a clipboard he never puts down. "Another visitor from the Seam? Sit." He reads your pulse, your pupils, and your fingernails. "If the Seam's been getting into you, I can help. Purgation draught: twenty scrip. It does not hurt. Much."`,
         choices: [
           { text: "Pay 20 scrip for a Purgation Draught", cond: { scripGte: 20 }, why: "You need 20 scrip.", fx: [{ k: "scrip", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "ward_purge" },
+          { text: "Ask Dr. Vey to lift a curse", cond: { hasCurse: true }, why: "You carry no curses.", next: "ward_uncurse" },
           { text: "Ask about transformations", next: "ward_vey_tf" },
           { text: "Leave" }
         ] },
@@ -79,6 +80,9 @@ const SCENES = {
       { text: `Dr. Vey drops his clipboard. "Constable!" he calls, almost without meaning to, and then looks sick about it. "I'm sorry. The form requires it."`, choices: [{ text: "Run" }, { text: "Stand your ground", fx: [{ k: "combat", enemy: "constable" }] }] }
     ] },
   ward_purge: { text: `The draught is bitter and clean as snowmelt. You feel something heavy lift out of you. Dr. Vey writes something on his chart. "Don't make a habit of the Seam," he says, kindly enough. It doesn't change what you're wearing, but it makes it feel like yours again.` },
+  ward_uncurse: { text: `"Curses," says Dr. Vey, "are just habits the body picked up from someone else's bad idea. Which one is bothering you?" He taps his clipboard. "Fees are on the chart. The Broker's brands cost extra: they're stamped in properly."`,
+    gen: "curseRemoval",
+    choices: [{ text: "Purge them all (40 scrip)", cond: { hasCurse: true, scripGte: 40 }, why: "You need 40 scrip and at least one curse.", fx: [{ k: "scrip", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] },
   ward_vey_tf: { text: `"Alteration," says Dr. Vey, "isn't a disease, whatever the notices say. It's a negotiation. Every part you've been given was taken from something else, and everything you take comes with a price." He pauses. "Out in the Seam, they say a Skin-thief can take the whole of you. If you ever meet one, don't lose." He looks at his clipboard, not at you.` },
   ward_rest: { text: `The bunkhouse is clean, quiet, and smells of carbolic. You sleep the sleep of the very ordinary, and wake rested, calmer, and with the faint feeling that you've been tidied.`, fx: [{ k: "scrip", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
   ward_gate: { text: ``,
@@ -109,7 +113,7 @@ const SCENES = {
     ],
     choices: [
       { text: "Buy forged Ward Papers (25 scrip)", cond: { scripGte: 25, notItem: "papers" }, why: "You need 25 scrip, and no papers yet.", fx: [{ k: "scrip", n: -25 }, { k: "item", id: "papers" }] },
-      { text: "Take the Seam brand (a burning, binding mark)", cond: { notFlag: "branded" }, why: "You already wear it.", fx: [{ k: "corr", n: 5 }, { k: "flag", f: "branded" }], next: "seam_brand" },
+      { text: "Take the Seam brand (a burning, binding mark)", cond: { notFlag: "branded" }, why: "You already wear it.", fx: [{ k: "corr", n: 5 }, { k: "flag", f: "branded" }, { k: "curse", pool: ["Sensitive Spot"] }], next: "seam_brand" },
       { text: "Leave" }
     ] },
   seam_brand: { text: `Vask presses a hot glyph-iron between your shoulder blades. It hurts, then hurts in a way you start to like. The Seam's merchants will know the mark and give you better prices, and the Ward's will know it too.` },
@@ -118,7 +122,7 @@ const SCENES = {
       { cond: { flag: "broker_deal" }, text: `The Brass Broker flips a page in her ledger, and a smile is all she gives you. "You're on the books already, darling. Come back when you have something else to sell." She waves you off.` },
       { text: `Under a brass-framed pavilion, the Brass Broker reclines on a pile of cushions, her tail curled around a pen. "A deal, dear," she purrs, and slides a contract toward you. "Wings, free of charge: leather and brass, the finest. And a hundred and twenty scrip for the paperwork. I only need your name, and a little of what you are."`,
         choices: [
-          { text: "Accept the deal (wings + 120 scrip; she keeps a piece of you)", cond: { notFlag: "broker_deal" }, fx: [{ k: "corr", n: 10 }, { k: "tfPart", slot: "wings", id: "demon" }, { k: "scrip", n: 120 }, { k: "flag", f: "broker_deal" }], next: "seam_deal" },
+          { text: "Accept the deal (wings + 120 scrip; she keeps a piece of you)", cond: { notFlag: "broker_deal" }, fx: [{ k: "corr", n: 10 }, { k: "tfPart", slot: "wings", id: "demon" }, { k: "scrip", n: 120 }, { k: "flag", f: "broker_deal" }, { k: "curse", pool: ["Brand of the Broker"] }], next: "seam_deal" },
           { text: "Pick a fight with the Broker", fx: [{ k: "combat", enemy: "broker" }] },
           { text: "Decline politely" }
         ] }
@@ -126,7 +130,7 @@ const SCENES = {
   seam_deal: { text: `You sign. The contract glows, and a lick of heat runs from the pen up your arm and across your shoulders. Your back splits with a bright, warm ache and leathery wings unfold, still wet. The Broker watches with open professional pleasure. "Lovely. Do come back; I'll want to see how you wear them." The scrip is, as promised, very real.` },
   seam_vial: { text: `A vial-seller with a tray of bottled curiosities rattles a flask of cloudy, faintly glowing liquid. "Sump-sweet. Cheap, and a bit of a change. Five scrip."`,
     choices: [
-      { text: "Drink the sump-sweet vial (5 scrip)", cond: { scripGte: 5 }, why: "You need 5 scrip.", fx: [{ k: "scrip", n: -5 }, { k: "corr", n: 6 }, { k: "tf", form: "rat", n: 1 }], next: "seam_vial_drink" },
+      { text: "Drink the sump-sweet vial (5 scrip)", cond: { scripGte: 5 }, why: "You need 5 scrip.", fx: [{ k: "scrip", n: -5 }, { k: "corr", n: 6 }, { k: "tf", form: "rat", n: 1 }, { k: "curse", pool: ["Twitchy Tail", "Sensitive Spot"] }], next: "seam_vial_drink" },
       { text: "Pass" }
     ] },
   seam_vial_drink: { text: `It tastes of copper and cold gutter-water, and your belly lurches. Then the change moves through you, small and ticklish and impossible to stop. The seller grins without a trace of apology.` },
@@ -177,11 +181,13 @@ const SCENES = {
   thorn_auren_thief: { text: `"A pale thing, slick as a fish. Takes a body like a hand takes a glove. I chased it out of the grove last moon; it went toward the Seam." Auren's hoof paws the leaves. "If it has your shape, you can fight it back, if you're quick. It never stays still."`, fx: [{ k: "flag", f: "thief_hint" }] },
   thorn_stone: { text: `The standing stone is higher than a door, grey and warm, covered in old moss and carved with worn animal shapes. It hums, softly, in your teeth. You have the clear, uncanny sense that it is waiting for you to ask.`,
     choices: [
-      { text: "Offer yourself to the stone (stag-ward change)", fx: [{ k: "corr", n: 8 }, { k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }], next: "thorn_stone_offer" },
+      { text: "Offer yourself to the stone (stag-ward change)", fx: [{ k: "corr", n: 8 }, { k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }, { k: "curse", pool: ["Rut"] }], next: "thorn_stone_offer" },
+      { text: "Ask the stone to take a curse from you", cond: { hasCurse: true }, why: "You carry no curses.", fx: [{ k: "uncurse", id: "any" }, { k: "mental", n: -2 }], next: "thorn_stone_lift" },
       { text: "Lay a palm on it, and listen", fx: [{ k: "mental", n: 4 }] },
       { text: "Back away" }
     ] },
   thorn_stone_offer: { text: `You press your forehead to the stone and say yes. The moss warms, the hum fills your skull, and your body answers in three long, aching waves. When you open your eyes, the grove looks different, and you feel less like a visitor in it.` },
+  thorn_stone_lift: { text: `You press your palm to the moss and ask, and the hum in your teeth rises to a hard, bright note. Something small and sticky lets go of you, and the stone, warm and patient, seems to swallow it.` },
   ev_thorn: { text: `You rest under a hawthorn and eat a handful of dark, sweet berries. A warm, drowsy calm settles over you. A jay scolds you out of the branches, and you shuffle on, a little healed.`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }] },
 
   // ------------------------------------------------------------ COMBAT ENDINGS (win_* / lose_*)

@@ -39,6 +39,12 @@
   .card { width: 138px; background: var(--panel2); border: 1px solid var(--brass-dim); border-radius: 6px; padding: 8px 9px; cursor: pointer; font-size: 13px; position: relative; transition: transform .1s; }
   .card:hover { transform: translateY(-5px); border-color: var(--brass); }
   .card.sexual { border-color: var(--lust); background: linear-gradient(#26151f, var(--panel2)); }
+  .card.curse { border-color: #86b13e; background: linear-gradient(#1f2a12, #141a0c); box-shadow: inset 0 0 0 1px #3d5a1a; }
+  .card.curse .nm { color: #c9e58f; }
+  .card.curse .cost { background: #86b13e; }
+  .card.curse.unplayable { cursor: not-allowed; opacity: .85; }
+  .card .tag.ctag { color: #9fc45a; } .card .tag.ttag { color: #7fb7d9; }
+  .card.tf { border-color: #4f8fb8; background: linear-gradient(#111f29, var(--panel2)); }
   .card.junk { border-color: #55503f; opacity: .85; }
   .card.cant { opacity: .45; cursor: not-allowed; }
   .card.compelled { box-shadow: 0 0 10px var(--lust); }
@@ -110,7 +116,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.2.0";
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 const SAVE_KEY = "formshift_save_v2";
 const SETTINGS_KEY = "formshift_settings_v1";
 
@@ -344,6 +350,24 @@ const CARDS = {
   "Infernal Embrace": { cost: 2, fx: [{ k: "lust", n: 12 }, { k: "selfLust", n: 4 }], text: "Apply 12 lust. Gain 4 lust." },
   "Rut Display": { cost: 1, fx: [{ k: "lust", n: 6 }, { k: "lust", n: 3, if: { tag: "taur" } }], text: "Apply 6 lust. If taur, +3 lust." },
   "Preen":    { cost: 0, fx: [{ k: "lust", n: 3 }], text: "Apply 3 lust." },
+  // --- transformation cards: clean by default (effect + TF pressure); two carry a self-lust cost.
+  // "+1 <form> pressure": 3 pressure on one form converts one more part of your body toward it.
+  "Gutter Surge":  { cost: 1, tf: true, fx: [{ k: "dmg", n: 7 }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 7 damage. +1 rat pressure." },
+  "Musk Bloom":    { cost: 1, tf: true, fx: [{ k: "lust", n: 6 }, { k: "selfLust", n: 3 }, { k: "pressure", form: "rat", n: 1 }], text: "Apply 6 lust. Gain 3 lust. +1 rat pressure." },
+  "Ember Surge":   { cost: 1, tf: true, fx: [{ k: "dmg", n: 6 }, { k: "block", n: 3 }, { k: "pressure", form: "demon", n: 1 }], text: "Deal 6 damage. Gain 3 block. +1 demon pressure." },
+  "Infernal Heat": { cost: 2, tf: true, fx: [{ k: "lust", n: 11 }, { k: "selfLust", n: 4 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 11 lust. Gain 4 lust. +1 demon pressure." },
+  "Antler Rush":   { cost: 1, tf: true, fx: [{ k: "dmg", n: 9 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 9 damage. +1 stag pressure." },
+  "Feather Storm": { cost: 1, tf: true, fx: [{ k: "dmg", n: 5 }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 5 damage. Draw 1 card. +1 corvid pressure." },
+  "Shake It Off":  { cost: 1, fx: [{ k: "exorcise" }, { k: "block", n: 3 }], text: "Exhaust a curse in hand. Gain 3 block." },
+  // --- CURSES (distinct frame). trig: when = onDraw | handEnd. unplayable cards can only be removed outside combat.
+  // needTag: the curse only applies to bodies with that tag. removeCost: scrip price at Dr. Vey (default 12).
+  "Heat":   { curse: true, cost: 1, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Curse. At end of turn, if in hand: Gain 3 lust. Exhaust." },
+  "Rut":    { curse: true, cost: 2, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 5 }], text: "Curse. At end of turn, if in hand: Gain 5 lust. Exhaust." },
+  "Sensitive Spot": { curse: true, cost: 0, unplayable: true, fx: [], trig: [{ when: "onDraw", k: "selfLust", n: 3 }], text: "Curse. Unplayable. When drawn: Gain 3 lust." },
+  "Twitchy Tail": { curse: true, cost: 0, unplayable: true, needTag: "tailed", fx: [], trig: [{ when: "handEnd", k: "handMinus", n: 1 }], text: "Curse. Unplayable. At end of turn, if in hand: Next turn's hand has 1 fewer card." },
+  "Unwanted Erection": { curse: true, cost: 2, exhaust: true, needTag: "cock", fx: [], trig: [{ when: "onDraw", k: "selfLust", n: 2 }], text: "Curse. When drawn: Gain 2 lust. Exhaust." },
+  "Distracting Bounce": { curse: true, cost: 0, unplayable: true, needTag: "breasts", fx: [], trig: [{ when: "onDraw", k: "energy", n: -1 }], text: "Curse. Unplayable. When drawn: Lose 1 energy." },
+  "Brand of the Broker": { curse: true, cost: 0, unplayable: true, removeCost: 35, fx: [], trig: [{ when: "onDraw", k: "energy", n: -1 }, { when: "handEnd", k: "selfLust", n: 2 }], text: "Curse. Unplayable. When drawn: Lose 1 energy. At end of turn, if in hand: Gain 2 lust." },
   "Intrusive Thought": { cost: 0, fx: [{ k: "selfLust", n: 5 }], exhaust: true, junk: true, text: "Gain 5 lust. Exhaust." }
 };
 // Base deck + stat-derived additions (in priority order; the last ones are dropped first when the
@@ -356,9 +380,22 @@ const STAT_CARDS = [
   { card: "Seduce", cond: { corrGte: 30 } },
   { card: "Feed",   cond: { corrGte: 50 } },
   { card: "Cold Logic", cond: { mentalGte: 70 } },
+  { card: "Gutter Surge", cond: { spGte: ["rat", 2] } }, { card: "Musk Bloom", cond: { spGte: ["rat", 2] } },
+  { card: "Ember Surge", cond: { spGte: ["demon", 2] } }, { card: "Infernal Heat", cond: { spGte: ["demon", 2] } },
+  { card: "Antler Rush", cond: { spGte: ["stag", 2] } }, { card: "Feather Storm", cond: { spGte: ["corvid", 2] } },
+  { card: "Shake It Off", cond: { hasCurse: true } },
   { card: "Focus",  cond: { lustGte: 60 } },
   { card: "Intrusive Thought", cond: { mentalLt: 30 } },
   { card: "Intrusive Thought", cond: { mentalLt: 15 } }
+];
+const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
+const MAX_CURSES = 4;             // persistent curses carried at once
+// TF thresholds: first time your body meets the condition (via a transformation), you gain the curse (once per run).
+const TF_CURSES = [
+  { id: "tail", when: { tag: "tailed" }, pool: ["Twitchy Tail"] },
+  { id: "bounce", when: { allOf: [{ tag: "taur" }, { tag: "breasts" }] }, pool: ["Distracting Bounce"] },
+  { id: "erection", when: { allOf: [{ tag: "cock" }, { tag: "monstrous" }] }, pool: ["Unwanted Erection"] },
+  { id: "heat", when: { tag: "demon" }, pool: ["Heat"] }
 ];
 const SEX_CARD_CAP = 0.4;      // sexual cards may be at most 40% of the deck
 const LUST_PER_TURN_CAP = 14;  // incoming lust per enemy action
@@ -374,30 +411,30 @@ const ITEMS = {
 // lust: {max, resist (0..1 reduction, 1=immune, negative=weak), likes[], dislikes[]} -- likes/dislikes are body tags.
 // corruptionOnLoss: the ONLY way an enemy raises Corruption. (Victory never does.)
 const ENEMIES = {
-  constable: { name: "Foundry Constable", hp: 68, tags: ["human", "law"], corruptionOnLoss: 0,
+  constable: { name: "Foundry Constable", hp: 68, tags: ["human", "law"], corruptionOnLoss: 0, lossCurse: null,
     lust: { max: 0, resist: 1, likes: [], dislikes: ["mixed", "monstrous"], note: "Procedure does not blush." },
     desc: `A Foundry Constable in a soot-grey coat with a brass badge and a sealed visor, hands steady on a shock-baton. [if passing]He nods at you like a colleague, then remembers he is working.[else]His visor sweeps over your [covering] and [legs], and the baton comes up.[/if]`,
     pattern: [{ name: "Baton Strike", dmg: 18 }, { name: "Cite Violation", block: 10 }, { name: "Restraint Order", dmg: 10, mental: 4 }] },
-  rat: { name: "Sump Rat", hp: 53, tags: ["rat", "vermin"], corruptionOnLoss: 12,
+  rat: { name: "Sump Rat", hp: 53, tags: ["rat", "vermin"], corruptionOnLoss: 12, lossCurse: ["Heat"],
     lust: { max: 45, resist: -0.25, likes: ["small", "rat"], dislikes: ["passing"], note: "Filthy, hungry, and not shy." },
     desc: `A hunched, sooty rat-man the size of a big dog on his hind legs, whiskers twitching, grinning with too many yellow teeth. He smells of damp wool and old drains, and he is looking at you with plain, greedy interest.`,
-    pattern: [{ name: "Gnaw", dmg: 14 }, { name: "Skitter", block: 7 }, { name: "Filthy Frenzy", dmg: 7, lust: 9 }] },
-  broker: { name: "Brass Broker", hp: 78, tags: ["demon", "supernatural"], corruptionOnLoss: 22,
+    pattern: [{ name: "Gnaw", dmg: 14 }, { name: "Skitter", block: 7 }, { name: "Filthy Frenzy", dmg: 7, lust: 9, curse: ["Heat"] }] },
+  broker: { name: "Brass Broker", hp: 78, tags: ["demon", "supernatural"], corruptionOnLoss: 22, lossCurse: ["Brand of the Broker"],
     lust: { max: 80, resist: 0.25, likes: ["corrupt", "monstrous"], dislikes: ["passing"], note: "A professional; she has seen it all, twice." },
     desc: `A hellcat in a waistcoat of riveted brass plates, her black fur lit orange along the ribs, two ledger-books chained to her belt and a smile that costs extra. Her tail curls round a pen as she looks you over. [if passing]"Citizen. Slumming?"[else]"Oh, I do like a customer who's already halfway to mine."[/if]`,
-    pattern: [{ name: "Contract Clause", block: 10 }, { name: "Hellfire Claw", dmg: 18 }, { name: "Silken Offer", lust: 12, mental: 4 }, { name: "Hellfire Claw", dmg: 22 }] },
-  huntress: { name: "Thornwood Huntress", hp: 64, tags: ["stag", "taur", "supernatural"], corruptionOnLoss: 0,
+    pattern: [{ name: "Contract Clause", block: 10 }, { name: "Hellfire Claw", dmg: 18 }, { name: "Silken Offer", lust: 12, mental: 4, curse: ["Rut"] }, { name: "Hellfire Claw", dmg: 22 }] },
+  huntress: { name: "Thornwood Huntress", hp: 64, tags: ["stag", "taur", "supernatural"], corruptionOnLoss: 0, lossCurse: ["Rut"],
     lust: { max: 60, resist: 0, likes: ["human", "passing"], dislikes: ["rat", "vermin"], note: "Proud, wild, and not above taking what she wants." },
     desc: `A stag-taur huntress as tall as a cart-horse, with a woman's torso rising from her deer-shouldered body, antlers wreathed in thorn-vines and a hooked spear in her fist. [if taur]She tilts her antlered head at you, curious and kin-sized.[else]She is looking at you the way a hunter looks at a deer.[/if]`,
     pattern: [{ name: "Stalk", block: 8 }, { name: "Spear Jab", dmg: 13 }, { name: "Charge", dmg: 25 }] },
-  thief: { name: "Skin-thief", hp: 64, tags: ["supernatural", "doppel"], corruptionOnLoss: 0, theft: true,
+  thief: { name: "Skin-thief", hp: 64, tags: ["supernatural", "doppel"], corruptionOnLoss: 0, lossCurse: null, theft: true,
     lust: { max: 50, resist: 0, likes: ["passing"], dislikes: [], note: "It wants what you are wearing. It might want more." },
     desc: `A pale, sliding thing in the shape of someone you almost recognise, wearing a face it hasn't finished choosing. [if passing]It settles on your face, with a small, hopeful smile.[else]It tries on your [covering], then your [legs], and seems delighted.[/if]`,
-    pattern: [{ name: "Slip", dmg: 16 }, { name: "Mimic", block: 8 }, { name: "Wear Your Face", dmg: 8, mental: 5 }] },
-  wraith: { name: "Flue Wraith", hp: 55, tags: ["spirit", "supernatural"], corruptionOnLoss: 18,
+    pattern: [{ name: "Slip", dmg: 16 }, { name: "Mimic", block: 8 }, { name: "Wear Your Face", dmg: 8, mental: 5, curse: ["Twitchy Tail", "Distracting Bounce"] }] },
+  wraith: { name: "Flue Wraith", hp: 55, tags: ["spirit", "supernatural"], corruptionOnLoss: 18, lossCurse: ["Sensitive Spot"],
     lust: { max: 55, resist: 0.5, likes: ["corrupt"], dislikes: ["passing"], note: "Barely a body; barely cares." },
     desc: `A thing of soot and gutter-draught that gathers in the old flue-stacks: a long, hungry shape with two coal-bright eyes and no real face, whispering things you almost agree with.`,
-    pattern: [{ name: "Soot Grasp", dmg: 14 }, { name: "Whisper", mental: 6, lust: 5 }, { name: "Choke", dmg: 19 }] }
+    pattern: [{ name: "Soot Grasp", dmg: 14 }, { name: "Whisper", mental: 6, lust: 5, curse: ["Sensitive Spot"] }, { name: "Choke", dmg: 19 }] }
 };
 const BAD_ENDS = {
   fallen: { title: "The Furnace Takes You", text: `Your Corruption has reached the brim. Something in the Seam hums your name and you finally answer, and you do not come back. The Ward never hears of you again, but the Seam's brokers say there's a new fixture in the foundry-cathedral, and it smiles at everyone.` },
@@ -478,6 +515,7 @@ const SCENES = {
       { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `Dr. Ansel Vey is a spare, tired man in a white coat, with a clipboard he never puts down. "Another visitor from the Seam? Sit." He reads your pulse, your pupils, and your fingernails. "If the Seam's been getting into you, I can help. Purgation draught: twenty scrip. It does not hurt. Much."`,
         choices: [
           { text: "Pay 20 scrip for a Purgation Draught", cond: { scripGte: 20 }, why: "You need 20 scrip.", fx: [{ k: "scrip", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "ward_purge" },
+          { text: "Ask Dr. Vey to lift a curse", cond: { hasCurse: true }, why: "You carry no curses.", next: "ward_uncurse" },
           { text: "Ask about transformations", next: "ward_vey_tf" },
           { text: "Leave" }
         ] },
@@ -485,6 +523,9 @@ const SCENES = {
       { text: `Dr. Vey drops his clipboard. "Constable!" he calls, almost without meaning to, and then looks sick about it. "I'm sorry. The form requires it."`, choices: [{ text: "Run" }, { text: "Stand your ground", fx: [{ k: "combat", enemy: "constable" }] }] }
     ] },
   ward_purge: { text: `The draught is bitter and clean as snowmelt. You feel something heavy lift out of you. Dr. Vey writes something on his chart. "Don't make a habit of the Seam," he says, kindly enough. It doesn't change what you're wearing, but it makes it feel like yours again.` },
+  ward_uncurse: { text: `"Curses," says Dr. Vey, "are just habits the body picked up from someone else's bad idea. Which one is bothering you?" He taps his clipboard. "Fees are on the chart. The Broker's brands cost extra: they're stamped in properly."`,
+    gen: "curseRemoval",
+    choices: [{ text: "Purge them all (40 scrip)", cond: { hasCurse: true, scripGte: 40 }, why: "You need 40 scrip and at least one curse.", fx: [{ k: "scrip", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] },
   ward_vey_tf: { text: `"Alteration," says Dr. Vey, "isn't a disease, whatever the notices say. It's a negotiation. Every part you've been given was taken from something else, and everything you take comes with a price." He pauses. "Out in the Seam, they say a Skin-thief can take the whole of you. If you ever meet one, don't lose." He looks at his clipboard, not at you.` },
   ward_rest: { text: `The bunkhouse is clean, quiet, and smells of carbolic. You sleep the sleep of the very ordinary, and wake rested, calmer, and with the faint feeling that you've been tidied.`, fx: [{ k: "scrip", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
   ward_gate: { text: ``,
@@ -515,7 +556,7 @@ const SCENES = {
     ],
     choices: [
       { text: "Buy forged Ward Papers (25 scrip)", cond: { scripGte: 25, notItem: "papers" }, why: "You need 25 scrip, and no papers yet.", fx: [{ k: "scrip", n: -25 }, { k: "item", id: "papers" }] },
-      { text: "Take the Seam brand (a burning, binding mark)", cond: { notFlag: "branded" }, why: "You already wear it.", fx: [{ k: "corr", n: 5 }, { k: "flag", f: "branded" }], next: "seam_brand" },
+      { text: "Take the Seam brand (a burning, binding mark)", cond: { notFlag: "branded" }, why: "You already wear it.", fx: [{ k: "corr", n: 5 }, { k: "flag", f: "branded" }, { k: "curse", pool: ["Sensitive Spot"] }], next: "seam_brand" },
       { text: "Leave" }
     ] },
   seam_brand: { text: `Vask presses a hot glyph-iron between your shoulder blades. It hurts, then hurts in a way you start to like. The Seam's merchants will know the mark and give you better prices, and the Ward's will know it too.` },
@@ -524,7 +565,7 @@ const SCENES = {
       { cond: { flag: "broker_deal" }, text: `The Brass Broker flips a page in her ledger, and a smile is all she gives you. "You're on the books already, darling. Come back when you have something else to sell." She waves you off.` },
       { text: `Under a brass-framed pavilion, the Brass Broker reclines on a pile of cushions, her tail curled around a pen. "A deal, dear," she purrs, and slides a contract toward you. "Wings, free of charge: leather and brass, the finest. And a hundred and twenty scrip for the paperwork. I only need your name, and a little of what you are."`,
         choices: [
-          { text: "Accept the deal (wings + 120 scrip; she keeps a piece of you)", cond: { notFlag: "broker_deal" }, fx: [{ k: "corr", n: 10 }, { k: "tfPart", slot: "wings", id: "demon" }, { k: "scrip", n: 120 }, { k: "flag", f: "broker_deal" }], next: "seam_deal" },
+          { text: "Accept the deal (wings + 120 scrip; she keeps a piece of you)", cond: { notFlag: "broker_deal" }, fx: [{ k: "corr", n: 10 }, { k: "tfPart", slot: "wings", id: "demon" }, { k: "scrip", n: 120 }, { k: "flag", f: "broker_deal" }, { k: "curse", pool: ["Brand of the Broker"] }], next: "seam_deal" },
           { text: "Pick a fight with the Broker", fx: [{ k: "combat", enemy: "broker" }] },
           { text: "Decline politely" }
         ] }
@@ -532,7 +573,7 @@ const SCENES = {
   seam_deal: { text: `You sign. The contract glows, and a lick of heat runs from the pen up your arm and across your shoulders. Your back splits with a bright, warm ache and leathery wings unfold, still wet. The Broker watches with open professional pleasure. "Lovely. Do come back; I'll want to see how you wear them." The scrip is, as promised, very real.` },
   seam_vial: { text: `A vial-seller with a tray of bottled curiosities rattles a flask of cloudy, faintly glowing liquid. "Sump-sweet. Cheap, and a bit of a change. Five scrip."`,
     choices: [
-      { text: "Drink the sump-sweet vial (5 scrip)", cond: { scripGte: 5 }, why: "You need 5 scrip.", fx: [{ k: "scrip", n: -5 }, { k: "corr", n: 6 }, { k: "tf", form: "rat", n: 1 }], next: "seam_vial_drink" },
+      { text: "Drink the sump-sweet vial (5 scrip)", cond: { scripGte: 5 }, why: "You need 5 scrip.", fx: [{ k: "scrip", n: -5 }, { k: "corr", n: 6 }, { k: "tf", form: "rat", n: 1 }, { k: "curse", pool: ["Twitchy Tail", "Sensitive Spot"] }], next: "seam_vial_drink" },
       { text: "Pass" }
     ] },
   seam_vial_drink: { text: `It tastes of copper and cold gutter-water, and your belly lurches. Then the change moves through you, small and ticklish and impossible to stop. The seller grins without a trace of apology.` },
@@ -583,11 +624,13 @@ const SCENES = {
   thorn_auren_thief: { text: `"A pale thing, slick as a fish. Takes a body like a hand takes a glove. I chased it out of the grove last moon; it went toward the Seam." Auren's hoof paws the leaves. "If it has your shape, you can fight it back, if you're quick. It never stays still."`, fx: [{ k: "flag", f: "thief_hint" }] },
   thorn_stone: { text: `The standing stone is higher than a door, grey and warm, covered in old moss and carved with worn animal shapes. It hums, softly, in your teeth. You have the clear, uncanny sense that it is waiting for you to ask.`,
     choices: [
-      { text: "Offer yourself to the stone (stag-ward change)", fx: [{ k: "corr", n: 8 }, { k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }], next: "thorn_stone_offer" },
+      { text: "Offer yourself to the stone (stag-ward change)", fx: [{ k: "corr", n: 8 }, { k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }, { k: "curse", pool: ["Rut"] }], next: "thorn_stone_offer" },
+      { text: "Ask the stone to take a curse from you", cond: { hasCurse: true }, why: "You carry no curses.", fx: [{ k: "uncurse", id: "any" }, { k: "mental", n: -2 }], next: "thorn_stone_lift" },
       { text: "Lay a palm on it, and listen", fx: [{ k: "mental", n: 4 }] },
       { text: "Back away" }
     ] },
   thorn_stone_offer: { text: `You press your forehead to the stone and say yes. The moss warms, the hum fills your skull, and your body answers in three long, aching waves. When you open your eyes, the grove looks different, and you feel less like a visitor in it.` },
+  thorn_stone_lift: { text: `You press your palm to the moss and ask, and the hum in your teeth rises to a hard, bright note. Something small and sticky lets go of you, and the stone, warm and patient, seems to swallow it.` },
   ev_thorn: { text: `You rest under a hawthorn and eat a handful of dark, sweet berries. A warm, drowsy calm settles over you. A jay scolds you out of the branches, and you shuffle on, a little healed.`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }] },
 
   // ------------------------------------------------------------ COMBAT ENDINGS (win_* / lose_*)
@@ -661,7 +704,7 @@ At dawn, she's gone. The grove has put a deer's body on you.`,
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "height", "pro", "label", "hp", "lust", "corruption", "mental", "scrip", "items"];
+const SWAP_KEYS = ["parts", "height", "pro", "label", "hp", "lust", "corruption", "mental", "scrip", "items", "curses"];
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -693,7 +736,7 @@ function makeCreature(o) {
     genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
   const c = { label: f.name, pro: o.pro || (sex === "f" ? "she" : "he"), parts, height: o.height || f.height,
-    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, scrip: o.scrip == null ? 10 : o.scrip, items: {} };
+    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, scrip: o.scrip == null ? 10 : o.scrip, items: {}, curses: [] };
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
 }
@@ -742,6 +785,8 @@ function checkCond(k, c) {
   if (k.lustGte != null && c.lust < k.lustGte) return false;
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.scripGte != null && c.scrip < k.scripGte) return false;
+  if (k.spGte && !((derive(c).species[k.spGte[0]] || 0) >= k.spGte[1])) return false;
+  if (k.hasCurse && !((c.curses || []).length > 0)) return false;
   if (k.item && !(c.items[k.item] > 0)) return false;
   if (k.notItem && c.items[k.notItem] > 0) return false;
   if (k.flag && !(state.flags || {})[k.flag]) return false;
@@ -818,19 +863,44 @@ function setPart(c, slot, id) {
 function transformPart(c, slot, id, announce) {
   setPart(c, slot, id);
   if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
+  if (c === state.player) checkTfThresholds();
+}
+function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : FORMS[formId].parts[slot]; }
+function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => c.parts[slot] !== formTarget(c, formId, slot)); }
+// ---- curses (permanent, carried in c.curses; swapped with the body)
+function curseAllowed(id, c) { const k = CARDS[id]; return !!k && !!k.curse && (!k.needTag || hasTag(c || state.player, k.needTag)); }
+function addCurse(pool) {
+  const p = state.player, ids = (Array.isArray(pool) ? pool : [pool]).filter(id => curseAllowed(id, p) && p.curses.indexOf(id) < 0);
+  if (!ids.length) return null;
+  if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
+  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CARDS[id].text})*`); return id;
+}
+function removeCurse(id) {
+  const cs = state.player.curses; if (!cs.length) return null;
+  const k = id === "any" || cs.indexOf(id) < 0 ? cs.length - 1 : cs.indexOf(id); const gone = cs.splice(k, 1)[0];
+  log(`*Curse lifted: ${gone}.*`); return gone;
+}
+function checkTfThresholds() {
+  TF_CURSES.forEach(r => {
+    const key = "tfc_" + r.id; if (state.flags[key] || !checkCond(r.when)) return;
+    state.flags[key] = true; addCurse(r.pool);
+  });
+}
+function applyPressure(formId, n) {
+  const p = state.player, F = FORMS[formId];
+  if (!differingSlots(p, formId).length) { log(`*Your body is already fully ${F.name}: the ${formId} pressure has nowhere left to go.*`); return; }
+  state.tfPressure[formId] = (state.tfPressure[formId] || 0) + n;
+  if (state.tfPressure[formId] >= TF_PRESSURE_THRESHOLD) { state.tfPressure[formId] = 0; log(`*The ${formId} pressure breaks, and the change takes hold.*`); transformToward(p, formId, 1); }
+  else log(`*${formId} pressure ${state.tfPressure[formId]}/${TF_PRESSURE_THRESHOLD}.*`);
 }
 // Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
 function transformToward(c, formId, n) {
-  const f = FORMS[formId], changed = [];
+  const changed = [];
   for (let step = 0; step < n; step++) {
-    const cand = TF_PRIORITY[formId].filter(slot => {
-      const target = slot === "genitals" ? f.species + "_" + sexOf(c) : f.parts[slot];
-      return c.parts[slot] !== target;
-    });
+    const cand = differingSlots(c, formId);
     if (!cand.length) break;
     const slot = cand[randInt(Math.min(3, cand.length))];
-    const target = slot === "genitals" ? f.species + "_" + sexOf(c) : f.parts[slot];
-    transformPart(c, slot, target); changed.push(slot);
+    transformPart(c, slot, formTarget(c, formId, slot)); changed.push(slot);
   }
   return changed;
 }
@@ -898,7 +968,7 @@ function newGame(opts) {
   opts = opts || {};
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m";
-  state = { saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: "ward", mode: "explore",
+  state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: "ward", mode: "explore",
     combat: null, scene: null, flags: {}, losses: {}, thief: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0 };
   state.player = makeCreature({ form: "human", sex, hpFrac: 1, mental: 70, scrip: 20 });
   log(`*Formshift v${GAME_VERSION}.* You step out of the foundry gate into the Foundry Ward, a good, ordinary citizen of a good, ordinary city, with a good, ordinary body. You have 20 scrip, a Ward permit, and a nagging feeling that the Seam, past the gate, knows something about you that the Ward doesn't.`);
@@ -907,6 +977,7 @@ function newGame(opts) {
 }
 const MIGRATIONS = {
   // v1 -> v2 example hook: add fields introduced in v2 (kept so future bumps follow the same shape)
+  2: s => { s.tfPressure = s.tfPressure || {}; s.player.curses = s.player.curses || []; if (s.thief) s.thief.rec.curses = s.thief.rec.curses || []; return s; },
   1: s => { s.corrLog = s.corrLog || []; s.losses = s.losses || {}; s.swapCount = s.swapCount || 0; s.turnCount = s.turnCount || 0; return s; }
 };
 function migrate(s) {
@@ -917,9 +988,9 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; };
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse); };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
-  s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
+  s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
   return s;
 }
@@ -945,6 +1016,7 @@ function buildDeck(c) {
     let k = -1; for (let i = list.length - 1; i >= 0; i--) if (isSexual(list[i])) { k = i; break; }
     list.splice(k, 1);
   }
+  (c.curses || []).forEach(id => list.push(id));   // permanent curses ride in the deck (outside the sexual cap)
   return list;
 }
 function handSize(c) {
@@ -956,8 +1028,17 @@ function drawCards(n) {
   const cb = state.combat;
   while (n-- > 0) {
     if (!cb.draw.length) { if (!cb.discard.length) return; cb.draw = shuffle(cb.discard); cb.discard = []; }
-    cb.hand.push(cb.draw.pop());
+    const id = cb.draw.pop(); cb.hand.push(id); runTrig(id, "onDraw");
   }
+}
+function runTrig(id, when) {
+  const cb = state.combat, p = state.player;
+  (CARDS[id].trig || []).forEach(t => {
+    if (t.when !== when) return;
+    if (t.k === "selfLust") { addLust(p, t.n); log(`*${id}: +${t.n} lust.*`); }
+    else if (t.k === "energy") { cb.energy = Math.max(0, cb.energy + t.n); log(`*${id}: ${t.n} energy.*`); }
+    else if (t.k === "handMinus") { cb.handPenalty += t.n; log(`*${id}: next turn's hand is ${t.n} card smaller.*`); }
+  });
 }
 const isCompelled = id => state.player.mental < 15 && isSexual(id);
 
@@ -967,6 +1048,7 @@ function intentText(it) {
   const t = [];
   if (it.dmg) t.push("Attack " + it.dmg); if (it.block) t.push("Guard " + it.block);
   if (it.lust) t.push("Lust " + it.lust); if (it.mental) t.push("Mental -" + it.mental);
+  if (it.curse) t.push("Curse: " + it.curse.join("/"));
   return it.name + ": " + t.join(", ");
 }
 function enemyLustMult(e, c) {
@@ -980,7 +1062,7 @@ function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   state.combat = { enemyId, hunt: !!opts.hunt,
     enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
-    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false };
+    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0 };
   state.mode = "combat"; state.scene = null;
   log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
   playerTurnStart(true);
@@ -990,7 +1072,8 @@ function playerTurnStart(first) {
   cb.turn++; cb.block = (first ? (m.openBlock || 0) : 0) + (m.startBlock || 0);
   cb.energy = 3 + (m.energy || 0); cb.sexThisTurn = 0; cb.clearHead = false;
   if (m.hpRegen && p.hp > 0) healPlayer(m.hpRegen);
-  drawCards(handSize(p));
+  const n = Math.max(1, handSize(p) - cb.handPenalty); cb.handPenalty = 0;
+  drawCards(n);
   if (p.mental < 15) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
 }
 function applyCardFx(card, id) {
@@ -1006,6 +1089,8 @@ function applyCardFx(card, id) {
         const soak = Math.min(e.block, n); e.block -= soak; e.hp -= n - soak; msg.push(`${n} damage`); break; }
       case "block": cb.block += f.n; msg.push(`${f.n} block`); break;
       case "heal": healPlayer(f.n); msg.push(`heal ${f.n}`); break;
+      case "pressure": applyPressure(f.form, f.n); msg.push(`${f.form} pressure`); break;
+      case "exorcise": { const k = cb.hand.findIndex(h => CARDS[h].curse); if (k >= 0) { const gone = cb.hand.splice(k, 1)[0]; cb.exhaust.push(gone); msg.push(`exhaust ${gone}`); } else msg.push("no curse in hand"); break; }
       case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
       case "selfLust": addLust(p, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
       case "lust": {
@@ -1022,6 +1107,7 @@ function playCard(index) {
   const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
   const id = cb.hand[index], card = CARDS[id];
   if (!card) return false;
+  if (card.unplayable) { log(`*${id} can't be played. It has to be removed outside combat.*`); return false; }
   if (cb.energy < card.cost) { log("*Not enough energy.*"); return false; }
   cb.energy -= card.cost; cb.hand.splice(index, 1);
   (card.exhaust ? cb.exhaust : cb.discard).push(id);
@@ -1037,7 +1123,9 @@ function endTurn() {
   const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
   const blocker = compelledBlocking();
   if (blocker) { log(`*You can't think past it. Play ${blocker} first (or clear your head with Focus).*`); return false; }
+  cb.hand.forEach(id => runTrig(id, "handEnd"));
   cb.discard.push(...cb.hand); cb.hand = [];
+  checkCombatEnd(); if (!state.combat) return true;
   enemyAct(); if (!state.combat) return true;
   playerTurnStart(false); return true;
 }
@@ -1051,6 +1139,7 @@ function enemyAct() {
     n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
   }
   if (it.mental) { addMental(-it.mental); msg.push(`Mental -${it.mental}`); }
+  if (it.curse) { const ok = it.curse.filter(id => curseAllowed(id, p)); if (ok.length) { const id = ok[randInt(ok.length)]; cb.discard.push(id); msg.push(`shuffles ${id} (curse) into your deck for this fight`); } }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
   e.idx++;
   checkCombatEnd();
@@ -1076,6 +1165,7 @@ function endCombat(result, cause) {
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
     runScene("lose_" + id + (hunt ? "_hunt" : ""), "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
+    if (!hunt && def.lossCurse && state.mode !== "end") addCurse(def.lossCurse);
     state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
     checkEnds();
   }
@@ -1100,11 +1190,17 @@ function runScene(id, src) {
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return (s.choices || []).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available." }));
+  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available." }));
+}
+function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
+  const out = [];
+  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const cost = CARDS[id].removeCost || 12;
+    out.push({ text: `Lift ${id} (${cost} scrip)`, cond: { scripGte: cost }, why: `You need ${cost} scrip.`, fx: [{ k: "scrip", n: -cost }, { k: "uncurse", id }] }); });
+  return out.concat(s.choices || []);
 }
 function chooseScene(i) {
   if (state.mode !== "scene" || !state.scene) return false;
-  const s = sceneDef(state.scene.id, state.scene.v), ch = (s.choices || [])[i];
+  const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
   if (!ch || !checkCond(ch.cond)) return false;
   state.scene = null; state.mode = "explore";
   applyFx(ch.fx || [], "choice");
@@ -1126,6 +1222,9 @@ function applyFx(list, src) {
       case "healFull": p.hp = derive(p).maxHp; break;
       case "scrip": p.scrip = Math.max(0, p.scrip + f.n); break;
       case "item": p.items[f.id] = (p.items[f.id] || 0) + 1; log(`*Gained: ${ITEMS[f.id].name}.*`); break;
+      case "curse": addCurse(f.pool || f.id); break;
+      case "uncurse": removeCurse(f.id); break;
+      case "uncurseAll": state.player.curses.length = 0; log("*Every curse is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;
       case "unflag": delete state.flags[f.f]; break;
       case "tf": transformToward(p, f.form, f.n); break;
@@ -1201,6 +1300,8 @@ function renderSheet() {
     ${bar("HP", p.hp, d.maxHp, "f-hp")}${bar("Lust", p.lust, 100, "f-lust")}${bar("Corruption", p.corruption, 100, "f-corr")}${bar("Mental", p.mental, 100, "f-mental")}
     <div class="small">Scrip: <b>${p.scrip}</b> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
     <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill">${t}</span>`).join("")}</div>
+    ${p.curses.length ? `<div class="small" style="margin-top:6px;color:#9fc45a">Curses: ${p.curses.map(esc).join(", ")}</div>` : ""}
+    ${Object.keys(state.tfPressure).some(k => state.tfPressure[k] > 0) ? `<div class="small">TF pressure: ${Object.keys(state.tfPressure).filter(k => state.tfPressure[k] > 0).map(k => k + " " + state.tfPressure[k] + "/" + TF_PRESSURE_THRESHOLD).join(", ")}</div>` : ""}
     <div class="small">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
     <h3 style="margin-top:12px">Passives</h3>
     <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${esc(x.text)}</div>`).join("") : "None."}</div>
@@ -1217,8 +1318,8 @@ function renderLog() {
 function cardEl(id, i, cb) {
   const c = CARDS[id], sexual = isSexual(id), comp = isCompelled(id);
   const d = document.createElement("div");
-  d.className = "card" + (sexual ? " sexual" : "") + (c.junk ? " junk" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
-  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="tx">${esc(c.text)}</div>${sexual ? '<div class="tag">lust</div>' : ""}${comp ? '<div class="tag">compelled</div>' : ""}`;
+  d.className = "card" + (c.curse ? " curse" : "") + (c.tf ? " tf" : "") + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (c.junk ? " junk" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
+  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="tx">${esc(c.text)}</div>${sexual ? '<div class="tag">lust</div>' : ""}${c.curse ? '<div class="tag ctag">curse</div>' : ""}${c.tf ? '<div class="tag ttag">transformation</div>' : ""}${comp ? '<div class="tag">compelled</div>' : ""}`;
   d.onclick = () => { playCard(i); render(); };
   return d;
 }
@@ -1338,7 +1439,7 @@ if (typeof window !== "undefined") {
   window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doAction, doHunt, travel,
     explore, runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
     saveGame, loadGame, migrate, checkEnds, checkCond, intentOf, enemyLustMult, locationActions, travelOptions, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { CARDS, PARTS, FORMS, ENEMIES, SCENES, LOCATIONS, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
+    DATA: { TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, LOCATIONS, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
 }
 </script>
 </body>

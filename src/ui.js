@@ -18,6 +18,8 @@ function renderSheet() {
     ${bar("HP", p.hp, d.maxHp, "f-hp")}${bar("Lust", p.lust, 100, "f-lust")}${bar("Corruption", p.corruption, 100, "f-corr")}${bar("Mental", p.mental, 100, "f-mental")}
     <div class="small">Scrip: <b>${p.scrip}</b> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
     <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill">${t}</span>`).join("")}</div>
+    ${p.curses.length ? `<div class="small" style="margin-top:6px;color:#9fc45a">Curses: ${p.curses.map(esc).join(", ")}</div>` : ""}
+    ${Object.keys(state.tfPressure).some(k => state.tfPressure[k] > 0) ? `<div class="small">TF pressure: ${Object.keys(state.tfPressure).filter(k => state.tfPressure[k] > 0).map(k => k + " " + state.tfPressure[k] + "/" + TF_PRESSURE_THRESHOLD).join(", ")}</div>` : ""}
     <div class="small">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
     <h3 style="margin-top:12px">Passives</h3>
     <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${esc(x.text)}</div>`).join("") : "None."}</div>
@@ -34,8 +36,8 @@ function renderLog() {
 function cardEl(id, i, cb) {
   const c = CARDS[id], sexual = isSexual(id), comp = isCompelled(id);
   const d = document.createElement("div");
-  d.className = "card" + (sexual ? " sexual" : "") + (c.junk ? " junk" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
-  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="tx">${esc(c.text)}</div>${sexual ? '<div class="tag">lust</div>' : ""}${comp ? '<div class="tag">compelled</div>' : ""}`;
+  d.className = "card" + (c.curse ? " curse" : "") + (c.tf ? " tf" : "") + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (c.junk ? " junk" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
+  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="tx">${esc(c.text)}</div>${sexual ? '<div class="tag">lust</div>' : ""}${c.curse ? '<div class="tag ctag">curse</div>' : ""}${c.tf ? '<div class="tag ttag">transformation</div>' : ""}${comp ? '<div class="tag">compelled</div>' : ""}`;
   d.onclick = () => { playCard(i); render(); };
   return d;
 }
@@ -155,5 +157,5 @@ if (typeof window !== "undefined") {
   window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doAction, doHunt, travel,
     explore, runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
     saveGame, loadGame, migrate, checkEnds, checkCond, intentOf, enemyLustMult, locationActions, travelOptions, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { CARDS, PARTS, FORMS, ENEMIES, SCENES, LOCATIONS, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
+    DATA: { TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, LOCATIONS, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
 }

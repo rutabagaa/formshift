@@ -4,7 +4,7 @@ function newGame(opts) {
   opts = opts || {};
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m";
-  state = { saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: "ward", mode: "explore",
+  state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: "ward", mode: "explore",
     combat: null, scene: null, flags: {}, losses: {}, thief: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0 };
   state.player = makeCreature({ form: "human", sex, hpFrac: 1, mental: 70, scrip: 20 });
   log(`*Formshift v${GAME_VERSION}.* You step out of the foundry gate into the Foundry Ward, a good, ordinary citizen of a good, ordinary city, with a good, ordinary body. You have 20 scrip, a Ward permit, and a nagging feeling that the Seam, past the gate, knows something about you that the Ward doesn't.`);
@@ -13,6 +13,7 @@ function newGame(opts) {
 }
 const MIGRATIONS = {
   // v1 -> v2 example hook: add fields introduced in v2 (kept so future bumps follow the same shape)
+  2: s => { s.tfPressure = s.tfPressure || {}; s.player.curses = s.player.curses || []; if (s.thief) s.thief.rec.curses = s.thief.rec.curses || []; return s; },
   1: s => { s.corrLog = s.corrLog || []; s.losses = s.losses || {}; s.swapCount = s.swapCount || 0; s.turnCount = s.turnCount || 0; return s; }
 };
 function migrate(s) {
@@ -23,9 +24,9 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; };
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse); };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
-  s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
+  s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
   return s;
 }
@@ -51,6 +52,7 @@ function buildDeck(c) {
     let k = -1; for (let i = list.length - 1; i >= 0; i--) if (isSexual(list[i])) { k = i; break; }
     list.splice(k, 1);
   }
+  (c.curses || []).forEach(id => list.push(id));   // permanent curses ride in the deck (outside the sexual cap)
   return list;
 }
 function handSize(c) {
@@ -62,8 +64,17 @@ function drawCards(n) {
   const cb = state.combat;
   while (n-- > 0) {
     if (!cb.draw.length) { if (!cb.discard.length) return; cb.draw = shuffle(cb.discard); cb.discard = []; }
-    cb.hand.push(cb.draw.pop());
+    const id = cb.draw.pop(); cb.hand.push(id); runTrig(id, "onDraw");
   }
+}
+function runTrig(id, when) {
+  const cb = state.combat, p = state.player;
+  (CARDS[id].trig || []).forEach(t => {
+    if (t.when !== when) return;
+    if (t.k === "selfLust") { addLust(p, t.n); log(`*${id}: +${t.n} lust.*`); }
+    else if (t.k === "energy") { cb.energy = Math.max(0, cb.energy + t.n); log(`*${id}: ${t.n} energy.*`); }
+    else if (t.k === "handMinus") { cb.handPenalty += t.n; log(`*${id}: next turn's hand is ${t.n} card smaller.*`); }
+  });
 }
 const isCompelled = id => state.player.mental < 15 && isSexual(id);
 
@@ -73,6 +84,7 @@ function intentText(it) {
   const t = [];
   if (it.dmg) t.push("Attack " + it.dmg); if (it.block) t.push("Guard " + it.block);
   if (it.lust) t.push("Lust " + it.lust); if (it.mental) t.push("Mental -" + it.mental);
+  if (it.curse) t.push("Curse: " + it.curse.join("/"));
   return it.name + ": " + t.join(", ");
 }
 function enemyLustMult(e, c) {
@@ -86,7 +98,7 @@ function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   state.combat = { enemyId, hunt: !!opts.hunt,
     enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
-    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false };
+    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0 };
   state.mode = "combat"; state.scene = null;
   log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
   playerTurnStart(true);
@@ -96,7 +108,8 @@ function playerTurnStart(first) {
   cb.turn++; cb.block = (first ? (m.openBlock || 0) : 0) + (m.startBlock || 0);
   cb.energy = 3 + (m.energy || 0); cb.sexThisTurn = 0; cb.clearHead = false;
   if (m.hpRegen && p.hp > 0) healPlayer(m.hpRegen);
-  drawCards(handSize(p));
+  const n = Math.max(1, handSize(p) - cb.handPenalty); cb.handPenalty = 0;
+  drawCards(n);
   if (p.mental < 15) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
 }
 function applyCardFx(card, id) {
@@ -112,6 +125,8 @@ function applyCardFx(card, id) {
         const soak = Math.min(e.block, n); e.block -= soak; e.hp -= n - soak; msg.push(`${n} damage`); break; }
       case "block": cb.block += f.n; msg.push(`${f.n} block`); break;
       case "heal": healPlayer(f.n); msg.push(`heal ${f.n}`); break;
+      case "pressure": applyPressure(f.form, f.n); msg.push(`${f.form} pressure`); break;
+      case "exorcise": { const k = cb.hand.findIndex(h => CARDS[h].curse); if (k >= 0) { const gone = cb.hand.splice(k, 1)[0]; cb.exhaust.push(gone); msg.push(`exhaust ${gone}`); } else msg.push("no curse in hand"); break; }
       case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
       case "selfLust": addLust(p, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
       case "lust": {
@@ -128,6 +143,7 @@ function playCard(index) {
   const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
   const id = cb.hand[index], card = CARDS[id];
   if (!card) return false;
+  if (card.unplayable) { log(`*${id} can't be played. It has to be removed outside combat.*`); return false; }
   if (cb.energy < card.cost) { log("*Not enough energy.*"); return false; }
   cb.energy -= card.cost; cb.hand.splice(index, 1);
   (card.exhaust ? cb.exhaust : cb.discard).push(id);
@@ -143,7 +159,9 @@ function endTurn() {
   const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
   const blocker = compelledBlocking();
   if (blocker) { log(`*You can't think past it. Play ${blocker} first (or clear your head with Focus).*`); return false; }
+  cb.hand.forEach(id => runTrig(id, "handEnd"));
   cb.discard.push(...cb.hand); cb.hand = [];
+  checkCombatEnd(); if (!state.combat) return true;
   enemyAct(); if (!state.combat) return true;
   playerTurnStart(false); return true;
 }
@@ -157,6 +175,7 @@ function enemyAct() {
     n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
   }
   if (it.mental) { addMental(-it.mental); msg.push(`Mental -${it.mental}`); }
+  if (it.curse) { const ok = it.curse.filter(id => curseAllowed(id, p)); if (ok.length) { const id = ok[randInt(ok.length)]; cb.discard.push(id); msg.push(`shuffles ${id} (curse) into your deck for this fight`); } }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
   e.idx++;
   checkCombatEnd();
@@ -182,6 +201,7 @@ function endCombat(result, cause) {
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
     runScene("lose_" + id + (hunt ? "_hunt" : ""), "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
+    if (!hunt && def.lossCurse && state.mode !== "end") addCurse(def.lossCurse);
     state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
     checkEnds();
   }
@@ -206,11 +226,17 @@ function runScene(id, src) {
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return (s.choices || []).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available." }));
+  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available." }));
+}
+function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
+  const out = [];
+  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const cost = CARDS[id].removeCost || 12;
+    out.push({ text: `Lift ${id} (${cost} scrip)`, cond: { scripGte: cost }, why: `You need ${cost} scrip.`, fx: [{ k: "scrip", n: -cost }, { k: "uncurse", id }] }); });
+  return out.concat(s.choices || []);
 }
 function chooseScene(i) {
   if (state.mode !== "scene" || !state.scene) return false;
-  const s = sceneDef(state.scene.id, state.scene.v), ch = (s.choices || [])[i];
+  const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
   if (!ch || !checkCond(ch.cond)) return false;
   state.scene = null; state.mode = "explore";
   applyFx(ch.fx || [], "choice");
@@ -232,6 +258,9 @@ function applyFx(list, src) {
       case "healFull": p.hp = derive(p).maxHp; break;
       case "scrip": p.scrip = Math.max(0, p.scrip + f.n); break;
       case "item": p.items[f.id] = (p.items[f.id] || 0) + 1; log(`*Gained: ${ITEMS[f.id].name}.*`); break;
+      case "curse": addCurse(f.pool || f.id); break;
+      case "uncurse": removeCurse(f.id); break;
+      case "uncurseAll": state.player.curses.length = 0; log("*Every curse is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;
       case "unflag": delete state.flags[f.f]; break;
       case "tf": transformToward(p, f.form, f.n); break;

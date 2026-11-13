@@ -39,6 +39,12 @@
   .card { width: 138px; background: var(--panel2); border: 1px solid var(--brass-dim); border-radius: 6px; padding: 8px 9px; cursor: pointer; font-size: 13px; position: relative; transition: transform .1s; }
   .card:hover { transform: translateY(-5px); border-color: var(--brass); }
   .card.sexual { border-color: var(--lust); background: linear-gradient(#26151f, var(--panel2)); }
+  .card.curse { border-color: #86b13e; background: linear-gradient(#1f2a12, #141a0c); box-shadow: inset 0 0 0 1px #3d5a1a; }
+  .card.curse .nm { color: #c9e58f; }
+  .card.curse .cost { background: #86b13e; }
+  .card.curse.unplayable { cursor: not-allowed; opacity: .85; }
+  .card .tag.ctag { color: #9fc45a; } .card .tag.ttag { color: #7fb7d9; }
+  .card.tf { border-color: #4f8fb8; background: linear-gradient(#111f29, var(--panel2)); }
   .card.junk { border-color: #55503f; opacity: .85; }
   .card.cant { opacity: .45; cursor: not-allowed; }
   .card.compelled { box-shadow: 0 0 10px var(--lust); }
