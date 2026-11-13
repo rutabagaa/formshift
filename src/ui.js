@@ -45,7 +45,7 @@ function renderSheet() {
   $("sheet").innerHTML = `<h3>${esc(p.name || "You")} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar("HP", p.hp, d.maxHp, "f-hp")}${bar("Lust", p.lust, 100, "f-lust")}${bar("Corruption", p.corruption, 100, "f-corr")}${bar("Mental", p.mental, 100, "f-mental")}
-    <div class="small">Coin: <b>${p.coin}</b> &nbsp; <span title="Libido sets a floor under Lust (currently ${lustFloor(p)}) and raises the Lust you take.">Libido: <b>${p.libido}</b></span> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
+    <div class="small">Coin: <b>${p.coin}</b> &nbsp; <span title="Libido makes Lust build faster as the hours pass (${(p.libido * LIB_HOURLY).toFixed(1)} an hour out of combat).">Libido: <b>${p.libido}</b></span> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
     ${statsHtml(p)}
     <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>
     ${cursesHtml(p)}${kinksHtml(p)}
@@ -54,7 +54,6 @@ function renderSheet() {
     <h3 style="margin-top:12px">Passives</h3>
     <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : "None."}</div>
     <h3 style="margin-top:12px">Where</h3><div class="small">${where}</div>
-    ${state.flags.thief_hint && state.thief ? `<div class="small" style="margin-top:6px">Rumour: the thief was last seen at <b>${esc(ISLANDS[state.thief.loc].name)}</b>.</div>` : ""}
     <div style="margin-top:10px"><button id="btnLook2" style="width:100%">Look at yourself</button></div>`;
   $("btnLook2").onclick = () => showLook();
 }
@@ -236,7 +235,7 @@ function showLook(tab) {
 const showAppearance = () => showLook("body");
 function settingsHtml() {
   return `<label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> Hide explicit text (scenes fade to black; appearance is reduced to a summary)</label>
-    <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> Disable body theft (the Skin-thief only robs you; no encounters)</label>
+    <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> Disable body swaps (the Imp does not offer the Deal)</label>
     <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> Disable bad ends (you are pulled back from the edge)</label>
     <label><input type="checkbox" id="sDev" ${settings.dev ? "checked" : ""}> Developer mode (shows transformation progress and the Debug button)</label>`;
 }
@@ -329,10 +328,10 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showGate(); }
 }
 if (typeof window !== "undefined") {
-  Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, lustFloor, libidoMult, libidoFloor, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink, fixationKink,
+  Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
-    runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
+    runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
+    DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
 }

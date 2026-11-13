@@ -10,13 +10,13 @@ function newGame(opts) {
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
   log(`*Formshift v${GAME_VERSION}.*`);
-  if (opts.skipIntro) { advance(30); moveTo(START_ISLAND); }
+  if (opts.skipIntro) { advance(30); state.player.lust = 0; moveTo(START_ISLAND); }   // the crossing does not count as libido time: you arrive calm
   else runScene("intro_pencreak");
   return state;
 }
 // v0.5 was a clean reset: nothing older than SAVE_VERSION loads. Future bumps add MIGRATIONS[n] (n -> n+1) here.
 const MIGRATIONS = { 6: s => s,
-  7: s => { s.player.libido = LIBIDO_BASE; s.player.kinks = []; s.aboard = false; s.voyage = null; s.foe = null; s.leadFrom = null; if (s.thief) s.thief.by = s.thief.by || "thief";
+  7: s => { s.player.libido = LIBIDO_BASE; s.player.kinks = []; s.aboard = false; s.voyage = null; s.foe = null; s.leadFrom = null; if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
     if (s.identity) { s.identity.theftAs = null; s.identity.corrAs = null; s.identity.eventAs = null; } return s; } };   // 7 -> 8 (v0.7): libido, kinks, the ship, one record format   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -38,11 +38,10 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
-  if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "thief";
+  if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
   if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
   if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
   s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
-  s.player.lust = Math.max(s.player.lust || 0, libidoFloor(s.player.libido));
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
   return s;
 }
@@ -132,12 +131,13 @@ function takeoverStats(cb) {
 }
 // ---------------------------------------------------------------- KINK cards (v0.7)
 // Kinks are imposed conditions. "Fantasize" blocked cards of each kind you carry enter your hand and draw pile more often as Lust climbs.
-function kinkLine(kinkId, def, body) {   // the line for this kink against this foe (see KINKS in data2 for the rules)
+function kinkLine(kinkId, def, body) {   // the line for this kink against this foe, or "" when the foe has nothing that fits (then no card appears)
   const K = KINKS[kinkId]; if (!K) return ""; const p = state.player; let line = null;
   if (K.orient) { const fs = body ? sexOf(body) : (def && def.sex); if (fs && attractedTo(p, fs) && K.lines[fs]) line = K.lines[fs]; }
   else for (const tg of K.tags) if (def && (def.kinkTags || []).includes(tg) && K.lines[tg]) { line = K.lines[tg]; break; }
-  return prose(line || K.fallback, { c: line && body ? body : p });
+  return line ? prose(line, { c: body || p }) : "";
 }
+const kinksVs = (c, enemyId, body) => (c.kinks || []).filter(k => kinkLine(k, ENEMIES[enemyId], body));   // the kinks this foe actually triggers
 function cardFlavor(id) {   // the generated line for a kink card against the current foe ("" for any other card or out of combat)
   const k = CARDS[id] && CARDS[id].kink, cb = state.combat; if (!k || !cb) return "";
   return kinkLine(k, ENEMIES[cb.enemyId], cb.body);
@@ -153,11 +153,8 @@ function removeKink(id) {
   p.kinks.splice(i, 1); log(`*Kink lifted: ${KINKS[id].name}.*`); return true;
 }
 function randomKink() { const own = state.player.kinks, pool = Object.keys(KINKS).filter(k => !own.includes(k)); return pool.length ? pool[randInt(pool.length)] : null; }
-function fixationKink() {   // the imp's gift: you fixate on whoever the imp was (same sex = gay, otherwise straight)
-  const f = state.foe && state.foe.body; return f && sexOf(f) === sexOf(state.player) ? "gay" : "straight";
-}
-function kinkShare(c, nSlots) {   // how many of your cards turn into kink cards: scales with Lust and with how many kinks you carry
-  const nk = (c.kinks || []).length; return nk ? Math.round(nSlots * Math.min(0.4, (c.lust / 100) * 0.25 * nk)) : 0;
+function kinkShare(c, nSlots, nk) {   // how many of your cards turn into kink cards: scales with Lust and with how many of your kinks this foe triggers
+  nk = nk == null ? (c.kinks || []).length : nk; return nk ? Math.round(nSlots * Math.min(0.4, (c.lust / 100) * 0.25 * nk)) : 0;
 }
 function updateTakeover() {
   const cb = state.combat; if (!cb) return; const p = state.player, level = takeoverLevel(p); cb.takeLevel = level; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
@@ -166,11 +163,12 @@ function updateTakeover() {
   const isKink = s => !!CARDS[s.a[s.i]].kink, isTake = s => CARDS[s.a[s.i]].takeover && !isKink(s);
   let n = 0, nk = 0;
   // kink fantasies first (they stay even at the top takeover level), then the level's share of the remaining ordinary cards
-  const kwant = kinkShare(p, counted.length), khave = counted.filter(isKink).length;
+  const active = kinksVs(p, cb.enemyId, cb.body);   // only kinks this foe fits: a foe with no matching trait raises no kink cards at all
+  const kwant = kinkShare(p, counted.length, active.length), khave = counted.filter(isKink).length;
   if (kwant > khave) {
     const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
     for (let k = 0; k < kwant - khave && k < elig.length; k++) {
-      const s = elig[k], repl = KINKS[p.kinks[randInt(p.kinks.length)]].card;
+      const s = elig[k], repl = KINKS[active[randInt(active.length)]].card;
       cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; nk++; if (s.hand) cb.flash.push(s.i);
     }
   }
@@ -216,14 +214,14 @@ function enemyLustMult(e, c) {
   if (L.dislikes.some(t => hasTag(c, t))) m *= 0.75;
   return m;
 }
-function makeFoeBody(id) {   // a real creature in the same part model as the player (null for foes built when met, i.e. the Skin-thief)
+function makeFoeBody(id) {   // a real creature in the same part model as the player 
   const def = ENEMIES[id]; if (!def.body) return null;
   const c = makeCreature(Object.assign({}, def.body, { name: def.name })); c.hp = derive(c).maxHp; return c;
 }
 // opts: {hunt: fight the foe wearing your old body, body: a body drawn earlier, lead: keep the text of the event that started this fight}
 // ---------------------------------------------------------------- the Look panel for a foe (third person; the same part model as yours)
 function foeLook(id, body) {
-  const def = ENEMIES[id], c = body || makeFoeBody(id) || makeThiefBody(), d = derive(c), race = raceLabel(c);
+  const def = ENEMIES[id], c = body || makeFoeBody(id), d = derive(c), race = raceLabel(c);
   const P = slot => PARTS[slot][c.parts[slot]], build = P("torso").name.replace(" build", "");
   const partRows = [["Head", "head"], ["Covering", "covering"], ["Arms", "arms"], ["Legs", "lowerBody"], ["Tail", "tail"], ["Wings", "wings"], ["Sex", "genitals"]]
     .filter(r => P(r[1]).species !== null || r[1] === "genitals").map(r => [r[0], P(r[1]).name]);
@@ -235,7 +233,7 @@ function foeLook(id, body) {
 }
 function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
-  const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId) || makeThiefBody());
+  const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId));
   state.combat = { enemyId, hunt: !!opts.hunt, body,
     enemy: { name: opts.hunt ? e.name + " (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
@@ -320,7 +318,7 @@ function enemyAct() {
   if (it.dmg) { const soak = Math.min(cb.block, it.dmg); cb.block -= soak; p.hp -= it.dmg - soak; msg.push(`${it.dmg} damage (${soak} blocked)`); }
   if (it.lust) {
     let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1) * orientMult(p, ENEMIES[cb.enemyId]);
-    n = Math.max(1, Math.round(n * libidoMult(p.libido))); addLust(p, n); msg.push(`${n} lust`);
+    n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
   }
   if (it.mental) { const lost = Math.min(it.mental, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); addMental(-lost); msg.push(lost < it.mental ? `Mental -${lost} (you hold on)` : `Mental -${lost}`); }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
@@ -345,14 +343,13 @@ function endCombat(result, cause) {
   } else {
     state.losses[id] = (state.losses[id] || 0) + 1;
     const p = state.player;
-    p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.max(lustFloor(p), Math.min(p.lust, 30));
+    p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
     runScene(hunt ? "lose_hunt" : "lose_" + id, "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
     if (!hunt && def.lossCurse && state.mode !== "end" && rand() < (def.lossCurseChance == null ? 1 : def.lossCurseChance)) addCurse(def.lossCurse);
-    if (!hunt && def.lossKink && state.mode !== "end" && rand() < (def.lossKinkChance == null ? 1 : def.lossKinkChance)) addKink(def.lossKink);
     state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
     checkEnds();
   }
@@ -415,9 +412,9 @@ function applyFx(list, src) {
         gainCorruption(f.n, "choice"); break;
       case "cleanse": cleanse(f.n); break;
       case "mental": addMental(f.n); break;
-      case "lust": addLust(p, f.n > 0 ? Math.round(f.n * libidoMult(p.libido)) : f.n); break;
+      case "lust": addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); break;   // lib:true = CoC "base + lib/10"
       case "libido": addLibido(f.n); break;
-      case "kink": addKink(f.id === "random" ? randomKink() : f.id === "fixation" ? fixationKink() : f.id); break;
+      case "kink": addKink(f.id === "random" ? randomKink() : f.id); break;
       case "unkink": removeKink(f.id); break;
       case "record": state.identity.eventAs = f.art ? f.art : null; log(f.art ? "*Your record changes to match.*" : "*Your record goes back to what it was.*"); break;
       case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
@@ -435,12 +432,11 @@ function applyFx(list, src) {
       case "unflag": delete state.flags[f.f]; break;
       case "tf": transformToward(p, f.form, f.n); break;
       case "tfPart": transformPart(p, f.slot, f.id); break;
-      case "swap": doSwap(f.by); break;
+      case "swap": doSwap(f.by, { kinks: !!f.kinks }); break;
       case "swapBack": doSwapBack(); break;
       case "moveTo": moveTo(f.loc); break;
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
-        if (ENEMIES[f.enemy].theft && !f.hunt && (settings.noTheft || state.thief)) { log("*Something stirs, and thinks better of it.*"); break; }
         startCombat(f.enemy, { hunt: !!f.hunt, lead: true }); break;
     }
   });
@@ -461,7 +457,7 @@ function eventEligible(id) {
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   return checkCond(e.cond);
 }
-function makeAmbushBody(enemy) { return makeFoeBody(enemy) || makeThiefBody(); }
+function makeAmbushBody(enemy) { return makeFoeBody(enemy); }
 // draw: in an ambush spot the roll may replace the WHOLE hand with one red Fight card (plus an escape card only if you qualify)
 function drawHand() {
   let area;
@@ -469,7 +465,7 @@ function drawHand() {
   else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
   const A = area.ambush;
   if (A && !state.noAmbush && rand() < A.chance) {
-    const list = A.list.filter(x => checkCond(x.cond) && !(x.theft && (settings.noTheft || state.thief)));
+    const list = A.list.filter(x => checkCond(x.cond));
     if (list.length) {
       const pick = weightedPick(list);
       return (state.hand = { kind: "ambush", enemy: pick.enemy, body: makeAmbushBody(pick.enemy), escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });
@@ -611,7 +607,7 @@ function doRelieve() {
   if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush())) return false;
   const p = state.player, before = p.lust, corr = p.corruption;
   log(relieveText(p));
-  p.lust = Math.max(lustFloor(p), before >= 15 ? before - RELIEVE.RELIEF : 0);
+  p.lust = before >= 15 ? before - RELIEVE.RELIEF : 0;
   addMental(2);
   state.turnCount++; advance(1); state.hand = null;
   log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);

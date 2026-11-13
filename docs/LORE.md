@@ -123,15 +123,15 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 
 ### 12.1 Enemies [proposal, v0.7]
 - Style: a clear species plus a tropey archetype, in the Dormaus Valley / CoC / Flexible Survival mould ("Fennec Pirate", not "corsair"). Every foe has a real body in the player's part model, so it can be looked at, copied by a body swap, and flagged for kinks by its tags.
-- Roster: Goblin Pirate (M, easily toppled cutthroats), Goblin Pirate (F, CoC-style), Imp (loss choice: suck him off, or sign the deal and swap bodies), Minotaur (roams St. Angus), Otter Pirate, Orc Brute, Fennec Pirate, Skin-thief.
+- Roster: Goblin Pirate (M, easily toppled cutthroats), Goblin Pirate (F, CoC-style), Imp (loss choice: suck him off, or sign the deal and swap bodies with him), Minotaur (roams St. Angus), Otter Pirate, Orc Brute, Fennec Pirate. The Skin-thief was scrapped.
 - No foe is Lust-immune unless the owner says so (kept in the engine for constructs later).
 - TF on loss needs a reason: a foe is `contagious` (its body spreads) or a `converter` (transforming people is its goal). Everyone else just beats you and leaves you with, at most, a curse or a kink. The reason is stored per enemy and listed in `docs/COMBAT_AUDIT.md`.
 
 ### 12.2 Libido, kinks, the ship [proposal, v0.7]
-- Libido (default 20, as in CoC) raises the Lust floor and the Lust you take. Rest and sleep cannot cool you below the floor. It is mind, so it stays in a swap.
-- Kinks (musk, paws/feet, size/hyper, and imposed straight or gay fixation) add blocked "fantasize" cards to the combat hand, more often as Lust rises. Their line is written per foe tag, with a "remembered NPC" fallback. Kinks are mind too, and a healer can lift one. In a fight, Focus can clear some swapped cards, kink cards included.
+- Libido (default 20, as in CoC) governs how fast Lust builds: Libido x 0.04 an hour out of combat (copied from CoC's hourly check, see `src/constants.js`). It is not a floor and it does not scale fight damage. It goes with the body in a swap.
+- Kinks (musk, paws/feet, size/hyper, imposed straight or gay fixation) add blocked "fantasize" cards to the combat hand, more often as Lust rises, but only against a foe with a matching tag. No match, no card. A healer can lift one.
+- **Pinned:** kinks have no general source yet. The only one is a placeholder hypnosis and pawplay loss to the Fennec Pirate (paws). The other kinks are implemented and wait for a source.
 - The ship is a location, docked at each island's dock area. Voyages deal a small event hand most of the time, sometimes a boarding ambush. There is no free-travel chart.
-
 
 ### Nuki's voice [canon]
 - Touchstones: Tom Nook / Redd (Animal Crossing), the Doorman (Deadlock), tropey tanuki-isms.

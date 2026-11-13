@@ -1,7 +1,6 @@
 FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 118, reason: "contagious",
     body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
-    lossKink: "musk", lossKinkChance: 0.5,
     lust: { max: 95, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
     desc: `[placeholder: describe the minotaur. A huge horned bull-man, always in rut, with a musk you can smell from across the field]`,
     pattern: [{ name: "Snort", block: 8, lust: 6 }, { name: "Gore", dmg: 16 }, { name: "Charge", dmg: 26 }, { name: "Pin Down", dmg: 10, lust: 12 }] });

@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses"];
+const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -174,7 +174,7 @@ function checkCond(k, c) {
   if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
   if (k.hasKink && !((c.kinks || []).length > 0)) return false;
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
-  if (k.noThief && state.thief) return false;
+  if (k.canSwap && (state.thief || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body, and swaps are not disabled
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
   if (k.curse && !(c.curses || []).includes(k.curse)) return false;
@@ -308,29 +308,22 @@ function transformToward(c, formId, n) {
   }
   return changed;
 }
-function swapBodies(a, b) {
+function swapBodies(a, b, opts) {
   SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
+  if (opts && opts.kinks) { const t = a.kinks; a.kinks = b.kinks || []; b.kinks = t || []; }
   a.hp = clamp(a.hp, 1, derive(a).maxHp); b.hp = clamp(b.hp, 1, derive(b).maxHp);
 }
-function makeThiefBody() {
-  const mine = Object.keys(derive(state.player).species).sort((x, y) => derive(state.player).species[y] - derive(state.player).species[x])[0];
-  const pool = Object.keys(FORMS).filter(f => FORMS[f].species !== mine);
-  const form = pool[randInt(pool.length)], sex = rand() < 0.5 ? "m" : "f";
-  const c = makeCreature({ form, sex, lust: 15, corruption: 10, mental: 60, coin: 18, pro: rand() < 0.2 ? "they" : null });
-  return c;
-}
-function doSwap(by) {
-  by = by || "thief"; const def = ENEMIES[by], who = def ? def.name : "the thief";
-  if (settings.noTheft) {
-    state.player.coin = Math.max(0, state.player.coin - 20); addMental(-5);
-    log("*(Body theft is disabled in your content settings: it picks your pocket instead, and is gone.)*"); return;
-  }
-  if (!state.thief) {   // the thief takes the body it was wearing in the fight (a copy of the foe's real body); a bare call makes one up
-    const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeThiefBody();
-    state.thief = { rec, loc: pickThiefLoc(), by };
+// A body swap (the Imp's deal for now). state.thief is whoever now wears your old body ({rec: that body, loc, by: enemy id}); the Hunt fights it.
+// opts.kinks: kinks swap too (default: they stay with you). The same choice is used again when you swap back.
+function doSwap(by, opts) {
+  by = by || "imp"; const def = ENEMIES[by], who = def ? def.name : "the other party";
+  if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
+  if (!state.thief) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
+    const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by);
+    state.thief = { rec, loc: pickThiefLoc(), by, kinks: !!(opts && opts.kinks) };
   }
   const before = state.player.corruption;
-  swapBodies(state.player, state.thief.rec);
+  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks });
   state.thief.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
   state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
@@ -340,8 +333,8 @@ function doSwap(by) {
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
 function doSwapBack() {
   if (!state.thief) return;
-  swapBodies(state.player, state.thief.rec); state.thief = null; state.identity.byTheft = false; state.identity.theftAs = null;
-  log("*You take your body back, and the thief goes, empty-handed.*");
+  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks }); state.thief = null; state.identity.byTheft = false; state.identity.theftAs = null;
+  log("*You take your body back, and they go, empty-handed.*");
 }
 
 // ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
@@ -356,10 +349,9 @@ function gainCorruption(n, src) {
   checkEnds();
 }
 function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
-const lustFloor = c => libidoFloor(c && c.libido);
-function addLust(c, n) { c.lust = clamp(c.lust + n, lustFloor(c), 100); }   // lust never touches anything but lust; Libido sets the floor
-function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100); p.lust = Math.max(p.lust, lustFloor(p));
-  if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now never drops below ${lustFloor(p)}.*`); }
+function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
+function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
+  if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
 function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
@@ -381,6 +373,9 @@ function advance(h) {
   const p = state.player; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
+  // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
+  const add = (p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h;
+  p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, 100);
 }
 // ---------------------------------------------------------------- overworld stats
 function statOf(c, s) {   // base stat plus curse modifiers (never below 0)

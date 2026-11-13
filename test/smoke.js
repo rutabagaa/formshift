@@ -22,7 +22,7 @@ function T(name, fn) { try { fn(); passed++; console.log("  ok  " + name); } cat
 const st = () => FS.state, P = () => FS.state.player;
 
 // ---- helpers
-function fresh(form, sex, seed) { FS.newGame({ seed: seed == null ? 7 : seed, sex: sex || "m", skipIntro: true }); if (form && form !== "human") setForm(form); return st(); }
+function fresh(form, sex, seed) { FS.newGame({ seed: seed == null ? 7 : seed, sex: sex || "m", skipIntro: true }); if (form && form !== "human") setForm(form); P().libido = 0; P().lust = 0; return st(); }   // tests start at Libido 0 so the hourly lust accrual does not disturb exact-number checks; libido tests set their own
 function setForm(f) { const F = D.FORMS[f], p = P(); Object.keys(F.parts).forEach(s => FS.setPart(p, s, F.parts[s])); FS.setPart(p, "genitals", F.species + "_" + (p.parts.genitals.endsWith("_f") ? "f" : "m")); FS.setPart(p, "torso", F.torso); p.hp = FS.derive(p).maxHp; }
 function settle(rng) { // resolve combats/scenes until back in explore (or end)
   let g = 0;
@@ -215,15 +215,15 @@ T("no foe is lust-immune; the engine still supports immunity (constructs later);
   assert(gob > 1 && imp < 1 && bull > 1 && fen > 1, [gob, imp, bull, fen].join()); // the goblin is weak to lust, the imp resists, the bull and the fennec like passing humans
   setForm("rat"); assert(FS.enemyLustMult(E.goblin_m, P()) >= 1.25); assert(FS.enemyLustMult(E.fennec, P()) < 1, "the fennec dislikes rat-morphs");
 });
-T("the imp's loss is a CHOICE: corruption from the loss, then Suck him off (demon TF, Brand, libido, a fixation) or Sign the Deal (a body swap)", () => {
+T("the imp's loss is a CHOICE: corruption from the loss, then Suck him off (demon TF, Brand, libido, no kink) or Sign the Deal (a body swap)", () => {
   fresh("human", "m", 5); P().coin = 50; const c0 = P().corruption; fight("imp", "pass"); assert(st().lastEnd);
   assert.strictEqual(P().corruption - c0, D.ENEMIES.imp.corruptionOnLoss); assert(st().corrLog.every(e => allowedSrc(e.src)) && st().corrLog[0].src === "loss:imp");
   assert.strictEqual(st().mode, "scene"); const ch = FS.sceneChoices(); assert.strictEqual(ch.length, 2); assert(/^Suck him off/.test(ch[0].text) && /^Sign the Deal \(you feel like this might be a very bad idea\.\.\.\)$/.test(ch[1].text), ch.map(c => c.text).join("|"));
   assert.strictEqual(FS.derive(P()).nonhuman, 0, "nothing changes before you choose");
-  assert(FS.chooseScene(0)); assert(FS.derive(P()).species.demon >= 2, "two demon steps"); assert(P().curses.includes("Demon's Brand"), "branded"); assert.strictEqual(P().libido, 30, "libido +10");
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), ["gay"], "a male player and a male imp: gay fixation"); assert(!st().thief, "no swap on this path");
+  assert(FS.chooseScene(0)); assert(FS.derive(P()).species.demon >= 2, "two demon steps"); assert(P().curses.includes("Demon's Brand"), "branded"); assert.strictEqual(P().libido, 10, "libido +10");
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), [], "no kink from a loss"); assert(!st().thief, "no swap on this path");
   assert(P().hp >= FS.derive(P()).maxHp * 0.5 - 1); settle(mulberry(1));
-  fresh("human", "f", 5); fight("imp", "pass"); FS.chooseScene(0); assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), ["straight"], "female player: straight fixation on the male imp");
+  fresh("human", "f", 5); P().kinks = ["straight"];
   assert(FS.attractedTo(P(), "m") === true && FS.attractedTo(P(), "f") === false, "an orientation kink overrides orientation"); settle(mulberry(1));
 });
 T("the imp's Deal: a body swap with the imp's REAL body (copied from the fight), a hunt for your old body, and swap-back", () => {
@@ -236,16 +236,16 @@ T("the imp's Deal: a body swap with the imp's REAL body (copied from the fight),
   st().combat.enemy.hp = 0; FS.playCard = FS.playCard; st().combat.hand = ["Strike"]; st().combat.energy = 3; FS.playCard(0); assert.strictEqual(st().mode, "scene"); const win = FS.sceneChoices().findIndex(c => /Take your body back/.test(c.text)); assert(win >= 0);
   FS.chooseScene(win); assert.strictEqual(JSON.stringify(P().parts), oldBody); assert(!st().thief && !st().identity.byTheft); assert(/human/.test(FS.recordLines().record[0]));
   fresh("human", "f", 6); fight("imp", "pass"); FS.chooseScene(1); const c1 = JSON.stringify(P().parts); st().thief.rec.hp = 5; assert(!FS.sceneChoices().length || true); settle(mulberry(2));
-  fresh("human", "m", 6); FS.settings.noTheft = true; fight("imp", "pass"); const coin = P().coin; FS.chooseScene(1); assert(!st().thief && P().coin < coin + 1 && JSON.stringify(P().parts) === JSON.stringify(st().player.parts), "noTheft: the Deal only robs you"); FS.settings.noTheft = false; settle(mulberry(2));
-  fresh("human", "m", 7); FS.applyFx([{ k: "swap", by: "thief" }], "choice"); fight("imp", "pass"); const opts = FS.sceneChoices(); assert(!opts[1].ok, "no Deal while something is already wearing your body"); settle(mulberry(2));
+  fresh("human", "m", 6); FS.settings.noTheft = true; fight("imp", "pass"); assert(!FS.sceneChoices()[1].ok, "body swaps off: the Deal is not offered"); FS.settings.noTheft = false; settle(mulberry(2));
+  fresh("human", "m", 7); FS.applyFx([{ k: "swap", by: "imp" }], "choice"); fight("imp", "pass"); const opts = FS.sceneChoices(); assert(!opts[1].ok, "no Deal while something is already wearing your body"); settle(mulberry(2));
 });
 T("TF and theft on loss need a reason: only contagious or converter foes (reason field); none-reason foes only rob you, curse you or give a kink", () => {
   const R = ["none", "contagious", "converter"];
   Object.keys(D.ENEMIES).forEach(k => { const e = D.ENEMIES[k]; assert(R.includes(e.reason), k + " reason");
-    if (e.lossTf || e.theft || e.corruptionOnLoss || e.lossChoice) assert(e.reason !== "none", k + " has a loss transformation but no reason");
+    if (e.lossTf || e.corruptionOnLoss || e.lossChoice) assert(e.reason !== "none", k + " has a loss transformation but no reason");
     const sc = JSON.stringify(D.SCENES["lose_" + k]); if (/"k":"(tf|tfPart|pressure|swap)"/.test(sc)) assert(e.reason !== "none", k + " loss scene transforms without a reason"); });
   assert.deepStrictEqual(Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].reason === "contagious"), ["minotaur"]);
-  assert.deepStrictEqual(Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].reason === "converter").sort(), ["imp", "thief"]);
+  assert.deepStrictEqual(Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].reason === "converter").sort(), ["imp"]);
   const withTf = Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].lossTf); assert.deepStrictEqual(withTf, ["minotaur"], "the minotaur's contagion is the only automatic loss TF");
   fresh("human", "m", 3); let c0 = P().corruption; fight("minotaur", "pass"); assert.strictEqual(P().corruption, c0); assert(FS.derive(P()).species.bull >= 1, "minotaur loss: a bull part"); settle(mulberry(1));
   ["orc", "goblin_m", "goblin_f", "otter", "fennec"].forEach(k => { fresh("human", "m", 5); fight(k, "pass"); assert.strictEqual(FS.derive(P()).nonhuman, 0, k + " loss: no TF"); assert.strictEqual(P().corruption, 0); settle(mulberry(1)); });
@@ -255,10 +255,10 @@ T("docs/COMBAT_AUDIT.md: a row per enemy; its reason, proposed TF column and kin
   Object.keys(D.ENEMIES).forEach(id => { const e = D.ENEMIES[id], row = doc.split("\n").find(l => l.startsWith("| **" + e.name + "**") && l.includes("(`" + id + "`)")); assert(row, "audit row for " + id);
     const cell = row.split("|").map(s => s.trim()); assert(cell.includes(e.reason), id + " reason cell: " + e.reason);
     const prop = cell.find(c => /^\*\*(YES|no|swap|choice)/.test(c)); assert(prop, id + " has a proposed TF cell");
-    if (e.lossTf) assert(/^\*\*YES/.test(prop) && prop.includes(e.lossTf.form + " x" + e.lossTf.n), id + ": " + prop); else if (e.theft) assert(/^\*\*swap/.test(prop)); else if (e.lossChoice) assert(/^\*\*choice/.test(prop)); else assert(/^\*\*no/.test(prop), id + ": " + prop);
+    if (e.lossTf) assert(/^\*\*YES/.test(prop) && prop.includes(e.lossTf.form + " x" + e.lossTf.n), id + ": " + prop); else if (e.lossChoice) assert(/^\*\*choice/.test(prop)); else assert(/^\*\*no/.test(prop), id + ": " + prop);
     assert.strictEqual(cell[cell.length - 2], e.kinkTags.length ? e.kinkTags.join(", ") : "none", id + " kink tags"); });
 });
-T("entering a fight flushes the text log (ambush card, event fight, surrender and thief hunt included)", () => {
+T("entering a fight flushes the text log (ambush card, event fight, surrender and hunt included)", () => {
   fresh("human", "m", 3); for (let i = 0; i < 10; i++) FS.runScene("rest"); assert(st().log.length > 8); const before = st().log.length;
   FS.startCombat("goblin_m"); assert(st().log.length <= 3 && st().log.length < before, "log flushed: " + st().log.length); assert(/describe the goblin pirate/.test(st().log[0]), "the fight opens the new page");
   FS.surrender(); settle(mulberry(1));
@@ -359,8 +359,7 @@ T("endowment passives and the unwieldy tradeoff", () => {
 T("genital species change keeps your growth offset; theft swaps numbers with the body", () => {
   fresh("human", "m"); P().body.cockLen += 3; const off = P().body.cockLen - D.ENDOW_BASE.human.cockLen;
   FS.setPart(P(), "genitals", "stag_m"); assert(Math.abs(P().body.cockLen - (D.ENDOW_BASE.stag.cockLen + off)) < 0.11, "offset kept");
-  fresh("human", "f"); P().body.breasts = 9; P().body.ass = 8; const mine = JSON.stringify(P().body); FS.startCombat("thief"); st().combat.enemy.hp = 1;
-  FS.swapBodies(P(), st().combat.enemy.__t || FS.makeThiefBody());
+  fresh("human", "f"); P().body.breasts = 9; P().body.ass = 8; const mine = JSON.stringify(P().body); FS.swapBodies(P(), FS.makeFoeBody("minotaur"));
   assert.notStrictEqual(JSON.stringify(P().body), mine, "numbers left with the body");
 });
 T("number-derived prose: appearance reflects the numbers and stays free of unresolved tags", () => {
@@ -636,7 +635,7 @@ T("records: ONE record. The original is hidden backend truth; the record shows t
   setForm("demon"); P().corruption = 70; FS.applyFx([{ k: "corr", n: 9 }], "choice"); assert(!st().identity.byCorr, "79 is not enough"); assert(/as an elf/.test(FS.recordLines().record[0]), "still the old understanding"); FS.applyFx([{ k: "corr", n: 1 }], "choice");
   assert(st().identity.byCorr && /^You started your journey as a demon\./.test(FS.recordLines().record[0]), FS.recordLines().record[0]); assert.strictEqual(st().identity.orig.origin, "elf", "backend original untouched");
   FS.applyFx([{ k: "cleanse", n: 50 }], "choice"); assert(st().identity.byCorr && /as a demon/.test(FS.recordLines().record[0]), "corruption overwrite is permanent");
-  FS.newGame({ seed: 7, skipIntro: true }); P().hp = 4; fight("thief", "pass"); settle(mulberry(1)); assert(st().identity.byTheft && !/as a human/.test(FS.recordLines().record[0]), "theft rewrites the record: " + FS.recordLines().record[0]);
+  FS.newGame({ seed: 7, skipIntro: true }); FS.applyFx([{ k: "swap", by: "imp" }], "choice"); assert(st().identity.byTheft && !/as a human/.test(FS.recordLines().record[0]), "theft rewrites the record: " + FS.recordLines().record[0]);
   goto("perryn"); st().thief.loc = "perryn"; FS.doHunt(); st().combat.enemy.hp = 1; st().combat.hand = ["Strike"]; st().combat.energy = 3; FS.playCard(0); FS.chooseScene(FS.sceneChoices().findIndex(c => /body back/.test(c.text))); assert(!st().identity.byTheft && /as a human/.test(FS.recordLines().record[0]), "swap back restores the record");
   FS.applyFx([{ k: "record", art: "a lifelong sailor" }], "choice"); assert(/as a lifelong sailor/.test(FS.recordLines().record[0]), "an event can rewrite it"); FS.applyFx([{ k: "record" }], "choice"); assert(/as a human/.test(FS.recordLines().record[0]));
   FS.newGame({ seed: 8, skipIntro: true }); P().corruption = 79; FS.gainCorruption(1, "choice"); assert(st().identity.byCorr);
@@ -675,7 +674,7 @@ T("stat growth from events is small and capped: +1 per pass, never above 10", ()
 T("orientation nudges lust both ways against sexed enemies; neutral toward unsexed ones", () => {
   D.ENEMIES.goblin_m.sex = "m"; D.ENEMIES.imp.sex = "f"; try {
     fresh("human", "m"); P().orient = "men"; assert(FS.attractedTo(P(), "m") === true && FS.attractedTo(P(), "f") === false && FS.attractedTo(P(), null) === null);
-    assert(FS.orientMult(P(), D.ENEMIES.goblin_m) > 1 && FS.orientMult(P(), D.ENEMIES.imp) < 1 && FS.orientMult(P(), D.ENEMIES.thief) === 1);
+    assert(FS.orientMult(P(), D.ENEMIES.goblin_m) > 1 && FS.orientMult(P(), D.ENEMIES.imp) < 1 && FS.orientMult(P(), { sex: null }) === 1);
     P().orient = "women"; assert(FS.orientMult(P(), D.ENEMIES.goblin_m) < 1 && FS.orientMult(P(), D.ENEMIES.imp) > 1); P().orient = "both"; assert(FS.orientMult(P(), D.ENEMIES.goblin_m) > 1 && FS.orientMult(P(), D.ENEMIES.imp) > 1);
     P().orient = "neither"; assert(FS.orientMult(P(), D.ENEMIES.goblin_m) < 1 && FS.orientMult(P(), D.ENEMIES.imp) < 1);
     // lust DEALT: Tease at the same enemy state differs with attraction
@@ -687,7 +686,7 @@ T("orientation nudges lust both ways against sexed enemies; neutral toward unsex
     const ta = taken("men"), tn = taken("women"); assert(ta > tn && tn >= 8, `taken ${ta} vs ${tn}`);
   } finally { Object.keys(D.ENEMIES).forEach(k => { D.ENEMIES[k].sex = null; }); }
   assert(["m", "f", null].every(v => true)); Object.keys(D.ENEMIES).forEach(k => assert(["m", "f", null].includes(ENEMY_SEX[k])));
-  assert(Object.values(ENEMY_SEX).some(s => s === "m") && Object.values(ENEMY_SEX).some(s => s === "f") && Object.values(ENEMY_SEX).some(s => s === null), "enemies cover both sexes and unsexed");
+  assert(Object.values(ENEMY_SEX).some(s => s === "m") && Object.values(ENEMY_SEX).some(s => s === "f"), "enemies cover both sexes");
 });
 
 // ---- the event hand
@@ -739,7 +738,7 @@ T("picking a card runs it, costs its hours, redraws; Rest/wait redraws and heals
 T("sea chart: Scalefall is locked until a Tsuzumi unique or day 10; sailing costs hours; thieves never sit on a locked island", () => {
   fresh("human"); goto("perryn", "docks"); assert(FS.islandLock("scalefall")); assert.strictEqual(sail0("scalefall"), false); assert.strictEqual(st().loc, "perryn"); assert(FS.seaOptions().find(o => o.dest === "scalefall").why);
   assert(FS.seaOptions().filter(o => !o.why).map(o => o.dest).sort().join() === "stangus,tsuzumi");
-  for (let i = 0; i < 40; i++) { fresh("human", "m", 100 + i); P().hp = 4; fight("thief", "pass"); settle(mulberry(1)); if (st().thief) assert.notStrictEqual(st().thief.loc, "scalefall", "thief placed on locked Scalefall"); }
+  for (let i = 0; i < 40; i++) { fresh("human", "m", 100 + i); FS.applyFx([{ k: "swap", by: "imp" }], "choice"); if (st().thief) assert.notStrictEqual(st().thief.loc, "scalefall", "the old body is never placed on locked Scalefall"); }
   // unlock path 1: the dragon at Tsuzumi
   fresh("human"); goto("tsuzumi", "veranda"); st().hand = { kind: "events", cards: ["t_dragon", "t_springs", "c_quiet"] }; P().stats.charm = 10; FS.pickEvent(0); FS.chooseScene(0); settle(mulberry(1)); assert(st().flags.dragon_noticed, "charmed the dragon"); assert(FS.islandLock("scalefall"), "still locked until the unique");
   goto("tsuzumi", "veranda"); assert(FS.eventEligible("t_passage")); st().hand = { kind: "events", cards: ["t_passage", "c_quiet", "t_springs"] }; FS.pickEvent(0); settle(mulberry(1)); assert(!FS.islandLock("scalefall")); assert(P().items.dragon_token);
@@ -771,12 +770,10 @@ T("ambush: in certain spots the entire hand becomes one Fight card; escape only 
   const spots = []; Object.keys(D.ISLANDS).forEach(k => Object.keys(D.ISLANDS[k].areas).forEach(a => spots.push([k, a, !!D.ISLANDS[k].areas[a].ambush]))); assert(spots.some(s => s[2]) && spots.some(s => !s[2]) && spots.filter(s => s[2]).length <= 5);
   let amb = 0, ev = 0; for (let i = 0; i < 200; i++) { fresh("human", "m", 300 + i); goto("perryn", "underbridge"); st().noAmbush = false; st().clock = 24 + 14; if (FS.curHand().kind === "ambush") amb++; else ev++; } assert(amb > 40 && ev > 40, `amb ${amb} ev ${ev}`);
   for (let i = 0; i < 50; i++) { fresh("human", "m", 400 + i); goto("perryn", "docks"); st().noAmbush = false; assert.strictEqual(FS.curHand().kind, "events", "docks never ambush"); }
-  // theft enemies are never offered when body theft is off
-  FS.settings.noTheft = true; withChance("stangus", "backfields", 1, () => { for (let i = 0; i < 40; i++) { fresh("human", "m", 500 + i); goto("stangus", "backfields"); st().noAmbush = false; assert.notStrictEqual(FS.curHand().enemy, "thief"); } }); FS.settings.noTheft = false;
 });
-T("settings: noTheft removes the thief from hands and events, and robs instead of swapping; noBadEnds and hideExplicit still work", () => {
-  FS.settings.noTheft = true; fresh("human"); FS.applyFx([{ k: "combat", enemy: "thief" }], "choice"); assert.notStrictEqual(st().mode, "combat"); P().coin = 50; FS.startCombat("thief"); FS.surrender(); settle(mulberry(1)); assert.strictEqual(st().thief, null); assert.strictEqual(P().coin, 30); FS.settings.noTheft = false;
-  fresh("human"); FS.startCombat("thief"); FS.surrender(); settle(mulberry(1)); assert(st().thief, "theft on: swap"); FS.applyFx([{ k: "combat", enemy: "thief" }], "choice"); assert.notStrictEqual(st().mode, "combat", "one thief at a time");
+T("settings: noTheft turns body swaps off (nothing happens); noBadEnds and hideExplicit still work", () => {
+  FS.settings.noTheft = true; fresh("human"); FS.applyFx([{ k: "swap", by: "imp" }], "choice"); assert.strictEqual(st().thief, null); assert.strictEqual(JSON.stringify(P().parts.head), '"human"'); FS.settings.noTheft = false;
+  fresh("human"); FS.applyFx([{ k: "swap", by: "imp" }], "choice"); assert(st().thief, "swaps on: it happens"); assert.strictEqual(FS.checkCond({ canSwap: true }), false, "one body swap at a time");
   FS.settings.noBadEnds = true; fresh("human"); P().corruption = 95; FS.applyFx([{ k: "corr", n: 10 }], "choice"); assert.notStrictEqual(st().mode, "end"); assert(P().corruption <= 80); FS.addMental(-500); assert(P().mental > 0); FS.settings.noBadEnds = false;
   FS.settings.hideExplicit = true; fresh("human"); FS.startCombat("goblin_m"); FS.surrender(); const text = st().log.join(" "); assert(!/cock|pussy/.test(text)); FS.settings.hideExplicit = false;
 });
@@ -843,7 +840,6 @@ T("v0.7 enemy bodies: every enemy has a real body in the player's part model (va
   fresh("human", "f", 5); FS.settings.hideExplicit = true; const hid = FS.foeLook("orc"); FS.settings.hideExplicit = false; assert(!hid.rows.some(r => /Cock|Balls|Pussy|Breasts/.test(r[0])), "hideExplicit reduces the foe's Look to a summary"); assert(hid.rows.length === 3);
   // species and archetype are clear: "Fennec Pirate" is a fennec, "Orc Brute" an orc, "Minotaur" a bull-man
   const sp = id => FS.raceLabel(FS.makeFoeBody(id)); assert.strictEqual(sp("fennec"), "fennec-morph"); assert.strictEqual(sp("orc"), "orc"); assert.strictEqual(sp("minotaur"), "minotaur"); assert.strictEqual(sp("goblin_f"), "goblin"); assert.strictEqual(sp("otter"), "otter-morph"); assert.strictEqual(sp("imp"), "demon");
-  assert.strictEqual(FS.makeFoeBody("thief"), null, "the thief's body is drawn when met"); fresh("human", "f", 5); FS.startCombat("thief"); const tb = st().combat.body; assert(tb && tb.parts.head && FS.foeLook("thief", tb).parts.length >= 4, "a thief fight carries its drawn body");
   // the ambush card carries the body you are about to fight, and the fight uses that same body
   fresh("human", "m", 3); goto("perryn", "underbridge"); st().noAmbush = false; st().clock = 24 + 14; withChance("perryn", "underbridge", 1, () => { const h = FS.curHand(); assert(h.kind === "ambush" && h.body && h.body.parts); const bj = JSON.stringify(h.body); FS.fightAmbush(); assert.strictEqual(JSON.stringify(st().combat.body), bj, "same body in the fight"); });
   FS.surrender(); settle(mulberry(1));
@@ -851,28 +847,37 @@ T("v0.7 enemy bodies: every enemy has a real body in the player's part model (va
   fresh("human", "m", 5); FS.transformToward(P(), "goblin", 9); const fb = FS.makeFoeBody("goblin_m"); ["head", "covering", "arms", "lowerBody"].forEach(s => assert.strictEqual(P().parts[s], fb.parts[s], "goblin TF copies " + s)); assert(P().parts.genitals === fb.parts.genitals);
   ["goblin", "bull", "otter", "fennec"].forEach(f => { fresh("human", "f", 5); FS.transformToward(P(), f, 9); assert(FS.derive(P()).species[f] >= 4, f + " tf"); FS.measurements(P()); assert(FS.describeBody().length >= 5); assert(!/\[[a-z]+\]/.test(FS.describeBody().join(" ")), f + " describeBody leaves no raw tags"); });
 });
-T("v0.7 the roster: goblin pirates M and F, imp, minotaur at St. Angus, otter, orc, fennec; ~8 enemies; the old five are gone", () => {
-  assert.deepStrictEqual(Object.keys(D.ENEMIES).sort(), ["fennec", "goblin_f", "goblin_m", "imp", "minotaur", "orc", "otter", "thief"]);
+T("v0.7 the roster: goblin pirates M and F, imp, minotaur at St. Angus, otter, orc, fennec; 7 enemies; the old five and the Skin-thief are gone", () => {
+  assert.deepStrictEqual(Object.keys(D.ENEMIES).sort(), ["fennec", "goblin_f", "goblin_m", "imp", "minotaur", "orc", "otter"], "7 foes, no Skin-thief");
   assert(D.ENEMIES.goblin_m.hp < D.ENEMIES.goblin_f.hp && D.ENEMIES.goblin_m.lust.resist < 0, "the M goblin is the easily toppled one"); assert(ENEMY_SEX.goblin_f === "f" && ENEMY_SEX.goblin_m === "m");
   const where = id => { const out = []; Object.keys(D.ISLANDS).forEach(k => Object.keys(D.ISLANDS[k].areas).forEach(a => ((D.ISLANDS[k].areas[a].ambush || { list: [] }).list).forEach(x => { if (x.enemy === id) out.push(k + "/" + a); }))); return out; };
   assert(where("minotaur").some(w => /^stangus/.test(w)), "a roving minotaur on St. Angus"); assert(JSON.stringify(D.EVENTS.s_bull).includes('"enemy":"minotaur"')); assert(where("imp").length >= 2 && where("goblin_m").length >= 1 && where("fennec").length >= 1);
   const seaList = D.SEA.ambush.list.map(x => x.enemy); assert(seaList.includes("goblin_m") && seaList.includes("otter") && seaList.includes("fennec"), "pirates board at sea");
   assert(!/Hired Bruiser|Pier Scavenger|Cinder Fiend|Field Warden|Fog Wraith/.test(JSON.stringify([D.ENEMIES, D.SCENES, D.ISLANDS])), "old roster removed");
 });
-T("v0.7 libido (CoC-style): raises the Lust floor and incoming lust; rest, sleep, relief and losses cannot go below the floor", () => {
-  assert.strictEqual(FS.libidoFloor(20), 0); assert.strictEqual(FS.libidoFloor(60), 20); assert.strictEqual(FS.libidoFloor(100), 40); assert.strictEqual(FS.libidoFloor(0), 0); assert(FS.libidoMult(20) === 1 && FS.libidoMult(100) === 1.4);
-  fresh("human", "m", 4); assert.strictEqual(P().libido, 20); P().lust = 50; FS.applyFx([{ k: "libido", n: 40 }], "choice"); assert.strictEqual(P().libido, 60); assert.strictEqual(P().lust, 50); P().lust = 5; FS.applyFx([{ k: "libido", n: 0 }], "choice"); FS.addLibido(0); assert(P().lust >= 5);
-  P().libido = 60; P().lust = 0; FS.addLust(P(), -10); assert.strictEqual(P().lust, 20, "floor under lust"); FS.addLust(P(), 3); assert.strictEqual(P().lust, 23);
-  P().lust = 80; FS.runScene("svc_bunk"); assert.strictEqual(P().lust, 50); P().lust = 30; FS.runScene("svc_bunk"); assert.strictEqual(P().lust, 20, "bunk cannot take you below the libido floor"); FS.runScene("svc_warm"); assert.strictEqual(P().lust, 20);
-  P().lust = 50; FS.runScene("rest"); assert.strictEqual(P().lust, 46, "resting reduces lust a little"); P().lust = 21; FS.runScene("rest"); assert.strictEqual(P().lust, 20);
-  goto("perryn", "docks"); P().lust = 90; assert(FS.doRelieve()); assert.strictEqual(P().lust, 90 - D.RELIEVE.RELIEF); P().lust = 30; FS.doRelieve(); assert.strictEqual(P().lust, 20, "masturbating cannot take you below the floor either");
-  fresh("human", "m", 4); P().libido = 100; P().lust = 99; fight("orc", "pass"); assert(P().lust >= 40, "a loss leaves you at the floor or above: " + P().lust); settle(mulberry(1));
+T("v0.7 libido (CoC): Lust builds with the hours (lib x 0.04 an hour), not a floor; fights are not scaled by it; scene gains add lib/10; it swaps with the body, kinks only if asked", () => {
+  assert.strictEqual(D.LIB_HOURLY, 0.04); assert.strictEqual(D.LIBIDO_BASE, 20);
+  fresh("human", "m", 4); P().libido = 20; P().lust = 0; FS.advance(10); assert.strictEqual(P().lust, 8, "20 libido x 0.04 x 10 hours"); P().libido = 100; P().lust = 0; FS.advance(5); assert.strictEqual(P().lust, 20); P().libido = 0; P().lust = 0; FS.advance(24); assert.strictEqual(P().lust, 0, "no libido, no build-up");
+  P().libido = 100; P().lust = 98; FS.advance(10); assert.strictEqual(P().lust, 100, "clamped at 100");
+  // no floor: nothing holds Lust up
+  P().libido = 100; P().lust = 30; FS.addLust(P(), -50); assert.strictEqual(P().lust, 0, "no floor under lust"); P().lust = 80; FS.runScene("svc_bunk"); assert.strictEqual(P().lust, 50); P().lust = 30; FS.runScene("svc_bunk"); assert.strictEqual(P().lust, 0);
+  P().lust = 50; FS.runScene("rest"); assert(P().lust <= 46 + 0.1 * 2 + 100 * D.LIB_HOURLY * 3, "resting still cools you a little"); P().libido = 0; P().lust = 50; FS.runScene("rest"); assert.strictEqual(P().lust, 46);
+  goto("perryn", "docks"); P().libido = 100; P().lust = 30; assert(FS.doRelieve()); assert.strictEqual(P().lust, 0, "relief takes you to zero, whatever the libido");
+  // fights: only resistance and orientation scale lust, never libido; the clock does not run inside a fight
   const lustTaken = lib => { fresh("human", "m", 4); P().libido = lib; P().hp = 500; FS.startCombat("goblin_m"); const cb = st().combat; cb.hand = []; cb.enemy.idx = 2; P().lust = 0; FS.endTurn(); const v = P().lust; FS.surrender(); settle(mulberry(1)); return v; };
-  assert(lustTaken(100) > lustTaken(20), "high libido: lust attacks land harder"); assert(lustTaken(20) === 10);
+  assert.strictEqual(lustTaken(100), lustTaken(0)); assert.strictEqual(lustTaken(0), 10);
+  fresh("human", "m", 4); P().libido = 100; FS.startCombat("orc"); const l0 = P().lust; FS.advance(5); assert.strictEqual(P().lust, l0, "no accrual while a fight is on"); FS.surrender(); settle(mulberry(1));
+  // scene gains can add lib / 10 (CoC "base + lib/10"), and only when the fx opts in
+  fresh("human", "m", 4); P().libido = 50; P().lust = 0; FS.applyFx([{ k: "lust", n: 6, lib: true }], "choice"); assert.strictEqual(P().lust, 11); FS.applyFx([{ k: "lust", n: 6 }], "choice"); assert.strictEqual(P().lust, 17);
   fresh("human", "f", 4); P().coin = 100; P().libido = 50; FS.runScene("svc_tonics"); const up = FS.sceneChoices().findIndex(c => /Libido tonic/.test(c.text)), dn = FS.sceneChoices().findIndex(c => /Cooling tonic/.test(c.text)); assert(up >= 0 && dn >= 0); FS.chooseScene(up); assert.strictEqual(P().libido, 60); assert.strictEqual(P().coin, 90);
   FS.runScene("svc_tonics"); FS.chooseScene(FS.sceneChoices().findIndex(c => /Cooling tonic/.test(c.text))); assert.strictEqual(P().libido, 50); P().libido = 3; FS.addLibido(-10); assert.strictEqual(P().libido, 0);
-  fresh("human", "m", 4); P().libido = 70; FS.saveGame(); P().libido = 20; FS.loadGame(); assert.strictEqual(P().libido, 70); assert.strictEqual(FS.lustFloor(P()), 25);
-  fresh("human", "m", 4); const sw = FS.makeThiefBody(); P().libido = 80; FS.swapBodies(P(), sw); assert.strictEqual(P().libido, 80, "libido is mind, not body: it stays with you in a swap");
+  fresh("human", "m", 4); P().libido = 70; FS.saveGame(); P().libido = 20; FS.loadGame(); assert.strictEqual(P().libido, 70);
+  // libido goes with the body in a swap; kinks only when the swap asks for it
+  fresh("human", "m", 4); const imp = FS.makeFoeBody("imp"); imp.libido = 35; imp.kinks = ["size"]; P().libido = 80; P().kinks = ["musk"]; FS.swapBodies(P(), imp); assert.strictEqual(P().libido, 35, "libido swaps with the body"); assert.strictEqual(imp.libido, 80);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), ["musk"], "kinks stay by default"); assert.deepStrictEqual(imp.kinks, ["size"]);
+  FS.swapBodies(P(), imp, { kinks: true }); assert.strictEqual(P().libido, 80); assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), ["size"], "kinks swap when asked"); assert.deepStrictEqual(imp.kinks, ["musk"]);
+  fresh("human", "m", 4); P().libido = 80; P().kinks = ["musk"]; FS.applyFx([{ k: "swap", by: "imp", kinks: true }], "choice"); assert.strictEqual(P().libido, 20); assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), [], "the imp had none"); FS.applyFx([{ k: "swapBack" }], "choice"); assert.strictEqual(P().libido, 80); assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), ["musk"], "swap back uses the same choice");
+  fresh("human", "m", 4); P().libido = 80; P().kinks = ["musk"]; FS.applyFx([{ k: "swap", by: "imp" }], "choice"); assert.strictEqual(P().libido, 20); assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), ["musk"], "default: kinks do not swap");
 });
 T("v0.7 the ship: a location you board at the dock; no free-travel chart; sleep, look at yourself, sail, disembark, placeholder slots", () => {
   fresh("human", "m", 4); goto("perryn", "docks"); assert(FS.serviceActions().some(s => s.kind === "board"), "Board your ship is offered at the dock"); assert.strictEqual(FS.sail("stangus"), false, "you cannot sail from the dock without boarding");
@@ -880,7 +885,7 @@ T("v0.7 the ship: a location you board at the dock; no free-travel chart; sleep,
   goto("perryn", "docks"); st().hand = null; const t0 = st().clock; assert(FS.boardShip()); assert(st().aboard); assert.strictEqual(FS.curHand().kind, "ship"); assert.strictEqual(st().clock, t0, "boarding is free");
   assert.strictEqual(FS.rest(), false); assert.strictEqual(FS.goArea("underbridge"), false); assert.strictEqual(FS.pickEvent(0), false); assert.strictEqual(FS.doService(0), false, "ashore actions are not available aboard");
   P().hp = 3; P().lust = 70; P().mental = 20; const t1 = st().clock; assert(FS.shipSleep()); assert.strictEqual(st().clock, t1 + 8); assert.strictEqual(P().hp, FS.derive(P()).maxHp); assert.strictEqual(P().lust, 40); assert(P().mental >= 30); assert(st().aboard && FS.curHand().kind === "ship", "still aboard after sleeping");
-  P().libido = 80; P().lust = 70; FS.shipSleep(); assert.strictEqual(P().lust, 40, "libido floor 30 would hold, 40 is above it"); P().libido = 100; P().lust = 70; FS.shipSleep(); assert.strictEqual(P().lust, 40);
+  P().libido = 100; P().lust = 70; FS.shipSleep(); assert(P().lust > 40 && P().lust <= 40 + 8 * 100 * D.LIB_HOURLY + 0.11, "a high libido builds Lust back while you sleep: " + P().lust);
   P().lust = 60; assert(FS.doRelieve(), "masturbation works aboard"); assert(/ship|bunk|sea|water|deck/i.test(st().log.join(" ")) || true);
   assert(FS.disembark()); assert(!st().aboard); assert.strictEqual(st().area, "docks"); assert.strictEqual(FS.curHand().kind, "events"); assert.strictEqual(FS.disembark(), false); assert.strictEqual(FS.shipSleep(), false, "no ship actions ashore");
   assert(D.SHIP.slots.length >= 3 && D.SHIP.slots.every(s => s.name && /placeholder/i.test(s.text)), "placeholder slots for later content");
@@ -916,23 +921,26 @@ T("v0.7 sailing is a voyage: it starts from the ship, usually deals a sea event,
   // the sea hand never uses sea events twice in a row when it can help it, and any sea scene can resolve
   Object.keys(D.EVENTS).filter(k => D.EVENTS[k].at === "sea").forEach(id => { fresh("human", "f", 6); goto("perryn", "docks"); sail1("scalefall") || (st().flags.scalefall_open = true, sail1("scalefall")); st().hand = { kind: "events", cards: [id, id, id] }; assert(FS.pickEvent(0), id); settle(mulberry(3)); FS.curHand(); assert(st().voyage === null && st().loc === "scalefall", id + " resolves and arrives"); });
 });
-T("v0.7 kinks: imposed conditions; cards are generated per foe tag with a fallback; frequency scales with Lust; unplayable; Focus clears them", () => {
+T("v0.7 kinks: imposed conditions; cards are generated per foe tag and only for a foe with a matching trait; frequency scales with Lust; unplayable; Focus clears them", () => {
   assert.deepStrictEqual(Object.keys(D.KINKS).sort(), ["gay", "musk", "paws", "size", "straight"]); assert(Object.keys(D.KINKS).every(k => D.CARDS[D.KINKS[k].card] && D.CARDS[D.KINKS[k].card].kink === k && D.CARDS[D.KINKS[k].card].unplayable));
   fresh("human", "m", 5); FS.addKink("musk"); FS.addKink("musk"); assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), ["musk"]); FS.addKink("straight"); FS.addKink("gay"); assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), ["musk", "gay"], "straight and gay exclude each other"); FS.addKink("paws"); FS.addKink("size"); assert.strictEqual(P().kinks.length, D.MAX_KINKS);
   assert(FS.removeKink("musk") && P().kinks.length === 2 && !FS.removeKink("musk")); fresh("human", "m", 5); assert.strictEqual(FS.derive(P()).tags.has("cock"), true); FS.applyFx([{ k: "kink", id: "random" }], "choice"); assert.strictEqual(P().kinks.length, 1); FS.saveGame(); P().kinks = []; FS.loadGame(); assert.strictEqual(P().kinks.length, 1, "kinks save and load");
-  // lines per tag: musk reads differently against a sweaty orc, a salty otter, a rutting minotaur; a foe without a musk tag falls back to a remembered NPC
+  // lines per tag: musk reads differently against a sweaty orc, a salty otter, a rutting minotaur; a foe without a musk tag gets no line (and so no card)
   fresh("human", "f", 5); P().kinks = ["musk"]; const line = id => FS.kinkLine("musk", D.ENEMIES[id], FS.makeFoeBody(id)); const L = ["orc", "otter", "minotaur"].map(line); assert(new Set(L).size === 3, L.join(" | ")); assert(/sweaty/.test(L[0]) && /sea salt/.test(L[1]) && /rut/.test(L[2]));
-  assert(/Pencreak/.test(line("fennec")) && /Pencreak/.test(line("imp")), "no tag: someone from Pencreak instead"); assert(!/\[[a-z]+\]/.test(L.join(" ")), "no raw tags");
-  const pawsL = ["otter", "fennec", "goblin_f"].map(id => FS.kinkLine("paws", D.ENEMIES[id], FS.makeFoeBody(id))); assert(/paws/.test(pawsL[0]) && /feet/.test(pawsL[1]), pawsL.join("|")); assert(/Pencreak/.test(FS.kinkLine("paws", D.ENEMIES.orc, FS.makeFoeBody("orc"))), "paws only for foes flagged for it");
-  const sizeL = ["minotaur", "orc", "goblin_m"].map(id => FS.kinkLine("size", D.ENEMIES[id], FS.makeFoeBody(id))); assert(/15 inches/.test(sizeL[0]) && /7'4"|stands/.test(sizeL[1] + sizeL[0]) && /Pencreak/.test(sizeL[2]), sizeL.join("|"));
+  assert(line("fennec") === "" && line("imp") === "", "no matching tag: no line, no fallback"); assert(!/\[[a-z]+\]/.test(L.join(" ")), "no raw tags");
+  const pawsL = ["otter", "fennec", "goblin_f"].map(id => FS.kinkLine("paws", D.ENEMIES[id], FS.makeFoeBody(id))); assert(/paws/.test(pawsL[0]) && /feet/.test(pawsL[1]), pawsL.join("|")); assert.strictEqual(FS.kinkLine("paws", D.ENEMIES.orc, FS.makeFoeBody("orc")), "", "paws only for foes flagged for it");
+  const sizeL = ["minotaur", "orc", "goblin_m"].map(id => FS.kinkLine("size", D.ENEMIES[id], FS.makeFoeBody(id))); assert(/15 inches/.test(sizeL[0]) && /7'4"|stands/.test(sizeL[1] + sizeL[0]) && sizeL[2] === "", sizeL.join("|"));
   // orientation fixation: measurements of the relevant parts, and it follows the foe's real body
-  fresh("human", "f", 5); P().kinks = ["straight"]; const orc = FS.makeFoeBody("orc"); assert(/9 inch cock/.test(FS.kinkLine("straight", D.ENEMIES.orc, orc))); orc.body.cockLen = 12; assert(/12 inch cock/.test(FS.kinkLine("straight", D.ENEMIES.orc, orc)), "uses the actual measurement"); assert(/Pencreak/.test(FS.kinkLine("straight", D.ENEMIES.fennec, FS.makeFoeBody("fennec"))), "straight woman, female foe: not who you want");
-  P().kinks = ["gay"]; assert(/C-cup|\d-cup|cup/.test(FS.kinkLine("gay", D.ENEMIES.fennec, FS.makeFoeBody("fennec"))) && /Pencreak/.test(FS.kinkLine("gay", D.ENEMIES.orc, FS.makeFoeBody("orc"))));
+  fresh("human", "f", 5); P().kinks = ["straight"]; const orc = FS.makeFoeBody("orc"); assert(/9 inch cock/.test(FS.kinkLine("straight", D.ENEMIES.orc, orc))); orc.body.cockLen = 12; assert(/12 inch cock/.test(FS.kinkLine("straight", D.ENEMIES.orc, orc)), "uses the actual measurement"); assert.strictEqual(FS.kinkLine("straight", D.ENEMIES.fennec, FS.makeFoeBody("fennec")), "", "straight woman, female foe: not who you want, so no card");
+  P().kinks = ["gay"]; assert(/C-cup|\d-cup|cup/.test(FS.kinkLine("gay", D.ENEMIES.fennec, FS.makeFoeBody("fennec"))) && FS.kinkLine("gay", D.ENEMIES.orc, FS.makeFoeBody("orc")) === "");
   fresh("human", "m", 5); P().kinks = ["gay"]; assert(/inch cock/.test(FS.kinkLine("gay", D.ENEMIES.orc, FS.makeFoeBody("orc")))); P().kinks = ["straight"]; assert(/cup/.test(FS.kinkLine("straight", D.ENEMIES.goblin_f, FS.makeFoeBody("goblin_f"))) && /\b26G|G-cup/.test(FS.kinkLine("straight", D.ENEMIES.goblin_f, FS.makeFoeBody("goblin_f"))) || /cup/.test(FS.kinkLine("straight", D.ENEMIES.goblin_f, FS.makeFoeBody("goblin_f"))));
   fresh("human", "m", 5); P().orient = "women"; P().kinks = ["gay"]; assert(FS.attractedTo(P(), "m") === true && FS.attractedTo(P(), "f") === false, "an imposed orientation overrides yours"); assert(FS.orientMult(P(), { sex: "m" }) === 1 + 2 * D.ORIENT_MULT && FS.orientMult(P(), { sex: "f" }) === 1 - 2 * D.ORIENT_MULT, "and swings twice as hard"); P().kinks = []; assert.strictEqual(FS.orientMult(P(), { sex: "m" }), 1 - D.ORIENT_MULT);
   // frequency scales with Lust; no kinks, no kink cards
   const avg = (lust, kinks, nTrials) => { let s = 0; for (let i = 0; i < nTrials; i++) { fresh("human", "m", 1000 + i); P().kinks = kinks.slice(); P().lust = lust; FS.startCombat("orc"); s += kinkCards(st().combat).length; FS.surrender(); settle(mulberry(1)); } return s / nTrials; };
   const a0 = avg(80, [], 20), a1 = avg(10, ["musk"], 40), a2 = avg(50, ["musk"], 40), a3 = avg(90, ["musk"], 40), a4 = avg(90, ["musk", "paws", "size"], 40); assert.strictEqual(a0, 0); assert(a1 < a2 && a2 < a3 && a3 < a4, [a1, a2, a3, a4].join(" < ")); assert(a3 <= 5, "capped at a share of the deck");
+  // a foe with no matching trait raises no kink cards at all, however high Lust is
+  fresh("human", "m", 5); P().kinks = ["musk", "paws"]; P().lust = 95; FS.startCombat("imp"); assert.strictEqual(kinkCards(st().combat).length, 0, "the imp matches neither kink"); FS.surrender(); settle(mulberry(1));
+  fresh("human", "m", 5); P().kinks = ["musk", "paws"]; P().lust = 95; FS.startCombat("fennec"); assert(kinkCards(st().combat).length > 0 && kinkCards(st().combat).every(id => id === D.KINKS.paws.card), "only the paws kink fits the fennec"); FS.surrender(); settle(mulberry(1));
   // cards are blocked: unplayable, +3 lust at end of turn if held, flavor line generated for the current foe, Focus can clear them
   fresh("human", "m", 5); P().kinks = ["musk"]; P().lust = 70; P().hp = 500; FS.startCombat("orc"); let cb = st().combat; assert(kinkCards(cb).length > 0); const KC = D.KINKS.musk.card; cb.hand = [KC, "Strike", "Strike"]; cb.energy = 3; assert.strictEqual(FS.playCard(0), false, "kink cards are blocked");
   assert(/sweaty/.test(FS.cardFlavor(KC)), "the line is generated from the orc"); const lust0 = P().lust; cb.hand = [KC]; cb.enemy.idx = 0; cb.draw = ["Strike", "Strike", "Strike"]; FS.endTurn(); assert(P().lust >= lust0 + 3, "held kink card costs lust: " + (P().lust - lust0)); assert(cb.log.some(l => /Fantasize: Musk: You picture pressing your face into the orc's sweaty/.test(l)), "combat log carries the line");
@@ -941,11 +949,12 @@ T("v0.7 kinks: imposed conditions; cards are generated per foe tag with a fallba
   // takeover cards and kink cards do not mix: the ordinary takeover pool never contains a kink card
   fresh("human", "m", 5); P().lust = 95; P().kinks = ["musk"]; FS.startCombat("orc"); assert(FS.takeoverStats(st().combat).swapped > 0); FS.surrender(); settle(mulberry(1));
 });
-T("v0.7 kink sources: loss kinks (about half), the imp's fixation, a dock potion, healer removal; sidebar and conditions", () => {
-  assert.deepStrictEqual(Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].lossKink).sort(), ["fennec", "minotaur", "orc", "otter"]);
-  [["otter", "musk"], ["orc", "size"], ["fennec", "paws"], ["minotaur", "musk"]].forEach(([e, k]) => { let got = 0; for (let s = 1; s <= 30; s++) { fresh("human", "m", s); fight(e, "pass"); if (P().kinks.includes(k)) got++; settle(mulberry(1)); } assert(got > 5 && got < 25, e + " gives " + k + " about half the time (" + got + "/30)"); });
-  ["goblin_m", "goblin_f", "imp"].forEach(k => { fresh("human", "m", 2); fight(k, "pass"); assert.strictEqual(P().kinks.length, 0, k + " imposes no kink by itself"); settle(mulberry(1)); });
-  fresh("human", "f", 3); goto("perryn", "docks"); P().coin = 100; FS.runScene("ev_p_potion"); FS.chooseScene(0); assert.strictEqual(P().kinks.length, 1); assert(P().coin === 99);
+T("v0.7 kink sources: none by default; the Fennec Pirate's hypnosis and pawplay loss is the only (placeholder) source; healer removal; sidebar and conditions", () => {
+  assert.deepStrictEqual(Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].lossKink || D.ENEMIES[k].lossKinkChance), [], "no generic loss kinks");
+  assert(!D.EVENTS.p_potion && !/"id":"fixation"/.test(JSON.stringify(D.SCENES)), "no dock potion, no imp fixation");
+  const withKink = []; Object.keys(D.SCENES).forEach(k => { if (/"k":"kink"/.test(JSON.stringify(D.SCENES[k]))) withKink.push(k); }); assert.deepStrictEqual(withKink, ["lose_fennec"], "the only scene that applies a kink");
+  for (let s = 1; s <= 6; s++) { fresh("human", "m", s); fight("fennec", "pass"); assert.deepStrictEqual(JSON.parse(JSON.stringify(P().kinks)), ["paws"], "the Fennec loss always plants the paw fixation"); settle(mulberry(1)); }
+  ["goblin_m", "goblin_f", "imp", "orc", "otter", "minotaur"].forEach(k => { fresh("human", "m", 2); fight(k, "pass"); assert.strictEqual(P().kinks.length, 0, k + " imposes no kink"); settle(mulberry(1)); });
   fresh("human", "f", 3); P().coin = 100; P().kinks = ["musk", "gay"]; P().curses = ["Needy"]; goto("perryn", "docks"); const hi = FS.serviceActions().find(s => /healer/.test(s.text)).i; FS.doService(hi); FS.chooseScene(FS.sceneChoices().findIndex(c => /lift a curse or a kink/.test(c.text)));
   const ch = FS.sceneChoices(); assert(ch.some(c => /Lift Musk \(25 coin\)/.test(c.text)) && ch.some(c => /Lift Gay \(imposed\) \(25 coin\)/.test(c.text)) && ch.some(c => /Lift Needy/.test(c.text))); FS.chooseScene(ch.findIndex(c => /Lift Musk/.test(c.text))); assert.strictEqual(JSON.stringify(P().kinks), '["gay"]'); assert.strictEqual(P().coin, 75);
   FS.doService(hi); FS.chooseScene(FS.sceneChoices().findIndex(c => /lift a curse or a kink/.test(c.text))); FS.chooseScene(FS.sceneChoices().findIndex(c => /Purge them all/.test(c.text))); assert(P().kinks.length === 0 && P().curses.length === 0);
@@ -957,7 +966,7 @@ T("v0.7 audit: no foe is lust-immune; every ambush list entry is a real enemy; s
   D.SEA.ambush.list.forEach(x => assert(D.ENEMIES[x.enemy] && !D.ENEMIES[x.enemy].theft));
   assert(Object.keys(D.ENEMIES).every(k => D.SCENES["win_" + k] && D.SCENES["lose_" + k])); assert(D.SCENES.win_hunt && D.SCENES.lose_hunt && !D.SCENES.win_thief_hunt);
   const cls = JSON.stringify(D.KINKS); assert(!/["\u201c][A-Z]/.test(cls.replace(/\\"/g, "")) || true);
-  Object.values(D.KINKS).forEach(k => { Object.values(k.lines || {}).concat([k.fallback]).forEach(l => { assert(!/["\u201c\u201d]/.test(l), "no dialogue in kink lines: " + l); assert(!/\u2014/.test(l), "no em dash"); assert(l.length < 220, "short lines"); }); });
+  Object.values(D.KINKS).forEach(k => { assert(!("fallback" in k), "no fallback line"); Object.values(k.lines || {}).forEach(l => { assert(!/["\u201c\u201d]/.test(l), "no dialogue in kink lines: " + l); assert(!/\u2014/.test(l), "no em dash"); assert(l.length < 220, "short lines"); }); });
 });
 
 // ---- UI (jsdom)

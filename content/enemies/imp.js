@@ -9,8 +9,8 @@ FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "
 
 FS.scene("lose_imp", { text: `[placeholder: loss scene, Imp. He has you on your knees and offers two ways to go]`, fx: [{ k: "mental", n: -4 }],
     choices: [
-      { text: "Suck him off", fx: [{ k: "tf", form: "demon", n: 2 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "kink", id: "fixation" }, { k: "lust", n: -20 }], next: "imp_suck" },
-      { text: "Sign the Deal (you feel like this might be a very bad idea...)", cond: { noThief: true }, why: "Something else is already wearing your old body.", fx: [{ k: "swap", by: "imp" }], next: "imp_deal" }
+      { text: "Suck him off", fx: [{ k: "tf", form: "demon", n: 2 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "lust", n: -20 }], next: "imp_suck" },
+      { text: "Sign the Deal (you feel like this might be a very bad idea...)", cond: { canSwap: true }, why: "Something is already wearing your old body, or body swaps are off in your content settings.", fx: [{ k: "swap", by: "imp" }], next: "imp_deal" }
     ] });
 
 FS.scene("imp_suck", { text: `[placeholder: you do it, and it is thorough. He leaves a mark on you, and a taste you do not shake]` });

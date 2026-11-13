@@ -294,10 +294,18 @@ const TOD = [["night", 0, 5], ["morning", 5, 12], ["afternoon", 12, 18], ["eveni
 const START_DATE = { month: 2, day: 4 };   // 4 March; placeholder calendar (real month names)
 const MONTHS = [["January", 31], ["February", 28], ["March", 31], ["April", 30], ["May", 31], ["June", 30], ["July", 31], ["August", 31], ["September", 30], ["October", 31], ["November", 30], ["December", 31]];
 // ---------------------------------------------------------------- LIBIDO (CoC-style)
-// Libido (0-100, 20 is the neutral start) sets a floor under Lust (rest and relief cannot take you below it) and raises the lust you take.
+// Libido (0-100, 20 is the neutral start) governs how fast Lust ACCRUES. It is not a floor and it does not scale the lust a foe deals.
+// Copied from Corruption of Champions (Kitteh6660/Corruption-of-Champions-Mod, master):
+//   classes/classes/PlayerEvents.as, hourlyCheck():   dynStats("lus", player.lib * 0.04, "scale", false)   every hour out of combat
+//     (no resistance scaling; the Lusty perk adds lib * 0.02 more, Well Adjusted halves it: not modelled here)
+//   scenes that arouse you (e.g. Scenes/Dungeons/YourCabin.as, Scenes/Places/TelAdre/Heckel.as) give  base + player.lib / 10  lust
+//   classes/classes/Monster.as, LustAura: 3 + int(player.lib / 20 + player.cor / 30)  per round (we have no aura enemy yet)
+//   Player.as modStats(): lust gains from fights are scaled only by lustPercent() (resistance), never by libido.
+// Here: LIB_HOURLY per Libido point per hour (all hours that pass outside combat: sleep, voyages, rest) and an fx flag {k:"lust", lib:true}
+// that adds Libido / LIB_SCENE_DIV to a scene's lust gain. Lust still clamps to 0..100 (CoC's minLust floor is deliberately not copied).
 const LIBIDO_BASE = 20;
-const libidoFloor = l => Math.floor(Math.max(0, (l == null ? LIBIDO_BASE : l) - LIBIDO_BASE) / 2);
-const libidoMult = l => 1 + Math.max(0, (l == null ? LIBIDO_BASE : l) - LIBIDO_BASE) / 200;
+const LIB_HOURLY = 0.04;
+const LIB_SCENE_DIV = 10;
 const OVERWRITE_CORR = 80;       // Corruption at or above this overwrites the original record (permanent)
 const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not attracted: x0.8
 
@@ -340,7 +348,7 @@ const LUST_DIMINISH = 0.25;    // each further sexual card in one turn is 25% we
 // ---------------------------------------------------------------- KINKS (v0.7)
 // Imposed conditions (curses, events, TF, demons). While you carry one, "Fantasize" blocked cards (unplayable, like lust takeover) enter your
 // hand, more often as Lust climbs. The card's line is generated from the foe you are fighting: the first of KINKS[id].tags (in order) that the
-// foe's kinkTags has picks the line. No match = the "someone from Pencreak" fallback. Straight / gay are different: they pick the line by the
+// foe's kinkTags has picks the line. No matching tag = no card at all (there is no fallback line). Straight / gay are different: they pick the line by the
 // foe's sex vs. yours and fixate on the matching body parts with real measurements.  Lines are short placeholder prose, no dialogue.
 // Line tags: [race] [his] [him] [hands] [covering] [chest] [cocklen] [cockgirth] [cup] [height] and [if cock]..[else]..[/if].
 const MAX_KINKS = 3;
@@ -949,45 +957,40 @@ FS.item("dragon_token", { name: "Dragon Token", text: "[placeholder item] A scal
 CUR_FILE = "content/items/sea_charm.js";
 FS.item("sea_charm", { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." });
 CUR_FILE = "content/kinks/gay.js";
-FS.kink("gay", { name: "Gay (imposed)", card: "Fixate: Gay", orient: "gay", text: "You are only drawn to your own sex, and badly. Fixation cards appear as Lust climbs.",
+FS.kink("gay", { name: "Gay (imposed)", card: "Fixate: Gay", orient: "gay", text: "You are only drawn to your own sex, and badly. Fixation cards appear as Lust climbs, against foes who fit.",
     lines: {
       m: `Your eyes keep dropping to the [race]'s [if cock][cocklen] inch cock[else]hips[/if].`,
       f: `Your eyes keep dropping to the [race]'s [if breasts][cup]-cup chest[else]hips[/if].`
-    },
-    fallback: `That is not who you want. You picture someone who is, back in Pencreak.` });
+    } });
 CUR_FILE = "content/kinks/musk.js";
-FS.kink("musk", { name: "Musk", card: "Fantasize: Musk", text: "Strong smells pull you in. Fantasize cards appear as Lust climbs.",
+FS.kink("musk", { name: "Musk", card: "Fantasize: Musk", text: "Strong smells pull you in. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["rutting", "salty", "sweaty", "musky"],
     lines: {
       rutting: `You can almost smell the [race]'s rut from here. You picture burying your face in [his] [covering].`,
       salty: `You picture the [race]'s [covering], damp with sea salt, and breathe in.`,
       sweaty: `You picture pressing your face into the [race]'s sweaty [chest].`,
       musky: `You picture the [race]'s musk, thick in [his] [covering], and your mouth waters.`
-    },
-    fallback: `Nothing here smells like much, so you think of a sailor on the Pencreak boat and how his bunk smelled.` });
+    } });
 CUR_FILE = "content/kinks/paws.js";
-FS.kink("paws", { name: "Paws and feet", card: "Fantasize: Feet", text: "Paws and bare feet fix your attention. Fantasize cards appear as Lust climbs.",
+FS.kink("paws", { name: "Paws and feet", card: "Fantasize: Feet", text: "Paws and bare feet fix your attention. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["paws", "feet"],
     lines: {
       paws: `You picture the [race]'s [hands] held against your face.`,
       feet: `You look at the [race]'s feet and keep looking.`
-    },
-    fallback: `You think of a pair of bare feet on the Pencreak docks, and who they belonged to.` });
+    } });
 CUR_FILE = "content/kinks/size.js";
-FS.kink("size", { name: "Size", card: "Fantasize: Size", text: "Big bodies get to you. Fantasize cards appear as Lust climbs.",
+FS.kink("size", { name: "Size", card: "Fantasize: Size", text: "Big bodies get to you. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["huge", "big"],
     lines: {
       huge: `[if cock]The [race]'s cock is [cocklen] inches long and [cockgirth] inches thick. You keep doing the maths.[else]The [race] is huge, and you keep picturing being underneath [him].[/if]`,
       big: `The [race] stands [height] tall. You picture being picked up.`
-    },
-    fallback: `You think of the biggest person you ever saw in Pencreak, and what it would be like to be under them.` });
+    } });
 CUR_FILE = "content/kinks/straight.js";
-FS.kink("straight", { name: "Straight (imposed)", card: "Fixate: Straight", orient: "straight", text: "You are only drawn to the opposite sex, and badly. Fixation cards appear as Lust climbs.",
+FS.kink("straight", { name: "Straight (imposed)", card: "Fixate: Straight", orient: "straight", text: "You are only drawn to the opposite sex, and badly. Fixation cards appear as Lust climbs, against foes who fit.",
     lines: {
       m: `Your eyes keep dropping to the [race]'s [if cock][cocklen] inch cock[else]hips[/if].`,
       f: `Your eyes keep dropping to the [race]'s [if breasts][cup]-cup chest[else]hips[/if].`
-    },
-    fallback: `That is not who you want. You picture someone who is, back in Pencreak.` });
+    } });
 CUR_FILE = "content/bad_ends/fallen.js";
 FS.badEnd("fallen", { title: "Corruption", text: `[placeholder: bad end. Your Corruption reached 100 and you stopped being someone who could come back from it.]` });
 CUR_FILE = "content/bad_ends/hollow.js";
@@ -1008,7 +1011,7 @@ FS.scene("intro_pencreak", { text: `[placeholder: Pencreak. Your people have sen
     choices: [{ text: "Board the boat", next: "intro_currents" }] });
 
 FS.scene("intro_currents", { text: `[placeholder: the currents take the boat. Pencreak is gone behind you, and the chart has stopped matching the sea. You know others were sent before you.]`,
-    choices: [{ text: "Sail on", fx: [{ k: "time", n: 30 }, { k: "moveTo", loc: "perryn" }] }] });
+    choices: [{ text: "Sail on", fx: [{ k: "time", n: 30 }, { k: "lust", n: -100 }, { k: "moveTo", loc: "perryn" }] }] });
 CUR_FILE = "content/scenes/services.js";
 FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
     choices: [
@@ -1049,14 +1052,16 @@ FS.scene("svc_warm", { text: `[placeholder: you sleep against the warm stone]`, 
 CUR_FILE = "content/enemies/fennec.js";
 FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", sex: "f", hp: 70, reason: "none",
     body: { form: "fennec", sex: "f", pro: "she", height: 164, coin: 18 },
-    tags: ["fennec", "pirate", "furred"], kinkTags: ["feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, lossKink: "paws", lossKinkChance: 0.5,
+    tags: ["fennec", "pirate", "furred"], kinkTags: ["feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 72, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "[placeholder] A small, quick, flirty scoundrel." },
     desc: `[placeholder: describe the fennec pirate. A small sand-furred fox with huge ears, a tricorn hat, and quick, bare, clever feet]`,
     pattern: [{ name: "Quick Stab", dmg: 15 }, { name: "Skip Away", block: 8 }, { name: "Playful Nip", lust: 12, dmg: 6 }] });
 
 FS.scene("win_fennec", { text: `[placeholder: win scene, Fennec Pirate]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
-FS.scene("lose_fennec", { text: `[placeholder: loss scene, Fennec Pirate. She takes coin and sits on you while she counts it]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
+// PINNED: the only source of a kink for now (a placeholder). Hypnosis plus pawplay: she dangles a charm, counts you down, and plants the paw fixation.
+FS.scene("lose_fennec", { text: `[placeholder: loss scene, Fennec Pirate. She takes coin, dangles a charm in front of your eyes and counts you down. When you wake, her bare paws are in your lap and you cannot look anywhere else]`,
+    fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }, { k: "kink", id: "paws" }] });
 CUR_FILE = "content/enemies/goblin_f.js";
 FS.enemy("goblin_f", { name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 74, reason: "none",
     body: { form: "goblin", sex: "f", pro: "she", height: 144, coin: 14, numbers: { breasts: 8, ass: 8 } },
@@ -1092,8 +1097,8 @@ FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "
 
 FS.scene("lose_imp", { text: `[placeholder: loss scene, Imp. He has you on your knees and offers two ways to go]`, fx: [{ k: "mental", n: -4 }],
     choices: [
-      { text: "Suck him off", fx: [{ k: "tf", form: "demon", n: 2 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "kink", id: "fixation" }, { k: "lust", n: -20 }], next: "imp_suck" },
-      { text: "Sign the Deal (you feel like this might be a very bad idea...)", cond: { noThief: true }, why: "Something else is already wearing your old body.", fx: [{ k: "swap", by: "imp" }], next: "imp_deal" }
+      { text: "Suck him off", fx: [{ k: "tf", form: "demon", n: 2 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "lust", n: -20 }], next: "imp_suck" },
+      { text: "Sign the Deal (you feel like this might be a very bad idea...)", cond: { canSwap: true }, why: "Something is already wearing your old body, or body swaps are off in your content settings.", fx: [{ k: "swap", by: "imp" }], next: "imp_deal" }
     ] });
 
 FS.scene("imp_suck", { text: `[placeholder: you do it, and it is thorough. He leaves a mark on you, and a taste you do not shake]` });
@@ -1103,7 +1108,6 @@ CUR_FILE = "content/enemies/minotaur.js";
 FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 118, reason: "contagious",
     body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
-    lossKink: "musk", lossKinkChance: 0.5,
     lust: { max: 95, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
     desc: `[placeholder: describe the minotaur. A huge horned bull-man, always in rut, with a musk you can smell from across the field]`,
     pattern: [{ name: "Snort", block: 8, lust: 6 }, { name: "Gore", dmg: 16 }, { name: "Charge", dmg: 26 }, { name: "Pin Down", dmg: 10, lust: 12 }] });
@@ -1114,7 +1118,7 @@ FS.scene("lose_minotaur", { text: `[placeholder: loss scene, Minotaur. He rolls 
 CUR_FILE = "content/enemies/orc.js";
 FS.enemy("orc", { name: "Orc Brute", species: "human", archetype: "sweaty bruiser", sex: "m", hp: 108, reason: "none",
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 205, torso: "stocky", coin: 10, numbers: { cockLen: 9 } },
-    tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, lossKink: "size", lossKinkChance: 0.5,
+    tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 70, resist: 0.15, likes: ["small"], dislikes: ["monstrous"], note: "[placeholder] Big, sweaty and plain." },
     desc: `[placeholder: describe the orc brute. A tusked, scarred dockhand the size of a doorway, sweating through his shirt]`,
     pattern: [{ name: "Heavy Swing", dmg: 22 }, { name: "Brace", block: 10 }, { name: "Shove", dmg: 12, mental: 4 }] });
@@ -1125,7 +1129,7 @@ FS.scene("lose_orc", { text: `[placeholder: loss scene, Orc Brute. He takes coin
 CUR_FILE = "content/enemies/otter.js";
 FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sailor", sex: "m", hp: 76, reason: "none",
     body: { form: "otter", sex: "m", pro: "he", height: 176, coin: 16 },
-    tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, lossKink: "musk", lossKinkChance: 0.5,
+    tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 75, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
     desc: `[placeholder: describe the otter pirate. A sleek brown otter in a stained sailor's vest, smelling of brine and old sweat]`,
     pattern: [{ name: "Boarding Axe", dmg: 18 }, { name: "Roll With It", block: 8 }, { name: "Wink and Grin", lust: 12, mental: 2 }] });
@@ -1133,16 +1137,6 @@ FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sa
 FS.scene("win_otter", { text: `[placeholder: win scene, Otter Pirate]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
 FS.scene("lose_otter", { text: `[placeholder: loss scene, Otter Pirate. He takes coin and leaves you smelling of him]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
-CUR_FILE = "content/enemies/thief.js";
-FS.enemy("thief", { name: "Skin-thief", species: "doppelganger", archetype: "body thief", sex: null, hp: 86, reason: "converter", body: null,
-    tags: ["supernatural", "doppel"], kinkTags: [], corruptionOnLoss: 0, lossCurse: null, lossTf: null, theft: true,
-    lust: { max: 60, resist: 0, likes: ["passing"], dislikes: [], note: "It wants what you are wearing." },
-    desc: `[placeholder: describe the skin-thief. A doppelganger wearing a body it has not finished choosing]`,
-    pattern: [{ name: "Slip", dmg: 22 }, { name: "Mimic", block: 8 }, { name: "Wear Your Face", dmg: 11, mental: 5 }] });
-
-FS.scene("win_thief", { text: `[placeholder: win scene, Skin-thief]`, choices: [{ text: "Squeeze it for a rumour", fx: [{ k: "flag", f: "thief_hint" }] }, { text: "Take its coin (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Walk away" }] });
-
-FS.scene("lose_thief", { text: `[placeholder: loss scene, Skin-thief. It steals your body and leaves you in its old one]`, fx: [{ k: "swap", by: "thief" }] });
 CUR_FILE = "content/islands/perryn.js";
 FS.island("perryn", { name: "Port Perryn", short: "Perryn", dock: "docks",
     desc: `[placeholder: describe Port Perryn, a ramshackle sailors' port on bridges and floating houses]`,
@@ -1204,8 +1198,7 @@ FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
         ] } },
       backfields: { name: "Back Fields", desc: `[placeholder: describe the back fields]`,
         ambush: { chance: 0.45, list: [
-          { enemy: "minotaur", w: 3, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-          { enemy: "thief", w: 1, theft: true, escape: { text: "Spot it first (Wit 7+)", cond: { statGte: { wit: 7 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
+          { enemy: "minotaur", w: 3, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
         ] } }
     },
     services: [
@@ -1252,7 +1245,7 @@ FS.event("c_drink", { r: "common", title: "A Stranger's Drink", h: 1, text: `[pl
 CUR_FILE = "content/events/common/c_flirt.js";
 FS.event("c_flirt", { r: "common", title: "Someone Catches Your Eye", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: someone you find attractive is looking at you]`,
     choices: [
-      { text: "Flirt", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: it works]`, fx: [{ k: "lust", n: 6 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: it does not work]`, fx: [{ k: "mental", n: -1 }] } },
+      { text: "Flirt", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: it works]`, fx: [{ k: "lust", n: 6, lib: true }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: it does not work]`, fx: [{ k: "mental", n: -1 }] } },
       { text: "Walk on" }
     ] });
 CUR_FILE = "content/events/common/c_odd_job.js";
@@ -1300,9 +1293,6 @@ FS.event("p_market", { r: "timed", at: "perryn", area: "docks", time: ["evening"
 CUR_FILE = "content/events/perryn/p_nets.js";
 FS.event("p_nets", { r: "timed", at: "perryn", area: "docks", time: ["morning"], title: "Nets at Dawn", h: 2, text: `[placeholder: crews haul in the nets]`,
     choices: [{ text: "Lend a hand", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: they pay you in coin]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: you only get in the way]` } }, { text: "Leave them to it" }] });
-CUR_FILE = "content/events/perryn/p_potion.js";
-FS.event("p_potion", { r: "local", at: "perryn", area: "docks", title: "A Dubious Bottle", h: 1, text: `[placeholder: a sailor sells a bottle with no label. [x]He says it will give you a taste for something[|]He says it will change your tastes[/x]]`,
-    choices: [{ text: "Drink it (a random kink, 1 coin)", cond: { coinGte: 1 }, why: "You need 1 coin.", fx: [{ k: "coin", n: -1 }, { k: "kink", id: "random" }, { k: "lust", n: 4 }] }, { text: "Pass" }] });
 CUR_FILE = "content/events/perryn/p_ropes.js";
 FS.event("p_ropes", { r: "local", at: "perryn", area: "underbridge", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
     choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you find a purse tied to a post]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you fall]`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });
@@ -1368,7 +1358,7 @@ FS.event("s_milking", { r: "timed", at: "stangus", area: "farmlands", time: ["mo
     choices: [{ text: "Help", fx: [{ k: "coin", n: 6 }, { k: "mental", n: 1 }] }, { text: "Leave them to it" }] });
 CUR_FILE = "content/events/stangus/s_night_lights.js";
 FS.event("s_night_lights", { r: "timed", at: "stangus", area: "backfields", time: ["night"], title: "Lights in the Field", h: 2, text: `[placeholder: strange lights move in the field at night]`,
-    choices: [{ text: "Follow them", fx: [{ k: "combat", enemy: "thief" }] }, { text: "Stay away" }] });
+    choices: [{ text: "Follow them", fx: [{ k: "combat", enemy: "minotaur" }] }, { text: "Stay away" }] });
 CUR_FILE = "content/events/stangus/s_orchard.js";
 FS.event("s_orchard", { r: "local", at: "stangus", area: "farmlands", title: "The Orchard", h: 2, text: `[placeholder: you rest in the orchard and eat fruit]`, fx: [{ k: "hp", n: 8 }, { k: "lust", n: 3 }] });
 CUR_FILE = "content/events/stangus/s_scarecrow.js";
@@ -1464,7 +1454,7 @@ FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yours
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses"];
+const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -1633,7 +1623,7 @@ function checkCond(k, c) {
   if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
   if (k.hasKink && !((c.kinks || []).length > 0)) return false;
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
-  if (k.noThief && state.thief) return false;
+  if (k.canSwap && (state.thief || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body, and swaps are not disabled
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
   if (k.curse && !(c.curses || []).includes(k.curse)) return false;
@@ -1767,29 +1757,22 @@ function transformToward(c, formId, n) {
   }
   return changed;
 }
-function swapBodies(a, b) {
+function swapBodies(a, b, opts) {
   SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
+  if (opts && opts.kinks) { const t = a.kinks; a.kinks = b.kinks || []; b.kinks = t || []; }
   a.hp = clamp(a.hp, 1, derive(a).maxHp); b.hp = clamp(b.hp, 1, derive(b).maxHp);
 }
-function makeThiefBody() {
-  const mine = Object.keys(derive(state.player).species).sort((x, y) => derive(state.player).species[y] - derive(state.player).species[x])[0];
-  const pool = Object.keys(FORMS).filter(f => FORMS[f].species !== mine);
-  const form = pool[randInt(pool.length)], sex = rand() < 0.5 ? "m" : "f";
-  const c = makeCreature({ form, sex, lust: 15, corruption: 10, mental: 60, coin: 18, pro: rand() < 0.2 ? "they" : null });
-  return c;
-}
-function doSwap(by) {
-  by = by || "thief"; const def = ENEMIES[by], who = def ? def.name : "the thief";
-  if (settings.noTheft) {
-    state.player.coin = Math.max(0, state.player.coin - 20); addMental(-5);
-    log("*(Body theft is disabled in your content settings: it picks your pocket instead, and is gone.)*"); return;
-  }
-  if (!state.thief) {   // the thief takes the body it was wearing in the fight (a copy of the foe's real body); a bare call makes one up
-    const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeThiefBody();
-    state.thief = { rec, loc: pickThiefLoc(), by };
+// A body swap (the Imp's deal for now). state.thief is whoever now wears your old body ({rec: that body, loc, by: enemy id}); the Hunt fights it.
+// opts.kinks: kinks swap too (default: they stay with you). The same choice is used again when you swap back.
+function doSwap(by, opts) {
+  by = by || "imp"; const def = ENEMIES[by], who = def ? def.name : "the other party";
+  if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
+  if (!state.thief) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
+    const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by);
+    state.thief = { rec, loc: pickThiefLoc(), by, kinks: !!(opts && opts.kinks) };
   }
   const before = state.player.corruption;
-  swapBodies(state.player, state.thief.rec);
+  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks });
   state.thief.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
   state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
@@ -1799,8 +1782,8 @@ function doSwap(by) {
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
 function doSwapBack() {
   if (!state.thief) return;
-  swapBodies(state.player, state.thief.rec); state.thief = null; state.identity.byTheft = false; state.identity.theftAs = null;
-  log("*You take your body back, and the thief goes, empty-handed.*");
+  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks }); state.thief = null; state.identity.byTheft = false; state.identity.theftAs = null;
+  log("*You take your body back, and they go, empty-handed.*");
 }
 
 // ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
@@ -1815,10 +1798,9 @@ function gainCorruption(n, src) {
   checkEnds();
 }
 function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
-const lustFloor = c => libidoFloor(c && c.libido);
-function addLust(c, n) { c.lust = clamp(c.lust + n, lustFloor(c), 100); }   // lust never touches anything but lust; Libido sets the floor
-function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100); p.lust = Math.max(p.lust, lustFloor(p));
-  if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now never drops below ${lustFloor(p)}.*`); }
+function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
+function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
+  if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
 function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
@@ -1840,6 +1822,9 @@ function advance(h) {
   const p = state.player; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
+  // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
+  const add = (p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h;
+  p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, 100);
 }
 // ---------------------------------------------------------------- overworld stats
 function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
@@ -1913,13 +1898,13 @@ function newGame(opts) {
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
   log(`*Formshift v${GAME_VERSION}.*`);
-  if (opts.skipIntro) { advance(30); moveTo(START_ISLAND); }
+  if (opts.skipIntro) { advance(30); state.player.lust = 0; moveTo(START_ISLAND); }   // the crossing does not count as libido time: you arrive calm
   else runScene("intro_pencreak");
   return state;
 }
 // v0.5 was a clean reset: nothing older than SAVE_VERSION loads. Future bumps add MIGRATIONS[n] (n -> n+1) here.
 const MIGRATIONS = { 6: s => s,
-  7: s => { s.player.libido = LIBIDO_BASE; s.player.kinks = []; s.aboard = false; s.voyage = null; s.foe = null; s.leadFrom = null; if (s.thief) s.thief.by = s.thief.by || "thief";
+  7: s => { s.player.libido = LIBIDO_BASE; s.player.kinks = []; s.aboard = false; s.voyage = null; s.foe = null; s.leadFrom = null; if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
     if (s.identity) { s.identity.theftAs = null; s.identity.corrAs = null; s.identity.eventAs = null; } return s; } };   // 7 -> 8 (v0.7): libido, kinks, the ship, one record format   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -1941,11 +1926,10 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
-  if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "thief";
+  if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
   if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
   if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
   s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
-  s.player.lust = Math.max(s.player.lust || 0, libidoFloor(s.player.libido));
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
   return s;
 }
@@ -2035,12 +2019,13 @@ function takeoverStats(cb) {
 }
 // ---------------------------------------------------------------- KINK cards (v0.7)
 // Kinks are imposed conditions. "Fantasize" blocked cards of each kind you carry enter your hand and draw pile more often as Lust climbs.
-function kinkLine(kinkId, def, body) {   // the line for this kink against this foe (see KINKS in data2 for the rules)
+function kinkLine(kinkId, def, body) {   // the line for this kink against this foe, or "" when the foe has nothing that fits (then no card appears)
   const K = KINKS[kinkId]; if (!K) return ""; const p = state.player; let line = null;
   if (K.orient) { const fs = body ? sexOf(body) : (def && def.sex); if (fs && attractedTo(p, fs) && K.lines[fs]) line = K.lines[fs]; }
   else for (const tg of K.tags) if (def && (def.kinkTags || []).includes(tg) && K.lines[tg]) { line = K.lines[tg]; break; }
-  return prose(line || K.fallback, { c: line && body ? body : p });
+  return line ? prose(line, { c: body || p }) : "";
 }
+const kinksVs = (c, enemyId, body) => (c.kinks || []).filter(k => kinkLine(k, ENEMIES[enemyId], body));   // the kinks this foe actually triggers
 function cardFlavor(id) {   // the generated line for a kink card against the current foe ("" for any other card or out of combat)
   const k = CARDS[id] && CARDS[id].kink, cb = state.combat; if (!k || !cb) return "";
   return kinkLine(k, ENEMIES[cb.enemyId], cb.body);
@@ -2056,11 +2041,8 @@ function removeKink(id) {
   p.kinks.splice(i, 1); log(`*Kink lifted: ${KINKS[id].name}.*`); return true;
 }
 function randomKink() { const own = state.player.kinks, pool = Object.keys(KINKS).filter(k => !own.includes(k)); return pool.length ? pool[randInt(pool.length)] : null; }
-function fixationKink() {   // the imp's gift: you fixate on whoever the imp was (same sex = gay, otherwise straight)
-  const f = state.foe && state.foe.body; return f && sexOf(f) === sexOf(state.player) ? "gay" : "straight";
-}
-function kinkShare(c, nSlots) {   // how many of your cards turn into kink cards: scales with Lust and with how many kinks you carry
-  const nk = (c.kinks || []).length; return nk ? Math.round(nSlots * Math.min(0.4, (c.lust / 100) * 0.25 * nk)) : 0;
+function kinkShare(c, nSlots, nk) {   // how many of your cards turn into kink cards: scales with Lust and with how many of your kinks this foe triggers
+  nk = nk == null ? (c.kinks || []).length : nk; return nk ? Math.round(nSlots * Math.min(0.4, (c.lust / 100) * 0.25 * nk)) : 0;
 }
 function updateTakeover() {
   const cb = state.combat; if (!cb) return; const p = state.player, level = takeoverLevel(p); cb.takeLevel = level; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
@@ -2069,11 +2051,12 @@ function updateTakeover() {
   const isKink = s => !!CARDS[s.a[s.i]].kink, isTake = s => CARDS[s.a[s.i]].takeover && !isKink(s);
   let n = 0, nk = 0;
   // kink fantasies first (they stay even at the top takeover level), then the level's share of the remaining ordinary cards
-  const kwant = kinkShare(p, counted.length), khave = counted.filter(isKink).length;
+  const active = kinksVs(p, cb.enemyId, cb.body);   // only kinks this foe fits: a foe with no matching trait raises no kink cards at all
+  const kwant = kinkShare(p, counted.length, active.length), khave = counted.filter(isKink).length;
   if (kwant > khave) {
     const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
     for (let k = 0; k < kwant - khave && k < elig.length; k++) {
-      const s = elig[k], repl = KINKS[p.kinks[randInt(p.kinks.length)]].card;
+      const s = elig[k], repl = KINKS[active[randInt(active.length)]].card;
       cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; nk++; if (s.hand) cb.flash.push(s.i);
     }
   }
@@ -2119,14 +2102,14 @@ function enemyLustMult(e, c) {
   if (L.dislikes.some(t => hasTag(c, t))) m *= 0.75;
   return m;
 }
-function makeFoeBody(id) {   // a real creature in the same part model as the player (null for foes built when met, i.e. the Skin-thief)
+function makeFoeBody(id) {   // a real creature in the same part model as the player 
   const def = ENEMIES[id]; if (!def.body) return null;
   const c = makeCreature(Object.assign({}, def.body, { name: def.name })); c.hp = derive(c).maxHp; return c;
 }
 // opts: {hunt: fight the foe wearing your old body, body: a body drawn earlier, lead: keep the text of the event that started this fight}
 // ---------------------------------------------------------------- the Look panel for a foe (third person; the same part model as yours)
 function foeLook(id, body) {
-  const def = ENEMIES[id], c = body || makeFoeBody(id) || makeThiefBody(), d = derive(c), race = raceLabel(c);
+  const def = ENEMIES[id], c = body || makeFoeBody(id), d = derive(c), race = raceLabel(c);
   const P = slot => PARTS[slot][c.parts[slot]], build = P("torso").name.replace(" build", "");
   const partRows = [["Head", "head"], ["Covering", "covering"], ["Arms", "arms"], ["Legs", "lowerBody"], ["Tail", "tail"], ["Wings", "wings"], ["Sex", "genitals"]]
     .filter(r => P(r[1]).species !== null || r[1] === "genitals").map(r => [r[0], P(r[1]).name]);
@@ -2138,7 +2121,7 @@ function foeLook(id, body) {
 }
 function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
-  const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId) || makeThiefBody());
+  const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId));
   state.combat = { enemyId, hunt: !!opts.hunt, body,
     enemy: { name: opts.hunt ? e.name + " (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
@@ -2223,7 +2206,7 @@ function enemyAct() {
   if (it.dmg) { const soak = Math.min(cb.block, it.dmg); cb.block -= soak; p.hp -= it.dmg - soak; msg.push(`${it.dmg} damage (${soak} blocked)`); }
   if (it.lust) {
     let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1) * orientMult(p, ENEMIES[cb.enemyId]);
-    n = Math.max(1, Math.round(n * libidoMult(p.libido))); addLust(p, n); msg.push(`${n} lust`);
+    n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
   }
   if (it.mental) { const lost = Math.min(it.mental, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); addMental(-lost); msg.push(lost < it.mental ? `Mental -${lost} (you hold on)` : `Mental -${lost}`); }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
@@ -2248,14 +2231,13 @@ function endCombat(result, cause) {
   } else {
     state.losses[id] = (state.losses[id] || 0) + 1;
     const p = state.player;
-    p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.max(lustFloor(p), Math.min(p.lust, 30));
+    p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
     runScene(hunt ? "lose_hunt" : "lose_" + id, "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
     if (!hunt && def.lossCurse && state.mode !== "end" && rand() < (def.lossCurseChance == null ? 1 : def.lossCurseChance)) addCurse(def.lossCurse);
-    if (!hunt && def.lossKink && state.mode !== "end" && rand() < (def.lossKinkChance == null ? 1 : def.lossKinkChance)) addKink(def.lossKink);
     state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
     checkEnds();
   }
@@ -2318,9 +2300,9 @@ function applyFx(list, src) {
         gainCorruption(f.n, "choice"); break;
       case "cleanse": cleanse(f.n); break;
       case "mental": addMental(f.n); break;
-      case "lust": addLust(p, f.n > 0 ? Math.round(f.n * libidoMult(p.libido)) : f.n); break;
+      case "lust": addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); break;   // lib:true = CoC "base + lib/10"
       case "libido": addLibido(f.n); break;
-      case "kink": addKink(f.id === "random" ? randomKink() : f.id === "fixation" ? fixationKink() : f.id); break;
+      case "kink": addKink(f.id === "random" ? randomKink() : f.id); break;
       case "unkink": removeKink(f.id); break;
       case "record": state.identity.eventAs = f.art ? f.art : null; log(f.art ? "*Your record changes to match.*" : "*Your record goes back to what it was.*"); break;
       case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
@@ -2338,12 +2320,11 @@ function applyFx(list, src) {
       case "unflag": delete state.flags[f.f]; break;
       case "tf": transformToward(p, f.form, f.n); break;
       case "tfPart": transformPart(p, f.slot, f.id); break;
-      case "swap": doSwap(f.by); break;
+      case "swap": doSwap(f.by, { kinks: !!f.kinks }); break;
       case "swapBack": doSwapBack(); break;
       case "moveTo": moveTo(f.loc); break;
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
-        if (ENEMIES[f.enemy].theft && !f.hunt && (settings.noTheft || state.thief)) { log("*Something stirs, and thinks better of it.*"); break; }
         startCombat(f.enemy, { hunt: !!f.hunt, lead: true }); break;
     }
   });
@@ -2364,7 +2345,7 @@ function eventEligible(id) {
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   return checkCond(e.cond);
 }
-function makeAmbushBody(enemy) { return makeFoeBody(enemy) || makeThiefBody(); }
+function makeAmbushBody(enemy) { return makeFoeBody(enemy); }
 // draw: in an ambush spot the roll may replace the WHOLE hand with one red Fight card (plus an escape card only if you qualify)
 function drawHand() {
   let area;
@@ -2372,7 +2353,7 @@ function drawHand() {
   else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
   const A = area.ambush;
   if (A && !state.noAmbush && rand() < A.chance) {
-    const list = A.list.filter(x => checkCond(x.cond) && !(x.theft && (settings.noTheft || state.thief)));
+    const list = A.list.filter(x => checkCond(x.cond));
     if (list.length) {
       const pick = weightedPick(list);
       return (state.hand = { kind: "ambush", enemy: pick.enemy, body: makeAmbushBody(pick.enemy), escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });
@@ -2514,7 +2495,7 @@ function doRelieve() {
   if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush())) return false;
   const p = state.player, before = p.lust, corr = p.corruption;
   log(relieveText(p));
-  p.lust = Math.max(lustFloor(p), before >= 15 ? before - RELIEVE.RELIEF : 0);
+  p.lust = before >= 15 ? before - RELIEVE.RELIEF : 0;
   addMental(2);
   state.turnCount++; advance(1); state.hand = null;
   log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);
@@ -2568,7 +2549,7 @@ function renderSheet() {
   $("sheet").innerHTML = `<h3>${esc(p.name || "You")} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar("HP", p.hp, d.maxHp, "f-hp")}${bar("Lust", p.lust, 100, "f-lust")}${bar("Corruption", p.corruption, 100, "f-corr")}${bar("Mental", p.mental, 100, "f-mental")}
-    <div class="small">Coin: <b>${p.coin}</b> &nbsp; <span title="Libido sets a floor under Lust (currently ${lustFloor(p)}) and raises the Lust you take.">Libido: <b>${p.libido}</b></span> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
+    <div class="small">Coin: <b>${p.coin}</b> &nbsp; <span title="Libido makes Lust build faster as the hours pass (${(p.libido * LIB_HOURLY).toFixed(1)} an hour out of combat).">Libido: <b>${p.libido}</b></span> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
     ${statsHtml(p)}
     <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>
     ${cursesHtml(p)}${kinksHtml(p)}
@@ -2577,7 +2558,6 @@ function renderSheet() {
     <h3 style="margin-top:12px">Passives</h3>
     <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : "None."}</div>
     <h3 style="margin-top:12px">Where</h3><div class="small">${where}</div>
-    ${state.flags.thief_hint && state.thief ? `<div class="small" style="margin-top:6px">Rumour: the thief was last seen at <b>${esc(ISLANDS[state.thief.loc].name)}</b>.</div>` : ""}
     <div style="margin-top:10px"><button id="btnLook2" style="width:100%">Look at yourself</button></div>`;
   $("btnLook2").onclick = () => showLook();
 }
@@ -2759,7 +2739,7 @@ function showLook(tab) {
 const showAppearance = () => showLook("body");
 function settingsHtml() {
   return `<label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> Hide explicit text (scenes fade to black; appearance is reduced to a summary)</label>
-    <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> Disable body theft (the Skin-thief only robs you; no encounters)</label>
+    <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> Disable body swaps (the Imp does not offer the Deal)</label>
     <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> Disable bad ends (you are pulled back from the edge)</label>
     <label><input type="checkbox" id="sDev" ${settings.dev ? "checked" : ""}> Developer mode (shows transformation progress and the Debug button)</label>`;
 }
@@ -2852,11 +2832,11 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showGate(); }
 }
 if (typeof window !== "undefined") {
-  Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, lustFloor, libidoMult, libidoFloor, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink, fixationKink,
+  Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
-    runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
+    runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
+    DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
 }
 

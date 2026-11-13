@@ -59,10 +59,18 @@ const TOD = [["night", 0, 5], ["morning", 5, 12], ["afternoon", 12, 18], ["eveni
 const START_DATE = { month: 2, day: 4 };   // 4 March; placeholder calendar (real month names)
 const MONTHS = [["January", 31], ["February", 28], ["March", 31], ["April", 30], ["May", 31], ["June", 30], ["July", 31], ["August", 31], ["September", 30], ["October", 31], ["November", 30], ["December", 31]];
 // ---------------------------------------------------------------- LIBIDO (CoC-style)
-// Libido (0-100, 20 is the neutral start) sets a floor under Lust (rest and relief cannot take you below it) and raises the lust you take.
+// Libido (0-100, 20 is the neutral start) governs how fast Lust ACCRUES. It is not a floor and it does not scale the lust a foe deals.
+// Copied from Corruption of Champions (Kitteh6660/Corruption-of-Champions-Mod, master):
+//   classes/classes/PlayerEvents.as, hourlyCheck():   dynStats("lus", player.lib * 0.04, "scale", false)   every hour out of combat
+//     (no resistance scaling; the Lusty perk adds lib * 0.02 more, Well Adjusted halves it: not modelled here)
+//   scenes that arouse you (e.g. Scenes/Dungeons/YourCabin.as, Scenes/Places/TelAdre/Heckel.as) give  base + player.lib / 10  lust
+//   classes/classes/Monster.as, LustAura: 3 + int(player.lib / 20 + player.cor / 30)  per round (we have no aura enemy yet)
+//   Player.as modStats(): lust gains from fights are scaled only by lustPercent() (resistance), never by libido.
+// Here: LIB_HOURLY per Libido point per hour (all hours that pass outside combat: sleep, voyages, rest) and an fx flag {k:"lust", lib:true}
+// that adds Libido / LIB_SCENE_DIV to a scene's lust gain. Lust still clamps to 0..100 (CoC's minLust floor is deliberately not copied).
 const LIBIDO_BASE = 20;
-const libidoFloor = l => Math.floor(Math.max(0, (l == null ? LIBIDO_BASE : l) - LIBIDO_BASE) / 2);
-const libidoMult = l => 1 + Math.max(0, (l == null ? LIBIDO_BASE : l) - LIBIDO_BASE) / 200;
+const LIB_HOURLY = 0.04;
+const LIB_SCENE_DIV = 10;
 const OVERWRITE_CORR = 80;       // Corruption at or above this overwrites the original record (permanent)
 const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not attracted: x0.8
 
@@ -105,7 +113,7 @@ const LUST_DIMINISH = 0.25;    // each further sexual card in one turn is 25% we
 // ---------------------------------------------------------------- KINKS (v0.7)
 // Imposed conditions (curses, events, TF, demons). While you carry one, "Fantasize" blocked cards (unplayable, like lust takeover) enter your
 // hand, more often as Lust climbs. The card's line is generated from the foe you are fighting: the first of KINKS[id].tags (in order) that the
-// foe's kinkTags has picks the line. No match = the "someone from Pencreak" fallback. Straight / gay are different: they pick the line by the
+// foe's kinkTags has picks the line. No matching tag = no card at all (there is no fallback line). Straight / gay are different: they pick the line by the
 // foe's sex vs. yours and fixate on the matching body parts with real measurements.  Lines are short placeholder prose, no dialogue.
 // Line tags: [race] [his] [him] [hands] [covering] [chest] [cocklen] [cockgirth] [cup] [height] and [if cock]..[else]..[/if].
 const MAX_KINKS = 3;
