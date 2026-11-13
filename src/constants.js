@@ -175,7 +175,7 @@ const TAKEOVER_LOSS = [
 
 
 // The pig pirate has no name yet: every file that needs it uses this one constant, so the writer swaps it in one place.
-const PIG_PIRATE_NAME = "(placeholder: pig pirate name)";   // round brackets on purpose: it is used inside [placeholder: ...] text, where square brackets would read as a prose tag
+const PIG_PIRATE_NAME = "Cap'n Grunt";   // round brackets on purpose: it is used inside [placeholder: ...] text, where square brackets would read as a prose tag
 
 // Item cards: when a fight starts, each unit of a carried item that has a `card` (at most ITEM_CARD_MAX per item) is shuffled into the deck with
 // the item's own cardChance (default ITEM_CARD_CHANCE). Playing the card uses the item up; a card never drawn leaves the item in your pack.
