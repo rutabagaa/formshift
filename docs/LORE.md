@@ -121,6 +121,17 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 - Enemies: [proposal] reskin by island. Constable goes. The Skin-thief fits identity play and stays.
 - Old city locations (Ward, Seam, Sump, Thornwood) are replaced by islands.
 
+
+### Nuki's voice [canon]
+- Touchstones: Tom Nook / Redd (Animal Crossing), the Doorman (Deadlock), tropey tanuki-isms.
+- Jovial salesman-host. Calls you "guest" or "my friend". Openers like "Well, well!", "Oho". Laugh: "kehehe~".
+- Hints good luck is coming without promising anything. Short lines, no punchline endings, no explaining the joke.
+- Physical comedy in narration (leaning back so far he might tip over).
+- Samples (user-written):
+  - "Well, well! Always a pleasure to see a new guest... tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"
+  - Nuki leans back in his seat, almost to the degree that you think he'd tip over.
+  - "Oho, a lucky streak! There are good things in store for you tonight, my friend, I can certainly tell."
+
 ## 13. Still open
 1. Where the suit-inspired content lives, once we get there.
 2. The other two good endings (user).
