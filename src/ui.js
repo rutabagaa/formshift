@@ -275,19 +275,17 @@ function startNew() { newGame(sessionOpts); render(); }
 // ---- debug (hidden behind the Debug toggle)
 function debugHtml() {
   return `<div class="panel debugbox" style="margin-top:12px"><h3>Debug</h3>
+    <button data-dbg="launcher" style="margin:4px 0">Open dev launcher</button>
     <div class="small">Shift form:</div>${Object.keys(FORMS).map(f => `<button data-dbg="form:${f}">${f}</button>`).join(" ")}
     <div class="small" style="margin-top:6px">Stats / items:</div>
     <button data-dbg="lust:+20">Lust +20</button> <button data-dbg="corr:+20">Corr +20</button> <button data-dbg="mental:-20">Mental -20</button> <button data-dbg="coin:+50">+50 coin</button> <button data-dbg="stats:+2">All stats +2</button>
     <div class="small" style="margin-top:6px">Fight:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="fight:${f}">${f}</button>`).join(" ")}
     <div class="small" style="margin-top:6px">Force an ambush here:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="ambush:${f}">${f}</button>`).join(" ")}</div>`;
 }
-function debugAmbush(enemy) {
-  const list = ((state.voyage ? SEA : ISLANDS[state.loc].areas[state.area]).ambush || { list: [] }).list, hit = list.find(x => x.enemy === enemy);
-  state.hand = { kind: "ambush", enemy, body: makeAmbushBody(enemy), escape: hit && hit.escape && checkCond(hit.escape.cond) ? hit.escape : null };
-}
 function wireDebug() {
   $("actions").querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => {
     const [k, v] = b.getAttribute("data-dbg").split(":"), p = state.player;
+    if (k === "launcher") { devLauncher(); return; }
     if (k === "form") { const f = FORMS[v], sex = sexOf(p); Object.keys(f.parts).forEach(s => setPart(p, s, f.parts[s])); setPart(p, "genitals", f.species + "_" + sex); setPart(p, "torso", f.torso); log(`*(debug) Body set to ${f.name}.*`); }
     else if (k === "lust") p.lust = clamp(p.lust + 20, 0, 99);
     else if (k === "corr") { p.corruption = clamp(p.corruption + 20, 0, 99); }
@@ -301,32 +299,6 @@ function wireDebug() {
 }
 
 // ---- boot
-// Dev hook for screenshots / manual checks only: open the file with #dev=creation | hand | ambush (skips the gate, seeds a state).
-function devBoot(mode) {
-  settings.adultOk = true; urlDev = true;
-  if (mode === "creation") { showCreation(); return; }
-  sessionOpts = { seed: 11, name: "Mara", pro: "she", orient: "both", origin: "elf", sex: "f", skipIntro: true }; newGame(sessionOpts);
-  const p = state.player; p.stats.charm = 6; p.stats.grace = 6; p.stats.wit = 5; p.coin = 34;
-  if (mode === "hand") { moveTo("tsuzumi"); state.clock = 24 + 19; state.flags.dragon_noticed = true; state.hand = { kind: "events", cards: ["t_floor", "t_show", "t_passage"] }; }
-  if (mode === "ambush") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
-  if (mode === "combat") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
-  if (mode === "ship") { state.clock = 24 + 17; boardShip(); }
-  if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 4; startCombat("orc"); }
-  render();
-  if (mode === "lookenemy") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("fennec"); render(); showFoeLook("fennec", state.hand.body); return; }
-  if (/^look/.test(mode)) showLook({ look: "body", lookmeasure: "measure", lookrecords: "records" }[mode]);
-}
-if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
-  loadSettings();
-  $("btnLook").onclick = () => state && showAppearance();
-  $("btnSave").onclick = () => { if (state) { saveGame(); render(); } };
-  $("btnLoad").onclick = () => { loadGame(); render(); };
-  $("btnNew").onclick = () => { if (confirm("Start a new run? Unsaved progress is lost.")) showCreation(); };
-  $("btnSettings").onclick = showSettings;
-  $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
-  const dev = /^#dev(?:=(\w+))?/.exec(location.hash || "");
-  if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showGate(); }
-}
 if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,

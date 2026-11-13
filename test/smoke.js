@@ -1035,6 +1035,50 @@ if (usingJsdom) {
       if (m === "creation") assert(d.getElementById("cName")); else if (/^look(measure|records)?$/.test(m)) assert(d.querySelectorAll("#overlayBox [data-tab]").length === 3 && d.querySelector("#overlayBox .lookbtn.on").textContent === { look: "Appearance", lookmeasure: "Measurements", lookrecords: "Records" }[m], m);
       else if (m === "ship") { assert(/Your ship/.test(d.getElementById("actions").textContent) && dom.window.FS.state.aboard); } else if (m === "lookenemy") { assert(/Flags:/.test(d.getElementById("overlayBox").textContent) && d.getElementById("foeMeasure")); } else if (m === "kink") { assert.strictEqual(dom.window.FS.state.mode, "combat"); assert(d.querySelectorAll("#hand .card .kf").length > 0); } else if (m === "combat") { assert.strictEqual(dom.window.FS.state.mode, "combat"); assert(d.querySelectorAll("#hand .card").length > 0); } else { assert(dom.window.FS.state); assert(d.querySelectorAll("#eventHand .ecard").length === (m === "hand" ? 3 : 2), m); } });
   });
+  const boot = hash => { const dom = new JSDOM(html, { runScripts: "dangerously", url: "http://localhost/#dev=" + hash, beforeParse(w) { w.confirm = () => true; } }); return { w: dom.window, d: dom.window.document, FS: dom.window.FS }; };
+  T("dev hooks: fight / island / event / set / kink / part / form / chained commands, name aliases, and errors are logged not thrown", () => {
+    let b = boot("fight:orc_brute"); assert.strictEqual(b.FS.state.mode, "combat"); assert.strictEqual(b.FS.state.combat.enemyId, "orc");
+    b = boot("island:tsuzumi:path"); assert.strictEqual(b.FS.state.loc, "tsuzumi"); assert.strictEqual(b.FS.state.area, "path");
+    b = boot("island:perryn:ship"); assert(b.FS.state.aboard && /Your ship/.test(b.d.getElementById("actions").textContent));
+    b = boot("event:t_shrine"); assert.strictEqual(b.FS.state.loc, "tsuzumi"); assert.strictEqual(b.FS.state.mode, "scene"); assert.strictEqual(b.FS.state.scene.id, "ev_t_shrine");
+    b = boot("event:sea_barge"); assert.strictEqual(b.FS.state.mode, "scene"); assert(b.FS.state.voyage && b.FS.state.loc === null);
+    b = boot("set:lust=70,libido=44,corr=33,mental=61,coin=99,might=9,day=3,hour=14"); const p = b.FS.state.player;
+    assert.strictEqual(p.lust, 70); assert.strictEqual(p.libido, 44); assert.strictEqual(p.corruption, 33); assert.strictEqual(p.mental, 61); assert.strictEqual(p.coin, 99); assert.strictEqual(p.stats.might, 9); assert.strictEqual(b.FS.dayNow(), 3); assert.strictEqual(b.FS.hourNow(), 14);
+    b = boot("kink:paws&curse:Rut&item:sea_charm:2&form:otter&part:tail:rat"); const q = b.FS.state.player;
+    assert(q.kinks.includes("paws") && q.curses.includes("Rut") && q.items.sea_charm === 2 && q.parts.head === "otter" && q.parts.tail === "rat");
+    b = boot("island:perryn:underbridge&set:lust=60,libido=30&kink:paws&fight:fennec"); assert(b.FS.state.combat.enemyId === "fennec" && b.FS.state.player.kinks[0] === "paws" && b.FS.state.player.lust >= 60);
+    b = boot("fight:nobody&set:wat=1&bogus"); assert.strictEqual(b.FS.state.mode, "explore"); const lg = b.FS.state.log.join(" "); assert(/unknown enemy "nobody"/.test(lg) && /unknown field "wat"/.test(lg) && /unknown dev command "bogus"/.test(lg));
+    b = boot("launcher"); assert(b.d.getElementById("overlayBox").querySelector("[data-dv=fight]") && !b.d.getElementById("overlay").classList.contains("hidden"));
+    b = boot("lookenemy:orc"); assert(/Flags:/.test(b.d.getElementById("overlayBox").textContent));
+  });
+  T("dev launcher panel: jump, event, fight, form, part, numbers, kink and curse toggles, items", () => {
+    const b = boot("launcher"), d = b.d, F = b.FS, click = sel => d.querySelector(sel).click(), set = (id, v) => { d.getElementById("dv_" + id).value = v; d.getElementById("dv_" + id).dispatchEvent(new b.w.Event("change")); };
+    set("island", "stangus"); set("area", "backfields"); click('[data-dv="jump"]'); assert(F.state.loc === "stangus" && F.state.area === "backfields", F.state.loc + F.state.area);
+    set("event", "t_shrine"); click('[data-dv="event"]'); assert.strictEqual(F.state.scene.id, "ev_t_shrine");
+    set("enemy", "imp"); click('[data-dv="fight"]'); assert(F.state.combat && F.state.combat.enemyId === "imp");
+    set("form", "stag"); click('[data-dv="form"]'); assert(F.derive(F.state.player).tags.has("taur"));
+    set("slot", "tail"); set("part", "corvid"); click('[data-dv="part"]'); assert.strictEqual(F.state.player.parts.tail, "corvid");
+    set("lust", 55); set("libido", 70); set("coin", 5); set("hour", 9); click('[data-dv="set"]'); assert(F.state.player.lust === 55 && F.state.player.libido === 70 && F.state.player.coin === 5 && F.hourNow() === 9);
+    const k = d.querySelector('[data-dvk="size"]'); k.checked = true; k.dispatchEvent(new b.w.Event("change")); assert(F.state.player.kinks.includes("size")); k.checked = false; k.dispatchEvent(new b.w.Event("change")); assert(!F.state.player.kinks.includes("size"));
+    const c = d.querySelector('[data-dvc="Needy"]'); c.checked = true; c.dispatchEvent(new b.w.Event("change")); assert(F.state.player.curses.includes("Needy"));
+    set("item", "dragon_token"); click('[data-dv="give"]'); assert.strictEqual(F.state.player.items.dragon_token, 1); click('[data-dv="take"]'); assert.strictEqual(F.state.player.items.dragon_token, 0);
+    set("scene", "lose_fennec"); click('[data-dv="scene"]'); assert(F.state.player.kinks.includes("paws"));
+    click('[data-dv="sea"]'); assert(F.state.voyage || F.state.loc, "sail ran");
+  });
+  T("content lint: clean tree passes; typos, dangling refs, missing scenes and bad files give clear errors naming the file", () => {
+    const { collect } = require("../scripts/build.js"), { lintParts } = require("../scripts/lint_content.js");
+    const base = collect().lintParts; assert.deepStrictEqual(lintParts(base), []);
+    const mut = (file, fn, extra) => lintParts(base.map(x => x.file === file ? Object.assign({}, x, { text: fn(x.text) }) : x).concat(extra || [])).join("\n");
+    assert(/content\/enemies\/orc\.js: enemy "orc": unknown species "orcc"/.test(mut("content/enemies/orc.js", s => s.replace('species: "human"', 'species: "orcc"'))));
+    assert(/enemy "orc": lossTf form "nope" does not exist/.test(mut("content/enemies/orc.js", s => s.replace("lossTf: null", 'lossTf: { form: "nope", n: 1 }'))));
+    assert(/enemy "orc": needs a scene "win_orc"/.test(mut("content/enemies/orc.js", s => s.replace('"win_orc"', '"win_orcx"'))));
+    assert(/enemy "orc": a loss that transforms or corrupts you needs a reason/.test(mut("content/enemies/orc.js", s => s.replace("corruptionOnLoss: 0", "corruptionOnLoss: 5"))));
+    assert(/island "perryn": area underbridge: ambush entry \d+ names unknown enemy "ghost"/.test(mut("content/islands/perryn.js", s => s.replace('enemy: "otter"', 'enemy: "ghost"'))));
+    assert(/kink "paws": no fallback line/.test(mut("content/kinks/paws.js", s => s.replace("tags:", 'fallback: "x", tags:'))));
+    assert(/syntax error/.test(mut("content/enemies/orc.js", s => s + "\nFS.enemy(")));
+    assert(/duplicate enemy "orc" in content\/enemies\/dup\.js/.test(lintParts(base.concat([{ file: "content/enemies/dup.js", text: 'CUR_FILE = "content/enemies/dup.js";\n' + base.find(x => x.file === "content/enemies/orc.js").text.split("\n").slice(1).join("\n") }])).join("\n")));
+    assert(/file name must match the id/.test(mut("content/enemies/orc.js", s => s.replace('FS.enemy("orc"', 'FS.enemy("orcish"').replace(/"(win|lose)_orc"/g, '"$1_orcish"'))));
+  });
 }
 
 console.log(`\n${passed} passed, ${fails.length} failed`);

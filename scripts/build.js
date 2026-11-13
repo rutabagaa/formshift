@@ -18,14 +18,21 @@ function listContent() {   // [{rel, text}] in stable order; sub-folders (events
   fs.readdirSync(path.join(root, "content")).forEach(n => { if (!known.has(n) && !/^(README\.md|\.)/.test(n)) throw new Error(`content/${n} is not a known content folder (known: ${CONTENT_ORDER.join(", ")}). Add it to CONTENT_ORDER in scripts/build.js.`); });
   return files.map(rel => ({ rel: "content/" + rel.split(path.sep).join("/"), text: rd("content/" + rel) }));
 }
-const content = listContent();
 const wrap = f => `CUR_FILE = ${JSON.stringify(f.rel)};\n${f.text}`;
-const dataBundle = [rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap)].join("\n");   // everything the lint needs (no DOM, no engine)
-if (!args.includes("--no-lint")) {
-  const { lintBundle } = require("./lint_content.js");
-  const errors = lintBundle(dataBundle);
-  if (errors.length) { console.error("\ncontent lint: " + errors.length + " problem(s)\n  " + errors.join("\n  ") + "\n"); process.exit(1); }
+function collect() {   // everything the lint and the build need; the lint gets one entry per file so errors can name it
+  const content = listContent();
+  const lintParts = [{ file: "src/registry.js", text: rd("src/registry.js") }, { file: "src/constants.js", text: rd("src/constants.js") }, ...content.map(f => ({ file: f.rel, text: wrap(f) }))];
+  return { content, lintParts };
 }
-const html = [rd("src/head.html"), rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap), rd("src/engine1.js"), rd("src/engine2.js"), rd("src/ui.js"), rd("src/dev.js"), rd("src/tail.html")].join("");
-fs.writeFileSync(path.join(root, "formshift_prototype.html"), html);
-if (!quiet) console.log(`built ${html.split("\n").length} lines from ${content.length} content files`);
+module.exports = { collect };
+
+if (require.main === module) {
+  const { content, lintParts } = collect();
+  if (!args.includes("--no-lint")) {
+    const errors = require("./lint_content.js").lintParts(lintParts);
+    if (errors.length) { console.error("\ncontent lint: " + errors.length + " problem(s)\n  " + errors.join("\n  ") + "\n"); process.exit(1); }
+  }
+  const html = [rd("src/head.html"), rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap), rd("src/engine1.js"), rd("src/engine2.js"), rd("src/ui.js"), rd("src/dev.js"), rd("src/boot.js"), rd("src/tail.html")].join("");
+  fs.writeFileSync(path.join(root, "formshift_prototype.html"), html);
+  if (!quiet) console.log(`built ${html.split("\n").length} lines from ${content.length} content files`);
+}

@@ -1,0 +1,121 @@
+# Content guide
+
+One file per thing. A content file is just a registration call; the build gathers every file, in a fixed order, into the one HTML file, and `scripts/lint_content.js` checks it all before writing anything. Add a file, run `./build.sh`, and it is in the game. No other file needs editing, except where a new thing has to be *placed* (an island's ambush list, a scene that points at it).
+
+If the lint complains, it names the file, the kind and the id. Fix and rebuild. `./build.sh --no-lint` skips the check (use sparingly).
+
+Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No NPC dialogue in quotes. No em dashes.
+
+## Layout
+
+| Folder | One file is | Registered with |
+|---|---|---|
+| `enemies/<id>.js` | one enemy plus its `win_<id>` and `lose_<id>` scenes (and any scenes only it uses) | `FS.enemy`, `FS.scene` |
+| `events/<island>/<id>.js` | one event; `events/common/` is for events that can happen anywhere | `FS.event` |
+| `sea_events/<id>.js` | one event on the voyage between islands | `FS.event` with `at: "sea"` |
+| `kinks/<id>.js` | one kink (its card is made for you) | `FS.kink` |
+| `curses/<id>.js` | one curse (file name is the id, lower case with underscores) | `FS.curse` |
+| `parts/<species>.js` | one species: its parts, genitals, form preset, relief text | `FS.part`, `FS.genitals`, `FS.species` |
+| `islands/<id>.js` | one island, its areas, ambush lists, services, notes | `FS.island`, `FS.note`, `FS.relieveWhere` |
+| `cards/*.js` | a group of ordinary cards | `FS.card` |
+| `items/<id>.js` | one item | `FS.item` |
+| `bad_ends/<id>.js` | one bad end | `FS.badEnd` |
+| `scenes/*.js` | shared scenes (intro, services, hunt) | `FS.scene` |
+| `ship.js` | the ship, the open sea, sailing hours | `FS.ship`, `FS.sea`, `FS.seaHours` |
+
+The file name must equal the id (the lint checks). Ids are lower case with underscores.
+
+## Templates
+
+### Enemy (one file)
+
+```js
+// content/enemies/crab_matron.js
+FS.enemy("crab_matron", { name: "Crab Matron", species: "human", archetype: "pinching bruiser", sex: "f", hp: 90, reason: "none",
+    body: { form: "human", origin: "orc", sex: "f", pro: "she", height: 180, torso: "stocky", coin: 8, numbers: {} },
+    tags: ["crab", "big"], kinkTags: ["big"],            // kinkTags decide which kink cards this foe can raise
+    corruptionOnLoss: 0, lossCurse: null, lossTf: null,   // only a foe with a reason may set these
+    lust: { max: 60, resist: 0.1, likes: ["small"], dislikes: ["monstrous"], note: "[placeholder] Hard shell, soft spot." },
+    desc: `[placeholder: describe the crab matron]`,
+    pattern: [{ name: "Pinch", dmg: 14 }, { name: "Shell Up", block: 10 }, { name: "Squeeze", dmg: 8, mental: 3 }] });
+
+FS.scene("win_crab_matron", { text: `[placeholder: win scene]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
+FS.scene("lose_crab_matron", { text: `[placeholder: loss scene]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -2 }] });
+```
+
+Then put it somewhere it can appear: add `{ enemy: "crab_matron", w: 2 }` to an area's `ambush.list` in `content/islands/<id>.js` (or `content/ship.js` for the sea). `reason` is `none`, `contagious` or `converter`; only the last two may transform, corrupt or swap you on a loss (see docs/COMBAT_AUDIT.md). Body `form` is a form id from `parts/` (`human`, `otter`, ...); `origin` is a human variant label.
+
+### Event
+
+```js
+// content/events/perryn/p_lost_cat.js
+FS.event("p_lost_cat", { r: "local", at: "perryn", area: "docks", title: "A Lost Cat", h: 1,
+    text: `[placeholder: a cat is stuck on a mooring post]`,
+    choices: [
+      { text: "Help it down", fx: [{ k: "coin", n: 2 }] },
+      { text: "Try to coax it (Charm 6)", check: { stat: "charm", dc: 6 }, pass: { text: `[placeholder: it comes]`, fx: [{ k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: it hisses]` } },
+      { text: "Leave it" }
+    ] });
+```
+
+`r` is `common` (anywhere, no `at`), `local` (needs `at`, optional `area`), `timed` (also needs `time: ["evening", "night"]`) or `unique` (once, set a flag with `{ k: "flag", f: "..." }`). `cond` gates it. A choice may `next` a scene id for a longer chain.
+
+### Sea event
+
+Same as an event, in `content/sea_events/<id>.js`, with `at: "sea"`. Optional `route: ["stangus"]` means every island listed must be an end of the voyage.
+
+### Kink
+
+```js
+// content/kinks/tails.js
+FS.kink("tails", { name: "Tails", card: "Fantasize: Tails", text: "Tails hold your eye. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["tailed"],
+    lines: { tailed: `You watch the [race]'s tail sway and lose your place.` } });
+```
+
+A kink card only appears against a foe whose `kinkTags` include one of the kink's `tags`. No match, no card; there is no fallback. Every tag needs a line. Orientation kinks (`orient: "straight"` or `"gay"`) have `lines: { m, f }` and match on the foe's sex. Kinks have no general source yet: grant one from the dev launcher, or from a scene with `{ k: "kink", id: "tails" }`.
+
+### Curse
+
+```js
+// content/curses/clumsy.js
+FS.curse("Clumsy", { removeCost: 15, stats: { grace: -2 }, text: "Grace -2." });
+```
+
+Optional `compelLust: 50` compels sexual cards at that much Lust. Reference it from a scene with `{ k: "curse", pool: ["Clumsy"] }` or from an enemy's `lossCurse`.
+
+### Species (parts, genitals, form, relief text)
+
+One file per species, `content/parts/<species>.js`. Copy `otter.js` and rename. It holds: `FS.part(slot, id, {...})` for head, covering, arms, lowerBody, tail, wings (and torso/chest/ass if needed); `FS.genitals(species, { m: [...], f: [...] })`; `FS.species(species, { label, endow, shape, tfPriority, form, relieve })`. The lint checks that every part of the form exists, both genital sexes exist, and relief text is present.
+
+### Island
+
+```js
+// content/islands/coral_key.js
+FS.island("coral_key", { name: "Coral Key", short: "Coral", dock: "pier", desc: `[placeholder]`, arrive: `[placeholder]`,
+    areas: { pier: { name: "Pier", desc: `[placeholder]` }, reef: { name: "Reef", desc: `[placeholder]`, ambush: { chance: 0.3, list: [{ enemy: "otter", w: 1 }] } } },
+    services: [] });
+FS.relieveWhere("coral_key", "[placeholder: where you go to take care of it on Coral Key]");
+```
+
+A new island also needs a travel time in `content/ship.js` (`FS.seaHours({ "perryn-coral_key": 20 })`). The dock area never ambushes.
+
+### Card
+
+```js
+FS.card("Jab", { cost: 0, fx: [{ k: "dmg", n: 4 }], text: "Deal 4 damage." });
+```
+
+Card effect kinds: `dmg block draw heal lust selfLust selfDmg pressure energy handMinus`. Give a card to a part with `cards: ["Jab"]` in its `FS.part`.
+
+### Item, bad end, scene
+
+```js
+FS.item("rope", { name: "Rope", text: "[placeholder item]" });
+FS.badEnd("drowned", { title: "Drowned", text: `[placeholder: bad end]` });
+FS.scene("my_scene", { text: `[placeholder]`, fx: [], choices: [{ text: "On", next: "other_scene" }] });
+```
+
+### Effects you can use in scenes and choices
+
+`lust mental coin hp corr libido time` (each `{ k, n }`; `lust` may add `lib: true` to also add Libido/10), `stat {s, n}`, `item {id}`, `flag {f}`, `curse {pool:[..]}`, `uncurse {id}`, `kink {id}`, `unkink {id}`, `tf {form, n}`, `tfPart {slot, id}`, `grow {what, n}`, `swap {by, kinks}` (kinks: true to swap kinks too), `swapBack`, `combat {enemy}`, `moveTo {loc}`, `healFull`, `cleanse`, `record`, `board`. Conditions (`cond`): see `COND_KEYS` in `scripts/lint_content.js`.

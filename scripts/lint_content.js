@@ -1,1 +1,218 @@
-exports.lintBundle = () => [];
+// Content lint: loads src/registry.js + src/constants.js + every content file in a bare VM (no DOM, no engine) and checks the result.
+// Errors name the file, the kind and the id, e.g.  content/enemies/orc.js: enemy "orc": unknown species "orcc"
+// Used by scripts/build.js (a failing lint stops the build); run on its own with: node scripts/lint_content.js
+const vm = require("vm"), fs = require("fs"), path = require("path");
+
+const TABLES = ["CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
+  "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "STAT_CARDS", "TF_CURSES", "START_ISLAND", "SLOT_IDS"];
+const RARITIES = ["common", "local", "timed", "unique"], REASONS = ["none", "contagious", "converter"];
+const SCENE_FX = ["lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "grow", "record", "board"];
+const CARD_FX = ["dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "energy", "handMinus"];
+const COND_KEYS = ["tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
+  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "anyOf", "allOf"];
+const ENEMY_KEYS = ["name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "pattern"];
+const EVENT_KEYS = ["r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route"];
+const CHOICE_KEYS = ["text", "cond", "why", "fx", "next", "h", "check", "pass", "fail"];
+const PART_KEYS = ["name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod"];
+const slug = s => s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+
+function load(bundleParts) {   // bundleParts: [{file, text}]; returns {ctx, errors}
+  const errors = [], ctx = vm.createContext({});
+  for (const part of bundleParts) {
+    try { vm.runInContext(part.text, ctx, { filename: part.file }); }
+    catch (e) {
+      const where = (e.stack || "").split("\n").find(l => l.includes(part.file)) || "";
+      const m = /:(\d+)(?::\d+)?\)?$/.exec(where.trim());
+      errors.push(`${part.file}${m ? ":" + m[1] : ""}: ${e.name === "SyntaxError" ? "syntax error: " : ""}${e.message}`);
+      if (e.name === "SyntaxError" || /duplicate|is not defined|Cannot read/.test(e.message)) continue;
+    }
+  }
+  return { ctx, errors };
+}
+
+function check(ctx) {
+  const errors = [];
+  let T; try { T = vm.runInContext("({" + TABLES.join(",") + "})", ctx); } catch (e) { return ["could not read the content tables: " + e.message]; }
+  const file = (kind, id) => T.SRC[kind + ":" + id] || "(generated)";
+  const E = (kind, id, msg) => errors.push(`${file(kind, id)}: ${kind} "${id}": ${msg}`);
+  const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const sceneOk = id => has(T.SCENES, id);
+  const unknownKeys = (kind, id, o, allowed) => Object.keys(o).forEach(k => { if (!allowed.includes(k)) E(kind, id, `unknown field "${k}" (allowed: ${allowed.join(", ")})`); });
+  const species = Object.keys(T.SPECIES_LABEL), slots = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
+
+  // ---- cross-reference walker for conditions and effects (scenes, events, islands, ship, sea, curses, cards)
+  function walkCond(kind, id, c, where) {
+    if (!isObj(c)) { E(kind, id, `${where}: a cond must be an object`); return; }
+    Object.keys(c).forEach(k => { if (!COND_KEYS.includes(k)) E(kind, id, `${where}: unknown cond key "${k}"`); });
+    if (c.item && !has(T.ITEMS, c.item)) E(kind, id, `${where}: cond item "${c.item}" does not exist`);
+    if (c.notItem && !has(T.ITEMS, c.notItem)) E(kind, id, `${where}: cond notItem "${c.notItem}" does not exist`);
+    [c.curse, c.notCurse].forEach(x => { if (x && !has(T.CURSES, x)) E(kind, id, `${where}: cond curse "${x}" does not exist`); });
+    if (c.kink && !has(T.KINKS, c.kink)) E(kind, id, `${where}: cond kink "${c.kink}" does not exist`);
+    if (c.spGte && !species.includes(c.spGte[0])) E(kind, id, `${where}: cond spGte names unknown species "${c.spGte[0]}"`);
+    if (c.statGte) Object.keys(c.statGte).forEach(s => { if (!T.STATS.includes(s)) E(kind, id, `${where}: cond statGte unknown stat "${s}"`); });
+    (c.anyOf || []).concat(c.allOf || []).forEach(x => walkCond(kind, id, x, where));
+  }
+  function walkFx(kind, id, fx, where, cardFx) {
+    if (!Array.isArray(fx)) { E(kind, id, `${where}: fx must be a list`); return; }
+    fx.forEach((f, i) => {
+      const w = `${where} fx[${i}]`;
+      if (!isObj(f) || typeof f.k !== "string") { E(kind, id, `${w}: each effect needs a "k" (kind)`); return; }
+      if (!(cardFx ? CARD_FX : SCENE_FX).includes(f.k)) { E(kind, id, `${w}: unknown effect kind "${f.k}"`); return; }
+      if ((f.k === "tf" || f.k === "pressure") && !has(T.FORMS, f.form)) E(kind, id, `${w}: ${f.k} form "${f.form}" does not exist`);
+      if (f.k === "tfPart" && !(T.PARTS[f.slot] && T.PARTS[f.slot][f.id])) E(kind, id, `${w}: tfPart part "${f.slot}.${f.id}" does not exist`);
+      if (f.k === "curse") (f.pool || (f.id ? [f.id] : [])).forEach(c => { if (!has(T.CURSES, c)) E(kind, id, `${w}: curse "${c}" does not exist`); });
+      if (f.k === "uncurse" && f.id && f.id !== "any" && !has(T.CURSES, f.id)) E(kind, id, `${w}: uncurse "${f.id}" does not exist`);
+      if ((f.k === "kink" || f.k === "unkink") && f.id && !has(T.KINKS, f.id) && !["random", "any"].includes(f.id)) E(kind, id, `${w}: kink "${f.id}" does not exist`);
+      if (f.k === "item" && !has(T.ITEMS, f.id)) E(kind, id, `${w}: item "${f.id}" does not exist`);
+      if (f.k === "combat" && !has(T.ENEMIES, f.enemy)) E(kind, id, `${w}: combat enemy "${f.enemy}" does not exist`);
+      if (f.k === "swap" && f.by && !has(T.ENEMIES, f.by)) E(kind, id, `${w}: swap by "${f.by}" is not an enemy`);
+      if (f.k === "moveTo" && !has(T.ISLANDS, f.loc)) E(kind, id, `${w}: moveTo island "${f.loc}" does not exist`);
+      if (f.k === "stat" && !T.STATS.includes(f.s)) E(kind, id, `${w}: stat "${f.s}" does not exist`);
+      if (["lust", "mental", "coin", "hp", "corr", "libido", "time"].includes(f.k) && typeof f.n !== "number") E(kind, id, `${w}: "${f.k}" needs a number n`);
+    });
+  }
+  function walkChoices(kind, id, list, where) {
+    if (!Array.isArray(list)) { E(kind, id, `${where}: choices must be a list`); return; }
+    list.forEach((ch, i) => {
+      const w = `${where} choice ${i + 1}`;
+      if (!isObj(ch) || typeof ch.text !== "string" || !ch.text) { E(kind, id, `${w}: needs a text`); return; }
+      unknownKeys(kind, id, ch, CHOICE_KEYS);
+      if (ch.cond) walkCond(kind, id, ch.cond, w); if (ch.fx) walkFx(kind, id, ch.fx, w);
+      if (ch.next && !sceneOk(ch.next)) E(kind, id, `${w} ("${ch.text.slice(0, 30)}"): next scene "${ch.next}" does not exist`);
+      if (ch.check) { if (!T.STATS.includes(ch.check.stat) || typeof ch.check.dc !== "number") E(kind, id, `${w}: check needs {stat, dc}`); if (!ch.pass || !ch.fail) E(kind, id, `${w}: a check needs both pass and fail`); }
+      ["pass", "fail"].forEach(b => { if (ch[b]) { if (typeof ch[b].text !== "string") E(kind, id, `${w}: ${b} needs a text`); if (ch[b].fx) walkFx(kind, id, ch[b].fx, `${w} ${b}`); if (ch[b].next && !sceneOk(ch[b].next)) E(kind, id, `${w} ${b}: next scene "${ch[b].next}" does not exist`); } });
+    });
+  }
+  function walkScene(kind, id, s) {
+    if (typeof s.text !== "string" && !s.gen && !s.variants) E(kind, id, "needs a text");
+    if (s.cond) walkCond(kind, id, s.cond, "scene"); if (s.fx) walkFx(kind, id, s.fx, "scene"); if (s.choices) walkChoices(kind, id, s.choices, "scene");
+    (s.variants || []).forEach((v, i) => { if (v.cond) walkCond(kind, id, v.cond, `variant ${i + 1}`); if (v.fx) walkFx(kind, id, v.fx, `variant ${i + 1}`); if (v.choices) walkChoices(kind, id, v.choices, `variant ${i + 1}`); });
+  }
+  function walkAmbush(kind, id, A, where) {
+    if (!A) return;
+    if (typeof A.chance !== "number" || A.chance < 0 || A.chance > 1) E(kind, id, `${where}: ambush chance must be 0 to 1`);
+    if (!Array.isArray(A.list) || !A.list.length) { E(kind, id, `${where}: ambush needs a list`); return; }
+    A.list.forEach((x, i) => {
+      if (!has(T.ENEMIES, x.enemy)) E(kind, id, `${where}: ambush entry ${i + 1} names unknown enemy "${x.enemy}"`);
+      if (typeof x.w !== "number") E(kind, id, `${where}: ambush entry ${i + 1} needs a weight w`);
+      if (x.cond) walkCond(kind, id, x.cond, `${where} ambush ${i + 1}`);
+      if (x.escape) { if (!x.escape.text) E(kind, id, `${where}: ambush ${i + 1} escape needs text`); if (x.escape.cond) walkCond(kind, id, x.escape.cond, `${where} escape ${i + 1}`); if (x.escape.fx) walkFx(kind, id, x.escape.fx, `${where} escape ${i + 1}`); }
+    });
+  }
+
+  // ---- cards
+  Object.keys(T.CARDS).forEach(id => { const c = T.CARDS[id];
+    if (typeof c.cost !== "number") E("card", id, "needs a numeric cost"); if (typeof c.text !== "string" || !c.text) E("card", id, "needs a text");
+    if (!Array.isArray(c.fx)) E("card", id, "needs an fx list"); else walkFx("card", id, c.fx.concat(c.trig || []), "card", true);
+    if (c.tf && !c.fx.some(f => f.k === "pressure")) E("card", id, "a tf card should carry a pressure effect");
+  });
+  T.BASE_DECK.forEach(id => { if (!has(T.CARDS, id)) errors.push(`src/constants.js: BASE_DECK names unknown card "${id}"`); });
+  T.STAT_CARDS.forEach(s => { if (!has(T.CARDS, s.card)) errors.push(`src/constants.js: STAT_CARDS names unknown card "${s.card}"`); });
+  // ---- curses, items, bad ends
+  Object.keys(T.CURSES).forEach(id => { const c = T.CURSES[id]; if (typeof c.text !== "string") E("curse", id, "needs a text"); if (c.removeCost != null && typeof c.removeCost !== "number") E("curse", id, "removeCost must be a number"); });
+  T.TF_CURSES.forEach(t => (t.pool || []).forEach(c => { if (!has(T.CURSES, c)) errors.push(`src/constants.js: TF_CURSES names unknown curse "${c}"`); }));
+  Object.keys(T.ITEMS).forEach(id => { const c = T.ITEMS[id]; if (!c.name || !c.text) E("item", id, "needs a name and a text"); });
+  Object.keys(T.BAD_ENDS).forEach(id => { const c = T.BAD_ENDS[id]; if (!c.title || !c.text) E("bad end", id, "needs a title and a text"); });
+  // ---- kinks
+  Object.keys(T.KINKS).forEach(id => { const k = T.KINKS[id];
+    ["name", "card", "text"].forEach(f => { if (typeof k[f] !== "string" || !k[f]) E("kink", id, `needs a ${f}`); });
+    if ("fallback" in k) E("kink", id, "no fallback line: a kink card only appears against a foe with a matching tag");
+    if (!isObj(k.lines)) { E("kink", id, "needs a lines object"); return; }
+    if (k.orient) ["m", "f"].forEach(s => { if (!k.lines[s]) E("kink", id, `an orientation kink needs a line for sex "${s}"`); });
+    else { if (!Array.isArray(k.tags) || !k.tags.length) E("kink", id, "needs a tags list"); (k.tags || []).forEach(tg => { if (!k.lines[tg]) E("kink", id, `tag "${tg}" has no line in lines`); }); }
+    Object.keys(k.lines).forEach(tg => { if (!k.orient && !(k.tags || []).includes(tg)) E("kink", id, `line "${tg}" is not in tags, so it can never be chosen`); });
+  });
+  // ---- species, parts, forms, genitals, relief text
+  Object.keys(T.PARTS).forEach(slot => Object.keys(T.PARTS[slot]).forEach(id => { const p = T.PARTS[slot][id], k = "part " + slot;
+    const e = (m) => errors.push(`${T.SRC[k + ":" + id] || "(generated)"}: part ${slot}.${id}: ${m}`);
+    ["name", "noun", "desc"].forEach(f => { if (typeof p[f] !== "string") e(`needs a ${f}`); });
+    if (p.desc === "" && !(id === "none")) e("empty desc"); if (typeof p.tf !== "string" && id !== "genitals") { /* genitals get a generated tf */ }
+    if (!Array.isArray(p.tags)) e("needs a tags list"); if (p.species !== null && !species.includes(p.species)) e(`unknown species "${p.species}" (register it with FS.species in content/parts/)`);
+    Object.keys(p).forEach(f => { if (!PART_KEYS.includes(f)) e(`unknown field "${f}"`); });
+    (p.cards || []).forEach(c => { if (!has(T.CARDS, c)) e(`card "${c}" does not exist`); });
+    (p.passives || []).forEach(x => { if (!x.id || !x.text) e("a passive needs id and text"); });
+  }));
+  species.forEach(sp => {
+    const e = (m) => errors.push(`${T.SRC["species:" + sp] || "(unknown)"}: species "${sp}": ${m}`);
+    if (!T.ENDOW_BASE[sp]) e("needs endow {cockLen, vagDepth, vagLoose}"); else ["cockLen", "vagDepth", "vagLoose"].forEach(f => { if (typeof T.ENDOW_BASE[sp][f] !== "number") e(`endow.${f} must be a number`); });
+    if (!T.GENITAL_SHAPE[sp]) e("needs shape {girth, ball, flare, flareName}"); else ["girth", "ball", "flare"].forEach(f => { if (typeof T.GENITAL_SHAPE[sp][f] !== "number") e(`shape.${f} must be a number`); });
+    if (!T.TF_PRIORITY[sp]) e("needs tfPriority (the order slots transform in)"); else T.TF_PRIORITY[sp].concat(["genitals"]).forEach(s => { if (!T.PARTS[s]) e(`tfPriority names unknown slot "${s}"`); });
+    ["m", "f"].forEach(sx => { if (!T.PARTS.genitals[sp + "_" + sx]) e(`needs genitals "${sp}_${sx}" (FS.genitals)`); });
+    const R = T.RELIEVE;
+    if (!(R.cock[sp] && R.cock[sp].length) || !(R.pussy[sp] && R.pussy[sp].length)) e("needs relieve.cock and relieve.pussy text"); if (!R.climax.cock[sp] || !R.climax.pussy[sp]) e("needs relieve.climaxCock and relieve.climaxPussy");
+  });
+  Object.keys(T.FORMS).forEach(id => { const f = T.FORMS[id]; const e = m => errors.push(`${T.SRC["form:" + id] || "(unknown)"}: form "${id}": ${m}`);
+    if (!species.includes(f.species)) e(`unknown species "${f.species}"`); if (typeof f.height !== "number") e("needs a numeric height"); if (!T.PARTS.torso[f.torso]) e(`unknown torso "${f.torso}"`);
+    slots.forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][f.parts && f.parts[s]])) e(`parts.${s} "${f.parts && f.parts[s]}" is not a part of slot ${s}`); });
+  });
+  Object.keys(T.ORIGINS).forEach(id => { const o = T.ORIGINS[id]; ["head", "covering"].forEach(s => { if (!T.PARTS[s][o[s]]) errors.push(`src/constants.js: origin "${id}": ${s} "${o[s]}" is not a part`); }); if (!T.PARTS.torso[o.torso]) errors.push(`src/constants.js: origin "${id}": unknown torso`); });
+  // ---- enemies (and their scenes)
+  Object.keys(T.ENEMIES).forEach(id => { const en = T.ENEMIES[id]; const e = m => E("enemy", id, m);
+    if (!isObj(en)) return; unknownKeys("enemy", id, en, ENEMY_KEYS);
+    ["name", "species", "archetype", "desc"].forEach(f => { if (typeof en[f] !== "string" || !en[f]) e(`needs a ${f}`); });
+    if (!has(T.SPECIES_LABEL, en.species)) e(`unknown species "${en.species}" (known: ${species.join(", ")})`);
+    if (!["m", "f"].includes(en.sex)) e('sex must be "m" or "f" (every foe has a real body)'); if (!(en.hp > 0)) e("needs hp above 0");
+    if (!REASONS.includes(en.reason)) e(`reason must be one of ${REASONS.join(", ")} (why a loss may change you; see docs/COMBAT_AUDIT.md)`);
+    if (!isObj(en.body)) e("needs a body spec, e.g. { form: \"orc\", sex: \"m\", pro: \"he\", height: 190 }");
+    else { if (!has(T.FORMS, en.body.form)) e(`body.form "${en.body.form}" is not a form (known: ${Object.keys(T.FORMS).join(", ")}; orc/elf use the human form)`); if (en.body.sex !== en.sex) e(`body.sex "${en.body.sex}" must match sex "${en.sex}"`);
+      Object.keys(en.body.parts || {}).forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][en.body.parts[s]])) e(`body.parts.${s} "${en.body.parts[s]}" is not a part`); }); }
+    if (!Array.isArray(en.tags) || !Array.isArray(en.kinkTags)) e("needs tags and kinkTags lists");
+    if (!isObj(en.lust) || typeof en.lust.max !== "number" || typeof en.lust.resist !== "number" || !Array.isArray(en.lust.likes) || !Array.isArray(en.lust.dislikes)) e("lust needs { max, resist, likes[], dislikes[] }");
+    if (!Array.isArray(en.pattern) || !en.pattern.length) e("needs a pattern (its attack cycle)"); else en.pattern.forEach((it, i) => { if (!it.name) e(`pattern[${i}] needs a name`); if (!["dmg", "block", "lust", "mental"].some(k => typeof it[k] === "number")) e(`pattern[${i}] "${it.name}" does nothing (needs dmg, block, lust or mental)`); });
+    if (en.lossTf && !has(T.FORMS, en.lossTf.form)) e(`lossTf form "${en.lossTf.form}" does not exist`);
+    (Array.isArray(en.lossCurse) ? en.lossCurse : en.lossCurse ? [en.lossCurse] : []).forEach(c => { if (!has(T.CURSES, c)) e(`lossCurse "${c}" does not exist`); });
+    if (en.lossChoice && !sceneOk(en.lossChoice)) e(`lossChoice scene "${en.lossChoice}" does not exist`);
+    if ((en.lossTf || en.corruptionOnLoss || en.lossChoice) && en.reason === "none") e('a loss that transforms or corrupts you needs a reason other than "none"');
+    ["win_", "lose_"].forEach(pre => { if (!sceneOk(pre + id)) e(`needs a scene "${pre}${id}" (put FS.scene("${pre}${id}", ...) in the same file)`); });
+    const lose = T.SCENES["lose_" + id]; if (lose && en.reason === "none" && /"k":"(tf|tfPart|pressure|swap)"/.test(JSON.stringify(lose))) e('its loss scene transforms or swaps you, so its reason cannot be "none"');
+    if (path.basename(file("enemy", id), ".js") !== id) e(`file name must match the id (found ${file("enemy", id)})`);
+  });
+  // ---- scenes and events
+  Object.keys(T.SCENES).forEach(id => { if (/^ev_/.test(id) && has(T.EVENTS, id.slice(3))) return; walkScene("scene", id, T.SCENES[id]); });
+  Object.keys(T.EVENTS).forEach(id => { const ev = T.EVENTS[id]; const e = m => E("event", id, m);
+    unknownKeys("event", id, ev, EVENT_KEYS); if (!RARITIES.includes(ev.r)) e(`r must be one of ${RARITIES.join(", ")}`); if (typeof ev.title !== "string" || !ev.title) e("needs a title"); if (typeof ev.h !== "number") e("needs h (hours it takes)");
+    if (ev.at !== "sea" && ev.at && !has(T.ISLANDS, ev.at)) e(`at "${ev.at}" is not an island (or "sea")`);
+    if (ev.r !== "common" && !ev.at) e('a non-common event needs "at" (an island id, or "sea")');
+    if (ev.at && ev.at !== "sea" && ev.area && !(T.ISLANDS[ev.at] && T.ISLANDS[ev.at].areas[ev.area])) e(`area "${ev.area}" is not an area of ${ev.at}`);
+    if (ev.r === "timed") { const tods = T.TOD.map(x => x[0]); if (!Array.isArray(ev.time) || !ev.time.length) e("a timed event needs a time list"); else ev.time.forEach(t => { if (!tods.includes(t)) e(`time "${t}" is not one of ${[...new Set(tods)].join(", ")}`); }); }
+    if (ev.route) ev.route.forEach(r => { if (!has(T.ISLANDS, r)) e(`route island "${r}" does not exist`); });
+    walkScene("event", id, ev);
+    const f = file("event", id), base = path.basename(f, ".js"); if (base !== id) e(`file name must match the id (found ${f})`);
+    const dir = path.basename(path.dirname(f)); const want = ev.at === "sea" ? "sea_events" : ev.at || "common"; if (dir !== want) e(`belongs in ${ev.at === "sea" ? "content/sea_events/" : "content/events/" + want + "/"} (found in ${f})`);
+  });
+  // ---- islands, ship, sea
+  Object.keys(T.ISLANDS).forEach(id => { const I = T.ISLANDS[id]; const e = m => E("island", id, m);
+    if (!I.name || !I.short) e("needs name and short"); if (!isObj(I.areas) || !Object.keys(I.areas).length) { e("needs areas"); return; }
+    if (!I.dock || !I.areas[I.dock]) e(`dock "${I.dock}" must be one of its areas (${Object.keys(I.areas).join(", ")})`);
+    Object.keys(I.areas).forEach(a => { const A = I.areas[a]; if (!A.name || typeof A.desc !== "string") e(`area "${a}" needs name and desc`); walkAmbush("island", id, A.ambush, `area ${a}`); if (a === I.dock && A.ambush) e(`the dock area "${a}" should not ambush`); });
+    (I.services || []).forEach((s, i) => { if (s.scene && !sceneOk(s.scene)) e(`service ${i + 1} scene "${s.scene}" does not exist`); if (s.cond) walkCond("island", id, s.cond, `service ${i + 1}`); });
+    if (I.lock && I.lock.cond) walkCond("island", id, I.lock.cond, "lock");
+    if (path.basename(file("island", id), ".js") !== id) e(`file name must match the id (found ${file("island", id)})`);
+    if (typeof T.RELIEVE.where[id] !== "string") e(`needs FS.relieveWhere("${id}", ...) in its file`);
+  });
+  if (!has(T.ISLANDS, T.START_ISLAND)) errors.push(`src/constants.js: START_ISLAND "${T.START_ISLAND}" is not an island`);
+  Object.keys(T.NOTES).forEach(f => { const n = T.NOTES[f]; if (!has(T.ISLANDS, n.at) || !n.text) E("note", f, 'needs {at: <island id>, text}'); });
+  Object.keys(T.SEA_HOURS).forEach(k => k.split("-").forEach(i => { if (!has(T.ISLANDS, i)) errors.push(`content/ship.js: seaHours key "${k}" names unknown island "${i}"`); }));
+  const ids = Object.keys(T.ISLANDS);
+  ids.forEach((a, i) => ids.slice(i + 1).forEach(b => { if (!has(T.SEA_HOURS, a + "-" + b) && !has(T.SEA_HOURS, b + "-" + a)) errors.push(`content/ship.js: no sailing time between "${a}" and "${b}" (add "${a}-${b}": hours to FS.seaHours)`); }));
+  walkAmbush("sea", "sea", T.SEA.ambush, "the open sea");
+  if (!Array.isArray(T.SHIP.slots) || !T.SHIP.slots.length) errors.push("content/ship.js: FS.ship needs slots");
+  ["board", "leave", "cast", "desc"].forEach(f => { if (typeof T.SHIP[f] !== "string") errors.push(`content/ship.js: FS.ship needs "${f}" text`); });
+  // ---- per-folder filename checks for simple one-per-file kinds
+  const simple = [["kink", Object.keys(T.KINKS), id => id], ["item", Object.keys(T.ITEMS), id => id], ["bad end", Object.keys(T.BAD_ENDS), id => id], ["curse", Object.keys(T.CURSES), slug]];
+  simple.forEach(([kind, ids, fn]) => ids.forEach(id => { const f = file(kind, id); if (path.basename(f, ".js") !== fn(id)) E(kind, id, `file name must be "${fn(id)}.js" (found ${f})`); }));
+  species.forEach(sp => { const f = T.SRC["species:" + sp]; if (f && path.basename(f, ".js") !== sp) errors.push(`${f}: species "${sp}" must live in content/parts/${sp}.js`); });
+  // ---- generic: raw strings that look like unresolved or forbidden prose
+  const emDash = JSON.stringify([T.CARDS, T.ENEMIES, T.EVENTS, T.SCENES, T.KINKS]).includes("\u2014"); if (emDash) errors.push("content contains an em dash (see docs/STYLE.md)");
+  return errors;
+}
+
+function lintParts(partsList) { const { ctx, errors } = load(partsList); return errors.length ? errors : check(ctx); }
+module.exports = { lintParts };
+
+if (require.main === module) {   // standalone: node scripts/lint_content.js
+  const { collect } = require("./build.js");
+  const errors = lintParts(collect().lintParts);
+  if (errors.length) { console.error("content lint: " + errors.length + " problem(s)\n  " + errors.join("\n  ")); process.exit(1); } else console.log("content lint: ok");
+}
