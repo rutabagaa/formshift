@@ -5,13 +5,13 @@ Draft to iterate slowly with the owner. Tone and voice are decided together, lin
 No dialogue and no voice lines in this file. The old long draft is in `docs/archive/LORE_v1_long.md` for reference only.
 
 ## 1. Premise
-- [canon] Your people send you off from your home port as a tribute, not expecting you to live, hoping it saves them.
+- [canon] Your people send you off from Pencreak as a tribute to stop the spreading corruption, not expecting you to live, hoping it saves them.
 - [TBD] Or a desperate bid to find something that stops the spreading corruption at home. One, the other, or both.
 - [canon] Start as human, elf, or orc. [canon] These are soft defaults: you can be TF'd away from them.
 - [canon] Mysterious ocean currents cut you off. Home is lost behind you. Pale-like (Disco Elysium).
 - [canon] Castaways and tributes came before you. The intro says so up front. It is not a reveal.
 - [canon] Islands are found by exploration, freeform. Goals: relics, wealth. Maybe go home triumphant, or very changed.
-- [placeholder name] for the home port.
+- [canon] Home port: Pencreak.
 - [TBD: intro scene, tone with user]
 
 ## 2. Origins (human, elf, orc)
@@ -21,7 +21,7 @@ No dialogue and no voice lines in this file. The old long draft is in `docs/arch
 
 ## 3. The currents
 - [canon] Crossing them ends any return by the ordinary route.
-- [TBD] What the fog does mechanically (an "Anchor"-style meter for how much of home you still hold was in the old draft; keep or drop?).
+- [canon] You remember home just fine, until you don't. Memory of home is lost through specific events, not a constant drain meter.
 - [TBD] How islands are revealed: by bearing, relic, form?
 
 ## 4. World rules
@@ -31,7 +31,7 @@ No dialogue and no voice lines in this file. The old long draft is in `docs/arch
 - [canon] Anthro forms are not inherently corrupt.
 
 ## 5. Islands (working list)
-All names except Tsuzumi Isle, Scalefall and Nuki are placeholders.
+Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pencreak, Port Perryn, St. Angus, Tsuzumi Isle, Scalefall, Nuki.
 
 ### 5.1 Tsuzumi Isle (Nuki's resort-casino) [canon name]
 - [canon] Nuki: powerful tanuki spirit. 4'4", portly, well-dressed, sharp grin, round tummy, generous balls, keen eye. Likes pear cider and sake.
@@ -48,14 +48,16 @@ All names except Tsuzumi Isle, Scalefall and Nuki are placeholders.
 - [placeholder name] for the dragon leader or council.
 - [TBD] Dragon society, how it treats walkers, signature TF, relic.
 
-### 5.3 Castaway hub town [placeholder name; "Wreckmoot" is a stand-in]
+### 5.3 Port Perryn [canon]
+- [canon] Ramshackle sailors' hub island and port.
 - [canon] Built on bridges and floating houses.
 - [canon] Scruffy otter and seal pirates (Dormaus Valley vibe), plus orcs, humans and others.
 - [canon] Where castaways and tributes gather.
 - [placeholder name] for the leader.
 - [TBD] Signature TF, relic, services (healer, supplies).
 
-### 5.4 Herd island [placeholder name; was "Brindle Mesa"]
+### 5.4 St. Angus [canon]
+- [canon] Fertile island of idyllic farmland.
 - [canon] Borrows New Texas: its own culture, The Treatment, and a hetero-restrictive social order.
 - [TBD] Which species live here and who leads.
 - [TBD] How The Treatment works in game and what refusing it costs.
@@ -66,7 +68,7 @@ All names except Tsuzumi Isle, Scalefall and Nuki are placeholders.
 - [TBD] Suit scenes (below) may live on one of these or on a new island.
 
 ## 6. Suit scenes (Poe A-style)
-- [canon] A centaur suit. A reptile suit that introduces a whole species you become part of.
+- [canon] Inspiration only for now, not to copy yet: Poe A's centaur suit, and the reptile suit that introduces a whole species you become part of.
 - [TBD] Where they live, who sells or leaves them, whether the change is reversible.
 
 ## 7. Factions
@@ -106,7 +108,10 @@ All names except Tsuzumi Isle, Scalefall and Nuki are placeholders.
 - [TBD] How stats change with TFs (a form can raise or lower a stat).
 
 ## 11. Endings
-- [canon] About three non-bad endings. [placeholder ending 1], [placeholder ending 2], [placeholder ending 3].
+- [canon] About three non-bad endings.
+  1. [canon] You stem the corruption and return to Pencreak triumphant, human or not.
+  2. [TBD: user writes later]
+  3. [TBD: user writes later]
 - [canon] Many bad ends, tied to forms, locations and enemies. The principle: any form, island or enemy can have its own bad end.
 - [TBD] Which three good ones. Which bad ones first.
 
@@ -117,8 +122,6 @@ All names except Tsuzumi Isle, Scalefall and Nuki are placeholders.
 - Old city locations (Ward, Seam, Sump, Thornwood) are replaced by islands.
 
 ## 13. Still open
-1. One premise or both (tribute, anti-corruption bid, or both)?
-2. Keep the Anchor idea for the currents, or drop it?
-3. Where do the centaur and reptile suit scenes live?
-4. Which three non-bad endings?
-5. Names for the home port, hub town and herd island.
+1. Where the suit-inspired content lives, once we get there.
+2. The other two good endings (user).
+3. Locked forms: rare, very specific circumstances only. Which ones?
