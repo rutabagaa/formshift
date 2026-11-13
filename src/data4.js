@@ -5,10 +5,11 @@
 // Written to docs/STYLE.md and linted strictly against docs/banned_phrases.txt.
 const RELIEVE = {
   where: {
-    ward: `You find a quiet alley, check both ends, and get your hand on yourself.`,
-    seam: `You slip behind a stack of crates at the edge of the market, out of the lantern light, and get your hand on yourself.`,
-    sump: `You find a dry ledge in the tunnel, shove a rat's nest aside with your boot, and get your hand on yourself.`,
-    thorn: `You find a mossy hollow under a hawthorn, lie back, and get your hand on yourself.`
+    perryn: `You find a quiet corner out of sight on the planks and get your hand on yourself.`,
+    stangus: `You find a hollow in the hay and get your hand on yourself.`,
+    tsuzumi: `You find a screened corner away from the lanterns and get your hand on yourself.`,
+    scalefall: `You find a warm ledge out of the wind and get your hand on yourself.`,
+    sea: `You find a corner of the boat and get your hand on yourself.`
   },
   cock: {
     human: [

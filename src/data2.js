@@ -14,7 +14,7 @@ const CARDS = {
   "Dirty Trick": { cost: 1, fx: [{ k: "dmg", n: 3 }, { k: "block", n: 3 }], text: "Deal 3 damage. Gain 3 block." },
   "Blood Frenzy": { cost: 0, exhaust: true, fx: [{ k: "dmg", n: 7 }, { k: "selfDmg", n: 3 }], text: "Deal 7 damage. Lose 3 HP. Exhaust." },
   "Reckless Charge": { cost: 1, retain: true, fx: [{ k: "dmg", n: 11 }, { k: "selfDmg", n: 5 }], text: "Deal 11 damage. Lose 5 HP. Retain." },
-  "Brass Bargain": { cost: 0, fx: [{ k: "draw", n: 2 }, { k: "selfLust", n: 4 }], text: "Draw 2 cards. Gain 4 lust." },
+  "Hasty Bargain": { cost: 0, fx: [{ k: "draw", n: 2 }, { k: "selfLust", n: 4 }], text: "Draw 2 cards. Gain 4 lust." },
   "Rake":     { cost: 1, fx: [{ k: "dmg", n: 8 }], text: "Deal 8 damage." },
   "Peck":     { cost: 0, fx: [{ k: "dmg", n: 2 }], text: "Deal 2 damage." },
   "Gore":     { cost: 2, retain: true, fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage. Retain." },
@@ -45,14 +45,14 @@ const CARDS = {
   "Feather Storm": { cost: 1, tf: true, fx: [{ k: "dmg", n: 4, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 4 damage, +1 per corvid part. Draw 1 card. +1 corvid pressure." },
   "Shake It Off":  { cost: 1, fx: [{ k: "exorcise" }, { k: "block", n: 3 }], text: "Exhaust a curse in hand. Gain 3 block." },
   // --- CURSES (distinct frame). trig: when = onDraw | handEnd. unplayable cards can only be removed outside combat.
-  // needTag: the curse only applies to bodies with that tag. removeCost: scrip price at Dr. Vey (default 12).
+  // needTag: the curse only applies to bodies with that tag. removeCost: coin price at a healer (default 12).
   "Needy":   { curse: true, cost: 1, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 3 }], text: "Curse. At end of turn, if in hand: Gain 3 lust. Exhaust." },
   "Rut":    { curse: true, cost: 2, exhaust: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: 5 }], text: "Curse. At end of turn, if in hand: Gain 5 lust. Exhaust." },
   "Sensitive Spot": { curse: true, cost: 0, unplayable: true, fx: [], trig: [{ when: "onDraw", k: "selfLust", n: 3 }], text: "Curse. Unplayable. When drawn: Gain 3 lust." },
   "Twitchy Tail": { curse: true, cost: 0, unplayable: true, needTag: "tailed", fx: [], trig: [{ when: "handEnd", k: "handMinus", n: 1 }], text: "Curse. Unplayable. At end of turn, if in hand: Next turn's hand has 1 fewer card." },
   "Unwanted Erection": { curse: true, cost: 2, exhaust: true, needTag: "cock", fx: [], trig: [{ when: "onDraw", k: "selfLust", n: 2 }], text: "Curse. When drawn: Gain 2 lust. Exhaust." },
   "Distracting Bounce": { curse: true, cost: 0, unplayable: true, needTag: "breasts", fx: [], trig: [{ when: "onDraw", k: "energy", n: -1 }], text: "Curse. Unplayable. When drawn: Lose 1 energy." },
-  "Brand of the Broker": { curse: true, cost: 0, unplayable: true, removeCost: 35, fx: [], trig: [{ when: "onDraw", k: "energy", n: -1 }, { when: "handEnd", k: "selfLust", n: 2 }], text: "Curse. Unplayable. When drawn: Lose 1 energy. At end of turn, if in hand: Gain 2 lust." },
+  "Demon's Brand": { curse: true, cost: 0, unplayable: true, removeCost: 35, fx: [], trig: [{ when: "onDraw", k: "energy", n: -1 }, { when: "handEnd", k: "selfLust", n: 2 }], text: "Curse. Unplayable. When drawn: Lose 1 energy. At end of turn, if in hand: Gain 2 lust." },
   "Swarm Call":   { cost: 2, tf: true, fx: [{ k: "dmg", n: 10, scale: { sp: "rat", n: 1 } }, { k: "lust", n: 5 }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 10 damage, +1 per rat part. Apply 5 lust. +1 rat pressure." },
   "Brimstone Kiss": { cost: 2, tf: true, fx: [{ k: "lust", n: 12, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 12 lust, +1 per demon part. Gain 5 lust. +1 demon pressure." },
   "Stampede":     { cost: 2, tf: true, fx: [{ k: "dmg", n: 12, scale: { sp: "stag", n: 1 } }, { k: "block", n: 4 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 12 damage, +1 per stag part. Gain 4 block. +1 stag pressure." },
@@ -117,41 +117,45 @@ const LUST_DIMINISH = 0.25;    // each further sexual card in one turn is 25% we
 
 // ---------------------------------------------------------------- ITEMS
 const ITEMS = {
-  papers: { name: "Ward Papers (forged)", text: "Lets a mixed or monstrous body pass the Ward gate and the clinic." },
-  grove_token: { name: "Thornwood Token", text: "A carved antler tine. The Thornwood wardens recognise it." }
+  sea_charm: { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." },
+  dragon_token: { name: "Dragon Token", text: "[placeholder item] A scale on a cord. Proof you have been to Scalefall." }
 };
 
-// ---------------------------------------------------------------- ENEMIES
+// ---------------------------------------------------------------- ENEMIES (all names and descriptions are placeholders; the mechanics are the old templates)
 // lust: {max, resist (0..1 reduction, 1=immune, negative=weak), likes[], dislikes[]} -- likes/dislikes are body tags.
-// corruptionOnLoss: the ONLY way an enemy raises Corruption. (Victory never does.)
+// sex: "m" | "f" | null. Your orientation nudges lust dealt and taken against sexed enemies (see orientMult).
+// corruptionOnLoss: the ONLY way an enemy raises Corruption, and only demons have it. (Victory never does.)
 const ENEMIES = {
-  constable: { name: "Foundry Constable", hp: 88, tags: ["human", "law"], corruptionOnLoss: 0, lossCurse: null,
-    lust: { max: 0, resist: 1, likes: [], dislikes: ["mixed", "monstrous"], note: "Procedure does not blush." },
-    desc: `A Foundry Constable in a soot-grey coat with a brass badge and a sealed visor, hands steady on a shock-baton, and a truly heroic degree of professional restraint around the cod-piece. [if passing]He nods at you like a colleague, then remembers he is working.[else]His visor sweeps over your [covering] and [legs], and the baton comes up.[/if]`,
-    pattern: [{ name: "Baton Strike", dmg: 23 }, { name: "Cite Violation", block: 10 }, { name: "Restraint Order", dmg: 13, mental: 4 }] },
-  rat: { name: "Sump Rat", hp: 80, tags: ["rat", "vermin"], corruptionOnLoss: 12, lossCurse: ["Needy"],
-    lust: { max: 58, resist: -0.25, likes: ["small", "rat"], dislikes: ["passing"], note: "Filthy, hungry, and not shy." },
-    desc: `A hunched, sooty rat-man the size of a big dog on his hind legs, whiskers twitching, grinning with too many yellow teeth. He smells of damp wool and old drains and musk, and he is looking at you with plain, greedy, cheerfully filthy interest, tail thrashing behind him like a happy dog's.`,
-    pattern: [{ name: "Gnaw", dmg: 21 }, { name: "Skitter", block: 7 }, { name: "Filthy Frenzy", dmg: 10, lust: 14, curse: ["Needy"] }] },
-  broker: { name: "Brass Broker", hp: 94, tags: ["demon", "supernatural"], corruptionOnLoss: 22, lossCurse: ["Brand of the Broker"],
-    lust: { max: 90, resist: 0.3, likes: [], dislikes: ["passing"], note: "A professional; she has seen it all, twice." },
-    desc: `A hellcat in a waistcoat of riveted brass plates, her black fur lit orange along the ribs, two ledger-books chained to her belt and a smile that costs extra. Her tail curls round a pen as she looks you over. [if passing]"Citizen. Slumming?"[else]"Oh, I do like a customer who's already halfway to mine."[/if]`,
-    pattern: [{ name: "Contract Clause", block: 10 }, { name: "Hellfire Claw", dmg: 22 }, { name: "Silken Offer", lust: 14, mental: 4, curse: ["Rut"] }, { name: "Hellfire Claw", dmg: 26 }] },
-  huntress: { name: "Thornwood Huntress", hp: 90, tags: ["stag", "taur", "supernatural"], corruptionOnLoss: 0, lossCurse: ["Rut"],
-    lust: { max: 83, resist: 0.15, likes: ["human", "passing"], dislikes: ["rat", "vermin"], note: "Proud, wild, and not above taking what she wants." },
-    desc: `A stag-taur huntress as tall as a cart-horse, with a woman's torso rising from her deer-shouldered body, antlers wreathed in thorn-vines and a hooked spear in her fist. [if taur]She tilts her antlered head at you, curious and kin-sized.[else]She is looking at you the way a hunter looks at a deer.[/if]`,
+  bruiser: { name: "Hired Bruiser", sex: "m", hp: 88, tags: ["human", "muscle"], corruptionOnLoss: 0, lossCurse: null,
+    lust: { max: 0, resist: 1, likes: [], dislikes: ["monstrous"], note: "[placeholder] Lust-immune template." },
+    desc: `[placeholder: describe the hired bruiser]. He is here to hurt you for coin.`,
+    pattern: [{ name: "Heavy Swing", dmg: 23 }, { name: "Brace", block: 10 }, { name: "Shove", dmg: 13, mental: 4 }] },
+  scavenger: { name: "Pier Scavenger", sex: "m", hp: 80, tags: ["rat", "vermin"], corruptionOnLoss: 0, lossCurse: ["Needy"],
+    lust: { max: 58, resist: -0.25, likes: ["small", "rat"], dislikes: [], note: "[placeholder] Weak to lust, shuffles Needy into your deck." },
+    desc: `[placeholder: describe the pier scavenger]. He is grinning at you.`,
+    pattern: [{ name: "Gnaw", dmg: 21 }, { name: "Skitter", block: 7 }, { name: "Dirty Rush", dmg: 10, lust: 14, curse: ["Needy"] }] },
+  imp: { name: "Contract Imp", sex: "f", hp: 94, tags: ["demon", "supernatural"], corruptionOnLoss: 22, lossCurse: ["Demon's Brand"],
+    lust: { max: 90, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it costs Corruption and brands you." },
+    desc: `[placeholder: describe the contract imp]. She is holding out a pen.`,
+    pattern: [{ name: "Fine Print", block: 10 }, { name: "Hellfire Claw", dmg: 22 }, { name: "Silken Offer", lust: 14, mental: 4, curse: ["Rut"] }, { name: "Hellfire Claw", dmg: 26 }] },
+  fiend: { name: "Cinder Fiend", sex: "f", hp: 72, tags: ["demon", "supernatural"], corruptionOnLoss: 18, lossCurse: ["Sensitive Spot"],
+    lust: { max: 65, resist: 0.5, likes: ["corrupt"], dislikes: [], note: "[placeholder] Demon. Mental drain, lust-resistant." },
+    desc: `[placeholder: describe the cinder fiend]. It is made of smoke and ash.`,
+    pattern: [{ name: "Ash Grasp", dmg: 18 }, { name: "Whisper", mental: 6, lust: 7, curse: ["Sensitive Spot"] }, { name: "Choke", dmg: 25 }] },
+  warden: { name: "Field Warden", sex: "f", hp: 90, tags: ["stag", "taur", "supernatural"], corruptionOnLoss: 0, lossCurse: ["Rut"],
+    lust: { max: 83, resist: 0.15, likes: ["human", "passing"], dislikes: ["rat", "vermin"], note: "[placeholder] Stag-taur. Charges for big damage." },
+    desc: `[placeholder: describe the field warden]. She is a stag-taur with a spear.`,
     pattern: [{ name: "Stalk", block: 8 }, { name: "Spear Jab", dmg: 15 }, { name: "Charge", dmg: 24 }] },
-  thief: { name: "Skin-thief", hp: 86, tags: ["supernatural", "doppel"], corruptionOnLoss: 0, lossCurse: null, theft: true,
-    lust: { max: 60, resist: 0, likes: ["passing"], dislikes: [], note: "It wants what you are wearing. It might want more." },
-    desc: `A pale, sliding thing in the shape of someone you almost recognise, wearing a face it hasn't finished choosing. [if passing]It settles on your face, with a small, hopeful smile.[else]It tries on your [covering], then your [legs], and seems delighted.[/if]`,
+  thief: { name: "Skin-thief", sex: null, hp: 86, tags: ["supernatural", "doppel"], corruptionOnLoss: 0, lossCurse: null, theft: true,
+    lust: { max: 60, resist: 0, likes: ["passing"], dislikes: [], note: "It wants what you are wearing." },
+    desc: `[placeholder: describe the skin-thief]. It is wearing a face it hasn't finished choosing.`,
     pattern: [{ name: "Slip", dmg: 22 }, { name: "Mimic", block: 8 }, { name: "Wear Your Face", dmg: 11, mental: 5, curse: ["Twitchy Tail", "Distracting Bounce"] }] },
-  wraith: { name: "Flue Wraith", hp: 72, tags: ["spirit", "supernatural"], corruptionOnLoss: 18, lossCurse: ["Sensitive Spot"],
-    lust: { max: 65, resist: 0.5, likes: ["corrupt"], dislikes: ["passing"], note: "Barely a body; barely cares." },
-    desc: `A thing of soot and gutter-draught that gathers in the old flue-stacks: a long, hungry shape with two coal-bright eyes and no real face, whispering things you almost agree with, and a few things you *definitely* do, in a voice like a cold hand on the small of your back.`,
-    pattern: [{ name: "Soot Grasp", dmg: 18 }, { name: "Whisper", mental: 6, lust: 7, curse: ["Sensitive Spot"] }, { name: "Choke", dmg: 25 }] }
+  wraith: { name: "Fog Wraith", sex: null, hp: 70, tags: ["spirit", "supernatural"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"],
+    lust: { max: 65, resist: 0.5, likes: [], dislikes: [], note: "[placeholder] Spirit. Barely a body." },
+    desc: `[placeholder: describe the fog wraith]. It drifts closer.`,
+    pattern: [{ name: "Cold Grasp", dmg: 18 }, { name: "Whisper", mental: 6, lust: 7, curse: ["Sensitive Spot"] }, { name: "Choke", dmg: 24 }] }
 };
 const BAD_ENDS = {
-  fallen: { title: "The Furnace Takes You", text: `Your Corruption has reached the brim. Something in the Seam hums your name, low and warm and promising, and you finally answer it with a long, happy sigh, and you do not come back. The Ward never hears of you again, but the Seam's brokers say there's a new fixture in the foundry-cathedral, and it smiles at everyone.` },
-  hollow: { title: "Hollow", text: `Your Mental has run out. You can still walk, speak, and answer to your name. Nothing in you minds anymore, and someone with warm hands and a very flexible schedule eventually finds a use for the pretty, empty thing you've become.` },
-  conscripted: { title: "Conscripted", text: `Three arrests are three too many for the Ward. A stamped order sends you to the Foundry floor for the duration, where nobody asks what your body used to be, and the foremen take a great interest in *exactly* what it can do, and the work does not end.` }
+  fallen: { title: "Corruption", text: `[placeholder: bad end. Your Corruption reached 100 and you stopped being someone who could come back from it.]` },
+  hollow: { title: "Hollow", text: `[placeholder: bad end. Your Mental ran out and nothing in you minds anymore.]` }
 };

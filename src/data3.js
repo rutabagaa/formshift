@@ -1,269 +1,271 @@
 
-// ---------------------------------------------------------------- LOCATIONS
-// actions: {text, scene, reqs:[{cond, why}] (disabled with reason if unmet), cond (hidden if unmet)}
-// travel : {dest:{reqs:[...]}}   encounters: [{enemy|scene, w, cond}]
-const LOCATIONS = {
-  ward: { name: "Foundry Ward", short: "Ward",
-    desc: `Ordered streets of brick and brass, lit by hard white lamps and patrolled by Constables. Everything here runs on schedules, ledgers, and the polite belief that nothing inhuman is real.`,
-    arrive: `You pass the last gate-lamp into the Foundry Ward. The air tastes of ozone and boiler-steam, and every window has a ward-glyph stencilled above it, like the whole district is wearing a very polite warning label.`,
-    actions: [
-      { text: "Read the notice board", scene: "ward_board" },
-      { text: "Take a shift at the foundry", scene: "ward_shift" },
-      { text: "Ride the freight lift to the rail yard", scene: "ward_lift", reqs: [{ cond: { notTag: "taur" }, why: "The lift's weight-plate is rated for two legs. Not four." }] },
-      { text: "Climb to the rooftops", scene: "ward_roof", reqs: [{ cond: { tag: "winged" }, why: "No wings, no roof-route." }], cond: { notFlag: "roof_done" } },
-      { text: "Visit Dr. Vey's clinic", scene: "ward_clinic" },
-      { text: "Rent a bunk (5 scrip)", scene: "ward_rest", reqs: [{ cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, why: "The bunkhouse checks bodies at the door; yours won't pass." }, { cond: { scripGte: 5 }, why: "You need 5 scrip." }] },
-      { text: "Walk the Ward streets", explore: true }
-    ],
-    travel: { seam: {} },
-    encounters: [{ enemy: "constable", w: 1, cond: { tag: "passing" } }, { enemy: "constable", w: 4, cond: { notTag: "passing" } }, { enemy: "wraith", w: 1 }, { enemy: "rat", w: 1 }, { scene: "ev_ward", w: 2 }] },
-  seam: { name: "The Seam", short: "Seam",
-    desc: `The border market, strung with lanterns where the Ward's brick runs out against the Thornwood's briar. Humans come to buy what they pretend they don't want; everybody else comes to buy it.`,
-    arrive: `You step into the Seam, a night market of lanterns, cooking smoke and cheerful moral flexibility, and the smell of the Ward drops off you like a coat. Somebody is selling something warm and suspicious on a stick. You want it.`,
-    actions: [
-      { text: "Talk to Vask the forger", scene: "seam_vask" },
-      { text: "Visit the Brass Broker's pavilion", scene: "seam_broker" },
-      { text: "Browse the vial-seller", scene: "seam_vial" },
-      { text: "Browse Tilly's tonic stall", scene: "seam_tonics" },
-      { text: "Wander the stalls", explore: true }
-    ],
-    travel: { ward: {}, sump: {}, thorn: {} },
-    encounters: [{ enemy: "broker", w: 1 }, { enemy: "thief", w: 2, theft: true }, { enemy: "rat", w: 1 }, { scene: "ev_seam", w: 2 }] },
-  sump: { name: "The Sump", short: "Sump",
-    desc: `Brick drains and cistern halls below the Ward, dripping and knee-deep in places. Vermin run it, and the Ward's refuse feeds it.`,
-    arrive: `You climb down into the Sump. The dark is wet and close and smells like a wet dog's opinion of a drain. Somewhere far off, something is gnawing, and somewhere nearer, something is giggling.`,
-    actions: [
-      { text: "Squeeze through the pipe-run", scene: "sump_pipe", reqs: [{ cond: { notTag: "large" }, why: "The pipe is far too narrow for a body your size." }] },
-      { text: "Speak with Old Grin", scene: "sump_grin" },
-      { text: "Drink from the glowing cistern", scene: "sump_cistern" },
-      { text: "Explore the tunnels", explore: true }
-    ],
-    travel: { seam: {}, thorn: { reqs: [{ cond: { notTag: "large" }, why: "The old culvert to the Thornwood is too tight for your frame." }] } },
-    encounters: [{ enemy: "rat", w: 3 }, { enemy: "wraith", w: 2 }, { scene: "ev_sump", w: 1 }] },
-  thorn: { name: "The Thornwood", short: "Thornwood",
-    desc: `A briar-grove that has forgotten the Ward entirely. Deer-paths wind between hawthorn and iron-bark, and the standing stone at its heart hums when it is spoken to.`,
-    arrive: `You push through the briar into the Thornwood. The Ward's hum is gone; the wind is full of animal sounds, and a couple of them are, you are almost sure, having a very good time.`,
-    actions: [
-      { text: "Follow the deer-path", scene: "thorn_path" },
-      { text: "Talk to Auren the warden", scene: "thorn_auren" },
-      { text: "Approach the standing stone", scene: "thorn_stone" },
-      { text: "Range through the grove", explore: true }
-    ],
-    travel: { seam: {}, sump: { reqs: [{ cond: { notTag: "large" }, why: "The old culvert to the Sump is too tight for your frame." }] } },
-    encounters: [{ enemy: "huntress", w: 3 }, { enemy: "thief", w: 1, theft: true }, { enemy: "wraith", w: 1 }, { scene: "ev_thorn", w: 2 }] }
+// ======================================================================
+// WORLD DATA (v0.5): islands, event deck, scenes. ALL PROSE HERE IS PLACEHOLDER: short and plain on purpose.
+// The owner is writing the real tone with us, line by line. Do not add NPC dialogue (only Nuki's three canon lines, in docs/LORE.md).
+// ======================================================================
+
+// ---------------------------------------------------------------- ISLANDS
+// areas: each has its own draw from the event deck. ambush: {chance, list:[{enemy, w, cond, escape:{text, cond, h, fx}}]}
+//   -> when you draw a hand there and the roll hits, the whole hand is replaced by ONE red Fight card (+ the escape card if you qualify).
+// services: fixed actions (curse removal, tonic stall, bunk), each costs hours. lock: {cond, why} (a locked island cannot be sailed to).
+const ISLANDS = {
+  perryn: { name: "Port Perryn", short: "Perryn",
+    desc: `[placeholder: describe Port Perryn, a ramshackle sailors' port on bridges and floating houses]`,
+    arrive: `[placeholder: you arrive at Port Perryn]`,
+    areas: {
+      docks: { name: "Docks", desc: `[placeholder: describe the docks]` },
+      underbridge: { name: "Underbridge", desc: `[placeholder: describe the underbridge]`,
+        ambush: { chance: 0.4, list: [
+          { enemy: "bruiser", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
+          { enemy: "scavenger", w: 2, escape: { text: "Talk him down (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+          { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer (Will 7+)", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
+        ] } }
+    },
+    services: [
+      { text: "Visit the healer [placeholder NPC]", scene: "svc_healer", h: 1 },
+      { text: "Browse the tonic stall [placeholder NPC]", scene: "svc_tonics", h: 1 },
+      { text: "Rent a bunk (5 coin, sleep 8 hours)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] }
+    ] },
+  stangus: { name: "St. Angus", short: "St. Angus",
+    desc: `[placeholder: describe St. Angus, fertile idyllic farmland. The Treatment and the herd culture are not written yet]`,
+    arrive: `[placeholder: you arrive at St. Angus]`,
+    areas: {
+      farmlands: { name: "Farmlands", desc: `[placeholder: describe the farmlands]` },
+      backfields: { name: "Back Fields", desc: `[placeholder: describe the back fields]`,
+        ambush: { chance: 0.4, list: [
+          { enemy: "warden", w: 3, escape: { text: "Talk your way past (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+          { enemy: "thief", w: 1, theft: true, escape: { text: "Spot it first (Wit 7+)", cond: { statGte: { wit: 7 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
+        ] } }
+    },
+    services: [
+      { text: "Rent a hay-loft bed (3 coin, sleep 8 hours)", scene: "svc_loft", h: 8, reqs: [{ cond: { coinGte: 3 }, why: "You need 3 coin." }] }
+    ] },
+  tsuzumi: { name: "Tsuzumi Isle", short: "Tsuzumi",
+    desc: `[placeholder: describe Tsuzumi Isle, Nuki's resort-casino. Yokai and spirit content lives here]`,
+    arrive: `[placeholder: you arrive at Tsuzumi Isle]`,
+    areas: {
+      veranda: { name: "Veranda", desc: `[placeholder: describe the veranda and the casino floor]` },
+      springs: { name: "Hot Springs", desc: `[placeholder: describe the hot springs]` },
+      path: { name: "Lantern Path", desc: `[placeholder: describe the lantern path]`,
+        ambush: { chance: 0.4, list: [
+          { enemy: "wraith", w: 3, escape: { text: "Hold your ground (Will 6+)", cond: { anyOf: [{ statGte: { will: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } },
+          { enemy: "bruiser", w: 1, escape: { text: "Show you are a guest (Charm 6+)", cond: { statGte: { charm: 6 } }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } }
+        ] } }
+    },
+    services: [
+      { text: "Book a room (10 coin, sleep 8 hours)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
+    ] },
+  scalefall: { name: "Scalefall", short: "Scalefall",
+    desc: `[placeholder: describe Scalefall, a scorched dragon homeland]`,
+    arrive: `[placeholder: you arrive at Scalefall]`,
+    lock: { cond: { anyOf: [{ flag: "scalefall_open" }, { dayGte: 10 }] }, why: "[placeholder: you do not know the way yet. A dragon guest at Tsuzumi Isle might, or wait until day 10.]" },
+    areas: {
+      flats: { name: "Ash Flats", desc: `[placeholder: describe the ash flats]`,
+        ambush: { chance: 0.45, list: [
+          { enemy: "fiend", w: 3, escape: { text: "Face it down (Will 7+)", cond: { statGte: { will: 7 } }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } },
+          { enemy: "imp", w: 1, escape: { text: "Refuse the offer (Will 7+)", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
+        ] } },
+      roost: { name: "Roost", desc: `[placeholder: describe the dragon roost]` }
+    },
+    services: [
+      { text: "Sleep in the warm stone (sleep 8 hours)", scene: "svc_warm", h: 8 }
+    ] }
+};
+const START_ISLAND = "perryn";
+// sailing hours between islands (symmetric)
+const SEA_HOURS = { "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9 };
+const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
+// Unique events leave a persistent mark: shown under "Where" once the flag is set.
+const NOTES = {
+  perryn_wall_read: { at: "perryn", text: "[placeholder] Your name is scratched into the wall of tributes." },
+  bridge_fixed: { at: "perryn", text: "[placeholder] The broken bridge is mended." },
+  well_cleared: { at: "stangus", text: "[placeholder] The old well runs clean." },
+  scarecrow_gone: { at: "stangus", text: "[placeholder] The scarecrow is gone from the back fields." },
+  nuki_guest: { at: "tsuzumi", text: "[placeholder] Nuki has written your name in his guest book." },
+  scalefall_open: { at: "tsuzumi", text: "[placeholder] You know the way to Scalefall." },
+  hoard_open: { at: "scalefall", text: "[placeholder] The sealed door in the roost stands open." },
+  egg_found: { at: "scalefall", text: "[placeholder] You found the cracked egg on the ash flats." }
+};
+
+// ---------------------------------------------------------------- EVENT DECK
+// r: common (anywhere, repeatable) | local (this island, repeatable) | timed (this place and these hours only, repeatable) | unique (once only; leaves forever).
+// at: island id. area: optional area id. time: list of times of day (timed). cond: body / stat / flag filter. h: hours to play it.
+// Everything else is an ordinary scene: text, fx, choices[{text, cond, why, fx, next, h, check:{stat,dc}, pass:{text,fx,next}, fail:{...}}].
+const EVENTS = {
+  // ---------------------------------------------------------------- common
+  c_quiet: { r: "common", title: "A Quiet Spot", h: 2, text: `[placeholder: you find a quiet spot and rest]`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }, { k: "lust", n: -4 }] },
+  c_odd_job: { r: "common", title: "Odd Job", h: 3, text: `[placeholder: someone needs a hand with a job]`,
+    choices: [
+      { text: "Haul and lift", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: you do the work well]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: you do the work badly]`, fx: [{ k: "coin", n: 3 }, { k: "hp", n: -3 }] } },
+      { text: "Run errands", fx: [{ k: "coin", n: 5 }] },
+      { text: "Walk away" }
+    ] },
+  c_flirt: { r: "common", title: "Someone Catches Your Eye", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: someone you find attractive is looking at you]`,
+    choices: [
+      { text: "Flirt", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: it works]`, fx: [{ k: "lust", n: 6 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: it does not work]`, fx: [{ k: "mental", n: -1 }] } },
+      { text: "Walk on" }
+    ] },
+  c_drink: { r: "common", title: "A Stranger's Drink", h: 1, text: `[placeholder: a stranger offers you an odd-looking drink]`,
+    choices: [{ text: "Drink it (corvid transformation +2)", fx: [{ k: "pressure", form: "corvid", n: 2 }, { k: "lust", n: 4 }] }, { text: "Decline" }] },
+  c_driftwood: { r: "common", title: "Something Washed Up", h: 2, text: `[placeholder: something has washed up on the shore]`,
+    choices: [{ text: "Search the tideline", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you find something worth selling]`, fx: [{ k: "coin", n: 12 }, { k: "stat", s: "luck", n: 1 }] }, fail: { text: `[placeholder: you find nothing]` } }, { text: "Leave it" }] },
+  c_taur_squeeze: { r: "common", title: "Tight Quarters", h: 1, cond: { tag: "taur" }, text: `[placeholder: the way ahead is narrow, and you are a taur]`,
+    choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 8 }, pass: { text: `[placeholder: you make it]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you scrape yourself]`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] },
+  c_wing_loop: { r: "common", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `[placeholder: you stretch your wings and take a short flight]`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] },
+
+  // ---------------------------------------------------------------- Port Perryn
+  p_gossip: { r: "local", at: "perryn", area: "docks", title: "Sailors' Gossip", h: 2, text: `[placeholder: sailors trade rumours on the docks]`,
+    choices: [{ text: "Listen for something useful", check: { stat: "wit", dc: 8 }, pass: { text: `[placeholder: you pick out a useful rumour about dragons at Tsuzumi Isle]`, fx: [{ k: "stat", s: "wit", n: 1 }, { k: "flag", f: "heard_dragons" }] }, fail: { text: `[placeholder: it is all noise]` } }, { text: "Move on" }] },
+  p_dice: { r: "local", at: "perryn", area: "docks", title: "Otter Dice Game", h: 1, cond: { coinGte: 5 }, text: `[placeholder: scruffy otter pirates run a dice game on an upturned barrel]`,
+    choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you win]`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] },
+  p_bruiser: { r: "local", at: "perryn", area: "underbridge", title: "A Bruiser Wants a Word", h: 1, text: `[placeholder: a hired bruiser blocks the bridge]`,
+    choices: [{ text: "Fight him", fx: [{ k: "combat", enemy: "bruiser" }] }, { text: "Back off" }] },
+  p_ropes: { r: "local", at: "perryn", area: "underbridge", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
+    choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you find a purse tied to a post]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you fall]`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] },
+  p_agent: { r: "local", at: "perryn", area: "underbridge", title: "A Demon's Agent", h: 1, text: `[placeholder: a demon's agent offers you a bargain: coin and power in exchange for your signature]`,
+    choices: [
+      { text: "Sign", fx: [{ k: "corr", n: 8 }, { k: "coin", n: 30 }, { k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }] },
+      { text: "Decline" }
+    ] },
+  p_market: { r: "timed", at: "perryn", area: "docks", time: ["evening", "night"], title: "Lantern Market", h: 2, text: `[placeholder: lantern stalls open along the docks after dark]`,
+    choices: [
+      { text: "Buy a sea-glass charm (12 coin)", cond: { coinGte: 12, notItem: "sea_charm" }, why: "You need 12 coin and no charm yet.", fx: [{ k: "coin", n: -12 }, { k: "item", id: "sea_charm" }] },
+      { text: "Browse", fx: [{ k: "mental", n: 1 }] }
+    ] },
+  p_nets: { r: "timed", at: "perryn", area: "docks", time: ["morning"], title: "Nets at Dawn", h: 2, text: `[placeholder: crews haul in the nets]`,
+    choices: [{ text: "Lend a hand", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: they pay you in coin]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: you only get in the way]` } }, { text: "Leave them to it" }] },
+  p_wall: { r: "unique", at: "perryn", area: "docks", title: "The Wall of Tributes", h: 1, text: `[placeholder: names of earlier tributes are scratched into a wall. You scratch your own]`, fx: [{ k: "flag", f: "perryn_wall_read" }, { k: "stat", s: "will", n: 1 }, { k: "mental", n: -2 }] },
+  p_bridge: { r: "unique", at: "perryn", area: "underbridge", title: "A Broken Bridge", h: 3, text: `[placeholder: a bridge has broken and nobody has mended it]`,
+    choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { text: `[placeholder: it holds]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: you do what you can]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "hp", n: -4 }] } }, { text: "Leave it" }] },
+  p_toll: { r: "local", at: "perryn", area: "underbridge", cond: { flag: "bridge_fixed" }, title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] },
+
+  // ---------------------------------------------------------------- St. Angus
+  s_harvest: { r: "local", at: "stangus", area: "farmlands", title: "Harvest Help", h: 3, text: `[placeholder: the harvest needs hands]`,
+    choices: [{ text: "Work the rows", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: a good day's work]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: a poor day's work]`, fx: [{ k: "coin", n: 4 }] } }, { text: "Move on" }] },
+  s_dairy: { r: "local", at: "stangus", area: "farmlands", title: "A Cup at the Dairy", h: 1, text: `[placeholder: the dairy offers you a cup. The Treatment is not written yet]`,
+    choices: [{ text: "Drink (stag transformation +2)", fx: [{ k: "pressure", form: "stag", n: 2 }, { k: "lust", n: 5 }] }, { text: "Decline" }] },
+  s_orchard: { r: "local", at: "stangus", area: "farmlands", title: "The Orchard", h: 2, text: `[placeholder: you rest in the orchard and eat fruit]`, fx: [{ k: "hp", n: 8 }, { k: "lust", n: 3 }] },
+  s_farmhand: { r: "local", at: "stangus", area: "farmlands", title: "A Farmhand", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: a farmhand you find attractive leans on a fence]`,
+    choices: [{ text: "Chat", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: a pleasant hour]`, fx: [{ k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: they are busy]` } }, { text: "Move on" }] },
+  s_warden: { r: "local", at: "stangus", area: "backfields", title: "A Warden on the Path", h: 1, text: `[placeholder: a field warden blocks the path]`,
+    choices: [
+      { text: "Fight her", fx: [{ k: "combat", enemy: "warden" }] },
+      { text: "Talk past her", check: { stat: "charm", dc: 10 }, pass: { text: `[placeholder: she lets you through]`, fx: [{ k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: she does not let you through]`, fx: [{ k: "combat", enemy: "warden" }] } },
+      { text: "Turn back" }
+    ] },
+  s_dance: { r: "timed", at: "stangus", area: "farmlands", time: ["evening"], title: "Barn Dance", h: 3, text: `[placeholder: the farms hold a dance in the big barn]`,
+    choices: [{ text: "Dance", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you dance well]`, fx: [{ k: "lust", n: 8 }, { k: "coin", n: 4 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you dance badly]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Sit it out" }] },
+  s_milking: { r: "timed", at: "stangus", area: "farmlands", time: ["morning"], title: "Dawn Milking", h: 2, text: `[placeholder: the dairy hands are milking at dawn]`,
+    choices: [{ text: "Help", fx: [{ k: "coin", n: 6 }, { k: "mental", n: 1 }] }, { text: "Leave them to it" }] },
+  s_night_lights: { r: "timed", at: "stangus", area: "backfields", time: ["night"], title: "Lights in the Field", h: 2, text: `[placeholder: strange lights move in the field at night]`,
+    choices: [{ text: "Follow them", fx: [{ k: "combat", enemy: "thief" }] }, { text: "Stay away" }] },
+  s_well: { r: "unique", at: "stangus", area: "farmlands", title: "The Old Well", h: 2, text: `[placeholder: the old well is choked with weeds]`,
+    choices: [{ text: "Clear it", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you clear it and find coin at the bottom]`, fx: [{ k: "flag", f: "well_cleared" }, { k: "coin", n: 15 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you clear it badly]`, fx: [{ k: "flag", f: "well_cleared" }] } }, { text: "Leave it" }] },
+  s_scarecrow: { r: "unique", at: "stangus", area: "backfields", title: "The Scarecrow", h: 2, text: `[placeholder: a scarecrow stands in the back fields wearing feathers]`,
+    choices: [{ text: "Touch it (corvid transformation +3)", fx: [{ k: "pressure", form: "corvid", n: 3 }, { k: "flag", f: "scarecrow_gone" }] }, { text: "Take its coat", fx: [{ k: "coin", n: 8 }, { k: "flag", f: "scarecrow_gone" }] }, { text: "Leave it" }] },
+
+  // ---------------------------------------------------------------- Tsuzumi Isle
+  t_greet: { r: "local", at: "tsuzumi", area: "veranda", title: "Nuki Greets You", h: 1,
+    text: `[placeholder: describe Nuki, a short portly tanuki in good clothes]\n"Well, well! Always a pleasure to see a new guest... tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
+    choices: [{ text: "Accept a pear cider", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] },
+  t_ledger: { r: "unique", at: "tsuzumi", area: "veranda", title: "The Guest Book", h: 1,
+    text: `[placeholder: Nuki writes your name in the guest book]\nNuki leans back in his seat, almost to the degree that you think he'd tip over.`, fx: [{ k: "flag", f: "nuki_guest" }, { k: "coin", n: 20 }] },
+  t_floor: { r: "local", at: "tsuzumi", area: "veranda", title: "The Gaming Floor", h: 1, cond: { coinGte: 5 },
+    text: `[placeholder: describe the gaming floor. Gambling as a transformation mechanic is not designed yet; this is a plain coin bet]`,
+    choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `"Oho, a lucky streak! There are good things in store for you tonight, my friend, I can certainly tell."`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "luck", n: 1 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] },
+  t_kitsune: { r: "local", at: "tsuzumi", area: "veranda", title: "A Snooty Kitsune", h: 1, text: `[placeholder: describe the snooty kitsune guest. Romanceable]`,
+    choices: [{ text: "Try your luck with her", check: { stat: "charm", dc: 11 }, pass: { text: `[placeholder: she is amused]`, fx: [{ k: "flag", f: "kitsune_amused" }, { k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: she is not amused]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Leave her be" }] },
+  t_dragon: { r: "local", at: "tsuzumi", area: "veranda", title: "A Dragon and His Kobolds", h: 1, text: `[placeholder: describe the huge dragon guest and his kobold caravan. Ormund. Romanceable]`,
+    choices: [{ text: "Introduce yourself", check: { stat: "charm", dc: 10 }, pass: { text: `[placeholder: the dragon notices you]`, fx: [{ k: "flag", f: "dragon_noticed" }, { k: "lust", n: 6 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: the kobolds shoo you off]` } }, { text: "Admire from a distance" }] },
+  t_passage: { r: "unique", at: "tsuzumi", area: "veranda", cond: { flag: "dragon_noticed" }, title: "Passage to Scalefall", h: 1, text: `[placeholder: the dragon offers you passage to Scalefall]`, fx: [{ k: "flag", f: "scalefall_open" }, { k: "item", id: "dragon_token" }] },
+  t_springs: { r: "local", at: "tsuzumi", area: "springs", title: "Soak in the Springs", h: 2, text: `[placeholder: you soak in the hot springs]`, fx: [{ k: "hp", n: 10 }, { k: "mental", n: 3 }, { k: "lust", n: -8 }] },
+  t_midnight: { r: "timed", at: "tsuzumi", area: "springs", time: ["night"], title: "Midnight Bath", h: 2, text: `[placeholder: a spirit shares the springs with you at midnight]`,
+    choices: [{ text: "Let it touch you (corvid transformation +3)", fx: [{ k: "pressure", form: "corvid", n: 3 }, { k: "lust", n: 6 }] }, { text: "Get out" }] },
+  t_lanterns: { r: "local", at: "tsuzumi", area: "path", title: "Drifting Lanterns", h: 2, text: `[placeholder: paper lanterns drift along the path with nobody holding them]`,
+    choices: [{ text: "Follow them", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you learn something]`, fx: [{ k: "mental", n: 3 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you lose the path]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Ignore them" }] },
+  t_shrine: { r: "local", at: "tsuzumi", area: "path", title: "A Small Shrine", h: 1, text: `[placeholder: a small shrine stands beside the path]`,
+    choices: [{ text: "Ask it to lift a curse", cond: { hasCurse: true }, why: "You carry no curses.", fx: [{ k: "uncurse", id: "any" }, { k: "mental", n: -2 }] }, { text: "Leave an offering and rest", fx: [{ k: "mental", n: 3 }] }, { text: "Walk on" }] },
+  t_show: { r: "timed", at: "tsuzumi", area: "veranda", time: ["evening", "night"], title: "Evening Show", h: 2, text: `[placeholder: the tanuki staff put on a show on the veranda]`, fx: [{ k: "lust", n: 6 }, { k: "mental", n: 2 }] },
+
+  // ---------------------------------------------------------------- Scalefall
+  f_ash: { r: "local", at: "scalefall", area: "flats", title: "Walk the Ash", h: 3, text: `[placeholder: you walk the ash flats under a red sky]`,
+    choices: [{ text: "Push on", check: { stat: "will", dc: 9 }, pass: { text: `[placeholder: you find coin in the ash]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "will", n: 1 }] }, fail: { text: `[placeholder: the heat wears you down]`, fx: [{ k: "hp", n: -6 }] } }, { text: "Turn back" }] },
+  f_ledge: { r: "local", at: "scalefall", area: "flats", title: "A Ledge Over Lava", h: 2, text: `[placeholder: a cracked ledge crosses a lava flow]`,
+    choices: [{ text: "Cross it", check: { stat: "grace", dc: 10 }, pass: { text: `[placeholder: you cross and find a cache]`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you slip and burn]`, fx: [{ k: "hp", n: -8 }] } }, { text: "Go around" }] },
+  f_ember: { r: "timed", at: "scalefall", area: "flats", time: ["evening"], title: "Ember Dusk", h: 2, text: `[placeholder: the sky goes orange and embers fall]`,
+    choices: [{ text: "Watch and think", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you notice a pattern in the embers]`, fx: [{ k: "stat", s: "wit", n: 1 }, { k: "coin", n: 6 }] }, fail: { text: `[placeholder: embers burn your sleeve]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Take cover" }] },
+  f_traders: { r: "local", at: "scalefall", area: "roost", title: "Kobold Traders", h: 1, text: `[placeholder: kobold traders set out their wares]`,
+    choices: [{ text: "Haggle", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: you get a fair price for something]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they get the better of you]`, fx: [{ k: "coin", n: -4 }] } }, { text: "Browse" }] },
+  f_hall: { r: "local", at: "scalefall", area: "roost", title: "The Dragon Hall", h: 2, text: `[placeholder: describe a hall of dragons. They watch you]`,
+    choices: [{ text: "Stand your ground", check: { stat: "will", dc: 10 }, pass: { text: `[placeholder: they nod]`, fx: [{ k: "stat", s: "will", n: 1 }, { k: "flag", f: "dragon_respect" }] }, fail: { text: `[placeholder: they stare you down]`, fx: [{ k: "mental", n: -4 }] } }, { text: "Look at the floor" }] },
+  f_ormund: { r: "local", at: "scalefall", area: "roost", title: "Ormund at Home", h: 1, text: `[placeholder: describe Ormund, a huge dragon, at home on Scalefall. Romanceable]`,
+    choices: [{ text: "Approach him", check: { stat: "charm", dc: 11 }, pass: { text: `[placeholder: he is interested]`, fx: [{ k: "flag", f: "ormund_noticed" }, { k: "lust", n: 10 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: he is distracted]` } }, { text: "Keep your distance" }] },
+  f_warm: { r: "local", at: "scalefall", area: "roost", title: "Warm Stone", h: 4, text: `[placeholder: you sleep against the warm stone of the roost]`, fx: [{ k: "healFull" }, { k: "lust", n: -10 }, { k: "pressure", form: "demon", n: 1 }] },
+  f_roost_night: { r: "timed", at: "scalefall", area: "roost", time: ["night"], title: "Sleeping Dragons", h: 2, text: `[placeholder: the dragons sleep on the ridge. Their hoard is right there]`,
+    choices: [{ text: "Sneak in", check: { stat: "grace", dc: 11 }, pass: { text: `[placeholder: you take a handful of coin]`, fx: [{ k: "coin", n: 25 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: something wakes]`, fx: [{ k: "combat", enemy: "fiend" }] } }, { text: "Leave them to sleep" }] },
+  f_egg: { r: "unique", at: "scalefall", area: "flats", title: "A Cracked Egg", h: 2, text: `[placeholder: a cracked eggshell lies in the ash]`, fx: [{ k: "flag", f: "egg_found" }, { k: "coin", n: 20 }, { k: "stat", s: "luck", n: 1 }] },
+  f_door: { r: "unique", at: "scalefall", area: "roost", title: "The Sealed Door", h: 3, text: `[placeholder: a sealed door in the rock]`,
+    choices: [{ text: "Force it", check: { stat: "might", dc: 11 }, pass: { text: `[placeholder: it opens on a store room]`, fx: [{ k: "flag", f: "hoard_open" }, { k: "coin", n: 40 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: it does not open, and you hurt your shoulder]`, fx: [{ k: "hp", n: -8 }] } }, { text: "Leave it" }] }
 };
 
 // ---------------------------------------------------------------- SCENES
-// Scene: {text, fx, choices:[{text, cond, fx, next, why?}], variants:[{cond, ...override}]}
-// Corruption fx are allowed ONLY inside a choice (player decision) -- enemy loss scenes get their
-// corruption from ENEMIES[*].corruptionOnLoss. The test-suite enforces this.
+// Scene: {text, fx, choices:[{text, cond, why, fx, next, h, check, pass, fail}], variants:[{cond, ...override}], gen}
+// Corruption fx are allowed ONLY inside a player choice (a choice's fx, or the pass/fail branch of a choice). Enemy loss scenes get
+// their corruption from ENEMIES[*].corruptionOnLoss. The test-suite enforces this. All text is placeholder.
 const SCENES = {
-  // ------------------------------------------------------------ WARD
-  ward_board: { text: `The Ward's notice board is a lattice of stamped forms. "REPORT UNREGISTERED ALTERATIONS." "SUPERNATURAL INFLUENCE IS A MEDICAL MATTER." "SEAM TRAFFIC REQUIRES PAPERS." Under the stamps someone has scratched: *they're not lying about the tail. They just aren't telling you who's wearing it.* Below that, in lipstick: *ask me about my second set of rules.* [if passing]You read it twice, blush at the lipstick, and step back. Not your problem. Probably.[else]Your reflection watches you in the glass over the board, and the longer you look, the more it seems to be admiring you. At [height], you cut quite a figure.[/if]`, fx: [{ k: "mental", n: -1 }] },
-  ward_shift: { text: ``,
-    variants: [
-      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `The foreman checks your face against a ledger and nods. You spend six hours shovelling cinders into a boiler, stripped to the waist and glistening, and the pay is reliable if not generous. Nobody in the Ward asks anything of you except that you stay in your lane, which is fine, because the boiler-room is hot enough that you end the shift sweat-soaked, shirt clinging in all the right places, and the stoker's apprentice drops a shovel.`, fx: [{ k: "scrip", n: 14 }, { k: "mental", n: 2 }] },
-      { cond: { tag: "mixed" }, text: `The foreman squints at your [covering], then your [legs], then (briefly, hungrily) everything in between, and finds a form that says he doesn't have to see any of it. "Off the books. Half pay." He gives your [if breasts]chest[else]shoulders[/if] a lingering, unprofessional once-over. "Plus a tip, if you're friendly."`, choices: [{ text: "Work off the books for 6 scrip", fx: [{ k: "scrip", n: 6 }, { k: "mental", n: -4 }] }, { text: "Walk away" }] },
-      { text: `The foreman takes one look at you and presses a whistle to his lips, hard enough to crack his dentures. Within a minute, a Constable is jogging toward you with his baton out and his cap on crooked.`, fx: [{ k: "combat", enemy: "constable" }] }
-    ] },
-  ward_lift: { text: `You ride the rattling freight lift up to the rail yard, where cargo-wagons stand in rows waiting for a locomotive that never comes. [if winged]You could have flown, but the lift is quicker and nobody looks up.[/if] [if passing]A porter tips his cap.[else]A porter averts his eyes with practiced indifference and takes your scrip without looking at your [hands]. He does, however, look at everything else, once you turn around.[/if] You earn a day's tips hauling crates, and a few of the dockhands compliment your carrying form with *suspicious* enthusiasm.`, fx: [{ k: "scrip", n: 12 }] },
-  ward_roof: { text: `You climb, and then your [wings] take you the last twenty meters in a single glorious heave. From the roof of the Registry Annex you can see the whole Ward laid out like a circuit-board, and the Seam beyond like a spill of lamp-oil. A clerk's office has a skylight left unlatched, and in its desk is a drawer of blank Ward Papers, already stamped. You take one, and leave a feather on the blotter, because you are *that* kind of burglar.`, fx: [{ k: "item", id: "papers" }, { k: "flag", f: "roof_done" }] },
-  ward_clinic: { text: ``,
-    variants: [
-      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `Dr. Ansel Vey is a spare, tired man in a white coat, with a clipboard he never puts down and ears that go pink at the slightest provocation. "Another visitor from the Seam? Sit." He reads your pulse, your pupils, and your fingernails, and tactfully does not read anything lower down. "If the Seam's been getting into you, I can help. Purgation draught: twenty scrip. It does not hurt. Much."`,
-        choices: [
-          { text: "Pay 20 scrip for a Purgation Draught", cond: { scripGte: 20 }, why: "You need 20 scrip.", fx: [{ k: "scrip", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "ward_purge" },
-          { text: "Ask Dr. Vey to lift a curse", cond: { hasCurse: true }, why: "You carry no curses.", next: "ward_uncurse" },
-          { text: "Ask about transformations", next: "ward_vey_tf" },
-          { text: "Leave" }
-        ] },
-      { cond: { tag: "mixed" }, text: `Dr. Vey sees you, and sees your [covering], and does not meet your eyes, or at least not the ones on your face. "I can't. You must understand: I'd have to log it." He nods toward the door, and you go, with the distinct impression that he is going to have to lie down.` },
-      { text: `Dr. Vey drops his clipboard, his spectacles, and, briefly, his composure. "Constable!" he calls, almost without meaning to, and then looks sick about it. "I'm sorry. The form requires it. It's a *very* long form."`, choices: [{ text: "Run" }, { text: "Stand your ground", fx: [{ k: "combat", enemy: "constable" }] }] }
-    ] },
-  ward_purge: { text: `The draught is bitter and clean as snowmelt, and for one long second every dirty thought you have ever had stands up in your head and salutes before filing out. Dr. Vey writes something on his chart. "Don't make a habit of the Seam," he says, kindly enough, and does not look at your [if cock]lap, where something is still twitching a little in protest[else]chest, which is still rising and falling more than strictly clinical[/if]. It doesn't change what you're wearing, but it makes it feel like yours again.` },
-  ward_uncurse: { text: `Dr. Vey peers at you over his clipboard. "Curses," he says, "are just habits the body picked up from someone else's bad idea. Which one is bothering you?" He taps the chart. "Fees are on the sheet. The Broker's brands cost extra: they're stamped in properly, and I have to be *gentle* with those." He looks briefly like a man who has been gentle with a lot of brands.`,
-    gen: "curseRemoval",
-    choices: [{ text: "Purge them all (40 scrip)", cond: { hasCurse: true, scripGte: 40 }, why: "You need 40 scrip and at least one curse.", fx: [{ k: "scrip", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] },
-  ward_vey_tf: { text: `"Alteration," says Dr. Vey, "isn't a disease, whatever the notices say. It's a negotiation. Every part you've been given was taken from something else, and everything you take comes with a price." He taps the sheet. "And the more of one kind you wear, the louder it talks. Four parts of a kind and it stops asking." He pauses. "Out in the Seam, they say a Skin-thief can take the whole of you. If you ever meet one, don't lose." He looks at his clipboard, not at you, and goes slightly pink.` },
-  ward_rest: { text: `The bunkhouse is clean, quiet, and smells of carbolic. You strip off, slide between starched sheets, and spend a very *brief* and very private minute making sure you can sleep, before drifting off in the arms of a surprisingly good mattress. You wake rested, calm, and with the faint feeling that you've been tidied.`, fx: [{ k: "scrip", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
-  ward_gate: { text: ``,
-    variants: [
-      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `The gate-clerk stamps your hand without looking up. "Welcome home, citizen." Then, very quietly, to the stamp: "Mm."`, fx: [{ k: "moveTo", loc: "ward" }] },
-      { cond: { tag: "mixed" }, text: `The gate-clerk's eyes narrow at your [covering], then drop, then snap back up with a flush. "That's an alteration. Papers, or a fifteen-scrip fee. Or you can go back where you came from, and take your... alterations with you."`,
-        choices: [
-          { text: "Pay the 15-scrip fee", cond: { scripGte: 15 }, why: "You need 15 scrip.", fx: [{ k: "scrip", n: -15 }, { k: "moveTo", loc: "ward" }] },
-          { text: "Push through", fx: [{ k: "flag", f: "gate_fight" }, { k: "combat", enemy: "constable" }] },
-          { text: "Turn back" }
-        ] },
-      { text: `The gate-clerk sees you coming and slaps an alarm so hard the whole desk shakes, and the gate-lamps flash red. "Halt! Unregistered alteration!" A Constable steps out of the guardhouse, buttoning his coat with an expression of long-suffering delight.`,
-        choices: [
-          { text: "Fight your way through", fx: [{ k: "flag", f: "gate_fight" }, { k: "combat", enemy: "constable" }] },
-          { text: "Go over the wall", cond: { tag: "winged" }, why: "You have no wings.", fx: [{ k: "hp", n: -4 }, { k: "moveTo", loc: "ward" }], next: "ward_wall" },
-          { text: "Turn back" }
-        ] }
-    ] },
-  ward_wall: { text: `You beat up over the gate-lamps and clear the wall in a tearing, graceless heave, wings hauling you over with the dignity of a drunk pigeon. A flung baton clips your wing and you yelp in a tone that makes two clerks look up and then, hurriedly, down. On the other side, you drop into a Ward alley, bleeding a little and very, very pleased.` },
-  ev_ward: { text: `A clean tram hums by, nearly empty. You count the people who don't look at you. A dropped coin glints under a grating: two scrip, and the Ward's only gift today. A passer-by does a double-take at your [if breasts]chest[else]shoulders[/if], then remembers he has a schedule.`, fx: [{ k: "scrip", n: 2 }] },
+  // ------------------------------------------------------------ opening
+  intro_pencreak: { text: `[placeholder: Pencreak. Your people have sent you off as a tribute, to stop the corruption spreading across the land. They do not expect you to come back.]`,
+    choices: [{ text: "Board the boat", next: "intro_currents" }] },
+  intro_currents: { text: `[placeholder: the currents take the boat. Pencreak is gone behind you, and the chart has stopped matching the sea. You know others were sent before you.]`,
+    choices: [{ text: "Sail on", fx: [{ k: "time", n: 30 }, { k: "moveTo", loc: "perryn" }] }] },
 
-  // ------------------------------------------------------------ SEAM
-  seam_vask: { text: ``,
-    variants: [
-      { cond: { tag: "passing" }, text: `Vask is a long-nosed goat-faced forger behind a stall of stamps, and he looks you over from hair to heel with the frank appreciation of a man who knows fine goods. "Ward cut, hmm? Come to slum? Papers are twenty-five, or thirty-five if you intend to look pleased about it." His yellow eyes hold you at arm's length, which is, apparently, as close as he's allowed.` },
-      { cond: { tag: "taur" }, text: `Vask looks up, then up again. "Lovely hooves. Do mind the awning, love. The last taur took the whole stall." He winks, and does not even pretend not to be looking at your hindquarters. "You're a fresh one. You'll want papers, I expect."` },
-      { text: `Vask, a goat-faced forger, beams across his stall of stamps and seals and gives your [if breasts]chest[else]hips[/if] an approving little bleat. "One of ours! Or becoming. Sit, sit." He talks about the Ward's clerks with deep, fond contempt. "Papers are twenty-five. Or you could take the brand, and the Seam will know you."` }
-    ],
+  // ------------------------------------------------------------ services (fixed actions; curse removal, purge, tonic stall, bunks)
+  svc_healer: { text: `[placeholder: the healer looks you over. NPC name TBD]`,
     choices: [
-      { text: "Buy forged Ward Papers (25 scrip)", cond: { scripGte: 25, notItem: "papers" }, why: "You need 25 scrip, and no papers yet.", fx: [{ k: "scrip", n: -25 }, { k: "item", id: "papers" }] },
-      { text: "Take the Seam brand (a burning, binding mark)", cond: { notFlag: "branded" }, why: "You already wear it.", fx: [{ k: "corr", n: 5 }, { k: "flag", f: "branded" }, { k: "curse", pool: ["Sensitive Spot"] }], next: "seam_brand" },
+      { text: "Pay 20 coin for a purging draught", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "svc_purge" },
+      { text: "Ask the healer to lift a curse", cond: { hasCurse: true }, why: "You carry no curses.", next: "svc_uncurse" },
       { text: "Leave" }
     ] },
-  seam_brand: { text: `Vask presses a hot glyph-iron between your shoulder blades. It hurts, and then it hurts in a way you start to *like*, which is the Seam all over. You gasp, and arch, and somewhere behind you a stall-keeper whistles. The Seam's merchants will know the mark and give you better prices, and the Ward's will know it too. Your skin is very, very sensitive there now.` },
-  seam_broker: { text: ``,
-    variants: [
-      { cond: { flag: "broker_deal" }, text: `The Brass Broker flips a page in her ledger and gives you a smile like a closing bracket. "You're on the books already, darling. Come back when you have something else to sell." She waves you off with a fingertip, and a wink that is definitely a surcharge.` },
-      { text: `Under a brass-framed pavilion, the Brass Broker reclines on a pile of cushions, her tail curled around a pen and her waistcoat unbuttoned just enough to be a negotiating tactic. "A deal, dear," she purrs, and slides a contract toward you. "Wings, free of charge: leather and brass, the finest. And a hundred and twenty scrip for the paperwork. I only need your name, and a little of what you are." Her eyes drift, billing you by the inch.`,
-        choices: [
-          { text: "Accept the deal (wings + 120 scrip; she keeps a piece of you)", cond: { notFlag: "broker_deal" }, fx: [{ k: "corr", n: 10 }, { k: "tfPart", slot: "wings", id: "demon" }, { k: "scrip", n: 120 }, { k: "flag", f: "broker_deal" }, { k: "curse", pool: ["Brand of the Broker"] }], next: "seam_deal" },
-          { text: "Pick a fight with the Broker", fx: [{ k: "combat", enemy: "broker" }] },
-          { text: "Decline politely" }
-        ] }
-    ] },
-  seam_deal: { text: `You sign. The contract glows, and a lick of heat runs from the pen up your arm and across your shoulders. Your back splits with a bright, warm ache and leathery wings unfold, still wet and shivering, which is when you discover wings are *very* sensitive. The Broker watches with open professional pleasure as you gasp. "Lovely. Do come back; I'll want to see how you wear them." The scrip is, as promised, very real. The tingle is, as *not* promised, free.` },
-  seam_vial: { text: `A vial-seller with a tray of bottled curiosities rattles a flask of cloudy, faintly glowing liquid and wiggles her eyebrows at you. "Sump-sweet. Cheap, and a bit of a change. Five scrip. Side effects include squeaking."`,
+  svc_purge: { text: `[placeholder: you drink the draught. It is bitter and it works]` },
+  svc_uncurse: { text: `[placeholder: the healer names a price for each curse. Demon's Brands cost extra]`, gen: "curseRemoval",
+    choices: [{ text: "Purge them all (40 coin)", cond: { hasCurse: true, coinGte: 40 }, why: "You need 40 coin and at least one curse.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] },
+  svc_tonics: { text: `[placeholder: the tonic stall sells bottles that make parts grow or shrink. 10 coin each. NPC name TBD]`,
     choices: [
-      { text: "Drink the sump-sweet vial (5 scrip)", cond: { scripGte: 5 }, why: "You need 5 scrip.", fx: [{ k: "scrip", n: -5 }, { k: "corr", n: 6 }, { k: "tf", form: "rat", n: 1 }, { k: "curse", pool: ["Twitchy Tail", "Sensitive Spot"] }], next: "seam_vial_drink" },
-      { text: "Pass" }
-    ] },
-  seam_vial_drink: { text: `It tastes of copper and cold gutter-water, and your belly lurches. Then the change moves through you, small and ticklish and impossible to stop: a flutter at the base of your spine, a prickle at your ears, a warm swell between your legs that is not *technically* in the brochure. The seller grins without a trace of apology. "Customers *love* it."` },
-  seam_tonics: { text: `Tilly runs the tonic stall, a plump, delighted, many-ringed woman behind rows of coloured bottles with labels like *OOH*, *OH*, and *THAT'S ENOUGH, THANK YOU*. "Ten scrip a bottle, darling, and I do *not* take refunds, but I do take photographs." She flicks a nail across the glass. "Swell and shrink, every flavour. Safe as houses. Houses that grow a bit."`,
-    choices: [
-      { text: "Swell your cock (+1.5 in, 10 scrip)", cond: { tag: "cock", scripGte: 10 }, why: "Needs a cock and 10 scrip.", fx: [{ k: "scrip", n: -10 }, { k: "grow", what: "cock", n: 1.5 }] },
-      { text: "Shrink your cock (-1.5 in, 10 scrip)", cond: { tag: "cock", scripGte: 10 }, why: "Needs a cock and 10 scrip.", fx: [{ k: "scrip", n: -10 }, { k: "grow", what: "cock", n: -1.5 }] },
-      { text: "Bust-up (+1 cup, 10 scrip)", cond: { scripGte: 10 }, why: "You need 10 scrip.", fx: [{ k: "scrip", n: -10 }, { k: "grow", what: "bust", n: 1 }] },
-      { text: "Bust-down (-1 cup, 10 scrip)", cond: { scripGte: 10, tag: "breasts" }, why: "Needs a chest to shrink and 10 scrip.", fx: [{ k: "scrip", n: -10 }, { k: "grow", what: "bust", n: -1 }] },
-      { text: "Deepening drops (+2 in, 10 scrip)", cond: { scripGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 scrip.", fx: [{ k: "scrip", n: -10 }, { k: "grow", what: "pussy", n: 2 }] },
-      { text: "Tightening drops (-2 in, 10 scrip)", cond: { scripGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 scrip.", fx: [{ k: "scrip", n: -10 }, { k: "grow", what: "pussy", n: -2 }] },
-      { text: "Bubble-butt blend (+1, 10 scrip)", cond: { scripGte: 10 }, why: "You need 10 scrip.", fx: [{ k: "scrip", n: -10 }, { k: "grow", what: "ass", n: 1 }] },
-      { text: "Firm-up blend (-1, 10 scrip)", cond: { scripGte: 10 }, why: "You need 10 scrip.", fx: [{ k: "scrip", n: -10 }, { k: "grow", what: "ass", n: -1 }], },
+      { text: "Swell your cock (+1.5 in, 10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: 1.5 }] },
+      { text: "Shrink your cock (-1.5 in, 10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: -1.5 }] },
+      { text: "Bust-up (+1 cup, 10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "bust", n: 1 }] },
+      { text: "Bust-down (-1 cup, 10 coin)", cond: { coinGte: 10, tag: "breasts" }, why: "Needs a chest to shrink and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "bust", n: -1 }] },
+      { text: "Deepening drops (+2 in, 10 coin)", cond: { coinGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "pussy", n: 2 }] },
+      { text: "Tightening drops (-2 in, 10 coin)", cond: { coinGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "pussy", n: -2 }] },
+      { text: "Ass-up (+1, 10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: 1 }] },
+      { text: "Ass-down (-1, 10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: -1 }] },
       { text: "Leave" }
     ] },
-  ev_seam: { text: `You haggle for an hour, losing every argument and winning a few coins in the process. A fortune-teller reads your palm, then your [if breasts]chest[else]crotch[/if], and tells you that you will be mistaken for someone else, and charges you nothing for it. "The second reading was a courtesy," she says, deadpan.`, fx: [{ k: "scrip", n: 4 }] },
+  svc_bunk: { text: `[placeholder: you rent a bunk and sleep]`, fx: [{ k: "coin", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
+  svc_loft: { text: `[placeholder: you sleep in a hay loft]`, fx: [{ k: "coin", n: -3 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
+  svc_room: { text: `[placeholder: you sleep in a room at the resort]`, fx: [{ k: "coin", n: -10 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
+  svc_warm: { text: `[placeholder: you sleep against the warm stone]`, fx: [{ k: "healFull" }, { k: "lust", n: -20 }, { k: "mental", n: 8 }] },
+  escape: { text: `[placeholder: you slip away from the trouble]` },
+  rest: { text: `[placeholder: you rest for a while]`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }] },
 
-  // ------------------------------------------------------------ SUMP
-  sump_pipe: { text: ``,
-    variants: [
-      { cond: { tag: "small" }, text: `You pour into the pipe-run like water, wriggling and squeezing and, at one tight bend, making a noise you will deny later, your [legs] finding every foothold and your [tail] counter-balancing the bends. Halfway along, you find a rat-nest stash: two tins of scrip, an old compass, and a hand-lettered sign saying DON'T. You take the scrip.`, fx: [{ k: "scrip", n: 20 }] },
-      { text: `You shove your shoulders into the pipe and drag yourself through, scraping skin and swearing at the damp. The stash is a tin of scrip you can barely reach. You get most of it.`, fx: [{ k: "hp", n: -6 }, { k: "scrip", n: 10 }] }
-    ] },
-  sump_grin: { text: ``,
-    variants: [
-      { cond: { tag: "rat" }, text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, sniffs the air and bares his teeth in a welcome, tail flicking like a metronome. "Kin! Smell like it, too. Sit, sit, I've got a pot." He ladles something hot and fishy into your hands, and it is, for a moment, the best thing you have ever eaten.`, fx: [{ k: "hp", n: 8 }] },
-      { cond: { tag: "passing" }, text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, looks you over from nose to shoes and back up again, slowly, whiskers quivering. "Ward-clean. Ha! Come down to see how the other half rots?" He is not hostile, just very, very entertained. "Got a tonic that'll fix that clean-skinned look, if you've the nerve."` },
-      { text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, tips his hat with a wink and a flash of too-yellow teeth. "Half and half, eh? Common as muck down here, and twice as friendly. I've a tonic, if you want to go the whole way."` }
-    ],
-    choices: [
-      { text: "Drink Grin's tonic (turns you rat-ward)", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "rat", n: 2 }], next: "sump_tonic" },
-      { text: "Ask about the Skin-thief", next: "sump_grin_thief" },
-      { text: "Leave" }
-    ] },
-  sump_tonic: { text: `The tonic is thick and brown and smells like regret and old cheese. For a minute nothing happens, and then everything does at once: a tingle in your teeth, a flush down your spine, an itchy, joyful *stretching* in all the places a rat would like to be stretched. Old Grin watches you shiver with a connoisseur's patience. "Welcome," he says, softly. "It gets easier. And *wetter*."` },
-  sump_grin_thief: { text: `"Skin-thief?" Grin spits, then wipes his whiskers. "Pale thing. Wears you like a coat, then walks off in it, and, mind, it *fills it out* better than most. Seen it down the Seam, sometimes up the Thornwood. Takes whoever's soft. Keep your guard up and your pockets empty, kit." He taps his nose. "If it's got yours, go find it. They don't stay long in any one place."` , fx: [{ k: "flag", f: "thief_hint" }] },
-  sump_cistern: { text: `The cistern glows a thin, sick green, like a night-light for something enormous. You kneel and cup the water, and it tastes of rust and cold light and, faintly, strawberries. A warm, loosening feeling spreads through you, and your thoughts go smooth and soft at the edges, and your nipples, for no reason you can name, go hard.`,
-    choices: [
-      { text: "Drink deeply", fx: [{ k: "corr", n: 5 }, { k: "tf", form: "rat", n: 1 }, { k: "lust", n: -20 }, { k: "mental", n: -3 }], next: "sump_cistern_drink" },
-      { text: "Step back" }
-    ] },
-  sump_cistern_drink: { text: `It is very good, and then very strange. Something has been moved in you that you didn't give permission to move, and it moves *again*, pleasantly, as if testing the furniture. A warm pulse runs through your belly and down. You find you don't mind. In fact, you shuffle slightly, and the sump's echo carries a sound you didn't mean to make.` },
-  ev_sump: { text: `You wade through the silt and find a dead lamp-man's toolbelt, still full of coins. You take it, and tell yourself it isn't stealing. Something in the dark giggles. You choose not to investigate. You also choose not to be flattered by the wolf-whistle.`, fx: [{ k: "scrip", n: 5 }] },
-
-  // ------------------------------------------------------------ THORNWOOD
-  thorn_path: { text: ``,
-    variants: [
-      { cond: { tag: "taur" }, text: `The deer-path is made for you: four legs, a long stride, and a body that knows where the thorns are. You break into a run through the dappled green, hooves drumming, wind in your [face], and the world, for ten glorious minutes, is simply motion and wind and, ahem, a *great deal* of bounce. At the end, a gnarled hawthorn holds a cache of silver tokens left for wanderers.`, fx: [{ k: "scrip", n: 15 }, { k: "mental", n: 5 }, { k: "lust", n: -10 }] },
-      { cond: { tag: "winged" }, text: `You climb to the canopy on your [wings] and glide over the grove. From above, the deer-path is a ribbon, and on it you spot a cache of silver tokens a traveller has dropped. You swoop and gather them.`, fx: [{ k: "scrip", n: 12 }, { k: "mental", n: 3 }] },
-      { text: `The deer-path is narrow and the briars grab you with every step. You hack through with a borrowed knife and arrive scratched, panting, and a few coins richer for the trouble.`, fx: [{ k: "hp", n: -5 }, { k: "scrip", n: 8 }] }
-    ] },
-  thorn_auren: { text: ``,
-    variants: [
-      { cond: { tag: "taur" }, text: `Auren, a broad-chested stag-taur warden with a ring of bone in his antlers, tilts his head and takes a long, appreciative look down your barrel and back. "Kin-shaped. Welcome, hoofed one. The Thornwood doesn't always like walkers, but it likes *you*, and so, I admit, do I." He presses a carved antler tine into your hand: a grove token.`, fx: [{ k: "item", id: "grove_token" }] },
-      { cond: { tag: "passing" }, text: `Auren, a broad-chested stag-taur warden, stands still as a statue in the path, showing off the stature a little. "Ward-folk. I've no quarrel if you don't carry iron." His eyes say he does not expect to be impressed, which he would like you to take as a challenge. "The stone's through there, if you're curious. Be careful what you offer it."` },
-      { text: `Auren, a broad-chested stag-taur warden, nods once and gives you a slow up-and-down. "You've the look of someone who's been changed. The Thornwood's seen a thousand, and enjoyed most of them. Sit if you want. Mind the stone."` }
-    ],
-    choices: [{ text: "Ask about the standing stone", next: "thorn_auren_stone" }, { text: "Ask about the Skin-thief", next: "thorn_auren_thief" }, { text: "Leave" }] },
-  thorn_auren_stone: { text: `"It gives," says Auren, "to those who give. Offer it yourself and it will remake you to the grove's measure: hooves, antlers, a stag's weight, a stag's *appetite*. It will want your 'yes', not your coin. It takes a little of your calm in return, and leaves a bit of the rut." He looks away, flicking his tail. "I'd say it's a good bargain. But I'm biased."` },
-  thorn_auren_thief: { text: `"A pale thing, slick as a fish. Takes a body like a hand takes a glove, and by the Horned One, it *wears* them. I chased it out of the grove last moon; it went toward the Seam, wearing my cousin's chest." Auren's hoof paws the leaves. "If it has your shape, you can fight it back, if you're quick. It never stays still."`, fx: [{ k: "flag", f: "thief_hint" }] },
-  thorn_stone: { text: `The standing stone is higher than a door, grey and warm, covered in old moss and carved with worn animal shapes, several of which are, on closer inspection, doing *extremely* animal things to each other. It hums, softly, in your teeth, and a little lower down. You have the clear, uncanny sense that it is waiting for you to ask.`,
-    choices: [
-      { text: "Offer yourself to the stone (stag-ward change)", fx: [{ k: "corr", n: 8 }, { k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }, { k: "curse", pool: ["Rut"] }], next: "thorn_stone_offer" },
-      { text: "Ask the stone to take a curse from you", cond: { hasCurse: true }, why: "You carry no curses.", fx: [{ k: "uncurse", id: "any" }, { k: "mental", n: -2 }], next: "thorn_stone_lift" },
-      { text: "Lay a palm on it, and listen", fx: [{ k: "mental", n: 4 }] },
-      { text: "Back away" }
-    ] },
-  thorn_stone_offer: { text: `You press your forehead to the stone and say yes. The moss warms, the hum fills your skull, and your body answers in three long, aching waves that are *very nearly* orgasms and absolutely not respectable. When you open your eyes, the grove looks different, and you feel less like a visitor in it, and more like something it has had its eye on.` },
-  thorn_stone_lift: { text: `You press your palm to the moss and ask, and the hum in your teeth rises to a hard, bright note, and runs shivering through your hips. Something small and sticky lets go of you with a wet little *pop*, and the stone, warm and patient, seems to swallow it, and burp.` },
-  ev_thorn: { text: `You rest under a hawthorn and eat a handful of dark, sweet berries. A warm, drowsy calm settles over you, and your hand drifts somewhere it probably shouldn't before you catch it. A jay scolds you out of the branches, and you shuffle on, a little healed and a little flushed.`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }] },
-
-  // ------------------------------------------------------------ COMBAT ENDINGS (win_* / lose_*)
-  // corruption on loss comes from ENEMIES[id].corruptionOnLoss -- never written here.
-  win_constable: { text: `[if byLust]The Constable is... somehow still standing, red to the ears, baton held at an angle that is not tactical. "That," he says, "is not in the manual."[else]The Constable goes down in a heap of grey cloth, baton clattering across the stones. He is breathing, and he is not going to get up for a while.[/if]`,
-    variants: [{ cond: { flag: "gate_fight" }, text: `The Constable goes down in a heap of grey cloth, baton clattering across the stones. The gate-clerk ducks behind his desk and lets you walk past, into the Ward, with a stamp on your hand you didn't ask for.`, fx: [{ k: "unflag", f: "gate_fight" }, { k: "moveTo", loc: "ward" }] }],
-    choices: [{ text: "Take his papers", cond: { notItem: "papers" }, fx: [{ k: "item", id: "papers" }] }, { text: "Take his fine-purse (15 scrip)", fx: [{ k: "scrip", n: 15 }] }, { text: "Walk away" }] },
-  lose_constable: { text: `[if byLust]You are, to your considerable embarrassment, so aroused that the Constable cites you for it, with a form, and a pen, and an expression of deep professional pain.[else]The baton cracks, and everything goes white.[/if] When you wake, you are in a holding cell, a form on the bench beside you. A clerk fines you fifteen scrip for "unregistered disturbance." [if passing]You are released back onto the Ward streets, with a stern warning.[else]You are escorted to the Seam gate and shoved through, with a stamp across your hand that will not scrub off, and a spanking *pat* to your [if taur]rump[else]backside[/if] from a Constable who then pretends he didn't.[/if]`,
-    fx: [{ k: "scrip", n: -15 }, { k: "mental", n: -5 }, { k: "unflag", f: "gate_fight" }],
-    variants: [{ cond: { tag: "passing" }, fx: [{ k: "scrip", n: -15 }, { k: "mental", n: -5 }, { k: "unflag", f: "gate_fight" }, { k: "moveTo", loc: "ward" }] },
-               { fx: [{ k: "scrip", n: -15 }, { k: "mental", n: -5 }, { k: "unflag", f: "gate_fight" }, { k: "moveTo", loc: "seam" }] }] },
-  win_rat: { text: `[if byLust]The Sump Rat is a trembling, flushed ruin, whiskers drooping, tail curling helplessly round his own leg, gasping and begging and visibly, humiliatingly tenting his rag of trousers.[else]The Sump Rat folds with a squeak and scrambles to a heap, snarling weakly.[/if] He is not going anywhere.`,
-    choices: [
-      { text: "Take your pleasure of him", fx: [{ k: "lust", n: -30 }, { k: "mental", n: 3 }], next: "win_rat_pleasure" },
-      { text: "Rifle his pockets (8 scrip)", fx: [{ k: "scrip", n: 8 }] },
-      { text: "Walk away" }
-    ] },
-  win_rat_pleasure: { text: `You push him onto his back and take what you want, and he, hilariously, lets out a delighted squeak. [x][if cock]His mouth is wet and desperate and he laps at your [cocklen]-inch cock like it is the first warm thing he has been offered all year, until you pull his head back by the ears and take him properly, his slim ridged cock jerking against his belly. [/if][if pussy]He is so eager to please that he gets his whole face between your thighs and works your pussy with a long, rough, ridiculous tongue until you are rocking on his chin. [/if]He comes first, of course, spurting hot across his own belly and squeaking your name, which he doesn't know. You follow, long and deep and rolling, [if cock]striping him from chest to chin[else]shuddering down onto his upturned face[/if].[|]You take what you came for, and the tension drains out of you, leaving you loose and easy and rather pleased with yourself.[/x] He lies there, dazed and grinning. You tidy yourself and leave, and he *waves*.` },
-  lose_rat: { text: `The rat-man bowls you over and the swarm closes in, hands and tails and teeth. [if byLust]You are on your knees, helpless in the musk of them.[else]You are on your back, winded and hurt.[/if] He leans in, grinning, and bites your shoulder, a quick, hot sting. The sump comes in with it.
-[x]He takes you right there on the wet brick, the rest of the pack pressing around, clawed hands gripping, tails twined round your thighs. [if cock]Someone wraps a calloused little fist round your [cocklen]-inch cock and milks it with great seriousness while he rides you hard enough to rattle the pipes. [/if][if pussy]His ridged, slick cock stretches your [vloose] pussy to its [vdepth]-inch limit and keeps going, little squeaking thrusts that become a hammering rattle. [/if]It is filthy and loud and very hard to stop liking, and by the time he spills into you, you are rubbing back against him, your own body already loosening and growing fur at the edges.[|]What follows is filthy and quick and loud, and you lose track of time while the sump takes you.[/x]
-When you come to, the pack is gone, one of them has left you a *thank-you* in the form of a bent spoon, and your body has been *ratified*. The sump's grime sits in you like a stain.`,
-    fx: [{ k: "tf", form: "rat", n: 3 }] },
-  win_broker: { text: `[if byLust]The Brass Broker slumps against her cushions, flushed and trembling, ink-smeared fingers working helplessly at her own waistcoat. "Fine, fine," she gasps. "You win. Name your price. And do not, under any circumstances, *stop looking at me like that*."[else]The Brass Broker goes down in a clatter of plates and ledgers, laughing despite herself. "Fine, fine. You win. Name your price."[/if]`,
-    choices: [
-      { text: "Take your pleasure of her", fx: [{ k: "lust", n: -30 }, { k: "mental", n: 3 }], next: "win_broker_pleasure" },
-      { text: "Feed on her essence (power, but you take her taint)", fx: [{ k: "corr", n: 8 }, { k: "healFull" }], next: "win_broker_feed" },
-      { text: "Take her contract fee (30 scrip)", fx: [{ k: "scrip", n: 30 }] },
-      { text: "Walk away" }
-    ] },
-  win_broker_pleasure: { text: `The Broker is delighted to be beaten by someone interesting. [x]She pulls you down onto the cushions, her orange-lit fur hot against you, tail curling round your waist like a leash with opinions. [if cock]She takes your [cocklen]-inch cock between her palms, murmurs "*Well, that's an asset*" and goes to work with her mouth like she is auditing it. [/if][if pussy]She spreads you with two fingers, notes your [vloose] pussy for the record, and sets her clever mouth to it until you are clenching her horns. [/if]Her own pussy is slick and burning-warm, and she shudders and curses in four languages as you fuck her, her barbed little moans purring through the pavilion. When you both finish, she gives you a long, satisfied look.[|]She pulls you onto the cushions and gives you a long, thorough, energetic evening of her time, leaving you loose and glowing and entirely unburdened.[/x] "Come back when you're not charity," she says, and swats your [if taur]flank[else]backside[/if] on the way out.` },
-  win_broker_feed: { text: `You grip her wrist and *pull*, and something hot, bright, and bitter flows up your arm. Her eyes go round, and then half-lidded, and she moans. The strength of it is a drug, and you are full, glowing, and sure of everything. And under it, a small, patient cold has settled in to stay. "Oh, *that's* the good stuff," she whispers, rather faintly, and slumps.` },
-  lose_broker: { text: `[if byLust]You are on your knees, shivering, your whole body leaning toward her.[else]You are on your back, stunned, her claws at your throat.[/if] "Clause seven," the Broker says warmly, and presses a hot finger to your breastbone. "Possession of the signatory in lieu of damages."
-[x]She takes you slowly and thoroughly, the pen-tip of her tail tracing a glyph across your belly, her fur burning against your skin. [if cock]She sits on your [cocklen]-inch cock with an accountant's patience, and rides it up to the root, making notes on your thigh. [/if][if pussy]She fills your [vloose] pussy with a slick, ridged strap of brass and fire and works it deep, deeper than your [vdepth] inches, as if the ledger said there was room. [/if]Heat pours into you with every thrust of her hips, and your body drinks it, slick and aching and wanting more. She makes you beg, and you do, and the contract signs itself on your skin in orange fire.[|]She spends the rest of the night explaining, thoroughly and at length, exactly what you owe her. By the time she is done, you feel hollowed-out and warm and altered.[/x]
-You wake with her scent on you, a lighter purse, and the unmistakable feeling of something *added*. There is a bill pinned to your [if cock]cock[else]thigh[/if]. It is itemised.`,
-    fx: [{ k: "scrip", n: -20 }, { k: "mental", n: -8 }, { k: "tf", form: "demon", n: 2 }] },
-  win_huntress: { text: `[if byLust]The Huntress staggers, spear forgotten, flushed to the roots of her antlers. "Enough," she pants. "Enough, you win, and if you look at me like that one more time I will lose on *purpose*."[else]The Huntress's forelegs buckle and she drops to her knees with a snort, spear skittering away. "Enough. You've won."[/if]`,
-    choices: [
-      { text: "Take your pleasure of her", fx: [{ k: "lust", n: -30 }, { k: "mental", n: 4 }], next: "win_huntress_pleasure" },
-      { text: "Ask for a grove token", cond: { notItem: "grove_token" }, fx: [{ k: "item", id: "grove_token" }] },
-      { text: "Walk away" }
-    ] },
-  win_huntress_pleasure: { text: `She watches you with dark, wary eyes, and then, slowly, with something warmer and *much* more interested. [x]You get behind her, one hand on the warm curve of her flank, and she shifts, tail up, huge and trembling. [if cock]You rub your [cocklen]-inch cock along the seam of her, and she lets out a rumbling "*...ye-es*" that you feel in your teeth. [/if][if pussy]You get your mouth on her first, and she groans, a long sound like wind in the thorns. [/if]She is hot and wet and strong, and she pushes back with a deep, hungry grunt as you take her, hooves scraping the moss, until you both come, shuddering and soaked.[|]The two of you spend a long, warm, wordless while in the moss, and part on good terms.[/x] She watches you go, thoughtfully, and, you are fairly sure, appreciatively.` },
-  lose_huntress: { text: `The Huntress bears you to the moss and stands over you, hooves planted either side. [if byLust]You are panting, flushed, and unable to look away from the heat in her flank.[else]You are winded and bruised, staring up past her antlers.[/if] "A walker," she says. "Slow, soft, and still so full of fight." She presses a thorny berry to your lips. "Eat."
-[x]She makes love to you with the slow, rough, unbothered intensity of a creature who has never been told no. [if cock]She lowers herself onto your [cocklen]-inch cock in one smooth, slick, shuddering fall, hot enough to make you cry out, and bounces. [/if][if pussy]She takes you from behind and fills you, the great thick length of her, and your [vdepth]-inch depths find out how much more there is. [/if]The berry changes you as she does: your legs bunch and lengthen beneath you, your spine stretches, and a rump you've never had presses against her as you rock together, squealing in a voice that is no longer entirely yours.[|]She feeds you berries one by one and spends the night with you, unhurried and thorough, and the grove remakes you while you sleep.[/x]
-At dawn, she's gone. The grove has put a deer's body on you, and you feel *extremely* well-exercised.`,
-    fx: [{ k: "tf", form: "stag", n: 3 }] },
-  win_thief: { text: `The Skin-thief slumps, shape slopping like candle-wax. [if byLust]It is flushed and wet and trembling, using every face it owns to beg, and a few of them are very good.[else]It sags, hissing, bleeding something like pale ink.[/if] "Don't," it says, in your own voice. "Please." It is unnerving how good you sound when you're pleading.`,
-    choices: [{ text: "Squeeze it for a rumour", fx: [{ k: "flag", f: "thief_hint" }] }, { text: "Take what's in its pockets (10 scrip)", fx: [{ k: "scrip", n: 10 }] }, { text: "Walk away" }] },
-  lose_thief: { text: `The Skin-thief catches you as you fall, gentle as a lover. [if byLust]You are flushed and clinging, unable to stop yourself kissing it back.[else]You are bruised and dazed, and it holds you steady with hands you recognise as your own.[/if] "Shh," it says, and presses its mouth to yours.
-[x]It is a long, wet, skin-deep kiss, and you feel yourself *pour out*: your height, your weight, your breasts, your [if cock]cock[else]cunt[/if], the scrip in your purse and the heat in your belly. Something else pours in, cold and silly and very small. When it breaks the kiss, you are looking at yourself, smiling a small, satisfied smile, wearing your old body like a new coat and obviously relishing the fit.[|]It is a long, strange kiss, and you feel yourself pour out, and something else pour in. When it breaks away, you are looking at yourself, smiling.[/x]
-"Thanks," it says, in your voice, and walks off, quite unhurried, in your old life, with a hip-swing you have *never once* used.`,
-    fx: [{ k: "swap" }] },
-  win_thief_hunt: { text: `The thing wearing your old body sprawls against a wall, panting your breath, [if byLust]flushed with your flush, and obviously very aware of what it is wearing[else]nursing your ribs with your hands[/if]. "Take it," it says, in your voice, "you've earned it." It then makes a face. "I'd have kept the hips, though.`,
-    choices: [{ text: "Take your body back (swap again)", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] },
-  thief_swapback: { text: `You kiss it, or it kisses you, and the pour begins again, but this time you hold on to the pull and feel yourself *flow home*, in slow, sloshing, intimate waves. When it is done, you are yourself again, the world right-way-round, and the Skin-thief is a pale sliding thing in the shape it came in, slinking away, finally empty-handed, with a look of real regret about the hips.` },
-  lose_thief_hunt: { text: `The thief, in your old body, pins you and holds you down, laughing in your voice. It pats your pockets for your scrip, takes what it likes, and leaves you with a pat on the cheek and a faint feeling that you've been outplayed twice, and that it *enjoyed* it.`, fx: [{ k: "scrip", n: -10 }, { k: "mental", n: -8 }] },
-  win_wraith: { text: `[if byLust]The Wraith shudders, thinning into soot, trying to curl away from the feeling, and failing, and sighing a long cold sigh.[else]The Wraith loses its shape in a guttering puff of smoke.[/if] For a moment you can feel it still, in the draught, waiting.`,
-    choices: [
-      { text: "Banish it properly", fx: [{ k: "mental", n: 5 }] },
-      { text: "Let it ride you for the night (lust relief, but you take its taint)", fx: [{ k: "corr", n: 6 }, { k: "lust", n: -30 }], next: "win_wraith_ride" },
-      { text: "Walk away" }
-    ] },
-  win_wraith_ride: { text: `You open your arms, and the soot pours in. For a long time you shake and gasp. It is cold and close and utterly attentive, [x]touching you everywhere with hands that aren't there: [if cock]a ring of chill around your [cocklen]-inch cock, [/if][if pussy]a slow, glacial stroke along your pussy, [/if]a thumb at every nipple and a whisper in each ear, until you come apart in a long, silent, shuddering fall.[|]carrying you through a long, silent, shuddering night.[/x] In the morning you are drained, loosened, and a little dirtier on the inside, and you notice the draught seems *shy*.` },
-  lose_wraith: { text: `The Wraith pours down your throat like smoke. [if byLust]You are shaking, flushed, and your body arches helplessly into the cold.[else]You choke and double over.[/if] It is in you, curling in your chest, whispering things you almost agree with. [x]For a long, bleak hour it uses your own hands on you, [if cock]wrapping your fingers round your [cocklen]-inch cock and working it, ice-slow, [/if][if pussy]pressing your fingers into your pussy, ice-slow, [/if]turning pleasure into something you can taste as soot.[|]For a long, bleak hour it holds you down.[/x] By the time it leaves, you feel thinner, grimier, and listening more carefully to your own thoughts, which are *sarcastic*.`,
-    fx: [{ k: "mental", n: -12 }] }
+  // ------------------------------------------------------------ fights: wins and losses (placeholder). Win scenes never grant corruption by themselves.
+  win_bruiser: { text: `[placeholder: win scene, Hired Bruiser]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] },
+  lose_bruiser: { text: `[placeholder: loss scene, Hired Bruiser. He takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] },
+  win_scavenger: { text: `[placeholder: win scene, Pier Scavenger]`, choices: [{ text: "Take his coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
+  lose_scavenger: { text: `[placeholder: loss scene, Pier Scavenger. Rat transformation]`, fx: [{ k: "tf", form: "rat", n: 1 }, { k: "mental", n: -3 }] },
+  win_imp: { text: `[placeholder: win scene, Contract Imp]`, choices: [{ text: "Take her purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on her", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] },
+  lose_imp: { text: `[placeholder: loss scene, Contract Imp. Demon transformation, a brand, and Corruption]`, fx: [{ k: "tf", form: "demon", n: 2 }, { k: "mental", n: -5 }] },
+  win_fiend: { text: `[placeholder: win scene, Cinder Fiend]`, choices: [{ text: "Take the ash-coins (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away", fx: [{ k: "mental", n: 3 }] }] },
+  lose_fiend: { text: `[placeholder: loss scene, Cinder Fiend. Mental damage and Corruption]`, fx: [{ k: "mental", n: -8 }] },
+  win_warden: { text: `[placeholder: win scene, Field Warden]`, choices: [{ text: "Take her coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Spend time with her", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] },
+  lose_warden: { text: `[placeholder: loss scene, Field Warden. Stag transformation]`, fx: [{ k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }] },
+  win_wraith: { text: `[placeholder: win scene, Fog Wraith]`, fx: [{ k: "mental", n: 4 }] },
+  lose_wraith: { text: `[placeholder: loss scene, Fog Wraith]`, fx: [{ k: "mental", n: -8 }] },
+  win_thief: { text: `[placeholder: win scene, Skin-thief]`, choices: [{ text: "Squeeze it for a rumour", fx: [{ k: "flag", f: "thief_hint" }] }, { text: "Take its coin (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Walk away" }] },
+  lose_thief: { text: `[placeholder: loss scene, Skin-thief. It steals your body and leaves you in its old one]`, fx: [{ k: "swap" }] },
+  win_thief_hunt: { text: `[placeholder: win scene, the thief wearing your old body]`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] },
+  thief_swapback: { text: `[placeholder: you take your body back]` },
+  lose_thief_hunt: { text: `[placeholder: loss scene, the thief in your old body. It takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -8 }] }
 };
+// events are scenes too (id "ev_<id>"), so they share the same machinery
+Object.keys(EVENTS).forEach(k => { SCENES["ev_" + k] = EVENTS[k]; });

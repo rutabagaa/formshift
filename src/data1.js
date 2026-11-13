@@ -9,9 +9,9 @@
 //   supernatural cock pussy male female flat breasts small large corrupt
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
-const GAME_VERSION = "0.4.0";
-const SAVE_VERSION = 5;
-const SAVE_KEY = "formshift_save_v2";
+const GAME_VERSION = "0.5.0";
+const SAVE_VERSION = 6;
+const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose
 const SETTINGS_KEY = "formshift_settings_v1";
 
 const PRONOUNS = {
@@ -22,7 +22,7 @@ const PRONOUNS = {
 
 // Slots in fixed description / transformation-priority order.
 const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"];
-const SPECIES_LABEL = { human: "human", rat: "rat-morph", demon: "hellcat", stag: "stag", corvid: "corvid-morph" };
+const SPECIES_LABEL = { human: "human", rat: "rat-morph", demon: "demon", stag: "stag", corvid: "corvid-morph" };
 
 // ---------------------------------------------------------------- NUMERIC BODY (inches)
 // c.body stores only the *driving* numbers: cockLen, vagDepth, vagLoose 1-5, breasts (cup rating 0-19), ass 1-10.
@@ -65,18 +65,28 @@ const ADJ = {   // [threshold, word] ascending: the first row whose threshold ex
 const PARTS = {
   head: {
     human: { name: "human head", noun: "face", species: "human", tags: ["human"],
-      desc: `Your face is human and unremarkable: [if female]fine-boned, with a mouth that has never once kept a secret[else]strong-browed, with a jaw that keeps a day's stubble and a stubborn dimple[/if], and eyes that track a room like a ledger. Nobody would look twice at it, which in the Ward is the whole point.`,
+      desc: `Your face is human and unremarkable: [if female]fine-boned, with a mouth that has never once kept a secret[else]strong-browed, with a jaw that keeps a day's stubble and a stubborn dimple[/if], and eyes that track a room. Nobody would look twice at it.`,
       tf: `Your face rearranges itself with a wet, creaking ache and a rude little *pop*, until it's human again: flat, soft, and weirdly naked without the extra features.`,
       passives: [{ id: "cogent", text: "Cogent: +1 energy each turn while Corruption is under 20.", mods: { energy: 1 }, cond: { corrLt: 20 } }],
       cards: ["Analyze"] },
+    elf: { name: "elf head", noun: "face", species: "human", tags: ["human", "elf"],
+      desc: `Your face is fine-boned and angular, with long pointed ears that sit high on your skull and move a little when you're listening.`,
+      tf: `Your ears draw out into long points and your face narrows. You are an elf again.`,
+      passives: [{ id: "cogent", text: "Cogent: +1 energy each turn while Corruption is under 20.", mods: { energy: 1 }, cond: { corrLt: 20 } }],
+      cards: ["Analyze"] },
+    orc: { name: "orc head", noun: "face", species: "human", tags: ["human", "orc"],
+      desc: `Your face is broad and heavy-browed, with a jutting jaw and two short lower tusks that rest against your upper lip.`,
+      tf: `Your jaw pushes forward, your brow thickens, and two tusks grow up out of your lower teeth. You are an orc again.`,
+      passives: [{ id: "tusks", text: "Tusked: your attacks deal +1 damage.", mods: { attackBonus: 1 } }],
+      cards: [] },
     rat: { name: "rat muzzle", noun: "muzzle", species: "rat", tags: ["rat", "vermin"],
       desc: `A tapering rat's muzzle sits where your face used to be, whiskers twitching at every draught, nose wet and endlessly busy. Round, mobile ears swivel toward every drip in the plumbing, and behind your lips sit long yellow incisors that never stop growing and never stop itching to gnaw. You have, regrettably, started to enjoy chewing on things.`,
       tf: `Your nose stretches into a whiskered, twitchy muzzle with a moist *snnrrk*; your ears slide up your skull, and your front teeth lengthen until you have to gnaw something. Anything. The doorframe looks good.`,
       passives: [{ id: "nose", text: "Scavenger's Nose: heal 1 HP at the start of each of your turns.", mods: { hpRegen: 1 } }],
       cards: ["Gnaw", "Blood Frenzy"] },
-    demon: { name: "hellcat face", noun: "face", species: "demon", tags: ["demon", "horned"],
-      desc: `A sleek feline face, sharp-chinned and a little smug, with slit-pupilled eyes that glow like furnace windows. Two backswept horns of brass-veined bone curve from your brow, and your smile always shows a few more teeth than is polite, which you consider a feature.`,
-      tf: `Heat pools behind your eyes. Your pupils slit, your canines sharpen, and two horns push up through your brow, hot and veined with something like brass. You purr. You didn't mean to purr.`,
+    demon: { name: "demon face", noun: "face", species: "demon", tags: ["demon", "horned"],
+      desc: `A sleek feline face, sharp-chinned and a little smug, with slit-pupilled eyes that glow like furnace windows. Two backswept horns of dark bone curve from your brow, and your smile always shows a few more teeth than is polite, which you consider a feature.`,
+      tf: `Heat pools behind your eyes. Your pupils slit, your canines sharpen, and two horns push up through your brow, hot as coals. You purr. You didn't mean to purr.`,
       passives: [{ id: "grace", text: "Infernal Grace: your lust attacks deal 20% more.", mods: { lustDealtPct: 20 } }],
       cards: ["Purr"] },
     stag: { name: "stag head", noun: "muzzle", species: "stag", tags: ["stag", "cervid", "horned"],
@@ -92,10 +102,13 @@ const PARTS = {
   },
   covering: {
     human: { name: "bare skin", noun: "skin", species: "human", tags: ["human"],
-      desc: `Smooth, hairless skin covers you from crown to heel, warm and unmarked, pale where the Ward's smog keeps the sun off it and pink wherever you blush, which is a lot of places.`,
+      desc: `Smooth, hairless skin covers you from crown to heel, warm and unmarked, pale where clothes keep the sun off it and pink wherever you blush, which is a lot of places.`,
       tf: `Your fur recedes in prickling waves until only smooth, bare skin is left. Everything feels about forty percent more sensitive and one hundred percent more drafty.`, passives: [], cards: [] },
+    orc: { name: "green skin", noun: "skin", species: "human", tags: ["human", "orc"],
+      desc: `Thick green skin covers you from crown to heel, tough and a little rough, darker over your knuckles and shoulders and warm to the touch.`,
+      tf: `Your skin darkens to green and thickens over your frame. You are an orc again.`, passives: [], cards: [] },
     rat: { name: "rat fur", noun: "fur", species: "rat", tags: ["rat", "furred"],
-      desc: `Short, coarse grey-brown fur covers you from scalp to heel, paler and silkier on your belly and throat. It carries the sump's smell however often you scrub, and the smell has started to feel like yours.`,
+      desc: `Short, coarse grey-brown fur covers you from scalp to heel, paler and silkier on your belly and throat. It carries a damp, musky smell however often you scrub, and the smell has started to feel like yours.`,
       tf: `A coarse grey-brown fuzz erupts across your skin and thickens into short, greasy fur. You sniff your own shoulder. Honestly? Not bad.`,
       passives: [{ id: "gutter", text: "Gutter-hide: +1 block at the start of each turn.", mods: { startBlock: 1 } }], cards: [] },
     demon: { name: "ember fur", noun: "fur", species: "demon", tags: ["demon", "furred"],
@@ -120,7 +133,7 @@ const PARTS = {
       tf: `Your fingers lengthen, your palms go pink and pebbled, and little claws slide out of your fingertips with a satisfying *snick*.`, passives: [], cards: ["Dirty Trick"] },
     demon: { name: "clawed arms", noun: "claws", species: "demon", tags: ["demon"],
       desc: `Your forearms are corded and fur-backed, ending in long-fingered hands with black, retractable claws you can't help flexing when you're pleased, which is often when other people are about to be hurt.`,
-      tf: `Your hands elongate into dark-furred, long-fingered claws; with a flick, black talons spring from the tips. You pose, for no reason, dramatically.`, passives: [], cards: ["Rake", "Brass Bargain"] },
+      tf: `Your hands elongate into dark-furred, long-fingered claws; with a flick, black talons spring from the tips. You pose, for no reason, dramatically.`, passives: [], cards: ["Rake", "Hasty Bargain"] },
     stag: { name: "slender arms", noun: "hands", species: "stag", tags: ["stag"],
       desc: `Your arms are slim and tawny, ending in graceful hands with blunt, hoof-hard nails and dark leathery palms that are strangely soft for something so hard-edged.`,
       tf: `Your arms slim and furred; your nails thicken and darken into blunt little hooves that click against everything you pick up.`, passives: [], cards: [] },
@@ -136,7 +149,7 @@ const PARTS = {
       desc: `You walk on digitigrade rat legs, a little hunched, thighs lean and springy, your feet long, bare-soled, and clawed. You always seem to be on your toes, about to bolt, or about to steal something.`,
       tf: `Your legs fold backward at the ankle, thin out, and stretch into the long, clawed feet of a rat. You drop six inches in height and gain, somehow, six inches of attitude.`,
       passives: [{ id: "skitter", text: "Skittering: start every combat with 4 block.", mods: { openBlock: 4 } }], cards: ["Skitter"] },
-    demon: { name: "hellcat legs", noun: "legs", species: "demon", tags: ["demon", "biped"], heightMod: 0,
+    demon: { name: "demon legs", noun: "legs", species: "demon", tags: ["demon", "biped"], heightMod: 0,
       desc: `You walk on digitigrade, fur-covered legs that end in padded, clawed feet, with the silent, rolling gait of a cat that is absolutely about to do something to you.`,
       tf: `Your calves lengthen and your heels lift; fur and padded toes finish the change. Your walk turns into a strut without asking.`, passives: [], cards: ["Pounce"] },
     stag: { name: "stag-taur body", noun: "legs", species: "stag", tags: ["stag", "taur", "hooved"], heightMod: 8,
@@ -166,11 +179,11 @@ const PARTS = {
   wings: {
     none: { name: "no wings", noun: "wings", species: null, tags: [], desc: ``, tf: `Your wings fold in on themselves and wither away, leaving two itchy spots you can't reach.`, passives: [], cards: [] },
     demon: { name: "leathern wings", noun: "wings", species: "demon", tags: ["demon", "winged"],
-      desc: `Leathery, bat-fingered wings fold along your back, veined like old brass and warm as a kettle. Spread, they cast a wide dark shape on the walls and lift you in short, heavy bursts that rattle windows and reputations.`,
-      tf: `Your shoulder blades itch and then split; leathery, brass-veined wings tear free and unfold with a wet *flap*, hot as a kettle.`,
+      desc: `Leathery, bat-fingered wings fold along your back, veined dark red and warm as a kettle. Spread, they cast a wide dark shape on the walls and lift you in short, heavy bursts that rattle windows and reputations.`,
+      tf: `Your shoulder blades itch and then split; leathery, red-veined wings tear free and unfold with a wet *flap*, hot as a kettle.`,
       passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Wingbeat"] },
     corvid: { name: "black wings", noun: "wings", species: "corvid", tags: ["corvid", "winged"],
-      desc: `Broad black wings sweep from your shoulder blades, feathers glossy to the tips, and fan out whenever you're showing off. Spread, they will carry you light as a scrap of burnt paper over any rooftop in the Ward.`,
+      desc: `Broad black wings sweep from your shoulder blades, feathers glossy to the tips, and fan out whenever you're showing off. Spread, they will carry you light as a scrap of burnt paper over any rooftop.`,
       tf: `Your shoulder blades heave and sprout; black wings unfold, aching to be used, and immediately knock a lamp off a nearby table.`, passives: [], cards: ["Dive"] }
   },
   torso: {
@@ -204,8 +217,8 @@ const PARTS = {
     human_f: ["human pussy", "pussy", ["pussy", "female", "human"], `Between your thighs sits a human pussy, soft-lipped and [if furred]nested in a neat patch of [covering][else]neatly trimmed[/if], a wet pink cleft that runs [vdepth] inches deep and feels [vloose] around anything you invite in. Your clit pokes out the instant anyone so much as looks at it, and it has opinions about being looked at.`],
     rat_m:   ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: [cocklen] inches of squirmy enthusiasm, [cockgirth] inches around, glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] [balls]-inch balls ride behind it, twitchy and never, ever bored.`],
     rat_f:   ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with [vdepth] inches of [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
-    demon_m: ["barbed hellcat cock", "cock", ["cock", "male", "demon"], `Your hellcat cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches around and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
-    demon_f: ["hellcat pussy", "pussy", ["pussy", "female", "demon"], `Your hellcat pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
+    demon_m: ["barbed demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches around and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
+    demon_f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
     stag_m:  ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] around, tapered, [cockadj], and flaring to [flare] inches around at the tip. Behind it hangs a heavy pair of [balls]-inch balls.`],
     stag_f:  ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] inches deep and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
     corvid_m:["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cocklen] inches long and [cockgirth] around corkscrews out, followed by two [balls]-inch swellings no feather can hide.`],
@@ -228,20 +241,39 @@ const TAUR_GENITAL_NOTE = `[if taur] On your taur frame it sits low and to the r
 const FORMS = {
   human:  { name: "Human",        species: "human",  height: 176, torso: "lean",
             parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
-            desc: "Baseline Ward citizen. Fits the city's systems." },
-  rat:    { name: "Sump rat-morph", species: "rat",  height: 168, torso: "wiry",
+            desc: "Baseline human. The default body." },
+  rat:    { name: "Rat-morph", species: "rat",  height: 168, torso: "wiry",
             parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
-            desc: "Small, quick, filthy, and unwelcome in any clean street." },
-  demon:  { name: "Hellcat",      species: "demon",  height: 182, torso: "lean",
+            desc: "Small, quick and musky." },
+  demon:  { name: "Demon",        species: "demon",  height: 182, torso: "lean",
             parts: { head: "demon", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
-            desc: "Brass-veined and furnace-warm; the Seam's brokers wear it well." },
+            desc: "Horned, winged and warm to the touch." },
   stag:   { name: "Stag-taur",    species: "stag",   height: 170, torso: "stocky",
             parts: { head: "stag", covering: "stag", arms: "stag", lowerBody: "stag", tail: "stag", wings: "none" },
-            desc: "Four-legged, antlered, and far too much animal for a human lift." },
+            desc: "Four-legged, antlered, and far too much animal for a human boat." },
   corvid: { name: "Corvid-morph", species: "corvid", height: 172, torso: "wiry",
             parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
-            desc: "Black-feathered and winged: the rooftops are yours." }
+            desc: "Black-feathered and winged." }
 };
+// ---------------------------------------------------------------- ORIGINS (soft defaults: just a starting body and stat lean; every part can be transformed away)
+const ORIGINS = {
+  human: { label: "human", art: "a human", height: 176, torso: "lean",   head: "human", covering: "human", stats: { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 4 } },
+  elf:   { label: "elf",   art: "an elf",   height: 180, torso: "lean",   head: "elf",   covering: "human", stats: { might: 2, grace: 3, wit: 5, will: 5, charm: 3, luck: 3 } },
+  orc:   { label: "orc",   art: "an orc",   height: 192, torso: "stocky", head: "orc",   covering: "orc",   stats: { might: 5, grace: 4, wit: 2, will: 3, charm: 3, luck: 3 } }
+};
+// ---------------------------------------------------------------- OVERWORLD STATS (names are placeholders; see docs/LORE.md section 10)
+const STATS = ["might", "grace", "wit", "will", "charm", "luck"];
+const STAT_NAMES = { might: "Might", grace: "Grace", wit: "Wit", will: "Will", charm: "Charm", luck: "Luck" };
+const STAT_USE = { might: "force, lifting, intimidation", grace: "climbing, sneaking, balance", wit: "reading, spotting tells, haggling", will: "resisting pushes and deals", charm: "persuasion, seduction, bargaining", luck: "chance events" };
+const STAT_MAX = 10;
+const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neither: "nobody in particular" };
+// ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
+const START_HOUR = 8;            // day 1 begins at 08:00
+const TOD = [["night", 0, 5], ["morning", 5, 12], ["afternoon", 12, 18], ["evening", 18, 22], ["night", 22, 24]];
+const START_DATE = { month: 2, day: 4 };   // 4 March; placeholder calendar (real month names)
+const MONTHS = [["January", 31], ["February", 28], ["March", 31], ["April", 30], ["May", 31], ["June", 30], ["July", 31], ["August", 31], ["September", 30], ["October", 31], ["November", 30], ["December", 31]];
+const OVERWRITE_CORR = 80;       // Corruption at or above this overwrites the original record (permanent)
+const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not attracted: x0.8
 // transformation priority (which slot changes first when partially transformed toward a form)
 const TF_PRIORITY = { stag: ["lowerBody", "head", "covering", "tail", "arms", "genitals"], rat: ["tail", "head", "covering", "arms", "lowerBody", "genitals"],
   demon: ["wings", "head", "tail", "covering", "arms", "lowerBody", "genitals"], corvid: ["wings", "arms", "head", "covering", "tail", "lowerBody", "genitals"], human: ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"] };

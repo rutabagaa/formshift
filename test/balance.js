@@ -52,7 +52,7 @@ for (const f of forms) {
   for (const e of enemies) {
     let wins = 0, byLust = 0;
     for (let i = 0; i < N; i++) {
-      FS.newGame({ seed: i + 1, sex: "m" }); setForm(f, "m"); const L0 = FS.state.losses[e] || 0;
+      FS.newGame({ seed: i + 1, sex: "m", skipIntro: true }); setForm(f, "m"); const L0 = FS.state.losses[e] || 0;
       const how = fight(e); const won = (FS.state.losses[e] || 0) === L0; if (won) { wins++; if (how === "lust") byLust++; }
       FS.state.mode = "explore"; FS.state.scene = null;
     }

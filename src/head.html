@@ -76,6 +76,27 @@
   .card.cant, .card.unplayable { filter: grayscale(.85) brightness(.62); cursor: not-allowed; }
   .card.curse.unplayable { filter: brightness(.8); }
   .card.compelled { box-shadow: 0 0 12px var(--lust); }
+
+  /* ---- v0.5 overworld: stats, records, event hand (own classes; never shares #hand / .card with combat) */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0; }
+  .stat { background: #0c0a07; border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); } .stat b { color: var(--text); }
+  .rec { font-size: 12px; color: var(--muted); line-height: 1.4; border: 1px solid var(--line); border-radius: 4px; padding: 6px; margin: 6px 0; } .rec b { color: var(--brass); display: block; margin-bottom: 2px; }
+  .rec.overwritten > div:not(.owmsg) { text-decoration: line-through; opacity: .5; } .rec .owmsg { margin-top: 4px; }
+  #eventbar { flex: 0 0 auto; padding: 8px 10px; border-color: var(--brass-dim); background: linear-gradient(#1d160e, #14100b); display: flex; flex-direction: column; gap: 6px; }
+  #eventStrip .trouble { color: #ff6b6b; font-weight: 700; margin-left: 8px; }
+  #eventHand { display: flex; gap: 10px; justify-content: center; align-items: flex-start; height: 252px; }
+  #eventExtra { text-align: center; min-height: 34px; }
+  .ecard { flex: 0 0 auto; width: 168px; height: 244px; border: 2px solid var(--ec, #888); border-radius: 8px; background: linear-gradient(#1a1712, var(--panel2)); position: relative; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; user-select: none; }
+  .ecard:hover { box-shadow: 0 0 12px var(--ec); }
+  .ecard .eband { height: 18px; line-height: 18px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; text-align: center; color: #101010; background: var(--ec); font-weight: 700; padding-left: 26px; }
+  .ecard .eh { position: absolute; top: 2px; left: 3px; min-width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 11px; background: #0c0a07; border: 1px solid var(--ec); color: var(--ec); font-weight: 800; font-size: 11px; z-index: 1; }
+  .ecard .et { font-weight: 700; color: #f0e4c6; font-size: 14px; padding: 6px 8px 0; height: 40px; overflow: hidden; line-height: 1.15; }
+  .ecard .eart { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--ec); background: rgba(0,0,0,.28); }
+  .ecard .etx { flex: 1; padding: 6px 8px; font-size: 11.5px; line-height: 1.3; color: var(--text); overflow: hidden; }
+  .ecard .ebad { padding: 0 6px 4px; display: flex; flex-wrap: wrap; gap: 3px; min-height: 20px; } .ecard .ebad span { font-size: 10px; background: #0c0a07; border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; color: var(--muted); }
+  .ecard .esrc { height: 16px; line-height: 16px; font-size: 9.5px; color: var(--muted); text-align: center; background: rgba(0,0,0,.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+  .ecard.common { --ec: #9aa3a8; } .ecard.local { --ec: #3fb08f; } .ecard.timed { --ec: #5b8fe6; } .ecard.unique { --ec: #e8b83a; background: linear-gradient(#262010, var(--panel2)); }
+  .ecard.ambush { --ec: #e04040; background: linear-gradient(#321212, #1a0d0d); box-shadow: 0 0 12px rgba(224,64,64,.5); } .ecard.ambush .et { color: #ffb0b0; }
   button, .btn { background: #241d13; color: var(--text); border: 1px solid var(--line); padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; font-family: inherit; }
   button:hover:not(:disabled) { border-color: var(--brass); color: #fff; }
   button:disabled { opacity: .45; cursor: not-allowed; }
@@ -108,7 +129,7 @@
 <body>
 <div id="app">
   <div id="header" class="panel">
-    <div id="title">Formshift<small>v0.4 prototype · adults only</small></div>
+    <div id="title">Formshift<small id="hdrVer">v0.5 prototype · adults only</small></div>
     <div class="row">
       <button id="btnLook">Look at yourself</button>
       <button id="btnSave">Save</button><button id="btnLoad">Load</button><button id="btnNew">New Run</button>
@@ -118,6 +139,11 @@
   <div id="sheet" class="panel"></div>
   <div id="center">
     <div id="log" class="panel"></div>
+    <div id="eventbar" class="panel hidden">
+      <div id="eventStrip" class="small"></div>
+      <div id="eventHand"></div>
+      <div id="eventExtra"></div>
+    </div>
     <div id="handbar" class="panel hidden">
       <div id="strip">
         <div id="energy"><div id="energyOrb">3</div><div>energy<br><span id="blockTxt"></span></div></div>

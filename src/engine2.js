@@ -3,36 +3,35 @@
 function newGame(opts) {
   opts = opts || {};
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
-  const sex = opts.sex || "m";
-  state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: "ward", mode: "explore",
-    combat: null, scene: null, flags: {}, losses: {}, thief: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0 };
-  state.player = makeCreature({ form: "human", sex, hpFrac: 1, mental: 70, scrip: 20 });
-  log(`*Formshift v${GAME_VERSION}.* You step out of the foundry gate into the Foundry Ward, a good, ordinary citizen of a good, ordinary city, with a good, ordinary body that you have, lately, been noticing a little *more* than is strictly respectable. You have 20 scrip, a Ward permit, and a nagging, tingly feeling that the Seam, past the gate, knows something about you that the Ward doesn't, and would very much like to demonstrate.`);
-  log(prose(LOCATIONS.ward.desc));
+  const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
+  state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
+    combat: null, scene: null, flags: {}, losses: {}, thief: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null };
+  state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
+  const p = state.player;
+  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false };
+  log(`*Formshift v${GAME_VERSION}.*`);
+  if (opts.skipIntro) { advance(30); moveTo(START_ISLAND); }
+  else runScene("intro_pencreak");
   return state;
 }
-const MIGRATIONS = {
-  // v1 -> v2 example hook: add fields introduced in v2 (kept so future bumps follow the same shape)
-  4: s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { c.curses = (c.curses || []).map(id => (id === "Heat" ? "Needy" : id)); });
-    return MIGRATIONS["4b"](s); },
-  "4b": s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { if (c.body) { delete c.body.cockGirth; delete c.body.ball; } }); return s; },
-  3: s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { if (!c.body) { const sp = PARTS.genitals[c.parts.genitals] ? PARTS.genitals[c.parts.genitals].species : "human", B = ENDOW_BASE[sp];
-      c.body = { cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: { flat: 0, modest: 3, full: 7 }[c.parts.chest] || 0, ass: c.parts.genitals.endsWith("_f") ? 5 : 3 }; } }); return s; },
-  2: s => { s.tfPressure = s.tfPressure || {}; s.player.curses = s.player.curses || []; if (s.thief) s.thief.rec.curses = s.thief.rec.curses || []; return s; },
-  1: s => { s.corrLog = s.corrLog || []; s.losses = s.losses || {}; s.swapCount = s.swapCount || 0; s.turnCount = s.turnCount || 0; return s; }
-};
+// v0.5 was a clean reset: nothing older than SAVE_VERSION loads. Future bumps add MIGRATIONS[n] (n -> n+1) here.
+const MIGRATIONS = {};
 function migrate(s) {
   if (!s || typeof s !== "object") throw new Error("bad save");
   let v = s.saveVersion || 1;
   if (v > SAVE_VERSION) throw new Error("save is from a newer version");
-  while (v < SAVE_VERSION) { const f = MIGRATIONS[v]; if (!f) throw new Error("no migration from v" + v); s = f(s); v++; s.saveVersion = v; }
+  while (v < SAVE_VERSION) { const f = MIGRATIONS[v]; if (!f) throw new Error("this save is from an older version (v" + v + ") and cannot be loaded"); s = f(s); v++; s.saveVersion = v; }
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse);
-    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c); };
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse);
+    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
+    c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
+  s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
+  if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = Object.keys(ISLANDS[s.loc].areas)[0];
+  s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false };
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
   return s;
 }
@@ -168,7 +167,7 @@ function startCombat(enemyId, opts) {
   state.combat = { enemyId, hunt: !!opts.hunt,
     enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
-  state.mode = "combat"; state.scene = null;
+  state.mode = "combat"; state.scene = null; state.hand = null;
   log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
   updateTakeover();
   playerTurnStart(true);
@@ -202,7 +201,7 @@ function applyCardFx(card, id) {
       case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
       case "selfLust": addLust(p, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
       case "lust": {
-        const mult = enemyLustMult(def, p) * sexMult * (1 + (m.lustDealtPct || 0) / 100);
+        const mult = enemyLustMult(def, p) * sexMult * (1 + (m.lustDealtPct || 0) / 100) * orientMult(p, def);
         const base = f.n + (f.scale ? f.scale.n * (derive(p).species[f.scale.sp] || 0) : 0);
         const n = mult > 0 ? Math.max(1, Math.round(base * mult)) : 0;
         if (e.lustMax > 0) e.lust = Math.min(e.lustMax, e.lust + n);
@@ -246,7 +245,7 @@ function enemyAct() {
   if (it.block) { e.block += it.block; msg.push(`guards (${it.block})`); }
   if (it.dmg) { const soak = Math.min(cb.block, it.dmg); cb.block -= soak; p.hp -= it.dmg - soak; msg.push(`${it.dmg} damage (${soak} blocked)`); }
   if (it.lust) {
-    let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1);
+    let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1) * orientMult(p, ENEMIES[cb.enemyId]);
     n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
   }
   if (it.mental) { const lost = Math.min(it.mental, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); addMental(-lost); msg.push(lost < it.mental ? `Mental -${lost} (you hold on)` : `Mental -${lost}`); }
@@ -266,7 +265,7 @@ function checkCombatEnd() {
 }
 function endCombat(result, cause) {
   const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt;
-  state.lastEnd = cause; state.combat = null; state.mode = "explore";
+  state.lastEnd = cause; state.combat = null; state.mode = "explore"; state.hand = null;
   if (result === "win") {
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : `*${def.name} is beaten.*`);
     runScene("win_" + id + (hunt ? "_hunt" : ""));      // victories NEVER grant corruption; only a player's choice inside can
@@ -303,12 +302,13 @@ function runScene(id, src) {
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0) }));
+  return allChoices(s).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
+    check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
   const out = [];
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const cost = CARDS[id].removeCost || 12;
-    out.push({ text: `Lift ${id} (${cost} scrip)`, cond: { scripGte: cost }, why: `You need ${cost} scrip.`, fx: [{ k: "scrip", n: -cost }, { k: "uncurse", id }] }); });
+    out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
   return out.concat(s.choices || []);
 }
 function chooseScene(i) {
@@ -316,6 +316,13 @@ function chooseScene(i) {
   const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
   if (!ch || !checkCond(ch.cond)) return false;
   state.scene = null; state.mode = "explore";
+  if (ch.h) advance(ch.h);
+  if (ch.check) {
+    const r = rollCheck(ch.check.stat, ch.check.dc), br = r.pass ? ch.pass : ch.fail;
+    log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}): rolled ${r.roll} + ${statOf(state.player, ch.check.stat)} = ${r.total}. ${r.pass ? "Success" : "Failure"}.*`);
+    if (br) { if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (br.next && state.mode !== "combat" && state.mode !== "end") runScene(br.next); }
+    return true;
+  }
   applyFx(ch.fx || [], "choice");
   if (ch.next && state.mode !== "combat" && state.mode !== "end") runScene(ch.next);
   return true;
@@ -333,7 +340,10 @@ function applyFx(list, src) {
       case "lust": addLust(p, f.n); break;
       case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
       case "healFull": p.hp = derive(p).maxHp; break;
-      case "scrip": p.scrip = Math.max(0, p.scrip + f.n); break;
+      case "coin": p.coin = Math.max(0, p.coin + f.n); break;
+      case "stat": addStat(f.s, f.n); break;
+      case "time": advance(f.n); break;
+      case "pressure": applyPressure(f.form, f.n); break;
       case "item": p.items[f.id] = (p.items[f.id] || 0) + 1; log(`*Gained: ${ITEMS[f.id].name}.*`); break;
       case "grow": growBody(p, f.what, f.n); break;
       case "curse": addCurse(f.pool || f.id); break;
@@ -346,33 +356,118 @@ function applyFx(list, src) {
       case "swap": doSwap(); break;
       case "swapBack": doSwapBack(); break;
       case "moveTo": moveTo(f.loc); break;
-      case "combat": startCombat(f.enemy, { hunt: !!f.hunt }); break;
+      case "combat":
+        if (ENEMIES[f.enemy].theft && !f.hunt && (settings.noTheft || state.thief)) { log("*Something stirs, and thinks better of it.*"); break; }
+        startCombat(f.enemy, { hunt: !!f.hunt }); break;
     }
   });
 }
 
-// ---------------------------------------------------------------- exploration & travel
+// ---------------------------------------------------------------- islands, areas, time and the EVENT HAND
 function checkReqs(reqs) { for (const r of (reqs || [])) if (!checkCond(r.cond)) return r.why; return null; }
-function locationActions() {
-  const L = LOCATIONS[state.loc], out = [];
-  L.actions.forEach((a, i) => {
-    if (a.cond && !checkCond(a.cond)) return;
-    out.push({ kind: "action", i, text: a.text, why: checkReqs(a.reqs) });
-  });
-  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: "Confront the thief wearing your old body", why: null });
+function islandLock(id) { const L = ISLANDS[id].lock; return L && !checkCond(L.cond) ? L.why : null; }
+const RARITY_W = { common: 2, local: 3, timed: 4, unique: 3 };
+const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique: "Unique", ambush: "Trouble" };
+const EVENT_HAND_SIZE = 3;
+function eventEligible(id) {
+  const e = EVENTS[id];
+  if (e.r === "unique" && state.flags["done_" + id]) return false;
+  if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
+  if (e.time && e.time.indexOf(todNow()) < 0) return false;
+  return checkCond(e.cond);
+}
+// draw: in an ambush spot the roll may replace the WHOLE hand with one red Fight card (plus an escape card only if you qualify)
+function drawHand() {
+  const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = Object.keys(I.areas)[0];
+  const area = I.areas[state.area], A = area.ambush;
+  if (A && !state.noAmbush && rand() < A.chance) {
+    const list = A.list.filter(x => checkCond(x.cond) && !(x.theft && (settings.noTheft || state.thief)));
+    if (list.length) {
+      const pick = weightedPick(list);
+      return (state.hand = { kind: "ambush", enemy: pick.enemy, escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });
+    }
+  }
+  state.noAmbush = false;
+  const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: RARITY_W[EVENTS[id].r] })), cards = [];
+  while (cards.length < EVENT_HAND_SIZE && pool.length) { const x = weightedPick(pool); cards.push(x.id); pool.splice(pool.indexOf(x), 1); }
+  if (cards.length < EVENT_HAND_SIZE) {   // thin deck: repeatable cards may appear twice in one hand (uniques never do)
+    const rep = Object.keys(EVENTS).filter(id => eventEligible(id) && EVENTS[id].r !== "unique");
+    while (cards.length < EVENT_HAND_SIZE && rep.length) cards.push(rep[randInt(rep.length)]);
+  }
+  return (state.hand = { kind: "events", cards });
+}
+function curHand() { if (!state || state.mode !== "explore" || !state.loc) return null; if (!state.hand) drawHand(); return state.hand; }
+const inAmbush = () => { const h = curHand(); return !!h && h.kind === "ambush"; };
+function pickEvent(i) {
+  const h = curHand(); if (!h || h.kind !== "events") return false;
+  const id = h.cards[i]; if (!id) return false;
+  state.hand = null; state.turnCount++; advance(EVENTS[id].h || 1);
+  if (EVENTS[id].r === "unique") state.flags["done_" + id] = true;
+  runScene("ev_" + id); return true;
+}
+function fightAmbush() {
+  const h = curHand(); if (!h || h.kind !== "ambush") return false;
+  state.hand = null; state.noAmbush = true; state.turnCount++; advance(1); startCombat(h.enemy); return true;
+}
+function escapeAmbush() {
+  const h = curHand(); if (!h || h.kind !== "ambush" || !h.escape) return false;
+  const esc = h.escape; state.hand = null; state.noAmbush = true; state.turnCount++; advance(esc.h || 1);
+  runScene("escape"); applyFx(esc.fx || [], "choice"); return true;
+}
+function rest() {   // wait: costs hours, heals a little, redraws the hand
+  const h = curHand(); if (!h || h.kind !== "events") return false;
+  state.hand = null; state.turnCount++; advance(REST_HOURS); runScene("rest"); return true;
+}
+const REST_HOURS = 2;
+function goArea(id) {
+  const h = curHand(); if (!h || h.kind !== "events") return false;
+  const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
+  state.area = id; state.hand = null; state.turnCount++; advance(1); log(prose(I.areas[id].desc)); return true;
+}
+function areaOptions() { const I = ISLANDS[state.loc]; return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 })); }
+function serviceActions() {
+  const I = ISLANDS[state.loc], out = [];
+  I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
+  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: "Confront the thief wearing your old body", h: 1, why: null });
   return out;
 }
-function doAction(i) {
-  if (state.mode !== "explore") return false;
-  const a = LOCATIONS[state.loc].actions[i]; if (!a || checkReqs(a.reqs)) return false;
-  state.turnCount++;
-  if (a.explore) explore(); else runScene(a.scene);
-  return true;
+function doService(i) {
+  const h = curHand(); if (!h || h.kind !== "events") return false;
+  const s = ISLANDS[state.loc].services[i]; if (!s || checkReqs(s.reqs)) return false;
+  state.hand = null; state.turnCount++; advance(s.h || 1); runScene(s.scene); return true;
 }
+function doHunt() {
+  const h = curHand(); if (!h || h.kind !== "events" || !state.thief || state.thief.loc !== state.loc) return false;
+  state.hand = null; advance(1); startCombat("thief", { hunt: true }); return true;
+}
+function seaOptions() {
+  return Object.keys(ISLANDS).filter(d => d !== state.loc).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: islandLock(d) }));
+}
+function sail(dest) {
+  const h = curHand(); if (!h || h.kind !== "events" || !ISLANDS[dest] || dest === state.loc || islandLock(dest)) return false;
+  advance(seaHours(state.loc, dest)); moveTo(dest); return true;
+}
+function moveTo(dest) {
+  state.loc = dest; state.area = Object.keys(ISLANDS[dest].areas)[0]; state.hand = null; state.turnCount++; state.noAmbush = false;
+  log(prose(ISLANDS[dest].arrive));
+  if (state.thief) {
+    if (rand() < 0.4) state.thief.loc = pickThiefLoc();
+    if (state.thief.loc === dest) log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*");
+  }
+}
+function islandNotes() { return Object.keys(NOTES).filter(f => state.flags[f] && NOTES[f].at === state.loc).map(f => NOTES[f].text); }
+function eventBadges(id) {   // what a card promises, read off its data (shown on the card face)
+  const e = EVENTS[id], out = [], s = JSON.stringify([e.choices || [], e.fx || []]);
+  const checks = []; (e.choices || []).forEach(c => { if (c.check && checks.indexOf(c.check.stat) < 0) checks.push(c.check.stat); });
+  checks.forEach(st => out.push(STAT_NAMES[st] + " check"));
+  if (/"k":"combat"/.test(s)) out.push("Fight"); if (/"k":"(tf|pressure)"/.test(s)) out.push("Transformation"); if (/"k":"corr"/.test(s)) out.push("Corruption");
+  return out;
+}
+
 // ---------------------------------------------------------------- relieve (out-of-combat lust relief): lust only, never corruption
 function relieveText(c) {
   c = c || state.player; const d = derive(c), b = c.body, R = RELIEVE, pick = a => a[randInt(a.length)];
-  const sp = PARTS.genitals[c.parts.genitals].species, parts = [R.where[state.loc]];
+  const sp = PARTS.genitals[c.parts.genitals].species, parts = [R.where[state.loc] || R.where.sea];
   const hasCock = d.tags.has("cock"), hasPussy = d.tags.has("pussy");
   if (!hasCock && !hasPussy) parts.push(R.nothing);
   if (hasCock) { parts.push(pick(R.cock[sp])); if (b.cockLen >= 10) parts.push(R.extras.bigcock); else if (b.cockLen < 5) parts.push(R.extras.smallcock); if (ballOf(c) >= 3.5) parts.push(R.extras.bigballs); }
@@ -387,38 +482,13 @@ function relieveText(c) {
   return prose(parts.join(" "), { c });
 }
 function doRelieve() {
-  if (!state || state.mode !== "explore") return false;
+  if (!state || state.mode !== "explore" || (state.loc && inAmbush())) return false;
   const p = state.player, before = p.lust, corr = p.corruption;
   log(relieveText(p));
   p.lust = before >= 15 ? Math.max(0, before - RELIEVE.RELIEF) : 0;
   addMental(2);
-  state.turnCount++;
+  state.turnCount++; advance(1); state.hand = null;
   log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);
   if (p.corruption !== corr) throw new Error("relieve must never change corruption");
   return true;
-}
-function doHunt() { if (state.mode === "explore" && state.thief && state.thief.loc === state.loc) startCombat("thief", { hunt: true }); }
-function explore() {
-  const L = LOCATIONS[state.loc];
-  const table = L.encounters.filter(e => checkCond(e.cond) && !(e.theft && (settings.noTheft || state.thief)));
-  const pick = weightedPick(table);
-  if (pick.enemy) startCombat(pick.enemy); else runScene(pick.scene);
-}
-function travelOptions() {
-  const L = LOCATIONS[state.loc];
-  return Object.keys(L.travel).map(dest => ({ dest, name: LOCATIONS[dest].name, why: checkReqs(L.travel[dest].reqs) }));
-}
-function travel(dest) {
-  if (state.mode !== "explore") return false;
-  const t = LOCATIONS[state.loc].travel[dest]; if (!t || checkReqs(t.reqs)) return false;
-  if (dest === "ward") runScene("ward_gate"); else moveTo(dest);
-  return true;
-}
-function moveTo(dest) {
-  state.loc = dest; state.turnCount++;
-  log(prose(LOCATIONS[dest].arrive));
-  if (state.thief) {
-    if (rand() < 0.4) state.thief.loc = pickThiefLoc();
-    if (state.thief.loc === dest) log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*");
-  }
 }

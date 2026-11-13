@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "scrip", "items", "curses"];
+const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses"];
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -35,15 +35,18 @@ function adjFor(table, n) { for (const [lim, w] of ADJ[table]) if (n < lim) retu
 function clampEndow(k, v) { const [lo, hi] = ENDOW_LIMITS[k]; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" ? Math.round(v) : Math.round(v * 10) / 10, lo, hi); }
 function syncChest(c) { const b = c.body.breasts; c.parts.chest = b <= 0 ? "flat" : b <= 4 ? "modest" : "full"; }
 function makeCreature(o) {
-  const f = FORMS[o.form], sex = o.sex || "m", base = ENDOW_BASE[f.species];
-  const parts = Object.assign({}, f.parts, {
-    torso: o.torso || f.torso, chest: "flat",
+  const f = FORMS[o.form], sex = o.sex || "m", base = ENDOW_BASE[f.species], og = ORIGINS[o.origin || "human"];
+  const useOrigin = o.form === "human" && og;   // an origin only sets the starting human-shaped body; transformations replace any of it
+  const parts = Object.assign({}, f.parts, useOrigin ? { head: og.head, covering: og.covering } : {}, {
+    torso: o.torso || (useOrigin ? og.torso : f.torso), chest: "flat",
     genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
   const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
-  const c = { label: f.name, pro: o.pro || (sex === "f" ? "she" : "he"), parts, body, height: o.height || f.height,
-    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, scrip: o.scrip == null ? 10 : o.scrip, items: {}, curses: [] };
+  const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
+    stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
+    parts, body, height: o.height || (useOrigin ? og.height : f.height),
+    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, curses: [] };
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
@@ -161,11 +164,17 @@ function checkCond(k, c) {
   if (k.mentalLt != null && c.mental >= k.mentalLt) return false;
   if (k.lustGte != null && c.lust < k.lustGte) return false;
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
-  if (k.scripGte != null && c.scrip < k.scripGte) return false;
+  if (k.coinGte != null && c.coin < k.coinGte) return false;
   if (k.spGte && !((derive(c).species[k.spGte[0]] || 0) >= k.spGte[1])) return false;
   if (k.hasCurse && !((c.curses || []).length > 0)) return false;
   if (k.item && !(c.items[k.item] > 0)) return false;
   if (k.notItem && c.items[k.notItem] > 0) return false;
+  if (k.statGte && !Object.keys(k.statGte).every(s => ((c.stats || {})[s] || 0) >= k.statGte[s])) return false;
+  if (k.orient && !arr(k.orient).includes(c.orient)) return false;
+  if (k.notOrient && arr(k.notOrient).includes(c.orient)) return false;
+  if (k.tod && !arr(k.tod).includes(todNow())) return false;
+  if (k.notTod && arr(k.notTod).includes(todNow())) return false;
+  if (k.dayGte != null && dayNow() < k.dayGte) return false;
   if (k.flag && !(state.flags || {})[k.flag]) return false;
   if (k.notFlag && (state.flags || {})[k.notFlag]) return false;
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy.lust >= k.enemyLustGte)) return false;
@@ -177,6 +186,7 @@ function checkCond(k, c) {
 // ---------------------------------------------------------------- prose parser (tiny tag language)
 function raceLabel(c) {
   const d = derive(c), keys = Object.keys(d.species);
+  if (!d.nonhuman) return d.tags.has("elf") && !d.tags.has("orc") ? "elf" : d.tags.has("orc") && !d.tags.has("elf") ? "orc" : "human";
   if (!keys.length) return "human";
   const lab = k => (k === "stag" && d.tags.has("taur") ? "stag-taur" : SPECIES_LABEL[k]);
   if (keys.length === 1) return lab(keys[0]);
@@ -297,26 +307,28 @@ function makeThiefBody() {
   const mine = Object.keys(derive(state.player).species).sort((x, y) => derive(state.player).species[y] - derive(state.player).species[x])[0];
   const pool = Object.keys(FORMS).filter(f => FORMS[f].species !== mine);
   const form = pool[randInt(pool.length)], sex = rand() < 0.5 ? "m" : "f";
-  const c = makeCreature({ form, sex, lust: 15, corruption: 10, mental: 60, scrip: 18, pro: rand() < 0.2 ? "they" : null });
+  const c = makeCreature({ form, sex, lust: 15, corruption: 10, mental: 60, coin: 18, pro: rand() < 0.2 ? "they" : null });
   return c;
 }
 function doSwap() {
   if (settings.noTheft) {
-    state.player.scrip = Math.max(0, state.player.scrip - 20); addMental(-5);
+    state.player.coin = Math.max(0, state.player.coin - 20); addMental(-5);
     log("*(Body theft is disabled in your content settings: it picks your pocket instead, and is gone.)*"); return;
   }
-  if (!state.thief) state.thief = { rec: makeThiefBody(), loc: LOCATIONS[state.loc] ? pickThiefLoc() : "seam" };
+  if (!state.thief) state.thief = { rec: makeThiefBody(), loc: pickThiefLoc() };
   const before = state.player.corruption;
   swapBodies(state.player, state.thief.rec);
   state.thief.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
-  log(`*You are now ${raceLabel(state.player)}, and everything that was theirs is yours: the body, the purse, the heat in your blood, and the Corruption they were carrying. Your old life is walking away somewhere in the Seam, the Sump, or the Thornwood.*`);
+  state.identity.byTheft = true;
+  log(`*You are now ${raceLabel(state.player)}, and everything that was theirs is yours: the body, the purse, and the Corruption they were carrying. Your old body is walking away somewhere on the islands.*`);
+  log("*Your original record no longer matches the body you wear.*");
   checkEnds();
 }
-function pickThiefLoc() { const ids = Object.keys(LOCATIONS).filter(l => l !== state.loc); return ids[randInt(ids.length)]; }
+function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
 function doSwapBack() {
   if (!state.thief) return;
-  swapBodies(state.player, state.thief.rec); state.thief = null;
+  swapBodies(state.player, state.thief.rec); state.thief = null; state.identity.byTheft = false;
   log("*You take your body back, and the thief goes, empty-handed.*");
 }
 
@@ -336,13 +348,61 @@ function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never t
 function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
+// ---------------------------------------------------------------- time (it only moves forward; nothing is ever penalised for it)
+const dayNow = () => Math.floor(state.clock / 24) + 1;
+const hourNow = () => state.clock % 24;
+function todOf(h) { for (const [n, a, b] of TOD) if (h >= a && h < b) return n; return "night"; }
+const todNow = () => todOf(hourNow());
+const pad2 = n => (n < 10 ? "0" : "") + n;
+function timeText() { return `Day ${dayNow()}, ${todNow()} (${pad2(hourNow())}:00)`; }
+function dateText(day) {   // placeholder calendar: real month names, no year
+  let m = START_DATE.month, d = START_DATE.day + (day - 1);
+  while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }
+  return d + " " + MONTHS[m][0];
+}
+function advance(h) { state.clock += Math.max(0, h || 0); }
+// ---------------------------------------------------------------- overworld stats
+function statOf(c, s) { return ((c || state.player).stats || {})[s] || 0; }
+function addStat(s, n) {
+  const p = state.player, before = p.stats[s]; p.stats[s] = clamp(before + n, 1, STAT_MAX);
+  if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
+}
+function checkChance(stat, dc) { return clamp((11 - (dc - statOf(state.player, stat))) / 10, 0, 1); }   // d10 + stat >= dc
+function rollCheck(stat, dc) { const roll = randInt(10) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
+// ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
+function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
+  if (!sex) return null;
+  const o = c.orient; return o === "both" || (o === "men" && sex === "m") || (o === "women" && sex === "f");
+}
+function orientMult(c, enemyDef) { const a = attractedTo(c, enemyDef && enemyDef.sex); return a === null ? 1 : a ? 1 + ORIENT_MULT : 1 - ORIENT_MULT; }
+// ---------------------------------------------------------------- records (original identity is kept; corruption or full body theft can overwrite it)
+function recordOverwritten() { return !!(state.identity && (state.identity.byCorr || state.identity.byTheft)); }
+function checkOverwrite() {
+  const id = state.identity; if (!id || id.byCorr || state.player.corruption < OVERWRITE_CORR) return;
+  id.byCorr = true; log("*{c}Your original record is overwritten. It still exists, but it is no longer yours.{/c}*");
+}
+function recordLines() {
+  const id = state.identity, o = id.orig, p = state.player;
+  const original = [`You started your journey as ${ORIGINS[o.origin].art}. You set off from Pencreak on ${o.date}.`,
+    `Name: ${o.name || "(none)"}. Pronouns: ${o.pro}. Attracted to: ${ORIENTATIONS[o.orient]}.`];
+  const current = [`Name: ${p.name || "(none)"}. Pronouns: ${p.pro}. Attracted to: ${ORIENTATIONS[p.orient]}.`, `You are ${/^[aeiou]/i.test(raceLabel(p)) ? "an" : "a"} ${raceLabel(p)}, ${heightText(p)} tall. It is ${timeText()}.`];
+  return { original, current, overwritten: recordOverwritten(), by: [id.byCorr ? "corruption" : null, id.byTheft ? "body theft" : null].filter(Boolean) };
+}
+function setCurrentRecord(o) {   // the current record is free to change at any time
+  const p = state.player;
+  if (o.name != null) p.name = String(o.name).slice(0, 24);
+  if (o.pro && PRONOUNS[o.pro]) p.pro = o.pro;
+  if (o.orient && ORIENTATIONS[o.orient]) p.orient = o.orient;
+}
+
 function checkEnds() {
   if (!state || state.mode === "end") return;
   const p = state.player; let id = null;
-  if (p.corruption >= 100) id = "fallen"; else if (p.mental <= 0) id = "hollow"; else if ((state.losses.constable || 0) >= 3) id = "conscripted";
+  checkOverwrite();
+  if (p.corruption >= 100) id = "fallen"; else if (p.mental <= 0) id = "hollow";
   if (!id) return;
   if (settings.noBadEnds) {
-    if (id === "fallen") p.corruption = 75; else if (id === "hollow") p.mental = 25; else { state.losses.constable = 0; p.scrip = 0; }
+    if (id === "fallen") p.corruption = 75; else p.mental = 25;
     log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return;
   }
   state.mode = "end"; state.endId = id; state.combat = null; state.scene = null;

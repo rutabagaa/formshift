@@ -1,8 +1,8 @@
-# Formshift (v0.3 prototype)
+# Formshift (v0.5 prototype)
 
 Single-file browser game: `formshift_prototype.html` (open directly; no network, no build needed to play).
 
-- `src/` holds the same code split for editing (`data1-3.js` = DATA tables, `engine1-2.js` = fixed mechanics, `ui.js`, `head.html`/`tail.html`). `./build.sh` concatenates them into the single file.
+- `src/` holds the same code split for editing (`data1-4.js` = DATA tables, `engine1-2.js` = fixed mechanics, `ui.js`, `head.html`/`tail.html`). `./build.sh` concatenates them into the single file.
 - `node test/smoke.js` runs the headless suite (uses jsdom if installed; otherwise a mock DOM). `node test/balance.js [mix|lust|hp]` prints bot win rates per form/enemy (needs jsdom).
 - `docs/RESEARCH.md` = design/source references.
 
@@ -21,3 +21,18 @@ Hard rules enforced in code + tests: Corruption rises only through `gainCorrupti
 - **Corruption** renders purple through the single `.corr` class (log, sheet, card text, choice tags, appearance).
 - **Layout**: the right column carries enemy info and the combat log; six cards fit at 1280px.
 - **Style**: `docs/STYLE.md` and `docs/banned_phrases.txt`; a lint test enforces them on the masturbate text, takeover loss text and card flavor, and ratchets the rest. Balance is intentionally not a goal; `test/balance.js` is a sanity sim only.
+
+## v0.5: the island setting (first playable prototype of the new world)
+Everything the player reads about the world is **short placeholder prose** (`[placeholder: ...]` or one plain sentence) on purpose: the owner is writing the tone with us, line by line. There is no NPC dialogue except Nuki's canon lines from `docs/LORE.md`; a test enforces both that and `docs/banned_phrases.txt`. Canon is `docs/LORE.md`; style is `docs/STYLE.md`.
+
+- **Setting**: the occult-industrial city is gone. You leave Pencreak as a tribute (intro scene), pass the currents, and arrive at **Port Perryn** (ramshackle hub). Islands: Port Perryn, **St. Angus** (farmland), **Tsuzumi Isle** (Nuki's resort-casino; yokai/spirit content lives here), **Scalefall** (scorched dragon homeland, *locked* until a unique Tsuzumi event or day 10). Sailing costs hours (`SEA_HOURS`). Each island has 2-3 areas; moving between them costs an hour.
+- **Character creation** (after the 18+ gate): name, pronouns, who you are attracted to, origin (human / elf / orc: a starting body and stat lean, *soft defaults* you can transform away) and body. **Orientation** nudges lust x1.2 dealt *and* taken against enemies of a sex you are attracted to, x0.8 if not (`ORIENT_MULT`; unsexed enemies are neutral).
+- **Time**: day counter and time of day (morning 05-12, afternoon 12-18, evening 18-22, night 22-05). Actions and sailing cost hours; time never penalises you.
+- **Records** (on the sheet): *Original record* ("You started your journey as an elf. You set off from Pencreak on 4 March.") and *Current record* (editable, free). The original is **overwritten** (flag + struck-through, purple display; no ending yet) when Corruption reaches 80 (permanent) or a Skin-thief takes your body (cleared if you swap back).
+- **Six overworld stats** (placeholder names: Might, Grace, Wit, Will, Charm, Luck; range 1-10) are separate from cards. They gate event options and roll event checks (`d10 + stat >= DC`, chance shown on the button); events give +1 on success.
+- **Event hand** replaces explore-spam: each area deals ~3 face-up event cards (`EVENTS` in `src/data3.js`), filtered by body, stats, time of day, orientation and flags. Frames by rarity: **Common** (grey, anywhere), **Local** (teal, this island/area), **Timed** (blue, this place and these hours only), **Unique** (gold, once only; leaves forever and sets a flag that changes the island). A *Rest / wait* button advances 2 hours and redraws. Fixed **services** (healer, tonic stall, bunks) sit beside the hand.
+- **Ambush**: in certain spots (Perryn's Underbridge, St. Angus' Back Fields, Tsuzumi's Lantern Path, Scalefall's Ash Flats) trouble can find you: the *whole* hand is replaced by ONE red *Fight: <enemy>* card, plus an *Escape* card only if you have the stat or item for it. Nothing else is offered (no services, sailing, resting or masturbating) until it is resolved; the next hand is always safe.
+- **Corruption** is CoC-style and demonic only: only demon enemies (`imp`, `fiend`) and demonic choices raise it. Same invariants as before (`gainCorruption(n, src)`; never from lust, victories or relief). Bad ends: Corruption 100 and Mental 0. **No good endings are implemented.**
+- **Enemies** are placeholder island enemies on the old templates: `bruiser` (lust-immune), `scavenger` (weak to lust, shuffles Needy), `imp` (demon, corruption + brand on loss), `fiend` (demon, mental drain), `warden` (stag-taur charger), `thief` (the Skin-thief body theft), `wraith` (spirit).
+- **Saves**: v0.5 is a clean reset (`SAVE_VERSION 6`, new `SAVE_KEY`). Older saves are ignored or rejected with a message, never loaded. `MIGRATIONS` is empty and ready for the next bump.
+- **Dev hook** (screenshots/manual checks only): open `formshift_prototype.html#dev=creation`, `#dev=hand` or `#dev=ambush`. The Debug panel can also force an ambush for any enemy.
