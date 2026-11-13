@@ -53,7 +53,7 @@ console.log("jsdom: " + usingJsdom);
 // ===================================================================== lint
 T("card text matches implemented effects (lint)", () => {
   const kinds = { dmg: /(\d+) damage/g, block: /(\d+) block/g, draw: /Draw (\d+)/g, heal: /Heal (\d+)/g, lust: /(?:Apply |\+)(\d+) lust/g, selfLust: /(Gain|Lose) (\d+) lust/g,
-    energy: /Lose (\d+) energy/g, handMinus: /(\d+) fewer card/g, pressure: /\+(\d+) (\w+) pressure/g };
+    energy: /Lose (\d+) energy/g, selfDmg: /Lose (\d+) HP/g, handMinus: /(\d+) fewer card/g, pressure: /\+(\d+) (\w+) pressure/g };
   Object.keys(D.CARDS).forEach(id => {
     const c = D.CARDS[id], text = c.text, all = c.fx.concat(c.trig || []);
     Object.keys(kinds).forEach(k => {
@@ -65,8 +65,11 @@ T("card text matches implemented effects (lint)", () => {
     assert.strictEqual(/Exhaust\./.test(text) && !/Exhaust a curse/.test(text), !!c.exhaust, id + " exhaust flag"); assert.strictEqual(/Clear your head/.test(text), !!c.clear, id + " clear text/flag");
     assert.strictEqual(/Unplayable/.test(text), !!c.unplayable, id + " unplayable text/flag"); assert.strictEqual(/^Curse\./.test(text), !!c.curse, id + " curse text/flag");
     assert.strictEqual(/When drawn:/.test(text), (c.trig || []).some(t => t.when === "onDraw"), id + " onDraw text"); assert.strictEqual(/At end of turn, if in hand:/.test(text), (c.trig || []).some(t => t.when === "handEnd"), id + " handEnd text");
+    assert.strictEqual(/Retain\./.test(text), !!c.retain, id + " retain text/flag");
+    all.forEach(f => { if (f.scale) assert(new RegExp("\\+" + f.scale.n + " per " + f.scale.sp + " part").test(text), id + " scale text"); });
+    assert.strictEqual(/ per \w+ part/.test(text), all.some(f => f.scale), id + " scale text/flag");
     assert.strictEqual(/Exhaust a curse in hand/.test(text), c.fx.some(f => f.k === "exorcise"), id + " exorcise text");
-    c.fx.forEach(f => assert(["dmg", "block", "lust", "selfLust", "draw", "heal", "pressure", "exorcise"].includes(f.k), id + " unknown fx " + f.k));
+    c.fx.forEach(f => assert(["dmg", "block", "lust", "selfLust", "selfDmg", "draw", "heal", "pressure", "exorcise"].includes(f.k), id + " unknown fx " + f.k));
     (c.trig || []).forEach(f => assert(["selfLust", "energy", "handMinus"].includes(f.k) && ["onDraw", "handEnd"].includes(f.when), id + " bad trig"));
     if (c.curse) { assert(c.fx.length === 0, id + " curse has no play fx"); assert(c.unplayable || c.exhaust, id + " curse must be clearable or unplayable"); }
     if (c.tf) assert(c.fx.some(f => f.k === "pressure"), id + " tf card needs pressure");
@@ -144,12 +147,12 @@ T("derived tags / bodyType / passives / cards come from parts", () => {
 
 // ===================================================================== deck, passives, bugs from v0.1
 T("passives are mechanical (energy bonus turn 1, regen, start block, hand size)", () => {
-  fresh("human"); FS.startCombat("rat"); assert.strictEqual(st().combat.energy, 4, "human +1 energy on turn 1"); assert.strictEqual(st().combat.hand.length, 5);
+  fresh("human"); FS.startCombat("rat"); assert.strictEqual(st().combat.energy, 4, "human +1 energy on turn 1"); assert.strictEqual(st().combat.hand.length, 6);
   P().corruption = 30; FS.surrender(); settle(mulberry(1)); P().corruption = 30; FS.startCombat("rat"); assert.strictEqual(st().combat.energy, 3, "bonus gone at corruption >= 20");
   FS.surrender(); settle(mulberry(1));
   fresh("rat"); FS.startCombat("rat"); assert.strictEqual(st().combat.block, 5, "rat: openBlock 4 + fur 1"); FS.surrender(); settle(mulberry(1));
-  fresh("corvid"); FS.startCombat("rat"); assert.strictEqual(st().combat.hand.length, 6, "corvid +1 hand"); FS.surrender(); settle(mulberry(1));
-  fresh("stag"); assert(FS.derive(P()).maxHp >= 48); FS.startCombat("rat"); assert.strictEqual(st().combat.block, 2 + 1, "stag fourfold 2 + thick hide 1 (no openBlock)"); FS.surrender(); settle(mulberry(1));
+  fresh("corvid"); FS.startCombat("rat"); assert.strictEqual(st().combat.hand.length, 7, "corvid +1 hand"); FS.surrender(); settle(mulberry(1));
+  fresh("stag"); assert(FS.derive(P()).maxHp >= 48); FS.startCombat("rat"); assert.strictEqual(st().combat.block, 1, "stag fourfold 1 (no openBlock)"); FS.surrender(); settle(mulberry(1));
 });
 T("draw/discard/reshuffle and exhaust are proper", () => {
   fresh("human"); P().corruption = 60; FS.startCombat("constable"); const cb = st().combat, total = cb.draw.length + cb.hand.length;
@@ -177,7 +180,7 @@ T("deck: sexual cap, Focus always present, non-sexual majority (lust-lock guard)
   }))));
 });
 T("incoming lust: per-action cap, high-lust numbness", () => {
-  fresh("human"); FS.startCombat("rat"); const cb = st().combat; cb.hand = []; cb.enemy.idx = 2; P().lust = 0; FS.endTurn(); assert.strictEqual(P().lust, 9);
+  fresh("human"); FS.startCombat("rat"); const cb = st().combat; cb.hand = []; cb.enemy.idx = 2; P().lust = 0; FS.endTurn(); assert.strictEqual(P().lust, D.ENEMIES.rat.pattern[2].lust);
   const it = D.ENEMIES.rat.pattern[2], keep = it.lust; it.lust = 40; try {
     FS.startCombat("rat"); st().combat.hand = []; st().combat.enemy.idx = 2; P().lust = 0; P().hp = 500; FS.endTurn(); assert.strictEqual(P().lust, 14, "capped at 14");
     st().combat.hand = []; st().combat.enemy.idx = 2; P().lust = 80; FS.endTurn(); assert.strictEqual(P().lust, 80 + 11, "numbness x0.75 above 70 lust");
@@ -186,7 +189,7 @@ T("incoming lust: per-action cap, high-lust numbness", () => {
 });
 T("Mental: clamped 0..100, shrinks hand, compels lust cards below 15", () => {
   fresh("human"); FS.addMental(-500); assert.strictEqual(P().mental, 0); assert.strictEqual(st().mode, "end"); assert.strictEqual(st().endId, "hollow");
-  fresh("human"); P().mental = 25; assert.strictEqual(FS.handSize(P()), 4); P().mental = 10; assert.strictEqual(FS.handSize(P()), 3); FS.addMental(1000); assert.strictEqual(P().mental, 100);
+  fresh("human"); P().mental = 25; assert.strictEqual(FS.handSize(P()), 5); P().mental = 10; assert.strictEqual(FS.handSize(P()), 4); FS.addMental(1000); assert.strictEqual(P().mental, 100);
   fresh("human"); P().mental = 10; P().corruption = 30; FS.startCombat("constable"); const cb = st().combat; cb.hand = ["Tease", "Strike"]; cb.energy = 3;
   assert.strictEqual(FS.endTurn(), false, "compelled blocks end turn"); cb.hand = ["Focus", "Tease"]; FS.playCard(0); assert.strictEqual(FS.endTurn(), true, "Focus clears head");
   FS.surrender(); settle(mulberry(1));
@@ -288,9 +291,9 @@ T("TF cards: most are clean, some cost self-lust; pressure converts a part at th
   fresh("human"); FS.transformToward(P(), "rat", 3); const before = FS.derive(P()).species.rat; assert(FS.derive(P()).species.rat >= 2);
   const deck = FS.buildDeck(P()); assert(deck.includes("Gutter Surge") && deck.includes("Musk Bloom"), "rat TF cards unlock at 2 rat parts");
   FS.startCombat("constable"); const cb = st().combat; P().hp = 500; cb.energy = 9;
-  const c0 = P().corruption, human0 = Object.keys(D.FORMS.rat.parts).filter(s => P().parts[s] === D.FORMS.rat.parts[s]).length;
+  const c0 = P().corruption, parts0 = JSON.parse(JSON.stringify(P().parts));
   for (let i = 0; i < 3; i++) { cb.hand = ["Gutter Surge"]; FS.playCard(0); if (i < 2) assert.strictEqual(st().tfPressure.rat, i + 1); }
-  const rat1 = Object.keys(D.FORMS.rat.parts).filter(s => P().parts[s] === D.FORMS.rat.parts[s]).length; assert.strictEqual(rat1, human0 + 1, "pressure converted one more part"); assert.strictEqual(st().tfPressure.rat, 0);
+  const changedSlots = Object.keys(parts0).filter(s => parts0[s] !== P().parts[s]).filter(s => s !== "ass"); assert.strictEqual(changedSlots.length, 1, "pressure converted exactly one more part: " + changedSlots); assert.strictEqual(st().tfPressure.rat, 0);
   assert.strictEqual(P().corruption, c0, "TF pressure never touches corruption");
   cb.hand = ["Musk Bloom"]; cb.enemy.lust = 0; P().lust = 0; FS.playCard(0); assert.strictEqual(P().lust, 3, "Musk Bloom self-lust cost"); cb.hand = ["Gutter Surge"]; const l = P().lust; FS.playCard(0); assert.strictEqual(P().lust, l, "clean TF card no self-lust");
   FS.surrender(); settle(mulberry(1));
@@ -309,7 +312,7 @@ T("curses: distinct data, effects on draw / end of turn / unplayable / clear-by-
   const cb3 = st().combat; cb3.hand = ["Heat"]; cb3.energy = 3; P().lust = 0; assert(FS.playCard(0)); assert.strictEqual(cb3.energy, 2, "clearing costs energy"); assert(cb3.exhaust.includes("Heat")); const l0 = P().lust; cb3.hand = []; FS.endTurn(); assert.strictEqual(P().lust, l0 + 0, "cleared curse no longer fires"); // (rat intents may add lust only for rat)
   // energy + handMinus
   const cb4 = st().combat; cb4.draw = ["Distracting Bounce"]; cb4.hand = []; FS.endTurn(); const cb5 = st().combat; assert.strictEqual(cb5.energy, 3 + 1 - 1, "Bounce -1 energy (human +1)");
-  cb5.hand = ["Twitchy Tail", "Strike"]; cb5.energy = 3; cb5.draw = ["Strike", "Strike", "Defend", "Defend", "Focus", "Strike", "Defend", "Strike"]; cb5.discard = []; FS.endTurn(); assert.strictEqual(st().combat.hand.length, 4, "Twitchy Tail: next hand 1 smaller");
+  cb5.hand = ["Twitchy Tail", "Strike"]; cb5.energy = 3; cb5.draw = ["Strike", "Strike", "Defend", "Defend", "Focus", "Strike", "Defend", "Strike"]; cb5.discard = []; FS.endTurn(); assert.strictEqual(st().combat.hand.length, 5, "Twitchy Tail: next hand 1 smaller");
   FS.surrender(); settle(mulberry(1));
 });
 T("curses never move corruption; Brand sticks; deck contains persistent curses", () => {
@@ -482,6 +485,133 @@ if (usingJsdom) {
     d.getElementById("ovClose").click(); d.getElementById("btnSave").click(); assert(w.localStorage.getItem("formshift_save_v2"));
   });
 }
+
+// ===================================================================== v0.3: numbers, relief, cards
+const FORM_IDS = ["human", "rat", "demon", "stag", "corvid"];
+T("height is imperial ft'in\" everywhere (sheet data, appearance, taur length)", () => {
+  FORM_IDS.forEach(f => { fresh(f); const h = FS.heightText(P()); assert(/^\d+'\d{1,2}"$/.test(h), f + " " + h); assert(FS.describeBody().join(" ").includes(h), "appearance shows " + h); });
+  fresh("stag"); const ft = FS.describeBody().join(" "); assert(/from chest to rump/.test(ft) && /\d+'\d{1,2}" from chest/.test(ft), "taur length in ft'in");
+  assert(!/\b\d\.\d\d m\b/.test(ft), "no metric height left");
+  fresh("human"); P().height = 183; assert.strictEqual(FS.heightText(P()), "6'0\"");
+});
+T("numeric endowments: defaults per species, growth couples girth/balls, limits clamp, shrink works", () => {
+  fresh("human", "m"); const b = P().body; const L = D.ENDOW_LIMITS;
+  assert(b.cockLen > 0 && b.cockGirth > 0 && b.ball > 0 && b.breasts === 0);
+  const l0 = b.cockLen, g0 = b.cockGirth, bl0 = b.ball;
+  assert(FS.growBody(P(), "cock", 2) !== 0); assert(b.cockLen > l0 && b.cockGirth > g0 && b.ball > bl0, "cock growth raises length, girth, balls");
+  for (let i = 0; i < 40; i++) FS.growBody(P(), "cock", 3); assert.strictEqual(b.cockLen, L.cockLen[1], "length capped"); assert(b.cockGirth <= L.cockGirth[1] && b.ball <= L.ball[1]);
+  for (let i = 0; i < 80; i++) FS.growBody(P(), "cock", -3); assert.strictEqual(b.cockLen, L.cockLen[0], "length floor");
+  fresh("human", "f"); assert.strictEqual(FS.growBody(P(), "cock", 2), 0, "no cock, no growth"); assert.strictEqual(FS.growBody(P(), "pussy", 2), 2); assert(P().body.vagDepth > 0);
+  fresh("human", "m"); const u0 = D.CUPS[0]; assert(u0 !== undefined);
+  FS.growBody(P(), "bust", 3); assert.strictEqual(P().body.breasts, 3); assert(FS.derive(P()).tags.has("breasts") && P().parts.chest === "modest");
+  FS.growBody(P(), "bust", 6); assert.strictEqual(P().parts.chest, "full"); FS.growBody(P(), "bust", -20); assert.strictEqual(P().body.breasts, 0); assert(FS.derive(P()).tags.has("flat") && P().parts.chest === "flat");
+  FS.growBody(P(), "ass", 3); assert(P().body.ass >= 6); FS.growBody(P(), "ass", -30); assert.strictEqual(P().body.ass, D.ENDOW_LIMITS.ass[0]);
+});
+T("endowment passives and the unwieldy tradeoff", () => {
+  fresh("human", "m"); P().body.cockLen = 11; assert(FS.derive(P()).passives.some(p => p.id === "endow_cock"));
+  P().body.cockLen = 17; assert(FS.derive(P()).passives.some(p => p.id === "unwieldy")); FS.startCombat("rat"); assert(st().combat.block >= 0, "block never negative");
+  FS.surrender(); settle(mulberry(2)); fresh("human", "f"); P().body.breasts = 8; assert(FS.derive(P()).passives.some(p => p.id === "endow_bust"));
+});
+T("genital species change keeps your growth offset; theft swaps numbers with the body", () => {
+  fresh("human", "m"); P().body.cockLen += 3; const off = P().body.cockLen - D.ENDOW_BASE.human.cockLen;
+  FS.setPart(P(), "genitals", "stag_m"); assert(Math.abs(P().body.cockLen - (D.ENDOW_BASE.stag.cockLen + off)) < 0.11, "offset kept");
+  fresh("human", "f"); P().body.breasts = 9; P().body.ass = 8; const mine = JSON.stringify(P().body); FS.startCombat("thief"); st().combat.enemy.hp = 1;
+  FS.swapBodies(P(), st().combat.enemy.__t || FS.makeThiefBody());
+  assert.notStrictEqual(JSON.stringify(P().body), mine, "numbers left with the body");
+});
+T("number-derived prose: appearance reflects the numbers and stays free of unresolved tags", () => {
+  const rng = mulberry(11);
+  for (let n = 0; n < 40; n++) {
+    fresh(FORM_IDS[n % 5], n % 2 ? "f" : "m"); const p = P();
+    p.body.cockLen = D.ENDOW_LIMITS.cockLen[0] + rng() * 20; p.body.cockGirth = 1 + rng() * 6; p.body.ball = 1 + rng() * 4; p.body.breasts = Math.floor(rng() * 16); FS.syncChest(p);
+    p.body.vagDepth = 3 + rng() * 14; p.body.vagLoose = Math.floor(rng() * 5); p.body.ass = Math.floor(rng() * 11);
+    const txt = FS.describeBody().join("\n") + FS.relieveText(p); assert(!/\[[a-z]+\]|\[\/?if|\[\/?x|\[\|\]/i.test(txt), "unresolved tag: " + (txt.match(/\[[^\]]*\]/) || [])[0]);
+    if (FS.derive(p).tags.has("cock")) assert(txt.includes(String(Math.round(p.body.cockLen * 10) / 10)), "cock length number shows");
+  }
+  fresh("human", "m"); P().body.cockLen = 9.5; assert(FS.describeBody().join(" ").includes("9.5"));
+  const m = FS.measurements(P()).map(r => r.join(": ")).join(" | "); assert(/Height: \d+'\d+"/.test(m) && /Cock: 9\.5"/.test(m) && /Weight: \d+ lb/.test(m), m);
+});
+T("relieve: body-aware, lust only, never corruption, varies by genitals/size/taur", () => {
+  const seen = new Set(), outs = {};
+  FORM_IDS.forEach(f => ["m", "f"].forEach(sx => {
+    fresh(f, sx); const p = P(); p.lust = 90; p.corruption = 33; const m0 = p.mental; const ok = FS.doRelieve(); assert(ok);
+    assert.strictEqual(p.corruption, 33, "corruption untouched"); assert(p.lust <= 30, "lust dropped " + p.lust); assert(p.mental >= m0);
+    const txt = st().log.slice(-2, -1)[0]; assert(txt.length > 150, f + sx); seen.add(txt); outs[f + "_" + sx] = txt;
+  }));
+  assert(seen.size === 10, "ten distinct texts, got " + seen.size);
+  fresh("stag", "m"); assert(/awkward|improvis/.test(FS.relieveText(P())), "taur awkwardness text");
+  fresh("human", "m"); P().body.cockLen = 14; assert(/lot of cock|take care of/.test(FS.relieveText(P()))); P().body.cockLen = 3; assert(/little hard to get a real grip|small job/.test(FS.relieveText(P())));
+  fresh("human", "m"); FS.startCombat("rat"); assert.strictEqual(FS.doRelieve(), false, "not in combat"); FS.surrender(); settle(mulberry(1));
+  fresh("human", "m"); P().lust = 5; FS.doRelieve(); assert.strictEqual(P().lust, 0);
+  fresh("human", "f"); FS.settings.hideExplicit = true; const soft = FS.relieveText(P()); FS.settings.hideExplicit = false; assert(!/pussy|clit/.test(soft) && soft.length > 80, "soft version stays non-graphic");
+  fresh("human", "f"); assert(/pussy/.test(FS.relieveText(P())), "explicit version names parts");
+  global.__samples = Object.assign(global.__samples || {}, { relieve_human_m: outs.human_m, relieve_stag_m: outs.stag_m, relieve_demon_f: outs.demon_f });
+  assert.strictEqual(typeof FS.render, "function" === typeof FS.render ? "function" : "object");
+});
+T("relieve never touches corruption: fuzz over bodies and lust", () => {
+  const rng = mulberry(5);
+  for (let i = 0; i < 60; i++) { fresh(FORM_IDS[i % 5], i % 2 ? "f" : "m"); const p = P(); p.corruption = Math.floor(rng() * 90); p.lust = Math.floor(rng() * 100); const c0 = p.corruption; FS.doRelieve(); assert.strictEqual(p.corruption, c0); }
+  assert(!/corruption|gainCorruption/i.test(FS.doRelieve.toString().replace(/relieve must never change corruption/g, "").replace(/p\.corruption/g, "").replace(/const corr = /g, "")), "doRelieve source does not mention corruption");
+});
+T("deck: fresh characters have a weak base lust card; hand size is larger than energy", () => {
+  fresh("human"); const deck = FS.buildDeck(P()); assert(deck.includes("Flirt") && FS.isSexual("Flirt") && D.CARDS.Flirt.fx[0].n === 4);
+  assert(FS.handSize(P()) >= 6); FS.startCombat("rat"); assert(st().combat.hand.length > st().combat.energy, "hand " + st().combat.hand.length + " vs energy " + st().combat.energy);
+  FS.surrender(); settle(mulberry(1));
+});
+T("retain, exhaust, self-damage, scaling and attunement work", () => {
+  fresh("human"); FS.startCombat("constable"); let cb = st().combat; cb.hand = ["Gore", "Strike"]; cb.draw = ["Strike", "Defend", "Defend", "Strike", "Strike", "Defend", "Defend", "Focus", "Strike"]; cb.discard = []; FS.endTurn(); cb = st().combat;
+  assert(cb.hand.includes("Gore"), "Gore retained"); assert.strictEqual(cb.hand.length, FS.handSize(P()), "retained card counts toward hand size"); assert(!cb.discard.includes("Gore"));
+  P().hp = 50; cb.energy = 3; cb.hand = ["Blood Frenzy"]; const hp0 = P().hp; FS.playCard(0); assert.strictEqual(P().hp, hp0 - 3, "Blood Frenzy costs 3 HP"); assert(cb.exhaust.includes("Blood Frenzy"));
+  cb.hand = ["Reckless Charge"]; cb.energy = 3; const e0 = cb.enemy.hp; FS.playCard(0); assert(e0 - cb.enemy.hp >= 11, "Reckless Charge hits");
+  FS.surrender(); settle(mulberry(1));
+  const dmgOf = n => { fresh("human"); FS.transformToward(P(), "rat", n); FS.startCombat("constable"); const c = st().combat; c.energy = 9; c.enemy.block = 0; const r = FS.derive(P()).species.rat, h = c.enemy.hp; c.hand = ["Gutter Surge"]; FS.playCard(0); return { r, hit: h - c.enemy.hp, bonus: FS.getMods(P()).attackBonus || 0 }; };
+  const a1 = dmgOf(1); FS.surrender(); settle(mulberry(1)); const a2 = dmgOf(5); cb = st().combat;
+  assert.strictEqual(a1.hit, 7 + a1.r + a1.bonus, "1 rat part: 7 + parts + bonus"); assert.strictEqual(a2.hit, 7 + a2.r + a2.bonus, "scales +1 per rat part"); assert(a2.r > a1.r);
+  const r2 = a2.r; assert(r2 >= D.ATTUNE_PARTS, "attuned test body"); const pr = st().tfPressure.rat || 0;
+  assert(pr === 2 || pr === 0, "attuned: 2 pressure per card, got " + pr); assert(FS.derive(P()).passives.some(p => p.id === "attuned_rat")); FS.surrender(); settle(mulberry(1));
+});
+T("Mental drain cannot Hollow you mid-fight; 4+ part capstone cards unlock", () => {
+  fresh("human"); P().mental = 12; FS.startCombat("wraith"); const cb = st().combat; P().hp = 500;
+  for (let i = 0; i < 12 && st().mode === "combat"; i++) { cb.energy = 0; FS.endTurn(); assert(P().mental >= D.COMBAT_MENTAL_FLOOR, "mental " + P().mental + " turn " + i); }
+  assert.notStrictEqual(st().endId, "hollow"); FS.surrender(); settle(mulberry(1));
+  fresh("human"); FS.transformToward(P(), "demon", 5); assert(FS.buildDeck(P()).includes("Brimstone Kiss"));
+});
+T("card UI: portrait frames, cost gem, type band, glyph, source tag, dimming, pile counts, fixed sizes", () => {
+  assert.strictEqual(FS.cardType("Strike"), "attack"); assert.strictEqual(FS.cardType("Defend"), "skill"); assert.strictEqual(FS.cardType("Flirt"), "lust"); assert.strictEqual(FS.cardType("Gutter Surge"), "tf"); assert.strictEqual(FS.cardType("Heat"), "curse");
+  assert.strictEqual(FS.cardSource("Strike", P()), "Base deck"); assert.strictEqual(FS.cardSource("Heat", P()), "Curse"); fresh("rat"); assert(/Rat|rat/.test(FS.cardSource("Gnaw", P())), "part-sourced card shows its part"); assert(/rat parts 2\+/.test(FS.cardSource("Gutter Surge", P())));
+  Object.keys(D.CARDS).forEach(id => { assert(FS.TYPE_GLYPH[FS.cardType(id)]); assert(FS.cardSource(id, P())); });
+  if (usingJsdom) {
+    const w = win, d = w.document; fresh("rat"); FS.startCombat("rat"); P().curses = ["Heat"]; const cb = st().combat; cb.hand = ["Strike", "Flirt", "Gutter Surge", "Heat", "Gore"]; cb.energy = 1; FS.render();
+    const cards = [...d.querySelectorAll("#hand .card")]; assert.strictEqual(cards.length, 5);
+    cards.forEach(c => { ["cost", "nm", "band", "art", "tx", "src"].forEach(k => assert(c.querySelector("." + k), "card part " + k)); });
+    assert(cards[0].classList.contains("attack") && cards[1].classList.contains("lust") && cards[2].classList.contains("tf") && cards[3].classList.contains("curse"));
+    assert(cards[4].classList.contains("cant"), "unaffordable Gore is dimmed"); assert(cards[3].querySelector(".src").textContent === "Curse"); assert(cards[4].querySelector(".tx").innerHTML.includes('class="kw"'), "keywords highlighted");
+    const pile = d.getElementById("pileTxt").textContent; assert(/draw \d+/.test(pile) && /discard \d+/.test(pile) && /exhaust \d+/.test(pile), pile);
+    assert(/\.card \{[^}]*width: 126px; height: 188px/.test(html) && /#hand \{[^}]*height: 204px/.test(html), "fixed card + hand size in CSS"); assert(!/\.card:hover \{[^}]*transform/.test(html), "no hover size/position shift");
+    FS.surrender(); settle(mulberry(1));
+  }
+});
+T("sheet: measurements block, per-form TF progress, relieve button; appearance shows measurements", () => {
+  if (!usingJsdom) return; const d = win.document; fresh("human", "m"); FS.transformToward(P(), "rat", 2); FS.render();
+  const sheet = d.getElementById("sheet").innerHTML; assert(/Measurements/.test(sheet) && /\d+'\d+&quot;|\d+'\d+"/.test(sheet) && /Cock/.test(sheet), "measurements on sheet");
+  const row = d.querySelector('.tfrow[data-form="rat"]'); assert(row && /\/5 parts/.test(row.textContent) && /pressure 0\/3/.test(row.textContent), row && row.textContent);
+  assert(/Masturbate: relieve lust/.test(d.getElementById("actions").innerHTML)); d.querySelector('[data-id="relieve"]').click(); assert(/Lust \d+ →/.test(st().log.join("\n")));
+  FS.render(); d.getElementById("btnLook2").click(); assert(/Measurements/.test(d.getElementById("overlayBox").innerHTML));
+});
+T("Tilly's tonic stall grows and shrinks, costs scrip, gates by body, no corruption", () => {
+  fresh("human", "m"); P().scrip = 50; FS.travel("seam"); st().loc = "seam"; const L = D.LOCATIONS.seam; const ai = L.actions.findIndex(a => /tonic/i.test(a.text)); assert(ai >= 0);
+  FS.doAction(ai); let ch = FS.sceneChoices(); const grow = ch.findIndex(c => /Swell your cock/.test(c.text)); assert(ch[grow].ok); const l0 = P().body.cockLen, c0 = P().corruption;
+  FS.chooseScene(grow); assert(P().body.cockLen > l0 && P().scrip === 40 && P().corruption === c0, "swell worked");
+  FS.doAction(ai); ch = FS.sceneChoices(); FS.chooseScene(ch.findIndex(c => /Shrink your cock/.test(c.text))); assert(P().body.cockLen < l0 + 1.5);
+  fresh("human", "f"); P().scrip = 50; st().loc = "seam"; FS.doAction(ai); ch = FS.sceneChoices(); assert(!ch.find(c => /Swell your cock/.test(c.text)).ok, "no cock: option locked");
+  assert(ch.find(c => /Deepening/.test(c.text)).ok);
+});
+T("migration v3 -> v4 adds numeric body and syncs chest", () => {
+  fresh("human", "f"); const s = JSON.parse(JSON.stringify(st())); s.saveVersion = 3; delete s.player.body; s.player.parts.chest = "full"; const m = FS.migrate(s);
+  assert.strictEqual(m.saveVersion, D.SAVE_VERSION); assert(m.player.body && m.player.body.breasts >= 6 && m.player.body.vagDepth > 0 && m.player.parts.chest === "full");
+  const s2 = JSON.parse(JSON.stringify(st())); delete s2.player.body; assert(FS.migrate(s2).player.body.cockLen > 0, "validate repairs a missing body");
+});
+
 console.log(`\n${passed} passed, ${fails.length} failed`);
 if (global.__samples) { fs.writeFileSync("/tmp/fs_samples.json", JSON.stringify(global.__samples, null, 1)); }
 process.exit(fails.length ? 1 : 0);

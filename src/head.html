@@ -35,23 +35,31 @@
   #energy { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   #energyOrb { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe19a, #c79a3b 55%, #5c4413); color: #1a1205;
     font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; border: 2px solid #f0cf7a; }
-  #hand { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; flex: 1; min-height: 120px; }
-  .card { width: 138px; background: var(--panel2); border: 1px solid var(--brass-dim); border-radius: 6px; padding: 8px 9px; cursor: pointer; font-size: 13px; position: relative; transition: transform .1s; }
-  .card:hover { transform: translateY(-5px); border-color: var(--brass); }
-  .card.sexual { border-color: var(--lust); background: linear-gradient(#26151f, var(--panel2)); }
-  .card.curse { border-color: #86b13e; background: linear-gradient(#1f2a12, #141a0c); box-shadow: inset 0 0 0 1px #3d5a1a; }
-  .card.curse .nm { color: #c9e58f; }
-  .card.curse .cost { background: #86b13e; }
-  .card.curse.unplayable { cursor: not-allowed; opacity: .85; }
-  .card .tag.ctag { color: #9fc45a; } .card .tag.ttag { color: #7fb7d9; }
-  .card.tf { border-color: #4f8fb8; background: linear-gradient(#111f29, var(--panel2)); }
-  .card.junk { border-color: #55503f; opacity: .85; }
-  .card.cant { opacity: .45; cursor: not-allowed; }
-  .card.compelled { box-shadow: 0 0 10px var(--lust); }
-  .card .nm { font-weight: 700; margin-bottom: 4px; padding-right: 22px; color: #f0e4c6; }
-  .card .cost { position: absolute; top: 5px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--brass); color: #1a1205; font-weight: 800; text-align: center; font-size: 12px; line-height: 20px; }
-  .card .tx { color: var(--text); line-height: 1.35; }
-  .card .tag { font-size: 10px; color: var(--lust); text-transform: uppercase; margin-top: 4px; }
+  #hand { display: flex; gap: 8px; flex-wrap: nowrap; align-items: flex-start; flex: 1; height: 204px; min-height: 204px; overflow-x: auto; overflow-y: hidden; padding: 4px 4px 8px 4px; }
+  #handbar { height: 232px; min-height: 232px; }
+  #combatPanel { min-height: 150px; }
+  #pileTxt { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+  #pileTxt span { background: #0c0a07; border: 1px solid var(--line); border-radius: 10px; padding: 1px 7px; font-size: 11px; color: var(--muted); }
+  /* ---- portrait cards: fixed size, nothing reflows on hover or state change */
+  .card { flex: 0 0 auto; width: 126px; height: 188px; box-sizing: border-box; background: var(--panel2); border: 2px solid var(--brass-dim); border-radius: 8px; padding: 0; cursor: pointer; font-size: 11.5px; position: relative; overflow: hidden; display: flex; flex-direction: column; user-select: none; }
+  .card:hover { border-color: var(--brass); box-shadow: 0 0 10px rgba(199,154,59,.45); }
+  .card .nm { font-weight: 700; color: #f0e4c6; font-size: 12.5px; line-height: 1.15; height: 29px; padding: 4px 6px 0 28px; overflow: hidden; display: flex; align-items: center; }
+  .card .cost { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe19a, #c79a3b 60%, #5c4413); color: #1a1205; font-weight: 800; text-align: center; font-size: 13px; line-height: 22px; border: 1px solid #f0cf7a; z-index: 2; }
+  .card .band { height: 14px; line-height: 14px; font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; text-align: center; color: #1a1205; background: var(--brass-dim); font-weight: 700; }
+  .card .art { height: 36px; display: flex; align-items: center; justify-content: center; font-size: 25px; color: var(--brass); background: rgba(0,0,0,.28); border-bottom: 1px solid rgba(0,0,0,.5); }
+  .card .tx { flex: 1; color: var(--text); line-height: 1.28; padding: 5px 6px; overflow: hidden; }
+  .card .src { height: 16px; line-height: 16px; font-size: 9.5px; color: var(--muted); text-align: center; background: rgba(0,0,0,.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+  .card .kw { color: #e9c46a; font-weight: 700; }
+  .card.attack .band { background: #a8512f; } .card.attack .art { color: #d9825c; }
+  .card.skill .band { background: #4b7c8f; } .card.skill .art { color: #7fb7d9; }
+  .card.lust { border-color: var(--lust); background: linear-gradient(#26151f, var(--panel2)); } .card.lust .band { background: var(--lust); } .card.lust .art { color: #ff7fb1; }
+  .card.tf { border-color: #4f8fb8; background: linear-gradient(#111f29, var(--panel2)); } .card.tf .band { background: #4f8fb8; } .card.tf .art { color: #9ad0ee; }
+  .card.curse { border-color: #86b13e; background: linear-gradient(#1f2a12, #141a0c); } .card.curse .band { background: #86b13e; } .card.curse .art { color: #9fc45a; } .card.curse .nm { color: #c9e58f; } .card.curse .cost { background: #86b13e; border-color: #c9e58f; }
+  .card.junk { border-color: #55503f; } .card.junk .band { background: #55503f; color: #ddd; }
+  .card.sexual { }
+  .card.cant, .card.unplayable { filter: grayscale(.85) brightness(.62); cursor: not-allowed; }
+  .card.curse.unplayable { filter: brightness(.8); }
+  .card.compelled { box-shadow: 0 0 12px var(--lust); }
   button, .btn { background: #241d13; color: var(--text); border: 1px solid var(--line); padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; font-family: inherit; }
   button:hover:not(:disabled) { border-color: var(--brass); color: #fff; }
   button:disabled { opacity: .45; cursor: not-allowed; }
@@ -59,6 +67,9 @@
   .abtn .why { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
   .abtn.choice { border-color: var(--brass-dim); }
   h3 { margin: 0 0 8px 0; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .mrow { display: flex; justify-content: space-between; gap: 6px; } .mrow span { color: var(--muted); }
+  .tfrow { margin: 5px 0; } .tfrow .tfname { display: inline-block; width: 52px; font-size: 12px; color: var(--brass); } .pips { display: inline-flex; gap: 2px; margin-right: 6px; } .pips i { width: 9px; height: 9px; border: 1px solid var(--brass-dim); background: #0c0a07; display: inline-block; } .pips i.on { background: var(--brass); }
+  .abtn.relieve { border-color: var(--lust); }
   .bar { margin: 6px 0; font-size: 12px; }
   .bar .lbl { display: flex; justify-content: space-between; color: var(--muted); }
   .bar .track { height: 10px; background: #0c0a07; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
@@ -81,7 +92,7 @@
 <body>
 <div id="app">
   <div id="header" class="panel">
-    <div id="title">Formshift<small>v0.2 prototype · adults only</small></div>
+    <div id="title">Formshift<small>v0.3 prototype · adults only</small></div>
     <div class="row">
       <button id="btnLook">Look at yourself</button>
       <button id="btnSave">Save</button><button id="btnLoad">Load</button><button id="btnNew">New Run</button>

@@ -19,7 +19,9 @@ function renderSheet() {
     <div class="small">Scrip: <b>${p.scrip}</b> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
     <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill">${t}</span>`).join("")}</div>
     ${p.curses.length ? `<div class="small" style="margin-top:6px;color:#9fc45a">Curses: ${p.curses.map(esc).join(", ")}</div>` : ""}
-    ${Object.keys(state.tfPressure).some(k => state.tfPressure[k] > 0) ? `<div class="small">TF pressure: ${Object.keys(state.tfPressure).filter(k => state.tfPressure[k] > 0).map(k => k + " " + state.tfPressure[k] + "/" + TF_PRESSURE_THRESHOLD).join(", ")}</div>` : ""}
+    ${tfProgressHtml(p, d)}
+    <h3 style="margin-top:12px">Measurements</h3>
+    <div class="small" id="measure">${measurements(p).map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
     <div class="small">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
     <h3 style="margin-top:12px">Passives</h3>
     <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${esc(x.text)}</div>`).join("") : "None."}</div>
@@ -28,16 +30,29 @@ function renderSheet() {
     <div style="margin-top:10px"><button id="btnLook2" style="width:100%">Look at yourself</button></div>`;
   $("btnLook2").onclick = showAppearance;
 }
+function tfProgressHtml(p, d) {
+  const rows = Object.keys(FORMS).filter(f => f !== "human").map(f => {
+    const have = d.species[f] || 0, press = state.tfPressure[f] || 0;
+    const total = Object.keys(FORMS[f].parts).filter(sl => PARTS[sl][FORMS[f].parts[sl]].species === f).length;
+    if (!have && !press) return "";
+    const pips = Array.from({ length: total }, (_, i) => `<i class="${i < have ? "on" : ""}"></i>`).join("");
+    return `<div class="tfrow" data-form="${f}"><span class="tfname">${esc(SPECIES_LABEL[f])}</span><span class="pips">${pips}</span><span class="small">${have}/${total} parts &middot; pressure ${press}/${TF_PRESSURE_THRESHOLD}${have >= ATTUNE_PARTS ? " &middot; <b>attuned</b>" : ""}</span></div>`;
+  }).join("");
+  return rows ? `<h3 style="margin-top:12px">Transformation progress</h3>${rows}` : "";
+}
 function renderLog() {
   const L = $("log");
   L.innerHTML = state.log.map(m => `<p class="${m.charAt(0) === "*" && m.length < 90 ? "sys" : ""}">${fmt(m)}</p>`).join("");
   L.scrollTop = L.scrollHeight;
 }
 function cardEl(id, i, cb) {
-  const c = CARDS[id], sexual = isSexual(id), comp = isCompelled(id);
+  const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id);
+  const cant = cb.energy < c.cost || !!c.unplayable;
   const d = document.createElement("div");
-  d.className = "card" + (c.curse ? " curse" : "") + (c.tf ? " tf" : "") + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (c.junk ? " junk" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
-  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="tx">${esc(c.text)}</div>${sexual ? '<div class="tag">lust</div>' : ""}${c.curse ? '<div class="tag ctag">curse</div>' : ""}${c.tf ? '<div class="tag ttag">transformation</div>' : ""}${comp ? '<div class="tag">compelled</div>' : ""}`;
+  d.className = "card " + type + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
+  const tx = esc(c.text).replace(/\b(Retain|Exhaust|Unplayable|Clear your head)\b/g, '<span class="kw">$1</span>');
+  d.title = id + " (" + TYPE_LABEL[type] + ", cost " + c.cost + "): " + c.text + (comp ? " Compelled: you must play this." : "");
+  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${comp ? " · compelled" : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}</div><div class="src">${esc(cardSource(id))}</div>`;
   d.onclick = () => { playCard(i); render(); };
   return d;
 }
@@ -50,7 +65,7 @@ function renderCombat() {
     : bar("Enemy lust (full = lust victory)", e.lust, e.lustMax, "f-lust") + `<div class="small">${L.resist >= 0.5 ? "Resists lust" : L.resist < 0 ? "Weak to lust" : "Normal lust"}${L.likes.length ? " · likes: " + L.likes.join(", ") : ""}${L.dislikes.length ? " · dislikes: " + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`;
   $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;(guard " + e.block + ")" : ""}</h3>${bar("HP", e.hp, e.maxHp, "f-hp")}${lustInfo}<div class="intent">Next: ${esc(intentText(it))}</div>`;
   $("energyOrb").textContent = cb.energy; $("blockTxt").textContent = "block " + cb.block;
-  $("pileTxt").textContent = `draw ${cb.draw.length} · discard ${cb.discard.length} · turn ${cb.turn}`;
+  $("pileTxt").innerHTML = `<span>draw ${cb.draw.length}</span><span>discard ${cb.discard.length}</span><span>exhaust ${cb.exhaust.length}</span><span>turn ${cb.turn}</span>`;
   const hand = $("hand"); hand.innerHTML = "";
   cb.hand.forEach((id, i) => hand.appendChild(cardEl(id, i, cb)));
   $("endTurn").onclick = () => { endTurn(); render(); };
@@ -68,6 +83,7 @@ function renderActions() {
   } else {
     const acts = locationActions(), tr = travelOptions();
     A.innerHTML = `<h3>${esc(LOCATIONS[state.loc].name)}</h3>` + acts.map(a => btn(a.text, a.why, a.kind === "hunt" ? "hunt" : "a" + a.i)).join("") +
+      btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ")", null, "relieve", "relieve") +
       `<h3 style="margin-top:12px">Travel</h3>` + tr.map(t => btn("Go to " + t.name, t.why, "t" + t.dest)).join("");
   }
   if (debugOn) A.innerHTML += debugHtml();
@@ -78,6 +94,7 @@ function onAction(id) {
   if (id === "new") return startNew();
   if (id === "surrender") surrender();
   else if (id === "hunt") doHunt();
+  else if (id === "relieve") doRelieve();
   else if (id[0] === "c") chooseScene(+id.slice(1));
   else if (id[0] === "a") doAction(+id.slice(1));
   else if (id[0] === "t") travel(id.slice(1));
@@ -94,6 +111,7 @@ function closeOverlay() { $("overlay").classList.add("hidden"); }
 function showAppearance() {
   const d = derive(state.player);
   overlay(`<h2>You, looked at closely</h2>${describeBody().map(p => `<p>${esc(p)}</p>`).join("")}
+    <div class="small" style="font-family:system-ui"><b>Measurements</b>${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
     <p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p><button id="ovClose">Close</button>`, () => { $("ovClose").onclick = closeOverlay; });
 }
 function settingsHtml() {
@@ -156,6 +174,6 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
 if (typeof window !== "undefined") {
   window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doAction, doHunt, travel,
     explore, runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
-    saveGame, loadGame, migrate, checkEnds, checkCond, intentOf, enemyLustMult, locationActions, travelOptions, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, LOCATIONS, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
+    saveGame, loadGame, migrate, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, locationActions, travelOptions, isSexual, rand, render: typeof document !== "undefined" ? render : null,
+    DATA: { RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, LOCATIONS, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
 }

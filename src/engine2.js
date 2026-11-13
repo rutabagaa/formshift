@@ -13,6 +13,8 @@ function newGame(opts) {
 }
 const MIGRATIONS = {
   // v1 -> v2 example hook: add fields introduced in v2 (kept so future bumps follow the same shape)
+  3: s => { [s.player].concat(s.thief ? [s.thief.rec] : []).forEach(c => { if (!c.body) { const sp = PARTS.genitals[c.parts.genitals] ? PARTS.genitals[c.parts.genitals].species : "human", B = ENDOW_BASE[sp];
+      c.body = { cockLen: B.cockLen, cockGirth: B.cockGirth, ball: B.ball, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: { flat: 0, modest: 3, full: 7 }[c.parts.chest] || 0, ass: c.parts.genitals.endsWith("_f") ? 5 : 3 }; } }); return s; },
   2: s => { s.tfPressure = s.tfPressure || {}; s.player.curses = s.player.curses || []; if (s.thief) s.thief.rec.curses = s.thief.rec.curses || []; return s; },
   1: s => { s.corrLog = s.corrLog || []; s.losses = s.losses || {}; s.swapCount = s.swapCount || 0; s.turnCount = s.turnCount || 0; return s; }
 };
@@ -24,7 +26,8 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse); };
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; c.curses = (c.curses || []).filter(id => CARDS[id] && CARDS[id].curse);
+    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, cockGirth: B.cockGirth, ball: B.ball, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); syncChest(c); };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
@@ -42,6 +45,26 @@ function loadGame() {
 
 // ---------------------------------------------------------------- deck
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
+// ---- card presentation data (UI reads these; tests cover them)
+function cardType(id) { const c = CARDS[id]; return c.curse ? "curse" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
+const TYPE_LABEL = { curse: "Curse", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
+const TYPE_GLYPH = { curse: "\u2620", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
+function condLabel(k) {
+  if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
+  if (k.lustGte != null) return "Lust " + k.lustGte + "+"; if (k.corrGte != null) return "Corruption " + k.corrGte + "+";
+  if (k.mentalGte != null) return "Mental " + k.mentalGte + "+"; if (k.mentalLt != null) return "Mental under " + k.mentalLt;
+  if (k.spGte) return k.spGte[0] + " parts " + k.spGte[1] + "+"; if (k.hasCurse) return "carrying a curse"; return "body";
+}
+function cardSource(id, c) {
+  c = c || (state && state.player); const card = CARDS[id];
+  if (card.curse) return "Curse";
+  if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
+  const hit = [];
+  if (c) Object.keys(c.parts).forEach(sl => { const pt = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (pt && (pt.cards || []).indexOf(id) >= 0) hit.push(pt.name); });
+  if (hit.length) return hit[0];
+  const st = STAT_CARDS.find(s => s.card === id); if (st) return condLabel(st.cond);
+  return "Special";
+}
 function buildDeck(c) {
   const list = BASE_DECK.slice();
   derive(c).cards.forEach(id => { if (list.indexOf(id) < 0) list.push(id); });
@@ -56,7 +79,7 @@ function buildDeck(c) {
   return list;
 }
 function handSize(c) {
-  const m = getMods(c); let n = 5 + (m.handSize || 0);
+  const m = getMods(c); let n = 6 + (m.handSize || 0);
   if (c.mental < 15) n -= 2; else if (c.mental < 30) n -= 1;
   return Math.max(2, n);
 }
@@ -105,10 +128,10 @@ function startCombat(enemyId, opts) {
 }
 function playerTurnStart(first) {
   const cb = state.combat, p = state.player, m = getMods(p);
-  cb.turn++; cb.block = (first ? (m.openBlock || 0) : 0) + (m.startBlock || 0);
+  cb.turn++; cb.block = Math.max(0, (first ? (m.openBlock || 0) : 0) + (m.startBlock || 0));
   cb.energy = 3 + (m.energy || 0); cb.sexThisTurn = 0; cb.clearHead = false;
   if (m.hpRegen && p.hp > 0) healPlayer(m.hpRegen);
-  const n = Math.max(1, handSize(p) - cb.handPenalty); cb.handPenalty = 0;
+  const n = Math.max(first ? 1 : 0, handSize(p) - cb.handPenalty - cb.hand.length); cb.handPenalty = 0;
   drawCards(n);
   if (p.mental < 15) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
 }
@@ -120,18 +143,20 @@ function applyCardFx(card, id) {
   card.fx.forEach(f => {
     if (f.if && !checkCond(f.if, p)) return;
     switch (f.k) {
+      case "selfDmg": p.hp -= f.n; msg.push(`lose ${f.n} HP`); break;
       case "dmg": {
-        const n = f.n + (f.if ? 0 : (m.attackBonus || 0));
+        const n = f.n + (f.if ? 0 : (m.attackBonus || 0)) + (f.scale ? f.scale.n * (derive(p).species[f.scale.sp] || 0) : 0);
         const soak = Math.min(e.block, n); e.block -= soak; e.hp -= n - soak; msg.push(`${n} damage`); break; }
       case "block": cb.block += f.n; msg.push(`${f.n} block`); break;
       case "heal": healPlayer(f.n); msg.push(`heal ${f.n}`); break;
-      case "pressure": applyPressure(f.form, f.n); msg.push(`${f.form} pressure`); break;
+      case "pressure": applyPressure(f.form, f.n * ((derive(p).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); break;
       case "exorcise": { const k = cb.hand.findIndex(h => CARDS[h].curse); if (k >= 0) { const gone = cb.hand.splice(k, 1)[0]; cb.exhaust.push(gone); msg.push(`exhaust ${gone}`); } else msg.push("no curse in hand"); break; }
       case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
       case "selfLust": addLust(p, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
       case "lust": {
         const mult = enemyLustMult(def, p) * sexMult * (1 + (m.lustDealtPct || 0) / 100);
-        const n = mult > 0 ? Math.max(1, Math.round(f.n * mult)) : 0;
+        const base = f.n + (f.scale ? f.scale.n * (derive(p).species[f.scale.sp] || 0) : 0);
+        const n = mult > 0 ? Math.max(1, Math.round(base * mult)) : 0;
         if (e.lustMax > 0) e.lust = Math.min(e.lustMax, e.lust + n);
         msg.push(n ? `${n} lust${sexMult < 1 ? " (diminished)" : ""}` : `no lust (${e.name} is unmoved)`); break; }
     }
@@ -160,7 +185,7 @@ function endTurn() {
   const blocker = compelledBlocking();
   if (blocker) { log(`*You can't think past it. Play ${blocker} first (or clear your head with Focus).*`); return false; }
   cb.hand.forEach(id => runTrig(id, "handEnd"));
-  cb.discard.push(...cb.hand); cb.hand = [];
+  const keep = cb.hand.filter(id => CARDS[id].retain); cb.discard.push(...cb.hand.filter(id => !CARDS[id].retain)); cb.hand = keep;
   checkCombatEnd(); if (!state.combat) return true;
   enemyAct(); if (!state.combat) return true;
   playerTurnStart(false); return true;
@@ -174,7 +199,7 @@ function enemyAct() {
     let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1);
     n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
   }
-  if (it.mental) { addMental(-it.mental); msg.push(`Mental -${it.mental}`); }
+  if (it.mental) { const lost = Math.min(it.mental, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); addMental(-lost); msg.push(lost < it.mental ? `Mental -${lost} (you hold on)` : `Mental -${lost}`); }
   if (it.curse) { const ok = it.curse.filter(id => curseAllowed(id, p)); if (ok.length) { const id = ok[randInt(ok.length)]; cb.discard.push(id); msg.push(`shuffles ${id} (curse) into your deck for this fight`); } }
   log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
   e.idx++;
@@ -258,6 +283,7 @@ function applyFx(list, src) {
       case "healFull": p.hp = derive(p).maxHp; break;
       case "scrip": p.scrip = Math.max(0, p.scrip + f.n); break;
       case "item": p.items[f.id] = (p.items[f.id] || 0) + 1; log(`*Gained: ${ITEMS[f.id].name}.*`); break;
+      case "grow": growBody(p, f.what, f.n); break;
       case "curse": addCurse(f.pool || f.id); break;
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": state.player.curses.length = 0; log("*Every curse is lifted.*"); break;
@@ -289,6 +315,34 @@ function doAction(i) {
   const a = LOCATIONS[state.loc].actions[i]; if (!a || checkReqs(a.reqs)) return false;
   state.turnCount++;
   if (a.explore) explore(); else runScene(a.scene);
+  return true;
+}
+// ---------------------------------------------------------------- relieve (out-of-combat lust relief): lust only, never corruption
+function relieveText(c) {
+  c = c || state.player; const d = derive(c), b = c.body, R = RELIEVE, pick = a => a[randInt(a.length)];
+  const sp = PARTS.genitals[c.parts.genitals].species, parts = [R.where[state.loc]];
+  const hasCock = d.tags.has("cock"), hasPussy = d.tags.has("pussy");
+  if (!hasCock && !hasPussy) parts.push(R.nothing);
+  if (hasCock) { parts.push(pick(R.cock[sp])); if (b.cockLen >= 10) parts.push(R.extras.bigcock); else if (b.cockLen < 5) parts.push(R.extras.smallcock); if (b.ball >= 3.5) parts.push(R.extras.bigballs); }
+  if (hasPussy) { parts.push(pick(R.pussy[sp])); if (b.vagDepth >= 10) parts.push(R.extras.deeppussy); }
+  if (d.tags.has("taur")) parts.push(hasCock ? R.extras.taur_cock : R.extras.taur_pussy);
+  if (b.breasts >= 3) parts.push(R.extras.bust); else if (b.breasts === 0 && (hasCock || hasPussy)) parts.push(R.extras.flat);
+  if (d.tags.has("tailed")) parts.push(R.extras.tail);
+  if (d.tags.has("winged")) parts.push(R.extras.wings);
+  if (hasCock) parts.push(R.climax.cock[sp]); if (hasPussy && !hasCock) parts.push(R.climax.pussy[sp]);
+  if (hasCock && hasPussy) parts.push(R.climax.pussy[sp]);
+  parts.push(pick(R.after));
+  return prose(parts.join(" "), { c });
+}
+function doRelieve() {
+  if (!state || state.mode !== "explore") return false;
+  const p = state.player, before = p.lust, corr = p.corruption;
+  log(relieveText(p));
+  p.lust = before >= 15 ? Math.max(0, before - RELIEVE.RELIEF) : 0;
+  addMental(2);
+  state.turnCount++;
+  log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);
+  if (p.corruption !== corr) throw new Error("relieve must never change corruption");
   return true;
 }
 function doHunt() { if (state.mode === "explore" && state.thief && state.thief.loc === state.loc) startCombat("thief", { hunt: true }); }
