@@ -4,8 +4,8 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
     // Each imp rolls one variant when it is drawn. It is kept on the body (so Look shows it) and the Deal swaps you into that exact body.
     // Both: horns and an imp tail. Small wings only on Smooth (owner call). Balls follow body.ballMult.
     variants: [
-      { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a big pair of balls, no wings]`,
-        parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_goat", tail: "imp", wings: "none" }, numbers: { cockLen: 5, ballMult: 2.6 }, kinkTags: ["musky"] },
+      { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a short cock and a big pair of balls, no wings]`,
+        parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_goat", tail: "imp", wings: "none" }, numbers: { cockLen: 3, ballMult: 4.3 }, kinkTags: ["musky"] },
       { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, small wings, and a puny cock and balls]`,
         parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_clawed", tail: "imp", wings: "imp" }, numbers: { cockLen: 2, ballMult: 0.8 }, kinkTags: ["feet"] }
     ],

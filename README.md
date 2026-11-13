@@ -91,5 +91,7 @@ Everything the player reads about the world is **short placeholder prose** (`[pl
 
 ## v0.7.2
 - **Paws and Feet are two kinks** (`content/kinks/paws.js`, `feet.js`), each with its own tag. Fennec: paws, feet. Otter: paws, feet. Orc, Goblin Pirate (M) and (F): feet. The Fennec loss grants Paws.
-- **Imp** is a small devil, 2'0" to 3'0" (rolled per imp), with horns, an imp tail and a small-eared, sharp-grinned devil face (no feline features); small wings on Smooth only. Each imp rolls a **variant** (`variants` in `content/enemies/imp.js`): *Hooved* (red-furred goat legs, big balls) or *Smooth* (smooth red skin, sharp clawed feet, puny cock and balls). The variant is stored on the body, shown by Look, and the Deal swaps you into that exact body. Hooks: `#dev=lookenemy:imp:hooved`, `#dev=fight:imp:smooth`.
+- **Imp** is a small devil, 2'0" to 3'0" (rolled per imp), with horns, an imp tail and a small-eared, sharp-grinned devil face (no feline features); small wings on Smooth only. Each imp rolls a **variant** (`variants` in `content/enemies/imp.js`): *Hooved* (red-furred goat legs, short cock, big balls) or *Smooth* (smooth red skin, sharp clawed feet, puny cock and balls). The variant is stored on the body, shown by Look, and the Deal swaps you into that exact body. Hooks: `#dev=lookenemy:imp:hooved`, `#dev=fight:imp:smooth`.
 - **Fennec Pirate** is about 3' (2'10" to 3'2"), via the new `heightRange` enemy field.
+
+- **v0.7.4:** demons have humanlike cocks (no sheath, no barbs, no ridge). The Hooved imp has a 3" cock with 3.6" balls.

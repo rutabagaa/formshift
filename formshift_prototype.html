@@ -592,7 +592,7 @@ FS.part("wings", "imp", { name: "small imp wings", noun: "wings", species: "demo
       tf: `[placeholder: two small bat wings sprout from your shoulder blades]` });
 
 FS.genitals("demon", {
-  m: ["barbed demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches thick and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
+  m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a plain, humanlike [cockadj] [cocklen]-incher, [cockgirth] inches thick, a little redder and warmer than the rest of you, with [balls]-inch balls under it.`],
   f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
   cards: ["Full Tease"],
   passives: [{"id":"sensitive","text":"Hypersensitive: you take 20% more lust.","mods":{"lustTakenPct":20}}]
@@ -601,15 +601,15 @@ FS.genitals("demon", {
 FS.species("demon", {
   label: "demon",
   endow: {"cockLen":8,"vagDepth":7,"vagLoose":2},
-  shape: {"girth":0.23,"ball":0.28,"flare":1.2,"flareName":"ridge"},
+  shape: {"girth":0.23,"ball":0.28,"flare":1,"flareName":""},
   tfPriority: ["wings","head","tail","covering","arms","lowerBody","genitals"],
   form: { name: "Demon",        species: "demon",  height: 182, torso: "lean",
             parts: { head: "demon", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
             desc: "Horned, winged and warm to the touch." },
   relieve: {
-    cock: ["[x]Your demon cock is [cocklen] inches long with a ridge of barbs along the underside, and it runs hot in your hand. You stroke slowly against the barbs and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip all [cocklen] inches of your barbed cock and squeeze. The barbs catch your palm and you grind down into the burn, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]"],
+    cock: ["[x]Your demon cock is [cocklen] inches long and runs warm in your hand. You stroke it slowly and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip all [cocklen] inches of your cock and squeeze, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]"],
     pussy: ["[x]Your demon pussy is flushed and hot to the touch, and it glows faintly orange between the folds. You work two fingers into the [vdepth] inches of [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You stroke the slick, glowing lips of your demon pussy and steam curls off your fingers. You dip in to the knuckle, then deeper, [vdepth] inches of heat gripping you.[|]You spend a long hot minute taking the edge off.[/x]"],
-    climaxCock: "[x]You come with a roar. The glow flares, and hot cum spatters the stones and steams.[|]You finish with a low, warm shudder.[/x]",
+    climaxCock: "[x]You come with a low groan, and warm cum spatters the stones.[|]You finish with a low, warm shudder.[/x]",
     climaxPussy: "[x]You come with a roar. The glow flares and wet heat floods your hand.[|]You finish with a low, warm shudder.[/x]"
   }
 });
@@ -1121,8 +1121,8 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
     // Each imp rolls one variant when it is drawn. It is kept on the body (so Look shows it) and the Deal swaps you into that exact body.
     // Both: horns and an imp tail. Small wings only on Smooth (owner call). Balls follow body.ballMult.
     variants: [
-      { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a big pair of balls, no wings]`,
-        parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_goat", tail: "imp", wings: "none" }, numbers: { cockLen: 5, ballMult: 2.6 }, kinkTags: ["musky"] },
+      { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a short cock and a big pair of balls, no wings]`,
+        parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_goat", tail: "imp", wings: "none" }, numbers: { cockLen: 3, ballMult: 4.3 }, kinkTags: ["musky"] },
       { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, small wings, and a puny cock and balls]`,
         parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_clawed", tail: "imp", wings: "imp" }, numbers: { cockLen: 2, ballMult: 0.8 }, kinkTags: ["feet"] }
     ],
