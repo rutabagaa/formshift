@@ -8,7 +8,7 @@
 //   #dev=form:otter           whole-body form      #dev=part:tail:otter   one part (slot:part id)
 //   #dev=set:lust=70,libido=40,corr=30,mental=60,coin=99,hp=20,might=8,day=3,hour=14   set numbers
 //   #dev=roll:cursed&choose:0   force the next hidden roll (event:p_gloryhole&roll:cursed&choose:0; ids: normal normal_coin size_thief canine equine cursed; c_drink: grog cider seawater dud corvid)
-//   #dev=status:drunk   itemcards (every carried item becomes a card: #dev=item:grog_bottle:2&itemcards&fight:orc)   look:pack
+//   #dev=unlock (every island found)   #dev=status:drunk   itemcards (every carried item becomes a card: #dev=item:grog_bottle:2&itemcards&fight:orc)   look:pack
 //   #dev=event:p_gloryhole&roll:cursed&choose:0   force the next hidden roll, then pick choice 0 (gloryhole ids: normal normal_coin size_thief canine equine cursed; c_drink: grog cider seawater dud corvid)
 //   #dev=status:drunk
 //   #dev=kink:paws  unkink:paws  curse:Rut  uncurse:Rut  item:sea_charm  advance:6  ambush:imp  ship  launcher
@@ -27,6 +27,7 @@ function devFind(table, key, what, nameOf) {   // exact id, then case-insensitiv
 function devReset() { state.combat = null; state.scene = null; state.hand = null; state.voyage = null; state.mode = "explore"; state.noAmbush = false; }
 function devJump(island, area) {
   island = devFind(ISLANDS, island, "island", I => I.name); devReset(); moveTo(island);
+  { const L = ISLANDS[island].lock; if (L && L.cond && L.cond.flag) state.flags[L.cond.flag] = true; }   // jumping to a locked island discovers it
   if (area === "ship") { boardShip(); return; }
   if (area) { state.area = devFind(ISLANDS[island].areas, area, "area of " + island, A => A.name); }
 }
@@ -109,6 +110,7 @@ function devCommand(cmd) {   // one "name:arg:arg" command
     case "roll": need(); state.devRoll = a[0]; return;   // force the next hidden roll to this outcome id (ignores conds)
     case "choose": return chooseScene(+a[0] || 0);        // pick choice N (0-based) of the open scene
     case "status": return addStatus(a[0]);
+    case "unlock": Object.keys(ISLANDS).forEach(i => { const L = ISLANDS[i].lock; if (L && L.cond && L.cond.flag) state.flags[L.cond.flag] = true; }); log("*(dev) every island is unlocked.*"); return;   // #dev=unlock
     case "itemcards": state.devItemCards = true; return;   // every item you carry becomes a card in the next fights
     case "launcher": return;   // handled after render
     case "look": case "lookenemy": return;   // handled after render

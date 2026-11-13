@@ -215,7 +215,7 @@ function prose(s, ctx) {
   let prev;
   do { prev = out; out = out.replace(re, (m, neg, cond, a, b) => ((condTrue(cond, c) !== !!neg) ? a : (b || ""))); } while (out !== prev);
   const b = c.body || {};
-  const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
+  const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
   out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", sex: "genitals", chest: "chest", ass: "ass" };
@@ -320,6 +320,7 @@ function transformToward(c, formId, n) {
 }
 // The deck goes with the body: c.deck is null for your own (built from your parts as usual) or a list of card ids (the foe's deck, as player cards).
 // Swapping stores each side's deck on the other, so a swap back restores yours. opts.names: the names swap too (the imp's Deal).
+const maxLust = c => LUST_MAX;   // max Lust (fixed for now; things may change it later)
 function swapBodies(a, b, opts) {
   SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
   if (opts && opts.names) { const t = a.name; a.name = b.name; b.name = t; }

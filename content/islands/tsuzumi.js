@@ -1,5 +1,6 @@
 FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
     desc: `[placeholder: describe Tsuzumi Isle, Nuki's resort-casino. Yokai and spirit content lives here]`,
+    lock: { cond: { flag: "found_tsuzumi" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at Tsuzumi Isle]`,
     areas: {
       pier: { name: "Pier", desc: `[placeholder: describe the resort pier and its lanterns]` },

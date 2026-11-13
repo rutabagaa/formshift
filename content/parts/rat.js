@@ -26,7 +26,7 @@ FS.part("tail", "rat", { name: "rat tail", noun: "tail", species: "rat", tags: [
       tf: `A tail pushes out at the base of your spine, scaled, bare, and eager to coil around the nearest thing. It finds your own leg. You pretend that didn't happen.`, passives: [], cards: [] });
 
 FS.genitals("rat", {
-  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: [cocklen] inches of squirmy enthusiasm, [cockgirth] inches thick, glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] [balls]-inch balls ride behind it, twitchy and never, ever bored.`],
+  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: [cocklen] inches of squirmy enthusiasm, [cockgirth] inches thick, glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] balls the size of [ballobj] ride behind it, twitchy and never, ever bored.`],
   f: ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with [vdepth] inches of [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
   cards: ["Tempt"]
 });

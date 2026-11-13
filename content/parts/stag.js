@@ -27,14 +27,14 @@ FS.part("tail", "stag", { name: "short flag tail", noun: "tail", species: "stag"
       tf: `A short, fluffy tail sprouts above your rump, white on its underside, and flicks up the instant you notice it.`, passives: [], cards: [] });
 
 FS.genitals("stag", {
-  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] thick, tapered, [cockadj], and flaring to [flare] inches across at the tip. Behind it hangs a heavy pair of [balls]-inch balls.`],
+  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] thick, tapered, [cockadj], and flaring to [flare] inches across at the tip. Behind it hangs a heavy pair of balls the size of [ballobj].`],
   f: ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] inches deep and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
   cards: ["Show Off"]
 });
 
 // Equine genitals set (used by the Gloryhole's "picky equine" outcome): sheath and flare, with balls.
 FS.part("genitals", "equine_m", { name: "equine cock", noun: "cock", species: "stag", tags: ["cock", "male", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine cock in a sheath, [cocklen] inches long, flaring to [flare] inches at the tip, over heavy [balls]-inch balls]`,
+  desc: `[placeholder: an equine cock in a sheath, [cocklen] inches long, flaring to [flare] inches at the tip, over heavy balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is an equine one now: sheath, flare and a heavy pair of balls]` });
 FS.part("genitals", "equine_f", { name: "equine pussy", noun: "pussy", species: "stag", tags: ["pussy", "female", "stag"], cards: ["Show Off"],
   desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] inches deep and [vloose]]`,

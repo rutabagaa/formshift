@@ -5,7 +5,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: {}, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -35,6 +35,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
+  if (!s.flags.islands_gated) { s.flags.islands_gated = true; ['found_tsuzumi', 'found_angus', 'scalefall_open'].forEach(f => { s.flags[f] = true; }); }   // saves from before islands were locked keep every island they had
   s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
@@ -331,7 +332,7 @@ function foeLook(id, body) {
 function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId));
-  state.combat = { enemyId, hunt: !!opts.hunt, body,
+  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, body,
     enemy: { name: opts.hunt ? (state.swappedWith && body.name ? `${body.name} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
@@ -456,6 +457,16 @@ function endCombat(result, cause) {
     checkEnds();
   }
 }
+// Flee: a contested roll, your Grace + Luck + d10 against the foe's. Success leaves the fight with no loss; failure loses the turn. Placeholder log lines.
+const canFlee = () => state.mode === "combat" && !!state.combat && !ENEMIES[state.combat.enemyId].unfleeable && !state.combat.noFlee;
+function flee() {
+  if (!canFlee()) return false;
+  const cb = state.combat, e = ENEMIES[cb.enemyId], p = state.player, fs = k => (e[k] == null ? FLEE_FOE_STAT : e[k]);
+  const mine = randInt(10) + 1 + statOf(p, "grace") + statOf(p, "luck"), theirs = randInt(10) + 1 + fs("grace") + fs("luck");
+  log(`*(placeholder: you try to get away. You ${mine}, ${e.name} ${theirs}.)*`);
+  if (mine > theirs) { log("*(placeholder: you get clear of the fight)*"); state.lastEnd = "flee"; state.combat = null; state.mode = "explore"; state.hand = null; state.noAmbush = true; advance(1); return true; }
+  log("*(placeholder: they cut you off, and you lose the turn)*"); endTurn(); return false;
+}
 function surrender() { if (state.mode === "combat") endCombat("lose", "hp"); }
 
 // ---------------------------------------------------------------- scenes & effects
@@ -561,6 +572,7 @@ function applyFx(list, src) {
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;
+      case "unlock": state.flags[f.f] = true; log(`*New destination: ${ISLANDS[f.island].name}.*`); break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
       case "tf": transformToward(p, f.form, f.n); break;
@@ -570,7 +582,7 @@ function applyFx(list, src) {
       case "moveTo": moveTo(f.loc); break;
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
-        startCombat(f.enemy, { hunt: !!f.hunt, lead: true }); break;
+        startCombat(f.enemy, { hunt: !!f.hunt, lead: true, noFlee: !!f.unfleeable }); break;
     }
   });
 }
@@ -606,7 +618,7 @@ function drawHand() {
     }
   }
   state.noAmbush = false;
-  const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: RARITY_W[EVENTS[id].r] })), cards = [];
+  const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: EVENTS[id].w || RARITY_W[EVENTS[id].r] })), cards = [];
   while (cards.length < EVENT_HAND_SIZE && pool.length) { const x = weightedPick(pool); cards.push(x.id); pool.splice(pool.indexOf(x), 1); }
   if (cards.length < EVENT_HAND_SIZE) {   // thin deck: repeatable cards may appear twice in one hand (uniques never do)
     const rep = Object.keys(EVENTS).filter(id => eventEligible(id) && EVENTS[id].r !== "unique" && !EVENTS[id].cooldown);
@@ -687,7 +699,7 @@ function shipSleep() {
   state.turnCount++; advance(SHIP.sleepHours); runScene("svc_ship"); return true;
 }
 function seaOptions() {
-  return Object.keys(ISLANDS).filter(d => d !== state.loc).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: islandLock(d) }));
+  return Object.keys(ISLANDS).filter(d => d !== state.loc && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: islandLock(d) }));
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 function sail(dest) {
@@ -738,8 +750,13 @@ function relieveText(c) {
   parts.push(pick(R.after));
   return prose(parts.join(" "), { c });
 }
+function relieveWhy(c) {   // why you cannot masturbate right now (null if you can): needs MASTURBATE_MIN_PCT of max Lust
+  const need = Math.ceil(maxLust(c) * MASTURBATE_MIN_PCT); if (c.lust >= need) return null;
+  const g = PARTS.genitals[c.parts.genitals];
+  return `(placeholder: your ${g ? g.name : "body"} is not interested yet. Lust ${Math.round(c.lust)} of ${maxLust(c)}, you need ${need}.)`;
+}
 function doRelieve() {
-  if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush())) return false;
+  if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush()) || relieveWhy(state.player)) return false;
   const p = state.player, before = p.lust, corr = p.corruption;
   log(relieveText(p));
   p.lust = before >= 15 ? before - RELIEVE.RELIEF : 0;

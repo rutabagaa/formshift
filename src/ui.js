@@ -180,24 +180,24 @@ function renderActions() {
     const e = BAD_ENDS[state.endId];
     A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><p class="small">The choice is in the cards under the text.</p>`;
   } else if (state.mode === "combat") {
-    A.innerHTML = `<h3>Combat</h3><p class="small">${corr("Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.")} As your Lust climbs, ordinary cards turn into lust cards.</p><button class="abtn" data-id="surrender">Surrender (take the loss scene)</button>`;
+    A.innerHTML = `<h3>Combat</h3><p class="small">${corr("Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.")} As your Lust climbs, ordinary cards turn into lust cards.</p>${canFlee() ? btn("Flee (your Grace + Luck " + (statOf(state.player, "grace") + statOf(state.player, "luck")) + " against theirs; failing loses the turn)", null, "flee") : `<p class="small">(placeholder: there is no running from this one.)</p>`}<button class="abtn" data-id="surrender">Surrender (take the loss scene)</button>`;
   } else if (state.mode === "scene") {
     A.innerHTML = `<h3>Choose</h3><p class="small">Pick a card under the text.</p>`;
   } else if (inAmbush()) {
     A.innerHTML = `<h3>Trouble</h3><p class="small">There is nothing else to do right now.</p>`;   // an ambush offers only the fight and, if you qualify, the escape (both are cards)
   } else if (state.voyage) {
-    A.innerHTML = `<h3>At sea</h3><p class="small">You are between ports. Something is happening on the water: pick a card.</p>` + `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve");
+    A.innerHTML = `<h3>At sea</h3><p class="small">You are between ports. Something is happening on the water: pick a card.</p>` + `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", relieveWhy(state.player), "relieve", "relieve");
   } else if (state.aboard) {
     const sea = seaOptions();
     A.innerHTML = `<h3>Your ship</h3>` + btn("Sleep in your bunk (" + SHIP.sleepHours + "h, free)", null, "shipsleep") + btn("Look at yourself", null, "lookself") +
-      btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve") +
+      btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", relieveWhy(state.player), "relieve", "relieve") +
       `<h3 style="margin-top:12px">Set sail</h3>` + sea.map(t => btn("Sail to " + t.name + " (" + t.h + "h)", t.why, "t" + t.dest)).join("") +
       `<h3 style="margin-top:12px">Ashore</h3>` + btn("Disembark to the " + ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase(), null, "disembark");
   } else {
     const sv = serviceActions(), ar = areaOptions();
     A.innerHTML = (sv.length ? `<h3>Services</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt" : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
       (ar.length ? `<h3 style="margin-top:12px">Walk</h3>` + ar.map(a => btn("Go to " + a.name + " (" + a.h + "h)", null, "g" + a.id)).join("") : "") +
-      `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve");
+      `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", relieveWhy(state.player), "relieve", "relieve");
   }
   if (debugOn && devMode()) A.innerHTML += debugHtml();
   A.querySelectorAll("button[data-id]").forEach(b => { b.onclick = () => onAction(b.getAttribute("data-id")); });
@@ -206,6 +206,7 @@ function renderActions() {
 function onAction(id) {
   if (id === "new") return startNew();
   if (id === "surrender") surrender();
+  else if (id === "flee") flee();
   else if (id === "hunt") doHunt();
   else if (id === "relieve") doRelieve();
   else if (id === "board") boardShip();
@@ -328,7 +329,7 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemCards, itemUsable,
+    useItem, itemCards, itemUsable, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
     DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;

@@ -53,7 +53,7 @@ FS.part("wings", "imp", { name: "small imp wings", noun: "wings", species: "demo
       tf: `[placeholder: two small bat wings sprout from your shoulder blades]` });
 
 FS.genitals("demon", {
-  m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a plain, humanlike [cockadj] [cocklen]-incher, [cockgirth] inches thick, a little redder and warmer than the rest of you, with [balls]-inch balls under it.`],
+  m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a plain, humanlike [cockadj] [cocklen]-incher, [cockgirth] inches thick, a little redder and warmer than the rest of you, with balls the size of [ballobj] under it.`],
   f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
   cards: ["Full Tease"],
   passives: [{"id":"sensitive","text":"Hypersensitive: you take 20% more lust.","mods":{"lustTakenPct":20}}]

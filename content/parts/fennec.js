@@ -30,7 +30,7 @@ FS.genitals("fennec", {
 
 // Canine genitals set (used by the Gloryhole's "picky canine" outcome): sheath and knot, with balls. Same species numbers as the fennec parts.
 FS.part("genitals", "canine_m", { name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
-  desc: `[placeholder: a canine cock in a furred sheath, [cocklen] inches long, swelling to [flare] inches at the knot, over [balls]-inch balls]`,
+  desc: `[placeholder: a canine cock in a furred sheath, [cocklen] inches long, swelling to [flare] inches at the knot, over balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is a canine one now: sheath, knot and a heavy pair of balls]` });
 FS.part("genitals", "canine_f", { name: "canine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec"], cards: ["Wink"],
   desc: `[placeholder: a canine pussy in pale fur, [vdepth] inches deep and [vloose]]`,

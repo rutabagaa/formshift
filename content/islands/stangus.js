@@ -1,5 +1,6 @@
 FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
     desc: `[placeholder: describe St. Angus, fertile idyllic farmland. The Treatment and the herd culture are not written yet]`,
+    lock: { cond: { flag: "found_angus" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at St. Angus]`,
     areas: {
       landing: { name: "Landing", desc: `[placeholder: describe the landing stage where the ferries and cattle barges come in]` },

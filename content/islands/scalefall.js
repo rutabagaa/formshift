@@ -1,7 +1,7 @@
 FS.island("scalefall", { name: "Scalefall", short: "Scalefall", dock: "beach",
     desc: `[placeholder: describe Scalefall, a scorched dragon homeland]`,
+    lock: { cond: { flag: "scalefall_open" }, hidden: true, why: `[placeholder: you do not know the way yet. The dragon at Tsuzumi Isle might]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at Scalefall]`,
-    lock: { cond: { anyOf: [{ flag: "scalefall_open" }, { dayGte: 10 }] }, why: "[placeholder: you do not know the way yet. A dragon guest at Tsuzumi Isle might, or wait until day 10.]" },
     areas: {
       beach: { name: "Black Beach", desc: `[placeholder: describe the black beach where your ship is pulled up]` },
       flats: { name: "Ash Flats", desc: `[placeholder: describe the ash flats]`,

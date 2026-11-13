@@ -252,7 +252,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
 //   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
 //   [tail] [wings] [sex] [chest] [ass]
-//   numbers: [cocklen] [cockgirth] [flare] [balls] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
+//   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]
 //   Conditions: derived tags (taur winged tailed tinycock bigcock passing mixed monstrous
 //   supernatural cock pussy male female flat breasts small large corrupt
@@ -279,6 +279,10 @@ const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], br
 const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
 const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
 const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
+// Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
+// (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").
+// [max diameter in inches, objects]: the first row whose max exceeds the size wins. Writer: change the words freely.
+const BALL_OBJECTS = [[0.8, "marbles"], [1.2, "grapes"], [1.7, "walnuts"], [2.2, "plums"], [2.7, "eggs"], [3.2, "apples"], [3.8, "oranges"], [4.8, "grapefruits"], [7, "cantaloupes"], [99, "beach balls"]];
 const ADJ = {   // [threshold, word] ascending: the first row whose threshold exceeds the number wins
   cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [18, "monstrous"], [99, "frankly structural"]],
   ball: [[1.3, "tiny"], [2, "neat"], [3, "heavy"], [4.5, "swollen"], [7, "ridiculous"], [99, "wheelbarrow-grade"]],
@@ -401,7 +405,7 @@ const RELIEVE = {
     flat: `[x]With your other hand you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
     bigcock: `[x]At [cocklen] inches it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
     smallcock: `[x]At [cocklen] inches there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
-    bigballs: `[x]Your balls are [balls] inches across and heavy, and your hand is slick with precum by the time you squeeze them.[|]There's a lot of tension to work out.[/x]`,
+    bigballs: `[x]Your balls are the size of [ballobj] and heavy, and your hand is slick with precum by the time you squeeze them.[|]There's a lot of tension to work out.[/x]`,
     deeppussy: `[x]Your pussy is [vdepth] inches deep, so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
   },
   climax: { cock: {}, pussy: {} },
@@ -428,6 +432,10 @@ const TAKEOVER_LOSS = [
 const SIZE_ORC_NAME = "Rughar";
 const PIG_PIRATE_NAME = "Cap'n Grunt";   // round brackets on purpose: it is used inside [placeholder: ...] text, where square brackets would read as a prose tag
 
+// Masturbating needs Lust of at least this fraction of your max Lust (a percentage, because max Lust can change later; maxLust(c) in engine1.js).
+const MASTURBATE_MIN_PCT = 0.3, LUST_MAX = 100;
+// Fleeing a fight: your Grace + Luck + d10 against the foe's (enemy def grace / luck, default below) + d10; ties go to the foe. Enemy flag `unfleeable: true` (or fx combat unfleeable) turns it off.
+const FLEE_FOE_STAT = 3;
 // Under 4'0" (121.9 cm) you are "tiny": the Gloryhole is out of reach, and events may call out your size.
 const TINY_CM = 122;
 // The Imp's Deal: after losing to an imp, the Deal is offered with this chance (rolled each time), until you sign it (flag imp_deal_signed).
@@ -503,7 +511,7 @@ FS.part("tail", "bull", { name: "bull tail", noun: "tail", species: "bull", tags
     tf: `A ropy tail with a tuft at the end pushes out above your rump.` });
 
 FS.genitals("bull", {
-  m: ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cocklen] inches long and [cockgirth] inches thick, over a heavy sack of [balls]-inch balls. It is always a little wet at the tip.`],
+  m: ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cocklen] inches long and [cockgirth] inches thick, over a heavy sack of balls the size of [ballobj]. It is always a little wet at the tip.`],
   f: ["cow pussy", "pussy", ["pussy", "female", "bull"], `Your cow pussy is dark-lipped and deep, [vdepth] inches and [vloose], and it smells strongly of you.`],
   cards: ["Show Off"]
 });
@@ -555,7 +563,7 @@ FS.part("wings", "corvid", { name: "black wings", noun: "wings", species: "corvi
       tf: `Your shoulder blades heave and sprout; black wings unfold, aching to be used, and immediately knock a lamp off a nearby table.`, passives: [], cards: ["Finisher"] });
 
 FS.genitals("corvid", {
-  m: ["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cocklen] inches long and [cockgirth] thick corkscrews out, followed by two [balls]-inch swellings no feather can hide.`],
+  m: ["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cocklen] inches long and [cockgirth] thick corkscrews out, followed by two swellings the size of [ballobj] no feather can hide.`],
   f: ["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] inches deep and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`],
   cards: ["Wink"]
 });
@@ -631,7 +639,7 @@ FS.part("wings", "imp", { name: "small imp wings", noun: "wings", species: "demo
       tf: `[placeholder: two small bat wings sprout from your shoulder blades]` });
 
 FS.genitals("demon", {
-  m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a plain, humanlike [cockadj] [cocklen]-incher, [cockgirth] inches thick, a little redder and warmer than the rest of you, with [balls]-inch balls under it.`],
+  m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a plain, humanlike [cockadj] [cocklen]-incher, [cockgirth] inches thick, a little redder and warmer than the rest of you, with balls the size of [ballobj] under it.`],
   f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
   cards: ["Full Tease"],
   passives: [{"id":"sensitive","text":"Hypersensitive: you take 20% more lust.","mods":{"lustTakenPct":20}}]
@@ -685,7 +693,7 @@ FS.genitals("fennec", {
 
 // Canine genitals set (used by the Gloryhole's "picky canine" outcome): sheath and knot, with balls. Same species numbers as the fennec parts.
 FS.part("genitals", "canine_m", { name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
-  desc: `[placeholder: a canine cock in a furred sheath, [cocklen] inches long, swelling to [flare] inches at the knot, over [balls]-inch balls]`,
+  desc: `[placeholder: a canine cock in a furred sheath, [cocklen] inches long, swelling to [flare] inches at the knot, over balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is a canine one now: sheath, knot and a heavy pair of balls]` });
 FS.part("genitals", "canine_f", { name: "canine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec"], cards: ["Wink"],
   desc: `[placeholder: a canine pussy in pale fur, [vdepth] inches deep and [vloose]]`,
@@ -728,7 +736,7 @@ FS.part("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "go
     passives: [{ id: "scurry", text: "Scurrying: start every combat with 2 block.", mods: { openBlock: 2 } }] });
 
 FS.genitals("goblin", {
-  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `You have a stubby green goblin cock, [cocklen] inches long and [cockgirth] inches thick, with a heavy pair of [balls]-inch balls under it.`],
+  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `You have a stubby green goblin cock, [cocklen] inches long and [cockgirth] inches thick, with a heavy pair of balls the size of [ballobj] under it.`],
   f: ["goblin pussy", "pussy", ["pussy", "female", "goblin"], `Your goblin pussy is green-lipped and always damp, [vdepth] inches deep and [vloose], and it wants attention all the time.`],
   cards: ["Wink"]
 });
@@ -787,7 +795,7 @@ FS.part("lowerBody", "human", { name: "human legs", noun: "legs", species: "huma
       tf: `Your lower body shortens and settles onto two plain human legs with a tidy little *thunk*.`, passives: [{ id: "sure", text: "Sure-footed: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: [] });
 
 FS.genitals("human", {
-  m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a [cockadj] human cock, [cocklen] inches long and [cockgirth] inches thick, uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes. Underneath hang a pair of [ballsadj] [balls]-inch balls in a tight, wrinkly sack that has absolutely no sense of discretion.`],
+  m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a [cockadj] human cock, [cocklen] inches long and [cockgirth] inches thick, uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes. Underneath hang a pair of [ballsadj] balls the size of [ballobj] in a tight, wrinkly sack that has absolutely no sense of discretion.`],
   f: ["human pussy", "pussy", ["pussy", "female", "human"], `Between your thighs sits a human pussy, soft-lipped and [if furred]nested in a neat patch of [covering][else]neatly trimmed[/if], a wet pink cleft that runs [vdepth] inches deep and feels [vloose] around anything you invite in. Your clit pokes out the instant anyone so much as looks at it, and it has opinions about being looked at.`],
   cards: []
 });
@@ -801,7 +809,7 @@ FS.species("human", {
             parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
             desc: "Baseline human. The default body." },
   relieve: {
-    cock: ["[x]You wrap your hand around your [cocklen] inch cock and stroke it from root to tip, thumb over the head on every upstroke. Your balls, [balls] inches across, pull up tight as you speed up.[|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, [cocklen] inches of cock in your fist, [cockgirth] inches thick. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
+    cock: ["[x]You wrap your hand around your [cocklen] inch cock and stroke it from root to tip, thumb over the head on every upstroke. Your balls, the size of [ballobj], pull up tight as you speed up.[|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, [cocklen] inches of cock in your fist, [cockgirth] inches thick. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
     pussy: ["[x]You slide a hand between your thighs and find yourself already wet. Two fingers go into your [vloose] pussy and curl at the [vdepth] inch depth you know by heart, while your thumb circles your clit.[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]","[x]You stroke along your folds, wet and hot, and ease a finger in. Your pussy is [vloose] and [vdepth] inches deep, and it closes around the finger and holds on. Your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure.[/x]"],
     climaxCock: "[x]You come with a groan, thick ropes of cum hitting the ground.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a gasp, clenching around your fingers in long pulses.[|]You finish with a long breath out.[/x]"
@@ -833,7 +841,7 @@ FS.part("tail", "otter", { name: "otter tail", noun: "tail", species: "otter", t
     tf: `A thick, muscular tail grows out above your rump.` });
 
 FS.genitals("otter", {
-  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cocklen] inches long and [cockgirth] inches thick, with [balls]-inch balls under it.`],
+  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cocklen] inches long and [cockgirth] inches thick, with balls the size of [ballobj] under it.`],
   f: ["otter pussy", "pussy", ["pussy", "female", "otter"], `Your otter pussy is a damp slit in dark fur, [vdepth] inches deep and [vloose].`],
   cards: ["Charm"]
 });
@@ -858,7 +866,7 @@ CUR_FILE = "content/parts/pig_pirate.js";
 // It carries its own shape (a very thick chode) instead of a species one: PART.shape = { girth, ball, flare, flareName } as ratios of cock length.
 FS.part("genitals", "pigpirate_m", { name: "pig pirate's chode", noun: "cock", species: "human", tags: ["cock", "male", "human"],
   shape: { girth: 0.5, ball: 0.3, flare: 1, flareName: "" },
-  desc: `Between your legs hangs a pierced, circumcised chode, [cocklen] inches long and [cockgirth] inches thick, with a steel ring through the tip. Your [balls]-inch balls hang fat and heavy under it. They are always sweaty, however often you wash.`,
+  desc: `Between your legs hangs a pierced, circumcised chode, [cocklen] inches long and [cockgirth] inches thick, with a steel ring through the tip. Your balls the size of [ballobj] hang fat and heavy under it. They are always sweaty, however often you wash.`,
   tf: `Your genitals are gone, and a stubby, pierced chode and a pair of big sweaty balls hang in their place.` });
 CUR_FILE = "content/parts/rat.js";
 // The rat species: its label, body numbers, parts, genitals, form preset and relief text.
@@ -889,7 +897,7 @@ FS.part("tail", "rat", { name: "rat tail", noun: "tail", species: "rat", tags: [
       tf: `A tail pushes out at the base of your spine, scaled, bare, and eager to coil around the nearest thing. It finds your own leg. You pretend that didn't happen.`, passives: [], cards: [] });
 
 FS.genitals("rat", {
-  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: [cocklen] inches of squirmy enthusiasm, [cockgirth] inches thick, glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] [balls]-inch balls ride behind it, twitchy and never, ever bored.`],
+  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: [cocklen] inches of squirmy enthusiasm, [cockgirth] inches thick, glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] balls the size of [ballobj] ride behind it, twitchy and never, ever bored.`],
   f: ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with [vdepth] inches of [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
   cards: ["Tempt"]
 });
@@ -939,14 +947,14 @@ FS.part("tail", "stag", { name: "short flag tail", noun: "tail", species: "stag"
       tf: `A short, fluffy tail sprouts above your rump, white on its underside, and flicks up the instant you notice it.`, passives: [], cards: [] });
 
 FS.genitals("stag", {
-  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] thick, tapered, [cockadj], and flaring to [flare] inches across at the tip. Behind it hangs a heavy pair of [balls]-inch balls.`],
+  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] thick, tapered, [cockadj], and flaring to [flare] inches across at the tip. Behind it hangs a heavy pair of balls the size of [ballobj].`],
   f: ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] inches deep and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
   cards: ["Show Off"]
 });
 
 // Equine genitals set (used by the Gloryhole's "picky equine" outcome): sheath and flare, with balls.
 FS.part("genitals", "equine_m", { name: "equine cock", noun: "cock", species: "stag", tags: ["cock", "male", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine cock in a sheath, [cocklen] inches long, flaring to [flare] inches at the tip, over heavy [balls]-inch balls]`,
+  desc: `[placeholder: an equine cock in a sheath, [cocklen] inches long, flaring to [flare] inches at the tip, over heavy balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is an equine one now: sheath, flare and a heavy pair of balls]` });
 FS.part("genitals", "equine_f", { name: "equine pussy", noun: "pussy", species: "stag", tags: ["pussy", "female", "stag"], cards: ["Show Off"],
   desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] inches deep and [vloose]]`,
@@ -1279,6 +1287,19 @@ FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sa
 FS.scene("win_otter", { text: `[placeholder: win scene, Otter Pirate]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
 FS.scene("lose_otter", { text: `[placeholder: loss scene, Otter Pirate. He takes coin and leaves you smelling of him]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
+CUR_FILE = "content/islands/jungle.js";
+// PLACEHOLDER island: a very large jungle, the next island to write. Locked until found (sea event sea_jungle_smoke, or f_jungle_view on Scalefall).
+FS.island("jungle", { name: "(Jungle Isle)", short: "(Jungle Isle)", dock: "landing",
+    lock: { cond: { flag: "found_jungle" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
+    desc: `[placeholder: describe (Jungle Isle), a very large jungle island, far bigger than the others]`,
+    arrive: `[placeholder: you arrive at (Jungle Isle)]`,
+    areas: {
+      landing: { name: "Landing", desc: `[placeholder: describe the landing where the jungle meets the water]` },
+      canopy: { name: "Canopy Trail", desc: `[placeholder: describe the trail under the canopy]` }
+    },
+    services: [] });
+
+FS.relieveWhere("jungle", "You find a screened spot under the broad leaves and get your hand on yourself.");
 CUR_FILE = "content/islands/perryn.js";
 FS.island("perryn", { name: "Port Perryn", short: "Perryn", dock: "docks",
     desc: `[placeholder: describe Port Perryn, a ramshackle sailors' port on bridges and floating houses]`,
@@ -1308,8 +1329,8 @@ FS.relieveWhere("perryn", "You find a quiet corner out of sight on the planks an
 CUR_FILE = "content/islands/scalefall.js";
 FS.island("scalefall", { name: "Scalefall", short: "Scalefall", dock: "beach",
     desc: `[placeholder: describe Scalefall, a scorched dragon homeland]`,
+    lock: { cond: { flag: "scalefall_open" }, hidden: true, why: `[placeholder: you do not know the way yet. The dragon at Tsuzumi Isle might]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at Scalefall]`,
-    lock: { cond: { anyOf: [{ flag: "scalefall_open" }, { dayGte: 10 }] }, why: "[placeholder: you do not know the way yet. A dragon guest at Tsuzumi Isle might, or wait until day 10.]" },
     areas: {
       beach: { name: "Black Beach", desc: `[placeholder: describe the black beach where your ship is pulled up]` },
       flats: { name: "Ash Flats", desc: `[placeholder: describe the ash flats]`,
@@ -1331,6 +1352,7 @@ FS.relieveWhere("scalefall", "You find a warm ledge out of the wind and get your
 CUR_FILE = "content/islands/stangus.js";
 FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
     desc: `[placeholder: describe St. Angus, fertile idyllic farmland. The Treatment and the herd culture are not written yet]`,
+    lock: { cond: { flag: "found_angus" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at St. Angus]`,
     areas: {
       landing: { name: "Landing", desc: `[placeholder: describe the landing stage where the ferries and cattle barges come in]` },
@@ -1355,6 +1377,7 @@ FS.relieveWhere("stangus", "You find a hollow in the hay and get your hand on yo
 CUR_FILE = "content/islands/tsuzumi.js";
 FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
     desc: `[placeholder: describe Tsuzumi Isle, Nuki's resort-casino. Yokai and spirit content lives here]`,
+    lock: { cond: { flag: "found_tsuzumi" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at Tsuzumi Isle]`,
     areas: {
       pier: { name: "Pier", desc: `[placeholder: describe the resort pier and its lanterns]` },
@@ -1501,6 +1524,16 @@ FS.event("p_nets", { r: "timed", at: "perryn", area: "docks", time: ["morning"],
 CUR_FILE = "content/events/perryn/p_ropes.js";
 FS.event("p_ropes", { r: "local", at: "perryn", area: "underbridge", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
     choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you find a purse tied to a post]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you fall]`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });
+CUR_FILE = "content/events/perryn/p_rumour_angus.js";
+// Discovery: a drunk sailor's rumour that unlocks St. Angus. Same pattern as p_rumour_tsuzumi.
+FS.event("p_rumour_angus", { r: "local", w: 8, at: "perryn", area: "docks", cond: { notFlag: "found_angus" }, title: "A Drunk Sailor's Rumour", h: 1,
+    text: `[placeholder: a drunk sailor grabs your sleeve and tells you, at length, about green farmland to the south where the cattle barges go, and what the farmhands there are like. He draws the route on the table in spilled grog]`,
+    fx: [{ k: "unlock", f: "found_angus", island: "stangus" }] });
+CUR_FILE = "content/events/perryn/p_rumour_tsuzumi.js";
+// Discovery: sailor gossip that unlocks Tsuzumi Isle. Repeatable until you know (it drops out once found_tsuzumi is set). w: draw weight (default for a local event is 3), so it comes up early.
+FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "docks", cond: { notFlag: "found_tsuzumi" }, title: "Sailors' Gossip", h: 1,
+    text: `[placeholder: two sailors on the docks argue about a resort island to the east, run by a spirit with a casino, where the lanterns never go out. One of them tells you which way to sail]`,
+    fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }] });
 CUR_FILE = "content/events/perryn/p_toll.js";
 FS.event("p_toll", { r: "local", at: "perryn", area: "underbridge", cond: { flag: "bridge_fixed" }, title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] });
 CUR_FILE = "content/events/perryn/p_wall.js";
@@ -1519,6 +1552,11 @@ FS.event("f_ember", { r: "timed", at: "scalefall", area: "flats", time: ["evenin
 CUR_FILE = "content/events/scalefall/f_hall.js";
 FS.event("f_hall", { r: "local", at: "scalefall", area: "roost", title: "The Dragon Hall", h: 2, text: `[placeholder: describe a hall of dragons. They watch you]`,
     choices: [{ text: "Stand your ground", check: { stat: "will", dc: 10 }, pass: { text: `[placeholder: they nod]`, fx: [{ k: "stat", s: "will", n: 1 }, { k: "flag", f: "dragon_respect" }] }, fail: { text: `[placeholder: they stare you down]`, fx: [{ k: "mental", n: -4 }] } }, { text: "Look at the floor" }] });
+CUR_FILE = "content/events/scalefall/f_jungle_view.js";
+// Discovery (one of two ways): from the roost you can see a huge jungle island on the horizon. Unlocks (Jungle Isle). The other way is the sea event sea_jungle_smoke.
+FS.event("f_jungle_view", { r: "local", w: 4, at: "scalefall", area: "roost", cond: { notFlag: "found_jungle" }, title: "Green on the Horizon", h: 1,
+    text: `[placeholder: from the highest ledge of the roost you can see a line of green to the far south, enormous, wrapped in cloud. The dragons call it by a name you cannot say yet]`,
+    fx: [{ k: "unlock", f: "found_jungle", island: "jungle" }] });
 CUR_FILE = "content/events/scalefall/f_ledge.js";
 FS.event("f_ledge", { r: "local", at: "scalefall", area: "flats", title: "A Ledge Over Lava", h: 2, text: `[placeholder: a cracked ledge crosses a lava flow]`,
     choices: [{ text: "Cross it", check: { stat: "grace", dc: 10 }, pass: { text: `[placeholder: you cross and find a cache]`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you slip and burn]`, fx: [{ k: "hp", n: -8 }] } }, { text: "Go around" }] });
@@ -1575,6 +1613,11 @@ FS.event("s_well", { r: "unique", at: "stangus", area: "farmlands", title: "The 
 CUR_FILE = "content/events/tsuzumi/t_dragon.js";
 FS.event("t_dragon", { r: "local", at: "tsuzumi", area: "veranda", title: "A Dragon and His Kobolds", h: 1, text: `[placeholder: describe the huge dragon guest and his kobold caravan. Ormund. Romanceable]`,
     choices: [{ text: "Introduce yourself", check: { stat: "charm", dc: 10 }, pass: { text: `[placeholder: the dragon notices you]`, fx: [{ k: "flag", f: "dragon_noticed" }, { k: "lust", n: 6 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: the kobolds shoo you off]` } }, { text: "Admire from a distance" }] });
+CUR_FILE = "content/events/tsuzumi/t_dragon_home.js";
+// WIP: the dragon Ormund, a guest at Tsuzumi Isle, tells you the way to Scalefall (his homeland). Unlocks Scalefall (flag scalefall_open). Needs you to have caught his notice (flag dragon_noticed, from t_dragon). To be written properly.
+FS.event("t_dragon_home", { r: "local", w: 5, at: "tsuzumi", area: "veranda", cond: { flag: "dragon_noticed", notFlag: "scalefall_open" }, title: "[WIP] Ormund Talks of Home", h: 1,
+    text: `[WIP placeholder: the dragon Ormund, on the veranda, talks about the black beaches and warm stone of Scalefall, and tells you how to find it. This event is a stub and will be rewritten]`,
+    fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }] });
 CUR_FILE = "content/events/tsuzumi/t_floor.js";
 FS.event("t_floor", { r: "local", at: "tsuzumi", area: "veranda", title: "The Gaming Floor", h: 1, cond: { coinGte: 5 },
     text: `[placeholder: describe the gaming floor. Gambling as a transformation mechanic is not designed yet; this is a plain coin bet]`,
@@ -1623,6 +1666,11 @@ FS.event("sea_flotsam", { r: "common", at: "sea", title: "Flotsam", h: 1, text: 
 CUR_FILE = "content/sea_events/sea_fog.js";
 FS.event("sea_fog", { r: "timed", at: "sea", time: ["morning"], title: "A Bank of Fog", h: 1, text: `[placeholder: fog closes in around the ship]`,
     choices: [{ text: "Steer by the sound of the water", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you find a drifting purse]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you scrape a reef]`, fx: [{ k: "hp", n: -4 }] } }] });
+CUR_FILE = "content/sea_events/sea_jungle_smoke.js";
+// Discovery (one of two ways): at sea, you glimpse a huge green island. Unlocks (Jungle Isle). The other way is f_jungle_view on Scalefall.
+FS.event("sea_jungle_smoke", { r: "local", w: 3, at: "sea", cond: { notFlag: "found_jungle" }, title: "A Green Smudge on the Horizon", h: 1,
+    text: `[placeholder: a bank of green rises out of the haze far off your course, too big to be one of the islands you know. Birds you do not recognise cross the water]`,
+    fx: [{ k: "unlock", f: "found_jungle", island: "jungle" }] });
 CUR_FILE = "content/sea_events/sea_lights.js";
 FS.event("sea_lights", { r: "timed", at: "sea", time: ["night"], title: "Lights Under the Water", h: 1, text: `[placeholder: pale lights drift under the keel]`,
     choices: [{ text: "Lean over and look", fx: [{ k: "mental", n: 3 }, { k: "lust", n: 5 }] }, { text: "Keep away from the side" }] });
@@ -1649,7 +1697,7 @@ FS.sea({ name: "At sea", desc: `[placeholder: open water]`,
     { enemy: "fennec", w: 1, escape: { text: "Out-sail her (Wit 6+)", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
   ] } });
 
-FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9 });
+FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9, "perryn-jungle": 14, "stangus-jungle": 12, "tsuzumi-jungle": 12, "scalefall-jungle": 10 });
 
 FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yourself.");
 
@@ -1869,7 +1917,7 @@ function prose(s, ctx) {
   let prev;
   do { prev = out; out = out.replace(re, (m, neg, cond, a, b) => ((condTrue(cond, c) !== !!neg) ? a : (b || ""))); } while (out !== prev);
   const b = c.body || {};
-  const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
+  const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
   out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", sex: "genitals", chest: "chest", ass: "ass" };
@@ -1974,6 +2022,7 @@ function transformToward(c, formId, n) {
 }
 // The deck goes with the body: c.deck is null for your own (built from your parts as usual) or a list of card ids (the foe's deck, as player cards).
 // Swapping stores each side's deck on the other, so a swap back restores yours. opts.names: the names swap too (the imp's Deal).
+const maxLust = c => LUST_MAX;   // max Lust (fixed for now; things may change it later)
 function swapBodies(a, b, opts) {
   SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
   if (opts && opts.names) { const t = a.name; a.name = b.name; b.name = t; }
@@ -2120,7 +2169,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: {}, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -2150,6 +2199,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
+  if (!s.flags.islands_gated) { s.flags.islands_gated = true; ['found_tsuzumi', 'found_angus', 'scalefall_open'].forEach(f => { s.flags[f] = true; }); }   // saves from before islands were locked keep every island they had
   s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
@@ -2446,7 +2496,7 @@ function foeLook(id, body) {
 function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId));
-  state.combat = { enemyId, hunt: !!opts.hunt, body,
+  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, body,
     enemy: { name: opts.hunt ? (state.swappedWith && body.name ? `${body.name} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
@@ -2571,6 +2621,16 @@ function endCombat(result, cause) {
     checkEnds();
   }
 }
+// Flee: a contested roll, your Grace + Luck + d10 against the foe's. Success leaves the fight with no loss; failure loses the turn. Placeholder log lines.
+const canFlee = () => state.mode === "combat" && !!state.combat && !ENEMIES[state.combat.enemyId].unfleeable && !state.combat.noFlee;
+function flee() {
+  if (!canFlee()) return false;
+  const cb = state.combat, e = ENEMIES[cb.enemyId], p = state.player, fs = k => (e[k] == null ? FLEE_FOE_STAT : e[k]);
+  const mine = randInt(10) + 1 + statOf(p, "grace") + statOf(p, "luck"), theirs = randInt(10) + 1 + fs("grace") + fs("luck");
+  log(`*(placeholder: you try to get away. You ${mine}, ${e.name} ${theirs}.)*`);
+  if (mine > theirs) { log("*(placeholder: you get clear of the fight)*"); state.lastEnd = "flee"; state.combat = null; state.mode = "explore"; state.hand = null; state.noAmbush = true; advance(1); return true; }
+  log("*(placeholder: they cut you off, and you lose the turn)*"); endTurn(); return false;
+}
 function surrender() { if (state.mode === "combat") endCombat("lose", "hp"); }
 
 // ---------------------------------------------------------------- scenes & effects
@@ -2676,6 +2736,7 @@ function applyFx(list, src) {
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;
+      case "unlock": state.flags[f.f] = true; log(`*New destination: ${ISLANDS[f.island].name}.*`); break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
       case "tf": transformToward(p, f.form, f.n); break;
@@ -2685,7 +2746,7 @@ function applyFx(list, src) {
       case "moveTo": moveTo(f.loc); break;
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
-        startCombat(f.enemy, { hunt: !!f.hunt, lead: true }); break;
+        startCombat(f.enemy, { hunt: !!f.hunt, lead: true, noFlee: !!f.unfleeable }); break;
     }
   });
 }
@@ -2721,7 +2782,7 @@ function drawHand() {
     }
   }
   state.noAmbush = false;
-  const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: RARITY_W[EVENTS[id].r] })), cards = [];
+  const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: EVENTS[id].w || RARITY_W[EVENTS[id].r] })), cards = [];
   while (cards.length < EVENT_HAND_SIZE && pool.length) { const x = weightedPick(pool); cards.push(x.id); pool.splice(pool.indexOf(x), 1); }
   if (cards.length < EVENT_HAND_SIZE) {   // thin deck: repeatable cards may appear twice in one hand (uniques never do)
     const rep = Object.keys(EVENTS).filter(id => eventEligible(id) && EVENTS[id].r !== "unique" && !EVENTS[id].cooldown);
@@ -2802,7 +2863,7 @@ function shipSleep() {
   state.turnCount++; advance(SHIP.sleepHours); runScene("svc_ship"); return true;
 }
 function seaOptions() {
-  return Object.keys(ISLANDS).filter(d => d !== state.loc).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: islandLock(d) }));
+  return Object.keys(ISLANDS).filter(d => d !== state.loc && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: islandLock(d) }));
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 function sail(dest) {
@@ -2853,8 +2914,13 @@ function relieveText(c) {
   parts.push(pick(R.after));
   return prose(parts.join(" "), { c });
 }
+function relieveWhy(c) {   // why you cannot masturbate right now (null if you can): needs MASTURBATE_MIN_PCT of max Lust
+  const need = Math.ceil(maxLust(c) * MASTURBATE_MIN_PCT); if (c.lust >= need) return null;
+  const g = PARTS.genitals[c.parts.genitals];
+  return `(placeholder: your ${g ? g.name : "body"} is not interested yet. Lust ${Math.round(c.lust)} of ${maxLust(c)}, you need ${need}.)`;
+}
 function doRelieve() {
-  if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush())) return false;
+  if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush()) || relieveWhy(state.player)) return false;
   const p = state.player, before = p.lust, corr = p.corruption;
   log(relieveText(p));
   p.lust = before >= 15 ? before - RELIEVE.RELIEF : 0;
@@ -3048,24 +3114,24 @@ function renderActions() {
     const e = BAD_ENDS[state.endId];
     A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><p class="small">The choice is in the cards under the text.</p>`;
   } else if (state.mode === "combat") {
-    A.innerHTML = `<h3>Combat</h3><p class="small">${corr("Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.")} As your Lust climbs, ordinary cards turn into lust cards.</p><button class="abtn" data-id="surrender">Surrender (take the loss scene)</button>`;
+    A.innerHTML = `<h3>Combat</h3><p class="small">${corr("Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.")} As your Lust climbs, ordinary cards turn into lust cards.</p>${canFlee() ? btn("Flee (your Grace + Luck " + (statOf(state.player, "grace") + statOf(state.player, "luck")) + " against theirs; failing loses the turn)", null, "flee") : `<p class="small">(placeholder: there is no running from this one.)</p>`}<button class="abtn" data-id="surrender">Surrender (take the loss scene)</button>`;
   } else if (state.mode === "scene") {
     A.innerHTML = `<h3>Choose</h3><p class="small">Pick a card under the text.</p>`;
   } else if (inAmbush()) {
     A.innerHTML = `<h3>Trouble</h3><p class="small">There is nothing else to do right now.</p>`;   // an ambush offers only the fight and, if you qualify, the escape (both are cards)
   } else if (state.voyage) {
-    A.innerHTML = `<h3>At sea</h3><p class="small">You are between ports. Something is happening on the water: pick a card.</p>` + `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve");
+    A.innerHTML = `<h3>At sea</h3><p class="small">You are between ports. Something is happening on the water: pick a card.</p>` + `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", relieveWhy(state.player), "relieve", "relieve");
   } else if (state.aboard) {
     const sea = seaOptions();
     A.innerHTML = `<h3>Your ship</h3>` + btn("Sleep in your bunk (" + SHIP.sleepHours + "h, free)", null, "shipsleep") + btn("Look at yourself", null, "lookself") +
-      btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve") +
+      btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", relieveWhy(state.player), "relieve", "relieve") +
       `<h3 style="margin-top:12px">Set sail</h3>` + sea.map(t => btn("Sail to " + t.name + " (" + t.h + "h)", t.why, "t" + t.dest)).join("") +
       `<h3 style="margin-top:12px">Ashore</h3>` + btn("Disembark to the " + ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase(), null, "disembark");
   } else {
     const sv = serviceActions(), ar = areaOptions();
     A.innerHTML = (sv.length ? `<h3>Services</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt" : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
       (ar.length ? `<h3 style="margin-top:12px">Walk</h3>` + ar.map(a => btn("Go to " + a.name + " (" + a.h + "h)", null, "g" + a.id)).join("") : "") +
-      `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", null, "relieve", "relieve");
+      `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", relieveWhy(state.player), "relieve", "relieve");
   }
   if (debugOn && devMode()) A.innerHTML += debugHtml();
   A.querySelectorAll("button[data-id]").forEach(b => { b.onclick = () => onAction(b.getAttribute("data-id")); });
@@ -3074,6 +3140,7 @@ function renderActions() {
 function onAction(id) {
   if (id === "new") return startNew();
   if (id === "surrender") surrender();
+  else if (id === "flee") flee();
   else if (id === "hunt") doHunt();
   else if (id === "relieve") doRelieve();
   else if (id === "board") boardShip();
@@ -3196,7 +3263,7 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemCards, itemUsable,
+    useItem, itemCards, itemUsable, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
     DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
@@ -3211,7 +3278,7 @@ if (typeof window !== "undefined") {
 //   #dev=form:otter           whole-body form      #dev=part:tail:otter   one part (slot:part id)
 //   #dev=set:lust=70,libido=40,corr=30,mental=60,coin=99,hp=20,might=8,day=3,hour=14   set numbers
 //   #dev=roll:cursed&choose:0   force the next hidden roll (event:p_gloryhole&roll:cursed&choose:0; ids: normal normal_coin size_thief canine equine cursed; c_drink: grog cider seawater dud corvid)
-//   #dev=status:drunk   itemcards (every carried item becomes a card: #dev=item:grog_bottle:2&itemcards&fight:orc)   look:pack
+//   #dev=unlock (every island found)   #dev=status:drunk   itemcards (every carried item becomes a card: #dev=item:grog_bottle:2&itemcards&fight:orc)   look:pack
 //   #dev=event:p_gloryhole&roll:cursed&choose:0   force the next hidden roll, then pick choice 0 (gloryhole ids: normal normal_coin size_thief canine equine cursed; c_drink: grog cider seawater dud corvid)
 //   #dev=status:drunk
 //   #dev=kink:paws  unkink:paws  curse:Rut  uncurse:Rut  item:sea_charm  advance:6  ambush:imp  ship  launcher
@@ -3230,6 +3297,7 @@ function devFind(table, key, what, nameOf) {   // exact id, then case-insensitiv
 function devReset() { state.combat = null; state.scene = null; state.hand = null; state.voyage = null; state.mode = "explore"; state.noAmbush = false; }
 function devJump(island, area) {
   island = devFind(ISLANDS, island, "island", I => I.name); devReset(); moveTo(island);
+  { const L = ISLANDS[island].lock; if (L && L.cond && L.cond.flag) state.flags[L.cond.flag] = true; }   // jumping to a locked island discovers it
   if (area === "ship") { boardShip(); return; }
   if (area) { state.area = devFind(ISLANDS[island].areas, area, "area of " + island, A => A.name); }
 }
@@ -3312,6 +3380,7 @@ function devCommand(cmd) {   // one "name:arg:arg" command
     case "roll": need(); state.devRoll = a[0]; return;   // force the next hidden roll to this outcome id (ignores conds)
     case "choose": return chooseScene(+a[0] || 0);        // pick choice N (0-based) of the open scene
     case "status": return addStatus(a[0]);
+    case "unlock": Object.keys(ISLANDS).forEach(i => { const L = ISLANDS[i].lock; if (L && L.cond && L.cond.flag) state.flags[L.cond.flag] = true; }); log("*(dev) every island is unlocked.*"); return;   // #dev=unlock
     case "itemcards": state.devItemCards = true; return;   // every item you carry becomes a card in the next fights
     case "launcher": return;   // handled after render
     case "look": case "lookenemy": return;   // handled after render
