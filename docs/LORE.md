@@ -55,6 +55,8 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 - [canon] Where castaways and tributes gather.
 - [placeholder name] for the leader.
 - [TBD] Signature TF, relic, services (healer, supplies).
+- [proposal] Cap'n Grunt: a pig pirate who works the Perryn docks. Unwashed, unlucky at cards and at sea, and completely sure he's the best-looking guy on the water. Pierced, circumcised chode, about 4 inches and very thick, over big sweaty balls.
+- [proposal] The Grunt hex: curses that turn people into copies of him have started turning up around Perryn. Who makes them is [TBD].
 
 ### 5.4 St. Angus [canon]
 - [canon] Fertile island of idyllic farmland.

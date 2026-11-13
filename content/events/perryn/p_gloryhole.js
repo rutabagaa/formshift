@@ -15,7 +15,7 @@ FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underbridge", cooldow
         { id: "equine", w: 6, reason: "contagious", cond: { notCurse: "Hair Trigger" },
           text: `[placeholder: the one on the other side is picky, and equine. You walk out changed]`, fx: [{ k: "setGenitals", set: "equine" }] },
         { id: "cursed", w: 8, unique: true, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[placeholder: nobody comes for a few minutes. Then there is a faint green glow and a smell like ${PIG_PIRATE_NAME}'s hammock. When you look down, you have ${PIG_PIRATE_NAME}'s equipment, pierced and all]`,
+          text: `You push up to the hole and wait. Nobody comes. Water slaps the pilings. Somewhere above you, a cart rolls over the bridge.\nThen a faint green light comes through the hole, and a smell with it: old sweat, pork fat and cheap rum, warm, like someone just climbed out of a hammock he never washes. Heat settles between your legs and keeps getting heavier.\nYou step back and look down. Whatever you had there is gone. In its place hangs a stranger's: a stubby, circumcised chode, 4 inches long and very thick, with a little steel ring through the tip. Under it sag two fat balls, already slick with sweat. They smell the way the light did.\nYou reach down to check it's real. One touch and it jumps, and you have to grab the wall to keep from coming on the spot.\nOn your way out, a sailor passes you on the planks. You catch yourself staring at the front of his trousers, and you keep staring until he's gone.`,
           fx: [{ k: "hexGenitals", id: "pig", part: "pigpirate_m", curse: "Hair Trigger", kink: "gay", cockLen: 4, ballMult: 2.2 }] }
       ] },
       { text: "Decline", decline: true }
