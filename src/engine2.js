@@ -233,6 +233,7 @@ function applyFx(list, src) {
       case "scrip": p.scrip = Math.max(0, p.scrip + f.n); break;
       case "item": p.items[f.id] = (p.items[f.id] || 0) + 1; log(`*Gained: ${ITEMS[f.id].name}.*`); break;
       case "flag": state.flags[f.f] = true; break;
+      case "unflag": delete state.flags[f.f]; break;
       case "tf": transformToward(p, f.form, f.n); break;
       case "tfPart": transformPart(p, f.slot, f.id); break;
       case "swap": doSwap(); break;

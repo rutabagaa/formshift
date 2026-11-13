@@ -291,6 +291,15 @@ T("form gates exploration: taur lift/pipe/culvert blocked, wings roof, small pip
   fresh("rat"); st().loc = "seam"; P().items.papers = 1; FS.travel("ward"); assert.strictEqual(st().loc, "ward"); assert.strictEqual(st().mode, "explore");
   fresh("human"); FS.setPart(P(), "tail", "rat"); st().loc = "seam"; P().scrip = 20; FS.travel("ward"); assert.strictEqual(st().mode, "scene"); FS.chooseScene(FS.sceneChoices().findIndex(c => /fee/.test(c.text))); assert.strictEqual(st().loc, "ward"); assert.strictEqual(P().scrip, 5);
 });
+T("gate: fighting through wins you entry; losing a Constable fight relocates by body (no ward loop)", () => {
+  fresh("demon"); st().loc = "seam"; FS.travel("ward"); FS.chooseScene(FS.sceneChoices().findIndex(c => /Fight your way through/.test(c.text))); assert.strictEqual(st().mode, "combat");
+  P().hp = 500; st().combat.enemy.hp = 1; st().combat.hand = ["Strike"]; st().combat.energy = 3; FS.playCard(0);
+  assert.strictEqual(st().loc, "ward", "won the gate fight -> in the Ward"); assert(!st().flags.gate_fight); settle(mulberry(2));
+  fresh("rat"); st().loc = "seam"; FS.travel("ward"); FS.chooseScene(FS.sceneChoices().findIndex(c => /Fight your way through/.test(c.text))); FS.surrender(); settle(mulberry(2));
+  assert.strictEqual(st().loc, "seam", "non-passing body deported to the Seam after arrest"); assert(!st().flags.gate_fight);
+  fresh("human"); st().loc = "ward"; P().scrip = 40; FS.startCombat("constable"); FS.surrender(); settle(mulberry(2)); assert.strictEqual(st().loc, "ward", "passing body released in the Ward"); assert.strictEqual(P().scrip, 25);
+  fresh("human"); FS.setPart(P(), "tail", "rat"); st().loc = "seam"; P().scrip = 0; FS.travel("ward"); FS.chooseScene(FS.sceneChoices().findIndex(c => /Push through/.test(c.text))); P().hp = 500; st().combat.enemy.hp = 1; st().combat.hand = ["Strike"]; st().combat.energy = 3; FS.playCard(0); assert.strictEqual(st().loc, "ward", "mixed body push-through");
+});
 T("NPC dialogue reacts to form (Vask, Old Grin, Auren)", () => {
   const last = () => st().log.slice(-1)[0];
   fresh("human"); st().loc = "seam"; FS.doAction(0); const human = last(); settle(mulberry(1));

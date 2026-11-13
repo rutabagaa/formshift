@@ -1,4 +1,4 @@
-const {JSDOM}=require('jsdom');const fs=require('fs');
+let JSDOM;for(const p of ['jsdom','/tmp/jsd/node_modules/jsdom']){try{JSDOM=require(p).JSDOM;break}catch(e){}}if(!JSDOM){console.log('jsdom required (npm i jsdom)');process.exit(1)}const fs=require('fs');
 const dom=new JSDOM(fs.readFileSync(''+require('path').join(__dirname,'..','formshift_prototype.html')+'','utf8'),{runScripts:'dangerously',url:'http://localhost/',beforeParse(w){w.__FS_NOBOOT=true}});
 const FS=dom.window.FS,D=FS.DATA;
 function setForm(f){const F=D.FORMS[f],p=FS.state.player;Object.keys(F.parts).forEach(s=>FS.setPart(p,s,F.parts[s]));FS.setPart(p,'genitals',F.species+'_m');FS.setPart(p,'torso',F.torso);p.hp=FS.derive(p).maxHp;}

@@ -87,12 +87,12 @@ const SCENES = {
       { cond: { tag: "mixed" }, text: `The gate-clerk's eyes narrow at your [covering]. "That's an alteration. Papers, or a fifteen-scrip fee. Or you can go back where you came from."`,
         choices: [
           { text: "Pay the 15-scrip fee", cond: { scripGte: 15 }, why: "You need 15 scrip.", fx: [{ k: "scrip", n: -15 }, { k: "moveTo", loc: "ward" }] },
-          { text: "Push through", fx: [{ k: "combat", enemy: "constable" }] },
+          { text: "Push through", fx: [{ k: "flag", f: "gate_fight" }, { k: "combat", enemy: "constable" }] },
           { text: "Turn back" }
         ] },
       { text: `The gate-clerk sees you coming and presses an alarm, and the gate-lamps flash red. "Halt! Unregistered alteration!" A Constable steps out of the guardhouse.`,
         choices: [
-          { text: "Fight your way through", fx: [{ k: "combat", enemy: "constable" }] },
+          { text: "Fight your way through", fx: [{ k: "flag", f: "gate_fight" }, { k: "combat", enemy: "constable" }] },
           { text: "Go over the wall", cond: { tag: "winged" }, why: "You have no wings.", fx: [{ k: "hp", n: -4 }, { k: "moveTo", loc: "ward" }], next: "ward_wall" },
           { text: "Turn back" }
         ] }
@@ -187,9 +187,12 @@ const SCENES = {
   // ------------------------------------------------------------ COMBAT ENDINGS (win_* / lose_*)
   // corruption on loss comes from ENEMIES[id].corruptionOnLoss -- never written here.
   win_constable: { text: `[if byLust]The Constable is... somehow still standing. Your last effort leaves him unmoved.[else]The Constable goes down in a heap of grey cloth, baton clattering across the stones. He is breathing, and he is not going to get up for a while.[/if]`,
+    variants: [{ cond: { flag: "gate_fight" }, text: `The Constable goes down in a heap of grey cloth, baton clattering across the stones. The gate-clerk ducks behind his desk and lets you walk past, into the Ward, with a stamp on your hand you didn't ask for.`, fx: [{ k: "unflag", f: "gate_fight" }, { k: "moveTo", loc: "ward" }] }],
     choices: [{ text: "Take his papers", cond: { notItem: "papers" }, fx: [{ k: "item", id: "papers" }] }, { text: "Take his fine-purse (15 scrip)", fx: [{ k: "scrip", n: 15 }] }, { text: "Walk away" }] },
   lose_constable: { text: `[if byLust]You are, to your considerable embarrassment, aroused, and the Constable cites you for it.[else]The baton cracks, and everything goes white.[/if] When you wake, you are in a holding cell, a form on the bench beside you. A clerk fines you fifteen scrip for "unregistered disturbance." [if passing]You are released back onto the Ward streets, with a stern warning.[else]You are escorted to the Seam gate and shoved through, with a stamp across your hand that will not scrub off.[/if]`,
-    fx: [{ k: "scrip", n: -15 }, { k: "mental", n: -5 }] },
+    fx: [{ k: "scrip", n: -15 }, { k: "mental", n: -5 }, { k: "unflag", f: "gate_fight" }],
+    variants: [{ cond: { tag: "passing" }, fx: [{ k: "scrip", n: -15 }, { k: "mental", n: -5 }, { k: "unflag", f: "gate_fight" }, { k: "moveTo", loc: "ward" }] },
+               { fx: [{ k: "scrip", n: -15 }, { k: "mental", n: -5 }, { k: "unflag", f: "gate_fight" }, { k: "moveTo", loc: "seam" }] }] },
   win_rat: { text: `[if byLust]The Sump Rat is a trembling, flushed ruin, whiskers drooping, tail curling helplessly round his own leg, gasping and begging.[else]The Sump Rat folds with a squeak and scrambles to a heap, snarling weakly.[/if] He is not going anywhere.`,
     choices: [
       { text: "Take your pleasure of him", fx: [{ k: "lust", n: -30 }, { k: "mental", n: 3 }], next: "win_rat_pleasure" },
