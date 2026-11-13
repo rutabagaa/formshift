@@ -175,6 +175,8 @@ const TAKEOVER_LOSS = [
 
 
 // The pig pirate has no name yet: every file that needs it uses this one constant, so the writer swaps it in one place.
+// The big orc who takes your inches at the Gloryhole is Rughar. His name is never shown on screen: he is "an orc, broad as a door, with a gold ring on one tusk".
+const SIZE_ORC_NAME = "Rughar";
 const PIG_PIRATE_NAME = "Cap'n Grunt";   // round brackets on purpose: it is used inside [placeholder: ...] text, where square brackets would read as a prose tag
 
 // Item cards: when a fight starts, each unit of a carried item that has a `card` (at most ITEM_CARD_MAX per item) is shuffled into the deck with
