@@ -99,3 +99,25 @@ const TAKEOVER_LOSS = [
   `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you come, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
   `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
 ];
+
+// ---- v0.7 species (placeholder prose, short and plain)
+(function () {
+  const S = {
+    goblin: ["goblin", "You grip your stubby goblin cock, [cocklen] inches of it, and work it fast, the way a goblin does everything.", "You come with a cackle, spurting all over your fist."],
+    bull: ["bull", "You wrap a hand around your bull cock, [cocklen] inches long, and stroke it slow and heavy. It leaks onto your wrist.", "You come with a bellow, in thick, heavy ropes."],
+    otter: ["otter", "Your otter cock slides out of its sheath into your paw, [cocklen] inches of it, and you work it with quick, wet strokes.", "You come with a chirp, hips twitching, and the fur at your belly gets sticky."],
+    fennec: ["fennec", "Your fennec cock slides out of its sheath into your paw, [cocklen] inches of it, with the knot swelling at the base. You stroke it quick and hard.", "You come with a yip, knot swollen, spurting in pulses."]
+  };
+  const Q = {
+    goblin: ["You rub your green goblin pussy with two fingers, then three, and it is already wet.", "You come with a cackle, clenching and soaking your hand."],
+    bull: ["You push two fingers into your deep cow pussy and rub until your thighs shake.", "You come with a low moo, clenching hard around your fingers."],
+    otter: ["You rub your damp otter pussy through the fur and slip two fingers in, [vdepth] inches deep.", "You come with a chirp, thighs shaking, soaking the fur."],
+    fennec: ["You rub your small fennec pussy and slip a finger in, then two.", "You come with a yip, clenching hard, ears flat."]
+  };
+  Object.keys(S).forEach(sp => {
+    RELIEVE.cock[sp] = ["[x]" + S[sp][1] + "[|]You take the edge off with a few quick strokes.[/x]"];
+    RELIEVE.pussy[sp] = ["[x]" + Q[sp][0] + "[|]You take the edge off with a few quick touches.[/x]"];
+    RELIEVE.climax.cock[sp] = "[x]" + S[sp][2] + "[|]You finish with a long breath out.[/x]";
+    RELIEVE.climax.pussy[sp] = "[x]" + Q[sp][1] + "[|]You finish with a long breath out.[/x]";
+  });
+})();

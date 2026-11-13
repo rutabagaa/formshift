@@ -233,7 +233,7 @@ const PARTS = {
   P("arms", "goblin", { name: "goblin arms", noun: "hands", species: "goblin", tags: ["goblin"], cards: ["Quick Strike"],
     desc: `Your arms are thin and strong, with long fingers and sharp little nails.`,
     tf: `Your arms thin out and your fingers lengthen into a goblin's quick hands.` });
-  P("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "goblin", tags: ["goblin", "biped"], heightMod: -45,
+  P("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "goblin", tags: ["goblin", "biped"], heightMod: -20,
     desc: `You stand on short, strong legs with wide flat feet.`,
     tf: `Your legs shorten and your feet go wide and flat. You lose a lot of height.`,
     passives: [{ id: "scurry", text: "Scurrying: start every combat with 2 block.", mods: { openBlock: 2 } }] });
@@ -340,10 +340,10 @@ const FORMS = {
   corvid: { name: "Corvid-morph", species: "corvid", height: 172, torso: "wiry",
             parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
             desc: "Black-feathered and winged." },
-  goblin: { name: "Goblin", species: "goblin", height: 124, torso: "wiry",
+  goblin: { name: "Goblin", species: "goblin", height: 144, torso: "wiry",
             parts: { head: "goblin", covering: "goblin", arms: "goblin", lowerBody: "goblin", tail: "none", wings: "none" },
             desc: "Small, green and pushy." },
-  bull:   { name: "Minotaur", species: "bull", height: 215, torso: "stocky",
+  bull:   { name: "Minotaur", species: "bull", height: 195, torso: "stocky",
             parts: { head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
             desc: "Huge, horned and rutting." },
   otter:  { name: "Otter-morph", species: "otter", height: 168, torso: "soft",

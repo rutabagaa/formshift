@@ -1,4 +1,4 @@
-# Formshift (v0.6 prototype)
+# Formshift (v0.7 prototype)
 
 Single-file browser game: `formshift_prototype.html` (open directly; no network, no build needed to play).
 
@@ -46,3 +46,15 @@ Everything the player reads about the world is **short placeholder prose** (`[pl
 - **Curses** are conditions, not cards (`CURSES` in `src/data2.js`), and there are only four placeholders: *Demon's Brand* (start fights with 10 lust, Will -2), *Needy* (Lust creeps up 1/hour outside combat to 50; lust takeover starts a level early once Lust is 5+), *Sensitive Spot* (+25% lust taken, Grace -1), *Rut* (sexual cards compelled while Lust is 50+; Might +1, Charm +1, Wit -2). They change checks and which events and escapes you get, and curse-only events exist (`p_brand`, `c_curse_itch`). They are rare: only the Imp (always), Fiend and Warden (half the time) can give one on a loss, the Perryn demon's agent offers one, and three demon parts give Needy once. Enemy attacks no longer shuffle curses into your deck. Healers still lift them for a price.
 - **Saves**: `SAVE_VERSION 7`. v6 saves migrate (curse ids that no longer exist are dropped); older saves are rejected.
 - **Dev hook** also accepts `#dev=look`, `#dev=lookmeasure`, `#dev=lookrecords` and `#dev=combat`.
+
+## v0.7: roster, ship, voyages, libido, kinks
+- **Ambush lead-in** is kept: starting a fight clears only older log text, not the event that triggered it.
+- **No Lust-immune foes**. TF, theft and corruption on a loss need a per-enemy `reason` (`contagious` or `converter`); see `docs/COMBAT_AUDIT.md`.
+- **New roster** (`ENEMIES` in `src/data2.js`, species plus archetype, real bodies): Goblin Pirate (M), Goblin Pirate (F), Imp (loss choice: *Suck him off* or *Sign the Deal*, a body swap), Minotaur (St. Angus farmlands), Otter Pirate, Orc Brute, Fennec Pirate, Skin-thief. Look at a foe from its ambush card or from combat (the foe's body, measurements and kink flags). New species parts: goblin, bull, otter, fennec.
+- **Records** are one format. The Original is hidden backend truth; the Records tab shows the in-character present.
+- **Libido** (default 20): floor of Lust is (Libido-20)/2, incoming Lust is +0.5% per point over 20. Not swapped with bodies.
+- **Ship** is a location. Board it in an island's dock area (`docks`, `landing`, `pier`, `beach`), then sleep, look, sail or disembark. The Sea chart is gone. Placeholder slots for later (cargo, crew, cabin).
+- **Voyages**: sailing is a trip with a sea event hand about 85% of the time (`TRAVEL.eventChance`), from a small deck of sea events (`at:"sea"`, some tied to a `route`) plus a 30% boarding ambush.
+- **Kinks** (max 3): Musk, Paws/Feet, Size, and imposed Straight or Gay fixation. Each adds unplayable *Fantasize* / *Fixate* cards (+3 Lust at hand end), more often with Lust, with a line picked by the foe's tags (`kinkTags`) or a fallback. Sources: some losses, the Imp, a dock potion. A healer lifts them.
+- **Saves**: `SAVE_VERSION 8`. v7 saves migrate.
+- **Dev hook** also accepts `#dev=ship`, `#dev=kink`, `#dev=lookenemy`.

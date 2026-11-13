@@ -401,7 +401,7 @@ const PARTS = {
   P("arms", "goblin", { name: "goblin arms", noun: "hands", species: "goblin", tags: ["goblin"], cards: ["Quick Strike"],
     desc: `Your arms are thin and strong, with long fingers and sharp little nails.`,
     tf: `Your arms thin out and your fingers lengthen into a goblin's quick hands.` });
-  P("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "goblin", tags: ["goblin", "biped"], heightMod: -45,
+  P("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "goblin", tags: ["goblin", "biped"], heightMod: -20,
     desc: `You stand on short, strong legs with wide flat feet.`,
     tf: `Your legs shorten and your feet go wide and flat. You lose a lot of height.`,
     passives: [{ id: "scurry", text: "Scurrying: start every combat with 2 block.", mods: { openBlock: 2 } }] });
@@ -508,10 +508,10 @@ const FORMS = {
   corvid: { name: "Corvid-morph", species: "corvid", height: 172, torso: "wiry",
             parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
             desc: "Black-feathered and winged." },
-  goblin: { name: "Goblin", species: "goblin", height: 124, torso: "wiry",
+  goblin: { name: "Goblin", species: "goblin", height: 144, torso: "wiry",
             parts: { head: "goblin", covering: "goblin", arms: "goblin", lowerBody: "goblin", tail: "none", wings: "none" },
             desc: "Small, green and pushy." },
-  bull:   { name: "Minotaur", species: "bull", height: 215, torso: "stocky",
+  bull:   { name: "Minotaur", species: "bull", height: 195, torso: "stocky",
             parts: { head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
             desc: "Huge, horned and rutting." },
   otter:  { name: "Otter-morph", species: "otter", height: 168, torso: "soft",
@@ -684,13 +684,13 @@ const ITEMS = {
 //   lossTf: {form, n}.  lossCurse / lossCurseChance.  corruptionOnLoss: only demons.  (Victory never changes Corruption.)
 const ENEMIES = {
   goblin_m: { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", sex: "m", hp: 52, reason: "none",
-    body: { form: "goblin", sex: "m", pro: "he", height: 118, coin: 12 },
+    body: { form: "goblin", sex: "m", pro: "he", height: 140, coin: 12 },
     tags: ["goblin", "pirate"], kinkTags: ["sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 58, resist: -0.25, likes: ["small"], dislikes: [], note: "[placeholder] Easily toppled. Weak to lust." },
     desc: `[placeholder: describe the goblin pirate. A scrawny cutthroat with a rusty cutlass and a lot of nerve]`,
     pattern: [{ name: "Cutlass Slash", dmg: 17 }, { name: "Dodge", block: 6 }, { name: "Dirty Trick", dmg: 8, lust: 10 }] },
   goblin_f: { name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 74, reason: "none",
-    body: { form: "goblin", sex: "f", pro: "she", height: 122, coin: 14, numbers: { breasts: 8, ass: 8 } },
+    body: { form: "goblin", sex: "f", pro: "she", height: 144, coin: 14, numbers: { breasts: 8, ass: 8 } },
     tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 85, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },
     desc: `[placeholder: describe the goblin pirate. Busty, green, half-dressed, and entirely focused on getting you under her]`,
@@ -702,14 +702,14 @@ const ENEMIES = {
     desc: `[placeholder: describe the imp. A small horned demon in a clerk's waistcoat, holding out a pen and a very long contract]`,
     pattern: [{ name: "Fine Print", block: 10 }, { name: "Hellfire Claw", dmg: 20 }, { name: "Silken Offer", lust: 14, mental: 4 }, { name: "Hellfire Claw", dmg: 24 }] },
   minotaur: { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 118, reason: "contagious",
-    body: { form: "bull", sex: "m", pro: "he", height: 224, coin: 8, numbers: { cockLen: 15 } },
+    body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
     lossKink: "musk", lossKinkChance: 0.5,
     lust: { max: 95, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
     desc: `[placeholder: describe the minotaur. A huge horned bull-man, always in rut, with a musk you can smell from across the field]`,
     pattern: [{ name: "Snort", block: 8, lust: 6 }, { name: "Gore", dmg: 16 }, { name: "Charge", dmg: 26 }, { name: "Pin Down", dmg: 10, lust: 12 }] },
   otter: { name: "Otter Pirate", species: "otter", archetype: "salty sailor", sex: "m", hp: 76, reason: "none",
-    body: { form: "otter", sex: "m", pro: "he", height: 172, coin: 16 },
+    body: { form: "otter", sex: "m", pro: "he", height: 176, coin: 16 },
     tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, lossKink: "musk", lossKinkChance: 0.5,
     lust: { max: 75, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
     desc: `[placeholder: describe the otter pirate. A sleek brown otter in a stained sailor's vest, smelling of brine and old sweat]`,
@@ -721,8 +721,8 @@ const ENEMIES = {
     desc: `[placeholder: describe the orc brute. A tusked, scarred dockhand the size of a doorway, sweating through his shirt]`,
     pattern: [{ name: "Heavy Swing", dmg: 22 }, { name: "Brace", block: 10 }, { name: "Shove", dmg: 12, mental: 4 }] },
   fennec: { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", sex: "f", hp: 70, reason: "none",
-    body: { form: "fennec", sex: "f", pro: "she", height: 156, coin: 18 },
-    tags: ["fennec", "pirate", "furred"], kinkTags: ["paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, lossKink: "paws", lossKinkChance: 0.5,
+    body: { form: "fennec", sex: "f", pro: "she", height: 164, coin: 18 },
+    tags: ["fennec", "pirate", "furred"], kinkTags: ["feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null, lossKink: "paws", lossKinkChance: 0.5,
     lust: { max: 72, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "[placeholder] A small, quick, flirty scoundrel." },
     desc: `[placeholder: describe the fennec pirate. A small sand-furred fox with huge ears, a tricorn hat, and quick, bare, clever feet]`,
     pattern: [{ name: "Quick Stab", dmg: 15 }, { name: "Skip Away", block: 8 }, { name: "Playful Nip", lust: 12, dmg: 6 }] },
@@ -764,7 +764,7 @@ const KINKS = {
       huge: `[if cock]The [race]'s cock is [cocklen] inches long and [cockgirth] inches thick. You keep doing the maths.[else]The [race] is huge, and you keep picturing being underneath [him].[/if]`,
       big: `The [race] stands [height] tall. You picture being picked up.`
     },
-    fallback: `You think of the biggest person you ever saw, and what it would be like to be under them.` },
+    fallback: `You think of the biggest person you ever saw in Pencreak, and what it would be like to be under them.` },
   straight: { name: "Straight (imposed)", card: "Fixate: Straight", orient: "straight", text: "You are only drawn to the opposite sex, and badly. Fixation cards appear as Lust climbs.",
     lines: {
       m: `Your eyes keep dropping to the [race]'s [if cock][cocklen] inch cock[else]hips[/if].`,
@@ -871,7 +871,7 @@ const ISLANDS = {
 // ---------------------------------------------------------------- THE SHIP and THE SEA (v0.7)
 // Your ship is a location: you board it at an island's dock area and sail from it. It is a hub stub for now (sleep, look at yourself, sail,
 // placeholder slots for later content, like a camp or a ship's deck). Sailing is a voyage in two legs with a sea event hand between them.
-const TRAVEL_EVENT_CHANCE = 0.85;
+const TRAVEL = { eventChance: 0.85 };   // most voyages deal a sea hand (tests set it to 0 or 1)
 const SHIP = {
   board: `[placeholder: you go aboard your ship]`, leave: `[placeholder: you go back down to the dock]`,
   cast: `[placeholder: you cast off from [from] and set a course for [to]]`, sleepHours: 8,
@@ -1033,7 +1033,7 @@ const EVENTS = {
   f_roost_night: { r: "timed", at: "scalefall", area: "roost", time: ["night"], title: "Sleeping Dragons", h: 2, text: `[placeholder: the dragons sleep on the ridge. Their hoard is right there]`,
     choices: [{ text: "Sneak in", check: { stat: "grace", dc: 11 }, pass: { text: `[placeholder: you take a handful of coin]`, fx: [{ k: "coin", n: 25 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: something wakes]`, fx: [{ k: "combat", enemy: "imp" }] } }, { text: "Leave them to sleep" }] },
   f_egg: { r: "unique", at: "scalefall", area: "flats", title: "A Cracked Egg", h: 2, text: `[placeholder: a cracked eggshell lies in the ash]`, fx: [{ k: "flag", f: "egg_found" }, { k: "coin", n: 20 }, { k: "stat", s: "luck", n: 1 }] },
-  // ---------------------------------------------------------------- at sea (dealt only while sailing; "route" limits an event to voyages touching those islands)
+  // ---------------------------------------------------------------- at sea (dealt only while sailing; "route" limits an event to voyages with those islands as ends)
   sea_flotsam: { r: "common", at: "sea", title: "Flotsam", h: 1, text: `[placeholder: crates and rope float past the ship]`,
     choices: [{ text: "Haul it in", check: { stat: "luck", dc: 8 }, pass: { text: `[placeholder: one crate is sealed and dry]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: it is all rotten]` } }, { text: "Sail on" }] },
   sea_squall: { r: "common", at: "sea", title: "A Squall", h: 1, text: `[placeholder: a squall comes down on the ship]`,
@@ -1229,6 +1229,28 @@ const TAKEOVER_LOSS = [
   `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you come, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
   `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
 ];
+
+// ---- v0.7 species (placeholder prose, short and plain)
+(function () {
+  const S = {
+    goblin: ["goblin", "You grip your stubby goblin cock, [cocklen] inches of it, and work it fast, the way a goblin does everything.", "You come with a cackle, spurting all over your fist."],
+    bull: ["bull", "You wrap a hand around your bull cock, [cocklen] inches long, and stroke it slow and heavy. It leaks onto your wrist.", "You come with a bellow, in thick, heavy ropes."],
+    otter: ["otter", "Your otter cock slides out of its sheath into your paw, [cocklen] inches of it, and you work it with quick, wet strokes.", "You come with a chirp, hips twitching, and the fur at your belly gets sticky."],
+    fennec: ["fennec", "Your fennec cock slides out of its sheath into your paw, [cocklen] inches of it, with the knot swelling at the base. You stroke it quick and hard.", "You come with a yip, knot swollen, spurting in pulses."]
+  };
+  const Q = {
+    goblin: ["You rub your green goblin pussy with two fingers, then three, and it is already wet.", "You come with a cackle, clenching and soaking your hand."],
+    bull: ["You push two fingers into your deep cow pussy and rub until your thighs shake.", "You come with a low moo, clenching hard around your fingers."],
+    otter: ["You rub your damp otter pussy through the fur and slip two fingers in, [vdepth] inches deep.", "You come with a chirp, thighs shaking, soaking the fur."],
+    fennec: ["You rub your small fennec pussy and slip a finger in, then two.", "You come with a yip, clenching hard, ears flat."]
+  };
+  Object.keys(S).forEach(sp => {
+    RELIEVE.cock[sp] = ["[x]" + S[sp][1] + "[|]You take the edge off with a few quick strokes.[/x]"];
+    RELIEVE.pussy[sp] = ["[x]" + Q[sp][0] + "[|]You take the edge off with a few quick touches.[/x]"];
+    RELIEVE.climax.cock[sp] = "[x]" + S[sp][2] + "[|]You finish with a long breath out.[/x]";
+    RELIEVE.climax.pussy[sp] = "[x]" + Q[sp][1] + "[|]You finish with a long breath out.[/x]";
+  });
+})();
 
 // ======================================================================
 // ENGINE  (fixed mechanics: no content lives below this line)
@@ -1837,21 +1859,22 @@ function updateTakeover() {
   const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.junk; });
   const isKink = s => !!CARDS[s.a[s.i]].kink, isTake = s => CARDS[s.a[s.i]].takeover && !isKink(s);
   let n = 0, nk = 0;
-  if (level) {
-    const have = counted.filter(isTake).length;
-    const want = level >= TAKEOVER_MAX ? counted.length : Math.ceil(counted.length * level / TAKEOVER_MAX);
-    const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
-    for (let k = 0; k < Math.max(0, want - have) && k < elig.length; k++) {
-      const s = elig[k], repl = takeoverPick(level, p);
-      cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
-    }
-  }
+  // kink fantasies first (they stay even at the top takeover level), then the level's share of the remaining ordinary cards
   const kwant = kinkShare(p, counted.length), khave = counted.filter(isKink).length;
   if (kwant > khave) {
     const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
     for (let k = 0; k < kwant - khave && k < elig.length; k++) {
       const s = elig[k], repl = KINKS[p.kinks[randInt(p.kinks.length)]].card;
       cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; nk++; if (s.hand) cb.flash.push(s.i);
+    }
+  }
+  if (level) {
+    const base = counted.filter(s => !isKink(s)).length, have = counted.filter(isTake).length;
+    const want = level >= TAKEOVER_MAX ? base : Math.ceil(base * level / TAKEOVER_MAX);
+    const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
+    for (let k = 0; k < Math.max(0, want - have) && k < elig.length; k++) {
+      const s = elig[k], repl = takeoverPick(level, p);
+      cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
     }
   }
   if (n) log(`*Lust ${Math.round(p.lust)}: takeover level ${level}. ${n} card${n > 1 ? "s" : ""} in your head turn into something else.*`);
@@ -2127,7 +2150,7 @@ function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea";
   if (sea !== !!state.voyage) return false;   // sea events (and only they) are dealt while you are sailing
   if (e.r === "unique" && state.flags["done_" + id]) return false;
-  if (sea) { if (e.route && state.voyage && e.route.indexOf(state.voyage.from) < 0 && e.route.indexOf(state.voyage.dest) < 0) return false; }
+  if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
   else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   return checkCond(e.cond);
@@ -2197,6 +2220,7 @@ function goArea(id) {
 }
 function areaOptions() { const I = ISLANDS[state.loc]; return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 })); }
 function serviceActions() {
+  if (!state.loc) return [];
   const I = ISLANDS[state.loc], out = [];
   I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
@@ -2228,14 +2252,14 @@ function shipSleep() {
 function seaOptions() {
   return Object.keys(ISLANDS).filter(d => d !== state.loc).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: islandLock(d) }));
 }
-// Sailing is a voyage in two legs. Most voyages (TRAVEL_EVENT_CHANCE) deal a sea hand between them; you arrive once it is resolved.
+// Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 function sail(dest) {
   if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest)) return false;
   const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
   log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", ISLANDS[dest].name));
   advance(first); state.turnCount++;
   state.voyage = { from: state.loc, dest, rest: total - first, stage: 0 }; state.loc = null; state.hand = null; state.noAmbush = false;
-  if (rand() >= TRAVEL_EVENT_CHANCE) state.voyage.stage = 1;
+  if (rand() >= TRAVEL.eventChance) state.voyage.stage = 1;
   curHand();   // settles an uneventful voyage straight away
   return true;
 }
@@ -2384,7 +2408,7 @@ function renderCombat() {
   const e = cb.enemy, def = ENEMIES[cb.enemyId], it = intentOf(cb), L = def.lust;
   const lustInfo = L.max <= 0 ? `<div class="small">Lust: immune. ${esc(L.note)}</div>`
     : bar("Enemy lust (full = lust victory)", e.lust, e.lustMax, "f-lust") + `<div class="small">${L.resist >= 0.5 ? "Resists lust" : L.resist < 0 ? "Weak to lust" : "Normal lust"}${L.likes.length ? " · likes: " + L.likes.join(", ") : ""}${L.dislikes.length ? " · dislikes: " + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`;
-  const att = attractedTo(state.player, cb.body ? sexOf(cb.body) : def.sex), orientInfo = att === null ? "" : `<div class="small">${att ? "You are attracted to this enemy: lust dealt and taken x" + (1 + ORIENT_MULT).toFixed(1) + "." : "You are not attracted to this enemy: lust dealt and taken x" + (1 - ORIENT_MULT).toFixed(1) + "."}</div>`;
+  const att = attractedTo(state.player, def.sex), orientInfo = att === null ? "" : `<div class="small">${att ? "You are attracted to this enemy: lust dealt and taken x" + (1 + ORIENT_MULT).toFixed(1) + "." : "You are not attracted to this enemy: lust dealt and taken x" + (1 - ORIENT_MULT).toFixed(1) + "."}</div>`;
   $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;(guard " + e.block + ")" : ""}</h3>${bar("HP", e.hp, e.maxHp, "f-hp")}${lustInfo}${orientInfo}<div class="intent">Next: ${esc(intentText(it))}</div><button id="btnLookFoe" style="margin-top:6px">Look at ${esc(def.name)}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
   const lines = (cb.log || []).slice(-40);
@@ -2623,7 +2647,7 @@ if (typeof window !== "undefined") {
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { KINKS, SHIP, SEA, TRAVEL_EVENT_CHANCE, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
+    DATA: { KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
 }
 </script>
 </body>

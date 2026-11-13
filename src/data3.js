@@ -82,7 +82,7 @@ const ISLANDS = {
 // ---------------------------------------------------------------- THE SHIP and THE SEA (v0.7)
 // Your ship is a location: you board it at an island's dock area and sail from it. It is a hub stub for now (sleep, look at yourself, sail,
 // placeholder slots for later content, like a camp or a ship's deck). Sailing is a voyage in two legs with a sea event hand between them.
-const TRAVEL_EVENT_CHANCE = 0.85;
+const TRAVEL = { eventChance: 0.85 };   // most voyages deal a sea hand (tests set it to 0 or 1)
 const SHIP = {
   board: `[placeholder: you go aboard your ship]`, leave: `[placeholder: you go back down to the dock]`,
   cast: `[placeholder: you cast off from [from] and set a course for [to]]`, sleepHours: 8,
@@ -244,7 +244,7 @@ const EVENTS = {
   f_roost_night: { r: "timed", at: "scalefall", area: "roost", time: ["night"], title: "Sleeping Dragons", h: 2, text: `[placeholder: the dragons sleep on the ridge. Their hoard is right there]`,
     choices: [{ text: "Sneak in", check: { stat: "grace", dc: 11 }, pass: { text: `[placeholder: you take a handful of coin]`, fx: [{ k: "coin", n: 25 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: something wakes]`, fx: [{ k: "combat", enemy: "imp" }] } }, { text: "Leave them to sleep" }] },
   f_egg: { r: "unique", at: "scalefall", area: "flats", title: "A Cracked Egg", h: 2, text: `[placeholder: a cracked eggshell lies in the ash]`, fx: [{ k: "flag", f: "egg_found" }, { k: "coin", n: 20 }, { k: "stat", s: "luck", n: 1 }] },
-  // ---------------------------------------------------------------- at sea (dealt only while sailing; "route" limits an event to voyages touching those islands)
+  // ---------------------------------------------------------------- at sea (dealt only while sailing; "route" limits an event to voyages with those islands as ends)
   sea_flotsam: { r: "common", at: "sea", title: "Flotsam", h: 1, text: `[placeholder: crates and rope float past the ship]`,
     choices: [{ text: "Haul it in", check: { stat: "luck", dc: 8 }, pass: { text: `[placeholder: one crate is sealed and dry]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: it is all rotten]` } }, { text: "Sail on" }] },
   sea_squall: { r: "common", at: "sea", title: "A Squall", h: 1, text: `[placeholder: a squall comes down on the ship]`,

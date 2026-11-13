@@ -162,21 +162,22 @@ function updateTakeover() {
   const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.junk; });
   const isKink = s => !!CARDS[s.a[s.i]].kink, isTake = s => CARDS[s.a[s.i]].takeover && !isKink(s);
   let n = 0, nk = 0;
-  if (level) {
-    const have = counted.filter(isTake).length;
-    const want = level >= TAKEOVER_MAX ? counted.length : Math.ceil(counted.length * level / TAKEOVER_MAX);
-    const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
-    for (let k = 0; k < Math.max(0, want - have) && k < elig.length; k++) {
-      const s = elig[k], repl = takeoverPick(level, p);
-      cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
-    }
-  }
+  // kink fantasies first (they stay even at the top takeover level), then the level's share of the remaining ordinary cards
   const kwant = kinkShare(p, counted.length), khave = counted.filter(isKink).length;
   if (kwant > khave) {
     const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
     for (let k = 0; k < kwant - khave && k < elig.length; k++) {
       const s = elig[k], repl = KINKS[p.kinks[randInt(p.kinks.length)]].card;
       cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; nk++; if (s.hand) cb.flash.push(s.i);
+    }
+  }
+  if (level) {
+    const base = counted.filter(s => !isKink(s)).length, have = counted.filter(isTake).length;
+    const want = level >= TAKEOVER_MAX ? base : Math.ceil(base * level / TAKEOVER_MAX);
+    const elig = shuffle(counted.filter(s => !CARDS[s.a[s.i]].takeover));
+    for (let k = 0; k < Math.max(0, want - have) && k < elig.length; k++) {
+      const s = elig[k], repl = takeoverPick(level, p);
+      cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
     }
   }
   if (n) log(`*Lust ${Math.round(p.lust)}: takeover level ${level}. ${n} card${n > 1 ? "s" : ""} in your head turn into something else.*`);
@@ -452,7 +453,7 @@ function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea";
   if (sea !== !!state.voyage) return false;   // sea events (and only they) are dealt while you are sailing
   if (e.r === "unique" && state.flags["done_" + id]) return false;
-  if (sea) { if (e.route && state.voyage && e.route.indexOf(state.voyage.from) < 0 && e.route.indexOf(state.voyage.dest) < 0) return false; }
+  if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
   else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   return checkCond(e.cond);
@@ -522,6 +523,7 @@ function goArea(id) {
 }
 function areaOptions() { const I = ISLANDS[state.loc]; return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 })); }
 function serviceActions() {
+  if (!state.loc) return [];
   const I = ISLANDS[state.loc], out = [];
   I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
@@ -553,14 +555,14 @@ function shipSleep() {
 function seaOptions() {
   return Object.keys(ISLANDS).filter(d => d !== state.loc).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: islandLock(d) }));
 }
-// Sailing is a voyage in two legs. Most voyages (TRAVEL_EVENT_CHANCE) deal a sea hand between them; you arrive once it is resolved.
+// Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 function sail(dest) {
   if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest)) return false;
   const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
   log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", ISLANDS[dest].name));
   advance(first); state.turnCount++;
   state.voyage = { from: state.loc, dest, rest: total - first, stage: 0 }; state.loc = null; state.hand = null; state.noAmbush = false;
-  if (rand() >= TRAVEL_EVENT_CHANCE) state.voyage.stage = 1;
+  if (rand() >= TRAVEL.eventChance) state.voyage.stage = 1;
   curHand();   // settles an uneventful voyage straight away
   return true;
 }
