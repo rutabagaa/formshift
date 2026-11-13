@@ -1,0 +1,2 @@
+FS.event("s_harvest", { r: "local", at: "stangus", area: "farmlands", title: "Harvest Help", h: 3, text: `[placeholder: the harvest needs hands]`,
+    choices: [{ text: "Work the rows", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: a good day's work]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: a poor day's work]`, fx: [{ k: "coin", n: 4 }] } }, { text: "Move on" }] });

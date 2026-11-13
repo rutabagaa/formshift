@@ -1,0 +1,2 @@
+FS.event("sea_barge", { r: "local", at: "sea", route: ["stangus"], title: "A Cattle Barge", h: 1, text: `[placeholder: a cattle barge passes on its way to St. Angus. A minotaur deckhand watches you across the water]`,
+    choices: [{ text: "Wave", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: he grins and waves back]`, fx: [{ k: "lust", n: 8 }] }, fail: { text: `[placeholder: he looks away]` } }, { text: "Look away" }] });

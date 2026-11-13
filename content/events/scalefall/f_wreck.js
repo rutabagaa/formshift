@@ -1,0 +1,2 @@
+FS.event("f_wreck", { r: "local", at: "scalefall", area: "beach", title: "A Wreck on the Beach", h: 2, text: `[placeholder: a burnt wreck is half buried in the black sand]`,
+    choices: [{ text: "Search it", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you find coin in the hull]`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `[placeholder: nothing left but ash]` } }, { text: "Leave it" }] });

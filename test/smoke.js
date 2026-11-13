@@ -600,7 +600,7 @@ T("save/load roundtrip: clock, hand, identity, stats, mid-combat; repair of bad 
   assert(FS.saveGame()); const raw = JSON.parse(win.localStorage.getItem(D.SAVE_KEY)); assert.strictEqual(raw.saveVersion, D.SAVE_VERSION);
   fresh("human"); assert(FS.loadGame()); assert.strictEqual(JSON.stringify(st().hand), hand); assert.strictEqual(P().stats.wit, 7); assert.strictEqual(P().name, "Ro"); assert.strictEqual(P().orient, "women"); assert(st().identity && st().identity.orig.name === "Wanderer"); assert.strictEqual(P().parts.head, "rat");
   FS.pickEvent(0); if (st().mode === "combat") { FS.playCard(0); assert(FS.saveGame()); fresh("human"); assert(FS.loadGame()); assert.strictEqual(st().mode, "combat"); FS.surrender(); } settle(mulberry(1));
-  const s = JSON.parse(JSON.stringify(st())); s.player.parts.head = "bogus"; delete s.player.stats; delete s.identity; s.loc = "nowhere"; s.area = "x"; s.clock = -4; const m = FS.migrate(s);
+  fresh("human", "f", 3); const s = JSON.parse(JSON.stringify(st())); s.player.parts.head = "bogus"; delete s.player.stats; delete s.identity; s.loc = "nowhere"; s.area = "x"; s.clock = -4; const m = FS.migrate(s);
   assert.strictEqual(m.player.parts.head, "human"); assert.strictEqual(m.player.stats.might, 3); assert(m.identity.orig && m.identity.byCorr === false); assert.strictEqual(m.loc, "perryn"); assert(D.ISLANDS.perryn.areas[m.area]); assert(m.clock >= 0);
 });
 T("seeded PRNG: same seed -> same deck order, hands and check rolls; rng state saved", () => {

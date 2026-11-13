@@ -1,0 +1,1 @@
+FS.event("t_passage", { r: "unique", at: "tsuzumi", area: "veranda", cond: { flag: "dragon_noticed" }, title: "Passage to Scalefall", h: 1, text: `[placeholder: the dragon offers you passage to Scalefall]`, fx: [{ k: "flag", f: "scalefall_open" }, { k: "item", id: "dragon_token" }] });

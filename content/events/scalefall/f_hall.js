@@ -1,0 +1,2 @@
+FS.event("f_hall", { r: "local", at: "scalefall", area: "roost", title: "The Dragon Hall", h: 2, text: `[placeholder: describe a hall of dragons. They watch you]`,
+    choices: [{ text: "Stand your ground", check: { stat: "will", dc: 10 }, pass: { text: `[placeholder: they nod]`, fx: [{ k: "stat", s: "will", n: 1 }, { k: "flag", f: "dragon_respect" }] }, fail: { text: `[placeholder: they stare you down]`, fx: [{ k: "mental", n: -4 }] } }, { text: "Look at the floor" }] });

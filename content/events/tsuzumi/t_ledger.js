@@ -1,0 +1,2 @@
+FS.event("t_ledger", { r: "unique", at: "tsuzumi", area: "veranda", title: "The Guest Book", h: 1,
+    text: `[placeholder: Nuki writes your name in the guest book]\nNuki leans back in his seat, almost to the degree that you think he'd tip over.`, fx: [{ k: "flag", f: "nuki_guest" }, { k: "coin", n: 20 }] });

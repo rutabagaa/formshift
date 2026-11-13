@@ -1,0 +1,1 @@
+FS.event("p_wall", { r: "unique", at: "perryn", area: "docks", title: "The Wall of Tributes", h: 1, text: `[placeholder: names of earlier tributes are scratched into a wall. You scratch your own]`, fx: [{ k: "flag", f: "perryn_wall_read" }, { k: "stat", s: "will", n: 1 }, { k: "mental", n: -2 }] });

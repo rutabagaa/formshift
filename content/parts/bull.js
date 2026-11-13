@@ -1,0 +1,46 @@
+// The bull species: its label, body numbers, parts, genitals, form preset and relief text.
+// Template and notes: content/README.md
+
+FS.part("head", "bull", { name: "bull head", noun: "muzzle", species: "bull", tags: ["bull", "horned"], cards: ["Heavy Strike"],
+    desc: `Your head is a bull's: a broad wet muzzle, a ring of dark skin around the nostrils, and two thick curved horns above your eyes.`,
+    tf: `Your face pushes out into a bull's muzzle and two thick horns grow from your brow.`,
+    passives: [{ id: "horns", text: "Horned: your attacks deal +1 damage.", mods: { attackBonus: 1 } }] });
+
+FS.part("covering", "bull", { name: "bull hide", noun: "fur", species: "bull", tags: ["bull", "furred"],
+    desc: `Short, coarse brown hide covers you, thick over the shoulders and neck.`,
+    tf: `Coarse brown hide spreads over your skin.` });
+
+FS.part("arms", "bull", { name: "heavy arms", noun: "hands", species: "bull", tags: ["bull"], cards: ["Hard Strike"],
+    desc: `Your arms are thick and corded, ending in big hands with blunt nails.`,
+    tf: `Your arms thicken and your hands go broad and blunt.` });
+
+FS.part("lowerBody", "bull", { name: "bull legs", noun: "legs", species: "bull", tags: ["bull", "hooved", "biped"], heightMod: 20,
+    desc: `You stand on thick legs that bend backward at the ankle and end in cloven hooves.`,
+    tf: `Your legs thicken, your ankles lift, and your feet harden into cloven hooves. You gain height.`,
+    passives: [{ id: "hoofed", text: "Hooved: +1 block at the start of each turn.", mods: { startBlock: 1 } }] });
+
+FS.part("tail", "bull", { name: "bull tail", noun: "tail", species: "bull", tags: ["bull", "tailed"],
+    desc: `A ropy tail with a tuft of black hair on the end swishes behind you.`,
+    tf: `A ropy tail with a tuft at the end pushes out above your rump.` });
+
+FS.genitals("bull", {
+  m: ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cocklen] inches long and [cockgirth] inches thick, over a heavy sack of [balls]-inch balls. It is always a little wet at the tip.`],
+  f: ["cow pussy", "pussy", ["pussy", "female", "bull"], `Your cow pussy is dark-lipped and deep, [vdepth] inches and [vloose], and it smells strongly of you.`],
+  cards: ["Show Off"]
+});
+
+FS.species("bull", {
+  label: "minotaur",
+  endow: {"cockLen":12,"vagDepth":9,"vagLoose":3},
+  shape: {"girth":0.22,"ball":0.3,"flare":1,"flareName":""},
+  tfPriority: ["lowerBody","head","tail","covering","arms","wings","genitals"],
+  form: { name: "Minotaur", species: "bull", height: 195, torso: "stocky",
+            parts: { head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
+            desc: "Huge, horned and rutting." },
+  relieve: {
+    cock: ["[x]You wrap a hand around your bull cock, [cocklen] inches long, and stroke it slow and heavy. It leaks onto your wrist.[|]You take the edge off with a few quick strokes.[/x]"],
+    pussy: ["[x]You push two fingers into your deep cow pussy and rub until your thighs shake.[|]You take the edge off with a few quick touches.[/x]"],
+    climaxCock: "[x]You come with a bellow, in thick, heavy ropes.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You come with a low moo, clenching hard around your fingers.[|]You finish with a long breath out.[/x]"
+  }
+});

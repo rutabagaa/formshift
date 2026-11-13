@@ -1,0 +1,167 @@
+// ======================================================================
+// DATA  (content tables: edit these, not the engine)
+//   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
+//   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
+//   [tail] [wings] [sex] [chest] [ass]
+//   numbers: [cocklen] [cockgirth] [flare] [balls] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
+//   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]
+//   Conditions: derived tags (taur winged tailed passing mixed monstrous
+//   supernatural cock pussy male female flat breasts small large corrupt
+//   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
+// ======================================================================
+const GAME_VERSION = "0.7.0";
+const SAVE_VERSION = 8;
+const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
+// v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
+const SETTINGS_KEY = "formshift_settings_v1";
+
+const PRONOUNS = {
+  he:   { he: "he",   him: "him",  his: "his",   hers: "his",    himself: "himself" },
+  she:  { he: "she",  him: "her",  his: "her",   hers: "hers",   himself: "herself" },
+  they: { he: "they", him: "them", his: "their", hers: "theirs", himself: "themself" }
+};
+
+// Slots in fixed description / transformation-priority order.
+const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"];
+
+const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
+const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
+const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10] };
+const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
+const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
+const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
+const ADJ = {   // [threshold, word] ascending: the first row whose threshold exceeds the number wins
+  cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [18, "monstrous"], [99, "frankly structural"]],
+  ball: [[1.3, "tiny"], [2, "neat"], [3, "heavy"], [4.5, "swollen"], [7, "ridiculous"], [99, "wheelbarrow-grade"]],
+  bust: [[1, "non-existent"], [3, "small"], [5, "modest"], [7, "generous"], [10, "heavy"], [14, "enormous"], [99, "absurd"]],
+  ass:  [[2, "slim"], [4, "tidy"], [6, "round"], [8, "generous"], [99, "enormous"]]
+};
+
+
+
+const TAUR_GENITAL_NOTE = `[if taur] On your taur frame it sits low and to the rear, slung beneath your barrel between your hind legs, which makes certain positions a logistics problem.[/if]`;
+
+// ---------------------------------------------------------------- ORIGINS (soft defaults: just a starting body and stat lean; every part can be transformed away)
+const ORIGINS = {
+  human: { label: "human", art: "a human", height: 176, torso: "lean",   head: "human", covering: "human", stats: { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 4 } },
+  elf:   { label: "elf",   art: "an elf",   height: 180, torso: "lean",   head: "elf",   covering: "human", stats: { might: 2, grace: 3, wit: 5, will: 5, charm: 3, luck: 3 } },
+  orc:   { label: "orc",   art: "an orc",   height: 192, torso: "stocky", head: "orc",   covering: "orc",   stats: { might: 5, grace: 4, wit: 2, will: 3, charm: 3, luck: 3 } }
+};
+// ---------------------------------------------------------------- OVERWORLD STATS (names are placeholders; see docs/LORE.md section 10)
+const STATS = ["might", "grace", "wit", "will", "charm", "luck"];
+const STAT_NAMES = { might: "Might", grace: "Grace", wit: "Wit", will: "Will", charm: "Charm", luck: "Luck" };
+const STAT_USE = { might: "force, lifting, intimidation", grace: "climbing, sneaking, balance", wit: "reading, spotting tells, haggling", will: "resisting pushes and deals", charm: "persuasion, seduction, bargaining", luck: "chance events" };
+const STAT_MAX = 10;
+const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neither: "nobody in particular" };
+// ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
+const START_HOUR = 8;            // day 1 begins at 08:00
+const TOD = [["night", 0, 5], ["morning", 5, 12], ["afternoon", 12, 18], ["evening", 18, 22], ["night", 22, 24]];
+const START_DATE = { month: 2, day: 4 };   // 4 March; placeholder calendar (real month names)
+const MONTHS = [["January", 31], ["February", 28], ["March", 31], ["April", 30], ["May", 31], ["June", 30], ["July", 31], ["August", 31], ["September", 30], ["October", 31], ["November", 30], ["December", 31]];
+// ---------------------------------------------------------------- LIBIDO (CoC-style)
+// Libido (0-100, 20 is the neutral start) sets a floor under Lust (rest and relief cannot take you below it) and raises the lust you take.
+const LIBIDO_BASE = 20;
+const libidoFloor = l => Math.floor(Math.max(0, (l == null ? LIBIDO_BASE : l) - LIBIDO_BASE) / 2);
+const libidoMult = l => 1 + Math.max(0, (l == null ? LIBIDO_BASE : l) - LIBIDO_BASE) / 200;
+const OVERWRITE_CORR = 80;       // Corruption at or above this overwrites the original record (permanent)
+const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not attracted: x0.8
+
+
+// Base deck + stat-derived additions (in priority order; the last ones are dropped first when the
+// sexual-card cap is hit -- see buildDeck).
+const BASE_DECK = ["Strike", "Strike", "Defend", "Defend", "Focus", "Flirt"];
+const STAT_CARDS = [
+  { card: "Tease",  cond: { anyOf: [{ lustGte: 20 }, { corrGte: 10 }] } },
+  { card: "Touch",  cond: { lustGte: 40 } },
+  { card: "Lustful Strike", cond: { corrGte: 15 } },
+  { card: "Seduce", cond: { corrGte: 30 } },
+  { card: "Drain",  cond: { corrGte: 50 } },
+  { card: "Cold Logic", cond: { mentalGte: 70 } },
+  { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
+  { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } },
+  { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } },
+  { card: "Rat Surge", cond: { spGte: ["rat", 4] } }, { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
+  { card: "Stag Surge", cond: { spGte: ["stag", 4] } }, { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
+  { card: "Focus",  cond: { lustGte: 60 } },
+  { card: "Intrusive Thought", cond: { mentalLt: 30 } },
+  { card: "Intrusive Thought", cond: { mentalLt: 15 } }
+];
+const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
+const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
+const MAX_CURSES = 4;             // persistent curses carried at once (only 4 exist for now)
+// TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
+// v0.6: only one is left, so curses stay rare.
+const TF_CURSES = [
+  { id: "needy", when: { spGte: ["demon", 3] }, pool: ["Needy"] }
+];
+const SEX_CARD_CAP = 0.4;      // sexual cards may be at most 40% of the deck
+const LUST_PER_TURN_CAP = 14;  // incoming lust per enemy action
+const TAKEOVER_STEP = 15;           // Lust per takeover level (levels 0-6; level 6 = lust 90+)
+const TAKEOVER_MAX = 6;
+const COMBAT_MENTAL_FLOOR = 10;   // enemy Mental drain cannot push you below this during a fight (no mid-fight Hollow end)
+const LUST_DIMINISH = 0.25;    // each further sexual card in one turn is 25% weaker
+
+
+// ---------------------------------------------------------------- KINKS (v0.7)
+// Imposed conditions (curses, events, TF, demons). While you carry one, "Fantasize" blocked cards (unplayable, like lust takeover) enter your
+// hand, more often as Lust climbs. The card's line is generated from the foe you are fighting: the first of KINKS[id].tags (in order) that the
+// foe's kinkTags has picks the line. No match = the "someone from Pencreak" fallback. Straight / gay are different: they pick the line by the
+// foe's sex vs. yours and fixate on the matching body parts with real measurements.  Lines are short placeholder prose, no dialogue.
+// Line tags: [race] [his] [him] [hands] [covering] [chest] [cocklen] [cockgirth] [cup] [height] and [if cock]..[else]..[/if].
+const MAX_KINKS = 3;
+const KINK_REMOVE_COST = 25;
+const KINK_CARD_LUST = 3;
+
+
+// ======================================================================
+// WORLD DATA (v0.5): islands, event deck, scenes. ALL PROSE HERE IS PLACEHOLDER: short and plain on purpose.
+// The owner is writing the real tone with us, line by line. Do not add NPC dialogue (only Nuki's three canon lines, in docs/LORE.md).
+// ======================================================================
+
+// ---------------------------------------------------------------- THE SHIP and THE SEA (v0.7)
+// Your ship is a location: you board it at an island's dock area and sail from it. It is a hub stub for now (sleep, look at yourself, sail,
+// placeholder slots for later content, like a camp or a ship's deck). Sailing is a voyage in two legs with a sea event hand between them.
+const TRAVEL = { eventChance: 0.85 };   // most voyages deal a sea hand (tests set it to 0 or 1)
+const START_ISLAND = "perryn";
+const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
+
+
+
+
+// ---------------------------------------------------------------- RELIEVE (out-of-combat lust relief)
+// Body-aware, explicit. Composed in order: where + body + extras + climax + after.
+// Never touches corruption (test-enforced). Goes through prose() with [x]explicit[|]soft[/x] support.
+// Written to docs/STYLE.md and linted strictly against docs/banned_phrases.txt.
+const RELIEVE = {
+  where: {},   // per island: FS.relieveWhere (content/islands/*.js)
+  cock: {}, pussy: {},   // per species: FS.species({ relieve }) (content/parts/*.js)
+  extras: {
+    taur_cock: `[x]Being a taur makes this a problem. You can't reach your own cock, so you rear up against a tree, hooves scraping, and get a hand under your barrel. A hoof slips. You swear and keep going.[|]Being a taur makes this awkward, and you improvise with a tree and some balance, but you get there.[/x]`,
+    taur_pussy: `[x]Being a taur makes this a problem. Your hands can't reach, so you back up to a low branch and grind on it, hooves shuffling, tail flicked out of the way. It works.[|]Being a taur makes this awkward, and you improvise with a branch and some balance, but you get there.[/x]`,
+    tail: `[x]Your [tail] curls up your thigh and joins in, pressing wherever it can reach.[|]Your [tail] flicks along with you.[/x]`,
+    wings: `[x]Your [wings] flare out and shake. One wingtip drags down your side and you gasp.[|]Your [wings] twitch along with you.[/x]`,
+    bust: `[x]With your other hand you squeeze one of your [cup] cup breasts and roll the nipple under your thumb until it goes hard.[|]You give your chest some attention while you're at it.[/x]`,
+    flat: `[x]With your other hand you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
+    bigcock: `[x]At [cocklen] inches it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
+    smallcock: `[x]At [cocklen] inches there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
+    bigballs: `[x]Your balls are [balls] inches across and heavy, and your hand is slick with precum by the time you squeeze them.[|]There's a lot of tension to work out.[/x]`,
+    deeppussy: `[x]Your pussy is [vdepth] inches deep, so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
+  },
+  climax: { cock: {}, pussy: {} },
+  after: [
+    `You lie back and breathe. The edge is off.`,
+    `You wipe your hand on the grass and lie there until your legs work again.`,
+    `You stay put a few minutes with your eyes shut. When you stand up your head is quiet.`
+  ],
+  nothing: `You're not wound up right now. You give yourself a quick touch anyway, and it's pleasant.`,
+  RELIEF: 60
+};
+
+// ---------------------------------------------------------------- TAKEOVER LOSS (shown when a fight ends by lust after deep takeover)
+// Body-aware; goes through prose(). The enemy's own loss scene follows.
+const TAKEOVER_LOSS = [
+  `[x]You stopped reading your cards a while ago. Your hand is between your legs, [if cock]around your [cocklen] inch cock[/if][if pussy]rubbing at your wet pussy[/if], and your knees are already on the ground. You don't decide to finish. You just do.[|]Your hands move on their own, your knees give out, and you stop trying to fight.[/x]`,
+  `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you come, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
+  `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
+];
+

@@ -1,0 +1,2 @@
+FS.event("p_gossip", { r: "local", at: "perryn", area: "docks", title: "Sailors' Gossip", h: 2, text: `[placeholder: sailors trade rumours on the docks]`,
+    choices: [{ text: "Listen for something useful", check: { stat: "wit", dc: 8 }, pass: { text: `[placeholder: you pick out a useful rumour about dragons at Tsuzumi Isle]`, fx: [{ k: "stat", s: "wit", n: 1 }, { k: "flag", f: "heard_dragons" }] }, fail: { text: `[placeholder: it is all noise]` } }, { text: "Move on" }] });

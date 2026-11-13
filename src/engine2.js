@@ -18,6 +18,9 @@ function newGame(opts) {
 const MIGRATIONS = { 6: s => s,
   7: s => { s.player.libido = LIBIDO_BASE; s.player.kinks = []; s.aboard = false; s.voyage = null; s.foe = null; s.leadFrom = null; if (s.thief) s.thief.by = s.thief.by || "thief";
     if (s.identity) { s.identity.theftAs = null; s.identity.corrAs = null; s.identity.eventAs = null; } return s; } };   // 7 -> 8 (v0.7): libido, kinks, the ship, one record format   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
+// a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
+const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
+const defaultPart = slot => FORMS.human.parts[slot] || DEFAULT_PARTS[slot] || Object.keys(PARTS[slot])[0];
 function migrate(s) {
   if (!s || typeof s !== "object") throw new Error("bad save");
   let v = s.saveVersion || 1;
@@ -26,7 +29,7 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]);
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   fixBody(s.player); if (s.thief) fixBody(s.thief.rec);

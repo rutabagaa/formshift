@@ -1,0 +1,24 @@
+FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
+    desc: `[placeholder: describe St. Angus, fertile idyllic farmland. The Treatment and the herd culture are not written yet]`,
+    arrive: `[placeholder: you arrive at St. Angus]`,
+    areas: {
+      landing: { name: "Landing", desc: `[placeholder: describe the landing stage where the ferries and cattle barges come in]` },
+      farmlands: { name: "Farmlands", desc: `[placeholder: describe the farmlands]`,
+        ambush: { chance: 0.25, list: [
+          { enemy: "minotaur", w: 1, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
+        ] } },
+      backfields: { name: "Back Fields", desc: `[placeholder: describe the back fields]`,
+        ambush: { chance: 0.45, list: [
+          { enemy: "minotaur", w: 3, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
+          { enemy: "thief", w: 1, theft: true, escape: { text: "Spot it first (Wit 7+)", cond: { statGte: { wit: 7 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
+        ] } }
+    },
+    services: [
+      { text: "Rent a hay-loft bed (3 coin, sleep 8 hours)", scene: "svc_loft", h: 8, reqs: [{ cond: { coinGte: 3 }, why: "You need 3 coin." }] }
+    ] });
+
+FS.note("well_cleared", { at: "stangus", text: "[placeholder] The old well runs clean." });
+
+FS.note("scarecrow_gone", { at: "stangus", text: "[placeholder] The scarecrow is gone from the back fields." });
+
+FS.relieveWhere("stangus", "You find a hollow in the hay and get your hand on yourself.");

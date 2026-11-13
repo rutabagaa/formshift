@@ -1,0 +1,2 @@
+FS.event("p_ropes", { r: "local", at: "perryn", area: "underbridge", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
+    choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you find a purse tied to a post]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you fall]`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });

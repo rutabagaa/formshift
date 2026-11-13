@@ -1,0 +1,2 @@
+FS.event("p_potion", { r: "local", at: "perryn", area: "docks", title: "A Dubious Bottle", h: 1, text: `[placeholder: a sailor sells a bottle with no label. [x]He says it will give you a taste for something[|]He says it will change your tastes[/x]]`,
+    choices: [{ text: "Drink it (a random kink, 1 coin)", cond: { coinGte: 1 }, why: "You need 1 coin.", fx: [{ k: "coin", n: -1 }, { k: "kink", id: "random" }, { k: "lust", n: 4 }] }, { text: "Pass" }] });

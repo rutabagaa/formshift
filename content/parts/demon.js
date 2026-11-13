@@ -1,0 +1,53 @@
+// The demon species: its label, body numbers, parts, genitals, form preset and relief text.
+// Template and notes: content/README.md
+
+FS.part("head", "demon", { name: "demon face", noun: "face", species: "demon", tags: ["demon", "horned"],
+      desc: `A sleek feline face, sharp-chinned and a little smug, with slit-pupilled eyes that glow like furnace windows. Two backswept horns of dark bone curve from your brow, and your smile always shows a few more teeth than is polite, which you consider a feature.`,
+      tf: `Heat pools behind your eyes. Your pupils slit, your canines sharpen, and two horns push up through your brow, hot as coals. You purr. You didn't mean to purr.`,
+      passives: [{ id: "grace", text: "Infernal Grace: your lust attacks deal 20% more.", mods: { lustDealtPct: 20 } }],
+      cards: ["Charm"] });
+
+FS.part("covering", "demon", { name: "ember fur", noun: "fur", species: "demon", tags: ["demon", "furred"],
+      desc: `Short, plush fur the black of cold slag covers you, and along the ridges of your shoulders and flanks it glows a faint orange when your pulse is up, as if banked coals lived under your skin. You are, at all times, slightly warm to the touch, and people notice.`,
+      tf: `Soot-black fur spreads over you, warm as a stove, and faint orange light pulses along your ribs every time you think a thought you'd rather not announce.`,
+      passives: [{ id: "hot", text: "Hot-blooded: you take 15% more lust, but deal 10% more.", mods: { lustTakenPct: 15, lustDealtPct: 10 } }], cards: [] });
+
+FS.part("arms", "demon", { name: "clawed arms", noun: "claws", species: "demon", tags: ["demon"],
+      desc: `Your forearms are corded and fur-backed, ending in long-fingered hands with black, retractable claws you can't help flexing when you're pleased, which is often when other people are about to be hurt.`,
+      tf: `Your hands elongate into dark-furred, long-fingered claws; with a flick, black talons spring from the tips. You pose, for no reason, dramatically.`, passives: [], cards: ["Hard Strike", "Gamble"] });
+
+FS.part("lowerBody", "demon", { name: "demon legs", noun: "legs", species: "demon", tags: ["demon", "biped"], heightMod: 0,
+      desc: `You walk on digitigrade, fur-covered legs that end in padded, clawed feet, with the silent, rolling gait of a cat that is absolutely about to do something to you.`,
+      tf: `Your calves lengthen and your heels lift; fur and padded toes finish the change. Your walk turns into a strut without asking.`, passives: [], cards: ["Combo"] });
+
+FS.part("tail", "demon", { name: "spaded tail", noun: "tail", species: "demon", tags: ["demon", "tailed"],
+      desc: `A long, whip-thin tail ending in a spade of dark leather swishes behind you, and it betrays your mood far more often than you'd like: up for interest, lashing for irritation, and curled in a very particular way for desire.`,
+      tf: `A slender tail unfurls from your tailbone, ending in a smooth spade of dark leather that immediately starts pointing at things you want.`, passives: [], cards: [] });
+
+FS.part("wings", "demon", { name: "leathern wings", noun: "wings", species: "demon", tags: ["demon", "winged"],
+      desc: `Leathery, bat-fingered wings fold along your back, veined dark red and warm as a kettle. Spread, they cast a wide dark shape on the walls and lift you in short, heavy bursts that rattle windows and reputations.`,
+      tf: `Your shoulder blades itch and then split; leathery, red-veined wings tear free and unfold with a wet *flap*, hot as a kettle.`,
+      passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Guarded Strike"] });
+
+FS.genitals("demon", {
+  m: ["barbed demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches thick and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
+  f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
+  cards: ["Full Tease"],
+  passives: [{"id":"sensitive","text":"Hypersensitive: you take 20% more lust.","mods":{"lustTakenPct":20}}]
+});
+
+FS.species("demon", {
+  label: "demon",
+  endow: {"cockLen":8,"vagDepth":7,"vagLoose":2},
+  shape: {"girth":0.23,"ball":0.28,"flare":1.2,"flareName":"ridge"},
+  tfPriority: ["wings","head","tail","covering","arms","lowerBody","genitals"],
+  form: { name: "Demon",        species: "demon",  height: 182, torso: "lean",
+            parts: { head: "demon", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
+            desc: "Horned, winged and warm to the touch." },
+  relieve: {
+    cock: ["[x]Your demon cock is [cocklen] inches long with a ridge of barbs along the underside, and it runs hot in your hand. You stroke slowly against the barbs and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip all [cocklen] inches of your barbed cock and squeeze. The barbs catch your palm and you grind down into the burn, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]"],
+    pussy: ["[x]Your demon pussy is flushed and hot to the touch, and it glows faintly orange between the folds. You work two fingers into the [vdepth] inches of [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You stroke the slick, glowing lips of your demon pussy and steam curls off your fingers. You dip in to the knuckle, then deeper, [vdepth] inches of heat gripping you.[|]You spend a long hot minute taking the edge off.[/x]"],
+    climaxCock: "[x]You come with a roar. The glow flares, and hot cum spatters the stones and steams.[|]You finish with a low, warm shudder.[/x]",
+    climaxPussy: "[x]You come with a roar. The glow flares and wet heat floods your hand.[|]You finish with a low, warm shudder.[/x]"
+  }
+});

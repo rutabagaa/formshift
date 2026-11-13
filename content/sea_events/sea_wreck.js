@@ -1,0 +1,2 @@
+FS.event("sea_wreck", { r: "local", at: "sea", route: ["perryn", "scalefall"], title: "A Burnt Wreck", h: 2, text: `[placeholder: a burnt wreck drifts on the way to Scalefall]`,
+    choices: [{ text: "Board it", check: { stat: "luck", dc: 10 }, pass: { text: `[placeholder: you find a cache]`, fx: [{ k: "coin", n: 20 }] }, fail: { text: `[placeholder: you are not alone aboard it]`, fx: [{ k: "combat", enemy: "fennec" }] } }, { text: "Sail past" }] });

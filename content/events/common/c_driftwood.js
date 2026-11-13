@@ -1,0 +1,2 @@
+FS.event("c_driftwood", { r: "common", title: "Something Washed Up", h: 2, text: `[placeholder: something has washed up on the shore]`,
+    choices: [{ text: "Search the tideline", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you find something worth selling]`, fx: [{ k: "coin", n: 12 }, { k: "stat", s: "luck", n: 1 }] }, fail: { text: `[placeholder: you find nothing]` } }, { text: "Leave it" }] });

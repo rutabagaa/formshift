@@ -1,0 +1,67 @@
+// ======================================================================
+// REGISTRY: content files (content/**) register themselves through these calls. The build concatenates the content in a fixed order,
+// so a content file is just a statement like  FS.enemy("orc", { ... });  See content/README.md for a template of every kind.
+// The engine reads the tables below (CARDS, ENEMIES, ...) exactly as before; only the way they are filled has changed.
+// ======================================================================
+const FS = {};                    // the public API object; ui.js fills in the rest and exposes it as window.FS
+let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
+const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
+const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "torso", "chest", "ass", "genitals"];
+const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {};
+const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
+const SPECIES_LABEL = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
+const SHIP = {}, SEA = {};
+function reg(kind, table, id, def) {
+  if (typeof id !== "string" || !id) throw new Error(`content: ${kind} needs a string id (${CUR_FILE})`);
+  if (!def || typeof def !== "object") throw new Error(`content: ${kind} "${id}" needs an object (${CUR_FILE})`);
+  if (Object.prototype.hasOwnProperty.call(table, id)) throw new Error(`content: duplicate ${kind} "${id}" in ${CUR_FILE} (first defined in ${SRC[kind + ":" + id]})`);
+  table[id] = def; SRC[kind + ":" + id] = CUR_FILE; return def;
+}
+FS.card = (id, def) => reg("card", CARDS, id, def);
+FS.curse = (id, def) => reg("curse", CURSES, id, def);
+FS.item = (id, def) => reg("item", ITEMS, id, def);
+FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
+FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
+FS.island = (id, def) => reg("island", ISLANDS, id, def);
+FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
+FS.scene = (id, def) => reg("scene", SCENES, id, def);
+FS.form = (id, def) => reg("form", FORMS, id, def);
+FS.event = (id, def) => { reg("event", EVENTS, id, def); reg("scene", SCENES, "ev_" + id, def); return def; };   // events are scenes too
+FS.kink = (id, def) => {   // a kink also makes its blocked "Fantasize" / "Fixate" card
+  reg("kink", KINKS, id, def);
+  reg("card", CARDS, def.card, { takeover: true, kink: id, level: 1, cost: 0, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: KINK_CARD_LUST }],
+    text: `Unplayable. At end of turn, if in hand: Gain ${KINK_CARD_LUST} lust.` });
+  return def;
+};
+FS.part = (slot, id, def) => {
+  if (!PARTS[slot]) throw new Error(`content: part "${id}" has unknown slot "${slot}" (${CUR_FILE}); slots are ${SLOT_IDS.join(", ")}`);
+  return reg("part " + slot, PARTS[slot], id, Object.assign({ passives: [], cards: [] }, def));
+};
+// Genital parts per species and sex. spec: { m: [name, noun, tags, desc], f: [...], cards: [...], passives: [...] } (m / f optional).
+FS.genitals = (sp, spec) => {
+  ["m", "f"].forEach(sx => {
+    if (!spec[sx]) return;
+    const [name, noun, tags, desc] = spec[sx];
+    FS.part("genitals", sp + "_" + sx, { name, noun, species: sp, tags, desc,
+      tf: `Between your legs, a deep, warm, ticklish shift rolls through you as your sex remakes itself into a ${name}. You peek. It's a *really* good one.`,
+      passives: spec.passives || [], cards: spec.cards || [] });
+  });
+};
+// A species: label, body-number baselines, genital shape, TF slot priority, the matching Form preset and its out-of-combat relief text.
+//   relieve: { cock: [prose, ...], pussy: [prose, ...], climaxCock: prose, climaxPussy: prose }
+FS.species = (id, def) => {
+  CUR_SPECIES.push(id); SRC["species:" + id] = CUR_FILE;
+  if (def.label) SPECIES_LABEL[id] = def.label;
+  if (def.endow) ENDOW_BASE[id] = def.endow;
+  if (def.shape) GENITAL_SHAPE[id] = def.shape;
+  if (def.tfPriority) TF_PRIORITY[id] = def.tfPriority;
+  if (def.form) FS.form(id, def.form);
+  if (def.relieve) {
+    const r = def.relieve; RELIEVE.cock[id] = r.cock; RELIEVE.pussy[id] = r.pussy; RELIEVE.climax.cock[id] = r.climaxCock; RELIEVE.climax.pussy[id] = r.climaxPussy;
+  }
+};
+const CUR_SPECIES = [];
+FS.relieveWhere = (id, text) => { RELIEVE.where[id] = text; };    // the "where do you go" line for an island or the sea
+FS.ship = def => Object.assign(SHIP, def);
+FS.sea = def => Object.assign(SEA, def);                          // the open sea: its name, description and boarding-ambush list
+FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hours between islands, keys like "perryn-stangus"
