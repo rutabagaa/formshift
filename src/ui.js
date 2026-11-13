@@ -311,7 +311,7 @@ function devBoot(mode) {
   if (mode === "hand") { moveTo("tsuzumi"); state.clock = 24 + 19; state.flags.dragon_noticed = true; state.hand = { kind: "events", cards: ["t_floor", "t_show", "t_passage"] }; }
   if (mode === "ambush") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
   if (mode === "combat") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
-  if (mode === "ship") { moveTo("perryn"); state.clock = 24 + 17; boardShip(); }
+  if (mode === "ship") { state.clock = 24 + 17; boardShip(); }
   if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 4; startCombat("orc"); }
   render();
   if (mode === "lookenemy") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("fennec"); render(); showFoeLook("fennec", state.hand.body); return; }

@@ -129,7 +129,7 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 
 ### 12.2 Libido, kinks, the ship [proposal, v0.7]
 - Libido (default 20, as in CoC) raises the Lust floor and the Lust you take. Rest and sleep cannot cool you below the floor. It is mind, so it stays in a swap.
-- Kinks (musk, paws/feet, size/hyper, and imposed straight or gay fixation) add blocked "fantasize" cards to the combat hand, more often as Lust rises. Their line is written per foe tag, with a "remembered NPC" fallback. Kinks are mind too, and are lifted by a healer or Focus.
+- Kinks (musk, paws/feet, size/hyper, and imposed straight or gay fixation) add blocked "fantasize" cards to the combat hand, more often as Lust rises. Their line is written per foe tag, with a "remembered NPC" fallback. Kinks are mind too, and a healer can lift one. In a fight, Focus can clear some swapped cards, kink cards included.
 - The ship is a location, docked at each island's dock area. Voyages deal a small event hand most of the time, sometimes a boarding ambush. There is no free-travel chart.
 
 
