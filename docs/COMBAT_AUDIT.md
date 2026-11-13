@@ -1,7 +1,7 @@
 # Combat audit (v0.6)
 
 Every enemy in the game today. All names and prose are placeholders; the mechanics are the old templates.
-This table is generated from the data (`ENEMIES` in `src/data2.js`, ambush lists in `src/data3.js`). A test checks that each enemy has a row here and that the TF column matches the data.
+This table was written by hand from the data (`ENEMIES` in `src/data2.js`, ambush lists in `src/data3.js`); it does not update itself. A test cross-checks that each enemy has a row here and that the proposed TF cell matches the data, so a data edit without a doc edit will fail it.
 
 **How to mark it up:** change the last-but-one column (`TF on loss? (mark here)`) to what you want. The default below is "only clearly thematic losses transform you": the demons and the Skin-thief (which steals the body instead). To flip one in the game, edit that enemy's `lossTf` in `src/data2.js` (`{ form, n }` = how many parts toward which form; `null` = none).
 

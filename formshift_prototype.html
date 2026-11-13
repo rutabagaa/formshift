@@ -525,7 +525,7 @@ const CARDS = {
 // They are rare on purpose: see ENEMIES (lossCurse / lossCurseChance), TF_CURSES and the events that offer one.
 const CURSES = {
   "Demon's Brand": { removeCost: 35, mods: { openLust: 10 }, stats: { will: -2 }, text: "You start every fight with +10 lust. Will -2." },
-  "Needy": { removeCost: 20, hourLust: 1, hourLustCap: 50, mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier." },
+  "Needy": { removeCost: 20, hourLust: 1, hourLustCap: 50, mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier (once Lust is 5+)." },
   "Sensitive Spot": { removeCost: 15, mods: { lustTakenPct: 25 }, stats: { grace: -1 }, text: "You take 25% more lust. Grace -1." },
   "Rut": { removeCost: 15, compelLust: 50, stats: { might: 1, charm: 1, wit: -2 }, text: "While Lust is 50+, your sexual cards are compelled. Might +1, Charm +1, Wit -2." }
 };
