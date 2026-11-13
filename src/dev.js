@@ -69,7 +69,7 @@ function devSet(map) {
   if (state.combat) updateTakeover();
 }
 function devKink(id, on) {
-  const p = state.player; id = devFind(KINKS, id, "kink", K => K.name), K = KINKS[id];
+  const p = state.player; id = devFind(KINKS, id, "kink", K => K.name); const K = KINKS[id];
   if (!on) { p.kinks = p.kinks.filter(x => x !== id); return; }
   if (K.orient) p.kinks = p.kinks.filter(x => !KINKS[x].orient);
   if (!p.kinks.includes(id)) p.kinks.push(id);
@@ -150,7 +150,7 @@ function devLauncher() {
   const partSlots = Object.keys(PARTS).filter(s => s !== "genitals");
   const num = (id, v, lo, hi) => `<input type="number" id="dv_${id}" value="${Math.round(v * 10) / 10}" min="${lo}" max="${hi}" step="any">`;
   const field = (id, label, v, lo, hi) => `<label class="dvf">${label} ${num(id, v, lo, hi)}</label>`;
-  const html = `<style>.dvl fieldset{border:1px solid #5a4a30;border-radius:6px;margin:8px 0;padding:6px 10px}.dvl legend{color:#c9a15a;font-size:12px;letter-spacing:1px}.dvl select,.dvl input[type=number]{background:#1c1712;color:#e8dcc4;border:1px solid #5a4a30;padding:2px 4px;font-size:13px}.dvl input[type=number]{width:64px}.dvl .dvf{display:inline-block;margin:2px 8px 2px 0;font-size:12px}.dvl label.dvc{display:inline-block;margin:2px 10px 2px 0;font-size:12px}.dvl button{font-size:12px;padding:3px 8px}</style>
+  const html = `<style>.dvl fieldset{border:1px solid #5a4a30;border-radius:6px;margin:8px 0;padding:6px 10px}.dvl legend{color:#c9a15a;font-size:12px;letter-spacing:1px}.dvl select,.dvl input[type=number]{background:#1c1712;color:#e8dcc4;border:1px solid #5a4a30;padding:2px 4px;font-size:13px}.dvl input[type=number]{width:64px}#overlay .dvl label.dvf{display:inline-block;margin:2px 8px 2px 0;font-size:12px}#overlay .dvl label.dvc{display:inline-block;margin:2px 10px 2px 0;font-size:12px}.dvl button{font-size:12px;padding:3px 8px}</style>
     <div class="dvl"><h2>Dev launcher</h2><div class="small" id="dvMsg" style="font-family:system-ui">Ready. Tip: every action here also works as a URL hook, e.g. #dev=fight:orc (see src/dev.js).</div>
     <fieldset><legend>JUMP</legend><select id="dv_island">${islandOpts}</select> <select id="dv_area"></select> <button data-dv="jump">Go</button> <button data-dv="ship">Board ship</button> <button data-dv="sea">Set sail (any)</button></fieldset>
     <fieldset><legend>EVENT / SCENE</legend><select id="dv_event">${eventOpts}</select> <button data-dv="event">Start event</button><br>
