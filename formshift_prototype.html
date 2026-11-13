@@ -3,534 +3,1339 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Formshift Prototype</title>
+<title>Formshift</title>
 <style>
   :root {
-    --bg: #0f0f12;
-    --panel: #1a1a22;
-    --border: #2a2a35;
-    --text: #e8e6e3;
-    --accent: #c9a227;
-    --danger: #c43c3c;
-    --good: #3c8c4a;
-    --lust: #c43c8a;
+    --ink: #0b0907; --ink2: #120f0b; --panel: #17130e; --panel2: #1f1912; --brass: #c79a3b; --brass-dim: #7d6224;
+    --line: #3a2e1b; --text: #e7dcc8; --muted: #a39577; --hp: #b83a32; --lust: #c4408c; --corr: #7d4bc9; --mental: #3c9ea0; --good: #6fa35c;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-  }
-  #app {
-    display: grid;
-    grid-template-columns: 280px 1fr 300px;
-    grid-template-rows: auto 1fr auto;
-    height: 100vh;
-    gap: 8px;
-    padding: 8px;
-  }
-  .panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 12px;
-    overflow-y: auto;
-  }
-  #header {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 12px;
-  }
-  #log {
-    grid-column: 2;
-    grid-row: 2;
-    white-space: pre-wrap;
-    line-height: 1.5;
-    font-size: 15px;
-  }
-  #sheet {
-    grid-column: 1;
-    grid-row: 2 / 4;
-  }
-  #hand {
-    grid-column: 2;
-    grid-row: 3;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    min-height: 120px;
-  }
-  #actions {
-    grid-column: 3;
-    grid-row: 2 / 4;
-  }
-  .card {
-    background: #252530;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px 10px;
-    width: 140px;
-    cursor: pointer;
-    font-size: 13px;
-    transition: transform 0.1s;
-  }
-  .card:hover { transform: translateY(-4px); border-color: var(--accent); }
-  .card.sexual { border-color: var(--lust); }
-  .card .name { font-weight: 600; margin-bottom: 4px; }
-  .card .cost { color: var(--accent); font-size: 12px; }
-  button, .btn {
-    background: #2a2a35;
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 8px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    margin: 4px 4px 4px 0;
-  }
-  button:hover, .btn:hover { border-color: var(--accent); }
-  .stat { margin: 4px 0; font-size: 14px; }
-  .stat strong { color: var(--accent); }
-  .form-tag { display: inline-block; background: #333; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; }
-  h3 { margin: 0 0 8px 0; font-size: 16px; }
-  .enemy-intent { color: #e8a87c; font-style: italic; }
-  .hidden { display: none; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(circle at 50% 0%, #1b150d 0%, var(--ink) 70%); color: var(--text); }
+  #app { display: grid; grid-template-columns: 290px minmax(0, 1fr) 310px; grid-template-rows: auto minmax(0, 1fr); height: 100vh; gap: 8px; padding: 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-y: auto; box-shadow: inset 0 0 0 1px #000; }
+  #header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px;
+    border-color: var(--brass-dim); background: linear-gradient(#1d160e, #130f0a); }
+  #title { font-family: Georgia, serif; letter-spacing: 3px; color: var(--brass); font-size: 20px; text-transform: uppercase; }
+  #title small { color: var(--muted); letter-spacing: 1px; font-size: 11px; margin-left: 8px; text-transform: none; }
+  #sheet { grid-column: 1; grid-row: 2; }
+  #center { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #actions { grid-column: 3; grid-row: 2; }
+  #log { flex: 1; min-height: 120px; line-height: 1.55; font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
+  #log p { margin: 0 0 10px 0; }
+  #log p.sys { color: var(--muted); font-size: 13px; font-family: system-ui, sans-serif; margin-bottom: 6px; }
+  #log em { color: #d9c28a; }
+  #combatPanel { border-color: var(--brass-dim); }
+  #handbar { display: flex; gap: 12px; align-items: stretch; padding: 10px; border-color: var(--brass-dim); background: linear-gradient(#1d160e, #14100b); }
+  #turnbox { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; min-width: 150px; }
+  #endTurn { background: linear-gradient(#d3a63f, #9a7222); color: #1a1205; border: 2px solid #f0cf7a; font-size: 20px; font-weight: 800; letter-spacing: 1px;
+    padding: 16px 20px; border-radius: 8px; cursor: pointer; width: 100%; text-transform: uppercase; box-shadow: 0 0 14px rgba(199,154,59,.35); }
+  #endTurn:hover { filter: brightness(1.12); }
+  #endTurn:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; box-shadow: none; }
+  #energy { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  #energyOrb { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe19a, #c79a3b 55%, #5c4413); color: #1a1205;
+    font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; border: 2px solid #f0cf7a; }
+  #hand { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; flex: 1; min-height: 120px; }
+  .card { width: 138px; background: var(--panel2); border: 1px solid var(--brass-dim); border-radius: 6px; padding: 8px 9px; cursor: pointer; font-size: 13px; position: relative; transition: transform .1s; }
+  .card:hover { transform: translateY(-5px); border-color: var(--brass); }
+  .card.sexual { border-color: var(--lust); background: linear-gradient(#26151f, var(--panel2)); }
+  .card.junk { border-color: #55503f; opacity: .85; }
+  .card.cant { opacity: .45; cursor: not-allowed; }
+  .card.compelled { box-shadow: 0 0 10px var(--lust); }
+  .card .nm { font-weight: 700; margin-bottom: 4px; padding-right: 22px; color: #f0e4c6; }
+  .card .cost { position: absolute; top: 5px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--brass); color: #1a1205; font-weight: 800; text-align: center; font-size: 12px; line-height: 20px; }
+  .card .tx { color: var(--text); line-height: 1.35; }
+  .card .tag { font-size: 10px; color: var(--lust); text-transform: uppercase; margin-top: 4px; }
+  button, .btn { background: #241d13; color: var(--text); border: 1px solid var(--line); padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; font-family: inherit; }
+  button:hover:not(:disabled) { border-color: var(--brass); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .abtn { display: block; width: 100%; text-align: left; margin: 0 0 6px 0; }
+  .abtn .why { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .abtn.choice { border-color: var(--brass-dim); }
+  h3 { margin: 0 0 8px 0; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .bar { margin: 6px 0; font-size: 12px; }
+  .bar .lbl { display: flex; justify-content: space-between; color: var(--muted); }
+  .bar .track { height: 10px; background: #0c0a07; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .bar .fill { height: 100%; }
+  .f-hp { background: var(--hp); } .f-lust { background: var(--lust); } .f-corr { background: var(--corr); } .f-mental { background: var(--mental); }
+  .tag-pill { display: inline-block; background: #2a2217; border: 1px solid var(--line); padding: 1px 6px; border-radius: 10px; font-size: 11px; margin: 0 3px 3px 0; color: var(--muted); }
+  .small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hidden { display: none !important; }
+  .intent { color: #e5a96a; font-weight: 600; margin-top: 6px; }
+  #overlay { position: fixed; inset: 0; background: rgba(5,4,3,.88); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  #overlay .box { background: var(--panel); border: 1px solid var(--brass); border-radius: 8px; max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px 24px; }
+  #overlay .box h2 { font-family: Georgia, serif; color: var(--brass); letter-spacing: 2px; text-transform: uppercase; margin-top: 0; font-size: 18px; }
+  #overlay .box p { font-family: Georgia, serif; line-height: 1.6; font-size: 15px; }
+  #overlay label { display: block; margin: 8px 0; font-size: 14px; }
+  .debugbox { border-color: #6a2a2a; }
+  @media (max-width: 1000px) { #app { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; height: auto; } #sheet, #center, #actions { grid-column: 1; grid-row: auto; } #log { max-height: 50vh; } }
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="header">
-    <strong>Formshift Prototype</strong>
-    <div>
-      <button onclick="saveGame()">Save</button>
-      <button onclick="loadGame()">Load</button>
-      <button onclick="newGame()">New Run</button>
+  <div id="header" class="panel">
+    <div id="title">Formshift<small>v0.2 prototype · adults only</small></div>
+    <div class="row">
+      <button id="btnLook">Look at yourself</button>
+      <button id="btnSave">Save</button><button id="btnLoad">Load</button><button id="btnNew">New Run</button>
+      <button id="btnSettings">Settings</button><button id="btnDebug">Debug</button>
     </div>
   </div>
-  <div id="sheet" class="panel">
-    <h3>Character</h3>
-    <div id="sheet-content"></div>
+  <div id="sheet" class="panel"></div>
+  <div id="center">
+    <div id="log" class="panel"></div>
+    <div id="combatPanel" class="panel hidden"></div>
+    <div id="handbar" class="panel hidden">
+      <div id="turnbox">
+        <div id="energy"><div id="energyOrb">3</div><div>energy<br><span id="blockTxt"></span></div></div>
+        <button id="endTurn">End Turn</button>
+        <div class="small" id="pileTxt"></div>
+      </div>
+      <div id="hand"></div>
+    </div>
   </div>
-  <div id="log" class="panel"></div>
-  <div id="hand"></div>
-  <div id="actions" class="panel">
-    <h3>Actions</h3>
-    <div id="action-buttons"></div>
-    <div id="enemy-info"></div>
-  </div>
+  <div id="actions" class="panel"></div>
 </div>
-
+<div id="overlay" class="hidden"><div class="box" id="overlayBox"></div></div>
 <script>
-// ===== DATA =====
+// ======================================================================
+// DATA  (content tables: edit these, not the engine)
+//   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
+//   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
+//   [tail] [wings] [sex] [chest] [ass]
+//   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]
+//   Conditions: derived tags (taur winged tailed passing mixed monstrous
+//   supernatural cock pussy male female flat breasts small large corrupt
+//   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
+// ======================================================================
+const GAME_VERSION = "0.2.0";
+const SAVE_VERSION = 2;
+const SAVE_KEY = "formshift_save_v2";
+const SETTINGS_KEY = "formshift_settings_v1";
+
+const PRONOUNS = {
+  he:   { he: "he",   him: "him",  his: "his",   hers: "his",    himself: "himself" },
+  she:  { he: "she",  him: "her",  his: "her",   hers: "hers",   himself: "herself" },
+  they: { he: "they", him: "them", his: "their", hers: "theirs", himself: "themself" }
+};
+
+// Slots in fixed description / transformation-priority order.
+const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"];
+const SPECIES_LABEL = { human: "human", rat: "rat-morph", demon: "hellcat", stag: "stag", corvid: "corvid-morph" };
+
+// ---------------------------------------------------------------- PARTS
+// Each part: name, noun (used by [face] etc.), species (null = absent/neutral),
+// tags, desc (prose template), passives [{id,text,mods,cond}], cards [], heightMod, hpMod, tf (transformation beat).
+// mods keys: energy, handSize, startBlock, openBlock, attackBonus, lustDealtPct, lustTakenPct, hpRegen, maxHp
+const PARTS = {
+  head: {
+    human: { name: "human head", noun: "face", species: "human", tags: ["human"],
+      desc: `Your face is human and unremarkable: [if female]fine-boned, with a mouth that never quite keeps your secrets[else]strong-browed, with a jaw that keeps a day's stubble[/if], and eyes that track a room like a ledger. Nothing about it would catch a Constable's eye.`,
+      tf: `Your face rearranges itself with a wet, creaking ache until it is human again: flat, soft, and strangely naked.`,
+      passives: [{ id: "cogent", text: "Cogent: +1 energy each turn while Corruption is under 20.", mods: { energy: 1 }, cond: { corrLt: 20 } }],
+      cards: ["Analyze"] },
+    rat: { name: "rat muzzle", noun: "muzzle", species: "rat", tags: ["rat", "vermin"],
+      desc: `A tapering rat's muzzle has replaced your face, whiskers twitching at every draught, nose wet and endlessly busy. Round, mobile ears sit high on your skull and swivel toward the sound of dripping water. Behind your lips, long yellow incisors never stop growing and never stop itching to gnaw.`,
+      tf: `Your nose and jaw push forward into a damp, whiskered muzzle; your ears creep up your skull and your front teeth lengthen until you have to gnaw something.`,
+      passives: [{ id: "nose", text: "Scavenger's Nose: heal 1 HP at the start of each of your turns.", mods: { hpRegen: 1 } }],
+      cards: ["Gnaw"] },
+    demon: { name: "hellcat face", noun: "face", species: "demon", tags: ["demon", "horned"],
+      desc: `A sleek feline face, sharp-chinned and handsome, with slit-pupilled eyes that glow like furnace windows. Two backswept horns of dull, brass-veined bone curve from your brow, and your smile always shows a few more teeth than is polite.`,
+      tf: `Heat pools behind your eyes. Your pupils slit, your canines sharpen, and two horns push up through your brow, hot and veined with something like brass.`,
+      passives: [{ id: "grace", text: "Infernal Grace: your lust attacks deal 20% more.", mods: { lustDealtPct: 20 } }],
+      cards: ["Purr"] },
+    stag: { name: "stag head", noun: "muzzle", species: "stag", tags: ["stag", "cervid", "horned"],
+      desc: `A long, delicate deer's face looks back from every reflection: wide dark eyes, a damp black nose, big ears that flick independently of one another. Antlers branch above your brow like a bare winter tree, velvet-soft at the tines.`,
+      tf: `Your face lengthens into a soft-nosed muzzle, your ears slide upward and out, and a tender pressure on your brow blossoms into velvet-wrapped antlers.`,
+      passives: [{ id: "antlers", text: "Antlered: your attacks deal +1 damage.", mods: { attackBonus: 1 } }],
+      cards: ["Gore"] },
+    corvid: { name: "corvid beak", noun: "beak", species: "corvid", tags: ["corvid", "avian"],
+      desc: `A sharp black beak has grown where your nose and mouth used to be, glossy as wet slate. Your eyes are small and bright and bead-like, and a crest of oil-dark feathers rises when you are excited or alarmed.`,
+      tf: `Your lips harden and project into a glossy black beak; your sight sharpens until you can count rivets on a distant gantry.`,
+      passives: [{ id: "keen", text: "Keen-eyed: draw 1 extra card each turn.", mods: { handSize: 1 } }],
+      cards: ["Peck"] }
+  },
+  covering: {
+    human: { name: "bare skin", noun: "skin", species: "human", tags: ["human"],
+      desc: `Smooth, hairless skin covers you from crown to heel, warm and unmarked, pale where the Ward's smog keeps the sun off it.`,
+      tf: `Your fur recedes in prickling waves until only smooth, bare skin is left.`, passives: [], cards: [] },
+    rat: { name: "rat fur", noun: "fur", species: "rat", tags: ["rat", "furred"],
+      desc: `Short, coarse grey-brown fur covers you from scalp to heel, paler and finer on your belly and throat. It carries the sump's smell however often you scrub.`,
+      tf: `A coarse grey-brown fuzz erupts across your skin and thickens into short, greasy fur.`,
+      passives: [{ id: "gutter", text: "Gutter-hide: +1 block at the start of each turn.", mods: { startBlock: 1 } }], cards: [] },
+    demon: { name: "ember fur", noun: "fur", species: "demon", tags: ["demon", "furred"],
+      desc: `Short, plush fur the black of cold slag covers you, and along the ridges of your shoulders and flanks it glows faint orange when your pulse is up, as if banked coals lived under your skin.`,
+      tf: `Soot-black fur spreads over you, warm as a stove, and faint orange light pulses along your ribs.`,
+      passives: [{ id: "hot", text: "Hot-blooded: you take 15% more lust, but deal 10% more.", mods: { lustTakenPct: 15, lustDealtPct: 10 } }], cards: [] },
+    stag: { name: "tawny hide", noun: "fur", species: "stag", tags: ["stag", "furred"],
+      desc: `Thick tawny fur covers you, dappled with cream spots along your spine and flanks, plush at the throat and white at the belly.`,
+      tf: `Tawny fur spills across your skin, dappled with cream along your spine and thick as a winter coat.`,
+      passives: [{ id: "thick", text: "Thick hide: +1 block at the start of each turn.", mods: { startBlock: 1 } }], cards: [] },
+    corvid: { name: "black feathers", noun: "feathers", species: "corvid", tags: ["corvid", "feathered"],
+      desc: `Close-lying black feathers cover you, glossy with a green-purple sheen under light. They go down to a soft grey down against your bare belly and thighs.`,
+      tf: `Your skin pimples and splits into quills, and black feathers fan out over you with an oily green shimmer.`,
+      passives: [], cards: [] }
+  },
+  arms: {
+    human: { name: "human arms", noun: "hands", species: "human", tags: ["human"],
+      desc: `Your arms and hands are human: five fingers, short nails, and an opposable thumb that has always made you feel employable.`,
+      tf: `Your arms narrow and your hands reshape into plain five-fingered human ones.`, passives: [], cards: [] },
+    rat: { name: "rat paws", noun: "paws", species: "rat", tags: ["rat"],
+      desc: `Your hands are quick, pink-palmed little paws, fingers long and dexterous, tipped with short dark claws that are good for picking locks and bad for gloves.`,
+      tf: `Your fingers lengthen, your palms go pink and pebbled, and small claws slide out of your fingertips.`, passives: [], cards: ["Dirty Trick"] },
+    demon: { name: "clawed arms", noun: "claws", species: "demon", tags: ["demon"],
+      desc: `Your forearms are corded and fur-backed, ending in long-fingered hands with black, retractable claws that you cannot help flexing when you are pleased.`,
+      tf: `Your hands elongate into dark-furred, long-fingered claws; with a flick, black talons spring from the tips.`, passives: [], cards: ["Rake"] },
+    stag: { name: "slender arms", noun: "hands", species: "stag", tags: ["stag"],
+      desc: `Your arms are slim and tawny, ending in graceful hands with blunt, hoof-hard nails and dark, leathery palms.`,
+      tf: `Your arms slim and furred; your nails thicken and darken into blunt little hooves.`, passives: [], cards: [] },
+    corvid: { name: "feathered arms", noun: "hands", species: "corvid", tags: ["corvid"],
+      desc: `Your arms are feathered to the wrist, with a ruffle of longer quills along the back of each forearm, and your hands are dry, scaled, and three-fingered, tipped with hooked black nails.`,
+      tf: `Quills grow along your forearms; your hands dry and scale, losing a finger to the change.`, passives: [], cards: [] }
+  },
+  lowerBody: {
+    human: { name: "human legs", noun: "legs", species: "human", tags: ["human", "biped"], heightMod: 0,
+      desc: `You stand on two sturdy human legs, plantigrade and unremarkable.`,
+      tf: `Your lower body shortens and settles onto two plain human legs.`, passives: [], cards: [] },
+    rat: { name: "rat legs", noun: "legs", species: "rat", tags: ["rat", "biped", "nimble", "small"], heightMod: -20,
+      desc: `You walk on digitigrade rat legs, a little hunched, thighs lean and springy and your feet long, bare-soled, and clawed. You always seem to be on your toes, about to bolt.`,
+      tf: `Your legs fold backward at the ankle, thin out, and stretch into the long, clawed feet of a rat.`,
+      passives: [{ id: "skitter", text: "Skittering: start every combat with 4 block.", mods: { openBlock: 4 } }], cards: ["Skitter"] },
+    demon: { name: "hellcat legs", noun: "legs", species: "demon", tags: ["demon", "biped"], heightMod: 0,
+      desc: `You walk on digitigrade, fur-covered legs that end in padded, clawed feet, with the silent, rolling gait of a stalking cat.`,
+      tf: `Your calves lengthen and your heels lift; fur and padded toes finish the change.`, passives: [], cards: ["Pounce"] },
+    stag: { name: "stag-taur body", noun: "legs", species: "stag", tags: ["stag", "taur", "hooved"], heightMod: 8,
+      desc: `Below the waist you are not a biped at all: your human-shaped torso rises from the shoulders of a long, deep-chested stag's body, with a barrel as broad as a cart, four slender, powerful legs ending in cloven hooves, and a lithe, muscled rump behind. Your hooves ring on stone and your weight makes boards complain.`,
+      tf: `Your spine lengthens and your hips slide backward; with a wrenching, joyous heave you drop onto four legs and a deer's barrel, hooves clicking on the ground where your feet were.`,
+      passives: [{ id: "fourfold", text: "Four-footed: +2 block at the start of each turn.", mods: { startBlock: 2 } }],
+      cards: ["Trample", "Hoof Kick", "Charge"] },
+    corvid: { name: "taloned legs", noun: "legs", species: "corvid", tags: ["corvid", "biped"], heightMod: -4,
+      desc: `Your thighs are feathered like trousers, and your lower legs are thin, scaled, and bird-jointed, ending in three-toed talons that click on the floor.`,
+      tf: `Your shins thin and scale over; your feet split into clicking, three-toed talons.`, passives: [], cards: [] }
+  },
+  tail: {
+    none: { name: "no tail", noun: "tail", species: null, tags: [], desc: ``, tf: `Your tail withdraws, shrinking until the last of it is gone.`, passives: [], cards: [] },
+    rat: { name: "rat tail", noun: "tail", species: "rat", tags: ["rat", "tailed"],
+      desc: `A long, naked, scaly rat's tail trails from the base of your spine, as prehensile as a fifth finger and very much given to curling around things.`,
+      tf: `A tail pushes out at the base of your spine, scaled, bare, and eager to coil.`, passives: [], cards: [] },
+    demon: { name: "spaded tail", noun: "tail", species: "demon", tags: ["demon", "tailed"],
+      desc: `A long, whip-thin tail ending in a spade of dark leather swishes behind you, and it betrays your mood far more often than you'd like.`,
+      tf: `A slender tail unfurls from your tailbone, ending in a smooth spade of dark leather.`, passives: [], cards: [] },
+    stag: { name: "short flag tail", noun: "tail", species: "stag", tags: ["stag", "tailed"],
+      desc: `A short, white-edged tail flags above your rump, and flicks up when you are startled or aroused.`,
+      tf: `A short, fluffy tail sprouts above your rump, white on its underside.`, passives: [], cards: [] },
+    corvid: { name: "tail feathers", noun: "tail", species: "corvid", tags: ["corvid", "tailed"],
+      desc: `A fan of long black tail feathers sweeps behind you, rattling when you turn too fast.`,
+      tf: `A fan of stiff tail feathers pushes out above your tailbone.`, passives: [], cards: [] }
+  },
+  wings: {
+    none: { name: "no wings", noun: "wings", species: null, tags: [], desc: ``, tf: `Your wings fold in on themselves and wither away.`, passives: [], cards: [] },
+    demon: { name: "leathern wings", noun: "wings", species: "demon", tags: ["demon", "winged"],
+      desc: `Leathery, bat-fingered wings fold along your back, veined like old brass and warm as a kettle. Spread, they cast a wide dark shape across the walls and lift you in short, heavy bursts.`,
+      tf: `Your shoulder blades itch and then split; leathery, brass-veined wings tear free and unfold.`,
+      passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Wingbeat"] },
+    corvid: { name: "black wings", noun: "wings", species: "corvid", tags: ["corvid", "winged"],
+      desc: `Broad black wings sweep from your shoulder blades, feathers glossy to the tips. Spread, they will carry you light as a scrap of burnt paper over a rooftop.`,
+      tf: `Your shoulder blades heave and sprout; black wings unfold, aching to be used.`, passives: [], cards: ["Dive"] }
+  },
+  torso: {
+    lean:   { name: "lean build",   noun: "build", species: null, tags: [], hpMod: 0, desc: `Your build is lean and long-muscled, built for walking all day.` },
+    stocky: { name: "stocky build", noun: "build", species: null, tags: [], hpMod: 8, desc: `Your build is broad and stocky, with a thick neck, thick wrists, and a centre of gravity lower than most people's.` },
+    soft:   { name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` },
+    wiry:   { name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles.` }
+  },
+  chest: {
+    flat:   { name: "flat chest", noun: "chest", species: null, tags: ["flat"],
+      desc: `Your chest is broad and flat, with small, dark nipples [if furred]peeking through the [covering][else]set in smooth [covering][/if] and a firm sternum you can feel under your palm.` },
+    modest: { name: "modest breasts", noun: "chest", species: null, tags: ["breasts"],
+      desc: `You have a pair of modest, high breasts, soft and firm at once, [if furred]hidden in a downy drift of [covering] around dark, sensitive nipples[else]topped with small, tight nipples that stiffen in any cold air[/if].` },
+    full:   { name: "full breasts", noun: "chest", species: null, tags: ["breasts"],
+      desc: `You carry heavy, full breasts that sway when you move, [if furred]the [covering] thinning to bare, flushing skin around swollen nipples[else]crowned with broad, dark nipples that tighten at a breath[/if].` }
+  },
+  ass: {
+    biped: { name: "ass", noun: "ass", species: null, tags: [],
+      desc: `Behind you, your ass is [if female]round and soft, a handful in anyone's grip[else]firm and tight, well-muscled from walking[/if].` },
+    taur: { name: "taur rump", noun: "rump", species: null, tags: [],
+      desc: `Behind your barrel, your rump is broad and muscled, rounded by stag-haunch; your human hips are gone, replaced by a deer's sleek rear, and you carry it with the unselfconscious pride of an animal that has never needed a chair.` }
+  },
+  genitals: {}
+};
+
+// Genital parts are generated per species x sex so every body has frank adult copy.
+// Adult prose only; hidden entirely when the explicit-text setting is off.
+(function () {
+  const G = {
+    human_m: ["human man's cock", "cock", ["cock", "male", "human"], `Between your legs hangs a human cock of average-to-generous length, thick-veined and uncut, over a heavy, tight-skinned scrotum that draws up when you are cold or excited.`],
+    human_f: ["human woman's pussy", "pussy", ["pussy", "female", "human"], `Between your thighs is a human pussy, soft-lipped and neatly furred, a pink, wet cleft above a small, eager clit that is quick to swell when touched.`],
+    rat_m:   ["rat's cock", "cock", ["cock", "male", "rat"], `Your cock is a slim, pink, ridged rat's cock that emerges from a furred sheath when you are aroused, slick with a musky, clinging wetness; behind it hang two tight, mobile balls.`],
+    rat_f:   ["rat's pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink, furless slit tucked under a plume of grey fur, always a little damp, with a clit as sensitive as a whisker and a musk you can't wash out.`],
+    demon_m: ["barbed hellcat cock", "cock", ["cock", "male", "demon"], `Your cock is a thick, tapered, feline thing, deep red and finely barbed along the shaft, that jerks and leaks heat when you are touched; a soft sheath of black fur cradles it, and your balls glow faintly orange when you are aroused.`],
+    demon_f: ["hellcat pussy", "pussy", ["pussy", "female", "demon"], `Your pussy is a hot, plush, orange-lit cleft between dark-furred thighs, lips plump and always a little parted, with a clit that pulses when you are watched.`],
+    stag_m:  ["stag's cock", "cock", ["cock", "male", "stag"], `Your cock is a long, tapering, deep-pink stag's cock that slides from a velvety sheath when you are aroused, rubbery and flared at the tip, followed by a heavy pair of balls.`],
+    stag_f:  ["doe's pussy", "pussy", ["pussy", "female", "stag"], `Your pussy is a plush, dark-lipped doe's cleft, warm and lightly furred, with a clit that peeks out when you are excited, and a scent that makes stags lift their heads.`],
+    corvid_m:["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `You have a feathered cloaca, hidden under the down of your belly, from which a short, spiralled cock extends when aroused, glossy and dark.`],
+    corvid_f:["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `You have a feathered cloaca under your tail feathers, a warm, wet, dark pink opening that clenches when touched, and you have gotten very good at keeping quiet about it.`]
+  };
+  Object.keys(G).forEach(id => {
+    const [name, noun, tags, desc] = G[id];
+    const sp = id.split("_")[0];
+    PARTS.genitals[id] = {
+      name, noun, species: sp, tags, desc,
+      tf: `Between your legs, you feel the shift as your sex remakes itself as ${name}.`,
+      passives: sp === "demon" ? [{ id: "sensitive", text: "Hypersensitive: you take 20% more lust.", mods: { lustTakenPct: 20 } }] : [],
+      cards: { rat: ["Musk"], demon: ["Infernal Embrace"], stag: ["Rut Display"], corvid: ["Preen"], human: [] }[sp]
+    };
+  });
+})();
+const TAUR_GENITAL_NOTE = `[if taur] On your taur frame it sits low and to the rear, slung beneath your barrel between your hind legs.[/if]`;
+
+// ---------------------------------------------------------------- FORMS (presets of parts)
 const FORMS = {
-  human: {
-    id: "human",
-    name: "Human",
-    bodyType: "humanoid",
-    tags: ["human", "industrial", "logical"],
-    passives: ["+1 energy if corruption < 20"],
-    baseCards: ["Strike", "Defend", "Analyze"],
-    description: "Baseline industrial human. Fits the city's systems."
-  },
-  taur: {
-    id: "taur",
-    name: "Taur",
-    bodyType: "taur",
-    tags: ["supernatural", "bestial", "large"],
-    passives: ["Extra body for blocking", "Harder to use stairs/elevators"],
-    baseCards: ["Charge", "Trample", "Hoof Kick"],
-    description: "Four-legged lower body. Power and presence, poor fit for human infrastructure."
-  },
-  corrupted: {
-    id: "corrupted",
-    name: "Corrupted",
-    bodyType: "humanoid",
-    tags: ["supernatural", "lustful", "changed"],
-    passives: ["Lust cards cheaper", "Social options shift toward desire"],
-    baseCards: ["Tease", "Touch", "Strike"],
-    description: "Body and mind twisted toward carnal supernatural influence."
-  }
+  human:  { name: "Human",        species: "human",  height: 176, torso: "lean",
+            parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
+            desc: "Baseline Ward citizen. Fits the city's systems." },
+  rat:    { name: "Sump rat-morph", species: "rat",  height: 168, torso: "wiry",
+            parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
+            desc: "Small, quick, filthy, and unwelcome in any clean street." },
+  demon:  { name: "Hellcat",      species: "demon",  height: 182, torso: "lean",
+            parts: { head: "demon", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
+            desc: "Brass-veined and furnace-warm; the Seam's brokers wear it well." },
+  stag:   { name: "Stag-taur",    species: "stag",   height: 170, torso: "stocky",
+            parts: { head: "stag", covering: "stag", arms: "stag", lowerBody: "stag", tail: "stag", wings: "none" },
+            desc: "Four-legged, antlered, and far too much animal for a human lift." },
+  corvid: { name: "Corvid-morph", species: "corvid", height: 172, torso: "wiry",
+            parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
+            desc: "Black-feathered and winged: the rooftops are yours." }
 };
+// transformation priority (which slot changes first when partially transformed toward a form)
+const TF_PRIORITY = { stag: ["lowerBody", "head", "covering", "tail", "arms", "genitals"], rat: ["tail", "head", "covering", "arms", "lowerBody", "genitals"],
+  demon: ["wings", "head", "tail", "covering", "arms", "lowerBody", "genitals"], corvid: ["wings", "arms", "head", "covering", "tail", "lowerBody", "genitals"], human: ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"] };
 
+// ---------------------------------------------------------------- CARDS
+// fx kinds: dmg, block, lust (apply to target), selfLust (+gain/-lose), draw, heal.
+// flags: exhaust, clear (clears compulsion). fx may carry  if:{cond}  (tag, enemyLustGte, lustGte, ...)
+// Card text is hand-written; the test-suite lints it against fx so they cannot drift.
 const CARDS = {
-  Strike: { name: "Strike", cost: 1, damage: 6, type: "attack", text: "Deal 6 damage." },
-  Defend: { name: "Defend", cost: 1, block: 5, type: "skill", text: "Gain 5 block." },
-  Analyze: { name: "Analyze", cost: 0, type: "skill", text: "Draw 1. If human-tagged, gain 2 block." },
-  Charge: { name: "Charge", cost: 1, damage: 8, type: "attack", text: "Deal 8. If taur, +4 damage." },
-  Trample: { name: "Trample", cost: 2, damage: 5, type: "attack", text: "Deal 5. Gain 3 block if taur." },
-  "Hoof Kick": { name: "Hoof Kick", cost: 1, damage: 7, type: "attack", text: "Deal 7." },
-  Tease: { name: "Tease", cost: 1, lustDamage: 4, type: "sexual", text: "Apply 4 lust. If high corruption, also deal 3 damage." },
-  Touch: { name: "Touch", cost: 1, lustDamage: 6, type: "sexual", text: "Apply 6 lust. Heal 2 if lust > 15." },
-  "Lustful Strike": { name: "Lustful Strike", cost: 1, damage: 4, lustDamage: 4, type: "sexual", text: "Deal 4 damage and 4 lust." },
-  "Seduce": { name: "Seduce", cost: 2, lustDamage: 10, type: "sexual", text: "Apply 10 lust. Draw 1." }
+  "Strike":   { cost: 1, fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." },
+  "Defend":   { cost: 1, fx: [{ k: "block", n: 5 }], text: "Gain 5 block." },
+  "Focus":    { cost: 1, fx: [{ k: "selfLust", n: -8 }, { k: "block", n: 2 }], clear: true, text: "Lose 8 lust. Gain 2 block. Clear your head." },
+  "Analyze":  { cost: 0, fx: [{ k: "draw", n: 1 }, { k: "block", n: 2 }], text: "Draw 1 card. Gain 2 block." },
+  "Cold Logic": { cost: 1, fx: [{ k: "block", n: 6 }, { k: "selfLust", n: -6 }], text: "Gain 6 block. Lose 6 lust." },
+  "Gnaw":     { cost: 0, fx: [{ k: "dmg", n: 3 }], text: "Deal 3 damage." },
+  "Dirty Trick": { cost: 1, fx: [{ k: "dmg", n: 3 }, { k: "block", n: 3 }], text: "Deal 3 damage. Gain 3 block." },
+  "Rake":     { cost: 1, fx: [{ k: "dmg", n: 8 }], text: "Deal 8 damage." },
+  "Peck":     { cost: 0, fx: [{ k: "dmg", n: 2 }, { k: "draw", n: 1 }], text: "Deal 2 damage. Draw 1 card." },
+  "Gore":     { cost: 2, fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage." },
+  "Charge":   { cost: 2, fx: [{ k: "dmg", n: 8 }, { k: "dmg", n: 6, if: { tag: "taur" } }], text: "Deal 8 damage. If taur, +6 damage." },
+  "Trample":  { cost: 2, fx: [{ k: "dmg", n: 5 }, { k: "block", n: 3 }], text: "Deal 5 damage. Gain 3 block." },
+  "Hoof Kick": { cost: 1, fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." },
+  "Skitter":  { cost: 1, fx: [{ k: "block", n: 4 }, { k: "draw", n: 1 }], text: "Gain 4 block. Draw 1 card." },
+  "Pounce":   { cost: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 4 }], text: "Deal 6 damage. Apply 4 lust." },
+  "Wingbeat": { cost: 1, fx: [{ k: "dmg", n: 2 }, { k: "block", n: 4 }], text: "Deal 2 damage. Gain 4 block." },
+  "Dive":     { cost: 2, fx: [{ k: "dmg", n: 13 }], text: "Deal 13 damage." },
+  "Purr":     { cost: 1, fx: [{ k: "lust", n: 4 }, { k: "block", n: 3 }], text: "Apply 4 lust. Gain 3 block." },
+  "Tease":    { cost: 1, fx: [{ k: "lust", n: 5 }, { k: "lust", n: 3, if: { enemyLustGte: 30 } }], text: "Apply 5 lust. If the enemy has 30+ lust, +3 lust." },
+  "Touch":    { cost: 1, fx: [{ k: "lust", n: 6 }, { k: "selfLust", n: 2 }], text: "Apply 6 lust. Gain 2 lust." },
+  "Lustful Strike": { cost: 1, fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 4 }], text: "Deal 4 damage. Apply 4 lust." },
+  "Seduce":   { cost: 2, fx: [{ k: "lust", n: 10 }, { k: "draw", n: 1 }], text: "Apply 10 lust. Draw 1 card." },
+  "Feed":     { cost: 1, fx: [{ k: "dmg", n: 5 }, { k: "heal", n: 5 }], text: "Deal 5 damage. Heal 5 HP." },
+  "Musk":     { cost: 1, fx: [{ k: "lust", n: 4 }, { k: "draw", n: 1 }], text: "Apply 4 lust. Draw 1 card." },
+  "Infernal Embrace": { cost: 2, fx: [{ k: "lust", n: 12 }, { k: "selfLust", n: 4 }], text: "Apply 12 lust. Gain 4 lust." },
+  "Rut Display": { cost: 1, fx: [{ k: "lust", n: 6 }, { k: "lust", n: 3, if: { tag: "taur" } }], text: "Apply 6 lust. If taur, +3 lust." },
+  "Preen":    { cost: 0, fx: [{ k: "lust", n: 3 }], text: "Apply 3 lust." },
+  "Intrusive Thought": { cost: 0, fx: [{ k: "selfLust", n: 5 }], exhaust: true, junk: true, text: "Gain 5 lust. Exhaust." }
+};
+// Base deck + stat-derived additions (in priority order; the last ones are dropped first when the
+// sexual-card cap is hit -- see buildDeck).
+const BASE_DECK = ["Strike", "Strike", "Defend", "Defend", "Focus"];
+const STAT_CARDS = [
+  { card: "Tease",  cond: { anyOf: [{ lustGte: 20 }, { corrGte: 10 }] } },
+  { card: "Touch",  cond: { lustGte: 40 } },
+  { card: "Lustful Strike", cond: { corrGte: 15 } },
+  { card: "Seduce", cond: { corrGte: 30 } },
+  { card: "Feed",   cond: { corrGte: 50 } },
+  { card: "Cold Logic", cond: { mentalGte: 70 } },
+  { card: "Focus",  cond: { lustGte: 60 } },
+  { card: "Intrusive Thought", cond: { mentalLt: 30 } },
+  { card: "Intrusive Thought", cond: { mentalLt: 15 } }
+];
+const SEX_CARD_CAP = 0.4;      // sexual cards may be at most 40% of the deck
+const LUST_PER_TURN_CAP = 14;  // incoming lust per enemy action
+const LUST_DIMINISH = 0.25;    // each further sexual card in one turn is 25% weaker
+
+// ---------------------------------------------------------------- ITEMS
+const ITEMS = {
+  papers: { name: "Ward Papers (forged)", text: "Lets a mixed or monstrous body pass the Ward gate and the clinic." },
+  grove_token: { name: "Thornwood Token", text: "A carved antler tine. The Thornwood wardens recognise it." }
 };
 
-// ===== STATE =====
-let state = {};
+// ---------------------------------------------------------------- ENEMIES
+// lust: {max, resist (0..1 reduction, 1=immune, negative=weak), likes[], dislikes[]} -- likes/dislikes are body tags.
+// corruptionOnLoss: the ONLY way an enemy raises Corruption. (Victory never does.)
+const ENEMIES = {
+  constable: { name: "Foundry Constable", hp: 68, tags: ["human", "law"], corruptionOnLoss: 0,
+    lust: { max: 0, resist: 1, likes: [], dislikes: ["mixed", "monstrous"], note: "Procedure does not blush." },
+    desc: `A Foundry Constable in a soot-grey coat with a brass badge and a sealed visor, hands steady on a shock-baton. [if passing]He nods at you like a colleague, then remembers he is working.[else]His visor sweeps over your [covering] and [legs], and the baton comes up.[/if]`,
+    pattern: [{ name: "Baton Strike", dmg: 18 }, { name: "Cite Violation", block: 10 }, { name: "Restraint Order", dmg: 10, mental: 4 }] },
+  rat: { name: "Sump Rat", hp: 53, tags: ["rat", "vermin"], corruptionOnLoss: 12,
+    lust: { max: 45, resist: -0.25, likes: ["small", "rat"], dislikes: ["passing"], note: "Filthy, hungry, and not shy." },
+    desc: `A hunched, sooty rat-man the size of a big dog on his hind legs, whiskers twitching, grinning with too many yellow teeth. He smells of damp wool and old drains, and he is looking at you with plain, greedy interest.`,
+    pattern: [{ name: "Gnaw", dmg: 14 }, { name: "Skitter", block: 7 }, { name: "Filthy Frenzy", dmg: 7, lust: 9 }] },
+  broker: { name: "Brass Broker", hp: 78, tags: ["demon", "supernatural"], corruptionOnLoss: 22,
+    lust: { max: 80, resist: 0.25, likes: ["corrupt", "monstrous"], dislikes: ["passing"], note: "A professional; she has seen it all, twice." },
+    desc: `A hellcat in a waistcoat of riveted brass plates, her black fur lit orange along the ribs, two ledger-books chained to her belt and a smile that costs extra. Her tail curls round a pen as she looks you over. [if passing]"Citizen. Slumming?"[else]"Oh, I do like a customer who's already halfway to mine."[/if]`,
+    pattern: [{ name: "Contract Clause", block: 10 }, { name: "Hellfire Claw", dmg: 18 }, { name: "Silken Offer", lust: 12, mental: 4 }, { name: "Hellfire Claw", dmg: 22 }] },
+  huntress: { name: "Thornwood Huntress", hp: 64, tags: ["stag", "taur", "supernatural"], corruptionOnLoss: 0,
+    lust: { max: 60, resist: 0, likes: ["human", "passing"], dislikes: ["rat", "vermin"], note: "Proud, wild, and not above taking what she wants." },
+    desc: `A stag-taur huntress as tall as a cart-horse, with a woman's torso rising from her deer-shouldered body, antlers wreathed in thorn-vines and a hooked spear in her fist. [if taur]She tilts her antlered head at you, curious and kin-sized.[else]She is looking at you the way a hunter looks at a deer.[/if]`,
+    pattern: [{ name: "Stalk", block: 8 }, { name: "Spear Jab", dmg: 13 }, { name: "Charge", dmg: 25 }] },
+  thief: { name: "Skin-thief", hp: 64, tags: ["supernatural", "doppel"], corruptionOnLoss: 0, theft: true,
+    lust: { max: 50, resist: 0, likes: ["passing"], dislikes: [], note: "It wants what you are wearing. It might want more." },
+    desc: `A pale, sliding thing in the shape of someone you almost recognise, wearing a face it hasn't finished choosing. [if passing]It settles on your face, with a small, hopeful smile.[else]It tries on your [covering], then your [legs], and seems delighted.[/if]`,
+    pattern: [{ name: "Slip", dmg: 16 }, { name: "Mimic", block: 8 }, { name: "Wear Your Face", dmg: 8, mental: 5 }] },
+  wraith: { name: "Flue Wraith", hp: 55, tags: ["spirit", "supernatural"], corruptionOnLoss: 18,
+    lust: { max: 55, resist: 0.5, likes: ["corrupt"], dislikes: ["passing"], note: "Barely a body; barely cares." },
+    desc: `A thing of soot and gutter-draught that gathers in the old flue-stacks: a long, hungry shape with two coal-bright eyes and no real face, whispering things you almost agree with.`,
+    pattern: [{ name: "Soot Grasp", dmg: 14 }, { name: "Whisper", mental: 6, lust: 5 }, { name: "Choke", dmg: 19 }] }
+};
+const BAD_ENDS = {
+  fallen: { title: "The Furnace Takes You", text: `Your Corruption has reached the brim. Something in the Seam hums your name and you finally answer, and you do not come back. The Ward never hears of you again, but the Seam's brokers say there's a new fixture in the foundry-cathedral, and it smiles at everyone.` },
+  hollow: { title: "Hollow", text: `Your Mental has run out. You can still walk, speak, and answer to your name. Nothing in you minds anymore, and someone eventually finds a use for the empty thing you've become.` },
+  conscripted: { title: "Conscripted", text: `Three arrests are three too many for the Ward. A stamped order sends you to the Foundry floor for the duration, where nobody asks what your body used to be, and the work does not end.` }
+};
 
-function newGame() {
-  state = {
-    player: {
-      name: "You",
-      form: "human",
-      bodyType: "humanoid",
-      tags: ["human", "industrial", "logical"],
-      hp: 40,
-      maxHp: 40,
-      block: 0,
-      energy: 3,
-      maxEnergy: 3,
-      corruption: 0,
-      lust: 0,
-      mental: 50,
-      deck: [],
-      hand: [],
-      discard: []
-    },
-    enemy: null,
-    location: "street",
-    log: ["You step into the industrial district. The air smells of ozone and regulated magic. Something feels off tonight."],
-    mode: "explore",
-    flags: {}
-  };
-  rebuildDeck();
-  drawHand();
-  render();
+// ---------------------------------------------------------------- LOCATIONS
+// actions: {text, scene, reqs:[{cond, why}] (disabled with reason if unmet), cond (hidden if unmet)}
+// travel : {dest:{reqs:[...]}}   encounters: [{enemy|scene, w, cond}]
+const LOCATIONS = {
+  ward: { name: "Foundry Ward", short: "Ward",
+    desc: `Ordered streets of brick and brass, lit by hard white lamps and patrolled by Constables. Everything here runs on schedules, ledgers, and the polite belief that nothing inhuman is real.`,
+    arrive: `You pass the last gate-lamp into the Foundry Ward. The air tastes of ozone and boiler-steam; every window has a ward-glyph neatly stencilled above it.`,
+    actions: [
+      { text: "Read the notice board", scene: "ward_board" },
+      { text: "Take a shift at the foundry", scene: "ward_shift" },
+      { text: "Ride the freight lift to the rail yard", scene: "ward_lift", reqs: [{ cond: { notTag: "taur" }, why: "The lift's weight-plate is rated for two legs. Not four." }] },
+      { text: "Climb to the rooftops", scene: "ward_roof", reqs: [{ cond: { tag: "winged" }, why: "No wings, no roof-route." }], cond: { notFlag: "roof_done" } },
+      { text: "Visit Dr. Vey's clinic", scene: "ward_clinic" },
+      { text: "Rent a bunk (5 scrip)", scene: "ward_rest", reqs: [{ cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, why: "The bunkhouse checks bodies at the door; yours won't pass." }, { cond: { scripGte: 5 }, why: "You need 5 scrip." }] },
+      { text: "Walk the Ward streets", explore: true }
+    ],
+    travel: { seam: {} },
+    encounters: [{ enemy: "constable", w: 1, cond: { tag: "passing" } }, { enemy: "constable", w: 4, cond: { notTag: "passing" } }, { enemy: "wraith", w: 1 }, { enemy: "rat", w: 1 }, { scene: "ev_ward", w: 2 }] },
+  seam: { name: "The Seam", short: "Seam",
+    desc: `The border market, strung with lanterns where the Ward's brick runs out against the Thornwood's briar. Humans come to buy what they pretend they don't want; everybody else comes to buy it.`,
+    arrive: `You step into the Seam, a night market of lanterns and cooking smoke, and the smell of the Ward drops off you like a coat.`,
+    actions: [
+      { text: "Talk to Vask the forger", scene: "seam_vask" },
+      { text: "Visit the Brass Broker's pavilion", scene: "seam_broker" },
+      { text: "Browse the vial-seller", scene: "seam_vial" },
+      { text: "Wander the stalls", explore: true }
+    ],
+    travel: { ward: {}, sump: {}, thorn: {} },
+    encounters: [{ enemy: "broker", w: 1 }, { enemy: "thief", w: 2, theft: true }, { enemy: "rat", w: 1 }, { scene: "ev_seam", w: 2 }] },
+  sump: { name: "The Sump", short: "Sump",
+    desc: `Brick drains and cistern halls below the Ward, dripping and knee-deep in places. Vermin run it, and the Ward's refuse feeds it.`,
+    arrive: `You climb down into the Sump. The dark is wet and close, and something far off is gnawing.`,
+    actions: [
+      { text: "Squeeze through the pipe-run", scene: "sump_pipe", reqs: [{ cond: { notTag: "large" }, why: "The pipe is far too narrow for a body your size." }] },
+      { text: "Speak with Old Grin", scene: "sump_grin" },
+      { text: "Drink from the glowing cistern", scene: "sump_cistern" },
+      { text: "Explore the tunnels", explore: true }
+    ],
+    travel: { seam: {}, thorn: { reqs: [{ cond: { notTag: "large" }, why: "The old culvert to the Thornwood is too tight for your frame." }] } },
+    encounters: [{ enemy: "rat", w: 3 }, { enemy: "wraith", w: 2 }, { scene: "ev_sump", w: 1 }] },
+  thorn: { name: "The Thornwood", short: "Thornwood",
+    desc: `A briar-grove that has forgotten the Ward entirely. Deer-paths wind between hawthorn and iron-bark, and the standing stone at its heart hums when it is spoken to.`,
+    arrive: `You push through the briar into the Thornwood. The Ward's hum is gone; the wind is full of animal sounds.`,
+    actions: [
+      { text: "Follow the deer-path", scene: "thorn_path" },
+      { text: "Talk to Auren the warden", scene: "thorn_auren" },
+      { text: "Approach the standing stone", scene: "thorn_stone" },
+      { text: "Range through the grove", explore: true }
+    ],
+    travel: { seam: {}, sump: { reqs: [{ cond: { notTag: "large" }, why: "The old culvert to the Sump is too tight for your frame." }] } },
+    encounters: [{ enemy: "huntress", w: 3 }, { enemy: "thief", w: 1, theft: true }, { enemy: "wraith", w: 1 }, { scene: "ev_thorn", w: 2 }] }
+};
+
+// ---------------------------------------------------------------- SCENES
+// Scene: {text, fx, choices:[{text, cond, fx, next, why?}], variants:[{cond, ...override}]}
+// Corruption fx are allowed ONLY inside a choice (player decision) -- enemy loss scenes get their
+// corruption from ENEMIES[*].corruptionOnLoss. The test-suite enforces this.
+const SCENES = {
+  // ------------------------------------------------------------ WARD
+  ward_board: { text: `The Ward's notice board is a lattice of stamped forms. "REPORT UNREGISTERED ALTERATIONS." "SUPERNATURAL INFLUENCE IS A MEDICAL MATTER." "SEAM TRAFFIC REQUIRES PAPERS." Under the stamps someone has scratched: *they're not lying about the tail. They just aren't telling you who's wearing it.* [if passing]You read it twice, then step back. It's not your problem.[else]Your reflection watches you in the glass over the board, and the longer you look, the more it seems to be trying to tell you something.[/if]`, fx: [{ k: "mental", n: -1 }] },
+  ward_shift: { text: ``,
+    variants: [
+      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `The foreman checks your face against a ledger and nods. You spend six hours feeding cinders to a boiler, and the pay is reliable if not generous. Nobody in the Ward asks anything of you except that you stay in your lane.`, fx: [{ k: "scrip", n: 14 }, { k: "mental", n: 2 }] },
+      { cond: { tag: "mixed" }, text: `The foreman squints at your [covering], then your [legs], and finds a form that says he doesn't have to see either. "Off the books. Half pay."`, choices: [{ text: "Work off the books for 6 scrip", fx: [{ k: "scrip", n: 6 }, { k: "mental", n: -4 }] }, { text: "Walk away" }] },
+      { text: `The foreman takes one look at you and presses a whistle to his lips. Within a minute, a Constable is walking toward you with his baton already out.`, fx: [{ k: "combat", enemy: "constable" }] }
+    ] },
+  ward_lift: { text: `You ride the rattling freight lift up to the rail yard, where cargo-wagons stand in rows waiting for a locomotive that never seems to come. [if winged]You could have flown, but the lift is quicker and nobody looks up.[/if] [if passing]A porter tips his cap.[else]A porter averts his eyes with practiced indifference and takes your scrip without looking at your [hands].[/if] You earn a day's tips hauling crates.`, fx: [{ k: "scrip", n: 12 }] },
+  ward_roof: { text: `You climb, and then your [wings] take you the last twenty meters in a single heave. From the roof of the Registry Annex you can see the whole Ward laid out like a circuit-board, and the Seam beyond like a spill of lamp-oil. A clerk's office has a skylight left unlatched, and in its desk is a drawer of blank Ward Papers, already stamped. You take one.`, fx: [{ k: "item", id: "papers" }, { k: "flag", f: "roof_done" }] },
+  ward_clinic: { text: ``,
+    variants: [
+      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `Dr. Ansel Vey is a spare, tired man in a white coat, with a clipboard he never puts down. "Another visitor from the Seam? Sit." He reads your pulse, your pupils, and your fingernails. "If the Seam's been getting into you, I can help. Purgation draught: twenty scrip. It does not hurt. Much."`,
+        choices: [
+          { text: "Pay 20 scrip for a Purgation Draught", cond: { scripGte: 20 }, why: "You need 20 scrip.", fx: [{ k: "scrip", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "ward_purge" },
+          { text: "Ask about transformations", next: "ward_vey_tf" },
+          { text: "Leave" }
+        ] },
+      { cond: { tag: "mixed" }, text: `Dr. Vey sees you, and sees your [covering], and does not meet your eyes. "I can't. You must understand: I'd have to log it." He nods toward the door, and you go.` },
+      { text: `Dr. Vey drops his clipboard. "Constable!" he calls, almost without meaning to, and then looks sick about it. "I'm sorry. The form requires it."`, choices: [{ text: "Run" }, { text: "Stand your ground", fx: [{ k: "combat", enemy: "constable" }] }] }
+    ] },
+  ward_purge: { text: `The draught is bitter and clean as snowmelt. You feel something heavy lift out of you. Dr. Vey writes something on his chart. "Don't make a habit of the Seam," he says, kindly enough. It doesn't change what you're wearing, but it makes it feel like yours again.` },
+  ward_vey_tf: { text: `"Alteration," says Dr. Vey, "isn't a disease, whatever the notices say. It's a negotiation. Every part you've been given was taken from something else, and everything you take comes with a price." He pauses. "Out in the Seam, they say a Skin-thief can take the whole of you. If you ever meet one, don't lose." He looks at his clipboard, not at you.` },
+  ward_rest: { text: `The bunkhouse is clean, quiet, and smells of carbolic. You sleep the sleep of the very ordinary, and wake rested, calmer, and with the faint feeling that you've been tidied.`, fx: [{ k: "scrip", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] },
+  ward_gate: { text: ``,
+    variants: [
+      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `The gate-clerk stamps your hand without looking up. "Welcome home, citizen."`, fx: [{ k: "moveTo", loc: "ward" }] },
+      { cond: { tag: "mixed" }, text: `The gate-clerk's eyes narrow at your [covering]. "That's an alteration. Papers, or a fifteen-scrip fee. Or you can go back where you came from."`,
+        choices: [
+          { text: "Pay the 15-scrip fee", cond: { scripGte: 15 }, why: "You need 15 scrip.", fx: [{ k: "scrip", n: -15 }, { k: "moveTo", loc: "ward" }] },
+          { text: "Push through", fx: [{ k: "combat", enemy: "constable" }] },
+          { text: "Turn back" }
+        ] },
+      { text: `The gate-clerk sees you coming and presses an alarm, and the gate-lamps flash red. "Halt! Unregistered alteration!" A Constable steps out of the guardhouse.`,
+        choices: [
+          { text: "Fight your way through", fx: [{ k: "combat", enemy: "constable" }] },
+          { text: "Go over the wall", cond: { tag: "winged" }, why: "You have no wings.", fx: [{ k: "hp", n: -4 }, { k: "moveTo", loc: "ward" }], next: "ward_wall" },
+          { text: "Turn back" }
+        ] }
+    ] },
+  ward_wall: { text: `You beat up over the gate-lamps and clear the wall in a tearing, graceless heave. A flung baton clips your wing. On the other side, you drop into a Ward alley, bleeding a little and very, very pleased.` },
+  ev_ward: { text: `A clean tram hums by, nearly empty. You count the people who don't look at you. A dropped coin glints under a grating: two scrip, and the Ward's only gift today.`, fx: [{ k: "scrip", n: 2 }] },
+
+  // ------------------------------------------------------------ SEAM
+  seam_vask: { text: ``,
+    variants: [
+      { cond: { tag: "passing" }, text: `Vask is a long-nosed goat-faced forger behind a stall of stamps. "Ward cut, hmm? Come to slum? Papers are twenty-five, or thirty-five if you intend to look pleased about it." The goat-man's yellow eyes hold you politely at arm's length.` },
+      { cond: { tag: "taur" }, text: `Vask looks up, then up again. "Lovely hooves. Do mind the awning, love. The last taur took the whole stall." He winks. "You're a fresh one. You'll want papers, I expect."` },
+      { text: `Vask, a goat-faced forger, beams across his stall of stamps and seals. "One of ours! Or becoming. Sit, sit." He talks about the Ward's clerks with deep, fond contempt. "Papers are twenty-five. Or you could take the brand, and the Seam will know you."` }
+    ],
+    choices: [
+      { text: "Buy forged Ward Papers (25 scrip)", cond: { scripGte: 25, notItem: "papers" }, why: "You need 25 scrip, and no papers yet.", fx: [{ k: "scrip", n: -25 }, { k: "item", id: "papers" }] },
+      { text: "Take the Seam brand (a burning, binding mark)", cond: { notFlag: "branded" }, why: "You already wear it.", fx: [{ k: "corr", n: 5 }, { k: "flag", f: "branded" }], next: "seam_brand" },
+      { text: "Leave" }
+    ] },
+  seam_brand: { text: `Vask presses a hot glyph-iron between your shoulder blades. It hurts, then hurts in a way you start to like. The Seam's merchants will know the mark and give you better prices, and the Ward's will know it too.` },
+  seam_broker: { text: ``,
+    variants: [
+      { cond: { flag: "broker_deal" }, text: `The Brass Broker flips a page in her ledger, and a smile is all she gives you. "You're on the books already, darling. Come back when you have something else to sell." She waves you off.` },
+      { text: `Under a brass-framed pavilion, the Brass Broker reclines on a pile of cushions, her tail curled around a pen. "A deal, dear," she purrs, and slides a contract toward you. "Wings, free of charge: leather and brass, the finest. And a hundred and twenty scrip for the paperwork. I only need your name, and a little of what you are."`,
+        choices: [
+          { text: "Accept the deal (wings + 120 scrip; she keeps a piece of you)", cond: { notFlag: "broker_deal" }, fx: [{ k: "corr", n: 10 }, { k: "tfPart", slot: "wings", id: "demon" }, { k: "scrip", n: 120 }, { k: "flag", f: "broker_deal" }], next: "seam_deal" },
+          { text: "Pick a fight with the Broker", fx: [{ k: "combat", enemy: "broker" }] },
+          { text: "Decline politely" }
+        ] }
+    ] },
+  seam_deal: { text: `You sign. The contract glows, and a lick of heat runs from the pen up your arm and across your shoulders. Your back splits with a bright, warm ache and leathery wings unfold, still wet. The Broker watches with open professional pleasure. "Lovely. Do come back; I'll want to see how you wear them." The scrip is, as promised, very real.` },
+  seam_vial: { text: `A vial-seller with a tray of bottled curiosities rattles a flask of cloudy, faintly glowing liquid. "Sump-sweet. Cheap, and a bit of a change. Five scrip."`,
+    choices: [
+      { text: "Drink the sump-sweet vial (5 scrip)", cond: { scripGte: 5 }, why: "You need 5 scrip.", fx: [{ k: "scrip", n: -5 }, { k: "corr", n: 6 }, { k: "tf", form: "rat", n: 1 }], next: "seam_vial_drink" },
+      { text: "Pass" }
+    ] },
+  seam_vial_drink: { text: `It tastes of copper and cold gutter-water, and your belly lurches. Then the change moves through you, small and ticklish and impossible to stop. The seller grins without a trace of apology.` },
+  ev_seam: { text: `You haggle for an hour, losing every argument and winning a few coins in the process. A fortune-teller tells you that you will be mistaken for someone else, and charges you nothing for it.`, fx: [{ k: "scrip", n: 4 }] },
+
+  // ------------------------------------------------------------ SUMP
+  sump_pipe: { text: ``,
+    variants: [
+      { cond: { tag: "small" }, text: `You pour into the pipe-run like water, your [legs] finding every foothold and your [tail] counter-balancing the bends. Halfway along, you find a rat-nest stash: two tins of scrip, an old compass, and a hand-lettered sign saying DON'T. You take the scrip.`, fx: [{ k: "scrip", n: 20 }] },
+      { text: `You shove your shoulders into the pipe and drag yourself through, scraping skin and swearing at the damp. The stash is a tin of scrip you can barely reach. You get most of it.`, fx: [{ k: "hp", n: -6 }, { k: "scrip", n: 10 }] }
+    ] },
+  sump_grin: { text: ``,
+    variants: [
+      { cond: { tag: "rat" }, text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, sniffs the air and bares his teeth in a welcome. "Kin! Smell like it, too. Sit, sit, I've got a pot." He ladles something hot and fishy into your hands, and it is, for a moment, the best thing you have ever eaten.`, fx: [{ k: "hp", n: 8 }] },
+      { cond: { tag: "passing" }, text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, looks you over from nose to shoes. "Ward-clean. Ha! Come down to see how the other half rots?" He is not hostile, just entertained. "Got a tonic that'll fix that clean-skinned look, if you've the nerve."` },
+      { text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, tips his hat. "Half and half, eh? Common as muck down here. I've a tonic, if you want to go the whole way."` }
+    ],
+    choices: [
+      { text: "Drink Grin's tonic (turns you rat-ward)", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "rat", n: 2 }], next: "sump_tonic" },
+      { text: "Ask about the Skin-thief", next: "sump_grin_thief" },
+      { text: "Leave" }
+    ] },
+  sump_tonic: { text: `The tonic is thick and brown and smells like regret. For a minute nothing happens, and then everything does. Old Grin watches you shiver with a connoisseur's patience. "Welcome," he says, softly. "It gets easier."` },
+  sump_grin_thief: { text: `"Skin-thief?" Grin spits. "Pale thing. Wears you like a coat, then walks off in it. Seen it down the Seam, sometimes up the Thornwood. Takes whoever's soft. Keep your guard up and your pockets empty, kit." He taps his nose. "If it's got yours, go find it. They don't stay long in any one place."` , fx: [{ k: "flag", f: "thief_hint" }] },
+  sump_cistern: { text: `The cistern glows a thin, sick green. You kneel and cup the water, and it tastes of rust and cold light. A warm, loosening feeling spreads through you, and your thoughts go smooth and soft at the edges.`,
+    choices: [
+      { text: "Drink deeply", fx: [{ k: "corr", n: 5 }, { k: "tf", form: "rat", n: 1 }, { k: "lust", n: -20 }, { k: "mental", n: -3 }], next: "sump_cistern_drink" },
+      { text: "Step back" }
+    ] },
+  sump_cistern_drink: { text: `It is very good, and then very strange. Something has been moved in you that you didn't give permission to move. You find you don't mind.` },
+  ev_sump: { text: `You wade through the silt and find a dead lamp-man's toolbelt, still full of coins. You take it, and tell yourself it isn't stealing.`, fx: [{ k: "scrip", n: 5 }] },
+
+  // ------------------------------------------------------------ THORNWOOD
+  thorn_path: { text: ``,
+    variants: [
+      { cond: { tag: "taur" }, text: `The deer-path is made for you: four legs, a long stride, and a body that knows where the thorns are. You break into a run through the dappled green, hooves drumming, wind in your [face], and the world, for ten glorious minutes, is simply motion. At the end, a gnarled hawthorn holds a cache of silver tokens left for wanderers.`, fx: [{ k: "scrip", n: 15 }, { k: "mental", n: 5 }, { k: "lust", n: -10 }] },
+      { cond: { tag: "winged" }, text: `You climb to the canopy on your [wings] and glide over the grove. From above, the deer-path is a ribbon, and on it you spot a cache of silver tokens a traveller has dropped. You swoop and gather them.`, fx: [{ k: "scrip", n: 12 }, { k: "mental", n: 3 }] },
+      { text: `The deer-path is narrow and the briars grab you with every step. You hack through with a borrowed knife and arrive scratched, panting, and a few coins richer for the trouble.`, fx: [{ k: "hp", n: -5 }, { k: "scrip", n: 8 }] }
+    ] },
+  thorn_auren: { text: ``,
+    variants: [
+      { cond: { tag: "taur" }, text: `Auren, a broad-chested stag-taur warden with a ring of bone in his antlers, tilts his head. "Kin-shaped. Welcome, hoofed one. The Thornwood doesn't always like walkers, but it likes you." He presses a carved antler tine into your hand: a grove token.`, fx: [{ k: "item", id: "grove_token" }] },
+      { cond: { tag: "passing" }, text: `Auren, a broad-chested stag-taur warden, stands still as a statue in the path. "Ward-folk. I've no quarrel if you don't carry iron." His eyes say he does not expect to be impressed. "The stone's through there, if you're curious. Be careful what you offer it."` },
+      { text: `Auren, a broad-chested stag-taur warden, nods once. "You've the look of someone who's been changed. The Thornwood's seen a thousand. Sit if you want. Mind the stone."` }
+    ],
+    choices: [{ text: "Ask about the standing stone", next: "thorn_auren_stone" }, { text: "Ask about the Skin-thief", next: "thorn_auren_thief" }, { text: "Leave" }] },
+  thorn_auren_stone: { text: `"It gives," says Auren, "to those who give. Offer it yourself and it will remake you to the grove's measure: hooves, antlers, a stag's weight. It will want your 'yes', not your coin. It takes a little of your kindness in return. Some say that's no loss." He looks away. "Some say it's the only loss that matters."` },
+  thorn_auren_thief: { text: `"A pale thing, slick as a fish. Takes a body like a hand takes a glove. I chased it out of the grove last moon; it went toward the Seam." Auren's hoof paws the leaves. "If it has your shape, you can fight it back, if you're quick. It never stays still."`, fx: [{ k: "flag", f: "thief_hint" }] },
+  thorn_stone: { text: `The standing stone is higher than a door, grey and warm, covered in old moss and carved with worn animal shapes. It hums, softly, in your teeth. You have the clear, uncanny sense that it is waiting for you to ask.`,
+    choices: [
+      { text: "Offer yourself to the stone (stag-ward change)", fx: [{ k: "corr", n: 8 }, { k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }], next: "thorn_stone_offer" },
+      { text: "Lay a palm on it, and listen", fx: [{ k: "mental", n: 4 }] },
+      { text: "Back away" }
+    ] },
+  thorn_stone_offer: { text: `You press your forehead to the stone and say yes. The moss warms, the hum fills your skull, and your body answers in three long, aching waves. When you open your eyes, the grove looks different, and you feel less like a visitor in it.` },
+  ev_thorn: { text: `You rest under a hawthorn and eat a handful of dark, sweet berries. A warm, drowsy calm settles over you. A jay scolds you out of the branches, and you shuffle on, a little healed.`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }] },
+
+  // ------------------------------------------------------------ COMBAT ENDINGS (win_* / lose_*)
+  // corruption on loss comes from ENEMIES[id].corruptionOnLoss -- never written here.
+  win_constable: { text: `[if byLust]The Constable is... somehow still standing. Your last effort leaves him unmoved.[else]The Constable goes down in a heap of grey cloth, baton clattering across the stones. He is breathing, and he is not going to get up for a while.[/if]`,
+    choices: [{ text: "Take his papers", cond: { notItem: "papers" }, fx: [{ k: "item", id: "papers" }] }, { text: "Take his fine-purse (15 scrip)", fx: [{ k: "scrip", n: 15 }] }, { text: "Walk away" }] },
+  lose_constable: { text: `[if byLust]You are, to your considerable embarrassment, aroused, and the Constable cites you for it.[else]The baton cracks, and everything goes white.[/if] When you wake, you are in a holding cell, a form on the bench beside you. A clerk fines you fifteen scrip for "unregistered disturbance." [if passing]You are released back onto the Ward streets, with a stern warning.[else]You are escorted to the Seam gate and shoved through, with a stamp across your hand that will not scrub off.[/if]`,
+    fx: [{ k: "scrip", n: -15 }, { k: "mental", n: -5 }] },
+  win_rat: { text: `[if byLust]The Sump Rat is a trembling, flushed ruin, whiskers drooping, tail curling helplessly round his own leg, gasping and begging.[else]The Sump Rat folds with a squeak and scrambles to a heap, snarling weakly.[/if] He is not going anywhere.`,
+    choices: [
+      { text: "Take your pleasure of him", fx: [{ k: "lust", n: -30 }, { k: "mental", n: 3 }], next: "win_rat_pleasure" },
+      { text: "Rifle his pockets (8 scrip)", fx: [{ k: "scrip", n: 8 }] },
+      { text: "Walk away" }
+    ] },
+  win_rat_pleasure: { text: `You push him onto his back and take what you want. [x]His cock is slim and slick and ridged, and he is so wound up that he comes the moment you sink onto him, spurting hot across his own belly and squeaking your name that he doesn't know. You ride him through it, slow and thorough, until your own release comes, long and deep and rolling.[|]You take what you came for, and the tension drains out of you, leaving you loose and easy and rather pleased with yourself.[/x] He lies there, dazed. You tidy yourself and leave.` },
+  lose_rat: { text: `The rat-man bowls you over and the swarm closes in, hands and tails and teeth. [if byLust]You are on your knees, helpless in the musk of them.[else]You are on your back, winded and hurt.[/if] He leans in, grinning, and bites your shoulder, a quick, hot sting. The sump comes in with it.
+[x]He takes you right there on the wet brick, the rest of the pack pressing around, clawed hands gripping, tails twined round your thighs. It is filthy and loud and very hard to stop liking, and by the time he spills into you, you are rubbing back against him, your own body already loosening and growing fur at the edges.[|]What follows is filthy and quick and loud, and you lose track of time while the sump takes you.[/x]
+When you come to, the pack is gone. Your body has been *ratified*, and the sump's grime sits in you like a stain.`,
+    fx: [{ k: "tf", form: "rat", n: 3 }] },
+  win_broker: { text: `[if byLust]The Brass Broker slumps against her cushions, flushed and trembling, ink-smeared fingers working helplessly at her own waistcoat. "Fine, fine," she gasps. "You win. Name your price."[else]The Brass Broker goes down in a clatter of plates and ledgers, laughing despite herself. "Fine, fine. You win. Name your price."[/if]`,
+    choices: [
+      { text: "Take your pleasure of her", fx: [{ k: "lust", n: -30 }, { k: "mental", n: 3 }], next: "win_broker_pleasure" },
+      { text: "Feed on her essence (power, but you take her taint)", fx: [{ k: "corr", n: 8 }, { k: "healFull" }], next: "win_broker_feed" },
+      { text: "Take her contract fee (30 scrip)", fx: [{ k: "scrip", n: 30 }] },
+      { text: "Walk away" }
+    ] },
+  win_broker_pleasure: { text: `The Broker is delighted to be beaten by someone interesting. [x]She pulls you down onto the cushions, her orange-lit fur hot against you, tail curling round your waist. Her hands are clever and unhurried; her pussy is slick and burning-warm, and she shudders and curses in four languages as you fuck her, her barbed little moans purring through the pavilion. When you both finish, she gives you a long, satisfied look.[|]She pulls you onto the cushions and gives you a long, thorough, energetic evening of her time, leaving you loose and glowing and entirely unburdened.[/x] "Come back when you're not charity," she says.` },
+  win_broker_feed: { text: `You grip her wrist and *pull*, and something hot, bright, and bitter flows up your arm. Her eyes go round, and then half-lidded, and she moans. The strength of it is a drug, and you are full, glowing, and sure of everything. And under it, a small, patient cold has settled in to stay.` },
+  lose_broker: { text: `[if byLust]You are on your knees, shivering, your whole body leaning toward her.[else]You are on your back, stunned, her claws at your throat.[/if] "Clause seven," the Broker says warmly, and presses a hot finger to your breastbone. "Possession of the signatory in lieu of damages."
+[x]She takes you slowly and thoroughly, the pen-tip of her tail tracing a glyph across your belly, her fur burning against your skin. Heat pours into you with every thrust of her hips, and your body drinks it, slick and aching and wanting more. She makes you beg, and you do, and the contract signs itself on your skin in orange fire.[|]She spends the rest of the night explaining, thoroughly and at length, exactly what you owe her. By the time she is done, you feel hollowed-out and warm and altered.[/x]
+You wake with her scent on you, a lighter purse, and the unmistakable feeling of something *added*.`,
+    fx: [{ k: "scrip", n: -20 }, { k: "mental", n: -8 }, { k: "tf", form: "demon", n: 2 }] },
+  win_huntress: { text: `[if byLust]The Huntress staggers, spear forgotten, flushed to the roots of her antlers. "Enough," she pants. "Enough, you win."[else]The Huntress's forelegs buckle and she drops to her knees with a snort, spear skittering away. "Enough. You've won."[/if]`,
+    choices: [
+      { text: "Take your pleasure of her", fx: [{ k: "lust", n: -30 }, { k: "mental", n: 4 }], next: "win_huntress_pleasure" },
+      { text: "Ask for a grove token", cond: { notItem: "grove_token" }, fx: [{ k: "item", id: "grove_token" }] },
+      { text: "Walk away" }
+    ] },
+  win_huntress_pleasure: { text: `She watches you with dark, wary eyes, and then, slowly, with something warmer. [x]You get behind her, one hand on the warm curve of her flank, and she shifts, tail up, huge and trembling. She is hot and wet and strong, and she pushes back against you with a deep, hungry grunt as you take her, hooves scraping the moss, until you both come, shuddering.[|]The two of you spend a long, warm, wordless while in the moss, and part on good terms.[/x] She watches you go, thoughtfully.` },
+  lose_huntress: { text: `The Huntress bears you to the moss and stands over you, hooves planted either side. [if byLust]You are panting, flushed, and unable to look away from the heat in her flank.[else]You are winded and bruised, staring up past her antlers.[/if] "A walker," she says. "Slow, soft, and still so full of fight." She presses a thorny berry to your lips. "Eat."
+[x]She makes love to you with the slow, rough, unbothered intensity of a creature who has never been told no. The berry changes you as she does: your legs bunch and lengthen beneath you, your spine stretches, and a rump you've never had presses against her as you rock together, squealing in a voice that is no longer entirely yours.[|]She feeds you berries one by one and spends the night with you, unhurried and thorough, and the grove remakes you while you sleep.[/x]
+At dawn, she's gone. The grove has put a deer's body on you.`,
+    fx: [{ k: "tf", form: "stag", n: 3 }] },
+  win_thief: { text: `The Skin-thief slumps, shape slopping like candle-wax. [if byLust]It is flushed and wet and trembling, using every face it owns to beg.[else]It sags, hissing, bleeding something like pale ink.[/if] "Don't," it says, in your own voice. "Please."`,
+    choices: [{ text: "Squeeze it for a rumour", fx: [{ k: "flag", f: "thief_hint" }] }, { text: "Take what's in its pockets (10 scrip)", fx: [{ k: "scrip", n: 10 }] }, { text: "Walk away" }] },
+  lose_thief: { text: `The Skin-thief catches you as you fall, gentle as a lover. [if byLust]You are flushed and clinging, unable to stop yourself kissing it back.[else]You are bruised and dazed, and it holds you steady with hands you recognise as your own.[/if] "Shh," it says, and presses its mouth to yours.
+[x]It is a long, wet, skin-deep kiss, and you feel yourself *pour out*: your height, your weight, your body, the scrip in your purse and the heat in your belly. Something else pours in. When it breaks the kiss, you are looking at yourself, smiling a small, satisfied smile, wearing your old body like a new coat.[|]It is a long, strange kiss, and you feel yourself pour out, and something else pour in. When it breaks away, you are looking at yourself, smiling.[/x]
+"Thanks," it says, in your voice, and walks off, quite unhurried, in your old life.`,
+    fx: [{ k: "swap" }] },
+  win_thief_hunt: { text: `The thing wearing your old body sprawls against a wall, panting your breath. "Take it," it says, in your voice, "you've earned it."`,
+    choices: [{ text: "Take your body back (swap again)", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] },
+  thief_swapback: { text: `You kiss it, or it kisses you, and the pour begins again, but this time you hold on to the pull and feel yourself *flow home*. When it is done, you are yourself again, the world right-way-round, and the Skin-thief is a pale sliding thing in the shape it came in, slinking away, finally empty-handed.` },
+  lose_thief_hunt: { text: `The thief, in your old body, pins you and holds you down, laughing in your voice. It pats your pockets for your scrip, takes what it likes, and leaves you with a pat on the cheek and a faint feeling that you've been outplayed twice.`, fx: [{ k: "scrip", n: -10 }, { k: "mental", n: -8 }] },
+  win_wraith: { text: `[if byLust]The Wraith shudders, thinning into soot, trying to curl away from the feeling.[else]The Wraith loses its shape in a guttering puff of smoke.[/if] For a moment you can feel it still, in the draught, waiting.`,
+    choices: [
+      { text: "Banish it properly", fx: [{ k: "mental", n: 5 }] },
+      { text: "Let it ride you for the night (lust relief, but you take its taint)", fx: [{ k: "corr", n: 6 }, { k: "lust", n: -30 }], next: "win_wraith_ride" },
+      { text: "Walk away" }
+    ] },
+  win_wraith_ride: { text: `You open your arms, and the soot pours in. For a long time you shake and gasp. It is cold and close and utterly attentive, [x]touching you everywhere with hands that aren't there, until you come apart in a long, silent, shuddering fall.[|]carrying you through a long, silent, shuddering night.[/x] In the morning you are drained, loosened, and a little dirtier on the inside.` },
+  lose_wraith: { text: `The Wraith pours down your throat like smoke. [if byLust]You are shaking, flushed, and your body arches helplessly into the cold.[else]You choke and double over.[/if] It is in you, curling in your chest, whispering things you almost agree with. [x]For a long, bleak hour it uses your own hands on you, turning pleasure into something you can taste as soot.[|]For a long, bleak hour it holds you down.[/x] By the time it leaves, you feel thinner, grimier, and listening more carefully to your own thoughts.`,
+    fx: [{ k: "mental", n: -12 }] }
+};
+
+// ======================================================================
+// ENGINE  (fixed mechanics: no content lives below this line)
+// ======================================================================
+let state = null;
+let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false };
+const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
+const SWAP_KEYS = ["parts", "height", "pro", "label", "hp", "lust", "corruption", "mental", "scrip", "items"];
+const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function loadSettings() { try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch (e) {} }
+function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+
+// ---------------------------------------------------------------- seeded PRNG (mulberry32; state lives in state.rng so saves replay)
+function rand() {
+  let t = (state.rng = (state.rng + 0x6D2B79F5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function randInt(n) { return Math.floor(rand() * n); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function weightedPick(list) {
+  const total = list.reduce((s, x) => s + x.w, 0); if (!total) return null;
+  let r = rand() * total;
+  for (const x of list) { r -= x.w; if (r < 0) return x; }
+  return list[list.length - 1];
 }
 
-function rebuildDeck() {
-  const form = FORMS[state.player.form];
-  let cards = [...form.baseCards];
-  if (state.player.corruption >= 15) cards.push("Lustful Strike");
-  if (state.player.corruption >= 30) cards.push("Seduce");
-  if (state.player.lust >= 20) cards.push("Tease");
-  state.player.deck = cards.map(id => ({ ...CARDS[id], id }));
-  for (let i = state.player.deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [state.player.deck[i], state.player.deck[j]] = [state.player.deck[j], state.player.deck[i]];
-  }
+// ---------------------------------------------------------------- creatures & bodies
+function sexOf(c) { return c.parts.genitals.endsWith("_f") ? "f" : "m"; }
+function makeCreature(o) {
+  const f = FORMS[o.form], sex = o.sex || "m";
+  const parts = Object.assign({}, f.parts, {
+    torso: o.torso || f.torso, chest: sex === "f" ? (o.form === "demon" ? "full" : "modest") : "flat",
+    genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
+  });
+  const c = { label: f.name, pro: o.pro || (sex === "f" ? "she" : "he"), parts, height: o.height || f.height,
+    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, scrip: o.scrip == null ? 10 : o.scrip, items: {} };
+  c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
+  return c;
+}
+function derive(c) {
+  const tags = new Set(), passives = [], cards = [], species = {};
+  let heightMod = 0, hpMod = 0, nonhuman = 0;
+  Object.keys(c.parts).forEach(slot => {
+    const def = PARTS[slot] && PARTS[slot][c.parts[slot]]; if (!def) return;
+    (def.tags || []).forEach(t => tags.add(t));
+    (def.passives || []).forEach(p => passives.push(Object.assign({ source: def.name }, p)));
+    (def.cards || []).forEach(id => cards.push(id));
+    heightMod += def.heightMod || 0; hpMod += def.hpMod || 0;
+    if (VISIBLE.includes(slot) && def.species) { species[def.species] = (species[def.species] || 0) + 1; if (def.species !== "human") nonhuman++; }
+  });
+  if (nonhuman === 0) tags.add("passing"); else tags.add("supernatural");
+  if (nonhuman >= 1 && nonhuman <= 2) tags.add("mixed");
+  if (nonhuman >= 3) tags.add("monstrous");
+  const height = c.height + heightMod;
+  if (tags.has("taur") || height >= 195) tags.add("large");
+  if (height < 155) tags.add("small");
+  if (c.corruption >= 40) tags.add("corrupt");
+  const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
+  return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus, bodyType: tags.has("taur") ? "taur" : "biped" };
+}
+function hasTag(c, t) {
+  if (t === "byLust") return state && state.lastEnd === "lust";
+  if (t === "byHp") return state && state.lastEnd === "hp";
+  if (t.indexOf(":") > 0) { const [s, id] = t.split(":"); return c.parts[s] === id; }
+  return derive(c).tags.has(t);
+}
+function getMods(c) {
+  const m = {};
+  derive(c).passives.forEach(p => { if (checkCond(p.cond, c)) Object.keys(p.mods || {}).forEach(k => { m[k] = (m[k] || 0) + p.mods[k]; }); });
+  return m;
+}
+function checkCond(k, c) {
+  if (!k) return true; c = c || state.player;
+  const arr = v => (Array.isArray(v) ? v : [v]);
+  if (k.tag && !arr(k.tag).every(t => hasTag(c, t))) return false;
+  if (k.notTag && arr(k.notTag).some(t => hasTag(c, t))) return false;
+  if (k.tagAny && !arr(k.tagAny).some(t => hasTag(c, t))) return false;
+  if (k.corrGte != null && c.corruption < k.corrGte) return false;
+  if (k.corrLt != null && c.corruption >= k.corrLt) return false;
+  if (k.mentalGte != null && c.mental < k.mentalGte) return false;
+  if (k.mentalLt != null && c.mental >= k.mentalLt) return false;
+  if (k.lustGte != null && c.lust < k.lustGte) return false;
+  if (k.lustLt != null && c.lust >= k.lustLt) return false;
+  if (k.scripGte != null && c.scrip < k.scripGte) return false;
+  if (k.item && !(c.items[k.item] > 0)) return false;
+  if (k.notItem && c.items[k.notItem] > 0) return false;
+  if (k.flag && !(state.flags || {})[k.flag]) return false;
+  if (k.notFlag && (state.flags || {})[k.notFlag]) return false;
+  if (k.enemyLustGte != null && !(state.combat && state.combat.enemy.lust >= k.enemyLustGte)) return false;
+  if (k.anyOf && !k.anyOf.some(x => checkCond(x, c))) return false;
+  if (k.allOf && !k.allOf.every(x => checkCond(x, c))) return false;
+  return true;
 }
 
-function drawHand(n = 5) {
-  state.player.hand = [];
-  for (let i = 0; i < n && state.player.deck.length; i++) {
-    state.player.hand.push(state.player.deck.pop());
-  }
-  if (state.player.hand.length < n && state.player.discard.length) {
-    state.player.deck = [...state.player.discard];
-    state.player.discard = [];
-    rebuildDeck();
-    while (state.player.hand.length < n && state.player.deck.length) {
-      state.player.hand.push(state.player.deck.pop());
-    }
-  }
+// ---------------------------------------------------------------- prose parser (tiny tag language)
+function raceLabel(c) {
+  const d = derive(c), keys = Object.keys(d.species);
+  if (!keys.length) return "human";
+  const lab = k => (k === "stag" && d.tags.has("taur") ? "stag-taur" : SPECIES_LABEL[k]);
+  if (keys.length === 1) return lab(keys[0]);
+  keys.sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1));
+  return lab(keys[0]) + " with " + keys.slice(1).map(lab).join(" and ") + " traits";
+}
+function heightText(c) { const cm = derive(c).heightCm; return (cm / 100).toFixed(2).replace(/0$/, "") + " m"; }
+function condTrue(name, c) { return hasTag(c, name); }
+function prose(s, ctx) {
+  ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
+  let out = String(s);
+  out = out.replace(/\[x\]([\s\S]*?)(?:\[\|\]([\s\S]*?))?\[\/x\]/g, (m, a, b) => (settings.hideExplicit ? (b || "") : a));
+  const re = /\[if (!?)([^\]\s]+)\]((?:(?!\[if )[\s\S])*?)(?:\[else\]((?:(?!\[if )[\s\S])*?))?\[\/if\]/g;
+  let prev;
+  do { prev = out; out = out.replace(re, (m, neg, cond, a, b) => ((condTrue(cond, c) !== !!neg) ? a : (b || ""))); } while (out !== prev);
+  const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", sex: "genitals", chest: "chest", ass: "ass" };
+  out = out.replace(/\[(\w+)\]/g, (m, t) => {
+    const lower = t.toLowerCase(); let v;
+    if (pro[lower]) v = pro[lower];
+    else if (nouns[t]) v = PARTS[nouns[t]][c.parts[nouns[t]]].noun;
+    else if (t === "height") v = heightText(c);
+    else if (t === "build") v = PARTS.torso[c.parts.torso].name.replace(" build", "");
+    else if (t === "race") v = raceLabel(c);
+    else if (t === "name") v = c.name || "you";
+    else return m;
+    return t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
+  });
+  return out;
 }
 
-function log(msg) {
-  state.log.push(msg);
-  if (state.log.length > 40) state.log.shift();
+// ---------------------------------------------------------------- appearance ("Look at yourself"): stable paragraph order
+function describeBody(c) {
+  c = c || state.player;
+  const P = slot => PARTS[slot][c.parts[slot]], r = s => prose(s, { c }), d = derive(c);
+  const race = raceLabel(c), art = /^[aeiou]/i.test(race) ? "an" : "a";
+  const taurLine = d.tags.has("taur") ? ` Your animal half stretches about ${(d.heightCm * 1.15 / 100).toFixed(2)} m from chest to rump.` : "";
+  const paras = [];
+  paras.push(r(`You are ${art} ${race}, standing about [height] tall.${taurLine} ${P("torso").desc}`));
+  paras.push(r([P("head").desc, P("covering").desc].join(" ")));
+  paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
+  paras.push(r(P("chest").desc));
+  paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
+  const g = settings.hideExplicit
+    ? `Below the waist you are [if male]male[else]female[/if]-bodied, ${SPECIES_LABEL[P("genitals").species]} in shape, and you will leave the details to yourself.`
+    : P("genitals").desc + TAUR_GENITAL_NOTE;
+  paras.push(r(g));
+  const mood = [];
+  if (c.lust >= 60) mood.push("You are flushed and acutely aware of every brush of air on your skin.");
+  if (c.corruption >= 40) mood.push("There is a heat under you that was never there before, patient and pleased with itself.");
+  if (c.mental < 30) mood.push("Your thoughts keep slipping away from you, like soap in a bath.");
+  if (mood.length) paras.push(mood.join(" "));
+  return paras;
 }
 
-function startCombat(enemyId) {
-  const enemies = {
-    street_thug: {
-      name: "Street Thug",
-      hp: 30,
-      maxHp: 30,
-      intent: "Attack 7",
-      damage: 7,
-      lust: 0,
-      tags: ["human"]
-    },
-    lust_spirit: {
-      name: "Lust Spirit",
-      hp: 22,
-      maxHp: 22,
-      intent: "Lust 6 + Attack 4",
-      damage: 4,
-      lust: 6,
-      tags: ["supernatural", "lustful"]
-    }
-  };
-  state.enemy = { ...enemies[enemyId], id: enemyId };
-  state.mode = "combat";
-  state.player.block = 0;
-  state.player.energy = state.player.maxEnergy;
-  rebuildDeck();
-  drawHand();
-  log(`Combat starts with ${state.enemy.name}.`);
-  render();
+// ---------------------------------------------------------------- transformation & body exchange
+function setPart(c, slot, id) {
+  c.parts[slot] = id;
+  if (slot === "lowerBody") c.parts.ass = PARTS.lowerBody[id].tags.indexOf("taur") >= 0 ? "taur" : "biped";
+  c.hp = Math.min(c.hp, derive(c).maxHp);
 }
-
-function playCard(index) {
-  if (state.mode !== "combat" || !state.enemy) return;
-  const card = state.player.hand[index];
-  if (state.player.energy < card.cost) {
-    log("Not enough energy.");
-    return;
-  }
-  state.player.energy -= card.cost;
-  state.player.hand.splice(index, 1);
-  state.player.discard.push(card);
-
-  let msg = `You play ${card.name}. `;
-  if (card.damage) {
-    let dmg = card.damage;
-    if (card.name === "Charge" && state.player.bodyType === "taur") dmg += 4;
-    if (card.name === "Tease" && state.player.corruption >= 25) dmg = 3;
-    state.enemy.hp -= dmg;
-    msg += `Deal ${dmg} damage. `;
-  }
-  if (card.block) {
-    state.player.block += card.block;
-    msg += `Gain ${card.block} block. `;
-  }
-  if (card.lustDamage) {
-    state.enemy.lust = (state.enemy.lust || 0) + card.lustDamage;
-    msg += `Apply ${card.lustDamage} lust. `;
-  }
-  if (card.name === "Analyze" && state.player.tags.includes("human")) {
-    state.player.block += 2;
-    msg += "Human analysis grants extra block. ";
-  }
-  if (card.name === "Touch" && state.player.lust > 15) {
-    state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
-    msg += "You feel a surge. ";
-  }
-
-  log(msg.trim());
-
-  if (state.enemy.hp <= 0) {
-    endCombat(true);
-    return;
-  }
-  render();
+function transformPart(c, slot, id, announce) {
+  setPart(c, slot, id);
+  if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
 }
-
-function endTurn() {
-  if (state.mode !== "combat" || !state.enemy) return;
-  let dmg = state.enemy.damage || 0;
-  if (state.enemy.lust) {
-    state.player.lust += state.enemy.lust;
-    log(`${state.enemy.name} fills you with lust (+${state.enemy.lust}).`);
-  }
-  if (dmg) {
-    const blocked = Math.min(state.player.block, dmg);
-    const taken = dmg - blocked;
-    state.player.block -= blocked;
-    state.player.hp -= taken;
-    log(`${state.enemy.name} attacks for ${dmg} (${blocked} blocked, ${taken} taken).`);
-  }
-  if (state.player.lust >= 30) {
-    state.player.corruption += 2;
-    log("High lust feeds your corruption.");
-  }
-  if (state.player.hp <= 0) {
-    log("You collapse...");
-    state.mode = "explore";
-    state.enemy = null;
-    state.player.hp = Math.floor(state.player.maxHp * 0.3);
-    state.player.lust = Math.min(15, state.player.lust);
-    render();
-    return;
-  }
-  state.player.block = 0;
-  state.player.energy = state.player.maxEnergy;
-  if (state.player.corruption < 20 && state.player.form === "human") state.player.energy += 1;
-  drawHand();
-  log("--- New turn ---");
-  render();
-}
-
-function endCombat(victory) {
-  state.mode = "explore";
-  state.enemy = null;
-  if (victory) {
-    log("Enemy defeated. You catch your breath.");
-    state.player.corruption += 3;
-    state.player.lust = Math.max(0, state.player.lust - 5);
-  }
-  render();
-}
-
-function explore() {
-  const options = [];
-  if (state.location === "street") {
-    options.push({ text: "Approach a human vendor", action: () => social("vendor") });
-    options.push({ text: "Enter a side alley (supernatural feel)", action: () => social("alley") });
-    options.push({ text: "Look for trouble", action: () => startCombat("street_thug") });
-  }
-  if (state.flags.metSpirit) {
-    options.push({ text: "Seek the Lust Spirit again", action: () => startCombat("lust_spirit") });
-  }
-  options.push({ text: "Rest and reflect", action: rest });
-  options.push({ text: "Attempt body-swap ritual (demo)", action: bodySwapDemo });
-  return options;
-}
-
-function social(type) {
-  if (type === "vendor") {
-    if (state.player.tags.includes("human") && state.player.corruption < 20) {
-      log("The vendor nods respectfully. 'Standard rates for registered citizens.' You get a small discount on nothing important, but the interaction is smooth.");
-    } else if (state.player.bodyType === "taur") {
-      log("The vendor stares at your lower body. 'You'll have to stay outside. City ordinance.' The interaction is stiff and limited.");
-    } else if (state.player.corruption >= 25 || state.player.lust >= 20) {
-      log("The vendor's eyes linger. Their voice drops. 'Special rates... if you're interested in other services.' The conversation turns carnal.");
-      state.player.lust += 3;
-    } else {
-      log("The vendor is polite but distant. You don't quite fit.");
-    }
-  } else if (type === "alley") {
-    log("The alley hums with wrong magic. Symbols crawl on the brick.");
-    if (state.player.tags.includes("supernatural")) {
-      log("The air welcomes you. A spirit-like presence brushes your form. 'You belong here more than you think.'");
-      state.player.corruption += 2;
-    } else {
-      log("It feels hostile. Your human instincts scream to leave.");
-      state.player.mental -= 5;
-    }
-    if (!state.flags.metSpirit) {
-      log("A Lust Spirit coalesces. It looks at you hungrily.");
-      state.flags.metSpirit = true;
-      startCombat("lust_spirit");
-      return;
-    }
-  }
-  render();
-}
-
-function rest() {
-  state.player.hp = Math.min(state.player.maxHp, state.player.hp + 8);
-  state.player.lust = Math.max(0, state.player.lust - 8);
-  state.player.mental = Math.min(100, state.player.mental + 5);
-  log("You rest. Body recovers a little; mind steadies.");
-  render();
-}
-
-function bodySwapDemo() {
-  const other = {
-    name: "Stolen Self",
-    form: state.player.form === "human" ? "taur" : "corrupted",
-    bodyType: state.player.form === "human" ? "taur" : "humanoid",
-    tags: state.player.form === "human" ? ["supernatural", "bestial", "large"] : ["supernatural", "lustful", "changed"],
-    hp: 35,
-    maxHp: 35,
-    corruption: 25,
-    lust: 10,
-    mental: 40
-  };
-  const temp = {
-    form: state.player.form,
-    bodyType: state.player.bodyType,
-    tags: [...state.player.tags],
-    corruption: state.player.corruption,
-    lust: state.player.lust,
-    mental: state.player.mental,
-    hp: state.player.hp,
-    maxHp: state.player.maxHp
-  };
-  state.player.form = other.form;
-  state.player.bodyType = other.bodyType;
-  state.player.tags = other.tags;
-  state.player.corruption = other.corruption;
-  state.player.lust = other.lust;
-  state.player.mental = other.mental;
-  state.player.hp = other.hp;
-  state.player.maxHp = other.maxHp;
-
-  log("The ritual completes. Your entire form, mind, and state exchange with the other. You are no longer who you were.");
-  rebuildDeck();
-  render();
-}
-
-function changeForm(formId) {
-  const form = FORMS[formId];
-  state.player.form = formId;
-  state.player.bodyType = form.bodyType;
-  state.player.tags = [...form.tags];
-  log(`Your body shifts into ${form.name}. ${form.description}`);
-  rebuildDeck();
-  render();
-}
-
-function render() {
-  document.getElementById("log").textContent = state.log.join("\n\n");
-  document.getElementById("log").scrollTop = document.getElementById("log").scrollHeight;
-
-  const p = state.player;
-  const form = FORMS[p.form];
-  document.getElementById("sheet-content").innerHTML = `
-    <div class="stat">Form: <strong>${form.name}</strong> (${p.bodyType})</div>
-    <div class="stat">HP: <strong>${p.hp}/${p.maxHp}</strong> | Block: ${p.block}</div>
-    <div class="stat">Energy: <strong>${p.energy}/${p.maxEnergy}</strong></div>
-    <div class="stat">Corruption: <strong>${p.corruption}</strong> | Lust: <strong>${p.lust}</strong></div>
-    <div class="stat">Mental: <strong>${p.mental}</strong></div>
-    <div class="stat">Tags: ${p.tags.map(t => `<span class="form-tag">${t}</span>`).join("")}</div>
-    <div class="stat" style="margin-top:8px;font-size:13px;color:#aaa">${form.description}</div>
-    <div class="stat" style="font-size:12px;color:#888">Passives: ${form.passives.join("; ")}</div>
-    <div style="margin-top:12px">
-      <button onclick="changeForm('human')">Shift Human</button>
-      <button onclick="changeForm('taur')">Shift Taur</button>
-      <button onclick="changeForm('corrupted')">Shift Corrupted</button>
-    </div>
-  `;
-
-  const handEl = document.getElementById("hand");
-  handEl.innerHTML = "";
-  if (state.mode === "combat") {
-    p.hand.forEach((card, i) => {
-      const div = document.createElement("div");
-      div.className = "card" + (card.type === "sexual" ? " sexual" : "");
-      div.innerHTML = `<div class="name">${card.name}</div><div class="cost">Cost ${card.cost}</div><div>${card.text}</div>`;
-      div.onclick = () => playCard(i);
-      handEl.appendChild(div);
+// Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
+function transformToward(c, formId, n) {
+  const f = FORMS[formId], changed = [];
+  for (let step = 0; step < n; step++) {
+    const cand = TF_PRIORITY[formId].filter(slot => {
+      const target = slot === "genitals" ? f.species + "_" + sexOf(c) : f.parts[slot];
+      return c.parts[slot] !== target;
     });
+    if (!cand.length) break;
+    const slot = cand[randInt(Math.min(3, cand.length))];
+    const target = slot === "genitals" ? f.species + "_" + sexOf(c) : f.parts[slot];
+    transformPart(c, slot, target); changed.push(slot);
   }
-
-  const actEl = document.getElementById("action-buttons");
-  actEl.innerHTML = "";
-  if (state.mode === "combat" && state.enemy) {
-    const btn = document.createElement("button");
-    btn.textContent = "End Turn";
-    btn.onclick = endTurn;
-    actEl.appendChild(btn);
-    document.getElementById("enemy-info").innerHTML = `
-      <h3>${state.enemy.name}</h3>
-      <div class="stat">HP: ${state.enemy.hp}/${state.enemy.maxHp}</div>
-      <div class="stat">Lust: ${state.enemy.lust || 0}</div>
-      <div class="enemy-intent">Intent: ${state.enemy.intent}</div>
-    `;
-  } else {
-    document.getElementById("enemy-info").innerHTML = "";
-    const opts = explore();
-    opts.forEach(opt => {
-      const btn = document.createElement("button");
-      btn.textContent = opt.text;
-      btn.onclick = opt.action;
-      actEl.appendChild(btn);
-    });
+  return changed;
+}
+function swapBodies(a, b) {
+  SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
+  a.hp = clamp(a.hp, 1, derive(a).maxHp); b.hp = clamp(b.hp, 1, derive(b).maxHp);
+}
+function makeThiefBody() {
+  const mine = Object.keys(derive(state.player).species).sort((x, y) => derive(state.player).species[y] - derive(state.player).species[x])[0];
+  const pool = Object.keys(FORMS).filter(f => FORMS[f].species !== mine);
+  const form = pool[randInt(pool.length)], sex = rand() < 0.5 ? "m" : "f";
+  const c = makeCreature({ form, sex, lust: 15, corruption: 10, mental: 60, scrip: 18, pro: rand() < 0.2 ? "they" : null });
+  return c;
+}
+function doSwap() {
+  if (settings.noTheft) {
+    state.player.scrip = Math.max(0, state.player.scrip - 20); addMental(-5);
+    log("*(Body theft is disabled in your content settings: it picks your pocket instead, and is gone.)*"); return;
   }
+  if (!state.thief) state.thief = { rec: makeThiefBody(), loc: LOCATIONS[state.loc] ? pickThiefLoc() : "seam" };
+  const before = state.player.corruption;
+  swapBodies(state.player, state.thief.rec);
+  state.thief.loc = pickThiefLoc(); state.swapCount++;
+  if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
+  log(`*You are now ${raceLabel(state.player)}, and everything that was theirs is yours: the body, the purse, the heat in your blood, and the Corruption they were carrying. Your old life is walking away somewhere in the Seam, the Sump, or the Thornwood.*`);
+  checkEnds();
+}
+function pickThiefLoc() { const ids = Object.keys(LOCATIONS).filter(l => l !== state.loc); return ids[randInt(ids.length)]; }
+function doSwapBack() {
+  if (!state.thief) return;
+  swapBodies(state.player, state.thief.rec); state.thief = null;
+  log("*You take your body back, and the thief goes, empty-handed.*");
 }
 
+// ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
+function log(msg) { state.log.push(msg); if (state.log.length > 80) state.log.shift(); }
+function gainCorruption(n, src) {
+  const kind = String(src).split(":")[0];
+  if (CORR_SOURCES.indexOf(kind) < 0) throw new Error("Corruption may only rise from player choice, loss to a corrupting enemy, or body exchange; got: " + src);
+  if (n <= 0) return;
+  const c = state.player, before = c.corruption; c.corruption = clamp(before + n, 0, 100); n = c.corruption - before;
+  state.corrLog.push({ n, src, t: state.turnCount });
+  log(`*Corruption +${n} (${kind === "choice" ? "your choice" : kind === "loss" ? "defeat" : "exchange"}).*`);
+  checkEnds();
+}
+function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*Corruption -${n}.*`); }
+function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
+function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
+function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
+
+function checkEnds() {
+  if (!state || state.mode === "end") return;
+  const p = state.player; let id = null;
+  if (p.corruption >= 100) id = "fallen"; else if (p.mental <= 0) id = "hollow"; else if ((state.losses.constable || 0) >= 3) id = "conscripted";
+  if (!id) return;
+  if (settings.noBadEnds) {
+    if (id === "fallen") p.corruption = 75; else if (id === "hollow") p.mental = 25; else { state.losses.constable = 0; p.scrip = 0; }
+    log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return;
+  }
+  state.mode = "end"; state.endId = id; state.combat = null; state.scene = null;
+}
+
+// ---------------------------------------------------------------- new game / save / migration
+function newGame(opts) {
+  opts = opts || {};
+  const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
+  const sex = opts.sex || "m";
+  state = { saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: "ward", mode: "explore",
+    combat: null, scene: null, flags: {}, losses: {}, thief: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0 };
+  state.player = makeCreature({ form: "human", sex, hpFrac: 1, mental: 70, scrip: 20 });
+  log(`*Formshift v${GAME_VERSION}.* You step out of the foundry gate into the Foundry Ward, a good, ordinary citizen of a good, ordinary city, with a good, ordinary body. You have 20 scrip, a Ward permit, and a nagging feeling that the Seam, past the gate, knows something about you that the Ward doesn't.`);
+  log(prose(LOCATIONS.ward.desc));
+  return state;
+}
+const MIGRATIONS = {
+  // v1 -> v2 example hook: add fields introduced in v2 (kept so future bumps follow the same shape)
+  1: s => { s.corrLog = s.corrLog || []; s.losses = s.losses || {}; s.swapCount = s.swapCount || 0; s.turnCount = s.turnCount || 0; return s; }
+};
+function migrate(s) {
+  if (!s || typeof s !== "object") throw new Error("bad save");
+  let v = s.saveVersion || 1;
+  if (v > SAVE_VERSION) throw new Error("save is from a newer version");
+  while (v < SAVE_VERSION) { const f = MIGRATIONS[v]; if (!f) throw new Error("no migration from v" + v); s = f(s); v++; s.saveVersion = v; }
+  return validate(s);
+}
+function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; };
+  fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
+  s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
+  s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
+  return s;
+}
 function saveGame() {
-  localStorage.setItem("formshift_proto", JSON.stringify(state));
-  log("Game saved.");
-  render();
+  if (state.mode === "end") { log("*You can't save a finished run.*"); return false; }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); log("*Game saved.*"); return true; } catch (e) { log("*Save failed: " + e.message + "*"); return false; }
 }
 function loadGame() {
-  const s = localStorage.getItem("formshift_proto");
-  if (s) {
-    state = JSON.parse(s);
-    log("Game loaded.");
-    render();
-  } else log("No save found.");
+  let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!raw) { log("*No save found.*"); return false; }
+  try { state = migrate(JSON.parse(raw)); log("*Game loaded.*"); return true; } catch (e) { log("*Could not load save: " + e.message + "*"); return false; }
 }
 
-newGame();
+// ---------------------------------------------------------------- deck
+const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
+function buildDeck(c) {
+  const list = BASE_DECK.slice();
+  derive(c).cards.forEach(id => { if (list.indexOf(id) < 0) list.push(id); });
+  STAT_CARDS.forEach(s => { if (checkCond(s.cond, c)) list.push(s.card); });
+  // guard against lust-lock / all-sexual decks: sexual cards capped at SEX_CARD_CAP of the deck (latest-added dropped first)
+  const sexCount = () => list.filter(isSexual).length;
+  while (sexCount() / list.length > SEX_CARD_CAP) {
+    let k = -1; for (let i = list.length - 1; i >= 0; i--) if (isSexual(list[i])) { k = i; break; }
+    list.splice(k, 1);
+  }
+  return list;
+}
+function handSize(c) {
+  const m = getMods(c); let n = 5 + (m.handSize || 0);
+  if (c.mental < 15) n -= 2; else if (c.mental < 30) n -= 1;
+  return Math.max(2, n);
+}
+function drawCards(n) {
+  const cb = state.combat;
+  while (n-- > 0) {
+    if (!cb.draw.length) { if (!cb.discard.length) return; cb.draw = shuffle(cb.discard); cb.discard = []; }
+    cb.hand.push(cb.draw.pop());
+  }
+}
+const isCompelled = id => state.player.mental < 15 && isSexual(id);
+
+// ---------------------------------------------------------------- combat
+function intentOf(cb) { const e = ENEMIES[cb.enemyId]; return e.pattern[cb.enemy.idx % e.pattern.length]; }
+function intentText(it) {
+  const t = [];
+  if (it.dmg) t.push("Attack " + it.dmg); if (it.block) t.push("Guard " + it.block);
+  if (it.lust) t.push("Lust " + it.lust); if (it.mental) t.push("Mental -" + it.mental);
+  return it.name + ": " + t.join(", ");
+}
+function enemyLustMult(e, c) {
+  const L = e.lust; if (L.max <= 0) return 0;
+  let m = 1 - L.resist;
+  if (L.likes.some(t => hasTag(c, t))) m *= 1.25;
+  if (L.dislikes.some(t => hasTag(c, t))) m *= 0.75;
+  return m;
+}
+function startCombat(enemyId, opts) {
+  opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
+  state.combat = { enemyId, hunt: !!opts.hunt,
+    enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
+    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false };
+  state.mode = "combat"; state.scene = null;
+  log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  playerTurnStart(true);
+}
+function playerTurnStart(first) {
+  const cb = state.combat, p = state.player, m = getMods(p);
+  cb.turn++; cb.block = (first ? (m.openBlock || 0) : 0) + (m.startBlock || 0);
+  cb.energy = 3 + (m.energy || 0); cb.sexThisTurn = 0; cb.clearHead = false;
+  if (m.hpRegen && p.hp > 0) healPlayer(m.hpRegen);
+  drawCards(handSize(p));
+  if (p.mental < 15) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
+}
+function applyCardFx(card, id) {
+  const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), def = ENEMIES[cb.enemyId];
+  const sexual = isSexual(id); let sexMult = 1;
+  if (sexual) { cb.sexThisTurn++; sexMult = Math.max(0.25, 1 - LUST_DIMINISH * (cb.sexThisTurn - 1)); }
+  const msg = [];
+  card.fx.forEach(f => {
+    if (f.if && !checkCond(f.if, p)) return;
+    switch (f.k) {
+      case "dmg": {
+        const n = f.n + (f.if ? 0 : (m.attackBonus || 0));
+        const soak = Math.min(e.block, n); e.block -= soak; e.hp -= n - soak; msg.push(`${n} damage`); break; }
+      case "block": cb.block += f.n; msg.push(`${f.n} block`); break;
+      case "heal": healPlayer(f.n); msg.push(`heal ${f.n}`); break;
+      case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
+      case "selfLust": addLust(p, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
+      case "lust": {
+        const mult = enemyLustMult(def, p) * sexMult * (1 + (m.lustDealtPct || 0) / 100);
+        const n = mult > 0 ? Math.max(1, Math.round(f.n * mult)) : 0;
+        if (e.lustMax > 0) e.lust = Math.min(e.lustMax, e.lust + n);
+        msg.push(n ? `${n} lust${sexMult < 1 ? " (diminished)" : ""}` : `no lust (${e.name} is unmoved)`); break; }
+    }
+  });
+  if (card.clear) { cb.clearHead = true; msg.push("clear head"); }
+  log(`You play ${id}: ${msg.join(", ")}.`);
+}
+function playCard(index) {
+  const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
+  const id = cb.hand[index], card = CARDS[id];
+  if (!card) return false;
+  if (cb.energy < card.cost) { log("*Not enough energy.*"); return false; }
+  cb.energy -= card.cost; cb.hand.splice(index, 1);
+  (card.exhaust ? cb.exhaust : cb.discard).push(id);
+  applyCardFx(card, id);
+  checkCombatEnd();
+  return true;
+}
+function compelledBlocking() {
+  const cb = state.combat; if (cb.clearHead) return null;
+  return cb.hand.find(id => isCompelled(id) && CARDS[id].cost <= cb.energy) || null;
+}
+function endTurn() {
+  const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
+  const blocker = compelledBlocking();
+  if (blocker) { log(`*You can't think past it. Play ${blocker} first (or clear your head with Focus).*`); return false; }
+  cb.discard.push(...cb.hand); cb.hand = [];
+  enemyAct(); if (!state.combat) return true;
+  playerTurnStart(false); return true;
+}
+function enemyAct() {
+  const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), it = intentOf(cb);
+  e.block = 0; const msg = [];
+  if (it.block) { e.block += it.block; msg.push(`guards (${it.block})`); }
+  if (it.dmg) { const soak = Math.min(cb.block, it.dmg); cb.block -= soak; p.hp -= it.dmg - soak; msg.push(`${it.dmg} damage (${soak} blocked)`); }
+  if (it.lust) {
+    let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1);
+    n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
+  }
+  if (it.mental) { addMental(-it.mental); msg.push(`Mental -${it.mental}`); }
+  log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
+  e.idx++;
+  checkCombatEnd();
+}
+function checkCombatEnd() {
+  const cb = state.combat; if (!cb || state.mode === "end") return;
+  const e = cb.enemy, p = state.player;
+  if (e.hp <= 0) return endCombat("win", "hp");
+  if (e.lustMax > 0 && e.lust >= e.lustMax) return endCombat("win", "lust");
+  if (p.hp <= 0) return endCombat("lose", "hp");
+  if (p.lust >= 100) return endCombat("lose", "lust");
+}
+function endCombat(result, cause) {
+  const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt;
+  state.lastEnd = cause; state.combat = null; state.mode = "explore";
+  if (result === "win") {
+    log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : `*${def.name} is beaten.*`);
+    runScene("win_" + id + (hunt ? "_hunt" : ""));      // victories NEVER grant corruption; only a player's choice inside can
+  } else {
+    state.losses[id] = (state.losses[id] || 0) + 1;
+    const p = state.player;
+    p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
+    log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
+    runScene("lose_" + id + (hunt ? "_hunt" : ""), "loss");
+    if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
+    state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
+    checkEnds();
+  }
+}
+function surrender() { if (state.mode === "combat") endCombat("lose", "hp"); }
+
+// ---------------------------------------------------------------- scenes & effects
+function sceneDef(id, v) {
+  const base = SCENES[id]; let s = Object.assign({}, base);
+  if (base.variants && v != null && v >= 0) Object.assign(s, base.variants[v]);
+  return s;
+}
+function pickVariant(base) { if (!base.variants) return -1; for (let i = 0; i < base.variants.length; i++) if (checkCond(base.variants[i].cond)) return i; return -1; }
+function runScene(id, src) {
+  const base = SCENES[id]; if (!base) throw new Error("missing scene " + id);
+  const v = pickVariant(base), s = sceneDef(id, v);
+  if (s.text) log(prose(s.text));
+  state.mode = "explore"; state.scene = null;
+  applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
+  if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; }
+}
+function sceneChoices() {
+  if (!state.scene) return [];
+  const s = sceneDef(state.scene.id, state.scene.v);
+  return (s.choices || []).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available." }));
+}
+function chooseScene(i) {
+  if (state.mode !== "scene" || !state.scene) return false;
+  const s = sceneDef(state.scene.id, state.scene.v), ch = (s.choices || [])[i];
+  if (!ch || !checkCond(ch.cond)) return false;
+  state.scene = null; state.mode = "explore";
+  applyFx(ch.fx || [], "choice");
+  if (ch.next && state.mode !== "combat" && state.mode !== "end") runScene(ch.next);
+  return true;
+}
+function applyFx(list, src) {
+  list.forEach(f => {
+    if (state.mode === "end") return;
+    const p = state.player;
+    switch (f.k) {
+      case "corr":
+        if (src !== "choice") throw new Error("Corruption fx is only allowed inside a player choice (scene fx source: " + src + ")");
+        gainCorruption(f.n, "choice"); break;
+      case "cleanse": cleanse(f.n); break;
+      case "mental": addMental(f.n); break;
+      case "lust": addLust(p, f.n); break;
+      case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
+      case "healFull": p.hp = derive(p).maxHp; break;
+      case "scrip": p.scrip = Math.max(0, p.scrip + f.n); break;
+      case "item": p.items[f.id] = (p.items[f.id] || 0) + 1; log(`*Gained: ${ITEMS[f.id].name}.*`); break;
+      case "flag": state.flags[f.f] = true; break;
+      case "tf": transformToward(p, f.form, f.n); break;
+      case "tfPart": transformPart(p, f.slot, f.id); break;
+      case "swap": doSwap(); break;
+      case "swapBack": doSwapBack(); break;
+      case "moveTo": moveTo(f.loc); break;
+      case "combat": startCombat(f.enemy, { hunt: !!f.hunt }); break;
+    }
+  });
+}
+
+// ---------------------------------------------------------------- exploration & travel
+function checkReqs(reqs) { for (const r of (reqs || [])) if (!checkCond(r.cond)) return r.why; return null; }
+function locationActions() {
+  const L = LOCATIONS[state.loc], out = [];
+  L.actions.forEach((a, i) => {
+    if (a.cond && !checkCond(a.cond)) return;
+    out.push({ kind: "action", i, text: a.text, why: checkReqs(a.reqs) });
+  });
+  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: "Confront the thief wearing your old body", why: null });
+  return out;
+}
+function doAction(i) {
+  if (state.mode !== "explore") return false;
+  const a = LOCATIONS[state.loc].actions[i]; if (!a || checkReqs(a.reqs)) return false;
+  state.turnCount++;
+  if (a.explore) explore(); else runScene(a.scene);
+  return true;
+}
+function doHunt() { if (state.mode === "explore" && state.thief && state.thief.loc === state.loc) startCombat("thief", { hunt: true }); }
+function explore() {
+  const L = LOCATIONS[state.loc];
+  const table = L.encounters.filter(e => checkCond(e.cond) && !(e.theft && (settings.noTheft || state.thief)));
+  const pick = weightedPick(table);
+  if (pick.enemy) startCombat(pick.enemy); else runScene(pick.scene);
+}
+function travelOptions() {
+  const L = LOCATIONS[state.loc];
+  return Object.keys(L.travel).map(dest => ({ dest, name: LOCATIONS[dest].name, why: checkReqs(L.travel[dest].reqs) }));
+}
+function travel(dest) {
+  if (state.mode !== "explore") return false;
+  const t = LOCATIONS[state.loc].travel[dest]; if (!t || checkReqs(t.reqs)) return false;
+  if (dest === "ward") runScene("ward_gate"); else moveTo(dest);
+  return true;
+}
+function moveTo(dest) {
+  state.loc = dest; state.turnCount++;
+  log(prose(LOCATIONS[dest].arrive));
+  if (state.thief) {
+    if (rand() < 0.4) state.thief.loc = pickThiefLoc();
+    if (state.thief.loc === dest) log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*");
+  }
+}
+
+// ======================================================================
+// UI  (DOM glue; the engine never touches the DOM)
+// ======================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = s => esc(s).replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");
+let debugOn = false;
+
+function bar(label, v, max, cls) {
+  return `<div class="bar"><div class="lbl"><span>${label}</span><span>${v}/${max}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
+}
+function renderSheet() {
+  const p = state.player, d = derive(p), mods = getMods(p);
+  const tags = [...d.tags].filter(t => ["taur", "winged", "tailed", "passing", "mixed", "monstrous", "small", "large", "corrupt", "furred", "horned"].includes(t));
+  const act = new Set(d.passives.filter(x => checkCond(x.cond, p)).map(x => x.id));
+  $("sheet").innerHTML = `<h3>${esc(raceLabel(p))}</h3>
+    ${bar("HP", p.hp, d.maxHp, "f-hp")}${bar("Lust", p.lust, 100, "f-lust")}${bar("Corruption", p.corruption, 100, "f-corr")}${bar("Mental", p.mental, 100, "f-mental")}
+    <div class="small">Scrip: <b>${p.scrip}</b> &nbsp; Body: ${d.bodyType} &nbsp; Pronouns: ${p.pro}</div>
+    <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill">${t}</span>`).join("")}</div>
+    <div class="small">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || "No items."}</div>
+    <h3 style="margin-top:12px">Passives</h3>
+    <div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${esc(x.text)}</div>`).join("") : "None."}</div>
+    <h3 style="margin-top:12px">Where</h3><div class="small"><b>${esc(LOCATIONS[state.loc].name)}</b><br>${esc(LOCATIONS[state.loc].desc)}</div>
+    ${state.flags.thief_hint && state.thief ? `<div class="small" style="margin-top:6px">Rumour: the thief was last seen in <b>${esc(LOCATIONS[state.thief.loc].name)}</b>.</div>` : ""}
+    <div style="margin-top:10px"><button id="btnLook2" style="width:100%">Look at yourself</button></div>`;
+  $("btnLook2").onclick = showAppearance;
+}
+function renderLog() {
+  const L = $("log");
+  L.innerHTML = state.log.map(m => `<p class="${m.charAt(0) === "*" && m.length < 90 ? "sys" : ""}">${fmt(m)}</p>`).join("");
+  L.scrollTop = L.scrollHeight;
+}
+function cardEl(id, i, cb) {
+  const c = CARDS[id], sexual = isSexual(id), comp = isCompelled(id);
+  const d = document.createElement("div");
+  d.className = "card" + (sexual ? " sexual" : "") + (c.junk ? " junk" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
+  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="tx">${esc(c.text)}</div>${sexual ? '<div class="tag">lust</div>' : ""}${comp ? '<div class="tag">compelled</div>' : ""}`;
+  d.onclick = () => { playCard(i); render(); };
+  return d;
+}
+function renderCombat() {
+  const cb = state.combat, show = state.mode === "combat" && cb;
+  $("combatPanel").classList.toggle("hidden", !show); $("handbar").classList.toggle("hidden", !show);
+  if (!show) return;
+  const e = cb.enemy, def = ENEMIES[cb.enemyId], it = intentOf(cb), L = def.lust;
+  const lustInfo = L.max <= 0 ? `<div class="small">Lust: immune. ${esc(L.note)}</div>`
+    : bar("Enemy lust (full = lust victory)", e.lust, e.lustMax, "f-lust") + `<div class="small">${L.resist >= 0.5 ? "Resists lust" : L.resist < 0 ? "Weak to lust" : "Normal lust"}${L.likes.length ? " · likes: " + L.likes.join(", ") : ""}${L.dislikes.length ? " · dislikes: " + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`;
+  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;(guard " + e.block + ")" : ""}</h3>${bar("HP", e.hp, e.maxHp, "f-hp")}${lustInfo}<div class="intent">Next: ${esc(intentText(it))}</div>`;
+  $("energyOrb").textContent = cb.energy; $("blockTxt").textContent = "block " + cb.block;
+  $("pileTxt").textContent = `draw ${cb.draw.length} · discard ${cb.discard.length} · turn ${cb.turn}`;
+  const hand = $("hand"); hand.innerHTML = "";
+  cb.hand.forEach((id, i) => hand.appendChild(cardEl(id, i, cb)));
+  $("endTurn").onclick = () => { endTurn(); render(); };
+}
+function renderActions() {
+  const A = $("actions"); let h = "";
+  const btn = (txt, why, id, cls) => `<button class="abtn ${cls || ""}" data-id="${id}" ${why ? "disabled" : ""}>${esc(txt)}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
+  if (state.mode === "end") {
+    const e = BAD_ENDS[state.endId];
+    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${esc(e.text)}</p><button class="abtn" data-id="new">Start a new run</button>`;
+  } else if (state.mode === "combat") {
+    A.innerHTML = `<h3>Combat</h3><p class="small">Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.</p><button class="abtn" data-id="surrender">Surrender (take the loss scene)</button>`;
+  } else if (state.mode === "scene") {
+    A.innerHTML = `<h3>Choose</h3>` + sceneChoices().map(c => btn(c.text, c.ok ? null : c.why, "c" + c.i, "choice")).join("");
+  } else {
+    const acts = locationActions(), tr = travelOptions();
+    A.innerHTML = `<h3>${esc(LOCATIONS[state.loc].name)}</h3>` + acts.map(a => btn(a.text, a.why, a.kind === "hunt" ? "hunt" : "a" + a.i)).join("") +
+      `<h3 style="margin-top:12px">Travel</h3>` + tr.map(t => btn("Go to " + t.name, t.why, "t" + t.dest)).join("");
+  }
+  if (debugOn) A.innerHTML += debugHtml();
+  A.querySelectorAll("button[data-id]").forEach(b => { b.onclick = () => onAction(b.getAttribute("data-id")); });
+  if (debugOn) wireDebug();
+}
+function onAction(id) {
+  if (id === "new") return startNew();
+  if (id === "surrender") surrender();
+  else if (id === "hunt") doHunt();
+  else if (id[0] === "c") chooseScene(+id.slice(1));
+  else if (id[0] === "a") doAction(+id.slice(1));
+  else if (id[0] === "t") travel(id.slice(1));
+  render();
+}
+function render() {
+  if (!state) return;
+  renderSheet(); renderLog(); renderCombat(); renderActions();
+}
+
+// ---- overlays
+function overlay(html, wire) { $("overlayBox").innerHTML = html; $("overlay").classList.remove("hidden"); if (wire) wire(); }
+function closeOverlay() { $("overlay").classList.add("hidden"); }
+function showAppearance() {
+  const d = derive(state.player);
+  overlay(`<h2>You, looked at closely</h2>${describeBody().map(p => `<p>${esc(p)}</p>`).join("")}
+    <p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p><button id="ovClose">Close</button>`, () => { $("ovClose").onclick = closeOverlay; });
+}
+function settingsHtml() {
+  return `<label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> Hide explicit text (scenes fade to black; appearance is reduced to a summary)</label>
+    <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> Disable body theft (the Skin-thief only robs you; no encounters)</label>
+    <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> Disable bad ends (you are pulled back from the edge)</label>`;
+}
+function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; saveSettings(); }
+function showSettings() {
+  overlay(`<h2>Content settings</h2>${settingsHtml()}<p class="small">Stored in this browser only. They apply immediately.</p><button id="ovClose">Done</button>`,
+    () => { $("ovClose").onclick = () => { readSettings(); closeOverlay(); render(); }; });
+}
+function showGate() {
+  overlay(`<h2>Formshift: adults only (18+)</h2>
+    <p>Formshift is a fictional, adult game with explicit sexual content, transformation, body-swapping, and furry and unrealistic anatomy. Every character in it is an adult. It contains bad ends and loss scenes.</p>
+    ${settingsHtml()}
+    <label>Start as: <select id="sSex"><option value="m">a man</option><option value="f">a woman</option></select></label>
+    <label><input type="checkbox" id="sAge"> I am 18 or older and want to continue.</label>
+    <button id="ovEnter" disabled>Enter</button>`, () => {
+    $("sAge").onchange = () => { $("ovEnter").disabled = !$("sAge").checked; };
+    $("ovEnter").onclick = () => { readSettings(); settings.adultOk = true; saveSettings(); sessionSex = $("sSex").value; closeOverlay(); startNew(); };
+  });
+}
+let sessionSex = "m";
+function startNew() { newGame({ sex: sessionSex }); render(); }
+
+// ---- debug (hidden behind the Debug toggle)
+function debugHtml() {
+  return `<div class="panel debugbox" style="margin-top:12px"><h3>Debug</h3>
+    <div class="small">Shift form:</div>${Object.keys(FORMS).map(f => `<button data-dbg="form:${f}">${f}</button>`).join(" ")}
+    <div class="small" style="margin-top:6px">Stats / items:</div>
+    <button data-dbg="lust:+20">Lust +20</button> <button data-dbg="corr:+20">Corr +20</button> <button data-dbg="mental:-20">Mental -20</button> <button data-dbg="scrip:+50">+50 scrip</button> <button data-dbg="papers">Papers</button>
+    <div class="small" style="margin-top:6px">Fight:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="fight:${f}">${f}</button>`).join(" ")}</div>`;
+}
+function wireDebug() {
+  $("actions").querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => {
+    const [k, v] = b.getAttribute("data-dbg").split(":"), p = state.player;
+    if (k === "form") { const f = FORMS[v], sex = sexOf(p); Object.keys(f.parts).forEach(s => setPart(p, s, f.parts[s])); setPart(p, "genitals", f.species + "_" + sex); setPart(p, "torso", f.torso); log(`*(debug) Body set to ${f.name}.*`); }
+    else if (k === "lust") p.lust = clamp(p.lust + 20, 0, 99);
+    else if (k === "corr") { p.corruption = clamp(p.corruption + 20, 0, 99); }
+    else if (k === "mental") p.mental = clamp(p.mental - 20, 1, 100);
+    else if (k === "scrip") p.scrip += 50;
+    else if (k === "papers") p.items.papers = 1;
+    else if (k === "fight") { if (state.mode !== "combat") startCombat(v); }
+    render();
+  });
+}
+
+// ---- boot
+if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
+  loadSettings();
+  $("btnLook").onclick = () => state && showAppearance();
+  $("btnSave").onclick = () => { if (state) { saveGame(); render(); } };
+  $("btnLoad").onclick = () => { loadGame(); render(); };
+  $("btnNew").onclick = () => { if (confirm("Start a new run? Unsaved progress is lost.")) startNew(); };
+  $("btnSettings").onclick = showSettings;
+  $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
+  showGate();
+}
+if (typeof window !== "undefined") {
+  window.FS = { get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doAction, doHunt, travel,
+    explore, runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, makeThiefBody, raceLabel, gainCorruption, addLust, addMental,
+    saveGame, loadGame, migrate, checkEnds, checkCond, intentOf, enemyLustMult, locationActions, travelOptions, isSexual, rand, render: typeof document !== "undefined" ? render : null,
+    DATA: { CARDS, PARTS, FORMS, ENEMIES, SCENES, LOCATIONS, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard };
+}
 </script>
 </body>
 </html>

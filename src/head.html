@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formshift</title>
+<style>
+  :root {
+    --ink: #0b0907; --ink2: #120f0b; --panel: #17130e; --panel2: #1f1912; --brass: #c79a3b; --brass-dim: #7d6224;
+    --line: #3a2e1b; --text: #e7dcc8; --muted: #a39577; --hp: #b83a32; --lust: #c4408c; --corr: #7d4bc9; --mental: #3c9ea0; --good: #6fa35c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(circle at 50% 0%, #1b150d 0%, var(--ink) 70%); color: var(--text); }
+  #app { display: grid; grid-template-columns: 290px minmax(0, 1fr) 310px; grid-template-rows: auto minmax(0, 1fr); height: 100vh; gap: 8px; padding: 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-y: auto; box-shadow: inset 0 0 0 1px #000; }
+  #header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px;
+    border-color: var(--brass-dim); background: linear-gradient(#1d160e, #130f0a); }
+  #title { font-family: Georgia, serif; letter-spacing: 3px; color: var(--brass); font-size: 20px; text-transform: uppercase; }
+  #title small { color: var(--muted); letter-spacing: 1px; font-size: 11px; margin-left: 8px; text-transform: none; }
+  #sheet { grid-column: 1; grid-row: 2; }
+  #center { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #actions { grid-column: 3; grid-row: 2; }
+  #log { flex: 1; min-height: 120px; line-height: 1.55; font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
+  #log p { margin: 0 0 10px 0; }
+  #log p.sys { color: var(--muted); font-size: 13px; font-family: system-ui, sans-serif; margin-bottom: 6px; }
+  #log em { color: #d9c28a; }
+  #combatPanel { border-color: var(--brass-dim); }
+  #handbar { display: flex; gap: 12px; align-items: stretch; padding: 10px; border-color: var(--brass-dim); background: linear-gradient(#1d160e, #14100b); }
+  #turnbox { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; min-width: 150px; }
+  #endTurn { background: linear-gradient(#d3a63f, #9a7222); color: #1a1205; border: 2px solid #f0cf7a; font-size: 20px; font-weight: 800; letter-spacing: 1px;
+    padding: 16px 20px; border-radius: 8px; cursor: pointer; width: 100%; text-transform: uppercase; box-shadow: 0 0 14px rgba(199,154,59,.35); }
+  #endTurn:hover { filter: brightness(1.12); }
+  #endTurn:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; box-shadow: none; }
+  #energy { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  #energyOrb { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe19a, #c79a3b 55%, #5c4413); color: #1a1205;
+    font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; border: 2px solid #f0cf7a; }
+  #hand { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; flex: 1; min-height: 120px; }
+  .card { width: 138px; background: var(--panel2); border: 1px solid var(--brass-dim); border-radius: 6px; padding: 8px 9px; cursor: pointer; font-size: 13px; position: relative; transition: transform .1s; }
+  .card:hover { transform: translateY(-5px); border-color: var(--brass); }
+  .card.sexual { border-color: var(--lust); background: linear-gradient(#26151f, var(--panel2)); }
+  .card.junk { border-color: #55503f; opacity: .85; }
+  .card.cant { opacity: .45; cursor: not-allowed; }
+  .card.compelled { box-shadow: 0 0 10px var(--lust); }
+  .card .nm { font-weight: 700; margin-bottom: 4px; padding-right: 22px; color: #f0e4c6; }
+  .card .cost { position: absolute; top: 5px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--brass); color: #1a1205; font-weight: 800; text-align: center; font-size: 12px; line-height: 20px; }
+  .card .tx { color: var(--text); line-height: 1.35; }
+  .card .tag { font-size: 10px; color: var(--lust); text-transform: uppercase; margin-top: 4px; }
+  button, .btn { background: #241d13; color: var(--text); border: 1px solid var(--line); padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; font-family: inherit; }
+  button:hover:not(:disabled) { border-color: var(--brass); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .abtn { display: block; width: 100%; text-align: left; margin: 0 0 6px 0; }
+  .abtn .why { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .abtn.choice { border-color: var(--brass-dim); }
+  h3 { margin: 0 0 8px 0; font-size: 12px; color: var(--brass); text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .bar { margin: 6px 0; font-size: 12px; }
+  .bar .lbl { display: flex; justify-content: space-between; color: var(--muted); }
+  .bar .track { height: 10px; background: #0c0a07; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .bar .fill { height: 100%; }
+  .f-hp { background: var(--hp); } .f-lust { background: var(--lust); } .f-corr { background: var(--corr); } .f-mental { background: var(--mental); }
+  .tag-pill { display: inline-block; background: #2a2217; border: 1px solid var(--line); padding: 1px 6px; border-radius: 10px; font-size: 11px; margin: 0 3px 3px 0; color: var(--muted); }
+  .small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hidden { display: none !important; }
+  .intent { color: #e5a96a; font-weight: 600; margin-top: 6px; }
+  #overlay { position: fixed; inset: 0; background: rgba(5,4,3,.88); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  #overlay .box { background: var(--panel); border: 1px solid var(--brass); border-radius: 8px; max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px 24px; }
+  #overlay .box h2 { font-family: Georgia, serif; color: var(--brass); letter-spacing: 2px; text-transform: uppercase; margin-top: 0; font-size: 18px; }
+  #overlay .box p { font-family: Georgia, serif; line-height: 1.6; font-size: 15px; }
+  #overlay label { display: block; margin: 8px 0; font-size: 14px; }
+  .debugbox { border-color: #6a2a2a; }
+  @media (max-width: 1000px) { #app { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; height: auto; } #sheet, #center, #actions { grid-column: 1; grid-row: auto; } #log { max-height: 50vh; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header" class="panel">
+    <div id="title">Formshift<small>v0.2 prototype · adults only</small></div>
+    <div class="row">
+      <button id="btnLook">Look at yourself</button>
+      <button id="btnSave">Save</button><button id="btnLoad">Load</button><button id="btnNew">New Run</button>
+      <button id="btnSettings">Settings</button><button id="btnDebug">Debug</button>
+    </div>
+  </div>
+  <div id="sheet" class="panel"></div>
+  <div id="center">
+    <div id="log" class="panel"></div>
+    <div id="combatPanel" class="panel hidden"></div>
+    <div id="handbar" class="panel hidden">
+      <div id="turnbox">
+        <div id="energy"><div id="energyOrb">3</div><div>energy<br><span id="blockTxt"></span></div></div>
+        <button id="endTurn">End Turn</button>
+        <div class="small" id="pileTxt"></div>
+      </div>
+      <div id="hand"></div>
+    </div>
+  </div>
+  <div id="actions" class="panel"></div>
+</div>
+<div id="overlay" class="hidden"><div class="box" id="overlayBox"></div></div>
+<script>

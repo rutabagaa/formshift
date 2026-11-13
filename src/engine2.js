@@ -1,0 +1,288 @@
+
+// ---------------------------------------------------------------- new game / save / migration
+function newGame(opts) {
+  opts = opts || {};
+  const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
+  const sex = opts.sex || "m";
+  state = { saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: "ward", mode: "explore",
+    combat: null, scene: null, flags: {}, losses: {}, thief: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0 };
+  state.player = makeCreature({ form: "human", sex, hpFrac: 1, mental: 70, scrip: 20 });
+  log(`*Formshift v${GAME_VERSION}.* You step out of the foundry gate into the Foundry Ward, a good, ordinary citizen of a good, ordinary city, with a good, ordinary body. You have 20 scrip, a Ward permit, and a nagging feeling that the Seam, past the gate, knows something about you that the Ward doesn't.`);
+  log(prose(LOCATIONS.ward.desc));
+  return state;
+}
+const MIGRATIONS = {
+  // v1 -> v2 example hook: add fields introduced in v2 (kept so future bumps follow the same shape)
+  1: s => { s.corrLog = s.corrLog || []; s.losses = s.losses || {}; s.swapCount = s.swapCount || 0; s.turnCount = s.turnCount || 0; return s; }
+};
+function migrate(s) {
+  if (!s || typeof s !== "object") throw new Error("bad save");
+  let v = s.saveVersion || 1;
+  if (v > SAVE_VERSION) throw new Error("save is from a newer version");
+  while (v < SAVE_VERSION) { const f = MIGRATIONS[v]; if (!f) throw new Error("no migration from v" + v); s = f(s); v++; s.saveVersion = v; }
+  return validate(s);
+}
+function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (slot !== "genitals" || true) { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = Object.keys(PARTS[slot])[0]; } }); c.items = c.items || {}; };
+  fixBody(s.player); if (s.thief) fixBody(s.thief.rec);
+  s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
+  s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
+  return s;
+}
+function saveGame() {
+  if (state.mode === "end") { log("*You can't save a finished run.*"); return false; }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); log("*Game saved.*"); return true; } catch (e) { log("*Save failed: " + e.message + "*"); return false; }
+}
+function loadGame() {
+  let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!raw) { log("*No save found.*"); return false; }
+  try { state = migrate(JSON.parse(raw)); log("*Game loaded.*"); return true; } catch (e) { log("*Could not load save: " + e.message + "*"); return false; }
+}
+
+// ---------------------------------------------------------------- deck
+const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
+function buildDeck(c) {
+  const list = BASE_DECK.slice();
+  derive(c).cards.forEach(id => { if (list.indexOf(id) < 0) list.push(id); });
+  STAT_CARDS.forEach(s => { if (checkCond(s.cond, c)) list.push(s.card); });
+  // guard against lust-lock / all-sexual decks: sexual cards capped at SEX_CARD_CAP of the deck (latest-added dropped first)
+  const sexCount = () => list.filter(isSexual).length;
+  while (sexCount() / list.length > SEX_CARD_CAP) {
+    let k = -1; for (let i = list.length - 1; i >= 0; i--) if (isSexual(list[i])) { k = i; break; }
+    list.splice(k, 1);
+  }
+  return list;
+}
+function handSize(c) {
+  const m = getMods(c); let n = 5 + (m.handSize || 0);
+  if (c.mental < 15) n -= 2; else if (c.mental < 30) n -= 1;
+  return Math.max(2, n);
+}
+function drawCards(n) {
+  const cb = state.combat;
+  while (n-- > 0) {
+    if (!cb.draw.length) { if (!cb.discard.length) return; cb.draw = shuffle(cb.discard); cb.discard = []; }
+    cb.hand.push(cb.draw.pop());
+  }
+}
+const isCompelled = id => state.player.mental < 15 && isSexual(id);
+
+// ---------------------------------------------------------------- combat
+function intentOf(cb) { const e = ENEMIES[cb.enemyId]; return e.pattern[cb.enemy.idx % e.pattern.length]; }
+function intentText(it) {
+  const t = [];
+  if (it.dmg) t.push("Attack " + it.dmg); if (it.block) t.push("Guard " + it.block);
+  if (it.lust) t.push("Lust " + it.lust); if (it.mental) t.push("Mental -" + it.mental);
+  return it.name + ": " + t.join(", ");
+}
+function enemyLustMult(e, c) {
+  const L = e.lust; if (L.max <= 0) return 0;
+  let m = 1 - L.resist;
+  if (L.likes.some(t => hasTag(c, t))) m *= 1.25;
+  if (L.dislikes.some(t => hasTag(c, t))) m *= 0.75;
+  return m;
+}
+function startCombat(enemyId, opts) {
+  opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
+  state.combat = { enemyId, hunt: !!opts.hunt,
+    enemy: { name: opts.hunt ? "Skin-thief (in your old body)" : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
+    draw: shuffle(buildDeck(p)), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false };
+  state.mode = "combat"; state.scene = null;
+  log(prose(e.desc) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  playerTurnStart(true);
+}
+function playerTurnStart(first) {
+  const cb = state.combat, p = state.player, m = getMods(p);
+  cb.turn++; cb.block = (first ? (m.openBlock || 0) : 0) + (m.startBlock || 0);
+  cb.energy = 3 + (m.energy || 0); cb.sexThisTurn = 0; cb.clearHead = false;
+  if (m.hpRegen && p.hp > 0) healPlayer(m.hpRegen);
+  drawCards(handSize(p));
+  if (p.mental < 15) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
+}
+function applyCardFx(card, id) {
+  const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), def = ENEMIES[cb.enemyId];
+  const sexual = isSexual(id); let sexMult = 1;
+  if (sexual) { cb.sexThisTurn++; sexMult = Math.max(0.25, 1 - LUST_DIMINISH * (cb.sexThisTurn - 1)); }
+  const msg = [];
+  card.fx.forEach(f => {
+    if (f.if && !checkCond(f.if, p)) return;
+    switch (f.k) {
+      case "dmg": {
+        const n = f.n + (f.if ? 0 : (m.attackBonus || 0));
+        const soak = Math.min(e.block, n); e.block -= soak; e.hp -= n - soak; msg.push(`${n} damage`); break; }
+      case "block": cb.block += f.n; msg.push(`${f.n} block`); break;
+      case "heal": healPlayer(f.n); msg.push(`heal ${f.n}`); break;
+      case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
+      case "selfLust": addLust(p, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
+      case "lust": {
+        const mult = enemyLustMult(def, p) * sexMult * (1 + (m.lustDealtPct || 0) / 100);
+        const n = mult > 0 ? Math.max(1, Math.round(f.n * mult)) : 0;
+        if (e.lustMax > 0) e.lust = Math.min(e.lustMax, e.lust + n);
+        msg.push(n ? `${n} lust${sexMult < 1 ? " (diminished)" : ""}` : `no lust (${e.name} is unmoved)`); break; }
+    }
+  });
+  if (card.clear) { cb.clearHead = true; msg.push("clear head"); }
+  log(`You play ${id}: ${msg.join(", ")}.`);
+}
+function playCard(index) {
+  const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
+  const id = cb.hand[index], card = CARDS[id];
+  if (!card) return false;
+  if (cb.energy < card.cost) { log("*Not enough energy.*"); return false; }
+  cb.energy -= card.cost; cb.hand.splice(index, 1);
+  (card.exhaust ? cb.exhaust : cb.discard).push(id);
+  applyCardFx(card, id);
+  checkCombatEnd();
+  return true;
+}
+function compelledBlocking() {
+  const cb = state.combat; if (cb.clearHead) return null;
+  return cb.hand.find(id => isCompelled(id) && CARDS[id].cost <= cb.energy) || null;
+}
+function endTurn() {
+  const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
+  const blocker = compelledBlocking();
+  if (blocker) { log(`*You can't think past it. Play ${blocker} first (or clear your head with Focus).*`); return false; }
+  cb.discard.push(...cb.hand); cb.hand = [];
+  enemyAct(); if (!state.combat) return true;
+  playerTurnStart(false); return true;
+}
+function enemyAct() {
+  const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), it = intentOf(cb);
+  e.block = 0; const msg = [];
+  if (it.block) { e.block += it.block; msg.push(`guards (${it.block})`); }
+  if (it.dmg) { const soak = Math.min(cb.block, it.dmg); cb.block -= soak; p.hp -= it.dmg - soak; msg.push(`${it.dmg} damage (${soak} blocked)`); }
+  if (it.lust) {
+    let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1);
+    n = Math.max(1, Math.round(n)); addLust(p, n); msg.push(`${n} lust`);
+  }
+  if (it.mental) { addMental(-it.mental); msg.push(`Mental -${it.mental}`); }
+  log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`);
+  e.idx++;
+  checkCombatEnd();
+}
+function checkCombatEnd() {
+  const cb = state.combat; if (!cb || state.mode === "end") return;
+  const e = cb.enemy, p = state.player;
+  if (e.hp <= 0) return endCombat("win", "hp");
+  if (e.lustMax > 0 && e.lust >= e.lustMax) return endCombat("win", "lust");
+  if (p.hp <= 0) return endCombat("lose", "hp");
+  if (p.lust >= 100) return endCombat("lose", "lust");
+}
+function endCombat(result, cause) {
+  const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt;
+  state.lastEnd = cause; state.combat = null; state.mode = "explore";
+  if (result === "win") {
+    log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : `*${def.name} is beaten.*`);
+    runScene("win_" + id + (hunt ? "_hunt" : ""));      // victories NEVER grant corruption; only a player's choice inside can
+  } else {
+    state.losses[id] = (state.losses[id] || 0) + 1;
+    const p = state.player;
+    p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
+    log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
+    runScene("lose_" + id + (hunt ? "_hunt" : ""), "loss");
+    if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
+    state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
+    checkEnds();
+  }
+}
+function surrender() { if (state.mode === "combat") endCombat("lose", "hp"); }
+
+// ---------------------------------------------------------------- scenes & effects
+function sceneDef(id, v) {
+  const base = SCENES[id]; let s = Object.assign({}, base);
+  if (base.variants && v != null && v >= 0) Object.assign(s, base.variants[v]);
+  return s;
+}
+function pickVariant(base) { if (!base.variants) return -1; for (let i = 0; i < base.variants.length; i++) if (checkCond(base.variants[i].cond)) return i; return -1; }
+function runScene(id, src) {
+  const base = SCENES[id]; if (!base) throw new Error("missing scene " + id);
+  const v = pickVariant(base), s = sceneDef(id, v);
+  if (s.text) log(prose(s.text));
+  state.mode = "explore"; state.scene = null;
+  applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
+  if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; }
+}
+function sceneChoices() {
+  if (!state.scene) return [];
+  const s = sceneDef(state.scene.id, state.scene.v);
+  return (s.choices || []).map((c, i) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available." }));
+}
+function chooseScene(i) {
+  if (state.mode !== "scene" || !state.scene) return false;
+  const s = sceneDef(state.scene.id, state.scene.v), ch = (s.choices || [])[i];
+  if (!ch || !checkCond(ch.cond)) return false;
+  state.scene = null; state.mode = "explore";
+  applyFx(ch.fx || [], "choice");
+  if (ch.next && state.mode !== "combat" && state.mode !== "end") runScene(ch.next);
+  return true;
+}
+function applyFx(list, src) {
+  list.forEach(f => {
+    if (state.mode === "end") return;
+    const p = state.player;
+    switch (f.k) {
+      case "corr":
+        if (src !== "choice") throw new Error("Corruption fx is only allowed inside a player choice (scene fx source: " + src + ")");
+        gainCorruption(f.n, "choice"); break;
+      case "cleanse": cleanse(f.n); break;
+      case "mental": addMental(f.n); break;
+      case "lust": addLust(p, f.n); break;
+      case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
+      case "healFull": p.hp = derive(p).maxHp; break;
+      case "scrip": p.scrip = Math.max(0, p.scrip + f.n); break;
+      case "item": p.items[f.id] = (p.items[f.id] || 0) + 1; log(`*Gained: ${ITEMS[f.id].name}.*`); break;
+      case "flag": state.flags[f.f] = true; break;
+      case "tf": transformToward(p, f.form, f.n); break;
+      case "tfPart": transformPart(p, f.slot, f.id); break;
+      case "swap": doSwap(); break;
+      case "swapBack": doSwapBack(); break;
+      case "moveTo": moveTo(f.loc); break;
+      case "combat": startCombat(f.enemy, { hunt: !!f.hunt }); break;
+    }
+  });
+}
+
+// ---------------------------------------------------------------- exploration & travel
+function checkReqs(reqs) { for (const r of (reqs || [])) if (!checkCond(r.cond)) return r.why; return null; }
+function locationActions() {
+  const L = LOCATIONS[state.loc], out = [];
+  L.actions.forEach((a, i) => {
+    if (a.cond && !checkCond(a.cond)) return;
+    out.push({ kind: "action", i, text: a.text, why: checkReqs(a.reqs) });
+  });
+  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: "Confront the thief wearing your old body", why: null });
+  return out;
+}
+function doAction(i) {
+  if (state.mode !== "explore") return false;
+  const a = LOCATIONS[state.loc].actions[i]; if (!a || checkReqs(a.reqs)) return false;
+  state.turnCount++;
+  if (a.explore) explore(); else runScene(a.scene);
+  return true;
+}
+function doHunt() { if (state.mode === "explore" && state.thief && state.thief.loc === state.loc) startCombat("thief", { hunt: true }); }
+function explore() {
+  const L = LOCATIONS[state.loc];
+  const table = L.encounters.filter(e => checkCond(e.cond) && !(e.theft && (settings.noTheft || state.thief)));
+  const pick = weightedPick(table);
+  if (pick.enemy) startCombat(pick.enemy); else runScene(pick.scene);
+}
+function travelOptions() {
+  const L = LOCATIONS[state.loc];
+  return Object.keys(L.travel).map(dest => ({ dest, name: LOCATIONS[dest].name, why: checkReqs(L.travel[dest].reqs) }));
+}
+function travel(dest) {
+  if (state.mode !== "explore") return false;
+  const t = LOCATIONS[state.loc].travel[dest]; if (!t || checkReqs(t.reqs)) return false;
+  if (dest === "ward") runScene("ward_gate"); else moveTo(dest);
+  return true;
+}
+function moveTo(dest) {
+  state.loc = dest; state.turnCount++;
+  log(prose(LOCATIONS[dest].arrive));
+  if (state.thief) {
+    if (rand() < 0.4) state.thief.loc = pickThiefLoc();
+    if (state.thief.loc === dest) log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*");
+  }
+}
