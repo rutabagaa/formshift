@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -83,7 +83,7 @@ function growBody(c, what, n, quiet) {
 function shapeOf(c) { return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
 function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * 10) / 10; }
 function flareOf(c) { const s = shapeOf(c); return s.flare > 1 ? Math.round(girthOf(c) * s.flare * 10) / 10 : 0; }
-function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * 10) / 10; }
+function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * (c.body.ballMult || 1) * 10) / 10; }   // body.ballMult: a body whose balls do not follow its cock (some imps)
 function bandOf(c) {   // chest band in inches: build + height, even numbers, 26-50
   const inch = derive(c).heightCm / 2.54, base = BAND_BY_BUILD[c.parts.torso] || 34;
   return clamp(2 * Math.round((base + (inch - 67) / 3) / 2), 26, 50);

@@ -10,7 +10,7 @@ const SCENE_FX = ["lust", "mental", "coin", "stat", "pressure", "hp", "flag", "u
 const CARD_FX = ["dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "energy", "handMinus"];
 const COND_KEYS = ["tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
   "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "anyOf", "allOf"];
-const ENEMY_KEYS = ["name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "pattern"];
+const ENEMY_KEYS = ["name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "pattern", "heightRange", "variants"];
 const EVENT_KEYS = ["r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route"];
 const CHOICE_KEYS = ["text", "cond", "why", "fx", "next", "h", "check", "pass", "fail"];
 const PART_KEYS = ["name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod"];
@@ -160,6 +160,9 @@ function check(ctx) {
     if (!Array.isArray(en.tags) || !Array.isArray(en.kinkTags)) e("needs tags and kinkTags lists");
     if (!isObj(en.lust) || typeof en.lust.max !== "number" || typeof en.lust.resist !== "number" || !Array.isArray(en.lust.likes) || !Array.isArray(en.lust.dislikes)) e("lust needs { max, resist, likes[], dislikes[] }");
     if (!Array.isArray(en.pattern) || !en.pattern.length) e("needs a pattern (its attack cycle)"); else en.pattern.forEach((it, i) => { if (!it.name) e(`pattern[${i}] needs a name`); if (!["dmg", "block", "lust", "mental"].some(k => typeof it[k] === "number")) e(`pattern[${i}] "${it.name}" does nothing (needs dmg, block, lust or mental)`); });
+    if (en.heightRange && !(Array.isArray(en.heightRange) && en.heightRange.length === 2 && en.heightRange[0] <= en.heightRange[1])) e("heightRange must be [lo, hi] in cm");
+    (en.variants || []).forEach((v, i) => { const w = `variant ${i + 1} ("${v.id}")`; if (!v.id || !v.label || typeof v.desc !== "string") e(`${w} needs id, label and desc`);
+      Object.keys(v.parts || {}).forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][v.parts[s]])) e(`${w}: part ${s} "${v.parts[s]}" does not exist`); }); });
     if (en.lossTf && !has(T.FORMS, en.lossTf.form)) e(`lossTf form "${en.lossTf.form}" does not exist`);
     (Array.isArray(en.lossCurse) ? en.lossCurse : en.lossCurse ? [en.lossCurse] : []).forEach(c => { if (!has(T.CURSES, c)) e(`lossCurse "${c}" does not exist`); });
     if (en.lossChoice && !sceneOk(en.lossChoice)) e(`lossChoice scene "${en.lossChoice}" does not exist`);

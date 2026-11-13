@@ -29,6 +29,29 @@ FS.part("wings", "demon", { name: "leathern wings", noun: "wings", species: "dem
       tf: `Your shoulder blades itch and then split; leathery, red-veined wings tear free and unfold with a wet *flap*, hot as a kettle.`,
       passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Guarded Strike"] });
 
+// ---- imp parts (small devil bodies; see content/enemies/imp.js). Short placeholders, no passives or cards of their own.
+FS.part("head", "imp", { name: "imp head", noun: "face", species: "demon", tags: ["demon", "horned"],
+      desc: `[placeholder: a small, sharp-faced imp head with two short curved horns]`,
+      tf: `[placeholder: your face narrows and two short horns push up through your brow]` });
+FS.part("covering", "imp_skin", { name: "red skin", noun: "skin", species: "demon", tags: ["demon"],
+      desc: `[placeholder: smooth, bare red skin]`,
+      tf: `[placeholder: your skin smooths out and turns red]` });
+FS.part("arms", "imp", { name: "imp claws", noun: "claws", species: "demon", tags: ["demon"],
+      desc: `[placeholder: small hands with sharp black claws]`,
+      tf: `[placeholder: your hands shrink and your nails turn to small black claws]` });
+FS.part("lowerBody", "imp_goat", { name: "goat legs", noun: "legs", species: "demon", tags: ["demon", "biped", "hooved", "furred"],
+      desc: `[placeholder: short goat-like legs covered in red fur, ending in hooves]`,
+      tf: `[placeholder: your legs bend backward, grow red fur and end in hooves]` });
+FS.part("lowerBody", "imp_clawed", { name: "clawed imp legs", noun: "legs", species: "demon", tags: ["demon", "biped", "clawed"],
+      desc: `[placeholder: short, smooth red legs ending in feet with sharp black claws]`,
+      tf: `[placeholder: your feet stretch and grow sharp black claws]` });
+FS.part("tail", "imp", { name: "imp tail", noun: "tail", species: "demon", tags: ["demon", "tailed"],
+      desc: `[placeholder: a thin red tail with a small pointed tip]`,
+      tf: `[placeholder: a thin tail with a pointed tip grows from your tailbone]` });
+FS.part("wings", "imp", { name: "small imp wings", noun: "wings", species: "demon", tags: ["demon", "winged"],
+      desc: `[placeholder: small bat wings, too small for much more than a hop]`,
+      tf: `[placeholder: two small bat wings sprout from your shoulder blades]` });
+
 FS.genitals("demon", {
   m: ["barbed demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches thick and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
   f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],

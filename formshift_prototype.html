@@ -568,6 +568,29 @@ FS.part("wings", "demon", { name: "leathern wings", noun: "wings", species: "dem
       tf: `Your shoulder blades itch and then split; leathery, red-veined wings tear free and unfold with a wet *flap*, hot as a kettle.`,
       passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Guarded Strike"] });
 
+// ---- imp parts (small devil bodies; see content/enemies/imp.js). Short placeholders, no passives or cards of their own.
+FS.part("head", "imp", { name: "imp head", noun: "face", species: "demon", tags: ["demon", "horned"],
+      desc: `[placeholder: a small, sharp-faced imp head with two short curved horns]`,
+      tf: `[placeholder: your face narrows and two short horns push up through your brow]` });
+FS.part("covering", "imp_skin", { name: "red skin", noun: "skin", species: "demon", tags: ["demon"],
+      desc: `[placeholder: smooth, bare red skin]`,
+      tf: `[placeholder: your skin smooths out and turns red]` });
+FS.part("arms", "imp", { name: "imp claws", noun: "claws", species: "demon", tags: ["demon"],
+      desc: `[placeholder: small hands with sharp black claws]`,
+      tf: `[placeholder: your hands shrink and your nails turn to small black claws]` });
+FS.part("lowerBody", "imp_goat", { name: "goat legs", noun: "legs", species: "demon", tags: ["demon", "biped", "hooved", "furred"],
+      desc: `[placeholder: short goat-like legs covered in red fur, ending in hooves]`,
+      tf: `[placeholder: your legs bend backward, grow red fur and end in hooves]` });
+FS.part("lowerBody", "imp_clawed", { name: "clawed imp legs", noun: "legs", species: "demon", tags: ["demon", "biped", "clawed"],
+      desc: `[placeholder: short, smooth red legs ending in feet with sharp black claws]`,
+      tf: `[placeholder: your feet stretch and grow sharp black claws]` });
+FS.part("tail", "imp", { name: "imp tail", noun: "tail", species: "demon", tags: ["demon", "tailed"],
+      desc: `[placeholder: a thin red tail with a small pointed tip]`,
+      tf: `[placeholder: a thin tail with a pointed tip grows from your tailbone]` });
+FS.part("wings", "imp", { name: "small imp wings", noun: "wings", species: "demon", tags: ["demon", "winged"],
+      desc: `[placeholder: small bat wings, too small for much more than a hop]`,
+      tf: `[placeholder: two small bat wings sprout from your shoulder blades]` });
+
 FS.genitals("demon", {
   m: ["barbed demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a hot, tapered, deep-red [cockadj] [cocklen]-incher, [cockgirth] inches thick and finely barbed along the shaft for maximum regret in your partners. It lives in a plush black sheath, leaks warm, faintly glowing precum when you're flustered, and your [balls]-inch balls light up orange when you're really enjoying yourself.`],
   f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
@@ -956,6 +979,12 @@ CUR_FILE = "content/items/dragon_token.js";
 FS.item("dragon_token", { name: "Dragon Token", text: "[placeholder item] A scale on a cord. Proof you have been to Scalefall." });
 CUR_FILE = "content/items/sea_charm.js";
 FS.item("sea_charm", { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." });
+CUR_FILE = "content/kinks/feet.js";
+FS.kink("feet", { name: "Feet", card: "Fantasize: Feet", text: "Bare feet fix your attention. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["feet"],
+    lines: {
+      feet: `You look at the [race]'s feet and keep looking.`
+    } });
 CUR_FILE = "content/kinks/gay.js";
 FS.kink("gay", { name: "Gay (imposed)", card: "Fixate: Gay", orient: "gay", text: "You are only drawn to your own sex, and badly. Fixation cards appear as Lust climbs, against foes who fit.",
     lines: {
@@ -972,11 +1001,10 @@ FS.kink("musk", { name: "Musk", card: "Fantasize: Musk", text: "Strong smells pu
       musky: `You picture the [race]'s musk, thick in [his] [covering], and your mouth waters.`
     } });
 CUR_FILE = "content/kinks/paws.js";
-FS.kink("paws", { name: "Paws and feet", card: "Fantasize: Feet", text: "Paws and bare feet fix your attention. Fantasize cards appear as Lust climbs, against foes who fit.",
-    tags: ["paws", "feet"],
+FS.kink("paws", { name: "Paws", card: "Fantasize: Paws", text: "Paws fix your attention. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["paws"],
     lines: {
-      paws: `You picture the [race]'s [hands] held against your face.`,
-      feet: `You look at the [race]'s feet and keep looking.`
+      paws: `You picture the [race]'s [hands] held against your face.`
     } });
 CUR_FILE = "content/kinks/size.js";
 FS.kink("size", { name: "Size", card: "Fantasize: Size", text: "Big bodies get to you. Fantasize cards appear as Lust climbs, against foes who fit.",
@@ -1050,9 +1078,10 @@ FS.scene("svc_room", { text: `[placeholder: you sleep in a room at the resort]`,
 
 FS.scene("svc_warm", { text: `[placeholder: you sleep against the warm stone]`, fx: [{ k: "healFull" }, { k: "lust", n: -20 }, { k: "mental", n: 8 }] });
 CUR_FILE = "content/enemies/fennec.js";
-FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", sex: "f", hp: 70, reason: "none",
-    body: { form: "fennec", sex: "f", pro: "she", height: 164, coin: 18 },
-    tags: ["fennec", "pirate", "furred"], kinkTags: ["feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", sex: "f", hp: 70, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
+   
+    body: { form: "fennec", sex: "f", pro: "she", coin: 18 },
+    tags: ["fennec", "pirate", "furred"], kinkTags: ["paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 72, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "[placeholder] A small, quick, flirty scoundrel." },
     desc: `[placeholder: describe the fennec pirate. A small sand-furred fox with huge ears, a tricorn hat, and quick, bare, clever feet]`,
     pattern: [{ name: "Quick Stab", dmg: 15 }, { name: "Skip Away", block: 8 }, { name: "Playful Nip", lust: 12, dmg: 6 }] });
@@ -1076,7 +1105,7 @@ FS.scene("lose_goblin_f", { text: `[placeholder: loss scene, Goblin Pirate (F). 
 CUR_FILE = "content/enemies/goblin_m.js";
 FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", sex: "m", hp: 52, reason: "none",
     body: { form: "goblin", sex: "m", pro: "he", height: 140, coin: 12 },
-    tags: ["goblin", "pirate"], kinkTags: ["sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["goblin", "pirate"], kinkTags: ["sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 58, resist: -0.25, likes: ["small"], dislikes: [], note: "[placeholder] Easily toppled. Weak to lust." },
     desc: `[placeholder: describe the goblin pirate. A scrawny cutthroat with a rusty cutlass and a lot of nerve]`,
     pattern: [{ name: "Cutlass Slash", dmg: 17 }, { name: "Dodge", block: 6 }, { name: "Dirty Trick", dmg: 8, lust: 10 }] });
@@ -1087,10 +1116,19 @@ FS.scene("win_goblin_m", { text: `[placeholder: win scene, Goblin Pirate (M)]`, 
 FS.scene("lose_goblin_m", { text: `[placeholder: loss scene, Goblin Pirate (M). He takes coin]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
 CUR_FILE = "content/enemies/imp.js";
 FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", sex: "m", hp: 80, reason: "converter",
-    body: { form: "demon", sex: "m", pro: "he", height: 140, corruption: 35, coin: 25, numbers: { cockLen: 6 } },
+    body: { form: "demon", sex: "m", pro: "he", corruption: 35, coin: 25 },
+    heightRange: [61, 91],   // 2'0" to 3'0", rolled per imp
+    // Each imp rolls one variant when it is drawn. It is kept on the body (so Look shows it) and the Deal swaps you into that exact body.
+    // Both: horns, imp tail and small wings (a guess: wings fit a devil, and they stay small). Balls follow body.ballMult.
+    variants: [
+      { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, and a big pair of balls]`,
+        parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_goat", tail: "imp", wings: "imp" }, numbers: { cockLen: 5, ballMult: 2.6 }, kinkTags: ["musky"] },
+      { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, and a puny cock and balls]`,
+        parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_clawed", tail: "imp", wings: "imp" }, numbers: { cockLen: 2, ballMult: 0.8 }, kinkTags: ["feet"] }
+    ],
     tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
     lust: { max: 90, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
-    desc: `[placeholder: describe the imp. A small horned demon in a clerk's waistcoat, holding out a pen and a very long contract]`,
+    desc: `[placeholder: describe the imp. A small horned devil, 2 to 3 feet tall, holding out a pen and a very long contract]`,
     pattern: [{ name: "Fine Print", block: 10 }, { name: "Hellfire Claw", dmg: 20 }, { name: "Silken Offer", lust: 14, mental: 4 }, { name: "Hellfire Claw", dmg: 24 }] });
 
 FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
@@ -1118,7 +1156,7 @@ FS.scene("lose_minotaur", { text: `[placeholder: loss scene, Minotaur. He rolls 
 CUR_FILE = "content/enemies/orc.js";
 FS.enemy("orc", { name: "Orc Brute", species: "human", archetype: "sweaty bruiser", sex: "m", hp: 108, reason: "none",
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 205, torso: "stocky", coin: 10, numbers: { cockLen: 9 } },
-    tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 70, resist: 0.15, likes: ["small"], dislikes: ["monstrous"], note: "[placeholder] Big, sweaty and plain." },
     desc: `[placeholder: describe the orc brute. A tusked, scarred dockhand the size of a doorway, sweating through his shirt]`,
     pattern: [{ name: "Heavy Swing", dmg: 22 }, { name: "Brace", block: 10 }, { name: "Shove", dmg: 12, mental: 4 }] });
@@ -1129,7 +1167,7 @@ FS.scene("lose_orc", { text: `[placeholder: loss scene, Orc Brute. He takes coin
 CUR_FILE = "content/enemies/otter.js";
 FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sailor", sex: "m", hp: 76, reason: "none",
     body: { form: "otter", sex: "m", pro: "he", height: 176, coin: 16 },
-    tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 75, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
     desc: `[placeholder: describe the otter pirate. A sleek brown otter in a stained sailor's vest, smelling of brine and old sweat]`,
     pattern: [{ name: "Boarding Axe", dmg: 18 }, { name: "Roll With It", block: 8 }, { name: "Wink and Grin", lust: 12, mental: 2 }] });
@@ -1454,7 +1492,7 @@ FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yours
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -1532,7 +1570,7 @@ function growBody(c, what, n, quiet) {
 function shapeOf(c) { return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
 function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * 10) / 10; }
 function flareOf(c) { const s = shapeOf(c); return s.flare > 1 ? Math.round(girthOf(c) * s.flare * 10) / 10 : 0; }
-function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * 10) / 10; }
+function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * (c.body.ballMult || 1) * 10) / 10; }   // body.ballMult: a body whose balls do not follow its cock (some imps)
 function bandOf(c) {   // chest band in inches: build + height, even numbers, 26-50
   const inch = derive(c).heightCm / 2.54, base = BAND_BY_BUILD[c.parts.torso] || 34;
   return clamp(2 * Math.round((base + (inch - 67) / 3) / 2), 26, 50);
@@ -2022,7 +2060,7 @@ function takeoverStats(cb) {
 function kinkLine(kinkId, def, body) {   // the line for this kink against this foe, or "" when the foe has nothing that fits (then no card appears)
   const K = KINKS[kinkId]; if (!K) return ""; const p = state.player; let line = null;
   if (K.orient) { const fs = body ? sexOf(body) : (def && def.sex); if (fs && attractedTo(p, fs) && K.lines[fs]) line = K.lines[fs]; }
-  else for (const tg of K.tags) if (def && (def.kinkTags || []).includes(tg) && K.lines[tg]) { line = K.lines[tg]; break; }
+  else for (const tg of K.tags) if (def && kinkTagsOf(def, body).includes(tg) && K.lines[tg]) { line = K.lines[tg]; break; }
   return line ? prose(line, { c: body || p }) : "";
 }
 const kinksVs = (c, enemyId, body) => (c.kinks || []).filter(k => kinkLine(k, ENEMIES[enemyId], body));   // the kinks this foe actually triggers
@@ -2102,10 +2140,20 @@ function enemyLustMult(e, c) {
   if (L.dislikes.some(t => hasTag(c, t))) m *= 0.75;
   return m;
 }
-function makeFoeBody(id) {   // a real creature in the same part model as the player 
+// A foe's body is rolled when it is drawn. def.heightRange [lo, hi] (cm) is the final standing height; def.variants is a list of
+// { id, label, desc, parts, numbers, kinkTags }: one is rolled (or chosen with variantId) and stored on the body as c.variant, so Look shows it and a body swap uses it.
+function makeFoeBody(id, variantId) {   // a real creature in the same part model as the player
   const def = ENEMIES[id]; if (!def.body) return null;
-  const c = makeCreature(Object.assign({}, def.body, { name: def.name })); c.hp = derive(c).maxHp; return c;
+  const spec = Object.assign({}, def.body, { name: def.name }), vs = def.variants || [];
+  const v = vs.length ? (variantId ? vs.find(x => x.id === variantId) : vs[randInt(vs.length)]) : null;
+  if (variantId && vs.length && !v) throw new Error(`${id} has no variant "${variantId}" (${vs.map(x => x.id).join(", ")})`);
+  if (v && v.numbers) spec.numbers = Object.assign({}, spec.numbers, v.numbers);
+  const c = makeCreature(spec);
+  if (v) { Object.assign(c.parts, v.parts || {}); c.variant = v.id; }
+  if (def.heightRange) { const r = def.heightRange; c.height = r[0] + randInt(r[1] - r[0] + 1); c.height -= derive(c).heightCm - c.height; }   // final height, part modifiers included
+  c.hp = derive(c).maxHp; return c;
 }
+const kinkTagsOf = (def, body) => { const v = body && body.variant && ((def && def.variants) || []).find(x => x.id === body.variant); return ((def && def.kinkTags) || []).concat(v && v.kinkTags || []); };
 // opts: {hunt: fight the foe wearing your old body, body: a body drawn earlier, lead: keep the text of the event that started this fight}
 // ---------------------------------------------------------------- the Look panel for a foe (third person; the same part model as yours)
 function foeLook(id, body) {
@@ -2114,9 +2162,9 @@ function foeLook(id, body) {
   const partRows = [["Head", "head"], ["Covering", "covering"], ["Arms", "arms"], ["Legs", "lowerBody"], ["Tail", "tail"], ["Wings", "wings"], ["Sex", "genitals"]]
     .filter(r => P(r[1]).species !== null || r[1] === "genitals").map(r => [r[0], P(r[1]).name]);
   const rows = measurements(c).filter(r => !settings.hideExplicit || ["Height", "Weight", "Build"].includes(r[0]));
-  const flags = (def.kinkTags || []).slice();
+  const flags = kinkTagsOf(def, c).slice(), vr = c.variant && (def.variants || []).find(x => x.id === c.variant);
   return { id, name: def.name, species: SPECIES_LABEL[def.species] || def.species, archetype: def.archetype, sex: sexOf(c) === "f" ? "female" : "male", reason: def.reason,
-    paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${heightText(c)} tall, about ${weightLb(c)} lb.`.replace(/^./, m => m.toUpperCase())],
+    paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${heightText(c)} tall, about ${weightLb(c)} lb.`.replace(/^./, m => m.toUpperCase())].concat(vr ? [prose(vr.desc, { c })] : []),
     parts: partRows, rows, flags, tags: Array.from(d.tags) };
 }
 function startCombat(enemyId, opts) {
@@ -2345,7 +2393,7 @@ function eventEligible(id) {
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   return checkCond(e.cond);
 }
-function makeAmbushBody(enemy) { return makeFoeBody(enemy); }
+function makeAmbushBody(enemy, variantId) { return makeFoeBody(enemy, variantId); }
 // draw: in an ambush spot the roll may replace the WHOLE hand with one red Fight card (plus an escape card only if you qualify)
 function drawHand() {
   let area;
@@ -2821,7 +2869,7 @@ if (typeof window !== "undefined") {
 //   #dev=form:otter           whole-body form      #dev=part:tail:otter   one part (slot:part id)
 //   #dev=set:lust=70,libido=40,corr=30,mental=60,coin=99,hp=20,might=8,day=3,hour=14   set numbers
 //   #dev=kink:paws  unkink:paws  curse:Rut  uncurse:Rut  item:sea_charm  advance:6  ambush:imp  ship  launcher
-//   #dev=look:body|measure|records   lookenemy:fennec
+//   #dev=look:body|measure|records   lookenemy:fennec   (an enemy with variants takes one: fight:imp:smooth, lookenemy:imp:hooved)
 //   e.g. #dev=island:perryn:underbridge&set:lust=60,libido=30&kink:paws&fight:fennec
 // Older preset names still work: creation hand ambush combat look lookmeasure lookrecords ship kink lookenemy.
 // ======================================================================
@@ -2852,11 +2900,11 @@ function devEvent(id) {
   runScene("ev_" + id);
 }
 function devScene(id) { id = devFind(SCENES, id, "scene"); devReset(); runScene(id); }
-function devFight(id) { id = devFind(ENEMIES, id, "enemy", E => E.name); devReset(); startCombat(id); }
-function devAmbushHand(id) { id = devFind(ENEMIES, id, "enemy", E => E.name); devReset(); if (!state.loc) devJump(START_ISLAND); debugAmbush(id); }
-function debugAmbush(enemy) {
+function devFight(id, variant) { id = devFind(ENEMIES, id, "enemy", E => E.name); devReset(); startCombat(id, variant ? { body: makeFoeBody(id, variant) } : null); }   // variant: e.g. fight:imp:smooth
+function devAmbushHand(id, variant) { id = devFind(ENEMIES, id, "enemy", E => E.name); devReset(); if (!state.loc) devJump(START_ISLAND); debugAmbush(id, variant); }
+function debugAmbush(enemy, variant) {
   const list = ((state.voyage ? SEA : ISLANDS[state.loc].areas[state.area]).ambush || { list: [] }).list, hit = list.find(x => x.enemy === enemy);
-  state.hand = { kind: "ambush", enemy, body: makeAmbushBody(enemy), escape: hit && hit.escape && checkCond(hit.escape.cond) ? hit.escape : null };
+  state.hand = { kind: "ambush", enemy, body: makeAmbushBody(enemy, variant), escape: hit && hit.escape && checkCond(hit.escape.cond) ? hit.escape : null };
 }
 function devForm(id) {
   id = devFind(FORMS, id, "form", F => F.name); const p = state.player, f = FORMS[id], sex = sexOf(p);
@@ -2903,8 +2951,8 @@ function devCommand(cmd) {   // one "name:arg:arg" command
     case "area": return devArea(a[0]);
     case "event": return devEvent(a[0]);
     case "scene": return devScene(a[0]);
-    case "fight": return devFight(a[0]);
-    case "ambush": return devAmbushHand(a[0]);
+    case "fight": return devFight(a[0], a[1]);
+    case "ambush": return devAmbushHand(a[0], a[1]);
     case "form": return devForm(a[0]);
     case "part": return devPart(a[0], a[1]);
     case "set": { const m = {}; (a.join(":") || "").split(",").filter(Boolean).forEach(kv => { const [k, v] = kv.split("="); m[k.trim()] = v; }); return devSet(m); }
@@ -2947,10 +2995,10 @@ function devBoot(spec) {
   if (mode === "lookenemy") { showFoeLook("fennec", state.hand.body); return; }
   if (/^look/.test(mode)) { showLook({ look: "body", lookmeasure: "measure", lookrecords: "records" }[mode]); return; }
   if (after) {
-    const [n, arg] = after.split(":");
+    const [n, arg, a2] = after.split(":");
     if (n === "launcher") devLauncher();
     else if (n === "look") showLook({ body: "body", measure: "measure", records: "records" }[arg] || "body");
-    else if (n === "lookenemy") { const id = devFind(ENEMIES, arg || (state.combat && state.combat.enemyId), "enemy", E => E.name); showFoeLook(id, state.hand && state.hand.body || state.combat && state.combat.body || makeAmbushBody(id)); }
+    else if (n === "lookenemy") { const id = devFind(ENEMIES, arg || (state.combat && state.combat.enemyId), "enemy", E => E.name); showFoeLook(id, a2 ? makeFoeBody(id, a2) : state.hand && state.hand.body || state.combat && state.combat.body || makeAmbushBody(id)); }
   }
 }
 

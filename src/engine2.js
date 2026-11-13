@@ -134,7 +134,7 @@ function takeoverStats(cb) {
 function kinkLine(kinkId, def, body) {   // the line for this kink against this foe, or "" when the foe has nothing that fits (then no card appears)
   const K = KINKS[kinkId]; if (!K) return ""; const p = state.player; let line = null;
   if (K.orient) { const fs = body ? sexOf(body) : (def && def.sex); if (fs && attractedTo(p, fs) && K.lines[fs]) line = K.lines[fs]; }
-  else for (const tg of K.tags) if (def && (def.kinkTags || []).includes(tg) && K.lines[tg]) { line = K.lines[tg]; break; }
+  else for (const tg of K.tags) if (def && kinkTagsOf(def, body).includes(tg) && K.lines[tg]) { line = K.lines[tg]; break; }
   return line ? prose(line, { c: body || p }) : "";
 }
 const kinksVs = (c, enemyId, body) => (c.kinks || []).filter(k => kinkLine(k, ENEMIES[enemyId], body));   // the kinks this foe actually triggers
@@ -214,10 +214,20 @@ function enemyLustMult(e, c) {
   if (L.dislikes.some(t => hasTag(c, t))) m *= 0.75;
   return m;
 }
-function makeFoeBody(id) {   // a real creature in the same part model as the player 
+// A foe's body is rolled when it is drawn. def.heightRange [lo, hi] (cm) is the final standing height; def.variants is a list of
+// { id, label, desc, parts, numbers, kinkTags }: one is rolled (or chosen with variantId) and stored on the body as c.variant, so Look shows it and a body swap uses it.
+function makeFoeBody(id, variantId) {   // a real creature in the same part model as the player
   const def = ENEMIES[id]; if (!def.body) return null;
-  const c = makeCreature(Object.assign({}, def.body, { name: def.name })); c.hp = derive(c).maxHp; return c;
+  const spec = Object.assign({}, def.body, { name: def.name }), vs = def.variants || [];
+  const v = vs.length ? (variantId ? vs.find(x => x.id === variantId) : vs[randInt(vs.length)]) : null;
+  if (variantId && vs.length && !v) throw new Error(`${id} has no variant "${variantId}" (${vs.map(x => x.id).join(", ")})`);
+  if (v && v.numbers) spec.numbers = Object.assign({}, spec.numbers, v.numbers);
+  const c = makeCreature(spec);
+  if (v) { Object.assign(c.parts, v.parts || {}); c.variant = v.id; }
+  if (def.heightRange) { const r = def.heightRange; c.height = r[0] + randInt(r[1] - r[0] + 1); c.height -= derive(c).heightCm - c.height; }   // final height, part modifiers included
+  c.hp = derive(c).maxHp; return c;
 }
+const kinkTagsOf = (def, body) => { const v = body && body.variant && ((def && def.variants) || []).find(x => x.id === body.variant); return ((def && def.kinkTags) || []).concat(v && v.kinkTags || []); };
 // opts: {hunt: fight the foe wearing your old body, body: a body drawn earlier, lead: keep the text of the event that started this fight}
 // ---------------------------------------------------------------- the Look panel for a foe (third person; the same part model as yours)
 function foeLook(id, body) {
@@ -226,9 +236,9 @@ function foeLook(id, body) {
   const partRows = [["Head", "head"], ["Covering", "covering"], ["Arms", "arms"], ["Legs", "lowerBody"], ["Tail", "tail"], ["Wings", "wings"], ["Sex", "genitals"]]
     .filter(r => P(r[1]).species !== null || r[1] === "genitals").map(r => [r[0], P(r[1]).name]);
   const rows = measurements(c).filter(r => !settings.hideExplicit || ["Height", "Weight", "Build"].includes(r[0]));
-  const flags = (def.kinkTags || []).slice();
+  const flags = kinkTagsOf(def, c).slice(), vr = c.variant && (def.variants || []).find(x => x.id === c.variant);
   return { id, name: def.name, species: SPECIES_LABEL[def.species] || def.species, archetype: def.archetype, sex: sexOf(c) === "f" ? "female" : "male", reason: def.reason,
-    paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${heightText(c)} tall, about ${weightLb(c)} lb.`.replace(/^./, m => m.toUpperCase())],
+    paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${heightText(c)} tall, about ${weightLb(c)} lb.`.replace(/^./, m => m.toUpperCase())].concat(vr ? [prose(vr.desc, { c })] : []),
     parts: partRows, rows, flags, tags: Array.from(d.tags) };
 }
 function startCombat(enemyId, opts) {
@@ -457,7 +467,7 @@ function eventEligible(id) {
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   return checkCond(e.cond);
 }
-function makeAmbushBody(enemy) { return makeFoeBody(enemy); }
+function makeAmbushBody(enemy, variantId) { return makeFoeBody(enemy, variantId); }
 // draw: in an ambush spot the roll may replace the WHOLE hand with one red Fight card (plus an escape card only if you qualify)
 function drawHand() {
   let area;

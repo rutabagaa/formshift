@@ -8,7 +8,7 @@
 //   #dev=form:otter           whole-body form      #dev=part:tail:otter   one part (slot:part id)
 //   #dev=set:lust=70,libido=40,corr=30,mental=60,coin=99,hp=20,might=8,day=3,hour=14   set numbers
 //   #dev=kink:paws  unkink:paws  curse:Rut  uncurse:Rut  item:sea_charm  advance:6  ambush:imp  ship  launcher
-//   #dev=look:body|measure|records   lookenemy:fennec
+//   #dev=look:body|measure|records   lookenemy:fennec   (an enemy with variants takes one: fight:imp:smooth, lookenemy:imp:hooved)
 //   e.g. #dev=island:perryn:underbridge&set:lust=60,libido=30&kink:paws&fight:fennec
 // Older preset names still work: creation hand ambush combat look lookmeasure lookrecords ship kink lookenemy.
 // ======================================================================
@@ -39,11 +39,11 @@ function devEvent(id) {
   runScene("ev_" + id);
 }
 function devScene(id) { id = devFind(SCENES, id, "scene"); devReset(); runScene(id); }
-function devFight(id) { id = devFind(ENEMIES, id, "enemy", E => E.name); devReset(); startCombat(id); }
-function devAmbushHand(id) { id = devFind(ENEMIES, id, "enemy", E => E.name); devReset(); if (!state.loc) devJump(START_ISLAND); debugAmbush(id); }
-function debugAmbush(enemy) {
+function devFight(id, variant) { id = devFind(ENEMIES, id, "enemy", E => E.name); devReset(); startCombat(id, variant ? { body: makeFoeBody(id, variant) } : null); }   // variant: e.g. fight:imp:smooth
+function devAmbushHand(id, variant) { id = devFind(ENEMIES, id, "enemy", E => E.name); devReset(); if (!state.loc) devJump(START_ISLAND); debugAmbush(id, variant); }
+function debugAmbush(enemy, variant) {
   const list = ((state.voyage ? SEA : ISLANDS[state.loc].areas[state.area]).ambush || { list: [] }).list, hit = list.find(x => x.enemy === enemy);
-  state.hand = { kind: "ambush", enemy, body: makeAmbushBody(enemy), escape: hit && hit.escape && checkCond(hit.escape.cond) ? hit.escape : null };
+  state.hand = { kind: "ambush", enemy, body: makeAmbushBody(enemy, variant), escape: hit && hit.escape && checkCond(hit.escape.cond) ? hit.escape : null };
 }
 function devForm(id) {
   id = devFind(FORMS, id, "form", F => F.name); const p = state.player, f = FORMS[id], sex = sexOf(p);
@@ -90,8 +90,8 @@ function devCommand(cmd) {   // one "name:arg:arg" command
     case "area": return devArea(a[0]);
     case "event": return devEvent(a[0]);
     case "scene": return devScene(a[0]);
-    case "fight": return devFight(a[0]);
-    case "ambush": return devAmbushHand(a[0]);
+    case "fight": return devFight(a[0], a[1]);
+    case "ambush": return devAmbushHand(a[0], a[1]);
     case "form": return devForm(a[0]);
     case "part": return devPart(a[0], a[1]);
     case "set": { const m = {}; (a.join(":") || "").split(",").filter(Boolean).forEach(kv => { const [k, v] = kv.split("="); m[k.trim()] = v; }); return devSet(m); }
@@ -134,10 +134,10 @@ function devBoot(spec) {
   if (mode === "lookenemy") { showFoeLook("fennec", state.hand.body); return; }
   if (/^look/.test(mode)) { showLook({ look: "body", lookmeasure: "measure", lookrecords: "records" }[mode]); return; }
   if (after) {
-    const [n, arg] = after.split(":");
+    const [n, arg, a2] = after.split(":");
     if (n === "launcher") devLauncher();
     else if (n === "look") showLook({ body: "body", measure: "measure", records: "records" }[arg] || "body");
-    else if (n === "lookenemy") { const id = devFind(ENEMIES, arg || (state.combat && state.combat.enemyId), "enemy", E => E.name); showFoeLook(id, state.hand && state.hand.body || state.combat && state.combat.body || makeAmbushBody(id)); }
+    else if (n === "lookenemy") { const id = devFind(ENEMIES, arg || (state.combat && state.combat.enemyId), "enemy", E => E.name); showFoeLook(id, a2 ? makeFoeBody(id, a2) : state.hand && state.hand.body || state.combat && state.combat.body || makeAmbushBody(id)); }
   }
 }
 

@@ -77,7 +77,7 @@ Everything the player reads about the world is **short placeholder prose** (`[pl
 - **Libido** (default 20) sets how fast Lust builds with time out of combat: Libido x 0.04 an hour, copied from Corruption of Champions (`PlayerEvents.as` hourlyCheck; citation in `src/constants.js`). No floor, no effect on fight damage. Scene gains can opt in to `base + Libido/10`. It goes with the body in a swap.
 - **Ship** is a location. Board it in an island's dock area (`docks`, `landing`, `pier`, `beach`), then sleep, look, sail or disembark. The Sea chart is gone. Placeholder slots for later (cargo, crew, cabin).
 - **Voyages**: sailing is a trip with a sea event hand about 85% of the time (`TRAVEL.eventChance`), from a small deck of sea events (`at:"sea"`, some tied to a `route`) plus a 30% boarding ambush.
-- **Kinks** (max 3): Musk, Paws/Feet, Size, and imposed Straight or Gay fixation. Each adds unplayable *Fantasize* / *Fixate* cards (+3 Lust at hand end), more often with Lust, **only against a foe with a matching tag** (`kinkTags`; no match, no card, no fallback). **Pinned:** kinks have no general source yet. The only one is a placeholder hypnosis and pawplay loss to the Fennec Pirate (Paws). The rest are implemented and wait for a source; the dev launcher grants them. A healer lifts them. A body swap (the Imp's Deal) swaps kinks only if the swap asks for it; the Deal does not.
+- **Kinks** (max 3): Musk, Paws, Feet, Size, and imposed Straight or Gay fixation. Each adds unplayable *Fantasize* / *Fixate* cards (+3 Lust at hand end), more often with Lust, **only against a foe with a matching tag** (`kinkTags`; no match, no card, no fallback). **Pinned:** kinks have no general source yet. The only one is a placeholder hypnosis and pawplay loss to the Fennec Pirate (Paws). The rest are implemented and wait for a source; the dev launcher grants them. A healer lifts them. A body swap (the Imp's Deal) swaps kinks only if the swap asks for it; the Deal does not.
 - **Saves**: `SAVE_VERSION 8`. v7 saves migrate.
 - **Dev hook** also accepts `#dev=ship`, `#dev=kink`, `#dev=lookenemy`.
 
@@ -88,3 +88,8 @@ Everything the player reads about the world is **short placeholder prose** (`[pl
 - **Loss to kink grants are removed**, and so is the dock potion. Fennec Pirate loss is a placeholder hypnosis and pawplay scene that plants Paws (always). Other kinks have no source yet.
 - A new game's 30-hour crossing no longer counts as libido time (Lust starts at 0).
 - Balance sim note: non-human forms losing to the Orc is not a bug. The human head's *Cogent* passive (+1 energy) is worth a lot; give any form a human head and the Orc matchup moves from 0% to 13-88%. Nothing was tuned.
+
+## v0.7.2
+- **Paws and Feet are two kinks** (`content/kinks/paws.js`, `feet.js`), each with its own tag. Fennec: paws, feet. Otter: paws, feet. Orc, Goblin Pirate (M) and (F): feet. The Fennec loss grants Paws.
+- **Imp** is a small devil, 2'0" to 3'0" (rolled per imp), with horns, an imp tail and small wings. Each imp rolls a **variant** (`variants` in `content/enemies/imp.js`): *Hooved* (red-furred goat legs, big balls) or *Smooth* (smooth red skin, sharp clawed feet, puny cock and balls). The variant is stored on the body, shown by Look, and the Deal swaps you into that exact body. Hooks: `#dev=lookenemy:imp:hooved`, `#dev=fight:imp:smooth`.
+- **Fennec Pirate** is about 3' (2'10" to 3'2"), via the new `heightRange` enemy field.
