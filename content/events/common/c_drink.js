@@ -9,7 +9,7 @@ FS.event("c_drink", { r: "common", title: "A Stranger's Drink", h: 1, text: `A s
         { id: "grog_gift", w: 6, text: `It's grog, rough and strong, and it burns all the way down. The stranger laughs, claps your shoulder and presses a spare bottle into your hand.`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }, { k: "item", id: "grog_bottle" }] },
         { id: "cider_gift", w: 4, text: `It's sweet cider, cold and clean. Before the stranger goes, they push a little blue bottle into your hand. "For the road. Takes the heat out."`, fx: [{ k: "mental", n: 8 }, { k: "item", id: "cooling_tonic" }] },
         { id: "dud", w: 15, text: `You drink it. Nothing happens. The stranger watches you, waits, then bursts out laughing and walks off.` },
-        { id: "corvid", w: 10, text: `[placeholder: it tastes of feathers and rain]`, fx: [{ k: "pressure", form: "corvid", n: 2 }, { k: "lust", n: 4 }] }
+        { id: "corvid", w: 10, text: `It tastes like rainwater with grit in it. Your shoulder blades start to itch, and the tip of your nose goes hard.`, fx: [{ k: "pressure", form: "corvid", n: 2 }, { k: "lust", n: 4 }] }
       ] },
       { text: "Decline", decline: true }
     ] });

@@ -67,6 +67,7 @@ function check(ctx) {
       if ((f.k === "kink" || f.k === "unkink") && f.id && !has(T.KINKS, f.id) && !["random", "any"].includes(f.id)) E(kind, id, `${w}: kink "${f.id}" does not exist`);
       if (f.k === "item" && !has(T.ITEMS, f.id)) E(kind, id, `${w}: item "${f.id}" does not exist`);
       if (f.k === "status" && !has(T.STATUSES, f.id)) E(kind, id, `${w}: status "${f.id}" does not exist (STATUSES in src/constants.js)`);
+      if (f.k === "setGenitals" && f.sex != null && f.sex !== "m" && f.sex !== "f") E(kind, id, `${w}: setGenitals sex must be "m" or "f"`);
       if (f.k === "setGenitals" && !["m", "f"].every(sx => has(T.PARTS.genitals, f.set + "_" + sx))) E(kind, id, `${w}: setGenitals "${f.set}" needs parts ${f.set}_m and ${f.set}_f`);
       if (f.k === "hexGenitals") { if (!has(T.PARTS.genitals, f.part)) E(kind, id, `${w}: hexGenitals part "${f.part}" does not exist`); if (f.curse && !has(T.CURSES, f.curse)) E(kind, id, `${w}: hexGenitals curse "${f.curse}" does not exist`); if (f.kink && !has(T.KINKS, f.kink)) E(kind, id, `${w}: hexGenitals kink "${f.kink}" does not exist`); }
       if (f.k === "combat" && !has(T.ENEMIES, f.enemy)) E(kind, id, `${w}: combat enemy "${f.enemy}" does not exist`);

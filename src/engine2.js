@@ -189,9 +189,9 @@ function returnInches() {
   else return;
   delete state.stolen; delete state.flags.stolen_inches; log(`*Your cock is back, with the ${n} stolen inches.*`);
 }
-// Canine / equine: the whole genitals set of the species (sheath and knot or flare, with balls), male or female to match you. A hex blocks it.
-function setGenitalsSet(set) {
-  const p = state.player, id = set + "_" + sexOf(p); if (p.hex || !PARTS.genitals[id]) return;
+// Canine / equine: the whole genitals set of the species (sheath and knot or flare, with balls). `sex` ("m" cock set, "f" pussy set) forces which one; without it the set matches you. A hex blocks it.
+function setGenitalsSet(set, sex) {
+  const p = state.player, id = set + "_" + (sex || sexOf(p)); if (p.hex || !PARTS.genitals[id]) return;
   setPart(p, "genitals", id); log("*" + prose(PARTS.genitals[id].tf, { c: p }) + "*");
 }
 // The pig hex: a dedicated genitals part, the curse and an imposed orientation kink, all pinned until dispelHex. Your previous genitals and numbers are stored on c.hex (it travels with the body).
@@ -534,7 +534,7 @@ function applyFx(list, src) {
       case "status": addStatus(f.id); break;
       case "sizeThief": sizeThief(); break;
       case "returnInches": returnInches(); break;
-      case "setGenitals": setGenitalsSet(f.set); break;
+      case "setGenitals": setGenitalsSet(f.set, f.sex); break;
       case "hexGenitals": hexGenitals(f); break;
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;

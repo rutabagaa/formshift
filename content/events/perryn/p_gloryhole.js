@@ -1,8 +1,9 @@
 // The Gloryhole: repeatable, Perryn underbridge. Using it relieves Lust (to 0) and rolls a hidden weighted outcome with the seeded RNG (odds shown in dev mode only).
-// Outcomes whose cond fails are skipped and the rest renormalise (so a player with no cock never rolls the size thief). Weights: normal 45 + 25, size thief 10, canine 6 + equine 6 (12 together), cursed 8.
+// Outcomes whose cond fails are skipped and the rest renormalise (so a player with no cock never rolls the size thief). Weights: normal 45 + 25, size thief 10, canine 3 oral + 3 ride, equine 3 oral + 3 ride, cursed 8. The event needs the cock tag, so the pussy and neither branches in the text are never reached.
 // reason: "contagious" marks an outcome that changes your body (the existing TF reason rule). The cursed outcome is unique: it can fire once per game.
-// Dev: #dev=event:p_gloryhole&roll:cursed&choose:0   (roll ids: normal normal_coin size_thief canine equine cursed)
-FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underbridge", cooldown: 8, title: "A Gloryhole", h: 1,
+// Dev: #dev=event:p_gloryhole&roll:cursed&choose:0   (roll ids: normal normal_coin size_thief canine_oral canine_ride equine_oral equine_ride cursed)
+// canine_oral / equine_oral: the unseen partner goes down on you and you end up with that species' PUSSY. canine_ride / equine_ride: you end up with that species' COCK set (setGenitals sex "f" / "m").
+FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underbridge", cond: { tag: "cock" }, cooldown: 8, title: "A Gloryhole", h: 1,
     text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.`,
     choices: [
       { text: "Use it", fx: [{ k: "lust", n: -100 }], roll: [
@@ -10,10 +11,14 @@ FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underbridge", cooldow
         { id: "normal_coin", w: 25, text: `[x][if cock]You push your cock through. Someone on the other side grabs it with both hands and sucks like they've been waiting all day. You come fast and they swallow every drop.[else][if pussy]You press your pussy to the hole. Fingers spread you open and an eager mouth gets to work. You come grinding against the wall.[else]You press up to the hole. Eager hands find you and keep at it until you're gasping.[/if][/if][|]Someone on the other side takes care of you, eagerly.[/x] When you step back, three coins are sitting on the sill.`, fx: [{ k: "coin", n: 3 }] },
         { id: "size_thief", w: 10, reason: "contagious", cond: { tag: "cock", notCurse: "Hair Trigger" },
           text: `You push your cock through the hole. Fingers close around it, gentle, then something cold and tight slides down over the tip: the rim of a jar. A hard pull, a wet pop, and a giggle from the other side. You yank back. [if tinycock]Your cock is gone entirely, and there's a pussy in its place.[else]Your cock is shorter than it was.[/if] Footsteps run off across the planks, fast and light.`, fx: [{ k: "sizeThief" }] },
-        { id: "canine", w: 6, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[placeholder: the one on the other side is picky, and canine. You walk out changed]`, fx: [{ k: "setGenitals", set: "canine" }] },
-        { id: "equine", w: 6, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[placeholder: the one on the other side is picky, and equine. You walk out changed]`, fx: [{ k: "setGenitals", set: "equine" }] },
+        { id: "canine_oral", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
+          text: `[placeholder: oral, the one on the other side is picky, and canine. They go down on you through the hole. You walk out with a canine pussy]`, fx: [{ k: "setGenitals", set: "canine", sex: "f" }] },
+        { id: "canine_ride", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
+          text: `[placeholder: ride or fuck, the one on the other side is picky, and canine. They take you, or you take them through the hole. You walk out with a canine cock]`, fx: [{ k: "setGenitals", set: "canine", sex: "m" }] },
+        { id: "equine_oral", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
+          text: `[placeholder: oral, the one on the other side is picky, and equine. They go down on you through the hole. You walk out with a equine pussy]`, fx: [{ k: "setGenitals", set: "equine", sex: "f" }] },
+        { id: "equine_ride", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
+          text: `[placeholder: ride or fuck, the one on the other side is picky, and equine. They take you, or you take them through the hole. You walk out with a equine cock]`, fx: [{ k: "setGenitals", set: "equine", sex: "m" }] },
         { id: "cursed", w: 8, unique: true, reason: "contagious", cond: { notCurse: "Hair Trigger" },
           text: `You push up to the hole and wait. Nobody comes. Water slaps the pilings. Somewhere above you, a cart rolls over the bridge.\nThen a faint green light comes through the hole, and a smell with it: old sweat, pork fat and cheap rum, warm, like someone just climbed out of a hammock he never washes. Heat settles between your legs and keeps getting heavier.\nYou step back and look down. Whatever you had there is gone. In its place hangs a stranger's: a stubby, circumcised chode, 4 inches long and very thick, with a little steel ring through the tip. Under it sag two fat balls, already slick with sweat. They smell the way the light did.\nYou reach down to check it's real. One touch and it jumps, and you have to grab the wall to keep from coming on the spot.\nOn your way out, a sailor passes you on the planks. You catch yourself staring at the front of his trousers, and you keep staring until he's gone.`,
           fx: [{ k: "hexGenitals", id: "pig", part: "pigpirate_m", curse: "Hair Trigger", kink: "gay", cockLen: 4, ballMult: 2.2 }] }
