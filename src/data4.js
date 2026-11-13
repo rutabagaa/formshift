@@ -15,8 +15,8 @@ const RELIEVE = {
       `[x]You give your [cocklen]-inch cock a few loving squeezes, spit in your palm, and start working it in long, deliberate pulls, the girth of it ([cockgirth] inches around) just filling your fist. Every stroke wrings a hot little shiver out of you.[|]You take a few quiet minutes to ease the pressure, humming a little to yourself.[/x]`
     ],
     rat: [
-      `[x]Your rat-cock is [cocklen] inches of ridged, slick, twitchy enthusiasm, and the moment you touch it, it bobs in your grip like it has been waiting all day. You jerk it fast and sloppy, the way it likes, your [tail] lashing behind you and your [ballsadj] balls slapping your fist.[|]You get things going quickly, a little squeaky, a little greedy, and a lot relieved.[/x]`,
-      `[x]Your ridged rat-cock, [cocklen] inches of it, pulses in your hand. You rub your thumb up the underside along the ridges and your whole body squirms, tail-tip flicking, a high little *eep* escaping before you can stop it.[|]You squeak a little, and work out the tension in a fast, flustered rush.[/x]`
+      `[x]Your rat-cock is [cocklen] inches of ridged, slick, twitchy enthusiasm, and the moment you touch it, it bobs in your grip like it has been waiting all day. You jerk it fast and sloppy, the way it likes, [if tailed]your [tail] lashing behind you and [/if]your [ballsadj] balls slapping your fist.[|]You get things going quickly, a little squeaky, a little greedy, and a lot relieved.[/x]`,
+      `[x]Your ridged rat-cock, [cocklen] inches of it, pulses in your hand. You rub your thumb up the underside along the ridges and your whole body squirms, [if tailed]tail-tip flicking, [/if]a high little *eep* escaping before you can stop it.[|]You squeak a little, and work out the tension in a fast, flustered rush.[/x]`
     ],
     demon: [
       `[x]Your demon cock is [cocklen] inches of ridged, barbed, hot-as-a-forge flesh, [cockadj], and a faint orange glow pulses along the length of it as you grip it. You stroke yourself into the glow, slowly, and every pulse sends heat radiating through your bones.[|]You indulge a little heat, giving yourself a slow, warm, glowing release.[/x]`,
@@ -37,8 +37,8 @@ const RELIEVE = {
       `[x]You stroke yourself through your folds, wet and hot, and tease a finger in at the pace of a held breath. Your pussy, [vloose] and [vdepth] inches deep, closes round it with a soft, grabby squeeze, and your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure, humming a little to yourself.[/x]`
     ],
     rat: [
-      `[x]Your rat-pussy is hot, quick, and *embarrassingly* eager. You press your fingers in and your tail curls, tip tapping the ground in a fast little rhythm as you work them in and out of your [vloose], [vdepth]-inch depths, a fast, giggly, squeaky pace you couldn't slow if you tried.[|]You get things going quickly, a little squeaky, a little greedy, and a lot relieved.[/x]`,
-      `[x]You slip a hand down and your rat-pussy is already soaked, twitching round every fingertip. You rub quick circles, your [tail] lashing, a thin whining squeak building in your throat until you bite your own knuckle to stop it.[|]You squeak a little, and work out the tension in a fast, flustered rush.[/x]`
+      `[x]Your rat-pussy is hot, quick, and *embarrassingly* eager. You press your fingers in and [if tailed]your tail curls, tip tapping the ground, [/if]while you work them in and out of your [vloose], [vdepth]-inch depths, at a fast, giggly, squeaky pace you couldn't slow if you tried.[|]You get things going quickly, a little squeaky, a little greedy, and a lot relieved.[/x]`,
+      `[x]You slip a hand down and your rat-pussy is already soaked, twitching round every fingertip. You rub quick circles, [if tailed]your [tail] lashing, [/if]a thin whining squeak building in your throat until you bite your own knuckle to stop it.[|]You squeak a little, and work out the tension in a fast, flustered rush.[/x]`
     ],
     demon: [
       `[x]Your demon pussy is flushed and burning-warm, a faint orange glow pulsing in the folds as you touch yourself. You work two fingers into your [vloose], [vdepth]-inch heat, and the glow brightens with every thrust, hot enough to make your toes curl.[|]You indulge a little heat, giving yourself a slow, warm, glowing release.[/x]`,

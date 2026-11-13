@@ -7,7 +7,7 @@ function newGame(opts) {
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: "ward", mode: "explore",
     combat: null, scene: null, flags: {}, losses: {}, thief: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0 };
   state.player = makeCreature({ form: "human", sex, hpFrac: 1, mental: 70, scrip: 20 });
-  log(`*Formshift v${GAME_VERSION}.* You step out of the foundry gate into the Foundry Ward, a good, ordinary citizen of a good, ordinary city, with a good, ordinary body. You have 20 scrip, a Ward permit, and a nagging feeling that the Seam, past the gate, knows something about you that the Ward doesn't.`);
+  log(`*Formshift v${GAME_VERSION}.* You step out of the foundry gate into the Foundry Ward, a good, ordinary citizen of a good, ordinary city, with a good, ordinary body that you have, lately, been noticing a little *more* than is strictly respectable. You have 20 scrip, a Ward permit, and a nagging, tingly feeling that the Seam, past the gate, knows something about you that the Ward doesn't, and would very much like to demonstrate.`);
   log(prose(LOCATIONS.ward.desc));
   return state;
 }

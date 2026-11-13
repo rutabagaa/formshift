@@ -62,23 +62,23 @@ const SCENES = {
   ward_board: { text: `The Ward's notice board is a lattice of stamped forms. "REPORT UNREGISTERED ALTERATIONS." "SUPERNATURAL INFLUENCE IS A MEDICAL MATTER." "SEAM TRAFFIC REQUIRES PAPERS." Under the stamps someone has scratched: *they're not lying about the tail. They just aren't telling you who's wearing it.* Below that, in lipstick: *ask me about my second set of rules.* [if passing]You read it twice, blush at the lipstick, and step back. Not your problem. Probably.[else]Your reflection watches you in the glass over the board, and the longer you look, the more it seems to be admiring you. At [height], you cut quite a figure.[/if]`, fx: [{ k: "mental", n: -1 }] },
   ward_shift: { text: ``,
     variants: [
-      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `The foreman checks your face against a ledger and nods. You spend six hours feeding cinders to a boiler, and the pay is reliable if not generous. Nobody in the Ward asks anything of you except that you stay in your lane, which is fine, because the boiler-room is hot enough that you end the shift sweat-soaked, shirt clinging in all the right places, and the stoker's apprentice drops a shovel.`, fx: [{ k: "scrip", n: 14 }, { k: "mental", n: 2 }] },
-      { cond: { tag: "mixed" }, text: `The foreman squints at your [covering], then your [legs], and finds a form that says he doesn't have to see either. "Off the books. Half pay." He gives your [if breasts]chest[else]shoulders[/if] a lingering, unprofessional once-over. "Plus a tip, if you're friendly."`, choices: [{ text: "Work off the books for 6 scrip", fx: [{ k: "scrip", n: 6 }, { k: "mental", n: -4 }] }, { text: "Walk away" }] },
-      { text: `The foreman takes one look at you and presses a whistle to his lips. Within a minute, a Constable is walking toward you with his baton already out.`, fx: [{ k: "combat", enemy: "constable" }] }
+      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `The foreman checks your face against a ledger and nods. You spend six hours shovelling cinders into a boiler, stripped to the waist and glistening, and the pay is reliable if not generous. Nobody in the Ward asks anything of you except that you stay in your lane, which is fine, because the boiler-room is hot enough that you end the shift sweat-soaked, shirt clinging in all the right places, and the stoker's apprentice drops a shovel.`, fx: [{ k: "scrip", n: 14 }, { k: "mental", n: 2 }] },
+      { cond: { tag: "mixed" }, text: `The foreman squints at your [covering], then your [legs], then (briefly, hungrily) everything in between, and finds a form that says he doesn't have to see any of it. "Off the books. Half pay." He gives your [if breasts]chest[else]shoulders[/if] a lingering, unprofessional once-over. "Plus a tip, if you're friendly."`, choices: [{ text: "Work off the books for 6 scrip", fx: [{ k: "scrip", n: 6 }, { k: "mental", n: -4 }] }, { text: "Walk away" }] },
+      { text: `The foreman takes one look at you and presses a whistle to his lips, hard enough to crack his dentures. Within a minute, a Constable is jogging toward you with his baton out and his cap on crooked.`, fx: [{ k: "combat", enemy: "constable" }] }
     ] },
   ward_lift: { text: `You ride the rattling freight lift up to the rail yard, where cargo-wagons stand in rows waiting for a locomotive that never comes. [if winged]You could have flown, but the lift is quicker and nobody looks up.[/if] [if passing]A porter tips his cap.[else]A porter averts his eyes with practiced indifference and takes your scrip without looking at your [hands]. He does, however, look at everything else, once you turn around.[/if] You earn a day's tips hauling crates, and a few of the dockhands compliment your carrying form with *suspicious* enthusiasm.`, fx: [{ k: "scrip", n: 12 }] },
   ward_roof: { text: `You climb, and then your [wings] take you the last twenty meters in a single glorious heave. From the roof of the Registry Annex you can see the whole Ward laid out like a circuit-board, and the Seam beyond like a spill of lamp-oil. A clerk's office has a skylight left unlatched, and in its desk is a drawer of blank Ward Papers, already stamped. You take one, and leave a feather on the blotter, because you are *that* kind of burglar.`, fx: [{ k: "item", id: "papers" }, { k: "flag", f: "roof_done" }] },
   ward_clinic: { text: ``,
     variants: [
-      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `Dr. Ansel Vey is a spare, tired man in a white coat, with a clipboard he never puts down. "Another visitor from the Seam? Sit." He reads your pulse, your pupils, and your fingernails. "If the Seam's been getting into you, I can help. Purgation draught: twenty scrip. It does not hurt. Much."`,
+      { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `Dr. Ansel Vey is a spare, tired man in a white coat, with a clipboard he never puts down and ears that go pink at the slightest provocation. "Another visitor from the Seam? Sit." He reads your pulse, your pupils, and your fingernails, and tactfully does not read anything lower down. "If the Seam's been getting into you, I can help. Purgation draught: twenty scrip. It does not hurt. Much."`,
         choices: [
           { text: "Pay 20 scrip for a Purgation Draught", cond: { scripGte: 20 }, why: "You need 20 scrip.", fx: [{ k: "scrip", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "ward_purge" },
           { text: "Ask Dr. Vey to lift a curse", cond: { hasCurse: true }, why: "You carry no curses.", next: "ward_uncurse" },
           { text: "Ask about transformations", next: "ward_vey_tf" },
           { text: "Leave" }
         ] },
-      { cond: { tag: "mixed" }, text: `Dr. Vey sees you, and sees your [covering], and does not meet your eyes. "I can't. You must understand: I'd have to log it." He nods toward the door, and you go.` },
-      { text: `Dr. Vey drops his clipboard. "Constable!" he calls, almost without meaning to, and then looks sick about it. "I'm sorry. The form requires it."`, choices: [{ text: "Run" }, { text: "Stand your ground", fx: [{ k: "combat", enemy: "constable" }] }] }
+      { cond: { tag: "mixed" }, text: `Dr. Vey sees you, and sees your [covering], and does not meet your eyes, or at least not the ones on your face. "I can't. You must understand: I'd have to log it." He nods toward the door, and you go, with the distinct impression that he is going to have to lie down.` },
+      { text: `Dr. Vey drops his clipboard, his spectacles, and, briefly, his composure. "Constable!" he calls, almost without meaning to, and then looks sick about it. "I'm sorry. The form requires it. It's a *very* long form."`, choices: [{ text: "Run" }, { text: "Stand your ground", fx: [{ k: "combat", enemy: "constable" }] }] }
     ] },
   ward_purge: { text: `The draught is bitter and clean as snowmelt, and for one long second every dirty thought you have ever had stands up in your head and salutes before filing out. Dr. Vey writes something on his chart. "Don't make a habit of the Seam," he says, kindly enough, and does not look at your [if cock]lap, where something is still twitching a little in protest[else]chest, which is still rising and falling more than strictly clinical[/if]. It doesn't change what you're wearing, but it makes it feel like yours again.` },
   ward_uncurse: { text: `Dr. Vey peers at you over his clipboard. "Curses," he says, "are just habits the body picked up from someone else's bad idea. Which one is bothering you?" He taps the chart. "Fees are on the sheet. The Broker's brands cost extra: they're stamped in properly, and I have to be *gentle* with those." He looks briefly like a man who has been gentle with a lot of brands.`,
@@ -89,13 +89,13 @@ const SCENES = {
   ward_gate: { text: ``,
     variants: [
       { cond: { anyOf: [{ tag: "passing" }, { item: "papers" }] }, text: `The gate-clerk stamps your hand without looking up. "Welcome home, citizen." Then, very quietly, to the stamp: "Mm."`, fx: [{ k: "moveTo", loc: "ward" }] },
-      { cond: { tag: "mixed" }, text: `The gate-clerk's eyes narrow at your [covering]. "That's an alteration. Papers, or a fifteen-scrip fee. Or you can go back where you came from."`,
+      { cond: { tag: "mixed" }, text: `The gate-clerk's eyes narrow at your [covering], then drop, then snap back up with a flush. "That's an alteration. Papers, or a fifteen-scrip fee. Or you can go back where you came from, and take your... alterations with you."`,
         choices: [
           { text: "Pay the 15-scrip fee", cond: { scripGte: 15 }, why: "You need 15 scrip.", fx: [{ k: "scrip", n: -15 }, { k: "moveTo", loc: "ward" }] },
           { text: "Push through", fx: [{ k: "flag", f: "gate_fight" }, { k: "combat", enemy: "constable" }] },
           { text: "Turn back" }
         ] },
-      { text: `The gate-clerk sees you coming and presses an alarm, and the gate-lamps flash red. "Halt! Unregistered alteration!" A Constable steps out of the guardhouse.`,
+      { text: `The gate-clerk sees you coming and slaps an alarm so hard the whole desk shakes, and the gate-lamps flash red. "Halt! Unregistered alteration!" A Constable steps out of the guardhouse, buttoning his coat with an expression of long-suffering delight.`,
         choices: [
           { text: "Fight your way through", fx: [{ k: "flag", f: "gate_fight" }, { k: "combat", enemy: "constable" }] },
           { text: "Go over the wall", cond: { tag: "winged" }, why: "You have no wings.", fx: [{ k: "hp", n: -4 }, { k: "moveTo", loc: "ward" }], next: "ward_wall" },
@@ -108,9 +108,9 @@ const SCENES = {
   // ------------------------------------------------------------ SEAM
   seam_vask: { text: ``,
     variants: [
-      { cond: { tag: "passing" }, text: `Vask is a long-nosed goat-faced forger behind a stall of stamps. "Ward cut, hmm? Come to slum? Papers are twenty-five, or thirty-five if you intend to look pleased about it." The goat-man's yellow eyes hold you politely at arm's length.` },
+      { cond: { tag: "passing" }, text: `Vask is a long-nosed goat-faced forger behind a stall of stamps, and he looks you over from hair to heel with the frank appreciation of a man who knows fine goods. "Ward cut, hmm? Come to slum? Papers are twenty-five, or thirty-five if you intend to look pleased about it." His yellow eyes hold you at arm's length, which is, apparently, as close as he's allowed.` },
       { cond: { tag: "taur" }, text: `Vask looks up, then up again. "Lovely hooves. Do mind the awning, love. The last taur took the whole stall." He winks, and does not even pretend not to be looking at your hindquarters. "You're a fresh one. You'll want papers, I expect."` },
-      { text: `Vask, a goat-faced forger, beams across his stall of stamps and seals. "One of ours! Or becoming. Sit, sit." He talks about the Ward's clerks with deep, fond contempt. "Papers are twenty-five. Or you could take the brand, and the Seam will know you."` }
+      { text: `Vask, a goat-faced forger, beams across his stall of stamps and seals and gives your [if breasts]chest[else]hips[/if] an approving little bleat. "One of ours! Or becoming. Sit, sit." He talks about the Ward's clerks with deep, fond contempt. "Papers are twenty-five. Or you could take the brand, and the Seam will know you."` }
     ],
     choices: [
       { text: "Buy forged Ward Papers (25 scrip)", cond: { scripGte: 25, notItem: "papers" }, why: "You need 25 scrip, and no papers yet.", fx: [{ k: "scrip", n: -25 }, { k: "item", id: "papers" }] },
@@ -120,8 +120,8 @@ const SCENES = {
   seam_brand: { text: `Vask presses a hot glyph-iron between your shoulder blades. It hurts, and then it hurts in a way you start to *like*, which is the Seam all over. You gasp, and arch, and somewhere behind you a stall-keeper whistles. The Seam's merchants will know the mark and give you better prices, and the Ward's will know it too. Your skin is very, very sensitive there now.` },
   seam_broker: { text: ``,
     variants: [
-      { cond: { flag: "broker_deal" }, text: `The Brass Broker flips a page in her ledger, and a smile is all she gives you. "You're on the books already, darling. Come back when you have something else to sell." She waves you off.` },
-      { text: `Under a brass-framed pavilion, the Brass Broker reclines on a pile of cushions, her tail curled around a pen. "A deal, dear," she purrs, and slides a contract toward you. "Wings, free of charge: leather and brass, the finest. And a hundred and twenty scrip for the paperwork. I only need your name, and a little of what you are."`,
+      { cond: { flag: "broker_deal" }, text: `The Brass Broker flips a page in her ledger and gives you a smile like a closing bracket. "You're on the books already, darling. Come back when you have something else to sell." She waves you off with a fingertip, and a wink that is definitely a surcharge.` },
+      { text: `Under a brass-framed pavilion, the Brass Broker reclines on a pile of cushions, her tail curled around a pen and her waistcoat unbuttoned just enough to be a negotiating tactic. "A deal, dear," she purrs, and slides a contract toward you. "Wings, free of charge: leather and brass, the finest. And a hundred and twenty scrip for the paperwork. I only need your name, and a little of what you are." Her eyes drift, billing you by the inch.`,
         choices: [
           { text: "Accept the deal (wings + 120 scrip; she keeps a piece of you)", cond: { notFlag: "broker_deal" }, fx: [{ k: "corr", n: 10 }, { k: "tfPart", slot: "wings", id: "demon" }, { k: "scrip", n: 120 }, { k: "flag", f: "broker_deal" }, { k: "curse", pool: ["Brand of the Broker"] }], next: "seam_deal" },
           { text: "Pick a fight with the Broker", fx: [{ k: "combat", enemy: "broker" }] },
@@ -129,7 +129,7 @@ const SCENES = {
         ] }
     ] },
   seam_deal: { text: `You sign. The contract glows, and a lick of heat runs from the pen up your arm and across your shoulders. Your back splits with a bright, warm ache and leathery wings unfold, still wet and shivering, which is when you discover wings are *very* sensitive. The Broker watches with open professional pleasure as you gasp. "Lovely. Do come back; I'll want to see how you wear them." The scrip is, as promised, very real. The tingle is, as *not* promised, free.` },
-  seam_vial: { text: `A vial-seller with a tray of bottled curiosities rattles a flask of cloudy, faintly glowing liquid. "Sump-sweet. Cheap, and a bit of a change. Five scrip."`,
+  seam_vial: { text: `A vial-seller with a tray of bottled curiosities rattles a flask of cloudy, faintly glowing liquid and wiggles her eyebrows at you. "Sump-sweet. Cheap, and a bit of a change. Five scrip. Side effects include squeaking."`,
     choices: [
       { text: "Drink the sump-sweet vial (5 scrip)", cond: { scripGte: 5 }, why: "You need 5 scrip.", fx: [{ k: "scrip", n: -5 }, { k: "corr", n: 6 }, { k: "tf", form: "rat", n: 1 }, { k: "curse", pool: ["Twitchy Tail", "Sensitive Spot"] }], next: "seam_vial_drink" },
       { text: "Pass" }
@@ -158,8 +158,8 @@ const SCENES = {
   sump_grin: { text: ``,
     variants: [
       { cond: { tag: "rat" }, text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, sniffs the air and bares his teeth in a welcome, tail flicking like a metronome. "Kin! Smell like it, too. Sit, sit, I've got a pot." He ladles something hot and fishy into your hands, and it is, for a moment, the best thing you have ever eaten.`, fx: [{ k: "hp", n: 8 }] },
-      { cond: { tag: "passing" }, text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, looks you over from nose to shoes. "Ward-clean. Ha! Come down to see how the other half rots?" He is not hostile, just entertained. "Got a tonic that'll fix that clean-skinned look, if you've the nerve."` },
-      { text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, tips his hat. "Half and half, eh? Common as muck down here. I've a tonic, if you want to go the whole way."` }
+      { cond: { tag: "passing" }, text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, looks you over from nose to shoes and back up again, slowly, whiskers quivering. "Ward-clean. Ha! Come down to see how the other half rots?" He is not hostile, just very, very entertained. "Got a tonic that'll fix that clean-skinned look, if you've the nerve."` },
+      { text: `Old Grin, a grey, one-eared rat-man in a patchwork coat, tips his hat with a wink and a flash of too-yellow teeth. "Half and half, eh? Common as muck down here, and twice as friendly. I've a tonic, if you want to go the whole way."` }
     ],
     choices: [
       { text: "Drink Grin's tonic (turns you rat-ward)", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "rat", n: 2 }], next: "sump_tonic" },
@@ -167,8 +167,8 @@ const SCENES = {
       { text: "Leave" }
     ] },
   sump_tonic: { text: `The tonic is thick and brown and smells like regret and old cheese. For a minute nothing happens, and then everything does at once: a tingle in your teeth, a flush down your spine, an itchy, joyful *stretching* in all the places a rat would like to be stretched. Old Grin watches you shiver with a connoisseur's patience. "Welcome," he says, softly. "It gets easier. And *wetter*."` },
-  sump_grin_thief: { text: `"Skin-thief?" Grin spits. "Pale thing. Wears you like a coat, then walks off in it. Seen it down the Seam, sometimes up the Thornwood. Takes whoever's soft. Keep your guard up and your pockets empty, kit." He taps his nose. "If it's got yours, go find it. They don't stay long in any one place."` , fx: [{ k: "flag", f: "thief_hint" }] },
-  sump_cistern: { text: `The cistern glows a thin, sick green. You kneel and cup the water, and it tastes of rust and cold light. A warm, loosening feeling spreads through you, and your thoughts go smooth and soft at the edges.`,
+  sump_grin_thief: { text: `"Skin-thief?" Grin spits, then wipes his whiskers. "Pale thing. Wears you like a coat, then walks off in it, and, mind, it *fills it out* better than most. Seen it down the Seam, sometimes up the Thornwood. Takes whoever's soft. Keep your guard up and your pockets empty, kit." He taps his nose. "If it's got yours, go find it. They don't stay long in any one place."` , fx: [{ k: "flag", f: "thief_hint" }] },
+  sump_cistern: { text: `The cistern glows a thin, sick green, like a night-light for something enormous. You kneel and cup the water, and it tastes of rust and cold light and, faintly, strawberries. A warm, loosening feeling spreads through you, and your thoughts go smooth and soft at the edges, and your nipples, for no reason you can name, go hard.`,
     choices: [
       { text: "Drink deeply", fx: [{ k: "corr", n: 5 }, { k: "tf", form: "rat", n: 1 }, { k: "lust", n: -20 }, { k: "mental", n: -3 }], next: "sump_cistern_drink" },
       { text: "Step back" }
@@ -185,14 +185,14 @@ const SCENES = {
     ] },
   thorn_auren: { text: ``,
     variants: [
-      { cond: { tag: "taur" }, text: `Auren, a broad-chested stag-taur warden with a ring of bone in his antlers, tilts his head. "Kin-shaped. Welcome, hoofed one. The Thornwood doesn't always like walkers, but it likes you." He presses a carved antler tine into your hand: a grove token.`, fx: [{ k: "item", id: "grove_token" }] },
-      { cond: { tag: "passing" }, text: `Auren, a broad-chested stag-taur warden, stands still as a statue in the path. "Ward-folk. I've no quarrel if you don't carry iron." His eyes say he does not expect to be impressed. "The stone's through there, if you're curious. Be careful what you offer it."` },
-      { text: `Auren, a broad-chested stag-taur warden, nods once. "You've the look of someone who's been changed. The Thornwood's seen a thousand. Sit if you want. Mind the stone."` }
+      { cond: { tag: "taur" }, text: `Auren, a broad-chested stag-taur warden with a ring of bone in his antlers, tilts his head and takes a long, appreciative look down your barrel and back. "Kin-shaped. Welcome, hoofed one. The Thornwood doesn't always like walkers, but it likes *you*, and so, I admit, do I." He presses a carved antler tine into your hand: a grove token.`, fx: [{ k: "item", id: "grove_token" }] },
+      { cond: { tag: "passing" }, text: `Auren, a broad-chested stag-taur warden, stands still as a statue in the path, showing off the stature a little. "Ward-folk. I've no quarrel if you don't carry iron." His eyes say he does not expect to be impressed, which he would like you to take as a challenge. "The stone's through there, if you're curious. Be careful what you offer it."` },
+      { text: `Auren, a broad-chested stag-taur warden, nods once and gives you a slow up-and-down. "You've the look of someone who's been changed. The Thornwood's seen a thousand, and enjoyed most of them. Sit if you want. Mind the stone."` }
     ],
     choices: [{ text: "Ask about the standing stone", next: "thorn_auren_stone" }, { text: "Ask about the Skin-thief", next: "thorn_auren_thief" }, { text: "Leave" }] },
-  thorn_auren_stone: { text: `"It gives," says Auren, "to those who give. Offer it yourself and it will remake you to the grove's measure: hooves, antlers, a stag's weight. It will want your 'yes', not your coin. It takes a little of your kindness in return. Some say that's no loss." He looks away. "Some say it's the only loss that matters."` },
-  thorn_auren_thief: { text: `"A pale thing, slick as a fish. Takes a body like a hand takes a glove. I chased it out of the grove last moon; it went toward the Seam." Auren's hoof paws the leaves. "If it has your shape, you can fight it back, if you're quick. It never stays still."`, fx: [{ k: "flag", f: "thief_hint" }] },
-  thorn_stone: { text: `The standing stone is higher than a door, grey and warm, covered in old moss and carved with worn animal shapes. It hums, softly, in your teeth. You have the clear, uncanny sense that it is waiting for you to ask.`,
+  thorn_auren_stone: { text: `"It gives," says Auren, "to those who give. Offer it yourself and it will remake you to the grove's measure: hooves, antlers, a stag's weight, a stag's *appetite*. It will want your 'yes', not your coin. It takes a little of your calm in return, and leaves a bit of the rut." He looks away, flicking his tail. "I'd say it's a good bargain. But I'm biased."` },
+  thorn_auren_thief: { text: `"A pale thing, slick as a fish. Takes a body like a hand takes a glove, and by the Horned One, it *wears* them. I chased it out of the grove last moon; it went toward the Seam, wearing my cousin's chest." Auren's hoof paws the leaves. "If it has your shape, you can fight it back, if you're quick. It never stays still."`, fx: [{ k: "flag", f: "thief_hint" }] },
+  thorn_stone: { text: `The standing stone is higher than a door, grey and warm, covered in old moss and carved with worn animal shapes, several of which are, on closer inspection, doing *extremely* animal things to each other. It hums, softly, in your teeth, and a little lower down. You have the clear, uncanny sense that it is waiting for you to ask.`,
     choices: [
       { text: "Offer yourself to the stone (stag-ward change)", fx: [{ k: "corr", n: 8 }, { k: "tf", form: "stag", n: 2 }, { k: "mental", n: -3 }, { k: "curse", pool: ["Rut"] }], next: "thorn_stone_offer" },
       { text: "Ask the stone to take a curse from you", cond: { hasCurse: true }, why: "You carry no curses.", fx: [{ k: "uncurse", id: "any" }, { k: "mental", n: -2 }], next: "thorn_stone_lift" },
@@ -200,7 +200,7 @@ const SCENES = {
       { text: "Back away" }
     ] },
   thorn_stone_offer: { text: `You press your forehead to the stone and say yes. The moss warms, the hum fills your skull, and your body answers in three long, aching waves that are *very nearly* orgasms and absolutely not respectable. When you open your eyes, the grove looks different, and you feel less like a visitor in it, and more like something it has had its eye on.` },
-  thorn_stone_lift: { text: `You press your palm to the moss and ask, and the hum in your teeth rises to a hard, bright note. Something small and sticky lets go of you, and the stone, warm and patient, seems to swallow it.` },
+  thorn_stone_lift: { text: `You press your palm to the moss and ask, and the hum in your teeth rises to a hard, bright note, and runs shivering through your hips. Something small and sticky lets go of you with a wet little *pop*, and the stone, warm and patient, seems to swallow it, and burp.` },
   ev_thorn: { text: `You rest under a hawthorn and eat a handful of dark, sweet berries. A warm, drowsy calm settles over you, and your hand drifts somewhere it probably shouldn't before you catch it. A jay scolds you out of the branches, and you shuffle on, a little healed and a little flushed.`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }] },
 
   // ------------------------------------------------------------ COMBAT ENDINGS (win_* / lose_*)

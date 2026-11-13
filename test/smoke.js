@@ -548,6 +548,9 @@ T("relieve: body-aware, lust only, never corruption, varies by genitals/size/tau
   global.__samples = Object.assign(global.__samples || {}, { relieve_human_m: outs.human_m, relieve_stag_m: outs.stag_m, relieve_demon_f: outs.demon_f });
   assert.strictEqual(typeof FS.render, "function" === typeof FS.render ? "function" : "object");
 });
+T("relieve on a tailless body with rat genitals never mentions a tail slot", () => {
+  ["m", "f"].forEach(sx => { fresh("human", sx); FS.setPart(P(), "genitals", "rat_" + sx); for (let i = 0; i < 12; i++) { const txt = FS.relieveText(P()); assert(!/\btail\b/i.test(txt), "tailless body: " + txt.match(/.{30}tail.{20}/)); } });
+});
 T("relieve never touches corruption: fuzz over bodies and lust", () => {
   const rng = mulberry(5);
   for (let i = 0; i < 60; i++) { fresh(FORM_IDS[i % 5], i % 2 ? "f" : "m"); const p = P(); p.corruption = Math.floor(rng() * 90); p.lust = Math.floor(rng() * 100); const c0 = p.corruption; FS.doRelieve(); assert.strictEqual(p.corruption, c0); }
