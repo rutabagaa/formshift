@@ -2,11 +2,11 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
     body: { form: "demon", sex: "m", pro: "he", corruption: 35, coin: 25 },
     heightRange: [61, 91],   // 2'0" to 3'0", rolled per imp
     // Each imp rolls one variant when it is drawn. It is kept on the body (so Look shows it) and the Deal swaps you into that exact body.
-    // Both: horns, imp tail and small wings (a guess: wings fit a devil, and they stay small). Balls follow body.ballMult.
+    // Both: horns and an imp tail. Small wings only on Smooth (owner call). Balls follow body.ballMult.
     variants: [
-      { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, and a big pair of balls]`,
-        parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_goat", tail: "imp", wings: "imp" }, numbers: { cockLen: 5, ballMult: 2.6 }, kinkTags: ["musky"] },
-      { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, and a puny cock and balls]`,
+      { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a big pair of balls, no wings]`,
+        parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_goat", tail: "imp", wings: "none" }, numbers: { cockLen: 5, ballMult: 2.6 }, kinkTags: ["musky"] },
+      { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, small wings, and a puny cock and balls]`,
         parts: { head: "imp", covering: "imp_skin", arms: "imp", lowerBody: "imp_clawed", tail: "imp", wings: "imp" }, numbers: { cockLen: 2, ballMult: 0.8 }, kinkTags: ["feet"] }
     ],
     tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",

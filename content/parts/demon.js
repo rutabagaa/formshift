@@ -31,8 +31,8 @@ FS.part("wings", "demon", { name: "leathern wings", noun: "wings", species: "dem
 
 // ---- imp parts (small devil bodies; see content/enemies/imp.js). Short placeholders, no passives or cards of their own.
 FS.part("head", "imp", { name: "imp head", noun: "face", species: "demon", tags: ["demon", "horned"],
-      desc: `[placeholder: a small, sharp-faced imp head with two short curved horns]`,
-      tf: `[placeholder: your face narrows and two short horns push up through your brow]` });
+      desc: `[placeholder: a small, devilish humanoid face with pointed ears, two short curved horns and a sharp-toothed grin]`,
+      tf: `[placeholder: your ears point, two short horns push up through your brow and your grin fills with sharp teeth]` });
 FS.part("covering", "imp_skin", { name: "red skin", noun: "skin", species: "demon", tags: ["demon"],
       desc: `[placeholder: smooth, bare red skin]`,
       tf: `[placeholder: your skin smooths out and turns red]` });
