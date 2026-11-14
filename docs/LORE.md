@@ -12,7 +12,8 @@ No dialogue and no voice lines in this file. The old long draft is in `docs/arch
 - [canon] Castaways and tributes came before you. The intro says so up front. It is not a reveal.
 - [canon] Islands are found by exploration, freeform. Goals: relics, wealth. Maybe go home triumphant, or very changed.
 - [canon] Home port: Pencreak.
-- [TBD: intro scene, tone with user]
+- [canon] Intro scene written (content/scenes/intro.js: intro_pencreak, intro_currents) and follows the tribute premise, with an elf/orc origin branch.
+- [proposal] Intro details: a corrupted fisherman driven back into the sea; the elves are glad to see you go; an orc's mother punched a councillor.
 
 ## 2. Origins (human, elf, orc)
 - [proposal] Each gets a different reason for being sent, a stat lean, and one starting trait.
