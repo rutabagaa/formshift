@@ -14,7 +14,7 @@ const ENEMY_KEYS = ["name", "species", "archetype", "sex", "hp", "reason", "body
 const EVENT_KEYS = ["r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w"];
 const CHOICE_KEYS = ["text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show"];
 const BODY_FX = ["sizeThief", "setGenitals", "hexGenitals"];   // effects that change your body in a way a foe would need a TF reason for: a roll outcome using one must say reason: "contagious" or "converter"
-const PART_KEYS = ["name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape"];
+const PART_KEYS = ["name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color"];
 const slug = s => s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 function load(bundleParts) {   // bundleParts: [{file, text}]; returns {ctx, errors}
@@ -167,6 +167,7 @@ function check(ctx) {
   });
   Object.keys(T.FORMS).forEach(id => { const f = T.FORMS[id]; const e = m => errors.push(`${T.SRC["form:" + id] || "(unknown)"}: form "${id}": ${m}`);
     if (!species.includes(f.species)) e(`unknown species "${f.species}"`); if (typeof f.height !== "number") e("needs a numeric height"); if (!T.PARTS.torso[f.torso]) e(`unknown torso "${f.torso}"`);
+    if (f.parts && f.parts.horns != null && !(T.PARTS.horns && T.PARTS.horns[f.parts.horns])) e(`parts.horns "${f.parts.horns}" is not a horns part`);
     slots.forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][f.parts && f.parts[s]])) e(`parts.${s} "${f.parts && f.parts[s]}" is not a part of slot ${s}`); });
   });
   Object.keys(T.ORIGINS).forEach(id => { const o = T.ORIGINS[id]; ["head", "covering"].forEach(s => { if (!T.PARTS[s][o[s]]) errors.push(`src/constants.js: origin "${id}": ${s} "${o[s]}" is not a part`); }); if (!T.PARTS.torso[o.torso]) errors.push(`src/constants.js: origin "${id}": unknown torso`); });

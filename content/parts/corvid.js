@@ -7,7 +7,7 @@ FS.part("head", "corvid", { name: "corvid beak", noun: "beak", species: "corvid"
       passives: [{ id: "keen", text: "Keen-eyed: draw 1 extra card each turn.", mods: { handSize: 1 } }],
       cards: ["Light Strike"] });
 
-FS.part("covering", "corvid", { name: "black feathers", noun: "feathers", species: "corvid", tags: ["corvid", "feathered"],
+FS.part("covering", "corvid", { name: "black feathers", noun: "feathers", color: "black", species: "corvid", tags: ["corvid", "feathered"],
       desc: `Close-lying black feathers cover you, glossy with a green-purple sheen under any light, and fade to soft grey down on your belly and thighs. They preen, ruffle, and give you away in a crowd.`,
       tf: `Your skin pimples and splits into quills, and black feathers fan out over you with an oily green shimmer. You ruffle them experimentally. It feels *amazing*.`,
       passives: [], cards: [] });
@@ -38,7 +38,7 @@ FS.species("corvid", {
   label: "corvid-morph",
   endow: {"cockLen":3.5,"vagDepth":4,"vagLoose":1},
   shape: {"girth":0.19,"ball":0.25,"flare":1,"flareName":""},
-  tfPriority: ["wings","arms","head","covering","tail","lowerBody","genitals"],
+  tfPriority: ["wings","arms","head","covering","tail","lowerBody","horns","genitals"],
   form: { name: "Corvid-morph", species: "corvid", height: 172, torso: "wiry",
             parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
             desc: "Black-feathered and winged." },

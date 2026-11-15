@@ -5,7 +5,7 @@ FS.part("head", "fennec", { name: "fennec head", noun: "muzzle", species: "fenne
     desc: `Your face is a small fox's face with huge ears that turn toward every sound.`,
     tf: `Your face narrows into a small fox's muzzle and your ears grow huge.` });
 
-FS.part("covering", "fennec", { name: "sand fur", noun: "fur", species: "fennec", tags: ["fennec", "furred"],
+FS.part("covering", "fennec", { name: "sand fur", noun: "fur", color: "sandy", species: "fennec", tags: ["fennec", "furred"],
     desc: `Pale sand-coloured fur covers you, soft and thick.`,
     tf: `Soft, pale sand-coloured fur grows in.` });
 
@@ -29,10 +29,10 @@ FS.genitals("fennec", {
 });
 
 // Canine genitals set (used by the Gloryhole's "picky canine" outcome): sheath and knot, with balls. Same species numbers as the fennec parts.
-FS.part("genitals", "canine_m", { name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
+FS.part("genitals", "canine_m", { color: "red", name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
   desc: `[placeholder: a canine cock in a furred sheath, [cocklen] inches long, swelling to [flare] inches at the knot, over balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is a canine one now: sheath, knot and a heavy pair of balls]` });
-FS.part("genitals", "canine_f", { name: "canine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec"], cards: ["Wink"],
+FS.part("genitals", "canine_f", { color: "red", name: "canine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec"], cards: ["Wink"],
   desc: `[placeholder: a canine pussy in pale fur, [vdepth] inches deep and [vloose]]`,
   tf: `[placeholder: your pussy is a canine one now, furred and warm]` });
 
@@ -40,7 +40,7 @@ FS.species("fennec", {
   label: "fennec-morph",
   endow: {"cockLen":5,"vagDepth":5,"vagLoose":1},
   shape: {"girth":0.21,"ball":0.27,"flare":1.4,"flareName":"knot"},
-  tfPriority: ["tail","head","covering","arms","lowerBody","wings","genitals"],
+  tfPriority: ["tail","head","covering","arms","lowerBody","wings","horns","genitals"],
   form: { name: "Fennec-morph", species: "fennec", height: 158, torso: "lean",
             parts: { head: "fennec", covering: "fennec", arms: "fennec", lowerBody: "fennec", tail: "fennec", wings: "none" },
             desc: "Small, quick and big-eared." },

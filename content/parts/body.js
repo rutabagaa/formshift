@@ -4,6 +4,9 @@ FS.part("tail", "none", { name: "no tail", noun: "tail", species: null, tags: []
 
 FS.part("wings", "none", { name: "no wings", noun: "wings", species: null, tags: [], desc: ``, tf: `Your wings fold in on themselves and wither away, leaving two itchy spots you can't reach.`, passives: [], cards: [] });
 
+// Horns and antlers: their own slot, separate from the head (like wings and tail), so they can be gained and lost on their own. "none" is the default.
+FS.part("horns", "none", { name: "no horns", noun: "horns", species: null, tags: [], desc: ``, tf: `Your horns shrink back into your skull and are gone, leaving two sore, smooth patches.` });
+
 FS.part("torso", "lean", { name: "lean build",   noun: "build", species: null, tags: [], hpMod: 0, desc: `Your build is lean and long-muscled, built for walking all day and being underestimated by anyone who doesn't.` });
 
 FS.part("torso", "stocky", { name: "stocky build", noun: "build", species: null, tags: [], hpMod: 8, desc: `Your build is broad and stocky, with a thick neck, thick wrists, and a centre of gravity lower than most people's.` });

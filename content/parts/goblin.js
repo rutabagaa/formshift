@@ -5,7 +5,7 @@ FS.part("head", "goblin", { name: "goblin head", noun: "face", species: "goblin"
     desc: `Your face is small and sharp, with a long nose, big pointed ears and yellow eyes that never stop looking for something to steal.`,
     tf: `Your ears stretch out into big points and your nose lengthens. You have a goblin's face.` });
 
-FS.part("covering", "goblin", { name: "green hide", noun: "skin", species: "goblin", tags: ["goblin"],
+FS.part("covering", "goblin", { name: "green hide", noun: "skin", color: "green", species: "goblin", tags: ["goblin"],
     desc: `Your skin is green and a little rough, darker over your knuckles and the tips of your ears.`,
     tf: `Your skin darkens to a rough green.` });
 
@@ -28,7 +28,7 @@ FS.species("goblin", {
   label: "goblin",
   endow: {"cockLen":5,"vagDepth":5,"vagLoose":2},
   shape: {"girth":0.25,"ball":0.3,"flare":1,"flareName":""},
-  tfPriority: ["head","covering","arms","lowerBody","tail","wings","genitals"],
+  tfPriority: ["head","covering","arms","lowerBody","tail","wings","horns","genitals"],
   form: { name: "Goblin", species: "goblin", height: 144, torso: "wiry",
             parts: { head: "goblin", covering: "goblin", arms: "goblin", lowerBody: "goblin", tail: "none", wings: "none" },
             desc: "Small, green and pushy." },

@@ -1,12 +1,16 @@
 // The bull species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
 
-FS.part("head", "bull", { name: "bull head", noun: "muzzle", species: "bull", tags: ["bull", "horned"], cards: ["Heavy Strike"],
-    desc: `Your head is a bull's: a broad wet muzzle, a ring of dark skin around the nostrils, and two thick curved horns above your eyes.`,
-    tf: `Your face pushes out into a bull's muzzle and two thick horns grow from your brow.`,
+FS.part("head", "bull", { name: "bull head", noun: "muzzle", species: "bull", tags: ["bull"], cards: ["Heavy Strike"],
+    desc: `Your head is a bull's: a broad wet muzzle and a ring of dark skin around the nostrils.`,
+    tf: `Your face pushes out into a bull's muzzle.` });
+
+FS.part("horns", "bull_horns", { name: "bull horns", noun: "horns", species: "bull", tags: ["bull", "horns", "horned"],
+    desc: `Two thick curved horns rise above your eyes.`,
+    tf: `Two thick horns grow from your brow.`,
     passives: [{ id: "horns", text: "Horned: your attacks deal +1 damage.", mods: { attackBonus: 1 } }] });
 
-FS.part("covering", "bull", { name: "bull hide", noun: "fur", species: "bull", tags: ["bull", "furred"],
+FS.part("covering", "bull", { name: "bull hide", noun: "fur", color: "brown", species: "bull", tags: ["bull", "furred"],
     desc: `Short, coarse brown hide covers you, thick over the shoulders and neck.`,
     tf: `Coarse brown hide spreads over your skin.` });
 
@@ -33,9 +37,9 @@ FS.species("bull", {
   label: "minotaur",
   endow: {"cockLen":12,"vagDepth":9,"vagLoose":3},
   shape: {"girth":0.22,"ball":0.3,"flare":1,"flareName":""},
-  tfPriority: ["lowerBody","head","tail","covering","arms","wings","genitals"],
+  tfPriority: ["lowerBody","head","horns","tail","covering","arms","wings","genitals"],
   form: { name: "Minotaur", species: "bull", height: 195, torso: "stocky",
-            parts: { head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
+            parts: { horns: "bull_horns", head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
             desc: "Huge, horned and rutting." },
   relieve: {
     cock: ["[x]You wrap a hand around your bull cock, [cocklen] inches long, and stroke it slow and heavy. It leaks onto your wrist.[|]You take the edge off with a few quick strokes.[/x]"],

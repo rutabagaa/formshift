@@ -7,7 +7,7 @@ FS.part("head", "rat", { name: "rat muzzle", noun: "muzzle", species: "rat", tag
       passives: [{ id: "nose", text: "Scavenger's Nose: heal 1 HP at the start of each of your turns.", mods: { hpRegen: 1 } }],
       cards: ["Quick Strike", "Wild Strike"] });
 
-FS.part("covering", "rat", { name: "rat fur", noun: "fur", species: "rat", tags: ["rat", "furred"],
+FS.part("covering", "rat", { name: "rat fur", noun: "fur", color: "grey", species: "rat", tags: ["rat", "furred"],
       desc: `Short, coarse grey-brown fur covers you from scalp to heel, paler and silkier on your belly and throat. It carries a damp, musky smell however often you scrub, and the smell has started to feel like yours.`,
       tf: `A coarse grey-brown fuzz erupts across your skin and thickens into short, greasy fur. You sniff your own shoulder. Honestly? Not bad.`,
       passives: [{ id: "gutter", text: "Gutter-hide: +1 block at the start of each turn.", mods: { startBlock: 1 } }], cards: [] });
@@ -35,7 +35,7 @@ FS.species("rat", {
   label: "rat-morph",
   endow: {"cockLen":4.5,"vagDepth":4.5,"vagLoose":1},
   shape: {"girth":0.2,"ball":0.26,"flare":1,"flareName":""},
-  tfPriority: ["tail","head","covering","arms","lowerBody","genitals"],
+  tfPriority: ["tail","head","covering","arms","lowerBody","horns","genitals"],
   form: { name: "Rat-morph", species: "rat",  height: 168, torso: "wiry",
             parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
             desc: "Small, quick and musky." },

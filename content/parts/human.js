@@ -19,11 +19,11 @@ FS.part("head", "orc", { name: "orc head", noun: "face", species: "human", tags:
       passives: [{ id: "tusks", text: "Tusked: your attacks deal +1 damage.", mods: { attackBonus: 1 } }],
       cards: [] });
 
-FS.part("covering", "human", { name: "bare skin", noun: "skin", species: "human", tags: ["human"],
+FS.part("covering", "human", { name: "bare skin", noun: "skin", color: "pale", species: "human", tags: ["human"],
       desc: `Smooth, hairless skin covers you from crown to heel, warm and unmarked, pale where clothes keep the sun off it and pink wherever you blush, which is a lot of places.`,
       tf: `Your fur recedes in prickling waves until only smooth, bare skin is left. Everything feels about forty percent more sensitive and one hundred percent more drafty.`, passives: [], cards: [] });
 
-FS.part("covering", "orc", { name: "green skin", noun: "skin", species: "human", tags: ["human", "orc"],
+FS.part("covering", "orc", { name: "green skin", noun: "skin", color: "green", species: "human", tags: ["human", "orc"],
       desc: `Thick green skin covers you from crown to heel, tough and a little rough, darker over your knuckles and shoulders and warm to the touch.`,
       tf: `Your skin darkens to green and thickens over your frame. You are an orc again.`, passives: [], cards: [] });
 
@@ -45,7 +45,7 @@ FS.species("human", {
   label: "human",
   endow: {"cockLen":6,"vagDepth":6,"vagLoose":2},
   shape: {"girth":0.24,"ball":0.28,"flare":1,"flareName":""},
-  tfPriority: ["head","covering","arms","lowerBody","tail","wings","genitals"],
+  tfPriority: ["head","covering","arms","lowerBody","tail","wings","horns","genitals"],
   form: { name: "Human",        species: "human",  height: 176, torso: "lean",
             parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
             desc: "Baseline human. The default body." },

@@ -1,13 +1,13 @@
 // The demon species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
 
-FS.part("head", "demon", { name: "demon face", noun: "face", species: "demon", tags: ["demon", "horned"],
-      desc: `A sleek feline face, sharp-chinned and a little smug, with slit-pupilled eyes that glow like furnace windows. Two backswept horns of dark bone curve from your brow, and your smile always shows a few more teeth than is polite, which you consider a feature.`,
-      tf: `Heat pools behind your eyes. Your pupils slit, your canines sharpen, and two horns push up through your brow, hot as coals. You purr. You didn't mean to purr.`,
+FS.part("head", "demon", { name: "demon face", noun: "face", species: "demon", tags: ["demon"],
+      desc: `A sleek feline face, sharp-chinned and a little smug, with slit-pupilled eyes that glow like furnace windows. Your smile always shows a few more teeth than is polite, which you consider a feature.`,
+      tf: `Heat pools behind your eyes. Your pupils slit and your canines sharpen. You purr. You didn't mean to purr.`,
       passives: [{ id: "grace", text: "Infernal Grace: your lust attacks deal 20% more.", mods: { lustDealtPct: 20 } }],
       cards: ["Charm"] });
 
-FS.part("covering", "demon", { name: "ember fur", noun: "fur", species: "demon", tags: ["demon", "furred"],
+FS.part("covering", "demon", { name: "ember fur", noun: "fur", color: "ember red", species: "demon", tags: ["demon", "furred"],
       desc: `Short, plush fur the black of cold slag covers you, and along the ridges of your shoulders and flanks it glows a faint orange when your pulse is up, as if banked coals lived under your skin. You are, at all times, slightly warm to the touch, and people notice.`,
       tf: `Soot-black fur spreads over you, warm as a stove, and faint orange light pulses along your ribs every time you think a thought you'd rather not announce.`,
       passives: [{ id: "hot", text: "Hot-blooded: you take 15% more lust, but deal 10% more.", mods: { lustTakenPct: 15, lustDealtPct: 10 } }], cards: [] });
@@ -30,10 +30,18 @@ FS.part("wings", "demon", { name: "leathern wings", noun: "wings", species: "dem
       passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Guarded Strike"] });
 
 // ---- imp parts (small devil bodies; see content/enemies/imp.js). Short placeholders, no passives or cards of their own.
-FS.part("head", "imp", { name: "imp head", noun: "face", species: "demon", tags: ["demon", "horned"],
-      desc: `[placeholder: a small, devilish humanoid face with pointed ears, two short curved horns and a sharp-toothed grin]`,
-      tf: `[placeholder: your ears point, two short horns push up through your brow and your grin fills with sharp teeth]` });
-FS.part("covering", "imp_skin", { name: "red skin", noun: "skin", species: "demon", tags: ["demon"],
+FS.part("head", "imp", { name: "imp head", noun: "face", species: "demon", tags: ["demon"],
+      desc: `[placeholder: a small, devilish humanoid face with pointed ears and a sharp-toothed grin]`,
+      tf: `[placeholder: your ears point and your grin fills with sharp teeth]` });
+
+FS.part("horns", "demon_horns", { name: "demon horns", noun: "horns", species: "demon", tags: ["demon", "horns", "horned"],
+      desc: `Two backswept horns of dark bone curve from your brow.`,
+      tf: `Two horns push up through your brow, hot as coals.` });
+
+FS.part("horns", "imp_horns", { name: "imp horns", noun: "horns", species: "demon", tags: ["demon", "horns", "horned"],
+      desc: `[placeholder: two short curved horns]`,
+      tf: `[placeholder: two short horns push up through your brow]` });
+FS.part("covering", "imp_skin", { name: "red skin", noun: "skin", color: "red", species: "demon", tags: ["demon"],
       desc: `[placeholder: smooth, bare red skin]`,
       tf: `[placeholder: your skin smooths out and turns red]` });
 FS.part("arms", "imp", { name: "imp claws", noun: "claws", species: "demon", tags: ["demon"],
@@ -63,9 +71,9 @@ FS.species("demon", {
   label: "demon",
   endow: {"cockLen":8,"vagDepth":7,"vagLoose":2},
   shape: {"girth":0.23,"ball":0.28,"flare":1,"flareName":""},
-  tfPriority: ["wings","head","tail","covering","arms","lowerBody","genitals"],
+  tfPriority: ["wings","head","horns","tail","covering","arms","lowerBody","genitals"],
   form: { name: "Demon",        species: "demon",  height: 182, torso: "lean",
-            parts: { head: "demon", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
+            parts: { head: "demon", horns: "demon_horns", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
             desc: "Horned, winged and warm to the touch." },
   relieve: {
     cock: ["[x]Your demon cock is [cocklen] inches long and runs warm in your hand. You stroke it slowly and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip all [cocklen] inches of your cock and squeeze, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]"],

@@ -4,8 +4,8 @@
 // ======================================================================
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
-const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings"];
-const SWAP_KEYS = ["parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "deck"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "deck"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -37,7 +37,7 @@ function syncChest(c) { const b = c.body.breasts; c.parts.chest = b <= 0 ? "flat
 function makeCreature(o) {
   const f = FORMS[o.form], sex = o.sex || "m", base = ENDOW_BASE[f.species], og = ORIGINS[o.origin || "human"];
   const useOrigin = o.form === "human" && og;   // an origin only sets the starting human-shaped body; transformations replace any of it
-  const parts = Object.assign({}, f.parts, useOrigin ? { head: og.head, covering: og.covering } : {}, {
+  const parts = Object.assign({ horns: "none" }, f.parts, useOrigin ? { head: og.head, covering: og.covering } : {}, {
     torso: o.torso || (useOrigin ? og.torso : f.torso), chest: "flat",
     genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
@@ -258,7 +258,10 @@ function prose(s, ctx) {
   const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
   out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
-  const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", sex: "genitals", chest: "chest", ass: "ass" };
+  const gp = PARTS.genitals[c.parts.genitals], cv = PARTS.covering[c.parts.covering], co = c.colors || {};
+  num.cockcolor = co.cock || (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock;
+  num.skincolor = co.skin || (cv && cv.color) || DEFAULT_COLORS.skin; num.furcolor = co.fur || (cv && cv.color) || DEFAULT_COLORS.fur;
+  const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)\]/g, (m, t) => {
     const lower = t.toLowerCase(); let v;
     if (pro[lower]) v = pro[lower];
@@ -282,7 +285,7 @@ function describeBody(c) {
   const taurLine = d.tags.has("taur") ? ` Your animal half stretches about ${lengthText(d.heightCm * 1.15)} from chest to rump.` : "";
   const paras = [];
   paras.push(r(`You are ${art} ${race}, standing [height] tall and weighing in around ${weightLb(c)} lb.${taurLine} ${P("torso").desc}`));
-  paras.push(r([P("head").desc, P("covering").desc].join(" ")));
+  paras.push(r([P("head").desc, P("horns").desc, P("covering").desc].filter(Boolean).join(" ")));
   paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
   paras.push(r(P("chest").desc));
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
@@ -317,7 +320,7 @@ function transformPart(c, slot, id, announce) {
   if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
   if (c === state.player) checkTfThresholds();
 }
-function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : FORMS[formId].parts[slot]; }
+function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : (FORMS[formId].parts[slot] || (slot === "horns" ? "none" : undefined)); }   // a form with no horns entry has none
 function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && c.parts[slot] !== formTarget(c, formId, slot)); }
 // ---- curses (permanent, carried in c.curses; swapped with the body)
 function curseAllowed(id) { return !!CURSES[id]; }

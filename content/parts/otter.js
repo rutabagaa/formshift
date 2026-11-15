@@ -5,7 +5,7 @@ FS.part("head", "otter", { name: "otter head", noun: "muzzle", species: "otter",
     desc: `Your face is a round, whiskered otter's face, with small round ears and bright dark eyes.`,
     tf: `Your face rounds out into a whiskered otter's muzzle.` });
 
-FS.part("covering", "otter", { name: "wet fur", noun: "fur", species: "otter", tags: ["otter", "furred"],
+FS.part("covering", "otter", { name: "wet fur", noun: "fur", color: "brown", species: "otter", tags: ["otter", "furred"],
     desc: `Dense brown fur covers you, always a little damp and smelling of salt.`,
     tf: `Dense brown fur grows in, already damp.` });
 
@@ -32,7 +32,7 @@ FS.species("otter", {
   label: "otter-morph",
   endow: {"cockLen":6,"vagDepth":5.5,"vagLoose":2},
   shape: {"girth":0.2,"ball":0.26,"flare":1,"flareName":""},
-  tfPriority: ["tail","head","covering","arms","lowerBody","wings","genitals"],
+  tfPriority: ["tail","head","covering","arms","lowerBody","wings","horns","genitals"],
   form: { name: "Otter-morph", species: "otter", height: 168, torso: "soft",
             parts: { head: "otter", covering: "otter", arms: "otter", lowerBody: "otter", tail: "otter", wings: "none" },
             desc: "Sleek, wet and salty." },

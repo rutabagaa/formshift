@@ -2,7 +2,8 @@
 // DATA  (content tables: edit these, not the engine)
 //   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
 //   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
-//   [tail] [wings] [sex] [chest] [ass]
+//   [tail] [wings] [horns] [sex] [chest] [ass]   colours: [cockcolor] [skincolor] [furcolor] (part `color` field, then GENITAL_COLORS, then DEFAULT_COLORS; c.colors overrides)
+//   Slots: head covering arms lowerBody tail wings horns (none by default) torso chest ass genitals. Horn parts: bull_horns demon_horns imp_horns antlers; [if horns] is true with any
 //   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]   [pick]a[|]b[|]c[/pick] (random each render, nests with [if] and [x])
 //   Time conds for [if]: morning afternoon evening night, day (morning or afternoon);  likesmen likeswomen (attractedTo, incl. imposed straight/gay);  scaled (scales covering, or reptile/dragon/kobold);  [if first]: first render of this text id (scene:<id>, area:<island>:<area>, arrive:<island>)
@@ -23,7 +24,7 @@ const PRONOUNS = {
 };
 
 // Slots in fixed description / transformation-priority order.
-const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "genitals"];
+const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "genitals"];
 
 const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
 const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
@@ -188,6 +189,10 @@ const PIG_PIRATE_NAME = "Cap'n Grunt";   // round brackets on purpose: it is use
 const MASTURBATE_MIN_PCT = 0.3, LUST_MAX = 100;
 // Fleeing a fight: your Grace + Luck + d10 against the foe's (enemy def grace / luck, default below) + d10; ties go to the foe. Enemy flag `unfleeable: true` (or fx combat unfleeable) turns it off.
 const FLEE_FOE_STAT = 3;
+// Colours for [cockcolor] [skincolor] [furcolor]. A genitals / covering part may carry its own `color`; otherwise the species default here; otherwise DEFAULT_COLORS.
+// A character may override with c.colors = { cock, skin, fur }.
+const GENITAL_COLORS = { human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
+const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown" };
 // Under 4'0" (121.9 cm) you are "tiny": the Gloryhole is out of reach, and events may call out your size.
 const TINY_CM = 122;
 // The Imp's Deal: after losing to an imp, the Deal is offered with this chance (rolled each time), until you sign it (flag imp_deal_signed).
