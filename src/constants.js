@@ -5,7 +5,7 @@
 //   [tail] [wings] [sex] [chest] [ass]
 //   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]   [pick]a[|]b[|]c[/pick] (random each render, nests with [if] and [x])
-//   Time conds for [if]: morning afternoon evening night, day (morning or afternoon);  [if first]: first render of this text id (scene:<id>, area:<island>:<area>, arrive:<island>)
+//   Time conds for [if]: morning afternoon evening night, day (morning or afternoon);  likesmen likeswomen (attractedTo, incl. imposed straight/gay);  scaled (scales covering, or reptile/dragon/kobold);  [if first]: first render of this text id (scene:<id>, area:<island>:<area>, arrive:<island>)
 //   Conditions: derived tags (taur winged tailed tinycock bigcock passing mixed monstrous
 //   supernatural cock pussy male female flat breasts small large corrupt
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.

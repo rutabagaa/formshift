@@ -210,10 +210,16 @@ function raceLabel(c) {
 // (the first time this text id renders; see prose ctx.id and state.seenText). `!` negates any of them.
 function condTrue(name, c, first) {
   if (name === "first") return !!first;
+  if (name === "likesmen" || name === "likeswomen") return attractedTo(c, name === "likesmen" ? "m" : "f") === true;   // attractedTo(): orientation, and an imposed straight / gay kink (the pig hex) overrides it; bi is both
+  if (name === "scaled") {   // a scales covering, or any reptile / dragon / kobold part or tag (none of these forms exist yet; the cond works once they do)
+    const d = derive(c), cov = PARTS.covering && PARTS.covering[c.parts.covering];
+    return /scale/i.test(c.parts.covering || "") || !!(cov && ((cov.tags || []).includes("scales") || /scale/i.test(cov.name || ""))) || SCALED_SPECIES.some(sp => d.species[sp] || d.tags.has(sp));
+  }
   if (name === "day") return ["morning", "afternoon"].includes(todNow());
   if (["morning", "afternoon", "evening", "night"].includes(name)) return todNow() === name;
   return hasTag(c, name);
 }
+const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
 // Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
 const proseRand = () => Math.random();
 // One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
