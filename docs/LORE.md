@@ -78,6 +78,10 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 - [canon] Clear leaders and power structures per faction.
 - [proposal] One faction per island at first: the Tsuzumi staff and guests, the dragons, the castaway town, the herd island.
 - [TBD] Relations between them. Fill in once islands are settled.
+- [TBD idea] Per-faction reputation; factions aren't areas (Perryn Freeholders, Nuki's House, an imperial navy, pirate factions).
+- [TBD idea] Wanted posters; a uniformed lion and unicorn law faction.
+- [TBD idea] A gossip sheet, once its mechanics are outlined.
+- [TBD idea] Fantastical boats.
 
 ## 8. Corruption
 - [canon] Straight copy of Corruption of Champions (CoC) style demonic corruption. Demonic taint, sourced from demons.

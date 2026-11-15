@@ -1116,9 +1116,9 @@ FS.badEnd("fallen", { title: "Corruption", text: `[placeholder: bad end. Your Co
 CUR_FILE = "content/bad_ends/hollow.js";
 FS.badEnd("hollow", { title: "Hollow", text: `[placeholder: bad end. Your Mental ran out and nothing in you minds anymore.]` });
 CUR_FILE = "content/scenes/core.js";
-FS.scene("escape", { text: `[placeholder: you slip away from the trouble]` });
+FS.scene("escape", { text: `You get clear of the trouble, and you keep [pick]moving[|]walking[|]going[/pick] until you're sure it isn't following.` });
 
-FS.scene("rest", { text: `[placeholder: you rest for a while]`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }, { k: "lust", n: -4 }] });
+FS.scene("rest", { text: `You find somewhere to sit and stay there a while, until your [legs] stop aching.`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }, { k: "lust", n: -4 }] });
 CUR_FILE = "content/scenes/hunt.js";
 // hunts: you fight whoever is wearing your old body (win_hunt / lose_hunt for every thief)
 FS.scene("win_hunt", { text: `[placeholder: win scene, the thief wearing your old body]`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] });
@@ -1155,7 +1155,7 @@ FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC nam
       { text: "Leave" }
     ] });
 
-FS.scene("svc_purge", { text: `[placeholder: you drink the draught. It is bitter and it works]` });
+FS.scene("svc_purge", { text: `The draught is brown and bitter, and it burns all the way down. A minute later you're sweating hard[if corrupt], and the sweat comes out faintly purple[/if]; when it finally stops, you feel cleaner than you have in days.` });
 
 FS.scene("svc_uncurse", { text: `[placeholder: the healer names a price for each curse. A Demon's Brand costs extra]`, gen: "curseRemoval",
     choices: [{ text: "Purge them all (40 coin)", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }], coinGte: 40 }, why: "You need 40 coin and at least one curse or kink.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] });
@@ -1178,15 +1178,15 @@ FS.scene("svc_tonics", { text: `[placeholder: the tonic stall sells bottles that
       { text: "Leave" }
     ] });
 
-FS.scene("svc_bunk", { text: `[placeholder: you rent a bunk and sleep]`, fx: [{ k: "coin", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
+FS.scene("svc_bunk", { text: `You pay five coin for a bunk in a room with five other sailors. [if taur]The bunk is built for two legs, so you sleep curled on the floor beside it. [/if]Someone snores, and [pick]someone else is fucking quietly in the corner[|]someone else talks in their sleep about a girl in St. Angus[|]someone else keeps kicking the wall[/pick], but the room rocks gently on its stilts, and you sleep soundly anyway.`, fx: [{ k: "coin", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
-FS.scene("svc_ship", { text: `[placeholder: you sleep in your bunk aboard your ship]`, fx: [{ k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
+FS.scene("svc_ship", { text: `You crawl under the awning, pull the blanket up[if tailed], tuck your tail in[/if], and fall asleep to the sound of [pick]water against the hull[|]rigging creaking[|]gulls arguing on the mast[/pick].`, fx: [{ k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
-FS.scene("svc_loft", { text: `[placeholder: you sleep in a hay loft]`, fx: [{ k: "coin", n: -3 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
+FS.scene("svc_loft", { text: `You pay three coin and climb up into the hay loft. It's warm, it smells of cattle and clover, and the hay gets absolutely everywhere, but you sleep well.`, fx: [{ k: "coin", n: -3 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
-FS.scene("svc_room", { text: `[placeholder: you sleep in a room at the resort]`, fx: [{ k: "coin", n: -10 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
+FS.scene("svc_room", { text: `[if likesmen]A chubby, cute tanuki porter in a green silk happi, his belly pushing the sash out in front of him,[else]A plump, pretty tanuki porter in a green silk happi tied tight across her chest,[/if] leads you down a corridor of glossy dark wood, past red and gold banners with Nuki's crest on them and painted scrolls of grinning tanuki with enormous balls. Your room has gold-leaf screens, a futon as thick as a mattress, and a bottle of [pick]sake[|]pear cider[/pick] on a lacquered tray that you didn't order. The porter takes a little longer than needed to turn down the bed, then bows on the way out. "Guests often find they want to stay longer. We have very good rates for that." The bed is so soft that you're asleep before you've decided whether to drink it.`, fx: [{ k: "coin", n: -10 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
-FS.scene("svc_warm", { text: `[placeholder: you sleep against the warm stone]`, fx: [{ k: "healFull" }, { k: "lust", n: -20 }, { k: "mental", n: 8 }] });
+FS.scene("svc_warm", { text: `You find a ledge where the rock is warm to the touch and [if scaled]stretch out flat on it, belly to the stone, the way your body has been asking you to all day. The heat soaks right through your scales, and you sleep like the dead, waking slow, heavy, and perfectly content[else]curl up against it. You sleep deeply, and you wake up sweaty and well rested[/if][if winged], with your wings spread out on the stone[/if].`, fx: [{ k: "healFull" }, { k: "lust", n: -20 }, { k: "mental", n: 8 }] });
 
 // The seller line for the pig hex dispel: binding salt, bought here. The dispel itself is in the "lift a curse" list (healer, 120 coin plus one salt).
 FS.scene("svc_salt", { text: `[placeholder: the healer knows the hex on sight. She sells binding salt for 60 coin a pinch, and says the dispel itself is 120 coin more]`,
@@ -1317,11 +1317,11 @@ FS.island("jungle", { name: "(Jungle Isle)", short: "(Jungle Isle)", dock: "land
 FS.relieveWhere("jungle", "You find a screened spot under the broad leaves and get your hand on yourself.");
 CUR_FILE = "content/islands/perryn.js";
 FS.island("perryn", { name: "Port Perryn", short: "Perryn", dock: "docks",
-    desc: `[placeholder: describe Port Perryn, a ramshackle sailors' port on bridges and floating houses]`,
-    arrive: `[placeholder: you arrive at Port Perryn]`,
+    desc: `Port Perryn floats on a bright, shallow lagoon, a town of stilt houses and moored rafts strung together by plank bridges at every height. The hulls and shutters are painted red, yellow, and sea-green, the bunting is always out, and [if night]lanterns are lit on every railing, so the whole town doubles itself in the water[else]somebody somewhere is always [pick]playing an accordion[|]singing badly[|]hammering something[/pick][/if]. Everyone ends up here sooner or later: sailors, traders, castaways, and anyone with a reason not to be found.`,
+    arrive: `You tie up at Port Perryn, and a [pick]seal[|]otter[/pick] on the next jetty looks up from his fishing line[if taur], then all the way along the rest of you[/if][if corrupt], and his whiskers go flat[/if]. Then he goes back to fishing.`,
     areas: {
-      docks: { name: "Docks", desc: `[placeholder: describe the docks]` },
-      underbridge: { name: "Underbridge", desc: `[placeholder: describe the underbridge]`,
+      docks: { name: "Docks", desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otters and seals haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.` },
+      underbridge: { name: "Underbridge", desc: `Below the bridges, the colour drains out of Perryn. The walkways are narrow and slick, barely above the waterline, and [if night]the only light comes from doorways[else]the light comes down in stripes between the planks[/if]. The doors down here open onto rooms nobody rents twice[if corrupt], and something in the dark seems to know you[/if]. People pass close enough to touch you, and some of them do.`,
         ambush: { chance: 0.4, list: [
           { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
           { enemy: "goblin_f", w: 2, escape: { text: "Shove past her (Might 6+)", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } },
@@ -1698,13 +1698,13 @@ FS.event("sea_wreck", { r: "local", at: "sea", route: ["perryn", "scalefall"], t
 CUR_FILE = "content/ship.js";
 // The player's ship (a hub stub for now), the open sea (its boarding ambush list), and sailing hours between islands.
 FS.ship({
-  board: `[placeholder: you go aboard your ship]`, leave: `[placeholder: you go back down to the dock]`,
-  cast: `[placeholder: you cast off from [from] and set a course for [to]]`, sleepHours: 8,
-  desc: `[placeholder: describe your ship, a small boat with a bunk, a lamp and a locker]`,
+  board: `You climb aboard your boat[if large], and it sits noticeably lower in the water[/if].`, leave: `You [pick]climb[|]hop[|]step[/pick] back down onto the dock.`,
+  cast: `You cast off from [from], let the sail fill, and point the bow toward [to].`, sleepHours: 8,
+  desc: `Your boat is small but sound: one mast, a bunk under a striped canvas awning, a brass lamp on a hook, and a locker that sticks in the damp. The tiller is worn smooth by hands from Pencreak.`,
   slots: [{ name: "Cargo hold", text: "[placeholder] Later: stored goods." }, { name: "Crew quarters", text: "[placeholder] Later: crew." }, { name: "Captain's cabin", text: "[placeholder] Later: your cabin, and whoever you bring to it." }]
 });
 
-FS.sea({ name: "At sea", desc: `[placeholder: open water]`,
+FS.sea({ name: "At sea", desc: `Open water; [if night]the stars are out in their strange new places, and the wake glows faintly green behind you[else]the boat rises and falls on a long, lazy swell, and the sea is so clear you can see [pick]fish[|]a turtle[|]the shadow of something very big[/pick] far below[/if]. There is nothing else on the horizon in any direction.`,
   ambush: { chance: 0.3, list: [
     { enemy: "goblin_m", w: 2, escape: { text: "Outrun them (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
     { enemy: "goblin_f", w: 1, escape: { text: "Outrun them (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
