@@ -5,7 +5,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -36,6 +36,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
   if (!s.flags.islands_gated) { s.flags.islands_gated = true; ['found_tsuzumi', 'found_angus', 'scalefall_open'].forEach(f => { s.flags[f] = true; }); }   // saves from before islands were locked keep every island they had
+  s.seenText = s.seenText || {};
   s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
@@ -480,7 +481,7 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
   const base = SCENES[id]; if (!base) throw new Error("missing scene " + id);
   if (!chain) state.leadFrom = state.log.length;
   const v = pickVariant(base), s = sceneDef(id, v);
-  if (s.text) log(prose(s.text));
+  if (s.text) log(prose(s.text, { id: "scene:" + id }));
   state.mode = "explore"; state.scene = null;
   applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
   if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; if (!chain && /^ev_/.test(id)) drunkAutoChoice(); }
@@ -665,7 +666,7 @@ const REST_HOURS = 2;
 function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
-  state.area = id; state.hand = null; state.turnCount++; advance(1); log(prose(I.areas[id].desc)); return true;
+  state.area = id; state.hand = null; state.turnCount++; advance(1); log(prose(I.areas[id].desc, { id: "area:" + state.loc + ":" + id })); return true;
 }
 function areaOptions() { const I = ISLANDS[state.loc]; return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 })); }
 function serviceActions() {
@@ -718,7 +719,7 @@ function finishVoyage() {
 }
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
-  log(prose(ISLANDS[dest].arrive));
+  log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest }));
   if (state.thief) {
     if (rand() < 0.4) state.thief.loc = pickThiefLoc();
     if (state.thief.loc === dest) log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*");

@@ -206,14 +206,48 @@ function raceLabel(c) {
   keys.sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1));
   return lab(keys[0]) + " with " + keys.slice(1).map(lab).join(" and ") + " traits";
 }
-function condTrue(name, c) { return hasTag(c, name); }
+// Prose conds usable in [if ...]: a part/body tag (hasTag), a time of day (morning, afternoon, evening, night, and day = morning or afternoon), or `first`
+// (the first time this text id renders; see prose ctx.id and state.seenText). `!` negates any of them.
+function condTrue(name, c, first) {
+  if (name === "first") return !!first;
+  if (name === "day") return ["morning", "afternoon"].includes(todNow());
+  if (["morning", "afternoon", "evening", "night"].includes(name)) return todNow() === name;
+  return hasTag(c, name);
+}
+// Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
+const proseRand = () => Math.random();
+// One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
+// [x]a[|]b[/x]  [if cond]a[else]b[/if]  [pick]a[|]b[|]c[/pick]. A tag that does not match its opener is left as plain text.
+function proseTags(s, c, first) {
+  const re = /\[(x|\/x|\||else|\/if|pick|\/pick)\]|\[if (!?)([^\]\s]+)\]/g, root = { t: "root", br: [""], raw: "" }, stack = [root];
+  const top = () => stack[stack.length - 1], add = str => { const f = top(); f.br[f.br.length - 1] += str; };
+  const flat = f => f.raw + f.br.map((b, i) => (i ? (f.t === "if" ? "[else]" : "[|]") : "") + b).join("");   // an unclosed tag: put it back as it was
+  let last = 0, m;
+  while ((m = re.exec(s))) {
+    add(s.slice(last, m.index)); last = re.lastIndex;
+    const tag = m[1], f = top();
+    if (m[3]) { stack.push({ t: "if", neg: !!m[2], cond: m[3], br: [""], raw: m[0] }); continue; }
+    if (tag === "x" || tag === "pick") { stack.push({ t: tag, br: [""], raw: m[0] }); continue; }
+    if (tag === "|") { if (f.t === "x" || f.t === "pick") f.br.push(""); else add(m[0]); continue; }
+    if (tag === "else") { if (f.t === "if" && f.br.length === 1) f.br.push(""); else add(m[0]); continue; }
+    const want = tag === "/x" ? "x" : tag === "/if" ? "if" : "pick";
+    if (f.t !== want) { add(m[0]); continue; }
+    stack.pop();
+    const out = want === "x" ? (settings.hideExplicit ? (f.br[1] || "") : f.br[0])
+      : want === "if" ? ((condTrue(f.cond, c, first) !== f.neg) ? f.br[0] : (f.br[1] || ""))
+      : f.br[Math.floor(proseRand() * f.br.length)];
+    add(out);
+  }
+  add(s.slice(last));
+  while (stack.length > 1) { const f = stack.pop(); add(flat(f)); }
+  return root.br[0];
+}
+// ctx: { c: the creature (default you), pro, id: a text id for [if first] (scene:<id>, area:<island>:<area>, arrive:<island>); the id is marked seen after the render }
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
-  let out = String(s);
-  out = out.replace(/\[x\]([\s\S]*?)(?:\[\|\]([\s\S]*?))?\[\/x\]/g, (m, a, b) => (settings.hideExplicit ? (b || "") : a));
-  const re = /\[if (!?)([^\]\s]+)\]((?:(?!\[if )[\s\S])*?)(?:\[else\]((?:(?!\[if )[\s\S])*?))?\[\/if\]/g;
-  let prev;
-  do { prev = out; out = out.replace(re, (m, neg, cond, a, b) => ((condTrue(cond, c) !== !!neg) ? a : (b || ""))); } while (out !== prev);
+  const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
+  let out = proseTags(String(s), c, first);
+  if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const b = c.body || {};
   const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };

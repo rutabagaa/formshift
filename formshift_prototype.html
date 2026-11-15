@@ -253,7 +253,8 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
 //   [tail] [wings] [sex] [chest] [ass]
 //   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
-//   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]
+//   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]   [pick]a[|]b[|]c[/pick] (random each render, nests with [if] and [x])
+//   Time conds for [if]: morning afternoon evening night, day (morning or afternoon);  [if first]: first render of this text id (scene:<id>, area:<island>:<area>, arrive:<island>)
 //   Conditions: derived tags (taur winged tailed tinycock bigcock passing mixed monstrous
 //   supernatural cock pussy male female flat breasts small large corrupt
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
@@ -1922,14 +1923,48 @@ function raceLabel(c) {
   keys.sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1));
   return lab(keys[0]) + " with " + keys.slice(1).map(lab).join(" and ") + " traits";
 }
-function condTrue(name, c) { return hasTag(c, name); }
+// Prose conds usable in [if ...]: a part/body tag (hasTag), a time of day (morning, afternoon, evening, night, and day = morning or afternoon), or `first`
+// (the first time this text id renders; see prose ctx.id and state.seenText). `!` negates any of them.
+function condTrue(name, c, first) {
+  if (name === "first") return !!first;
+  if (name === "day") return ["morning", "afternoon"].includes(todNow());
+  if (["morning", "afternoon", "evening", "night"].includes(name)) return todNow() === name;
+  return hasTag(c, name);
+}
+// Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
+const proseRand = () => Math.random();
+// One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
+// [x]a[|]b[/x]  [if cond]a[else]b[/if]  [pick]a[|]b[|]c[/pick]. A tag that does not match its opener is left as plain text.
+function proseTags(s, c, first) {
+  const re = /\[(x|\/x|\||else|\/if|pick|\/pick)\]|\[if (!?)([^\]\s]+)\]/g, root = { t: "root", br: [""], raw: "" }, stack = [root];
+  const top = () => stack[stack.length - 1], add = str => { const f = top(); f.br[f.br.length - 1] += str; };
+  const flat = f => f.raw + f.br.map((b, i) => (i ? (f.t === "if" ? "[else]" : "[|]") : "") + b).join("");   // an unclosed tag: put it back as it was
+  let last = 0, m;
+  while ((m = re.exec(s))) {
+    add(s.slice(last, m.index)); last = re.lastIndex;
+    const tag = m[1], f = top();
+    if (m[3]) { stack.push({ t: "if", neg: !!m[2], cond: m[3], br: [""], raw: m[0] }); continue; }
+    if (tag === "x" || tag === "pick") { stack.push({ t: tag, br: [""], raw: m[0] }); continue; }
+    if (tag === "|") { if (f.t === "x" || f.t === "pick") f.br.push(""); else add(m[0]); continue; }
+    if (tag === "else") { if (f.t === "if" && f.br.length === 1) f.br.push(""); else add(m[0]); continue; }
+    const want = tag === "/x" ? "x" : tag === "/if" ? "if" : "pick";
+    if (f.t !== want) { add(m[0]); continue; }
+    stack.pop();
+    const out = want === "x" ? (settings.hideExplicit ? (f.br[1] || "") : f.br[0])
+      : want === "if" ? ((condTrue(f.cond, c, first) !== f.neg) ? f.br[0] : (f.br[1] || ""))
+      : f.br[Math.floor(proseRand() * f.br.length)];
+    add(out);
+  }
+  add(s.slice(last));
+  while (stack.length > 1) { const f = stack.pop(); add(flat(f)); }
+  return root.br[0];
+}
+// ctx: { c: the creature (default you), pro, id: a text id for [if first] (scene:<id>, area:<island>:<area>, arrive:<island>); the id is marked seen after the render }
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
-  let out = String(s);
-  out = out.replace(/\[x\]([\s\S]*?)(?:\[\|\]([\s\S]*?))?\[\/x\]/g, (m, a, b) => (settings.hideExplicit ? (b || "") : a));
-  const re = /\[if (!?)([^\]\s]+)\]((?:(?!\[if )[\s\S])*?)(?:\[else\]((?:(?!\[if )[\s\S])*?))?\[\/if\]/g;
-  let prev;
-  do { prev = out; out = out.replace(re, (m, neg, cond, a, b) => ((condTrue(cond, c) !== !!neg) ? a : (b || ""))); } while (out !== prev);
+  const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
+  let out = proseTags(String(s), c, first);
+  if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const b = c.body || {};
   const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
@@ -2183,7 +2218,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -2214,6 +2249,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
   if (!s.flags.islands_gated) { s.flags.islands_gated = true; ['found_tsuzumi', 'found_angus', 'scalefall_open'].forEach(f => { s.flags[f] = true; }); }   // saves from before islands were locked keep every island they had
+  s.seenText = s.seenText || {};
   s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
@@ -2658,7 +2694,7 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
   const base = SCENES[id]; if (!base) throw new Error("missing scene " + id);
   if (!chain) state.leadFrom = state.log.length;
   const v = pickVariant(base), s = sceneDef(id, v);
-  if (s.text) log(prose(s.text));
+  if (s.text) log(prose(s.text, { id: "scene:" + id }));
   state.mode = "explore"; state.scene = null;
   applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
   if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; if (!chain && /^ev_/.test(id)) drunkAutoChoice(); }
@@ -2843,7 +2879,7 @@ const REST_HOURS = 2;
 function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
-  state.area = id; state.hand = null; state.turnCount++; advance(1); log(prose(I.areas[id].desc)); return true;
+  state.area = id; state.hand = null; state.turnCount++; advance(1); log(prose(I.areas[id].desc, { id: "area:" + state.loc + ":" + id })); return true;
 }
 function areaOptions() { const I = ISLANDS[state.loc]; return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 })); }
 function serviceActions() {
@@ -2896,7 +2932,7 @@ function finishVoyage() {
 }
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
-  log(prose(ISLANDS[dest].arrive));
+  log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest }));
   if (state.thief) {
     if (rand() < 0.4) state.thief.loc = pickThiefLoc();
     if (state.thief.loc === dest) log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*");

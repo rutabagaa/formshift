@@ -158,3 +158,9 @@ Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fi
 - **Masturbate** needs Lust of at least `MASTURBATE_MIN_PCT` (30%) of `maxLust(c)`; the greyed-out reason names your genitals (`relieveWhy`).
 - **Flee** (combat side panel): your Grace + Luck + d10 against the foe's (enemy `grace` / `luck`, default `FLEE_FOE_STAT`); success ends the fight with no loss, failure loses the turn. Enemy `unfleeable: true`, or `unfleeable: true` on a `combat` fx, turns it off.
 - **Balls**: the backend size is `ballOf(c)` (inches across). Appearance says `balls the size of [ballobj]`, from the `BALL_OBJECTS` table in `src/constants.js` (marbles ... beach balls); Measurements keeps the number.
+
+## Prose tags added (v0.9.3)
+
+- `[pick]a[|]b[|]c[/pick]`: one option at random each time the text is rendered (options can be single words). Uses `Math.random`, not the seeded game RNG, so it never desyncs combat. Nests with `[if]` and `[x]` and other picks in any order.
+- Time conds in `[if ...]`: `morning`, `afternoon`, `evening`, `night` (as `todNow()`), and `day` (morning or afternoon). `[if !night]` negates.
+- `[if first]`: true the first time this text id renders, then false (`state.seenText[id]`, saved). Ids: scenes and events `scene:<scene id>` (events are `scene:ev_<event id>`), walking to an area `area:<island>:<area>`, arriving at an island `arrive:<island>`. Other prose (outcome texts, enemy and body descriptions) has no id, so `first` is false there.
