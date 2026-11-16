@@ -252,6 +252,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
 //   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
 //   [tail] [wings] [horns] [sex] [chest] [ass]   colours: [cockcolor] [skincolor] [furcolor] (part `color` field, then GENITAL_COLORS, then DEFAULT_COLORS; c.colors overrides)
+//   Thief tags: [thief] [thiefreal] [thiefhe] [thiefhim] [thiefhis] [thiefhers] [thiefhimself], and [if thief:<tag or part id>] (the current swap thief, state.thieves[state.thiefKey])
 //   Slots: head covering arms lowerBody tail wings horns (none by default) torso chest ass genitals. Horn parts: bull_horns demon_horns imp_horns antlers; [if horns] is true with any
 //   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]   [pick]a[|]b[|]c[/pick] (random each render, nests with [if] and [x])
@@ -442,6 +443,14 @@ const FLEE_FOE_STAT = 3;
 // A character may override with c.colors = { cock, skin, fur }.
 const GENITAL_COLORS = { human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
 const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown" };
+// Presentation: what a body reads as, from its visible parts: masculine, feminine or neutral. score = the sum of tag weights over the body's derived tags
+// plus number rows ([max exclusive, weight], first row the value is under); score >= threshold: masculine (he), <= -threshold: feminine (she), else neutral (they).
+// Used for the thief's pronouns (and available for the player: presentedPro(c)). Positive = masculine, negative = feminine.
+const PRESENTATION = {
+  tags: { male: 1, female: -1, flat: 1, breasts: -1, small: 0, tiny: 0 },   // the genitals part is only worth 1: it is usually covered
+  numbers: { breasts: [[1, 2], [3, 0], [5, -2], [8, -3], [99, -4]], ass: [[4, 1], [6, 0], [8, -1], [99, -2]] },   // cup rating (0 = flat) and ass/hips rating
+  threshold: 2
+};
 // Under 4'0" (121.9 cm) you are "tiny": the Gloryhole is out of reach, and events may call out your size.
 const TINY_CM = 122;
 // The Imp's Deal: after losing to an imp, the Deal is offered with this chance (rolled each time), until you sign it (flag imp_deal_signed).
@@ -1278,11 +1287,11 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
 FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
 
 // The Deal is offered with chance IMP_DEAL_CHANCE each time you lose to an imp (rolled when this scene opens), until you sign it (flag imp_deal_signed, set on signing, not on offering).
-// Declining (the other choice) just means it can turn up again after a later imp fight. Signing swaps you into that imp's body and deck, and he takes your name (state.swappedWith).
+// Declining (the other choice) just means it can turn up again after a later imp fight. Signing swaps you into that imp's body and deck, and he takes your name (state.thieves.imp, see content/README.md).
 FS.scene("lose_imp", { text: `[placeholder: loss scene, Imp. He has you on your knees and offers two ways to go]`, fx: [{ k: "mental", n: -4 }, { k: "rollFlag", f: "imp_deal_offered", chance: IMP_DEAL_CHANCE }],
     choices: [
       { text: "Suck him off", fx: [{ k: "tf", form: "demon", n: 2 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "lust", n: -20 }], next: "imp_suck" },
-      { text: "Sign the Deal (you feel like this might be a very bad idea...)", show: { flag: "imp_deal_offered", notFlag: "imp_deal_signed" }, cond: { canSwap: true }, why: "Something is already wearing your old body, or body swaps are off in your content settings.", fx: [{ k: "flag", f: "imp_deal_signed" }, { k: "swap", by: "imp", named: true }], next: "imp_deal" }
+      { text: "Sign the Deal (you feel like this might be a very bad idea...)", show: { flag: "imp_deal_offered", notFlag: "imp_deal_signed" }, cond: { canSwap: "imp" }, why: "Something is already wearing your old body, or body swaps are off in your content settings.", fx: [{ k: "flag", f: "imp_deal_signed" }, { k: "swap", by: "imp", named: true }], next: "imp_deal" }
     ] });
 
 FS.scene("imp_suck", { text: `[placeholder: you do it, and it is thorough. He leaves a mark on you, and a taste you do not shake]` });
@@ -1917,7 +1926,7 @@ function checkCond(k, c) {
   if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
   if (k.hasKink && !((c.kinks || []).length > 0)) return false;
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
-  if (k.canSwap && (state.thief || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body, and swaps are not disabled
+  if (k.canSwap && ((typeof k.canSwap === "string" ? (state.thieves || {})[k.canSwap] : curThief()) || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body (canSwap: "<scenario>" checks that scenario's thief), and swaps are not disabled
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
   if (k.heightLtIn != null && derive(c).heightCm / 2.54 >= k.heightLtIn) return false;
@@ -1949,8 +1958,9 @@ function raceLabel(c) {
 }
 // Prose conds usable in [if ...]: a part/body tag (hasTag), a time of day (morning, afternoon, evening, night, and day = morning or afternoon), or `first`
 // (the first time this text id renders; see prose ctx.id and state.seenText). `!` negates any of them.
-function condTrue(name, c, first) {
+function condTrue(name, c, first, th) {
   if (name === "first") return !!first;
+  if (name.startsWith("thief:")) { const x = name.slice(6); return !!(th && (derive(th.rec).tags.has(x) || Object.values(th.rec.parts).includes(x))); }   // [if thief:<tag or part id>]: the thief's body
   if (name === "likesmen" || name === "likeswomen") return attractedTo(c, name === "likesmen" ? "m" : "f") === true;   // attractedTo(): orientation, and an imposed straight / gay kink (the pig hex) overrides it; bi is both
   if (name === "scaled") {   // a scales covering, or any reptile / dragon / kobold part or tag (none of these forms exist yet; the cond works once they do)
     const d = derive(c), cov = PARTS.covering && PARTS.covering[c.parts.covering];
@@ -1965,7 +1975,7 @@ const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
 const proseRand = () => Math.random();
 // One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
 // [x]a[|]b[/x]  [if cond]a[else]b[/if]  [pick]a[|]b[|]c[/pick]. A tag that does not match its opener is left as plain text.
-function proseTags(s, c, first) {
+function proseTags(s, c, first, th) {
   const re = /\[(x|\/x|\||else|\/if|pick|\/pick)\]|\[if (!?)([^\]\s]+)\]/g, root = { t: "root", br: [""], raw: "" }, stack = [root];
   const top = () => stack[stack.length - 1], add = str => { const f = top(); f.br[f.br.length - 1] += str; };
   const flat = f => f.raw + f.br.map((b, i) => (i ? (f.t === "if" ? "[else]" : "[|]") : "") + b).join("");   // an unclosed tag: put it back as it was
@@ -1981,7 +1991,7 @@ function proseTags(s, c, first) {
     if (f.t !== want) { add(m[0]); continue; }
     stack.pop();
     const out = want === "x" ? (settings.hideExplicit ? (f.br[1] || "") : f.br[0])
-      : want === "if" ? ((condTrue(f.cond, c, first) !== f.neg) ? f.br[0] : (f.br[1] || ""))
+      : want === "if" ? ((condTrue(f.cond, c, first, th) !== f.neg) ? f.br[0] : (f.br[1] || ""))
       : f.br[Math.floor(proseRand() * f.br.length)];
     add(out);
   }
@@ -1993,7 +2003,8 @@ function proseTags(s, c, first) {
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
   const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
-  let out = proseTags(String(s), c, first);
+  const th = ctx.scenario ? (state.thieves || {})[ctx.scenario] : curThief();   // [thief] tags and [if thief:..] read this thief (the current one, or ctx.scenario)
+  let out = proseTags(String(s), c, first, th);
   if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const b = c.body || {};
   const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
@@ -2002,6 +2013,9 @@ function prose(s, ctx) {
   const gp = PARTS.genitals[c.parts.genitals], cv = PARTS.covering[c.parts.covering], co = c.colors || {};
   num.cockcolor = co.cock || (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock;
   num.skincolor = co.skin || (cv && cv.color) || DEFAULT_COLORS.skin; num.furcolor = co.fur || (cv && cv.color) || DEFAULT_COLORS.fur;
+  { const tp = PRONOUNS[th ? presentedPro(th.rec) : "they"], tn = th ? th.wearsName || "someone" : "someone";
+    num.thief = tn; num.thiefreal = th && th.name ? th.name : tn;   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
+    ["he", "him", "his", "hers", "himself"].forEach(k => { num["thief" + k] = tp[k]; }); }
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)\]/g, (m, t) => {
     const lower = t.toLowerCase(); let v;
@@ -2111,33 +2125,50 @@ function swapBodies(a, b, opts) {
   if (opts && opts.kinks) { const t = a.kinks; a.kinks = b.kinks || []; b.kinks = t || []; }
   a.hp = clamp(a.hp, 1, derive(a).maxHp); b.hp = clamp(b.hp, 1, derive(b).maxHp);
 }
-// A body swap (the Imp's deal for now). state.thief is whoever now wears your old body ({rec: that body, loc, by: enemy id}); the Hunt fights it.
-// opts.kinks: kinks swap too (default: they stay with you). The same choice is used again when you swap back.
+// ---- thieves: one per swap SCENARIO at a time (only "imp" for now). state.thieves[scenarioId] is that thief's NPC record, state.thiefKey points at the one in focus
+// (the one you are hunting or that a scene is about). The record: { scenario, by (enemy id), name (their own true name, the one you now carry; null if unnamed),
+// wearsName (the name they go by now: your old one), originalName (your name before the swap), variant, rec (the body they wear: your old body, frozen as swapped,
+// and rec.deck is your old deck), loc, kinks, named, flags: {}, met (fights/talks), seen (sightings), rel: { affection, stage, flags } (room for a future per-NPC relationship file) }.
+const curThief = () => (state && state.thieves && state.thieves[state.thiefKey]) || null;
+const thiefAt = loc => Object.keys(state.thieves || {}).map(k => state.thieves[k]).filter(t => t.loc === loc);
+// Presentation (what a body reads as, from its visible parts): masculine / feminine / neutral, scored like species. Weights are data (PRESENTATION in constants.js).
+function presentationScore(c) {
+  const d = derive(c), b = c.body || {}; let s = 0;
+  d.tags.forEach(t => { s += PRESENTATION.tags[t] || 0; });
+  Object.keys(PRESENTATION.numbers).forEach(k => { const rows = PRESENTATION.numbers[k], v = b[k] == null ? 0 : b[k]; const r = rows.find(x => v < x[0]); s += r ? r[1] : 0; });
+  return s;
+}
+const presentationOf = c => { const s = presentationScore(c); return s >= PRESENTATION.threshold ? "m" : s <= -PRESENTATION.threshold ? "f" : "n"; };
+const presentedPro = c => ({ m: "he", f: "she", n: "they" })[presentationOf(c)];
+// A body swap (the Imp's deal for now). opts.scenario (default: the foe id) picks the thief slot. opts.kinks: kinks swap too (default: they stay with you); the same choice is used again when you swap back.
+// opts.named: the thief is a named NPC (you take his name, he takes yours and remembers it).
 function doSwap(by, opts) {
-  by = by || "imp"; const def = ENEMIES[by], who = def ? def.name : "the other party";
+  by = by || "imp"; opts = opts || {}; const def = ENEMIES[by], who = def ? def.name : "the other party", key = opts.scenario || by;
   if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
-  if (!state.thief) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
+  state.thieves = state.thieves || {};
+  if (!state.thieves[key]) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
     const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by);
     rec.deck = enemyDeck(by);   // their deck becomes yours (converted to player cards); yours is stored on their body for the swap back
-    state.thief = { rec, loc: pickThiefLoc(), by, kinks: !!(opts && opts.kinks) };
-    if (opts && opts.named && !state.swappedWith) {   // the Imp's Deal: that imp is a named character; you take his name, he takes yours and remembers it
-      const nm = IMP_NAMES[randInt(IMP_NAMES.length)];
-      state.swappedWith = { id: by, name: nm, originalPlayerName: state.player.name, variant: rec.variant || null }; rec.name = nm;
-    }
+    const npc = { scenario: key, by, name: null, wearsName: state.player.name, originalName: state.player.name, variant: rec.variant || null, rec, loc: pickThiefLoc(), kinks: !!opts.kinks, named: false, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
+    if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; }   // the imp's name is now yours; he goes by your old one
+    state.thieves[key] = npc;
   }
+  const npc = state.thieves[key]; state.thiefKey = key;
   const before = state.player.corruption;
-  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks, names: !!state.swappedWith });
-  state.thief.loc = pickThiefLoc(); state.swapCount++;
+  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.named });
+  npc.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
   state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
   log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, the deck, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
-  if (state.swappedWith) log(`*(placeholder: the imp's name was ${state.swappedWith.name}, and now it is yours. He leaves wearing your old body and answering to ${state.swappedWith.originalPlayerName}.)*`);
+  if (npc.named) log(`*(placeholder: the imp's name was ${npc.name}, and now it is yours. He leaves wearing your old body and answering to ${npc.originalName}.)*`);
   checkEnds();
 }
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
-function doSwapBack() {
-  if (!state.thief) return;
-  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks, names: !!state.swappedWith }); state.thief = null; state.swappedWith = null; state.identity.byTheft = false; state.identity.theftAs = null;
+function doSwapBack(key) {
+  const npc = key ? state.thieves[key] : curThief(); if (!npc) return;
+  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.named }); delete state.thieves[npc.scenario];
+  state.thiefKey = Object.keys(state.thieves)[0] || null;
+  if (!Object.keys(state.thieves).length) { state.identity.byTheft = false; state.identity.theftAs = null; }
   log("*You take your body back, and they go, empty-handed.*");
 }
 
@@ -2251,7 +2282,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -2279,7 +2310,15 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   const fixBody = c => { if (!c.parts.horns) c.parts.horns = LEGACY_HORNS[c.parts.head] || "none"; Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
-  fixBody(s.player); if (s.thief) fixBody(s.thief.rec); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
+  if (!s.thieves) {   // saves from before thieves were keyed by scenario: state.thief (+ state.swappedWith) becomes thieves[scenario]
+    s.thieves = {}; s.thiefKey = null;
+    if (s.thief) { const t = s.thief, w = s.swappedWith, key = t.by || "imp";
+      s.thieves[key] = { scenario: key, by: key, name: w ? w.name : null, wearsName: w ? w.originalPlayerName : (t.rec && t.rec.name) || "", originalName: w ? w.originalPlayerName : "", variant: w ? w.variant : (t.rec && t.rec.variant) || null, rec: t.rec, loc: t.loc, kinks: !!t.kinks, named: !!w, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
+      s.thiefKey = key; }
+  }
+  delete s.thief; delete s.swappedWith;
+  Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
+  fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
   if (!s.flags.islands_gated) { s.flags.islands_gated = true; ['found_tsuzumi', 'found_angus', 'scalefall_open'].forEach(f => { s.flags[f] = true; }); }   // saves from before islands were locked keep every island they had
@@ -2287,7 +2326,6 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
-  if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
   if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
   if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
   s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -2579,9 +2617,10 @@ function foeLook(id, body) {
 }
 function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
-  const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId));
+  const hunted = opts.hunt ? state.thieves[opts.thiefKey || state.thiefKey] : null, body = hunted ? hunted.rec : (opts.body || makeFoeBody(enemyId));
+  if (hunted) { state.thiefKey = hunted.scenario; hunted.met++; }
   state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, body,
-    enemy: { name: opts.hunt ? (state.swappedWith && body.name ? `${body.name} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
+    enemy: { name: hunted ? (hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
   state.mode = "combat"; state.scene = null; state.hand = null;
@@ -2826,7 +2865,7 @@ function applyFx(list, src) {
       case "tf": transformToward(p, f.form, f.n); break;
       case "tfPart": transformPart(p, f.slot, f.id); break;
       case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
-      case "swapBack": doSwapBack(); break;
+      case "swapBack": doSwapBack(f.scenario); break;
       case "moveTo": moveTo(f.loc); break;
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
@@ -2921,7 +2960,7 @@ function serviceActions() {
   const I = ISLANDS[state.loc], out = [];
   I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
-  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: state.swappedWith && state.thief.rec.name ? `Confront ${state.thief.rec.name}, the ${ENEMIES[state.thief.by].name} wearing your old body` : `Confront the ${ENEMIES[state.thief.by].name} wearing your old body`, h: 1, why: null });
+  thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
 function doService(i) {
@@ -2929,9 +2968,10 @@ function doService(i) {
   const s = ISLANDS[state.loc].services[i]; if (!s || checkReqs(s.reqs)) return false;
   state.hand = null; state.turnCount++; advance(s.h || 1); runScene(s.scene); return true;
 }
-function doHunt() {
-  if (!ashore() || !state.thief || state.thief.loc !== state.loc) return false;
-  state.hand = null; advance(1); startCombat(state.thief.by, { hunt: true }); return true;
+function doHunt(key) {   // key: the scenario of the thief to confront (default: the first one on this island)
+  const th = ashore() ? (key ? state.thieves[key] : thiefAt(state.loc)[0]) : null;
+  if (!th || th.loc !== state.loc) return false;
+  state.hand = null; advance(1); startCombat(th.by, { hunt: true, thiefKey: th.scenario }); return true;
 }
 // ---------------------------------------------------------------- the ship (a location: sleep, look at yourself, sail, future content)
 function boardShip() {
@@ -2967,10 +3007,11 @@ function finishVoyage() {
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
   log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest }));
-  if (state.thief) {
-    if (rand() < 0.4) state.thief.loc = pickThiefLoc();
-    if (state.thief.loc === dest) log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*");
-  }
+  Object.keys(state.thieves || {}).forEach(k => {
+    const th = state.thieves[k];
+    if (rand() < 0.4) th.loc = pickThiefLoc();
+    if (th.loc === dest) { th.seen++; state.thiefKey = k; log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*"); }
+  });
 }
 function islandNotes() { return Object.keys(NOTES).filter(f => state.flags[f] && NOTES[f].at === state.loc).map(f => NOTES[f].text); }
 function eventBadges(id) {   // what a card promises, read off its data (shown on the card face)
@@ -3213,7 +3254,7 @@ function renderActions() {
       `<h3 style="margin-top:12px">Ashore</h3>` + btn("Disembark to the " + ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase(), null, "disembark");
   } else {
     const sv = serviceActions(), ar = areaOptions();
-    A.innerHTML = (sv.length ? `<h3>Services</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt" : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
+    A.innerHTML = (sv.length ? `<h3>Services</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
       (ar.length ? `<h3 style="margin-top:12px">Walk</h3>` + ar.map(a => btn("Go to " + a.name + " (" + a.h + "h)", null, "g" + a.id)).join("") : "") +
       `<h3 style="margin-top:12px">Yourself</h3>` + btn("Masturbate: relieve lust (now " + Math.round(state.player.lust) + ", 1h)", relieveWhy(state.player), "relieve", "relieve");
   }
@@ -3225,7 +3266,7 @@ function onAction(id) {
   if (id === "new") return startNew();
   if (id === "surrender") surrender();
   else if (id === "flee") flee();
-  else if (id === "hunt") doHunt();
+  else if (id.startsWith("hunt:")) doHunt(id.slice(5));
   else if (id === "relieve") doRelieve();
   else if (id === "board") boardShip();
   else if (id === "disembark") disembark();
@@ -3347,7 +3388,7 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemCards, itemUsable, flee, canFlee, relieveWhy,
+    useItem, itemCards, itemUsable, curThief, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
     DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;

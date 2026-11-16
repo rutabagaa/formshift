@@ -3,6 +3,7 @@
 //   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
 //   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
 //   [tail] [wings] [horns] [sex] [chest] [ass]   colours: [cockcolor] [skincolor] [furcolor] (part `color` field, then GENITAL_COLORS, then DEFAULT_COLORS; c.colors overrides)
+//   Thief tags: [thief] [thiefreal] [thiefhe] [thiefhim] [thiefhis] [thiefhers] [thiefhimself], and [if thief:<tag or part id>] (the current swap thief, state.thieves[state.thiefKey])
 //   Slots: head covering arms lowerBody tail wings horns (none by default) torso chest ass genitals. Horn parts: bull_horns demon_horns imp_horns antlers; [if horns] is true with any
 //   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]   [pick]a[|]b[|]c[/pick] (random each render, nests with [if] and [x])
@@ -193,6 +194,14 @@ const FLEE_FOE_STAT = 3;
 // A character may override with c.colors = { cock, skin, fur }.
 const GENITAL_COLORS = { human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
 const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown" };
+// Presentation: what a body reads as, from its visible parts: masculine, feminine or neutral. score = the sum of tag weights over the body's derived tags
+// plus number rows ([max exclusive, weight], first row the value is under); score >= threshold: masculine (he), <= -threshold: feminine (she), else neutral (they).
+// Used for the thief's pronouns (and available for the player: presentedPro(c)). Positive = masculine, negative = feminine.
+const PRESENTATION = {
+  tags: { male: 1, female: -1, flat: 1, breasts: -1, small: 0, tiny: 0 },   // the genitals part is only worth 1: it is usually covered
+  numbers: { breasts: [[1, 2], [3, 0], [5, -2], [8, -3], [99, -4]], ass: [[4, 1], [6, 0], [8, -1], [99, -2]] },   // cup rating (0 = flat) and ass/hips rating
+  threshold: 2
+};
 // Under 4'0" (121.9 cm) you are "tiny": the Gloryhole is out of reach, and events may call out your size.
 const TINY_CM = 122;
 // The Imp's Deal: after losing to an imp, the Deal is offered with this chance (rolled each time), until you sign it (flag imp_deal_signed).

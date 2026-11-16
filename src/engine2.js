@@ -5,7 +5,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thief: null, swappedWith: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -33,7 +33,15 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   const fixBody = c => { if (!c.parts.horns) c.parts.horns = LEGACY_HORNS[c.parts.head] || "none"; Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
-  fixBody(s.player); if (s.thief) fixBody(s.thief.rec); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
+  if (!s.thieves) {   // saves from before thieves were keyed by scenario: state.thief (+ state.swappedWith) becomes thieves[scenario]
+    s.thieves = {}; s.thiefKey = null;
+    if (s.thief) { const t = s.thief, w = s.swappedWith, key = t.by || "imp";
+      s.thieves[key] = { scenario: key, by: key, name: w ? w.name : null, wearsName: w ? w.originalPlayerName : (t.rec && t.rec.name) || "", originalName: w ? w.originalPlayerName : "", variant: w ? w.variant : (t.rec && t.rec.variant) || null, rec: t.rec, loc: t.loc, kinks: !!t.kinks, named: !!w, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
+      s.thiefKey = key; }
+  }
+  delete s.thief; delete s.swappedWith;
+  Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
+  fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
   if (!s.flags.islands_gated) { s.flags.islands_gated = true; ['found_tsuzumi', 'found_angus', 'scalefall_open'].forEach(f => { s.flags[f] = true; }); }   // saves from before islands were locked keep every island they had
@@ -41,7 +49,6 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
-  if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
   if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
   if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
   s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -333,9 +340,10 @@ function foeLook(id, body) {
 }
 function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
-  const body = opts.hunt ? state.thief.rec : (opts.body || makeFoeBody(enemyId));
+  const hunted = opts.hunt ? state.thieves[opts.thiefKey || state.thiefKey] : null, body = hunted ? hunted.rec : (opts.body || makeFoeBody(enemyId));
+  if (hunted) { state.thiefKey = hunted.scenario; hunted.met++; }
   state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, body,
-    enemy: { name: opts.hunt ? (state.swappedWith && body.name ? `${body.name} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
+    enemy: { name: hunted ? (hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
   state.mode = "combat"; state.scene = null; state.hand = null;
@@ -580,7 +588,7 @@ function applyFx(list, src) {
       case "tf": transformToward(p, f.form, f.n); break;
       case "tfPart": transformPart(p, f.slot, f.id); break;
       case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
-      case "swapBack": doSwapBack(); break;
+      case "swapBack": doSwapBack(f.scenario); break;
       case "moveTo": moveTo(f.loc); break;
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
@@ -675,7 +683,7 @@ function serviceActions() {
   const I = ISLANDS[state.loc], out = [];
   I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
-  if (state.thief && state.thief.loc === state.loc) out.push({ kind: "hunt", text: state.swappedWith && state.thief.rec.name ? `Confront ${state.thief.rec.name}, the ${ENEMIES[state.thief.by].name} wearing your old body` : `Confront the ${ENEMIES[state.thief.by].name} wearing your old body`, h: 1, why: null });
+  thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
 function doService(i) {
@@ -683,9 +691,10 @@ function doService(i) {
   const s = ISLANDS[state.loc].services[i]; if (!s || checkReqs(s.reqs)) return false;
   state.hand = null; state.turnCount++; advance(s.h || 1); runScene(s.scene); return true;
 }
-function doHunt() {
-  if (!ashore() || !state.thief || state.thief.loc !== state.loc) return false;
-  state.hand = null; advance(1); startCombat(state.thief.by, { hunt: true }); return true;
+function doHunt(key) {   // key: the scenario of the thief to confront (default: the first one on this island)
+  const th = ashore() ? (key ? state.thieves[key] : thiefAt(state.loc)[0]) : null;
+  if (!th || th.loc !== state.loc) return false;
+  state.hand = null; advance(1); startCombat(th.by, { hunt: true, thiefKey: th.scenario }); return true;
 }
 // ---------------------------------------------------------------- the ship (a location: sleep, look at yourself, sail, future content)
 function boardShip() {
@@ -721,10 +730,11 @@ function finishVoyage() {
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
   log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest }));
-  if (state.thief) {
-    if (rand() < 0.4) state.thief.loc = pickThiefLoc();
-    if (state.thief.loc === dest) log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*");
-  }
+  Object.keys(state.thieves || {}).forEach(k => {
+    const th = state.thieves[k];
+    if (rand() < 0.4) th.loc = pickThiefLoc();
+    if (th.loc === dest) { th.seen++; state.thiefKey = k; log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*"); }
+  });
 }
 function islandNotes() { return Object.keys(NOTES).filter(f => state.flags[f] && NOTES[f].at === state.loc).map(f => NOTES[f].text); }
 function eventBadges(id) {   // what a card promises, read off its data (shown on the card face)

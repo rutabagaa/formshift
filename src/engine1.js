@@ -176,7 +176,7 @@ function checkCond(k, c) {
   if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
   if (k.hasKink && !((c.kinks || []).length > 0)) return false;
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
-  if (k.canSwap && (state.thief || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body, and swaps are not disabled
+  if (k.canSwap && ((typeof k.canSwap === "string" ? (state.thieves || {})[k.canSwap] : curThief()) || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body (canSwap: "<scenario>" checks that scenario's thief), and swaps are not disabled
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
   if (k.heightLtIn != null && derive(c).heightCm / 2.54 >= k.heightLtIn) return false;
@@ -208,8 +208,9 @@ function raceLabel(c) {
 }
 // Prose conds usable in [if ...]: a part/body tag (hasTag), a time of day (morning, afternoon, evening, night, and day = morning or afternoon), or `first`
 // (the first time this text id renders; see prose ctx.id and state.seenText). `!` negates any of them.
-function condTrue(name, c, first) {
+function condTrue(name, c, first, th) {
   if (name === "first") return !!first;
+  if (name.startsWith("thief:")) { const x = name.slice(6); return !!(th && (derive(th.rec).tags.has(x) || Object.values(th.rec.parts).includes(x))); }   // [if thief:<tag or part id>]: the thief's body
   if (name === "likesmen" || name === "likeswomen") return attractedTo(c, name === "likesmen" ? "m" : "f") === true;   // attractedTo(): orientation, and an imposed straight / gay kink (the pig hex) overrides it; bi is both
   if (name === "scaled") {   // a scales covering, or any reptile / dragon / kobold part or tag (none of these forms exist yet; the cond works once they do)
     const d = derive(c), cov = PARTS.covering && PARTS.covering[c.parts.covering];
@@ -224,7 +225,7 @@ const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
 const proseRand = () => Math.random();
 // One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
 // [x]a[|]b[/x]  [if cond]a[else]b[/if]  [pick]a[|]b[|]c[/pick]. A tag that does not match its opener is left as plain text.
-function proseTags(s, c, first) {
+function proseTags(s, c, first, th) {
   const re = /\[(x|\/x|\||else|\/if|pick|\/pick)\]|\[if (!?)([^\]\s]+)\]/g, root = { t: "root", br: [""], raw: "" }, stack = [root];
   const top = () => stack[stack.length - 1], add = str => { const f = top(); f.br[f.br.length - 1] += str; };
   const flat = f => f.raw + f.br.map((b, i) => (i ? (f.t === "if" ? "[else]" : "[|]") : "") + b).join("");   // an unclosed tag: put it back as it was
@@ -240,7 +241,7 @@ function proseTags(s, c, first) {
     if (f.t !== want) { add(m[0]); continue; }
     stack.pop();
     const out = want === "x" ? (settings.hideExplicit ? (f.br[1] || "") : f.br[0])
-      : want === "if" ? ((condTrue(f.cond, c, first) !== f.neg) ? f.br[0] : (f.br[1] || ""))
+      : want === "if" ? ((condTrue(f.cond, c, first, th) !== f.neg) ? f.br[0] : (f.br[1] || ""))
       : f.br[Math.floor(proseRand() * f.br.length)];
     add(out);
   }
@@ -252,7 +253,8 @@ function proseTags(s, c, first) {
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
   const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
-  let out = proseTags(String(s), c, first);
+  const th = ctx.scenario ? (state.thieves || {})[ctx.scenario] : curThief();   // [thief] tags and [if thief:..] read this thief (the current one, or ctx.scenario)
+  let out = proseTags(String(s), c, first, th);
   if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const b = c.body || {};
   const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
@@ -261,6 +263,9 @@ function prose(s, ctx) {
   const gp = PARTS.genitals[c.parts.genitals], cv = PARTS.covering[c.parts.covering], co = c.colors || {};
   num.cockcolor = co.cock || (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock;
   num.skincolor = co.skin || (cv && cv.color) || DEFAULT_COLORS.skin; num.furcolor = co.fur || (cv && cv.color) || DEFAULT_COLORS.fur;
+  { const tp = PRONOUNS[th ? presentedPro(th.rec) : "they"], tn = th ? th.wearsName || "someone" : "someone";
+    num.thief = tn; num.thiefreal = th && th.name ? th.name : tn;   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
+    ["he", "him", "his", "hers", "himself"].forEach(k => { num["thief" + k] = tp[k]; }); }
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)\]/g, (m, t) => {
     const lower = t.toLowerCase(); let v;
@@ -370,33 +375,50 @@ function swapBodies(a, b, opts) {
   if (opts && opts.kinks) { const t = a.kinks; a.kinks = b.kinks || []; b.kinks = t || []; }
   a.hp = clamp(a.hp, 1, derive(a).maxHp); b.hp = clamp(b.hp, 1, derive(b).maxHp);
 }
-// A body swap (the Imp's deal for now). state.thief is whoever now wears your old body ({rec: that body, loc, by: enemy id}); the Hunt fights it.
-// opts.kinks: kinks swap too (default: they stay with you). The same choice is used again when you swap back.
+// ---- thieves: one per swap SCENARIO at a time (only "imp" for now). state.thieves[scenarioId] is that thief's NPC record, state.thiefKey points at the one in focus
+// (the one you are hunting or that a scene is about). The record: { scenario, by (enemy id), name (their own true name, the one you now carry; null if unnamed),
+// wearsName (the name they go by now: your old one), originalName (your name before the swap), variant, rec (the body they wear: your old body, frozen as swapped,
+// and rec.deck is your old deck), loc, kinks, named, flags: {}, met (fights/talks), seen (sightings), rel: { affection, stage, flags } (room for a future per-NPC relationship file) }.
+const curThief = () => (state && state.thieves && state.thieves[state.thiefKey]) || null;
+const thiefAt = loc => Object.keys(state.thieves || {}).map(k => state.thieves[k]).filter(t => t.loc === loc);
+// Presentation (what a body reads as, from its visible parts): masculine / feminine / neutral, scored like species. Weights are data (PRESENTATION in constants.js).
+function presentationScore(c) {
+  const d = derive(c), b = c.body || {}; let s = 0;
+  d.tags.forEach(t => { s += PRESENTATION.tags[t] || 0; });
+  Object.keys(PRESENTATION.numbers).forEach(k => { const rows = PRESENTATION.numbers[k], v = b[k] == null ? 0 : b[k]; const r = rows.find(x => v < x[0]); s += r ? r[1] : 0; });
+  return s;
+}
+const presentationOf = c => { const s = presentationScore(c); return s >= PRESENTATION.threshold ? "m" : s <= -PRESENTATION.threshold ? "f" : "n"; };
+const presentedPro = c => ({ m: "he", f: "she", n: "they" })[presentationOf(c)];
+// A body swap (the Imp's deal for now). opts.scenario (default: the foe id) picks the thief slot. opts.kinks: kinks swap too (default: they stay with you); the same choice is used again when you swap back.
+// opts.named: the thief is a named NPC (you take his name, he takes yours and remembers it).
 function doSwap(by, opts) {
-  by = by || "imp"; const def = ENEMIES[by], who = def ? def.name : "the other party";
+  by = by || "imp"; opts = opts || {}; const def = ENEMIES[by], who = def ? def.name : "the other party", key = opts.scenario || by;
   if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
-  if (!state.thief) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
+  state.thieves = state.thieves || {};
+  if (!state.thieves[key]) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
     const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by);
     rec.deck = enemyDeck(by);   // their deck becomes yours (converted to player cards); yours is stored on their body for the swap back
-    state.thief = { rec, loc: pickThiefLoc(), by, kinks: !!(opts && opts.kinks) };
-    if (opts && opts.named && !state.swappedWith) {   // the Imp's Deal: that imp is a named character; you take his name, he takes yours and remembers it
-      const nm = IMP_NAMES[randInt(IMP_NAMES.length)];
-      state.swappedWith = { id: by, name: nm, originalPlayerName: state.player.name, variant: rec.variant || null }; rec.name = nm;
-    }
+    const npc = { scenario: key, by, name: null, wearsName: state.player.name, originalName: state.player.name, variant: rec.variant || null, rec, loc: pickThiefLoc(), kinks: !!opts.kinks, named: false, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
+    if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; }   // the imp's name is now yours; he goes by your old one
+    state.thieves[key] = npc;
   }
+  const npc = state.thieves[key]; state.thiefKey = key;
   const before = state.player.corruption;
-  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks, names: !!state.swappedWith });
-  state.thief.loc = pickThiefLoc(); state.swapCount++;
+  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.named });
+  npc.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
   state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
   log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, the deck, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
-  if (state.swappedWith) log(`*(placeholder: the imp's name was ${state.swappedWith.name}, and now it is yours. He leaves wearing your old body and answering to ${state.swappedWith.originalPlayerName}.)*`);
+  if (npc.named) log(`*(placeholder: the imp's name was ${npc.name}, and now it is yours. He leaves wearing your old body and answering to ${npc.originalName}.)*`);
   checkEnds();
 }
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
-function doSwapBack() {
-  if (!state.thief) return;
-  swapBodies(state.player, state.thief.rec, { kinks: state.thief.kinks, names: !!state.swappedWith }); state.thief = null; state.swappedWith = null; state.identity.byTheft = false; state.identity.theftAs = null;
+function doSwapBack(key) {
+  const npc = key ? state.thieves[key] : curThief(); if (!npc) return;
+  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.named }); delete state.thieves[npc.scenario];
+  state.thiefKey = Object.keys(state.thieves)[0] || null;
+  if (!Object.keys(state.thieves).length) { state.identity.byTheft = false; state.identity.theftAs = null; }
   log("*You take your body back, and they go, empty-handed.*");
 }
 
