@@ -10,6 +10,7 @@ Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No em dashes.
 
 | Folder | One file is | Registered with |
 |---|---|---|
+| `npcs/<id>.js` | one non-combat NPC (name, fit, prejudice; enemies carry the same fields) | `FS.npc` |
 | `enemies/<id>.js` | one enemy plus its `win_<id>` and `lose_<id>` scenes (and any scenes only it uses) | `FS.enemy`, `FS.scene` |
 | `events/<island>/<id>.js` | one event; `events/common/` is for events that can happen anywhere | `FS.event` |
 | `sea_events/<id>.js` | one event on the voyage between islands | `FS.event` with `at: "sea"` |
@@ -180,3 +181,40 @@ Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fi
 - **Record shape:** `{ scenario, by (enemy id), name (their own true name, the one you now carry; null if unnamed), wearsName (what they go by now: your old name), originalName (your name before the swap), variant, rec (the body they wear: your old body, frozen as swapped; rec.deck is your old deck), loc, kinks, named, flags: {}, met (hunts and talks), seen (sightings), rel: { affection, stage, flags } }`. `rel` is only a placeholder for a future per-NPC relationship file. After a swap back the record is deleted. Old saves migrate `state.thief` + `state.swappedWith` into `thieves.imp`.
 - **Presentation** (`presentationOf(c)` m / f / n, `presentedPro(c)` he / she / they, `presentationScore(c)`): the sum of `PRESENTATION.tags` weights over the body's derived tags (male +1, female -1, flat +1, breasts -1) plus `PRESENTATION.numbers` rows (breasts: flat +2, small 0, then -2, -3, -4; ass: +1, 0, -1, -2); score >= 2 reads masculine, <= -2 feminine, else neutral (`PRESENTATION.threshold`). All in `src/constants.js`. The thief's pronouns follow it (not `rec.pro`); the player's own `c.pro` is still the setting.
 - **Prose tags:** `[thief]` (the name they go by now), `[thiefreal]` (their own name), `[thiefhe] [thiefhim] [thiefhis] [thiefhers] [thiefhimself]` (capitalise the first letter for a capital, like `[He]`), `[if thief:<tag or part id>]` (derived tag of the thief's body such as `cock` or `demon`, or a part id such as `imp_horns`; `!` negates). They read the current thief; `prose(s, { scenario })` reads another. With no thief: "someone" and they/them.
+
+## Scope: who a scene is about
+
+Prose and conds that name "the NPC" or "the thief" read the **scope**: `{ npc, scenario }`. It comes from, in order: the fight you are in (the enemy id; a hunt uses that thief's slot), the current scene (keys `npc` and optional `scenario` on the scene or event; `win_<enemy>` / `lose_<enemy>` scenes use that enemy), else nothing. Chained scenes (`next`) keep the last scope unless they set their own. `npc` is an `FS.npc` id or an enemy id. `scenario` is a swap scenario (an enemy id, default = the npc). Unscoped thief tags use the scope's scenario, and fall back to the current thief (`state.thiefKey`).
+
+## Scoped thief tags
+
+Any thief tag takes `:<scenario>` to read that scenario's thief anywhere, regardless of scope: `[thief:imp]` (the name they go by now), `[thiefreal:imp]` (their own name), `[thiefhe:imp]` `[Thiefhe:imp]` `[thiefhim:imp]` `[thiefhis:imp]` `[thiefhers:imp]` `[thiefhimself:imp]`, and `[if thief:imp:cock]` (a derived tag or part id of that thief's body; `[if thief:cock]` is the unscoped form, one colon = tag, two = scenario:tag). With no such thief: "someone", they/them, cond false (an explicit scenario never falls back to another thief).
+
+## Cock-length words
+
+`[cockadj]` is picked at render from a list per length tier (inches): under 3 tiny, under 5 small, under 7 modest, under 9 healthy, under 13 huge, under 18 massive, under 30 enormous, 30+ monstrous (`ADJ.cock` in `src/constants.js`: `[max, [words]]`, the tier word first). Cosmetic random, so it never touches the seeded RNG. The adjective *monstrous* is only a word: the `monstrous` body tag (3+ non-human visible parts) is separate and no cond reads an adjective. The older tags `tinycock` (under 3") and `bigcock` (10" and over) are unchanged and do not follow the tiers.
+
+## Fit and prejudice
+
+NPCs (`FS.npc`) and enemies may carry:
+
+```js
+FS.npc("otter_deckhand", { name: "Otter Deckhand",
+    fit: { min: 6, max: 45 },        // cock AREA (length x girth, inches) they can take: below min is "small", above max is "big"
+    prefer: { min: 12, max: 30 },    // soft window (optional)
+    fitVag: { max: 28 }, fitAss: { min: 4, max: 20 },   // optional, per hole (+ preferVag / preferAss)
+    prejudice: { monstrous: "wary", demon: "wary" } }); // derived body or species tag: reaction (any word). The first tag you carry wins.
+```
+(A 6" human cock is about 8 sq in, 10" is about 24, 14" about 48. See Measurements.)
+
+**Fit** is read against your cock only. No cock: every fit cond is false. No data for that key: only `ok` is true. Prose: `[if fit:small]` too small, `[if fit:big]` too big, `[if fit:ok]` fits (not small, not big), `[if fit:prefer]` inside the soft window; `[if fit:<npc>:big]` names the NPC; `fitvag` and `fitass` work the same (`[if fitass:big]`). Cond objects (choice `cond`, `show`, variants, roll outcomes): `{ fit: "ok" }`, any-of with a list `{ fit: ["small", "ok"] }`, `fitVag`, `fitAss`, and `npc: "<id>"` to name the NPC for that cond.
+
+**Prejudice** reads your form (tags and species). Prose: `[if prej]` any match, `[if prej:wary]` that reaction, `[if prej:<npc>:<reaction or any>]`; `[prejtag]` is what triggered it (`monstrous`), `[prejreaction]` the reaction word; both are empty with no match, and `[prejtag:<npc>]` names an NPC. Cond objects: `{ prej: true }` (any), `{ prej: "wary" }` or a list, `{ notPrej: true }`. First reactions pair with `[if first]`: `[if first][if prej]...[/if][/if]`. No affection hook yet: `rel` on thieves is still just a placeholder.
+
+**Branching.** A choice greys with its `why`; `show` hides it. `next` (on a choice, a pass / fail branch or a roll outcome) can be a branch list: the first entry whose cond holds wins, and the last must be a plain fallback. The branch is decided when you choose, before the fx run.
+
+```js
+{ text: "Ask for a private tour", show: { tag: "cock" }, cond: { fit: ["small", "ok"] }, why: "Too big for the porter.",
+  next: [{ cond: { prej: true }, scene: "t_porter_wary" }, { cond: { fit: "prefer" }, scene: "t_porter_prefer" }, "t_porter_ok"] }
+```
+A worked example is `content/events/tsuzumi/t_porters.js` (placeholder NPC data: `otter_deckhand`, `tanuki_porter`, `nuki`, and the `goblin_f` enemy).

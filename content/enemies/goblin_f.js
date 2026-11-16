@@ -1,4 +1,5 @@
-FS.enemy("goblin_f", { name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 74, reason: "none",
+FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, prejudice: { orc: "hostile" },   // placeholder fit (cock area, inches) and prejudice
+    name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 74, reason: "none",
     body: { form: "goblin", sex: "f", pro: "she", height: 144, coin: 14, numbers: { breasts: 8, ass: 8 } },
     tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 85, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },

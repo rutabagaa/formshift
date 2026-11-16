@@ -31,7 +31,10 @@ function weightedPick(list) {
 // ---------------------------------------------------------------- creatures & bodies
 function sexOf(c) { return c.parts.genitals.endsWith("_f") ? "f" : "m"; }
 function fmtNum(n) { return (Math.round(n * 10) / 10).toString(); }
-function adjFor(table, n) { for (const [lim, w] of ADJ[table]) if (n < lim) return w; return ADJ[table][ADJ[table].length - 1][1]; }
+function adjFor(table, n) {   // a row's word may be a list: pick one (cosmetic random, never the seeded RNG)
+  const rows = ADJ[table], row = rows.find(r => n < r[0]) || rows[rows.length - 1], w = row[1];
+  return Array.isArray(w) ? w[Math.floor(Math.random() * w.length)] : w;
+}
 function clampEndow(k, v) { const [lo, hi] = ENDOW_LIMITS[k]; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" ? Math.round(v) : Math.round(v * 10) / 10, lo, hi); }
 function syncChest(c) { const b = c.body.breasts; c.parts.chest = b <= 0 ? "flat" : b <= 4 ? "modest" : "full"; }
 function makeCreature(o) {
@@ -177,6 +180,12 @@ function checkCond(k, c) {
   if (k.hasKink && !((c.kinks || []).length > 0)) return false;
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
   if (k.canSwap && ((typeof k.canSwap === "string" ? (state.thieves || {})[k.canSwap] : curThief()) || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body (canSwap: "<scenario>" checks that scenario's thief), and swaps are not disabled
+  { const npc = k.npc || curScope().npc, anyOf = (v, f) => arr(v).some(f);   // npc: explicit NPC id for the fit / prej keys of this cond (else the scene's NPC)
+    if (k.fit && !anyOf(k.fit, w => fitState("fit", npc, null, w))) return false;
+    if (k.fitVag && !anyOf(k.fitVag, w => fitState("fitvag", npc, null, w))) return false;
+    if (k.fitAss && !anyOf(k.fitAss, w => fitState("fitass", npc, null, w))) return false;
+    if (k.prej && !anyOf(k.prej, r => prejIs(npc, c, r))) return false;
+    if (k.notPrej && anyOf(k.notPrej, r => prejIs(npc, c, r))) return false; }
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
   if (k.heightLtIn != null && derive(c).heightCm / 2.54 >= k.heightLtIn) return false;
@@ -196,6 +205,52 @@ function checkCond(k, c) {
   return true;
 }
 
+// ---------------------------------------------------------------- scene scope, NPC fit and prejudice
+// The SCOPE is "who this scene is about": { npc (an NPCS or ENEMIES id), scenario (a thief slot) }. It comes from, in order: the fight you are in (the enemy id; a hunt uses that thief's slot),
+// the current scene (`npc` / `scenario` on the scene or event; win_<enemy> / lose_<enemy> scenes use that enemy), else nothing. Unscoped thief tags then fall back to state.thiefKey.
+let SCOPE = null;   // set while a scene or choice runs, so the prose in its follow-ups and fx still knows the NPC
+function sceneScope(id) {
+  const s = SCENES[id]; if (!s) return null;
+  let npc = s.npc || null; const m = /^(?:ev_)?(?:win|lose)_(.+)$/.exec(id);
+  if (!npc && m && ENEMIES[m[1]]) npc = m[1];
+  const sc = s.scenario || npc; return npc || sc ? { npc, scenario: sc } : null;
+}
+function curScope() {
+  if (!state) return {};
+  if (state.mode === "combat" && state.combat) { const cb = state.combat; return { npc: cb.enemyId, scenario: cb.hunt ? cb.thiefKey : cb.enemyId }; }
+  if (state.scene) { const x = sceneScope(state.scene.id); if (x) return x; }
+  return SCOPE || {};
+}
+const npcDef = id => (id && (NPCS[id] || ENEMIES[id])) || null;
+function thiefFor(scenario) {   // explicit scenario: that slot only. Otherwise the scoped scenario's thief, else the current one (state.thiefKey)
+  const T = (state && state.thieves) || {};
+  if (scenario) return T[scenario] || null;
+  const sc = curScope().scenario; return (sc && T[sc]) || curThief();
+}
+// Fit (CoC Edryn style). Your cock AREA is length x girth in inches. NPC data: fit {min, max} (what they can take; below min is too small, above max too big), prefer {min, max} (a soft window).
+// Orifice versions: fitVag / preferVag and fitAss / preferAss (same area measure, for that hole). No cock: every fit cond is false. No data for that key: only "ok" is true.
+const cockArea = c => (c && c.body && derive(c).tags.has("cock") ? Math.round(c.body.cockLen * girthOf(c) * 10) / 10 : 0);
+const FIT_KEYS = { fit: ["fit", "prefer"], fitvag: ["fitVag", "preferVag"], fitass: ["fitAss", "preferAss"] };
+function fitState(kind, npcId, c, want) {   // want: small | big | ok | prefer
+  c = c || state.player; const d = npcDef(npcId), keys = FIT_KEYS[kind.toLowerCase()]; if (!d || !keys || !derive(c).tags.has("cock")) return false;
+  const a = cockArea(c), f = d[keys[0]], p = d[keys[1]];
+  if (want === "prefer") return !!p && a >= (p.min == null ? 0 : p.min) && a <= (p.max == null ? Infinity : p.max);
+  const small = !!f && f.min != null && a < f.min, big = !!f && f.max != null && a > f.max;
+  return want === "small" ? small : want === "big" ? big : want === "ok" ? !small && !big : false;
+}
+// Prejudice: NPC data prejudice { <derived tag or species>: <reaction> }. The first entry (in the order written) whose tag you carry is the match: { tag, reaction }, else null.
+function prejudiceOf(npcId, c) {
+  c = c || state.player; const d = npcDef(npcId); if (!d || !d.prejudice) return null;
+  const k = Object.keys(d.prejudice).find(t => hasTag(c, t) || !!derive(c).species[t]); return k ? { tag: k, reaction: d.prejudice[k] } : null;
+}
+const prejIs = (npcId, c, r) => { const m = prejudiceOf(npcId, c); return !!m && (r == null || r === true || r === "any" || m.reaction === r); };
+// `next` may be a branch list: [{ cond, scene }, ..., "fallback"]: the first entry whose cond holds wins, a plain string (or an entry with no cond) always holds.
+function nextScene(n) {
+  if (!Array.isArray(n)) return n || null;
+  for (const e of n) { if (typeof e === "string") return e; if (!e.cond || checkCond(e.cond)) return e.scene; }
+  return null;
+}
+
 // ---------------------------------------------------------------- prose parser (tiny tag language)
 function raceLabel(c) {
   const d = derive(c), keys = Object.keys(d.species);
@@ -210,7 +265,14 @@ function raceLabel(c) {
 // (the first time this text id renders; see prose ctx.id and state.seenText). `!` negates any of them.
 function condTrue(name, c, first, th) {
   if (name === "first") return !!first;
-  if (name.startsWith("thief:")) { const x = name.slice(6); return !!(th && (derive(th.rec).tags.has(x) || Object.values(th.rec.parts).includes(x))); }   // [if thief:<tag or part id>]: the thief's body
+  if (name.startsWith("thief:")) {   // [if thief:<tag or part id>] reads the scene's thief; [if thief:<scenario>:<tag or part id>] reads that scenario's thief
+    const p = name.split(":"), x = p[p.length - 1], t = p.length >= 3 ? thiefFor(p[1]) : th;
+    return !!(t && (derive(t.rec).tags.has(x) || Object.values(t.rec.parts).includes(x)));
+  }
+  { const p = name.split(":");
+    if (FIT_KEYS[p[0]] && p.length >= 2) return fitState(p[0], p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if fit:big] / [if fit:<npc>:big]; fitvag, fitass the same
+    if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
+  }
   if (name === "likesmen" || name === "likeswomen") return attractedTo(c, name === "likesmen" ? "m" : "f") === true;   // attractedTo(): orientation, and an imposed straight / gay kink (the pig hex) overrides it; bi is both
   if (name === "scaled") {   // a scales covering, or any reptile / dragon / kobold part or tag (none of these forms exist yet; the cond works once they do)
     const d = derive(c), cov = PARTS.covering && PARTS.covering[c.parts.covering];
@@ -253,23 +315,30 @@ function proseTags(s, c, first, th) {
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
   const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
-  const th = ctx.scenario ? (state.thieves || {})[ctx.scenario] : curThief();   // [thief] tags and [if thief:..] read this thief (the current one, or ctx.scenario)
+  const th = thiefFor(ctx.scenario);   // [thief] tags and [if thief:..] read this thief: ctx.scenario, else the scene's, else the current one
   let out = proseTags(String(s), c, first, th);
   if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const b = c.body || {};
-  const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
+  const num = { cocklen: fmtNum(b.cockLen), cockadj: c.body && derive(c).tags.has("cock") ? adjFor("cock", b.cockLen) : "", cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
   out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
   const gp = PARTS.genitals[c.parts.genitals], cv = PARTS.covering[c.parts.covering], co = c.colors || {};
   num.cockcolor = co.cock || (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock;
   num.skincolor = co.skin || (cv && cv.color) || DEFAULT_COLORS.skin; num.furcolor = co.fur || (cv && cv.color) || DEFAULT_COLORS.fur;
-  { const tp = PRONOUNS[th ? presentedPro(th.rec) : "they"], tn = th ? th.wearsName || "someone" : "someone";
-    num.thief = tn; num.thiefreal = th && th.name ? th.name : tn;   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
-    ["he", "him", "his", "hers", "himself"].forEach(k => { num["thief" + k] = tp[k]; }); }
+  const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
+    ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
+  Object.assign(num, thiefVals(th));
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
-  out = out.replace(/\[(\w+)\]/g, (m, t) => {
+  out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
     const lower = t.toLowerCase(); let v;
-    if (pro[lower]) v = pro[lower];
+    if (arg) {   // scoped forms: [thief:imp] [thiefhe:imp] [Thiefhe:imp] [thiefreal:imp], [prejtag:<npc>] [prejreaction:<npc>]
+      if (/^thief/.test(lower)) v = thiefVals(thiefFor(arg))[lower];
+      else if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(arg, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }
+      if (v === undefined) return m;
+      return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
+    }
+    if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(curScope().npc, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }   // what you carry that triggered the NPC's prejudice (empty if none)
+    else if (pro[lower]) v = pro[lower];
     else if (nouns[t]) v = PARTS[nouns[t]][c.parts[nouns[t]]].noun;
     else if (t === "height") v = heightText(c);
     else if (num[lower] !== undefined) v = num[lower];
@@ -277,7 +346,7 @@ function prose(s, ctx) {
     else if (t === "race") v = raceLabel(c);
     else if (t === "name") v = c.name || "you";
     else return m;
-    return t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
+    return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
   });
   return out;
 }

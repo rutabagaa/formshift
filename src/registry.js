@@ -7,7 +7,7 @@ const FS = {};                    // the public API object; ui.js fills in the r
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
-const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {};
+const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {};
@@ -25,6 +25,7 @@ FS.item = (id, def) => {   // an item with a `card` also makes its item card (na
   return def;
 };
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
+FS.npc = (id, def) => reg("npc", NPCS, id, def);   // a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice (see content/README.md). Enemies can carry the same fields.
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, def);
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag

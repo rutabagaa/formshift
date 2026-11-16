@@ -185,7 +185,7 @@ const FS = {};                    // the public API object; ui.js fills in the r
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
-const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {};
+const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {};
@@ -203,6 +203,7 @@ FS.item = (id, def) => {   // an item with a `card` also makes its item card (na
   return def;
 };
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
+FS.npc = (id, def) => reg("npc", NPCS, id, def);   // a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice (see content/README.md). Enemies can carry the same fields.
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, def);
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
@@ -252,6 +253,9 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
 //   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
 //   [tail] [wings] [horns] [sex] [chest] [ass]   colours: [cockcolor] [skincolor] [furcolor] (part `color` field, then GENITAL_COLORS, then DEFAULT_COLORS; c.colors overrides)
+//   Scoped thief tags: [thief:<scenario>] [thiefhe:<scenario>] [Thiefhe:<scenario>] [thiefreal:<scenario>] (any thief tag takes :<scenario>), [if thief:<scenario>:<tag>]. Unscoped thief tags read the scene / fight / hunt's thief, else state.thiefKey
+//   Fit (your cock area = length x girth, inches vs the scene NPC's fit / prefer data): [if fit:small|big|ok|prefer]  [if fit:<npc>:big]  fitvag / fitass the same.  Prejudice: [if prej]  [if prej:<reaction>]  [if prej:<npc>:<reaction|any>]  [prejtag] [prejreaction] (also [prejtag:<npc>])
+//   Cond-object keys (choice cond etc.): fit: "ok" | ["small","ok"], fitVag, fitAss, prej: true | "wary", notPrej, npc: "<id>" (names the NPC for these keys).  `next` may be a branch list [{ cond, scene }, ..., "fallback"].  Scene / event keys npc, scenario set the scope.
 //   Thief tags: [thief] [thiefreal] [thiefhe] [thiefhim] [thiefhis] [thiefhers] [thiefhimself], and [if thief:<tag or part id>] (the current swap thief, state.thieves[state.thiefKey])
 //   Slots: head covering arms lowerBody tail wings horns (none by default) torso chest ass genitals. Horn parts: bull_horns demon_horns imp_horns antlers; [if horns] is true with any
 //   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
@@ -287,7 +291,10 @@ const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"]
 // [max diameter in inches, objects]: the first row whose max exceeds the size wins. Writer: change the words freely.
 const BALL_OBJECTS = [[0.8, "marbles"], [1.2, "grapes"], [1.7, "walnuts"], [2.2, "plums"], [2.7, "eggs"], [3.2, "apples"], [3.8, "oranges"], [4.8, "grapefruits"], [7, "cantaloupes"], [99, "beach balls"]];
 const ADJ = {   // [threshold, word] ascending: the first row whose threshold exceeds the number wins
-  cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [99, "monstrous"]],
+  // cock length in inches (CoC-ish scale). A row is [max length (exclusive), [words]]: [cockadj] picks one word at render (cosmetic random), the tier word is first in each list.
+  // The word "monstrous" here is only prose: it is NOT the `monstrous` body tag (3+ non-human visible parts); no cond ever reads an adjective.
+  cock: [[3, ["tiny", "wee", "diminutive"]], [5, ["small", "slight", "compact"]], [7, ["modest", "average", "respectable"]], [9, ["healthy", "solid", "sturdy"]], [13, ["huge", "hefty", "formidable"]],
+    [18, ["massive", "hulking", "imposing"]], [30, ["enormous", "gargantuan", "colossal"]], [999, ["monstrous", "mammoth", "titanic"]]],
   ball: [[1.3, "tiny"], [2, "neat"], [3, "heavy"], [4.5, "swollen"], [7, "ridiculous"], [99, "wheelbarrow-grade"]],
   bust: [[1, "non-existent"], [3, "small"], [5, "modest"], [7, "generous"], [10, "heavy"], [14, "enormous"], [99, "absurd"]],
   ass:  [[2, "slim"], [4, "tidy"], [6, "round"], [8, "generous"], [99, "enormous"]]
@@ -1217,7 +1224,7 @@ FS.scene("svc_ship", { text: `You crawl under the awning, pull the blanket up[if
 
 FS.scene("svc_loft", { text: `You pay three coin and climb up into the hay loft. It's warm, it smells of cattle and clover, and the hay gets absolutely everywhere, but you sleep well.`, fx: [{ k: "coin", n: -3 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
-FS.scene("svc_room", { text: `[if likesmen]A chubby, cute tanuki porter in a green silk happi, his belly pushing the sash out in front of him,[else]A plump, pretty tanuki porter in a green silk happi tied tight across her chest,[/if] leads you down a corridor of glossy dark wood, past red and gold banners with Nuki's crest on them and painted scrolls of grinning tanuki with enormous balls. Your room has gold-leaf screens, a futon as thick as a mattress, and a bottle of [pick]sake[|]pear cider[/pick] on a lacquered tray that you didn't order. The porter takes a little longer than needed to turn down the bed, then bows on the way out. "Guests often find they want to stay longer. We have very good rates for that." The bed is so soft that you're asleep before you've decided whether to drink it.`, fx: [{ k: "coin", n: -10 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
+FS.scene("svc_room", { npc: "tanuki_porter", text: `[if likesmen]A chubby, cute tanuki porter in a green silk happi, his belly pushing the sash out in front of him,[else]A plump, pretty tanuki porter in a green silk happi tied tight across her chest,[/if] leads you down a corridor of glossy dark wood, past red and gold banners with Nuki's crest on them and painted scrolls of grinning tanuki with enormous balls. Your room has gold-leaf screens, a futon as thick as a mattress, and a bottle of [pick]sake[|]pear cider[/pick] on a lacquered tray that you didn't order. The porter takes a little longer than needed to turn down the bed, then bows on the way out. "Guests often find they want to stay longer. We have very good rates for that." The bed is so soft that you're asleep before you've decided whether to drink it.`, fx: [{ k: "coin", n: -10 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
 FS.scene("svc_warm", { text: `You find a ledge where the rock is warm to the touch and [if scaled]stretch out flat on it, belly to the stone, the way your body has been asking you to all day. The heat soaks right through your scales, and you sleep like the dead, waking slow, heavy, and perfectly content[else]curl up against it. You sleep deeply, and you wake up sweaty and well rested[/if][if winged], with your wings spread out on the stone[/if].`, fx: [{ k: "healFull" }, { k: "lust", n: -20 }, { k: "mental", n: 8 }] });
 
@@ -1227,6 +1234,21 @@ FS.scene("svc_salt", { text: `[placeholder: the healer knows the hex on sight. S
       { text: "Buy a pinch of binding salt (60 coin)", cond: { coinGte: 60 }, why: "You need 60 coin.", fx: [{ k: "coin", n: -60 }, { k: "item", id: "binding_salt" }] },
       { text: "Leave" }
     ] });
+CUR_FILE = "content/npcs/nuki.js";
+// Nuki, the resort owner (t_greet, t_ledger). Placeholder numbers (cock AREA = length x girth in inches).
+FS.npc("nuki", { name: "Nuki", note: "[placeholder] A shopkeeper's eye for stock. Hard to impress, harder to put off.",
+    fit: { min: 10 }, prefer: { min: 20, max: 60 },
+    prejudice: { demon: "wary" } });
+CUR_FILE = "content/npcs/otter_deckhand.js";
+// The otter deckhand of p_grunt_reaction. Placeholder numbers (cock AREA = length x girth in inches; a 6" human cock is about 8). Writer / the user: retune freely.
+FS.npc("otter_deckhand", { name: "Otter Deckhand", note: "[placeholder] Easygoing, takes a lot, likes a lot.",
+    fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
+    prejudice: { monstrous: "wary", demon: "wary" } });
+CUR_FILE = "content/npcs/tanuki_porter.js";
+// The tanuki porter at Nuki's resort (svc_room, t_porters). Placeholder numbers (cock AREA = length x girth in inches).
+FS.npc("tanuki_porter", { name: "Tanuki Porter", note: "[placeholder] Small, plump and professional. Trusts nobody who looks like a monster.",
+    fit: { max: 28 }, fitVag: { max: 28 }, fitAss: { min: 4, max: 20 }, prefer: { min: 5, max: 16 },
+    prejudice: { monstrous: "disgust", taur: "wary" } });
 CUR_FILE = "content/enemies/fennec.js";
 FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", sex: "f", hp: 70, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
    
@@ -1242,7 +1264,8 @@ FS.scene("win_fennec", { text: `[placeholder: win scene, Fennec Pirate]`, choice
 FS.scene("lose_fennec", { text: `[placeholder: loss scene, Fennec Pirate. She takes coin, dangles a charm in front of your eyes and counts you down. When you wake, her bare paws are in your lap and you cannot look anywhere else]`,
     fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }, { k: "kink", id: "paws" }] });
 CUR_FILE = "content/enemies/goblin_f.js";
-FS.enemy("goblin_f", { name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 74, reason: "none",
+FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, prejudice: { orc: "hostile" },   // placeholder fit (cock area, inches) and prejudice
+    name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 74, reason: "none",
     body: { form: "goblin", sex: "f", pro: "she", height: 144, coin: 14, numbers: { breasts: 8, ass: 8 } },
     tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 85, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },
@@ -1548,7 +1571,7 @@ FS.event("p_gossip", { r: "local", at: "perryn", area: "docks", title: "Sailors'
 CUR_FILE = "content/events/perryn/p_grunt_reaction.js";
 // A local reacts to you wearing the pig pirate's parts: an otter deckhand hookup. Needs the hex flag AND the Hair Trigger curse, so it cannot fire after a dispel.
 // Fires once. The name is the PIG_PIRATE_NAME constant (src/constants.js).
-FS.event("p_grunt_reaction", { r: "unique", at: "perryn", area: "docks", cond: { flag: "pig_hexed", curse: "Hair Trigger" }, title: "An Otter Deckhand", h: 2,
+FS.event("p_grunt_reaction", { r: "unique", at: "perryn", area: "docks", npc: "otter_deckhand", cond: { flag: "pig_hexed", curse: "Hair Trigger" }, title: "An Otter Deckhand", h: 2,
     text: `An otter deckhand buys you a grog at the dockside bar, then another, and his knee keeps finding yours under the table. When he nods at the door, you go. He pulls you up a ladder into a net loft over the water and kisses you hard against a pile of rope, all whiskers and damp fur.
 [x]His hand slides down the front of your trousers and stops. He pulls back and sniffs. Then he tugs your waistband open and stares down at the stubby chode, the steel ring through the tip, the fat sweaty balls.
 "That's Grunt's," he says. "That's ${PIG_PIRATE_NAME}'s cock. I'd know that ring anywhere."
@@ -1671,7 +1694,7 @@ FS.event("t_floor", { r: "local", at: "tsuzumi", area: "veranda", title: "The Ga
     text: `[placeholder: describe the gaming floor. Gambling as a transformation mechanic is not designed yet; this is a plain coin bet]`,
     choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `"Oho, a lucky streak! There are good things in store for you tonight, my friend, I can certainly tell."`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "luck", n: 1 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
 CUR_FILE = "content/events/tsuzumi/t_greet.js";
-FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", title: "Nuki Greets You", h: 1,
+FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", title: "Nuki Greets You", h: 1,
     text: `A tanuki waddles out from behind the bar to meet you. He stands about 4'4", round in the face and rounder in the tummy, in a moss-green haori over a waistcoat that strains at its bottom button. Under it, his fundoshi does its best with a heavy pair of balls. His bushy tail sways behind him. He looks you over from head to toe, slow, the way a shopkeeper looks over stock, and grins with all his teeth.\n"Well, well! Always a pleasure to see a new guest... tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
     choices: [{ text: "Accept a pear cider", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] });
 CUR_FILE = "content/events/tsuzumi/t_kitsune.js";
@@ -1681,7 +1704,7 @@ CUR_FILE = "content/events/tsuzumi/t_lanterns.js";
 FS.event("t_lanterns", { r: "local", at: "tsuzumi", area: "path", title: "Drifting Lanterns", h: 2, text: `[placeholder: paper lanterns drift along the path with nobody holding them]`,
     choices: [{ text: "Follow them", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you learn something]`, fx: [{ k: "mental", n: 3 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you lose the path]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Ignore them" }] });
 CUR_FILE = "content/events/tsuzumi/t_ledger.js";
-FS.event("t_ledger", { r: "unique", at: "tsuzumi", area: "veranda", title: "The Guest Book", h: 1,
+FS.event("t_ledger", { r: "unique", at: "tsuzumi", area: "veranda", npc: "nuki", title: "The Guest Book", h: 1,
     text: `[placeholder: Nuki writes your name in the guest book]\nNuki leans back in his seat, almost to the degree that you think he'd tip over.`, fx: [{ k: "flag", f: "nuki_guest" }, { k: "coin", n: 20 }] });
 CUR_FILE = "content/events/tsuzumi/t_midnight.js";
 FS.event("t_midnight", { r: "timed", at: "tsuzumi", area: "springs", time: ["night"], title: "Midnight Bath", h: 2, text: `[placeholder: a spirit shares the springs with you at midnight]`,
@@ -1689,8 +1712,17 @@ FS.event("t_midnight", { r: "timed", at: "tsuzumi", area: "springs", time: ["nig
 CUR_FILE = "content/events/tsuzumi/t_passage.js";
 FS.event("t_passage", { r: "unique", at: "tsuzumi", area: "veranda", cond: { flag: "dragon_noticed" }, title: "Passage to Scalefall", h: 1, text: `[placeholder: the dragon offers you passage to Scalefall]`, fx: [{ k: "flag", f: "scalefall_open" }, { k: "item", id: "dragon_token" }] });
 CUR_FILE = "content/events/tsuzumi/t_porters.js";
-FS.event("t_porters", { r: "local", at: "tsuzumi", area: "pier", title: "Tanuki Porters", h: 1, text: `[placeholder: tanuki porters carry guests' bags up from the pier]`,
-    choices: [{ text: "Carry a bag", fx: [{ k: "coin", n: 4 }] }, { text: "Move on" }] });
+// Placeholder event, and the worked example of fit / prejudice branching (see content/README.md, "Fit and prejudice").
+// The "Ask for a private tour" choice is hidden without a cock, greyed (with a reason) when you are too big for the porter, and then branches: a wary porter (prejudice) first, then the porter's favourite size, else the plain scene.
+FS.event("t_porters", { r: "local", at: "tsuzumi", area: "pier", npc: "tanuki_porter", title: "Tanuki Porters", h: 1, text: `[placeholder: tanuki porters carry guests' bags up from the pier]
+[if prej]*(placeholder: the porter's eyes stop on your [prejtag] parts, and the smile goes professional. Reaction: [prejreaction].)*[/if]`,
+    choices: [{ text: "Carry a bag", fx: [{ k: "coin", n: 4 }] },
+      { text: "Ask for a private tour", show: { tag: "cock" }, cond: { fit: ["small", "ok"] }, why: "Too big for the porter.",
+        next: [{ cond: { prej: true }, scene: "t_porter_wary" }, { cond: { fit: "prefer" }, scene: "t_porter_prefer" }, "t_porter_ok"] },
+      { text: "Move on" }] });
+FS.scene("t_porter_prefer", { text: `[placeholder: the porter looks you over and likes what is there. A good tour follows]`, fx: [{ k: "lust", n: -20 }] });
+FS.scene("t_porter_wary", { text: `[placeholder: the porter stays polite and keeps a table between you. The tour is short and stays on the corridors]` });
+FS.scene("t_porter_ok", { text: `[placeholder: the porter gives you a perfectly fine tour, with a few lingering stops]`, fx: [{ k: "lust", n: -10 }] });
 CUR_FILE = "content/events/tsuzumi/t_show.js";
 FS.event("t_show", { r: "timed", at: "tsuzumi", area: "veranda", time: ["evening", "night"], title: "Evening Show", h: 2, text: `[placeholder: the tanuki staff put on a show on the veranda]`, fx: [{ k: "lust", n: 6 }, { k: "mental", n: 2 }] });
 CUR_FILE = "content/events/tsuzumi/t_shrine.js";
@@ -1781,7 +1813,10 @@ function weightedPick(list) {
 // ---------------------------------------------------------------- creatures & bodies
 function sexOf(c) { return c.parts.genitals.endsWith("_f") ? "f" : "m"; }
 function fmtNum(n) { return (Math.round(n * 10) / 10).toString(); }
-function adjFor(table, n) { for (const [lim, w] of ADJ[table]) if (n < lim) return w; return ADJ[table][ADJ[table].length - 1][1]; }
+function adjFor(table, n) {   // a row's word may be a list: pick one (cosmetic random, never the seeded RNG)
+  const rows = ADJ[table], row = rows.find(r => n < r[0]) || rows[rows.length - 1], w = row[1];
+  return Array.isArray(w) ? w[Math.floor(Math.random() * w.length)] : w;
+}
 function clampEndow(k, v) { const [lo, hi] = ENDOW_LIMITS[k]; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" ? Math.round(v) : Math.round(v * 10) / 10, lo, hi); }
 function syncChest(c) { const b = c.body.breasts; c.parts.chest = b <= 0 ? "flat" : b <= 4 ? "modest" : "full"; }
 function makeCreature(o) {
@@ -1927,6 +1962,12 @@ function checkCond(k, c) {
   if (k.hasKink && !((c.kinks || []).length > 0)) return false;
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
   if (k.canSwap && ((typeof k.canSwap === "string" ? (state.thieves || {})[k.canSwap] : curThief()) || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body (canSwap: "<scenario>" checks that scenario's thief), and swaps are not disabled
+  { const npc = k.npc || curScope().npc, anyOf = (v, f) => arr(v).some(f);   // npc: explicit NPC id for the fit / prej keys of this cond (else the scene's NPC)
+    if (k.fit && !anyOf(k.fit, w => fitState("fit", npc, null, w))) return false;
+    if (k.fitVag && !anyOf(k.fitVag, w => fitState("fitvag", npc, null, w))) return false;
+    if (k.fitAss && !anyOf(k.fitAss, w => fitState("fitass", npc, null, w))) return false;
+    if (k.prej && !anyOf(k.prej, r => prejIs(npc, c, r))) return false;
+    if (k.notPrej && anyOf(k.notPrej, r => prejIs(npc, c, r))) return false; }
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
   if (k.heightLtIn != null && derive(c).heightCm / 2.54 >= k.heightLtIn) return false;
@@ -1946,6 +1987,52 @@ function checkCond(k, c) {
   return true;
 }
 
+// ---------------------------------------------------------------- scene scope, NPC fit and prejudice
+// The SCOPE is "who this scene is about": { npc (an NPCS or ENEMIES id), scenario (a thief slot) }. It comes from, in order: the fight you are in (the enemy id; a hunt uses that thief's slot),
+// the current scene (`npc` / `scenario` on the scene or event; win_<enemy> / lose_<enemy> scenes use that enemy), else nothing. Unscoped thief tags then fall back to state.thiefKey.
+let SCOPE = null;   // set while a scene or choice runs, so the prose in its follow-ups and fx still knows the NPC
+function sceneScope(id) {
+  const s = SCENES[id]; if (!s) return null;
+  let npc = s.npc || null; const m = /^(?:ev_)?(?:win|lose)_(.+)$/.exec(id);
+  if (!npc && m && ENEMIES[m[1]]) npc = m[1];
+  const sc = s.scenario || npc; return npc || sc ? { npc, scenario: sc } : null;
+}
+function curScope() {
+  if (!state) return {};
+  if (state.mode === "combat" && state.combat) { const cb = state.combat; return { npc: cb.enemyId, scenario: cb.hunt ? cb.thiefKey : cb.enemyId }; }
+  if (state.scene) { const x = sceneScope(state.scene.id); if (x) return x; }
+  return SCOPE || {};
+}
+const npcDef = id => (id && (NPCS[id] || ENEMIES[id])) || null;
+function thiefFor(scenario) {   // explicit scenario: that slot only. Otherwise the scoped scenario's thief, else the current one (state.thiefKey)
+  const T = (state && state.thieves) || {};
+  if (scenario) return T[scenario] || null;
+  const sc = curScope().scenario; return (sc && T[sc]) || curThief();
+}
+// Fit (CoC Edryn style). Your cock AREA is length x girth in inches. NPC data: fit {min, max} (what they can take; below min is too small, above max too big), prefer {min, max} (a soft window).
+// Orifice versions: fitVag / preferVag and fitAss / preferAss (same area measure, for that hole). No cock: every fit cond is false. No data for that key: only "ok" is true.
+const cockArea = c => (c && c.body && derive(c).tags.has("cock") ? Math.round(c.body.cockLen * girthOf(c) * 10) / 10 : 0);
+const FIT_KEYS = { fit: ["fit", "prefer"], fitvag: ["fitVag", "preferVag"], fitass: ["fitAss", "preferAss"] };
+function fitState(kind, npcId, c, want) {   // want: small | big | ok | prefer
+  c = c || state.player; const d = npcDef(npcId), keys = FIT_KEYS[kind.toLowerCase()]; if (!d || !keys || !derive(c).tags.has("cock")) return false;
+  const a = cockArea(c), f = d[keys[0]], p = d[keys[1]];
+  if (want === "prefer") return !!p && a >= (p.min == null ? 0 : p.min) && a <= (p.max == null ? Infinity : p.max);
+  const small = !!f && f.min != null && a < f.min, big = !!f && f.max != null && a > f.max;
+  return want === "small" ? small : want === "big" ? big : want === "ok" ? !small && !big : false;
+}
+// Prejudice: NPC data prejudice { <derived tag or species>: <reaction> }. The first entry (in the order written) whose tag you carry is the match: { tag, reaction }, else null.
+function prejudiceOf(npcId, c) {
+  c = c || state.player; const d = npcDef(npcId); if (!d || !d.prejudice) return null;
+  const k = Object.keys(d.prejudice).find(t => hasTag(c, t) || !!derive(c).species[t]); return k ? { tag: k, reaction: d.prejudice[k] } : null;
+}
+const prejIs = (npcId, c, r) => { const m = prejudiceOf(npcId, c); return !!m && (r == null || r === true || r === "any" || m.reaction === r); };
+// `next` may be a branch list: [{ cond, scene }, ..., "fallback"]: the first entry whose cond holds wins, a plain string (or an entry with no cond) always holds.
+function nextScene(n) {
+  if (!Array.isArray(n)) return n || null;
+  for (const e of n) { if (typeof e === "string") return e; if (!e.cond || checkCond(e.cond)) return e.scene; }
+  return null;
+}
+
 // ---------------------------------------------------------------- prose parser (tiny tag language)
 function raceLabel(c) {
   const d = derive(c), keys = Object.keys(d.species);
@@ -1960,7 +2047,14 @@ function raceLabel(c) {
 // (the first time this text id renders; see prose ctx.id and state.seenText). `!` negates any of them.
 function condTrue(name, c, first, th) {
   if (name === "first") return !!first;
-  if (name.startsWith("thief:")) { const x = name.slice(6); return !!(th && (derive(th.rec).tags.has(x) || Object.values(th.rec.parts).includes(x))); }   // [if thief:<tag or part id>]: the thief's body
+  if (name.startsWith("thief:")) {   // [if thief:<tag or part id>] reads the scene's thief; [if thief:<scenario>:<tag or part id>] reads that scenario's thief
+    const p = name.split(":"), x = p[p.length - 1], t = p.length >= 3 ? thiefFor(p[1]) : th;
+    return !!(t && (derive(t.rec).tags.has(x) || Object.values(t.rec.parts).includes(x)));
+  }
+  { const p = name.split(":");
+    if (FIT_KEYS[p[0]] && p.length >= 2) return fitState(p[0], p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if fit:big] / [if fit:<npc>:big]; fitvag, fitass the same
+    if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
+  }
   if (name === "likesmen" || name === "likeswomen") return attractedTo(c, name === "likesmen" ? "m" : "f") === true;   // attractedTo(): orientation, and an imposed straight / gay kink (the pig hex) overrides it; bi is both
   if (name === "scaled") {   // a scales covering, or any reptile / dragon / kobold part or tag (none of these forms exist yet; the cond works once they do)
     const d = derive(c), cov = PARTS.covering && PARTS.covering[c.parts.covering];
@@ -2003,23 +2097,30 @@ function proseTags(s, c, first, th) {
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
   const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
-  const th = ctx.scenario ? (state.thieves || {})[ctx.scenario] : curThief();   // [thief] tags and [if thief:..] read this thief (the current one, or ctx.scenario)
+  const th = thiefFor(ctx.scenario);   // [thief] tags and [if thief:..] read this thief: ctx.scenario, else the scene's, else the current one
   let out = proseTags(String(s), c, first, th);
   if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const b = c.body || {};
-  const num = { cocklen: fmtNum(b.cockLen), cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
+  const num = { cocklen: fmtNum(b.cockLen), cockadj: c.body && derive(c).tags.has("cock") ? adjFor("cock", b.cockLen) : "", cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
   out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
   const gp = PARTS.genitals[c.parts.genitals], cv = PARTS.covering[c.parts.covering], co = c.colors || {};
   num.cockcolor = co.cock || (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock;
   num.skincolor = co.skin || (cv && cv.color) || DEFAULT_COLORS.skin; num.furcolor = co.fur || (cv && cv.color) || DEFAULT_COLORS.fur;
-  { const tp = PRONOUNS[th ? presentedPro(th.rec) : "they"], tn = th ? th.wearsName || "someone" : "someone";
-    num.thief = tn; num.thiefreal = th && th.name ? th.name : tn;   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
-    ["he", "him", "his", "hers", "himself"].forEach(k => { num["thief" + k] = tp[k]; }); }
+  const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
+    ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
+  Object.assign(num, thiefVals(th));
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
-  out = out.replace(/\[(\w+)\]/g, (m, t) => {
+  out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
     const lower = t.toLowerCase(); let v;
-    if (pro[lower]) v = pro[lower];
+    if (arg) {   // scoped forms: [thief:imp] [thiefhe:imp] [Thiefhe:imp] [thiefreal:imp], [prejtag:<npc>] [prejreaction:<npc>]
+      if (/^thief/.test(lower)) v = thiefVals(thiefFor(arg))[lower];
+      else if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(arg, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }
+      if (v === undefined) return m;
+      return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
+    }
+    if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(curScope().npc, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }   // what you carry that triggered the NPC's prejudice (empty if none)
+    else if (pro[lower]) v = pro[lower];
     else if (nouns[t]) v = PARTS[nouns[t]][c.parts[nouns[t]]].noun;
     else if (t === "height") v = heightText(c);
     else if (num[lower] !== undefined) v = num[lower];
@@ -2027,7 +2128,7 @@ function prose(s, ctx) {
     else if (t === "race") v = raceLabel(c);
     else if (t === "name") v = c.name || "you";
     else return m;
-    return t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
+    return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
   });
   return out;
 }
@@ -2619,7 +2720,7 @@ function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   const hunted = opts.hunt ? state.thieves[opts.thiefKey || state.thiefKey] : null, body = hunted ? hunted.rec : (opts.body || makeFoeBody(enemyId));
   if (hunted) { state.thiefKey = hunted.scenario; hunted.met++; }
-  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, body,
+  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, thiefKey: hunted ? hunted.scenario : null, body,
     enemy: { name: hunted ? (hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
@@ -2766,11 +2867,13 @@ function pickVariant(base) { if (!base.variants) return -1; for (let i = 0; i < 
 function runScene(id, src, chain) {   // chain: a follow-on scene of the same event (keeps the lead-in marker)
   const base = SCENES[id]; if (!base) throw new Error("missing scene " + id);
   if (!chain) state.leadFrom = state.log.length;
-  const v = pickVariant(base), s = sceneDef(id, v);
+  const v = pickVariant(base), s = sceneDef(id, v), sc = sceneScope(id);
+  if (sc || !chain) SCOPE = sc;   // who the scene is about (see curScope); a chained scene with none of its own keeps the last one
   if (s.text) log(prose(s.text, { id: "scene:" + id }));
   state.mode = "explore"; state.scene = null;
   applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
   if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; if (!chain && /^ev_/.test(id)) drunkAutoChoice(); }
+  if (state.mode !== "scene") SCOPE = null;
 }
 // Drunk: with a small chance an event-start scene picks a random available non-Decline choice for you, and says so. (Chained scenes never do.)
 const isDecline = ch => ch.decline || /^(Decline|Leave|Walk on|Walk away|Ignore|Refuse|Look away)\b/i.test(ch.text);
@@ -2798,6 +2901,10 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
 }
 function chooseScene(i) {
   if (state.mode !== "scene" || !state.scene) return false;
+  const sc = sceneScope(state.scene.id); if (sc) SCOPE = sc;
+  try { return chooseScene0(i); } finally { if (state.mode !== "scene") SCOPE = null; }
+}
+function chooseScene0(i) {
   const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
   if (!ch || !choiceShown(ch) || !checkCond(ch.cond)) return false;
   state.scene = null; state.mode = "explore";
@@ -2805,12 +2912,13 @@ function chooseScene(i) {
   if (ch.check) {
     const r = rollCheck(ch.check.stat, ch.check.dc), br = r.pass ? ch.pass : ch.fail;
     log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}): rolled ${r.roll} + ${statOf(state.player, ch.check.stat)} = ${r.total}. ${r.pass ? "Success" : "Failure"}.*`);
-    if (br) { if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (br.next && state.mode !== "combat" && state.mode !== "end") runScene(br.next, null, true); }
+    if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
     return true;
   }
+  const cn = nextScene(ch.next);   // branch lists are decided as you choose, before the fx change anything
   applyFx(ch.fx || [], "choice");
   if (ch.roll && state.mode !== "end") rollOutcome(ch.roll);
-  if (ch.next && state.mode !== "combat" && state.mode !== "end") runScene(ch.next, null, true);
+  if (cn && state.mode !== "combat" && state.mode !== "end") runScene(cn, null, true);
   return true;
 }
 // A hidden weighted roll on a choice: ch.roll = [{ id, w, cond, unique, reason, text, fx, next }]. Uses the seeded RNG. Outcomes whose cond fails (or a unique one already fired) are left out and the
@@ -2822,9 +2930,10 @@ function rollOutcome(list) {
   if (!pick) return;
   if (devMode()) log(`*(dev) roll: ${pick.id}. Odds: ${ok.map(o => `${o.id} ${Math.round(100 * o.w / total)}%`).join(", ")}.*`);
   if (pick.unique) state.flags["rolled_" + pick.id] = true;
+  const pn = nextScene(pick.next);
   if (pick.text) log(prose(pick.text));
   applyFx(pick.fx || [], "choice");
-  if (pick.next && state.mode !== "combat" && state.mode !== "end") runScene(pick.next, null, true);
+  if (pn && state.mode !== "combat" && state.mode !== "end") runScene(pn, null, true);
 }
 function applyFx(list, src) {
   list.forEach(f => {
@@ -3388,7 +3497,7 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemCards, itemUsable, curThief, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
+    useItem, itemCards, itemUsable, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
     DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;

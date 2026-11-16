@@ -3,7 +3,7 @@
 // Order is fixed and stable: head, registry, constants, content (dirs in CONTENT_ORDER, files sorted by name), engine, ui, tail.
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), rd = p => fs.readFileSync(path.join(root, p), "utf8");
-const CONTENT_ORDER = ["parts", "cards", "curses", "items", "kinks", "bad_ends", "scenes", "enemies", "islands", "events", "sea_events", "ship.js"];
+const CONTENT_ORDER = ["parts", "cards", "curses", "items", "kinks", "bad_ends", "scenes", "npcs", "enemies", "islands", "events", "sea_events", "ship.js"];
 const args = process.argv.slice(2), quiet = args.includes("--quiet");
 
 function listContent() {   // [{rel, text}] in stable order; sub-folders (events/<island>/) are sorted by name too

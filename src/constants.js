@@ -3,6 +3,9 @@
 //   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
 //   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
 //   [tail] [wings] [horns] [sex] [chest] [ass]   colours: [cockcolor] [skincolor] [furcolor] (part `color` field, then GENITAL_COLORS, then DEFAULT_COLORS; c.colors overrides)
+//   Scoped thief tags: [thief:<scenario>] [thiefhe:<scenario>] [Thiefhe:<scenario>] [thiefreal:<scenario>] (any thief tag takes :<scenario>), [if thief:<scenario>:<tag>]. Unscoped thief tags read the scene / fight / hunt's thief, else state.thiefKey
+//   Fit (your cock area = length x girth, inches vs the scene NPC's fit / prefer data): [if fit:small|big|ok|prefer]  [if fit:<npc>:big]  fitvag / fitass the same.  Prejudice: [if prej]  [if prej:<reaction>]  [if prej:<npc>:<reaction|any>]  [prejtag] [prejreaction] (also [prejtag:<npc>])
+//   Cond-object keys (choice cond etc.): fit: "ok" | ["small","ok"], fitVag, fitAss, prej: true | "wary", notPrej, npc: "<id>" (names the NPC for these keys).  `next` may be a branch list [{ cond, scene }, ..., "fallback"].  Scene / event keys npc, scenario set the scope.
 //   Thief tags: [thief] [thiefreal] [thiefhe] [thiefhim] [thiefhis] [thiefhers] [thiefhimself], and [if thief:<tag or part id>] (the current swap thief, state.thieves[state.thiefKey])
 //   Slots: head covering arms lowerBody tail wings horns (none by default) torso chest ass genitals. Horn parts: bull_horns demon_horns imp_horns antlers; [if horns] is true with any
 //   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
@@ -38,7 +41,10 @@ const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"]
 // [max diameter in inches, objects]: the first row whose max exceeds the size wins. Writer: change the words freely.
 const BALL_OBJECTS = [[0.8, "marbles"], [1.2, "grapes"], [1.7, "walnuts"], [2.2, "plums"], [2.7, "eggs"], [3.2, "apples"], [3.8, "oranges"], [4.8, "grapefruits"], [7, "cantaloupes"], [99, "beach balls"]];
 const ADJ = {   // [threshold, word] ascending: the first row whose threshold exceeds the number wins
-  cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [99, "monstrous"]],
+  // cock length in inches (CoC-ish scale). A row is [max length (exclusive), [words]]: [cockadj] picks one word at render (cosmetic random), the tier word is first in each list.
+  // The word "monstrous" here is only prose: it is NOT the `monstrous` body tag (3+ non-human visible parts); no cond ever reads an adjective.
+  cock: [[3, ["tiny", "wee", "diminutive"]], [5, ["small", "slight", "compact"]], [7, ["modest", "average", "respectable"]], [9, ["healthy", "solid", "sturdy"]], [13, ["huge", "hefty", "formidable"]],
+    [18, ["massive", "hulking", "imposing"]], [30, ["enormous", "gargantuan", "colossal"]], [999, ["monstrous", "mammoth", "titanic"]]],
   ball: [[1.3, "tiny"], [2, "neat"], [3, "heavy"], [4.5, "swollen"], [7, "ridiculous"], [99, "wheelbarrow-grade"]],
   bust: [[1, "non-existent"], [3, "small"], [5, "modest"], [7, "generous"], [10, "heavy"], [14, "enormous"], [99, "absurd"]],
   ass:  [[2, "slim"], [4, "tidy"], [6, "round"], [8, "generous"], [99, "enormous"]]

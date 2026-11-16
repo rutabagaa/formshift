@@ -342,7 +342,7 @@ function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
   const hunted = opts.hunt ? state.thieves[opts.thiefKey || state.thiefKey] : null, body = hunted ? hunted.rec : (opts.body || makeFoeBody(enemyId));
   if (hunted) { state.thiefKey = hunted.scenario; hunted.met++; }
-  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, body,
+  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, thiefKey: hunted ? hunted.scenario : null, body,
     enemy: { name: hunted ? (hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
     draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
   if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
@@ -489,11 +489,13 @@ function pickVariant(base) { if (!base.variants) return -1; for (let i = 0; i < 
 function runScene(id, src, chain) {   // chain: a follow-on scene of the same event (keeps the lead-in marker)
   const base = SCENES[id]; if (!base) throw new Error("missing scene " + id);
   if (!chain) state.leadFrom = state.log.length;
-  const v = pickVariant(base), s = sceneDef(id, v);
+  const v = pickVariant(base), s = sceneDef(id, v), sc = sceneScope(id);
+  if (sc || !chain) SCOPE = sc;   // who the scene is about (see curScope); a chained scene with none of its own keeps the last one
   if (s.text) log(prose(s.text, { id: "scene:" + id }));
   state.mode = "explore"; state.scene = null;
   applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
   if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; if (!chain && /^ev_/.test(id)) drunkAutoChoice(); }
+  if (state.mode !== "scene") SCOPE = null;
 }
 // Drunk: with a small chance an event-start scene picks a random available non-Decline choice for you, and says so. (Chained scenes never do.)
 const isDecline = ch => ch.decline || /^(Decline|Leave|Walk on|Walk away|Ignore|Refuse|Look away)\b/i.test(ch.text);
@@ -521,6 +523,10 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
 }
 function chooseScene(i) {
   if (state.mode !== "scene" || !state.scene) return false;
+  const sc = sceneScope(state.scene.id); if (sc) SCOPE = sc;
+  try { return chooseScene0(i); } finally { if (state.mode !== "scene") SCOPE = null; }
+}
+function chooseScene0(i) {
   const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
   if (!ch || !choiceShown(ch) || !checkCond(ch.cond)) return false;
   state.scene = null; state.mode = "explore";
@@ -528,12 +534,13 @@ function chooseScene(i) {
   if (ch.check) {
     const r = rollCheck(ch.check.stat, ch.check.dc), br = r.pass ? ch.pass : ch.fail;
     log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}): rolled ${r.roll} + ${statOf(state.player, ch.check.stat)} = ${r.total}. ${r.pass ? "Success" : "Failure"}.*`);
-    if (br) { if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (br.next && state.mode !== "combat" && state.mode !== "end") runScene(br.next, null, true); }
+    if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
     return true;
   }
+  const cn = nextScene(ch.next);   // branch lists are decided as you choose, before the fx change anything
   applyFx(ch.fx || [], "choice");
   if (ch.roll && state.mode !== "end") rollOutcome(ch.roll);
-  if (ch.next && state.mode !== "combat" && state.mode !== "end") runScene(ch.next, null, true);
+  if (cn && state.mode !== "combat" && state.mode !== "end") runScene(cn, null, true);
   return true;
 }
 // A hidden weighted roll on a choice: ch.roll = [{ id, w, cond, unique, reason, text, fx, next }]. Uses the seeded RNG. Outcomes whose cond fails (or a unique one already fired) are left out and the
@@ -545,9 +552,10 @@ function rollOutcome(list) {
   if (!pick) return;
   if (devMode()) log(`*(dev) roll: ${pick.id}. Odds: ${ok.map(o => `${o.id} ${Math.round(100 * o.w / total)}%`).join(", ")}.*`);
   if (pick.unique) state.flags["rolled_" + pick.id] = true;
+  const pn = nextScene(pick.next);
   if (pick.text) log(prose(pick.text));
   applyFx(pick.fx || [], "choice");
-  if (pick.next && state.mode !== "combat" && state.mode !== "end") runScene(pick.next, null, true);
+  if (pn && state.mode !== "combat" && state.mode !== "end") runScene(pn, null, true);
 }
 function applyFx(list, src) {
   list.forEach(f => {
