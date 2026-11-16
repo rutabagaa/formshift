@@ -286,7 +286,7 @@ const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"]
 // [max diameter in inches, objects]: the first row whose max exceeds the size wins. Writer: change the words freely.
 const BALL_OBJECTS = [[0.8, "marbles"], [1.2, "grapes"], [1.7, "walnuts"], [2.2, "plums"], [2.7, "eggs"], [3.2, "apples"], [3.8, "oranges"], [4.8, "grapefruits"], [7, "cantaloupes"], [99, "beach balls"]];
 const ADJ = {   // [threshold, word] ascending: the first row whose threshold exceeds the number wins
-  cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [18, "monstrous"], [99, "frankly structural"]],
+  cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [99, "monstrous"]],
   ball: [[1.3, "tiny"], [2, "neat"], [3, "heavy"], [4.5, "swollen"], [7, "ridiculous"], [99, "wheelbarrow-grade"]],
   bust: [[1, "non-existent"], [3, "small"], [5, "modest"], [7, "generous"], [10, "heavy"], [14, "enormous"], [99, "absurd"]],
   ass:  [[2, "slim"], [4, "tidy"], [6, "round"], [8, "generous"], [99, "enormous"]]
@@ -1320,12 +1320,12 @@ FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sa
     body: { form: "otter", sex: "m", pro: "he", height: 176, coin: 16 },
     tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 75, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
-    desc: `[placeholder: describe the otter pirate. A sleek brown otter in a stained sailor's vest, smelling of brine and old sweat]`,
+    desc: `A sleek brown otter in a [pick]salt-stained[|]faded[/pick] sailor's vest and not much else, with a boarding axe slung easy over one shoulder. He smells of brine and [pick]old sweat[|]a long week at sea[/pick], and he's grinning at you like this is the best part of his day. His tail sways behind him, thick and heavy; his feet are bare and webbed, planted wide on the boards like he's never lost his footing in his life.`,
     pattern: [{ name: "Boarding Axe", dmg: 18 }, { name: "Roll With It", block: 8 }, { name: "Wink and Grin", lust: 12, mental: 2 }] });
 
-FS.scene("win_otter", { text: `[placeholder: win scene, Otter Pirate]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
+FS.scene("win_otter", { text: `The otter goes down on his rump with a grunt and a laugh, and his axe skitters off out of reach. He doesn't go for it. He just leans back on his elbows, vest fallen open, and looks you over. "Alright, you got me," he says. "Purse is on my belt. Or..." He lets his legs fall open a little, sheath fattening in the fur between them, and wiggles his toes at you. "You could take something else. Up to you, mate."`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
-FS.scene("lose_otter", { text: `[placeholder: loss scene, Otter Pirate. He takes coin and leaves you smelling of him]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
+FS.scene("lose_otter", { text: `You end up flat on the deck with the otter sat square on your chest, heavy and warm and laughing. He takes his time going through your pockets, and while he's at it he takes his time in general... grinding his musky crotch against you, rubbing a damp, webbed foot over your face till you're breathing nothing but salt and otter.[if likesmen] You don't fight it as hard as you could.[/if] "Something to remember me by," he says, and pats your cheek with it. He's off with [pick]a handful of your coin[|]your coin[/pick] before you've got your breath back, and the smell of him doesn't wash out for hours.`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
 CUR_FILE = "content/islands/jungle.js";
 // PLACEHOLDER island: a very large jungle, the next island to write. Locked until found (sea event sea_jungle_smoke, or f_jungle_view on Scalefall).
 FS.island("jungle", { name: "(Jungle Isle)", short: "(Jungle Isle)", dock: "landing",

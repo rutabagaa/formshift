@@ -37,7 +37,7 @@ const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"]
 // [max diameter in inches, objects]: the first row whose max exceeds the size wins. Writer: change the words freely.
 const BALL_OBJECTS = [[0.8, "marbles"], [1.2, "grapes"], [1.7, "walnuts"], [2.2, "plums"], [2.7, "eggs"], [3.2, "apples"], [3.8, "oranges"], [4.8, "grapefruits"], [7, "cantaloupes"], [99, "beach balls"]];
 const ADJ = {   // [threshold, word] ascending: the first row whose threshold exceeds the number wins
-  cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [18, "monstrous"], [99, "frankly structural"]],
+  cock: [[4, "dainty"], [6, "modest"], [8, "healthy"], [10, "generous"], [13, "impressive"], [99, "monstrous"]],
   ball: [[1.3, "tiny"], [2, "neat"], [3, "heavy"], [4.5, "swollen"], [7, "ridiculous"], [99, "wheelbarrow-grade"]],
   bust: [[1, "non-existent"], [3, "small"], [5, "modest"], [7, "generous"], [10, "heavy"], [14, "enormous"], [99, "absurd"]],
   ass:  [[2, "slim"], [4, "tidy"], [6, "round"], [8, "generous"], [99, "enormous"]]
