@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Builds formshift_prototype.html from src/ + content/**. Usage: node scripts/build.js [--no-lint] [--quiet]
-// Order is fixed and stable: head, registry, constants, content (dirs in CONTENT_ORDER, files sorted by name), engine, ui, tail.
+// Order is fixed and stable: head, registry, constants, content (dirs in CONTENT_ORDER, files sorted by name), engine (ENGINE_FILES), ui, tail.
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), rd = p => fs.readFileSync(path.join(root, p), "utf8");
 const CONTENT_ORDER = ["parts", "cards", "curses", "items", "kinks", "bad_ends", "scenes", "npcs", "enemies", "islands", "events", "sea_events", "ship.js"];
+// engine files in load order (all one script: declarations only, plus the init call at the end of world.js)
+const ENGINE_FILES = ["state.js", "body.js", "player.js", "npc.js", "prose.js", "swap.js", "combat.js", "scenes.js", "world.js"];
 const args = process.argv.slice(2), quiet = args.includes("--quiet");
 
 function listContent() {   // [{rel, text}] in stable order; sub-folders (events/<island>/) are sorted by name too
@@ -32,7 +34,7 @@ if (require.main === module) {
     const errors = require("./lint_content.js").lintParts(lintParts);
     if (errors.length) { console.error("\ncontent lint: " + errors.length + " problem(s)\n  " + errors.join("\n  ") + "\n"); process.exit(1); }
   }
-  const html = [rd("src/head.html"), rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap), rd("src/engine1.js"), rd("src/engine2.js"), rd("src/ui.js"), rd("src/dev.js"), rd("src/boot.js"), rd("src/tail.html")].join("");
+  const html = [rd("src/head.html"), rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap), ...ENGINE_FILES.map(f => rd("src/" + f)), rd("src/ui.js"), rd("src/dev.js"), rd("src/boot.js"), rd("src/tail.html")].join("");
   fs.writeFileSync(path.join(root, "formshift_prototype.html"), html);
   if (!quiet) console.log(`built ${html.split("\n").length} lines from ${content.length} content files`);
 }

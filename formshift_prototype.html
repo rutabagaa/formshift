@@ -1810,6 +1810,73 @@ function weightedPick(list) {
   return list[list.length - 1];
 }
 
+
+// ---------------------------------------------------------------- new game / save / migration
+function newGame(opts) {
+  opts = opts || {};
+  const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
+  const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
+  state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+  state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
+  const p = state.player;
+  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+  log(`*Formshift v${GAME_VERSION}.*`);
+  if (opts.skipIntro) { advance(30); state.player.lust = 0; moveTo(START_ISLAND); }   // the crossing does not count as libido time: you arrive calm
+  else runScene("intro_pencreak");
+  return state;
+}
+// v0.5 was a clean reset: nothing older than SAVE_VERSION loads. Future bumps add MIGRATIONS[n] (n -> n+1) here.
+const MIGRATIONS = { 6: s => s,
+  7: s => { s.player.libido = LIBIDO_BASE; s.player.kinks = []; s.aboard = false; s.voyage = null; s.foe = null; s.leadFrom = null; if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
+    if (s.identity) { s.identity.theftAs = null; s.identity.corrAs = null; s.identity.eventAs = null; } return s; } };   // 7 -> 8 (v0.7): libido, kinks, the ship, one record format   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
+// a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
+const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
+const defaultPart = slot => FORMS.human.parts[slot] || DEFAULT_PARTS[slot] || Object.keys(PARTS[slot])[0];
+function migrate(s) {
+  if (!s || typeof s !== "object") throw new Error("bad save");
+  let v = s.saveVersion || 1;
+  if (v > SAVE_VERSION) throw new Error("save is from a newer version");
+  while (v < SAVE_VERSION) { const f = MIGRATIONS[v]; if (!f) throw new Error("this save is from an older version (v" + v + ") and cannot be loaded"); s = f(s); v++; s.saveVersion = v; }
+  return validate(s);
+}
+function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
+  const LEGACY_HORNS = { bull: "bull_horns", demon: "demon_horns", imp: "imp_horns", stag: "antlers" };   // before the horns slot, these heads carried their horns
+  const fixBody = c => { if (!c.parts.horns) c.parts.horns = LEGACY_HORNS[c.parts.head] || "none"; Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]);
+    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
+    c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
+  if (!s.thieves) {   // saves from before thieves were keyed by scenario: state.thief (+ state.swappedWith) becomes thieves[scenario]
+    s.thieves = {}; s.thiefKey = null;
+    if (s.thief) { const t = s.thief, w = s.swappedWith, key = t.by || "imp";
+      s.thieves[key] = { scenario: key, by: key, name: w ? w.name : null, wearsName: w ? w.originalPlayerName : (t.rec && t.rec.name) || "", originalName: w ? w.originalPlayerName : "", variant: w ? w.variant : (t.rec && t.rec.variant) || null, rec: t.rec, loc: t.loc, kinks: !!t.kinks, named: !!w, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
+      s.thiefKey = key; }
+  }
+  delete s.thief; delete s.swappedWith;
+  Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
+  fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
+  s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
+  s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
+  if (!s.flags.islands_gated) { s.flags.islands_gated = true; ['found_tsuzumi', 'found_angus', 'scalefall_open'].forEach(f => { s.flags[f] = true; }); }   // saves from before islands were locked keep every island they had
+  s.seenText = s.seenText || {};
+  s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
+  if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
+  if (s.voyage) s.loc = null;
+  if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
+  if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
+  s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+  s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
+  return s;
+}
+function saveGame() {
+  if (state.mode === "end") { log("*You can't save a finished run.*"); return false; }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); log("*Game saved.*"); return true; } catch (e) { log("*Save failed: " + e.message + "*"); return false; }
+}
+function loadGame() {
+  let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!raw) { log("*No save found.*"); return false; }
+  try { state = migrate(JSON.parse(raw)); log("*Game loaded.*"); return true; } catch (e) { log("*Could not load save: " + e.message + "*"); return false; }
+}
+// ---------------------------------------------------------------- src/body.js: creatures, body numbers, derived tags, conds, transformation
 // ---------------------------------------------------------------- creatures & bodies
 function sexOf(c) { return c.parts.genitals.endsWith("_f") ? "f" : "m"; }
 function fmtNum(n) { return (Math.round(n * 10) / 10).toString(); }
@@ -1987,6 +2054,175 @@ function checkCond(k, c) {
   return true;
 }
 
+
+// ---------------------------------------------------------------- transformation & body exchange
+// A hex (c.hex, set by the hexGenitals effect) pins the genitals slot: no TF, drift or pressure changes it until dispelHex.
+const slotLocked = (c, slot) => slot === "genitals" && !!c.hex;
+function setPart(c, slot, id) {
+  if (slotLocked(c, slot) && id !== (c.hex.part)) return;
+  if (slot === "genitals" && c.body && PARTS.genitals[c.parts.genitals]) {
+    const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
+    if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
+  }
+  c.parts[slot] = id;
+  if (slot === "lowerBody") c.parts.ass = PARTS.lowerBody[id].tags.indexOf("taur") >= 0 ? "taur" : "biped";
+  c.hp = Math.min(c.hp, derive(c).maxHp);
+}
+function transformPart(c, slot, id, announce) {
+  if (slotLocked(c, slot)) return;
+  setPart(c, slot, id);
+  if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
+  if (c === state.player) checkTfThresholds();
+}
+function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : (FORMS[formId].parts[slot] || (slot === "horns" ? "none" : undefined)); }   // a form with no horns entry has none
+function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && c.parts[slot] !== formTarget(c, formId, slot)); }
+// ---- curses (permanent, carried in c.curses; swapped with the body)
+function curseAllowed(id) { return !!CURSES[id]; }
+function addCurse(pool) {
+  const p = state.player, ids = (Array.isArray(pool) ? pool : [pool]).filter(id => curseAllowed(id, p) && p.curses.indexOf(id) < 0);
+  if (!ids.length) return null;
+  if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
+  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CURSES[id].text})*`); return id;
+}
+const curseLocked = id => !!(CURSES[id] && CURSES[id].dispel);   // a curse with a dispel can only be removed by its dispel (dispelHex), never by an ordinary lift
+function removeCurse(id, force) {
+  const cs = state.player.curses.filter(x => force || !curseLocked(x)); if (!cs.length) return null;
+  if (id !== "any" && !cs.includes(id)) id = "any";
+  const gone = id === "any" ? cs[cs.length - 1] : id; state.player.curses.splice(state.player.curses.indexOf(gone), 1);
+  log(`*Curse lifted: ${gone}.*`); return gone;
+}
+function checkTfThresholds() {
+  TF_CURSES.forEach(r => {
+    const key = "tfc_" + r.id; if (state.flags[key] || !checkCond(r.when)) return;
+    state.flags[key] = true; addCurse(r.pool);
+  });
+}
+function applyPressure(formId, n) {
+  const p = state.player, F = FORMS[formId];
+  if (!differingSlots(p, formId).length) { log(`*Your body is already fully ${F.name}: the ${formId} pressure has nowhere left to go.*`); return; }
+  state.tfPressure[formId] = (state.tfPressure[formId] || 0) + n;
+  if (state.tfPressure[formId] >= TF_PRESSURE_THRESHOLD) { state.tfPressure[formId] = 0; log(`*The ${formId} pressure breaks, and the change takes hold.*`); transformToward(p, formId, 1); }
+  else log(`*${formId} pressure ${state.tfPressure[formId]}/${TF_PRESSURE_THRESHOLD}.*`);
+}
+// Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
+function transformToward(c, formId, n) {
+  const changed = [];
+  for (let step = 0; step < n; step++) {
+    const cand = differingSlots(c, formId);
+    if (!cand.length) break;
+    const slot = cand[randInt(Math.min(3, cand.length))];
+    transformPart(c, slot, formTarget(c, formId, slot)); changed.push(slot);
+  }
+  return changed;
+}
+const maxLust = c => LUST_MAX;   // max Lust (fixed for now; things may change it later)
+// ---------------------------------------------------------------- src/player.js: stat changes, time, overworld stats, orientation, records, ends
+
+// ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
+function log(msg) { state.log.push(msg); if (state.log.length > 80) { state.log.shift(); if (state.leadFrom > 0) state.leadFrom--; } if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
+function gainCorruption(n, src) {
+  const kind = String(src).split(":")[0];
+  if (CORR_SOURCES.indexOf(kind) < 0) throw new Error("Corruption may only rise from player choice, loss to a corrupting enemy, or body exchange; got: " + src);
+  if (n <= 0) return;
+  const c = state.player, before = c.corruption; c.corruption = clamp(before + n, 0, 100); n = c.corruption - before;
+  state.corrLog.push({ n, src, t: state.turnCount });
+  log(`*{c}Corruption +${n} (${kind === "choice" ? "your choice" : kind === "loss" ? "defeat" : "exchange"}).{/c}*`);
+  checkEnds();
+}
+function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
+function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
+function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
+  if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
+function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
+function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
+
+// ---------------------------------------------------------------- time (it only moves forward; nothing is ever penalised for it)
+const dayNow = () => Math.floor(state.clock / 24) + 1;
+const hourNow = () => state.clock % 24;
+function todOf(h) { for (const [n, a, b] of TOD) if (h >= a && h < b) return n; return "night"; }
+const todNow = () => todOf(hourNow());
+const pad2 = n => (n < 10 ? "0" : "") + n;
+function timeText() { return `Day ${dayNow()}, ${todNow()} (${pad2(hourNow())}:00)`; }
+function dateText(day) {   // placeholder calendar: real month names, no year
+  let m = START_DATE.month, d = START_DATE.day + (day - 1);
+  while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }
+  return d + " " + MONTHS[m][0];
+}
+function advance(h) {
+  h = Math.max(0, h || 0); state.clock += h;
+  if (state.mode === "combat" || !h) return;
+  const p = state.player; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
+  (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
+  if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
+  // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
+  const add = (p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h;
+  p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, 100);
+}
+// ---------------------------------------------------------------- overworld stats
+function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
+  c = c || state.player; let v = (c.stats || {})[s] || 0;
+  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
+  if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
+  return Math.max(0, v);
+}
+const hasStatus = id => !!(state && state.status && state.status[id] > state.clock);   // timed statuses (STATUSES in constants.js): state.status[id] is the clock hour they end
+function addStatus(id) { const S = STATUSES[id]; state.status[id] = state.clock + S.hours; log(`*${S.name}: ${S.text} (about ${S.hours} hours)*`); }
+function addStat(s, n) {
+  const p = state.player, before = p.stats[s]; p.stats[s] = clamp(before + n, 1, STAT_MAX);
+  if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
+}
+function checkChance(stat, dc) { return clamp((11 - (dc - statOf(state.player, stat))) / 10, 0, 1); }   // d10 + stat >= dc
+function rollCheck(stat, dc) { const roll = randInt(10) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
+// ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
+function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
+  if (!sex) return null;
+  const kk = c.kinks || [];
+  if (kk.includes("straight")) return sex !== sexOf(c);
+  if (kk.includes("gay")) return sex === sexOf(c);
+  const o = c.orient; return o === "both" || (o === "men" && sex === "m") || (o === "women" && sex === "f");
+}
+function orientMult(c, enemyDef) {   // an imposed orientation kink doubles the swing
+  const a = attractedTo(c, enemyDef && enemyDef.sex), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
+  return a === null ? 1 : a ? 1 + ORIENT_MULT * k : 1 - ORIENT_MULT * k;
+}
+// ---------------------------------------------------------------- records (v0.7: ONE record)
+// state.identity.orig is the hidden backend truth, and is never shown. The Records tab shows the in-character understanding derived from it:
+// Corruption 80+ overwrites it for good (corrAs), body theft overwrites it until you swap back (theftAs), and an event can overwrite it (eventAs).
+const artOf = race => (/^[aeiou]/i.test(race) ? "an " : "a ") + race;
+function recordOverwritten() { return !!(state.identity && (state.identity.byCorr || state.identity.byTheft || state.identity.eventAs)); }
+function checkOverwrite() {
+  const id = state.identity; if (!id || id.byCorr || state.player.corruption < OVERWRITE_CORR) return;
+  id.byCorr = true; id.corrAs = artOf(raceLabel(state.player)); log("*{c}Your record now says you were always like this. You almost believe it.{/c}*");
+}
+function recordLines() {
+  const id = state.identity, o = id.orig, p = state.player;
+  const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
+  const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
+    `Name: ${p.name || "(none)"}. Pronouns: ${p.pro}. Attracted to: ${ORIENTATIONS[p.orient]}.`];
+  const now = [`You are ${artOf(raceLabel(p))}, ${heightText(p)} tall. It is ${timeText()}.`];
+  return { record: rec, now };
+}
+function setCurrentRecord(o) {   // the current record is free to change at any time
+  const p = state.player;
+  if (o.name != null) p.name = String(o.name).slice(0, 24);
+  if (o.pro && PRONOUNS[o.pro]) p.pro = o.pro;
+  if (o.orient && ORIENTATIONS[o.orient]) p.orient = o.orient;
+}
+
+function checkEnds() {
+  if (!state || state.mode === "end") return;
+  const p = state.player; let id = null;
+  checkOverwrite();
+  if (p.corruption >= 100) id = "fallen"; else if (p.mental <= 0) id = "hollow";
+  if (!id) return;
+  if (settings.noBadEnds) {
+    if (id === "fallen") p.corruption = 75; else p.mental = 25;
+    log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return;
+  }
+  state.mode = "end"; state.endId = id; state.combat = null; state.scene = null;
+}
+// ---------------------------------------------------------------- src/npc.js: scene scope, NPC fit and prejudice, branch lists
+
 // ---------------------------------------------------------------- scene scope, NPC fit and prejudice
 // The SCOPE is "who this scene is about": { npc (an NPCS or ENEMIES id), scenario (a thief slot) }. It comes from, in order: the fight you are in (the enemy id; a hunt uses that thief's slot),
 // the current scene (`npc` / `scenario` on the scene or event; win_<enemy> / lose_<enemy> scenes use that enemy), else nothing. Unscoped thief tags then fall back to state.thiefKey.
@@ -2032,6 +2268,7 @@ function nextScene(n) {
   for (const e of n) { if (typeof e === "string") return e; if (!e.cond || checkCond(e.cond)) return e.scene; }
   return null;
 }
+// ---------------------------------------------------------------- src/prose.js: the prose tag language and Look-at-yourself text
 
 // ---------------------------------------------------------------- prose parser (tiny tag language)
 function raceLabel(c) {
@@ -2156,70 +2393,9 @@ function describeBody(c) {
   if (mood.length) paras.push(mood.join(" "));
   return paras;
 }
-
-// ---------------------------------------------------------------- transformation & body exchange
-// A hex (c.hex, set by the hexGenitals effect) pins the genitals slot: no TF, drift or pressure changes it until dispelHex.
-const slotLocked = (c, slot) => slot === "genitals" && !!c.hex;
-function setPart(c, slot, id) {
-  if (slotLocked(c, slot) && id !== (c.hex.part)) return;
-  if (slot === "genitals" && c.body && PARTS.genitals[c.parts.genitals]) {
-    const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
-    if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
-  }
-  c.parts[slot] = id;
-  if (slot === "lowerBody") c.parts.ass = PARTS.lowerBody[id].tags.indexOf("taur") >= 0 ? "taur" : "biped";
-  c.hp = Math.min(c.hp, derive(c).maxHp);
-}
-function transformPart(c, slot, id, announce) {
-  if (slotLocked(c, slot)) return;
-  setPart(c, slot, id);
-  if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
-  if (c === state.player) checkTfThresholds();
-}
-function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : (FORMS[formId].parts[slot] || (slot === "horns" ? "none" : undefined)); }   // a form with no horns entry has none
-function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && c.parts[slot] !== formTarget(c, formId, slot)); }
-// ---- curses (permanent, carried in c.curses; swapped with the body)
-function curseAllowed(id) { return !!CURSES[id]; }
-function addCurse(pool) {
-  const p = state.player, ids = (Array.isArray(pool) ? pool : [pool]).filter(id => curseAllowed(id, p) && p.curses.indexOf(id) < 0);
-  if (!ids.length) return null;
-  if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
-  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CURSES[id].text})*`); return id;
-}
-const curseLocked = id => !!(CURSES[id] && CURSES[id].dispel);   // a curse with a dispel can only be removed by its dispel (dispelHex), never by an ordinary lift
-function removeCurse(id, force) {
-  const cs = state.player.curses.filter(x => force || !curseLocked(x)); if (!cs.length) return null;
-  if (id !== "any" && !cs.includes(id)) id = "any";
-  const gone = id === "any" ? cs[cs.length - 1] : id; state.player.curses.splice(state.player.curses.indexOf(gone), 1);
-  log(`*Curse lifted: ${gone}.*`); return gone;
-}
-function checkTfThresholds() {
-  TF_CURSES.forEach(r => {
-    const key = "tfc_" + r.id; if (state.flags[key] || !checkCond(r.when)) return;
-    state.flags[key] = true; addCurse(r.pool);
-  });
-}
-function applyPressure(formId, n) {
-  const p = state.player, F = FORMS[formId];
-  if (!differingSlots(p, formId).length) { log(`*Your body is already fully ${F.name}: the ${formId} pressure has nowhere left to go.*`); return; }
-  state.tfPressure[formId] = (state.tfPressure[formId] || 0) + n;
-  if (state.tfPressure[formId] >= TF_PRESSURE_THRESHOLD) { state.tfPressure[formId] = 0; log(`*The ${formId} pressure breaks, and the change takes hold.*`); transformToward(p, formId, 1); }
-  else log(`*${formId} pressure ${state.tfPressure[formId]}/${TF_PRESSURE_THRESHOLD}.*`);
-}
-// Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
-function transformToward(c, formId, n) {
-  const changed = [];
-  for (let step = 0; step < n; step++) {
-    const cand = differingSlots(c, formId);
-    if (!cand.length) break;
-    const slot = cand[randInt(Math.min(3, cand.length))];
-    transformPart(c, slot, formTarget(c, formId, slot)); changed.push(slot);
-  }
-  return changed;
-}
+// ---------------------------------------------------------------- src/swap.js: body swaps, thieves, presentation
 // The deck goes with the body: c.deck is null for your own (built from your parts as usual) or a list of card ids (the foe's deck, as player cards).
 // Swapping stores each side's deck on the other, so a swap back restores yours. opts.names: the names swap too (the imp's Deal).
-const maxLust = c => LUST_MAX;   // max Lust (fixed for now; things may change it later)
 function swapBodies(a, b, opts) {
   SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
   if (opts && opts.names) { const t = a.name; a.name = b.name; b.name = t; }
@@ -2272,176 +2448,7 @@ function doSwapBack(key) {
   if (!Object.keys(state.thieves).length) { state.identity.byTheft = false; state.identity.theftAs = null; }
   log("*You take your body back, and they go, empty-handed.*");
 }
-
-// ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
-function log(msg) { state.log.push(msg); if (state.log.length > 80) { state.log.shift(); if (state.leadFrom > 0) state.leadFrom--; } if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
-function gainCorruption(n, src) {
-  const kind = String(src).split(":")[0];
-  if (CORR_SOURCES.indexOf(kind) < 0) throw new Error("Corruption may only rise from player choice, loss to a corrupting enemy, or body exchange; got: " + src);
-  if (n <= 0) return;
-  const c = state.player, before = c.corruption; c.corruption = clamp(before + n, 0, 100); n = c.corruption - before;
-  state.corrLog.push({ n, src, t: state.turnCount });
-  log(`*{c}Corruption +${n} (${kind === "choice" ? "your choice" : kind === "loss" ? "defeat" : "exchange"}).{/c}*`);
-  checkEnds();
-}
-function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
-function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
-function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
-  if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
-function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
-function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
-
-// ---------------------------------------------------------------- time (it only moves forward; nothing is ever penalised for it)
-const dayNow = () => Math.floor(state.clock / 24) + 1;
-const hourNow = () => state.clock % 24;
-function todOf(h) { for (const [n, a, b] of TOD) if (h >= a && h < b) return n; return "night"; }
-const todNow = () => todOf(hourNow());
-const pad2 = n => (n < 10 ? "0" : "") + n;
-function timeText() { return `Day ${dayNow()}, ${todNow()} (${pad2(hourNow())}:00)`; }
-function dateText(day) {   // placeholder calendar: real month names, no year
-  let m = START_DATE.month, d = START_DATE.day + (day - 1);
-  while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }
-  return d + " " + MONTHS[m][0];
-}
-function advance(h) {
-  h = Math.max(0, h || 0); state.clock += h;
-  if (state.mode === "combat" || !h) return;
-  const p = state.player; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
-  (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
-  if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
-  // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
-  const add = (p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h;
-  p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, 100);
-}
-// ---------------------------------------------------------------- overworld stats
-function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
-  c = c || state.player; let v = (c.stats || {})[s] || 0;
-  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
-  if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
-  return Math.max(0, v);
-}
-const hasStatus = id => !!(state && state.status && state.status[id] > state.clock);   // timed statuses (STATUSES in constants.js): state.status[id] is the clock hour they end
-function addStatus(id) { const S = STATUSES[id]; state.status[id] = state.clock + S.hours; log(`*${S.name}: ${S.text} (about ${S.hours} hours)*`); }
-function addStat(s, n) {
-  const p = state.player, before = p.stats[s]; p.stats[s] = clamp(before + n, 1, STAT_MAX);
-  if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
-}
-function checkChance(stat, dc) { return clamp((11 - (dc - statOf(state.player, stat))) / 10, 0, 1); }   // d10 + stat >= dc
-function rollCheck(stat, dc) { const roll = randInt(10) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
-// ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
-function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
-  if (!sex) return null;
-  const kk = c.kinks || [];
-  if (kk.includes("straight")) return sex !== sexOf(c);
-  if (kk.includes("gay")) return sex === sexOf(c);
-  const o = c.orient; return o === "both" || (o === "men" && sex === "m") || (o === "women" && sex === "f");
-}
-function orientMult(c, enemyDef) {   // an imposed orientation kink doubles the swing
-  const a = attractedTo(c, enemyDef && enemyDef.sex), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
-  return a === null ? 1 : a ? 1 + ORIENT_MULT * k : 1 - ORIENT_MULT * k;
-}
-// ---------------------------------------------------------------- records (v0.7: ONE record)
-// state.identity.orig is the hidden backend truth, and is never shown. The Records tab shows the in-character understanding derived from it:
-// Corruption 80+ overwrites it for good (corrAs), body theft overwrites it until you swap back (theftAs), and an event can overwrite it (eventAs).
-const artOf = race => (/^[aeiou]/i.test(race) ? "an " : "a ") + race;
-function recordOverwritten() { return !!(state.identity && (state.identity.byCorr || state.identity.byTheft || state.identity.eventAs)); }
-function checkOverwrite() {
-  const id = state.identity; if (!id || id.byCorr || state.player.corruption < OVERWRITE_CORR) return;
-  id.byCorr = true; id.corrAs = artOf(raceLabel(state.player)); log("*{c}Your record now says you were always like this. You almost believe it.{/c}*");
-}
-function recordLines() {
-  const id = state.identity, o = id.orig, p = state.player;
-  const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
-  const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
-    `Name: ${p.name || "(none)"}. Pronouns: ${p.pro}. Attracted to: ${ORIENTATIONS[p.orient]}.`];
-  const now = [`You are ${artOf(raceLabel(p))}, ${heightText(p)} tall. It is ${timeText()}.`];
-  return { record: rec, now };
-}
-function setCurrentRecord(o) {   // the current record is free to change at any time
-  const p = state.player;
-  if (o.name != null) p.name = String(o.name).slice(0, 24);
-  if (o.pro && PRONOUNS[o.pro]) p.pro = o.pro;
-  if (o.orient && ORIENTATIONS[o.orient]) p.orient = o.orient;
-}
-
-function checkEnds() {
-  if (!state || state.mode === "end") return;
-  const p = state.player; let id = null;
-  checkOverwrite();
-  if (p.corruption >= 100) id = "fallen"; else if (p.mental <= 0) id = "hollow";
-  if (!id) return;
-  if (settings.noBadEnds) {
-    if (id === "fallen") p.corruption = 75; else p.mental = 25;
-    log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return;
-  }
-  state.mode = "end"; state.endId = id; state.combat = null; state.scene = null;
-}
-
-// ---------------------------------------------------------------- new game / save / migration
-function newGame(opts) {
-  opts = opts || {};
-  const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
-  const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
-  state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
-  state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
-  const p = state.player;
-  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
-  log(`*Formshift v${GAME_VERSION}.*`);
-  if (opts.skipIntro) { advance(30); state.player.lust = 0; moveTo(START_ISLAND); }   // the crossing does not count as libido time: you arrive calm
-  else runScene("intro_pencreak");
-  return state;
-}
-// v0.5 was a clean reset: nothing older than SAVE_VERSION loads. Future bumps add MIGRATIONS[n] (n -> n+1) here.
-const MIGRATIONS = { 6: s => s,
-  7: s => { s.player.libido = LIBIDO_BASE; s.player.kinks = []; s.aboard = false; s.voyage = null; s.foe = null; s.leadFrom = null; if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
-    if (s.identity) { s.identity.theftAs = null; s.identity.corrAs = null; s.identity.eventAs = null; } return s; } };   // 7 -> 8 (v0.7): libido, kinks, the ship, one record format   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
-// a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
-const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
-const defaultPart = slot => FORMS.human.parts[slot] || DEFAULT_PARTS[slot] || Object.keys(PARTS[slot])[0];
-function migrate(s) {
-  if (!s || typeof s !== "object") throw new Error("bad save");
-  let v = s.saveVersion || 1;
-  if (v > SAVE_VERSION) throw new Error("save is from a newer version");
-  while (v < SAVE_VERSION) { const f = MIGRATIONS[v]; if (!f) throw new Error("this save is from an older version (v" + v + ") and cannot be loaded"); s = f(s); v++; s.saveVersion = v; }
-  return validate(s);
-}
-function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const LEGACY_HORNS = { bull: "bull_horns", demon: "demon_horns", imp: "imp_horns", stag: "antlers" };   // before the horns slot, these heads carried their horns
-  const fixBody = c => { if (!c.parts.horns) c.parts.horns = LEGACY_HORNS[c.parts.head] || "none"; Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]);
-    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
-    c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
-  if (!s.thieves) {   // saves from before thieves were keyed by scenario: state.thief (+ state.swappedWith) becomes thieves[scenario]
-    s.thieves = {}; s.thiefKey = null;
-    if (s.thief) { const t = s.thief, w = s.swappedWith, key = t.by || "imp";
-      s.thieves[key] = { scenario: key, by: key, name: w ? w.name : null, wearsName: w ? w.originalPlayerName : (t.rec && t.rec.name) || "", originalName: w ? w.originalPlayerName : "", variant: w ? w.variant : (t.rec && t.rec.variant) || null, rec: t.rec, loc: t.loc, kinks: !!t.kinks, named: !!w, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
-      s.thiefKey = key; }
-  }
-  delete s.thief; delete s.swappedWith;
-  Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
-  fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
-  s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
-  s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
-  if (!s.flags.islands_gated) { s.flags.islands_gated = true; ['found_tsuzumi', 'found_angus', 'scalefall_open'].forEach(f => { s.flags[f] = true; }); }   // saves from before islands were locked keep every island they had
-  s.seenText = s.seenText || {};
-  s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
-  if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
-  if (s.voyage) s.loc = null;
-  if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
-  if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
-  s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
-  s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
-  return s;
-}
-function saveGame() {
-  if (state.mode === "end") { log("*You can't save a finished run.*"); return false; }
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); log("*Game saved.*"); return true; } catch (e) { log("*Save failed: " + e.message + "*"); return false; }
-}
-function loadGame() {
-  let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
-  if (!raw) { log("*No save found.*"); return false; }
-  try { state = migrate(JSON.parse(raw)); log("*Game loaded.*"); return true; } catch (e) { log("*Could not load save: " + e.message + "*"); return false; }
-}
+// ---------------------------------------------------------------- src/combat.js: decks, lust takeover, kink cards, body-changing fx, combat
 
 // ---------------------------------------------------------------- deck
 // Item cards (see ITEM_CARD_CHANCE): the cards to shuffle into the deck for the items you carry. #dev=itemcards forces every roll.
@@ -2856,6 +2863,7 @@ function flee() {
   log("*(placeholder: they cut you off, and you lose the turn)*"); endTurn(); return false;
 }
 function surrender() { if (state.mode === "combat") endCombat("lose", "hp"); }
+// ---------------------------------------------------------------- src/scenes.js: scenes, choices, rolls and effects
 
 // ---------------------------------------------------------------- scenes & effects
 function sceneDef(id, v) {
@@ -2982,6 +2990,7 @@ function applyFx(list, src) {
     }
   });
 }
+// ---------------------------------------------------------------- src/world.js: islands, areas, the event hand, the ship, travel, relief
 
 // ---------------------------------------------------------------- islands, areas, time and the EVENT HAND
 function checkReqs(reqs) { for (const r of (reqs || [])) if (!checkCond(r.cond)) return r.why; return null; }
@@ -3165,6 +3174,7 @@ function doRelieve() {
   return true;
 }
 
+// engine init: runs once, after every engine file has loaded (world.js is the last one in the build)
 buildEnemyDecks();
 
 // ======================================================================

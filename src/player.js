@@ -1,0 +1,105 @@
+// ---------------------------------------------------------------- src/player.js: stat changes, time, overworld stats, orientation, records, ends
+
+// ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
+function log(msg) { state.log.push(msg); if (state.log.length > 80) { state.log.shift(); if (state.leadFrom > 0) state.leadFrom--; } if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
+function gainCorruption(n, src) {
+  const kind = String(src).split(":")[0];
+  if (CORR_SOURCES.indexOf(kind) < 0) throw new Error("Corruption may only rise from player choice, loss to a corrupting enemy, or body exchange; got: " + src);
+  if (n <= 0) return;
+  const c = state.player, before = c.corruption; c.corruption = clamp(before + n, 0, 100); n = c.corruption - before;
+  state.corrLog.push({ n, src, t: state.turnCount });
+  log(`*{c}Corruption +${n} (${kind === "choice" ? "your choice" : kind === "loss" ? "defeat" : "exchange"}).{/c}*`);
+  checkEnds();
+}
+function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
+function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
+function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
+  if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
+function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
+function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
+
+// ---------------------------------------------------------------- time (it only moves forward; nothing is ever penalised for it)
+const dayNow = () => Math.floor(state.clock / 24) + 1;
+const hourNow = () => state.clock % 24;
+function todOf(h) { for (const [n, a, b] of TOD) if (h >= a && h < b) return n; return "night"; }
+const todNow = () => todOf(hourNow());
+const pad2 = n => (n < 10 ? "0" : "") + n;
+function timeText() { return `Day ${dayNow()}, ${todNow()} (${pad2(hourNow())}:00)`; }
+function dateText(day) {   // placeholder calendar: real month names, no year
+  let m = START_DATE.month, d = START_DATE.day + (day - 1);
+  while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }
+  return d + " " + MONTHS[m][0];
+}
+function advance(h) {
+  h = Math.max(0, h || 0); state.clock += h;
+  if (state.mode === "combat" || !h) return;
+  const p = state.player; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
+  (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
+  if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
+  // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
+  const add = (p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h;
+  p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, 100);
+}
+// ---------------------------------------------------------------- overworld stats
+function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
+  c = c || state.player; let v = (c.stats || {})[s] || 0;
+  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
+  if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
+  return Math.max(0, v);
+}
+const hasStatus = id => !!(state && state.status && state.status[id] > state.clock);   // timed statuses (STATUSES in constants.js): state.status[id] is the clock hour they end
+function addStatus(id) { const S = STATUSES[id]; state.status[id] = state.clock + S.hours; log(`*${S.name}: ${S.text} (about ${S.hours} hours)*`); }
+function addStat(s, n) {
+  const p = state.player, before = p.stats[s]; p.stats[s] = clamp(before + n, 1, STAT_MAX);
+  if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
+}
+function checkChance(stat, dc) { return clamp((11 - (dc - statOf(state.player, stat))) / 10, 0, 1); }   // d10 + stat >= dc
+function rollCheck(stat, dc) { const roll = randInt(10) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
+// ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
+function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
+  if (!sex) return null;
+  const kk = c.kinks || [];
+  if (kk.includes("straight")) return sex !== sexOf(c);
+  if (kk.includes("gay")) return sex === sexOf(c);
+  const o = c.orient; return o === "both" || (o === "men" && sex === "m") || (o === "women" && sex === "f");
+}
+function orientMult(c, enemyDef) {   // an imposed orientation kink doubles the swing
+  const a = attractedTo(c, enemyDef && enemyDef.sex), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
+  return a === null ? 1 : a ? 1 + ORIENT_MULT * k : 1 - ORIENT_MULT * k;
+}
+// ---------------------------------------------------------------- records (v0.7: ONE record)
+// state.identity.orig is the hidden backend truth, and is never shown. The Records tab shows the in-character understanding derived from it:
+// Corruption 80+ overwrites it for good (corrAs), body theft overwrites it until you swap back (theftAs), and an event can overwrite it (eventAs).
+const artOf = race => (/^[aeiou]/i.test(race) ? "an " : "a ") + race;
+function recordOverwritten() { return !!(state.identity && (state.identity.byCorr || state.identity.byTheft || state.identity.eventAs)); }
+function checkOverwrite() {
+  const id = state.identity; if (!id || id.byCorr || state.player.corruption < OVERWRITE_CORR) return;
+  id.byCorr = true; id.corrAs = artOf(raceLabel(state.player)); log("*{c}Your record now says you were always like this. You almost believe it.{/c}*");
+}
+function recordLines() {
+  const id = state.identity, o = id.orig, p = state.player;
+  const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
+  const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
+    `Name: ${p.name || "(none)"}. Pronouns: ${p.pro}. Attracted to: ${ORIENTATIONS[p.orient]}.`];
+  const now = [`You are ${artOf(raceLabel(p))}, ${heightText(p)} tall. It is ${timeText()}.`];
+  return { record: rec, now };
+}
+function setCurrentRecord(o) {   // the current record is free to change at any time
+  const p = state.player;
+  if (o.name != null) p.name = String(o.name).slice(0, 24);
+  if (o.pro && PRONOUNS[o.pro]) p.pro = o.pro;
+  if (o.orient && ORIENTATIONS[o.orient]) p.orient = o.orient;
+}
+
+function checkEnds() {
+  if (!state || state.mode === "end") return;
+  const p = state.player; let id = null;
+  checkOverwrite();
+  if (p.corruption >= 100) id = "fallen"; else if (p.mental <= 0) id = "hollow";
+  if (!id) return;
+  if (settings.noBadEnds) {
+    if (id === "fallen") p.corruption = 75; else p.mental = 25;
+    log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return;
+  }
+  state.mode = "end"; state.endId = id; state.combat = null; state.scene = null;
+}

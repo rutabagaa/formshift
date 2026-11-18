@@ -1,0 +1,96 @@
+
+// ======================================================================
+// ENGINE  (fixed mechanics: no content lives below this line)
+// ======================================================================
+let state = null;
+let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false };
+const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "deck"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function loadSettings() { try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch (e) {} }
+function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+
+// ---------------------------------------------------------------- seeded PRNG (mulberry32; state lives in state.rng so saves replay)
+function rand() {
+  let t = (state.rng = (state.rng + 0x6D2B79F5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function randInt(n) { return Math.floor(rand() * n); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function weightedPick(list) {
+  const total = list.reduce((s, x) => s + x.w, 0); if (!total) return null;
+  let r = rand() * total;
+  for (const x of list) { r -= x.w; if (r < 0) return x; }
+  return list[list.length - 1];
+}
+
+
+// ---------------------------------------------------------------- new game / save / migration
+function newGame(opts) {
+  opts = opts || {};
+  const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
+  const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
+  state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+  state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
+  const p = state.player;
+  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+  log(`*Formshift v${GAME_VERSION}.*`);
+  if (opts.skipIntro) { advance(30); state.player.lust = 0; moveTo(START_ISLAND); }   // the crossing does not count as libido time: you arrive calm
+  else runScene("intro_pencreak");
+  return state;
+}
+// v0.5 was a clean reset: nothing older than SAVE_VERSION loads. Future bumps add MIGRATIONS[n] (n -> n+1) here.
+const MIGRATIONS = { 6: s => s,
+  7: s => { s.player.libido = LIBIDO_BASE; s.player.kinks = []; s.aboard = false; s.voyage = null; s.foe = null; s.leadFrom = null; if (s.thief) s.thief.by = ENEMIES[s.thief.by] ? s.thief.by : "imp";
+    if (s.identity) { s.identity.theftAs = null; s.identity.corrAs = null; s.identity.eventAs = null; } return s; } };   // 7 -> 8 (v0.7): libido, kinks, the ship, one record format   // 6 -> 7 (v0.6): curses became conditions; validate() drops ids that no longer exist; girth is derived, nothing stored to convert
+// a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
+const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
+const defaultPart = slot => FORMS.human.parts[slot] || DEFAULT_PARTS[slot] || Object.keys(PARTS[slot])[0];
+function migrate(s) {
+  if (!s || typeof s !== "object") throw new Error("bad save");
+  let v = s.saveVersion || 1;
+  if (v > SAVE_VERSION) throw new Error("save is from a newer version");
+  while (v < SAVE_VERSION) { const f = MIGRATIONS[v]; if (!f) throw new Error("this save is from an older version (v" + v + ") and cannot be loaded"); s = f(s); v++; s.saveVersion = v; }
+  return validate(s);
+}
+function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
+  const LEGACY_HORNS = { bull: "bull_horns", demon: "demon_horns", imp: "imp_horns", stag: "antlers" };   // before the horns slot, these heads carried their horns
+  const fixBody = c => { if (!c.parts.horns) c.parts.horns = LEGACY_HORNS[c.parts.head] || "none"; Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]);
+    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
+    c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
+  if (!s.thieves) {   // saves from before thieves were keyed by scenario: state.thief (+ state.swappedWith) becomes thieves[scenario]
+    s.thieves = {}; s.thiefKey = null;
+    if (s.thief) { const t = s.thief, w = s.swappedWith, key = t.by || "imp";
+      s.thieves[key] = { scenario: key, by: key, name: w ? w.name : null, wearsName: w ? w.originalPlayerName : (t.rec && t.rec.name) || "", originalName: w ? w.originalPlayerName : "", variant: w ? w.variant : (t.rec && t.rec.variant) || null, rec: t.rec, loc: t.loc, kinks: !!t.kinks, named: !!w, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
+      s.thiefKey = key; }
+  }
+  delete s.thief; delete s.swappedWith;
+  Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
+  fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
+  s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
+  s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
+  if (!s.flags.islands_gated) { s.flags.islands_gated = true; ['found_tsuzumi', 'found_angus', 'scalefall_open'].forEach(f => { s.flags[f] = true; }); }   // saves from before islands were locked keep every island they had
+  s.seenText = s.seenText || {};
+  s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
+  if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
+  if (s.voyage) s.loc = null;
+  if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
+  if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
+  s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+  s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
+  return s;
+}
+function saveGame() {
+  if (state.mode === "end") { log("*You can't save a finished run.*"); return false; }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); log("*Game saved.*"); return true; } catch (e) { log("*Save failed: " + e.message + "*"); return false; }
+}
+function loadGame() {
+  let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!raw) { log("*No save found.*"); return false; }
+  try { state = migrate(JSON.parse(raw)); log("*Game loaded.*"); return true; } catch (e) { log("*Could not load save: " + e.message + "*"); return false; }
+}

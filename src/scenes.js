@@ -1,0 +1,127 @@
+// ---------------------------------------------------------------- src/scenes.js: scenes, choices, rolls and effects
+
+// ---------------------------------------------------------------- scenes & effects
+function sceneDef(id, v) {
+  const base = SCENES[id]; let s = Object.assign({}, base);
+  if (base.variants && v != null && v >= 0) Object.assign(s, base.variants[v]);
+  return s;
+}
+function pickVariant(base) { if (!base.variants) return -1; for (let i = 0; i < base.variants.length; i++) if (checkCond(base.variants[i].cond)) return i; return -1; }
+function runScene(id, src, chain) {   // chain: a follow-on scene of the same event (keeps the lead-in marker)
+  const base = SCENES[id]; if (!base) throw new Error("missing scene " + id);
+  if (!chain) state.leadFrom = state.log.length;
+  const v = pickVariant(base), s = sceneDef(id, v), sc = sceneScope(id);
+  if (sc || !chain) SCOPE = sc;   // who the scene is about (see curScope); a chained scene with none of its own keeps the last one
+  if (s.text) log(prose(s.text, { id: "scene:" + id }));
+  state.mode = "explore"; state.scene = null;
+  applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
+  if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; if (!chain && /^ev_/.test(id)) drunkAutoChoice(); }
+  if (state.mode !== "scene") SCOPE = null;
+}
+// Drunk: with a small chance an event-start scene picks a random available non-Decline choice for you, and says so. (Chained scenes never do.)
+const isDecline = ch => ch.decline || /^(Decline|Leave|Walk on|Walk away|Ignore|Refuse|Look away)\b/i.test(ch.text);
+function drunkAutoChoice() {
+  if (!hasStatus("drunk") || state.mode !== "scene" || rand() >= STATUSES.drunk.autoChoice) return;
+  const all = allChoices(sceneDef(state.scene.id, state.scene.v)), ok = all.map((c, i) => ({ c, i })).filter(x => !isDecline(x.c) && choiceShown(x.c) && checkCond(x.c.cond));
+  if (!ok.length) return;
+  const pick = ok[randInt(ok.length)]; log(`*You are drunk, and the choice makes itself: "${pick.c.text}".*`); chooseScene(pick.i);
+}
+const choiceShown = c => !c.show || checkCond(c.show);   // choice key `show`: a cond that decides whether the choice is listed at all (cond only greys it out)
+function sceneChoices() {
+  if (!state.scene) return [];
+  const s = sceneDef(state.scene.id, state.scene.v);
+  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
+    check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
+}
+function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
+  const out = [];
+  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
+    if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
+    else out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
+  if (s.gen === "curseRemoval") state.player.kinks.filter(id => !(state.player.hex && state.player.hex.kinkLocked === id)).forEach(id => { const cost = KINK_REMOVE_COST;
+    out.push({ text: `Lift ${KINKS[id].name} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "unkink", id }] }); });
+  return out.concat(s.choices || []);
+}
+function chooseScene(i) {
+  if (state.mode !== "scene" || !state.scene) return false;
+  const sc = sceneScope(state.scene.id); if (sc) SCOPE = sc;
+  try { return chooseScene0(i); } finally { if (state.mode !== "scene") SCOPE = null; }
+}
+function chooseScene0(i) {
+  const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
+  if (!ch || !choiceShown(ch) || !checkCond(ch.cond)) return false;
+  state.scene = null; state.mode = "explore";
+  if (ch.h) advance(ch.h);
+  if (ch.check) {
+    const r = rollCheck(ch.check.stat, ch.check.dc), br = r.pass ? ch.pass : ch.fail;
+    log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}): rolled ${r.roll} + ${statOf(state.player, ch.check.stat)} = ${r.total}. ${r.pass ? "Success" : "Failure"}.*`);
+    if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
+    return true;
+  }
+  const cn = nextScene(ch.next);   // branch lists are decided as you choose, before the fx change anything
+  applyFx(ch.fx || [], "choice");
+  if (ch.roll && state.mode !== "end") rollOutcome(ch.roll);
+  if (cn && state.mode !== "combat" && state.mode !== "end") runScene(cn, null, true);
+  return true;
+}
+// A hidden weighted roll on a choice: ch.roll = [{ id, w, cond, unique, reason, text, fx, next }]. Uses the seeded RNG. Outcomes whose cond fails (or a unique one already fired) are left out and the
+// rest renormalise. The odds and the result are logged in dev mode only. state.devRoll (the #dev=roll:<id> hook) forces an outcome and ignores conds.
+function rollOutcome(list) {
+  const ok = list.filter(o => !(o.unique && state.flags["rolled_" + o.id]) && checkCond(o.cond)), total = ok.reduce((s, o) => s + o.w, 0);
+  let pick = state.devRoll && list.find(o => o.id === state.devRoll); state.devRoll = null;
+  if (!pick) { let r = rand() * total; pick = ok.find(o => (r -= o.w) < 0) || ok[ok.length - 1]; }
+  if (!pick) return;
+  if (devMode()) log(`*(dev) roll: ${pick.id}. Odds: ${ok.map(o => `${o.id} ${Math.round(100 * o.w / total)}%`).join(", ")}.*`);
+  if (pick.unique) state.flags["rolled_" + pick.id] = true;
+  const pn = nextScene(pick.next);
+  if (pick.text) log(prose(pick.text));
+  applyFx(pick.fx || [], "choice");
+  if (pn && state.mode !== "combat" && state.mode !== "end") runScene(pn, null, true);
+}
+function applyFx(list, src) {
+  list.forEach(f => {
+    if (state.mode === "end") return;
+    const p = state.player;
+    switch (f.k) {
+      case "corr":
+        if (src !== "choice") throw new Error("Corruption fx is only allowed inside a player choice (scene fx source: " + src + ")");
+        gainCorruption(f.n, "choice"); break;
+      case "cleanse": cleanse(f.n); break;
+      case "mental": addMental(f.n); break;
+      case "lust": addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); break;   // lib:true = CoC "base + lib/10"
+      case "libido": addLibido(f.n); break;
+      case "kink": addKink(f.id === "random" ? randomKink() : f.id); break;
+      case "unkink": removeKink(f.id); break;
+      case "record": state.identity.eventAs = f.art ? f.art : null; log(f.art ? "*Your record changes to match.*" : "*Your record goes back to what it was.*"); break;
+      case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
+      case "healFull": p.hp = derive(p).maxHp; break;
+      case "coin": p.coin = Math.max(0, p.coin + f.n); break;
+      case "stat": addStat(f.s, f.n); break;
+      case "time": advance(f.n); break;
+      case "pressure": applyPressure(f.form, f.n); break;
+      case "item": { const n = f.n == null ? 1 : f.n; p.items[f.id] = Math.max(0, (p.items[f.id] || 0) + n); log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Used: ${ITEMS[f.id].name}.*`); break; }
+      case "status": addStatus(f.id); break;
+      case "sizeThief": sizeThief(); break;
+      case "returnInches": returnInches(); break;
+      case "setGenitals": setGenitalsSet(f.set, f.sex); break;
+      case "hexGenitals": hexGenitals(f); break;
+      case "dispelHex": dispelHex(f.curse); break;
+      case "grow": growBody(p, f.what, f.n); break;
+      case "curse": addCurse(f.pool || f.id); break;
+      case "uncurse": removeCurse(f.id); break;
+      case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
+      case "flag": state.flags[f.f] = true; break;
+      case "unlock": state.flags[f.f] = true; log(`*New destination: ${ISLANDS[f.island].name}.*`); break;   // discovering an island (its lock cond is this flag)
+      case "unflag": delete state.flags[f.f]; break;
+      case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
+      case "tf": transformToward(p, f.form, f.n); break;
+      case "tfPart": transformPart(p, f.slot, f.id); break;
+      case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
+      case "swapBack": doSwapBack(f.scenario); break;
+      case "moveTo": moveTo(f.loc); break;
+      case "board": state.aboard = true; state.hand = null; break;
+      case "combat":
+        startCombat(f.enemy, { hunt: !!f.hunt, lead: true, noFlee: !!f.unfleeable }); break;
+    }
+  });
+}

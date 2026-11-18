@@ -1,0 +1,240 @@
+// ---------------------------------------------------------------- src/body.js: creatures, body numbers, derived tags, conds, transformation
+// ---------------------------------------------------------------- creatures & bodies
+function sexOf(c) { return c.parts.genitals.endsWith("_f") ? "f" : "m"; }
+function fmtNum(n) { return (Math.round(n * 10) / 10).toString(); }
+function adjFor(table, n) {   // a row's word may be a list: pick one (cosmetic random, never the seeded RNG)
+  const rows = ADJ[table], row = rows.find(r => n < r[0]) || rows[rows.length - 1], w = row[1];
+  return Array.isArray(w) ? w[Math.floor(Math.random() * w.length)] : w;
+}
+function clampEndow(k, v) { const [lo, hi] = ENDOW_LIMITS[k]; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" ? Math.round(v) : Math.round(v * 10) / 10, lo, hi); }
+function syncChest(c) { const b = c.body.breasts; c.parts.chest = b <= 0 ? "flat" : b <= 4 ? "modest" : "full"; }
+function makeCreature(o) {
+  const f = FORMS[o.form], sex = o.sex || "m", base = ENDOW_BASE[f.species], og = ORIGINS[o.origin || "human"];
+  const useOrigin = o.form === "human" && og;   // an origin only sets the starting human-shaped body; transformations replace any of it
+  const parts = Object.assign({ horns: "none" }, f.parts, useOrigin ? { head: og.head, covering: og.covering } : {}, {
+    torso: o.torso || (useOrigin ? og.torso : f.torso), chest: "flat",
+    genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
+  });
+  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose,
+    breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
+  const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
+    stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
+    parts, body, height: o.height || (useOrigin ? og.height : f.height),
+    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, curses: [], libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [] };
+  if (o.numbers) Object.assign(c.body, o.numbers);
+  syncChest(c);
+  c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
+  return c;
+}
+// ---- numeric body: grow / shrink (what = cock | bust | pussy | ass); returns the real change
+function growBody(c, what, n, quiet) {
+  const b = c.body, d = derive(c), me = c === state.player, before = JSON.parse(JSON.stringify(b)); let msg = "";
+  const up = n > 0, ab = Math.abs(n);
+  if (what === "cock") {
+    if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
+    b.cockLen = clampEndow("cockLen", b.cockLen + n);
+    msg = up ? `Your cock swells with a hot, tingling rush and gains ${fmtNum(b.cockLen - before.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick, and your balls have grown to ${fmtNum(ballOf(c))} inches across to match.`
+      : `Your cock shrinks back, losing ${fmtNum(before.cockLen - b.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick.`;
+  } else if (what === "bust") {
+    b.breasts = clampEndow("breasts", b.breasts + n); syncChest(c);
+    msg = up ? `A heavy tingle runs through your chest and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"}, to ${b.breasts ? bandOf(c) + CUPS[b.breasts] : "barely there"}. Nothing you own fits the same.`
+      : b.breasts ? `Your breasts deflate in a soft, ticklish rush down to ${CUPS[b.breasts]}-cup.` : `Your breasts deflate away entirely, leaving a flat chest and a faint sense of loss.`;
+  } else if (what === "pussy") {
+    if (!d.tags.has("pussy")) { if (!quiet && me) log("*Nothing much happens: you'd need a pussy for that.*"); return 0; }
+    b.vagDepth = clampEndow("vagDepth", b.vagDepth + n); b.vagLoose = clampEndow("vagLoose", b.vagLoose + (ab >= 2 ? (up ? 1 : -1) : 0));
+    msg = up ? `Warmth spreads through your pussy, deepening and softening it: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.` : `Your pussy tightens with a slow, delicious squeeze: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.`;
+  } else if (what === "ass") {
+    b.ass = clampEndow("ass", b.ass + n);
+    msg = up ? `Your ass plumps out with a soft, warm *poof*: it's now ${adjFor("ass", b.ass)}.` : `Your ass tightens up and trims down; it's now ${adjFor("ass", b.ass)}.`;
+  }
+  c.hp = Math.min(c.hp, derive(c).maxHp);
+  const changed = JSON.stringify(before) !== JSON.stringify(b);
+  if (!quiet && me && changed) log("*" + msg + "*");
+  if (me && changed) checkTfThresholds();
+  return changed ? n : 0;
+}
+// ---- derived proportions (never stored; always consistent with the driving numbers)
+function shapeOf(c) { const gp = PARTS.genitals[c.parts.genitals]; if (gp && gp.shape) return gp.shape; return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
+function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * 10) / 10; }
+function flareOf(c) { const s = shapeOf(c); return s.flare > 1 ? Math.round(girthOf(c) * s.flare * 10) / 10 : 0; }
+function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * (c.body.ballMult || 1) * 10) / 10; }   // body.ballMult: a body whose balls do not follow its cock (some imps)
+function bandOf(c) {   // chest band in inches: build + height, even numbers, 26-50
+  const inch = derive(c).heightCm / 2.54, base = BAND_BY_BUILD[c.parts.torso] || 34;
+  return clamp(2 * Math.round((base + (inch - 67) / 3) / 2), 26, 50);
+}
+function waistOf(c) { return bandOf(c) - 2 + (c.parts.torso === "soft" ? 2 : 0); }
+function hipsOf(c) { return Math.round(waistOf(c) + 6 + c.body.ass * 1.5); }
+function bustOf(c) { return bandOf(c) + c.body.breasts; }
+// ---- measurements (shown on the sheet and the Appearance screen)
+function heightText(c) { const inches = Math.round(derive(c).heightCm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
+function lengthText(cm) { const inches = Math.round(cm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
+function weightLb(c) {
+  const d = derive(c), inch = d.heightCm / 2.54, bmi = { lean: 21, stocky: 26, soft: 27, wiry: 19.5 }[c.parts.torso] || 22;
+  let w = inch * inch * bmi / 703; if (d.tags.has("taur")) w *= 3.4; w += c.body.breasts * 1.2 + (d.tags.has("cock") ? ballOf(c) * 0.4 : 0);
+  return Math.round(w / 5) * 5;
+}
+function measurements(c) {
+  c = c || state.player; const d = derive(c), b = c.body, rows = [];
+  rows.push(["Height", heightText(c)]); rows.push(["Weight", weightLb(c) + " lb"]); rows.push(["Build", PARTS.torso[c.parts.torso].name.replace(" build", "")]);
+  rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${bustOf(c)}")` : `flat (band ${bandOf(c)}")`]);
+  rows.push(["Waist / hips", `${waistOf(c)}" / ${hipsOf(c)}"`]);
+  if (d.tags.has("cock")) {
+    const s = shapeOf(c); rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(girthOf(c))}" across`]);
+    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${fmtNum(flareOf(c))}" across`]);
+    rows.push(["Balls", `${fmtNum(ballOf(c))}" each`]);
+  }
+  if (d.tags.has("pussy")) rows.push(["Pussy", `${fmtNum(b.vagDepth)}" deep, ${LOOSE_WORDS[b.vagLoose]}`]);
+  rows.push(["Ass", `${adjFor("ass", b.ass)} (${b.ass}/10)`]);
+  return rows;
+}
+function derive(c) {
+  const tags = new Set(), passives = [], cards = [], species = {};
+  let heightMod = 0, hpMod = 0, nonhuman = 0;
+  Object.keys(c.parts).forEach(slot => {
+    const def = PARTS[slot] && PARTS[slot][c.parts[slot]]; if (!def) return;
+    (def.tags || []).forEach(t => tags.add(t));
+    (def.passives || []).forEach(p => passives.push(Object.assign({ source: def.name }, p)));
+    (def.cards || []).forEach(id => cards.push(id));
+    heightMod += def.heightMod || 0; hpMod += def.hpMod || 0;
+    if (VISIBLE.includes(slot) && def.species) { species[def.species] = (species[def.species] || 0) + 1; if (def.species !== "human") nonhuman++; }
+  });
+  if (nonhuman === 0) tags.add("passing"); else tags.add("supernatural");
+  if (nonhuman >= 1 && nonhuman <= 2) tags.add("mixed");
+  if (nonhuman >= 3) tags.add("monstrous");
+  const height = c.height + heightMod;
+  if (tags.has("taur") || height >= 195) tags.add("large");
+  if (height < 155) tags.add("small");
+  if (height < TINY_CM) tags.add("tiny");   // under 4'0": cannot reach things set at hip height for an average person (the Gloryhole)
+  if (c.corruption >= 40) tags.add("corrupt");
+  const b = c.body || {};
+  if (tags.has("cock") && b.cockLen >= 10) tags.add("bigcock");
+  if (tags.has("cock") && b.cockLen < 3) tags.add("tinycock");
+  if (b.breasts >= 7) tags.add("bigbust");
+  if (b.ass >= 8) tags.add("bigass");
+  if (tags.has("cock") && b.cockLen >= 10) passives.push({ id: "endow_cock", source: "endowments", text: "Impressive endowments: your lust attacks deal 10% more.", mods: { lustDealtPct: 10 } });
+  if (b.breasts >= 7) passives.push({ id: "endow_bust", source: "endowments", text: "Heavy chest: lust attacks deal 10% more, but you take 10% more lust.", mods: { lustDealtPct: 10, lustTakenPct: 10 } });
+  if ((tags.has("cock") && b.cockLen >= 16) || b.breasts >= 14 || b.ass >= 9) passives.push({ id: "unwieldy", source: "endowments", text: "Unwieldy: -1 block at the start of each turn.", mods: { startBlock: -1 } });
+  Object.keys(species).forEach(sp => { if (sp !== "human" && species[sp] >= ATTUNE_PARTS) passives.push({ id: "attuned_" + sp, source: "attunement", text: `Attuned to the ${SPECIES_LABEL[sp]}: your ${sp} transformation cards add double pressure.`, mods: {} }); });
+  const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
+  return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus, bodyType: tags.has("taur") ? "taur" : "biped" };
+}
+function hasTag(c, t) {
+  if (t === "byLust") return state && state.lastEnd === "lust";
+  if (t === "byHp") return state && state.lastEnd === "hp";
+  if (t.indexOf(":") > 0) { const [s, id] = t.split(":"); return c.parts[s] === id; }
+  return derive(c).tags.has(t);
+}
+function getMods(c) {
+  const m = {}, add = mods => Object.keys(mods || {}).forEach(k => { m[k] = (m[k] || 0) + mods[k]; });
+  derive(c).passives.forEach(p => { if (checkCond(p.cond, c)) add(p.mods); });
+  (c.curses || []).forEach(id => { if (CURSES[id]) add(CURSES[id].mods); });   // curses are persistent conditions with real effects
+  return m;
+}
+function checkCond(k, c) {
+  if (!k) return true; c = c || state.player;
+  const arr = v => (Array.isArray(v) ? v : [v]);
+  if (k.tag && !arr(k.tag).every(t => hasTag(c, t))) return false;
+  if (k.notTag && arr(k.notTag).some(t => hasTag(c, t))) return false;
+  if (k.tagAny && !arr(k.tagAny).some(t => hasTag(c, t))) return false;
+  if (k.corrGte != null && c.corruption < k.corrGte) return false;
+  if (k.corrLt != null && c.corruption >= k.corrLt) return false;
+  if (k.mentalGte != null && c.mental < k.mentalGte) return false;
+  if (k.mentalLt != null && c.mental >= k.mentalLt) return false;
+  if (k.lustGte != null && c.lust < k.lustGte) return false;
+  if (k.lustLt != null && c.lust >= k.lustLt) return false;
+  if (k.coinGte != null && c.coin < k.coinGte) return false;
+  if (k.spGte && !((derive(c).species[k.spGte[0]] || 0) >= k.spGte[1])) return false;
+  if (k.hasCurse && !((c.curses || []).length > 0)) return false;
+  if (k.item && !(c.items[k.item] > 0)) return false;
+  if (k.notItem && c.items[k.notItem] > 0) return false;
+  if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
+  if (k.hasKink && !((c.kinks || []).length > 0)) return false;
+  if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
+  if (k.canSwap && ((typeof k.canSwap === "string" ? (state.thieves || {})[k.canSwap] : curThief()) || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body (canSwap: "<scenario>" checks that scenario's thief), and swaps are not disabled
+  { const npc = k.npc || curScope().npc, anyOf = (v, f) => arr(v).some(f);   // npc: explicit NPC id for the fit / prej keys of this cond (else the scene's NPC)
+    if (k.fit && !anyOf(k.fit, w => fitState("fit", npc, null, w))) return false;
+    if (k.fitVag && !anyOf(k.fitVag, w => fitState("fitvag", npc, null, w))) return false;
+    if (k.fitAss && !anyOf(k.fitAss, w => fitState("fitass", npc, null, w))) return false;
+    if (k.prej && !anyOf(k.prej, r => prejIs(npc, c, r))) return false;
+    if (k.notPrej && anyOf(k.notPrej, r => prejIs(npc, c, r))) return false; }
+  if (k.aboard != null && !!state.aboard !== k.aboard) return false;
+  if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
+  if (k.heightLtIn != null && derive(c).heightCm / 2.54 >= k.heightLtIn) return false;
+  if (k.heightGteIn != null && derive(c).heightCm / 2.54 < k.heightGteIn) return false;
+  if (k.curse && !(c.curses || []).includes(k.curse)) return false;
+  if (k.notCurse && (c.curses || []).includes(k.notCurse)) return false;
+  if (k.orient && !arr(k.orient).includes(c.orient)) return false;
+  if (k.notOrient && arr(k.notOrient).includes(c.orient)) return false;
+  if (k.tod && !arr(k.tod).includes(todNow())) return false;
+  if (k.notTod && arr(k.notTod).includes(todNow())) return false;
+  if (k.dayGte != null && dayNow() < k.dayGte) return false;
+  if (k.flag && !(state.flags || {})[k.flag]) return false;
+  if (k.notFlag && (state.flags || {})[k.notFlag]) return false;
+  if (k.enemyLustGte != null && !(state.combat && state.combat.enemy.lust >= k.enemyLustGte)) return false;
+  if (k.anyOf && !k.anyOf.some(x => checkCond(x, c))) return false;
+  if (k.allOf && !k.allOf.every(x => checkCond(x, c))) return false;
+  return true;
+}
+
+
+// ---------------------------------------------------------------- transformation & body exchange
+// A hex (c.hex, set by the hexGenitals effect) pins the genitals slot: no TF, drift or pressure changes it until dispelHex.
+const slotLocked = (c, slot) => slot === "genitals" && !!c.hex;
+function setPart(c, slot, id) {
+  if (slotLocked(c, slot) && id !== (c.hex.part)) return;
+  if (slot === "genitals" && c.body && PARTS.genitals[c.parts.genitals]) {
+    const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
+    if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
+  }
+  c.parts[slot] = id;
+  if (slot === "lowerBody") c.parts.ass = PARTS.lowerBody[id].tags.indexOf("taur") >= 0 ? "taur" : "biped";
+  c.hp = Math.min(c.hp, derive(c).maxHp);
+}
+function transformPart(c, slot, id, announce) {
+  if (slotLocked(c, slot)) return;
+  setPart(c, slot, id);
+  if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
+  if (c === state.player) checkTfThresholds();
+}
+function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : (FORMS[formId].parts[slot] || (slot === "horns" ? "none" : undefined)); }   // a form with no horns entry has none
+function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && c.parts[slot] !== formTarget(c, formId, slot)); }
+// ---- curses (permanent, carried in c.curses; swapped with the body)
+function curseAllowed(id) { return !!CURSES[id]; }
+function addCurse(pool) {
+  const p = state.player, ids = (Array.isArray(pool) ? pool : [pool]).filter(id => curseAllowed(id, p) && p.curses.indexOf(id) < 0);
+  if (!ids.length) return null;
+  if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
+  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CURSES[id].text})*`); return id;
+}
+const curseLocked = id => !!(CURSES[id] && CURSES[id].dispel);   // a curse with a dispel can only be removed by its dispel (dispelHex), never by an ordinary lift
+function removeCurse(id, force) {
+  const cs = state.player.curses.filter(x => force || !curseLocked(x)); if (!cs.length) return null;
+  if (id !== "any" && !cs.includes(id)) id = "any";
+  const gone = id === "any" ? cs[cs.length - 1] : id; state.player.curses.splice(state.player.curses.indexOf(gone), 1);
+  log(`*Curse lifted: ${gone}.*`); return gone;
+}
+function checkTfThresholds() {
+  TF_CURSES.forEach(r => {
+    const key = "tfc_" + r.id; if (state.flags[key] || !checkCond(r.when)) return;
+    state.flags[key] = true; addCurse(r.pool);
+  });
+}
+function applyPressure(formId, n) {
+  const p = state.player, F = FORMS[formId];
+  if (!differingSlots(p, formId).length) { log(`*Your body is already fully ${F.name}: the ${formId} pressure has nowhere left to go.*`); return; }
+  state.tfPressure[formId] = (state.tfPressure[formId] || 0) + n;
+  if (state.tfPressure[formId] >= TF_PRESSURE_THRESHOLD) { state.tfPressure[formId] = 0; log(`*The ${formId} pressure breaks, and the change takes hold.*`); transformToward(p, formId, 1); }
+  else log(`*${formId} pressure ${state.tfPressure[formId]}/${TF_PRESSURE_THRESHOLD}.*`);
+}
+// Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
+function transformToward(c, formId, n) {
+  const changed = [];
+  for (let step = 0; step < n; step++) {
+    const cand = differingSlots(c, formId);
+    if (!cand.length) break;
+    const slot = cand[randInt(Math.min(3, cand.length))];
+    transformPart(c, slot, formTarget(c, formId, slot)); changed.push(slot);
+  }
+  return changed;
+}
+const maxLust = c => LUST_MAX;   // max Lust (fixed for now; things may change it later)

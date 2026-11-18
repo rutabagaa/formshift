@@ -7,7 +7,7 @@ Single-file browser game: `formshift_prototype.html` (open directly; no network,
 The game is built from small files into the one HTML file. Content is **one file per thing**; the build checks it all before writing.
 
 ```
-src/        registry.js (FS.* registration API), constants.js, engine1.js, engine2.js, ui.js, dev.js (dev launcher + #dev hooks), boot.js, head.html, tail.html
+src/        registry.js (FS.* registration API), constants.js, engine files (state.js body.js player.js npc.js prose.js swap.js combat.js scenes.js world.js, in that load order), ui.js, dev.js (dev launcher + #dev hooks), boot.js, head.html, tail.html
 content/    one file per thing, self-registering (see content/README.md for a template of each kind)
   enemies/<id>.js            an enemy plus its win_/lose_ scenes
   events/<island|common>/<id>.js    one event      sea_events/<id>.js   one voyage event

@@ -1,0 +1,125 @@
+// ---------------------------------------------------------------- src/prose.js: the prose tag language and Look-at-yourself text
+
+// ---------------------------------------------------------------- prose parser (tiny tag language)
+function raceLabel(c) {
+  const d = derive(c), keys = Object.keys(d.species);
+  if (!d.nonhuman) return d.tags.has("elf") && !d.tags.has("orc") ? "elf" : d.tags.has("orc") && !d.tags.has("elf") ? "orc" : "human";
+  if (!keys.length) return "human";
+  const lab = k => (k === "stag" && d.tags.has("taur") ? "stag-taur" : SPECIES_LABEL[k]);
+  if (keys.length === 1) return lab(keys[0]);
+  keys.sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1));
+  return lab(keys[0]) + " with " + keys.slice(1).map(lab).join(" and ") + " traits";
+}
+// Prose conds usable in [if ...]: a part/body tag (hasTag), a time of day (morning, afternoon, evening, night, and day = morning or afternoon), or `first`
+// (the first time this text id renders; see prose ctx.id and state.seenText). `!` negates any of them.
+function condTrue(name, c, first, th) {
+  if (name === "first") return !!first;
+  if (name.startsWith("thief:")) {   // [if thief:<tag or part id>] reads the scene's thief; [if thief:<scenario>:<tag or part id>] reads that scenario's thief
+    const p = name.split(":"), x = p[p.length - 1], t = p.length >= 3 ? thiefFor(p[1]) : th;
+    return !!(t && (derive(t.rec).tags.has(x) || Object.values(t.rec.parts).includes(x)));
+  }
+  { const p = name.split(":");
+    if (FIT_KEYS[p[0]] && p.length >= 2) return fitState(p[0], p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if fit:big] / [if fit:<npc>:big]; fitvag, fitass the same
+    if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
+  }
+  if (name === "likesmen" || name === "likeswomen") return attractedTo(c, name === "likesmen" ? "m" : "f") === true;   // attractedTo(): orientation, and an imposed straight / gay kink (the pig hex) overrides it; bi is both
+  if (name === "scaled") {   // a scales covering, or any reptile / dragon / kobold part or tag (none of these forms exist yet; the cond works once they do)
+    const d = derive(c), cov = PARTS.covering && PARTS.covering[c.parts.covering];
+    return /scale/i.test(c.parts.covering || "") || !!(cov && ((cov.tags || []).includes("scales") || /scale/i.test(cov.name || ""))) || SCALED_SPECIES.some(sp => d.species[sp] || d.tags.has(sp));
+  }
+  if (name === "day") return ["morning", "afternoon"].includes(todNow());
+  if (["morning", "afternoon", "evening", "night"].includes(name)) return todNow() === name;
+  return hasTag(c, name);
+}
+const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
+// Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
+const proseRand = () => Math.random();
+// One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
+// [x]a[|]b[/x]  [if cond]a[else]b[/if]  [pick]a[|]b[|]c[/pick]. A tag that does not match its opener is left as plain text.
+function proseTags(s, c, first, th) {
+  const re = /\[(x|\/x|\||else|\/if|pick|\/pick)\]|\[if (!?)([^\]\s]+)\]/g, root = { t: "root", br: [""], raw: "" }, stack = [root];
+  const top = () => stack[stack.length - 1], add = str => { const f = top(); f.br[f.br.length - 1] += str; };
+  const flat = f => f.raw + f.br.map((b, i) => (i ? (f.t === "if" ? "[else]" : "[|]") : "") + b).join("");   // an unclosed tag: put it back as it was
+  let last = 0, m;
+  while ((m = re.exec(s))) {
+    add(s.slice(last, m.index)); last = re.lastIndex;
+    const tag = m[1], f = top();
+    if (m[3]) { stack.push({ t: "if", neg: !!m[2], cond: m[3], br: [""], raw: m[0] }); continue; }
+    if (tag === "x" || tag === "pick") { stack.push({ t: tag, br: [""], raw: m[0] }); continue; }
+    if (tag === "|") { if (f.t === "x" || f.t === "pick") f.br.push(""); else add(m[0]); continue; }
+    if (tag === "else") { if (f.t === "if" && f.br.length === 1) f.br.push(""); else add(m[0]); continue; }
+    const want = tag === "/x" ? "x" : tag === "/if" ? "if" : "pick";
+    if (f.t !== want) { add(m[0]); continue; }
+    stack.pop();
+    const out = want === "x" ? (settings.hideExplicit ? (f.br[1] || "") : f.br[0])
+      : want === "if" ? ((condTrue(f.cond, c, first, th) !== f.neg) ? f.br[0] : (f.br[1] || ""))
+      : f.br[Math.floor(proseRand() * f.br.length)];
+    add(out);
+  }
+  add(s.slice(last));
+  while (stack.length > 1) { const f = stack.pop(); add(flat(f)); }
+  return root.br[0];
+}
+// ctx: { c: the creature (default you), pro, id: a text id for [if first] (scene:<id>, area:<island>:<area>, arrive:<island>); the id is marked seen after the render }
+function prose(s, ctx) {
+  ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
+  const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
+  const th = thiefFor(ctx.scenario);   // [thief] tags and [if thief:..] read this thief: ctx.scenario, else the scene's, else the current one
+  let out = proseTags(String(s), c, first, th);
+  if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
+  const b = c.body || {};
+  const num = { cocklen: fmtNum(b.cockLen), cockadj: c.body && derive(c).tags.has("cock") ? adjFor("cock", b.cockLen) : "", cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
+    cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
+  out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
+  const gp = PARTS.genitals[c.parts.genitals], cv = PARTS.covering[c.parts.covering], co = c.colors || {};
+  num.cockcolor = co.cock || (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock;
+  num.skincolor = co.skin || (cv && cv.color) || DEFAULT_COLORS.skin; num.furcolor = co.fur || (cv && cv.color) || DEFAULT_COLORS.fur;
+  const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
+    ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
+  Object.assign(num, thiefVals(th));
+  const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
+  out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
+    const lower = t.toLowerCase(); let v;
+    if (arg) {   // scoped forms: [thief:imp] [thiefhe:imp] [Thiefhe:imp] [thiefreal:imp], [prejtag:<npc>] [prejreaction:<npc>]
+      if (/^thief/.test(lower)) v = thiefVals(thiefFor(arg))[lower];
+      else if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(arg, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }
+      if (v === undefined) return m;
+      return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
+    }
+    if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(curScope().npc, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }   // what you carry that triggered the NPC's prejudice (empty if none)
+    else if (pro[lower]) v = pro[lower];
+    else if (nouns[t]) v = PARTS[nouns[t]][c.parts[nouns[t]]].noun;
+    else if (t === "height") v = heightText(c);
+    else if (num[lower] !== undefined) v = num[lower];
+    else if (t === "build") v = PARTS.torso[c.parts.torso].name.replace(" build", "");
+    else if (t === "race") v = raceLabel(c);
+    else if (t === "name") v = c.name || "you";
+    else return m;
+    return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------- appearance ("Look at yourself"): stable paragraph order
+function describeBody(c) {
+  c = c || state.player;
+  const P = slot => PARTS[slot][c.parts[slot]], r = s => prose(s, { c }), d = derive(c);
+  const race = raceLabel(c), art = /^[aeiou]/i.test(race) ? "an" : "a";
+  const taurLine = d.tags.has("taur") ? ` Your animal half stretches about ${lengthText(d.heightCm * 1.15)} from chest to rump.` : "";
+  const paras = [];
+  paras.push(r(`You are ${art} ${race}, standing [height] tall and weighing in around ${weightLb(c)} lb.${taurLine} ${P("torso").desc}`));
+  paras.push(r([P("head").desc, P("horns").desc, P("covering").desc].filter(Boolean).join(" ")));
+  paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
+  paras.push(r(P("chest").desc));
+  paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
+  const g = settings.hideExplicit
+    ? `Below the waist you are [if male]male[else]female[/if]-bodied, ${SPECIES_LABEL[P("genitals").species]} in shape, and you will leave the details to yourself.`
+    : P("genitals").desc + TAUR_GENITAL_NOTE;
+  paras.push(r(g));
+  const mood = [];
+  if (c.lust >= 60) mood.push("You are flushed and acutely aware of every brush of air on your skin.");
+  if (c.corruption >= 40) mood.push("{c}There is a heat under you that was never there before, patient and pleased with itself.{/c}");
+  if (c.mental < 30) mood.push("Your thoughts keep slipping away from you, like soap in a bath.");
+  if (mood.length) paras.push(mood.join(" "));
+  return paras;
+}
