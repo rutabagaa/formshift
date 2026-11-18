@@ -36,7 +36,7 @@ if (require.main === module) {
     if (errors.length) { console.error("\ncontent lint: " + errors.length + " problem(s)\n  " + errors.join("\n  ") + "\n"); process.exit(1); }
   }
   const head = rd("src/head.html").replace("/*@THEME*/\n", rd("src/theme.css")).replace("/*@LAYOUT*/\n", rd("src/layout.css"));   // CSS: theme (colours, fonts, radii) then layout
-  const html = [head, rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap), ...ENGINE_FILES.map(f => rd("src/" + f)), rd("src/ui.js"), rd("src/dev.js"), rd("src/boot.js"), rd("src/tail.html")].join("");
+  const html = [head, rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap), ...ENGINE_FILES.map(f => rd("src/" + f)), rd("src/strings.js"), rd("src/ui.js"), rd("src/dev.js"), rd("src/boot.js"), rd("src/tail.html")].join("");
   fs.writeFileSync(path.join(root, "formshift_prototype.html"), html);
   if (!quiet) console.log(`built ${html.split("\n").length} lines from ${content.length} content files`);
 }

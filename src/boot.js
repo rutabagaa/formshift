@@ -3,10 +3,11 @@
 // ======================================================================
 if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   loadSettings();
+  ["btnLook", "btnSave", "btnLoad", "btnNew", "btnSettings", "btnDebug", "endTurn"].forEach(id => { $(id).textContent = UI_STRINGS[id]; });   // top-bar labels come from UI_STRINGS (src/strings.js)
   $("btnLook").onclick = () => state && showAppearance();
   $("btnSave").onclick = () => { if (state) { saveGame(); render(); } };
   $("btnLoad").onclick = () => { loadGame(); render(); };
-  $("btnNew").onclick = () => { if (confirm("Start a new run? Unsaved progress is lost.")) showCreation(); };
+  $("btnNew").onclick = () => { if (confirm(US.confirmNew)) showCreation(); };
   $("btnSettings").onclick = showSettings;
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
   const dev = /^#dev(?:=(.+))?$/.exec(location.hash || "");
