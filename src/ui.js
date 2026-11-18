@@ -130,11 +130,11 @@ function eventCardEl(opts) {
 }
 function showFoeLook(id, body) {   // "Look at" a foe: third person, the same part model as you
   const L = foeLook(id, body);
-  overlay(`<h2>${esc(L.name)}</h2><div class="small" style="font-family:system-ui" id="foeSub">${esc(L.species)}, ${esc(L.archetype)}, ${esc(L.sex)}</div>
+  overlay(`<h2>${esc(L.name)}</h2><div class="small" style="font-family:var(--font-inline)" id="foeSub">${esc(L.species)}, ${esc(L.archetype)}, ${esc(L.sex)}</div>
     <div id="foeLook">${L.paras.map(p => `<p>${fmt(p)}</p>`).join("")}</div>
-    <div class="small look-measure" style="font-family:system-ui">${L.parts.map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
-    <div class="small look-measure" id="foeMeasure" style="font-family:system-ui;margin-top:8px">${L.rows.map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
-    <p class="small" style="font-family:system-ui" id="foeFlags">${L.flags.length ? "Flags: " + esc(L.flags.join(", ")) + "." : "No flags."}${devMode() ? " Reason: " + esc(L.reason) + "." : ""}</p>
+    <div class="small look-measure" style="font-family:var(--font-inline)">${L.parts.map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
+    <div class="small look-measure" id="foeMeasure" style="font-family:var(--font-inline);margin-top:8px">${L.rows.map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
+    <p class="small" style="font-family:var(--font-inline)" id="foeFlags">${L.flags.length ? "Flags: " + esc(L.flags.join(", ")) + "." : "No flags."}${devMode() ? " Reason: " + esc(L.reason) + "." : ""}</p>
     <button id="ovClose" style="margin-top:6px">Close</button>`, () => { $("ovClose").onclick = closeOverlay; });
 }
 function renderEvents() {
@@ -234,18 +234,18 @@ function closeOverlay() { $("overlay").classList.add("hidden"); }
 const LOOK_TABS = [["body", "Appearance"], ["measure", "Measurements"], ["records", "Records"], ["pack", "Pack"]];
 function packHtml() {
   const p = state.player, have = Object.keys(p.items).filter(id => p.items[id] > 0 && ITEMS[id]);
-  if (!have.length) return `<p class="small" style="font-family:system-ui" id="pack">Your pack is empty.</p>`;
-  return `<div id="pack" style="font-family:system-ui">${have.map(id => { const it = ITEMS[id], ch = it.card ? Math.round((it.cardChance == null ? ITEM_CARD_CHANCE : it.cardChance) * 100) : 0;
-    return `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid #3a3020;padding:6px 0"><div style="flex:1"><b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}${it.card ? ` <i>In a fight it may turn up as a card (${ch}% each): ${esc(it.card.text)}</i>` : ""}</div></div>
+  if (!have.length) return `<p class="small" style="font-family:var(--font-inline)" id="pack">Your pack is empty.</p>`;
+  return `<div id="pack" style="font-family:var(--font-inline)">${have.map(id => { const it = ITEMS[id], ch = it.card ? Math.round((it.cardChance == null ? ITEM_CARD_CHANCE : it.cardChance) * 100) : 0;
+    return `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1"><b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}${it.card ? ` <i>In a fight it may turn up as a card (${ch}% each): ${esc(it.card.text)}</i>` : ""}</div></div>
       ${itemUsable(id) ? `<button data-use="${id}"${state.mode === "explore" ? "" : " disabled"} title="${state.mode === "explore" ? "" : "Not while something is happening"}">Use</button>` : ""}</div>`; }).join("")}</div>`;
 }
 let lookTab = "body";
 function lookContent(tab) {
   const d = derive(state.player);
-  if (tab === "measure") return `<div class="small look-measure" id="measure" style="font-family:system-ui">${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>`;
+  if (tab === "measure") return `<div class="small look-measure" id="measure" style="font-family:var(--font-inline)">${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>`;
   if (tab === "pack") return packHtml();
-  if (tab === "records") return `<div style="font-family:system-ui" id="lookRecords">${recordsHtml()}</div>`;
-  return `${state.player.name ? `<p class="small" id="lookName" style="font-family:system-ui">You go by <b>${esc(state.player.name)}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:system-ui">Tags: ${[...d.tags].join(", ")}</p>`;
+  if (tab === "records") return `<div style="font-family:var(--font-inline)" id="lookRecords">${recordsHtml()}</div>`;
+  return `${state.player.name ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">You go by <b>${esc(state.player.name)}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:var(--font-inline)">Tags: ${[...d.tags].join(", ")}</p>`;
 }
 function showLook(tab) {
   if (!state) return;
@@ -281,13 +281,13 @@ const ORIENT_OPTS = Object.keys(ORIENTATIONS).map(k => [k, ORIENTATIONS[k]]);
 function originStats(o) { return STATS.map(s => STAT_NAMES[s] + " " + ORIGINS[o].stats[s]).join(", "); }
 function showCreation() {
   overlay(`<h2>Who are you?</h2>
-    <p class="small" style="font-family:system-ui">[placeholder: your people have chosen you as a tribute.] Everything here can be changed later in the game, and your original record is kept.</p>
+    <p class="small" style="font-family:var(--font-inline)">[placeholder: your people have chosen you as a tribute.] Everything here can be changed later in the game, and your original record is kept.</p>
     <label>Name <input type="text" id="cName" maxlength="24" value="" placeholder="Name"></label>
     <label>Pronouns ${sel("cPro", PRO_OPTS, "she")}</label>
     <label>Attracted to ${sel("cOrient", ORIENT_OPTS, "both")} <span class="small">(nudges lust dealt and taken against enemies you are, or are not, attracted to)</span></label>
     <label>Origin ${sel("cOrigin", Object.keys(ORIGINS).map(k => [k, ORIGINS[k].label]), "human")} <span class="small" id="cOriginStats"></span></label>
     <label>Body ${sel("cSex", [["f", "female (pussy, breasts)"], ["m", "male (cock, flat chest)"]], "f")}</label>
-    <p class="small" style="font-family:system-ui">Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.</p>
+    <p class="small" style="font-family:var(--font-inline)">Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.</p>
     <button id="ovBegin">Begin</button>`, () => {
     const upd = () => { $("cOriginStats").textContent = originStats($("cOrigin").value); }; $("cOrigin").onchange = upd; upd();
     $("cSex").onchange = () => { if (!$("cName").dataset.touchedPro) $("cPro").value = $("cSex").value === "f" ? "she" : "he"; };
