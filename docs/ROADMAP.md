@@ -6,7 +6,7 @@
 - Per-type content folders (npcs/, dialogue/, areas/, items/) with cross-reference lint.
 - Dialogue as its own data format (nodes, conditional choices, checks, next).
 - CSS theme separate from layout; central UI strings.
-- Agree each system's data format with Writer before building.
+- Agree each system's data format with Writer before building (draft: docs/FORMATS.md).
 
 ## 1. Foundations
 - NPC format: affection, stage, flags, likes/prefs, schedule (builds on fit/prejudice/thief records).
