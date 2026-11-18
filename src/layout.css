@@ -98,6 +98,12 @@
   /* scene choices as pseudo-cards under the text (simpler than hand cards); they wrap, never scroll sideways */
   #choicebar { flex: none; padding: 8px; }
   #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #choiceCards:has(.dchoice) { flex-direction: column; align-items: stretch; gap: 4px; }
+  .dchoice { text-align: left; background: none; border: none; border-left: 2px solid transparent; padding: 4px 10px; color: var(--brass); cursor: pointer; font: inherit; }
+  .dchoice:hover:not(:disabled) { border-left-color: var(--brass); color: var(--text); }
+  .dchoice.off { opacity: .45; cursor: default; } .dchoice.voice { font-style: italic; }
+  .dchoice .dnum { opacity: .7; } .dchoice .dcheck { font-size: 11px; opacity: .85; } .dchoice .dcheck.red { color: #d06060; } .dchoice .why { font-size: 11px; opacity: .8; }
+  .danger { font-size: 11px; padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; } .danger.dangerous { color: #d06060; } .danger.rough { color: #d0a040; }
   .pcard { flex: 1 1 150px; max-width: 250px; min-width: 0; min-height: 70px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-align: left; padding: 8px 10px 6px; border: 1px solid var(--brass-dim); border-top: 4px solid var(--brass-dim); border-radius: var(--radius-8px); background: linear-gradient(var(--c-pcard-bg), var(--panel2)); color: var(--text); font-family: var(--font-ui-small); font-size: 13.5px; line-height: 1.3; box-shadow: 0 2px 6px var(--c-pcard-shadow); overflow-wrap: anywhere; }
   .pcard:hover:not(:disabled) { border-color: var(--brass); border-top-color: var(--brass); transform: translateY(-2px); }
   .pcard .pbad { display: flex; flex-wrap: wrap; gap: 3px; } .pcard .pbad span { font-size: 10.5px; background: var(--c-tkmeter-pips-i-bg); border: 1px solid var(--line); border-radius: var(--radius-8px); padding: 0 6px; color: var(--muted); }

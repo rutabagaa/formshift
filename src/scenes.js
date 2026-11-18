@@ -12,6 +12,7 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
   if (!chain) state.leadFrom = state.log.length;
   const v = pickVariant(base), s = sceneDef(id, v), sc = sceneScope(id);
   if (sc || !chain) SCOPE = sc;   // who the scene is about (see curScope); a chained scene with none of its own keeps the last one
+  if (sc && sc.npc && !chain && NPCS[sc.npc]) meetNpc(sc.npc);   // form memory (src/npc.js)
   if (s.text) log(prose(s.text, { id: "scene:" + id }));
   state.mode = "explore"; state.scene = null;
   applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
@@ -88,7 +89,13 @@ function applyFx(list, src) {
         gainCorruption(f.n, "choice"); break;
       case "cleanse": cleanse(f.n); break;
       case "mental": addMental(f.n); break;
-      case "lust": addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); break;   // lib:true = CoC "base + lib/10"
+      case "lust": if (f.npc) { npcChange(npcOf(f.npc), "lust", f.n); break; }   // npc: true (the scene's NPC) or an id: that NPC's lust track
+        addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); break;   // lib:true = CoC "base + lib/10"
+      case "affection": npcChange(npcOf(f.npc), "affection", f.n); break;
+      case "npcFlag": { const n = npcOf(f.npc); if (n && npcDef(n)) { if (f.off) delete npcRec(n).flags[f.f]; else npcRec(n).flags[f.f] = true; } break; }
+      case "npcPro": { const n = npcOf(f.npc); if (n && npcDef(n)) npcRec(n).pro = f.pro || null; break; }   // pro: null goes back to the default / the body
+      case "npcAway": { const n = npcOf(f.npc); if (n && npcDef(n)) npcRec(n).awayUntil = state.clock + 24 * (f.days || 1); break; }
+      case "talk": startTalk(f.npc, f.conv, true); break;
       case "libido": addLibido(f.n); break;
       case "kink": addKink(f.id === "random" ? randomKink() : f.id); break;
       case "unkink": removeKink(f.id); break;

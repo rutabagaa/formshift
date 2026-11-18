@@ -20,6 +20,15 @@ function condTrue(name, c, first, th) {
   }
   { const p = name.split(":");
     if (FIT_KEYS[p[0]] && p.length >= 2) return fitState(p[0], p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if fit:big] / [if fit:<npc>:big]; fitvag, fitass the same
+    const who = () => (p.length >= 3 ? p[1] : curScope().npc), last = p[p.length - 1];
+    if (p[0] === "stage" && p.length >= 2) return stageIs(who(), "affection", last);   // [if stage:friendly] / [if stage:<npc>:friendly]
+    if (p[0] === "lust" && p.length >= 2) return stageIs(who(), "lust", last);         // [if lust:<stage>] / [if lust:<npc>:<stage>]
+    if (p[0] === "npcflag" && p.length >= 2) { const n = who(); return !!(n && npcDef(n) && npcRec(n).flags[last]); }
+    if (p[0] === "seen" && p.length >= 2) return nodeSeen(p.length >= 3 ? p[1] : curScope().npc, last);   // [if seen:<node>] / [if seen:<conv>.<node>] / [if seen:<npc>:<node>]
+    if (["likes", "dislikes", "formchanged", "prejfirst"].includes(p[0])) { const n = p.length >= 2 ? p[1] : curScope().npc, d = npcDef(n); if (!d) return false;
+      if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
+      return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
+    if (p[0] === "firstvisit") return !!state.loc && !(state.visited || {})[state.loc + ":" + state.area];   // first time in this (sub-)area
     if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
   }
   if (name === "likesmen" || name === "likeswomen") return attractedTo(c, name === "likesmen" ? "m" : "f") === true;   // attractedTo(): orientation, and an imposed straight / gay kink (the pig hex) overrides it; bi is both
@@ -82,11 +91,13 @@ function prose(s, ctx) {
     const lower = t.toLowerCase(); let v;
     if (arg) {   // scoped forms: [thief:imp] [thiefhe:imp] [Thiefhe:imp] [thiefreal:imp], [prejtag:<npc>] [prejreaction:<npc>]
       if (/^thief/.test(lower)) v = thiefVals(thiefFor(arg))[lower];
+      else if (/^(npc|liketag|disliketag)/.test(lower)) v = npcDef(arg) ? npcVals(arg)[lower] : undefined;
       else if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(arg, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }
       if (v === undefined) return m;
       return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
     }
     if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(curScope().npc, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }   // what you carry that triggered the NPC's prejudice (empty if none)
+    else if (/^(npc(name|he|him|his|hers|himself)|liketag|disliketag)$/.test(lower)) v = npcVals(curScope().npc)[lower];   // the scene's NPC
     else if (pro[lower]) v = pro[lower];
     else if (nouns[t]) v = PARTS[nouns[t]][c.parts[nouns[t]]].noun;
     else if (t === "height") v = heightText(c);

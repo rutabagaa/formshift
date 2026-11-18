@@ -156,7 +156,20 @@ function checkCond(k, c) {
     if (k.fitVag && !anyOf(k.fitVag, w => fitState("fitvag", npc, null, w))) return false;
     if (k.fitAss && !anyOf(k.fitAss, w => fitState("fitass", npc, null, w))) return false;
     if (k.prej && !anyOf(k.prej, r => prejIs(npc, c, r))) return false;
-    if (k.notPrej && anyOf(k.notPrej, r => prejIs(npc, c, r))) return false; }
+    if (k.notPrej && anyOf(k.notPrej, r => prejIs(npc, c, r))) return false;
+    // NPC tracks, stages, flags and dialogue memory (src/npc.js, src/dialogue.js)
+    if (k.stage && !anyOf(k.stage, s => stageIs(npc, "affection", s))) return false;
+    if (k.lustStage && !anyOf(k.lustStage, s => stageIs(npc, "lust", s))) return false;
+    if (k.affectionGte != null && !(npc && npcDef(npc) && npcRec(npc).affection >= k.affectionGte)) return false;
+    if (k.affectionLt != null && !(npc && npcDef(npc) && npcRec(npc).affection < k.affectionLt)) return false;
+    if (k.npcLustGte != null && !(npc && npcDef(npc) && npcRec(npc).lust >= k.npcLustGte)) return false;
+    if (k.npcLustLt != null && !(npc && npcDef(npc) && npcRec(npc).lust < k.npcLustLt)) return false;
+    if (k.npcFlag && !(npc && npcDef(npc) && arr(k.npcFlag).every(f => npcRec(npc).flags[f]))) return false;
+    if (k.notNpcFlag && npc && npcDef(npc) && arr(k.notNpcFlag).some(f => npcRec(npc).flags[f])) return false;
+    if (k.seen && !arr(k.seen).every(s => nodeSeen(npc, s))) return false;
+    if (k.notSeen && arr(k.notSeen).some(s => nodeSeen(npc, s))) return false; }
+  if (k.status && !arr(k.status).every(hasStatus)) return false;
+  if (k.notStatus && arr(k.notStatus).some(hasStatus)) return false;
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
   if (k.heightLtIn != null && derive(c).heightCm / 2.54 >= k.heightLtIn) return false;

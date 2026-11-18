@@ -26,7 +26,9 @@ const UI_STRINGS = {
   // side actions
   seaHint: "You are between ports. Something is happening on the water: pick a card.", yourself: "Yourself", masturbate: n => `Masturbate: relieve lust (now ${n}, 1h)`,
   sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `Sail to ${name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
-  services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name} (${h}h)`,
+  services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name} (${h}h)`, lookAround: "Look around",
+  talking: "Talking", talkLeave: "(Leave.)", talkHint: "Pick a numbered line under the text.",
+  talkCheck: c => `${c.label} ${c.dc}${c.red ? ", red" : ""}: ${c.passed ? "passed" : c.pct + "%"}${c.mods ? ` (${c.mods > 0 ? "+" : ""}${c.mods} from your form)` : ""}`,
   // overlays
   lookTitle: "You, looked at closely", tabs: { body: "Appearance", measure: "Measurements", records: "Records", pack: "Pack" }, close: "Close", done: "Done",
   packEmpty: "Your pack is empty.", use: "Use", notNow: "Not while something is happening", goBy: "You go by", tags: "Tags", flags: "Flags", noFlags: "No flags.", reason: "Reason",

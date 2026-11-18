@@ -8,7 +8,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 // Engine strings may mark spans with {c}...{/c}; bare words (Corruption, corrupt, corrupted, corruption) are caught automatically.
 const corr = s => String(s).replace(/\{c\}([\s\S]*?)\{\/c\}/g, '<span class="corr">$1</span>')
   .replace(/(^|[^\w>-])((?:Corruption|corruption|corrupt(?:ed|ion|ing)?))(?![\w-]*<\/span>)/g, (m, a, w) => a + '<span class="corr">' + w + "</span>");
-const fmt = s => corr(esc(s)).replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");
+const fmt = s => corr(esc(s)).replace(/~~([^~]+)~~/g, "<s>$1</s>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");   // ~~struck~~: a speech filter's original line
 const plain = s => String(s).replace(/\{\/?c\}/g, "");
 let debugOn = false, urlDev = false;
 // Dev mode (shows the transformation-progress panel and the Debug button): the Settings checkbox, or a #dev... URL hash.
@@ -39,7 +39,8 @@ function whereHtml() {
   if (state.voyage) return `<b>${US.atSea}</b><br>${esc(prose(SEA.desc))}`;
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
   if (state.aboard) return `<b>${US.yourShip}</b> &middot; ${US.dockedAt} ${esc(I.name)}<br>${esc(prose(SHIP.desc))}`;
-  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}<br>${esc(I.desc)}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
+  const dg = dangerText(I.areas[state.area]);
+  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(I.areas[state.area].danger)}">${esc(dg)}</span>` : ""}<br>${esc(I.desc)}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
 }
 function renderSheet() {
   const p = state.player, d = derive(p), mods = getMods(p);
@@ -164,8 +165,15 @@ function renderEvents() {
 // Scene progression as a row of pseudo-cards under the main text (events, intro, combat aftermath, Continue, a new run after a bad end).
 // The side menu keeps travel, locations, the ship and Look at yourself.
 function renderChoices() {
-  const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end";
-  bar.classList.toggle("hidden", !(scene || end)); box.innerHTML = ""; if (!(scene || end)) return;
+  const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", talk = state.mode === "talk";
+  bar.classList.toggle("hidden", !(scene || end || talk)); box.innerHTML = ""; if (!(scene || end || talk)) return;
+  if (talk) {   // Disco style: numbered lines under the text; the chosen one is echoed into the log
+    talkChoices().forEach((c, n) => { const b = document.createElement("button"); b.className = "dchoice" + (c.voice ? " voice" : "") + (c.ok ? "" : " off"); if (!c.ok) b.disabled = true;
+      const ck = c.check ? ` <span class="dcheck${c.check.red ? " red" : ""}">[${esc(US.talkCheck(c.check))}]</span>` : "";
+      b.innerHTML = `<span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}`;
+      b.onclick = () => onAction("d" + c.i); box.appendChild(b); });
+    return;
+  }
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [], cls: "cont" }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
@@ -181,6 +189,8 @@ function renderActions() {
     A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><p class="small">${US.endHint}</p>`;
   } else if (state.mode === "combat") {
     A.innerHTML = `<h3>${US.combat}</h3><p class="small">${corr(US.combatHelp)} ${US.combatHelp2}</p>${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${US.surrender}</button>`;
+  } else if (state.mode === "talk") {
+    A.innerHTML = `<h3>${US.talking}</h3><p class="small">${US.talkHint}</p>`;
   } else if (state.mode === "scene") {
     A.innerHTML = `<h3>${US.choose}</h3><p class="small">${US.chooseHint}</p>`;
   } else if (inAmbush()) {
@@ -195,8 +205,9 @@ function renderActions() {
       `<h3 style="margin-top:12px">${US.ashore}</h3>` + btn(US.disembark(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase()), null, "disembark");
   } else {
     const sv = serviceActions(), ar = areaOptions();
-    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
-      (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => btn(US.goTo(a.name, a.h), null, "g" + a.id)).join("") : "") +
+    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
+      (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => btn(US.goTo(a.name, a.h) + (a.danger ? " · " + a.danger : ""), a.why || null, "g" + a.id)).join("") : "") +
+      (ISLANDS[state.loc].subAreas ? btn(US.lookAround, null, "lookaround") : "") +
       `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
   }
   if (debugOn && devMode()) A.innerHTML += debugHtml();
@@ -208,6 +219,9 @@ function onAction(id) {
   if (id === "surrender") surrender();
   else if (id === "flee") flee();
   else if (id.startsWith("hunt:")) doHunt(id.slice(5));
+  else if (id.startsWith("talk:")) { const [, n, cv] = id.split(":"); startTalk(n, cv); }
+  else if (id === "lookaround") lookAround();
+  else if (id[0] === "d" && /^d\d+$/.test(id)) chooseTalk(+id.slice(1));
   else if (id === "relieve") doRelieve();
   else if (id === "board") boardShip();
   else if (id === "disembark") disembark();
@@ -329,7 +343,7 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemCards, itemUsable, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
+    useItem, itemCards, itemUsable, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
     DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;

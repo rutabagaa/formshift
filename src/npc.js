@@ -12,6 +12,7 @@ function sceneScope(id) {
 }
 function curScope() {
   if (!state) return {};
+  if (state.talk) return { npc: state.talk.npc, scenario: state.talk.npc };   // a conversation is about its NPC
   if (state.mode === "combat" && state.combat) { const cb = state.combat; return { npc: cb.enemyId, scenario: cb.hunt ? cb.thiefKey : cb.enemyId }; }
   if (state.scene) { const x = sceneScope(state.scene.id); if (x) return x; }
   return SCOPE || {};
@@ -44,4 +45,80 @@ function nextScene(n) {
   if (!Array.isArray(n)) return n || null;
   for (const e of n) { if (typeof e === "string") return e; if (!e.cond || checkCond(e.cond)) return e.scene; }
   return null;
+}
+
+// ---------------------------------------------------------------- NPC runtime (docs/FORMATS.md, NPC file): two tracks, stages, flags, pronouns, likes, form memory, schedule
+// state.npcs[id] holds what the game remembers about an NPC (made on first use). Thieves keep their own records (state.thieves).
+function npcRec(id) {
+  state.npcs = state.npcs || {};
+  if (!state.npcs[id]) { const d = npcDef(id) || {};
+    state.npcs[id] = { affection: trackCfg(id, "affection").start, lust: trackCfg(id, "lust").start, flags: {}, pro: null, sticky: {}, form: null, formChanged: false, reacted: false, prejFirst: false, met: 0, seen: {}, used: {}, checks: {}, awayUntil: null }; }
+  return state.npcs[id];
+}
+const trackCfg = (id, track) => Object.assign({}, NPC_TRACKS[track], (npcDef(id) || {})[track] || {});
+const npcOf = x => (x === true || x == null ? curScope().npc : x) || null;   // fx / cond `npc`: true or missing = the scene's NPC
+// Stages: [{ id, at, cond, sticky }], one list per track (stages = affection, lustStages = lust). The first stage usually has no `at` (always reached).
+// Writer's default (STAGE_RATCHET): a stage at or above 0 is kept once reached (it never drops), and the highest kept one is current.
+// Dropping is opt-in: a stage with a NEGATIVE `at` (cold at -20) takes over while the value is at or below it (the lowest such wins), unless a kept stage is sticky.
+function stageOf(id, track) {
+  const d = npcDef(id); const list = d && (track === "lust" ? d.lustStages : d.stages); if (!list || !list.length) return null;
+  const r = npcRec(id), v = r[track], at = s => (s.at == null ? -Infinity : s.at), key = s => track + ":" + s.id;
+  r.sticky = r.sticky || {};
+  list.filter(s => at(s) < 0 && s.at != null ? false : v >= at(s) && checkCond(s.cond)).forEach(s => { r.sticky[key(s)] = true; });   // r.sticky: positive stages reached so far
+  const pos = list.filter(s => !(s.at != null && s.at < 0) && (STAGE_RATCHET ? r.sticky[key(s)] : (v >= at(s) && checkCond(s.cond)) || (s.sticky && r.sticky[key(s)])));
+  const neg = list.filter(s => s.at != null && s.at < 0 && v <= s.at && checkCond(s.cond));
+  if (neg.length && !pos.some(s => s.sticky)) return neg.sort((a, b) => a.at - b.at)[0];
+  return pos.sort((a, b) => at(b) - at(a))[0] || null;
+}
+// [if stage:friendly] / { stage: "friendly" }: that stage or higher; for a stage with a negative `at` (cold at -20) it means that stage or lower
+function stageIs(id, track, name) {
+  const d = npcDef(id), list = d && (track === "lust" ? d.lustStages : d.stages), want = list && list.find(s => s.id === name), cur = id && stageOf(id, track);
+  if (!want || !cur) return false; const at = s => (s.at == null ? -Infinity : s.at);
+  return at(want) < 0 ? at(cur) <= at(want) : at(cur) >= at(want);
+}
+// likes / dislikes { tag: n }: every affection GAIN is adjusted by the sum for the tags you carry (likes add, dislikes subtract); [liketag] / [disliketag] name the first match
+const tagsMatch = (o, c) => Object.keys(o || {}).filter(t => hasTag(c || state.player, t) || !!derive(c || state.player).species[t]);
+function npcChange(id, track, n) {
+  if (!id || !npcDef(id)) return; const r = npcRec(id), cfg = trackCfg(id, track), d = npcDef(id);
+  if (track === "affection" && n > 0) n = Math.max(0, n + tagsMatch(d.likes).reduce((s, t) => s + d.likes[t], 0) + tagsMatch(d.dislikes).reduce((s, t) => s + d.dislikes[t], 0));
+  r[track] = clamp(r[track] + n, cfg.min, cfg.max); stageOf(id, track);
+}
+// Pronouns: an fx-set override, else the NPC's `pro`; pro: "auto" (or no pro but a body) reads the body's presentation (src/swap.js)
+const NPC_BODY = {};   // built once per load from the NPC's `body` spec (not saved)
+function npcBody(id) {
+  const d = npcDef(id); if (!d) return null;
+  if (state.combat && state.combat.enemyId === id && state.combat.body) return state.combat.body;
+  if (!NPC_BODY[id]) NPC_BODY[id] = NPCS[id] ? (d.body ? makeCreature(Object.assign({ name: d.name }, d.body)) : null) : (d.body ? makeCreature(Object.assign({}, d.body, { name: d.name })) : null);
+  return NPC_BODY[id];
+}
+function npcPro(id) {
+  const d = npcDef(id); if (!d) return "they"; const r = npcRec(id);
+  if (r.pro) return r.pro;
+  if (d.pro && d.pro !== "auto") return d.pro;
+  const b = (d.pro === "auto" || NPCS[id]) ? npcBody(id) : null;
+  if (b) return presentedPro(b);
+  return (d.body && d.body.pro) || "they";
+}
+// Form memory: on meeting the player (a scene or talk that is about this NPC starts) the NPC compares your form with the one it last reacted to.
+// formChanged: it differs (and they had seen you before). The prejudice reaction resets with a new form: [if prejfirst] is true once per form.
+function meetNpc(id) {
+  if (!id || !npcDef(id)) return; const r = npcRec(id), f = raceLabel(state.player) + "|" + (prejudiceOf(id) || { tag: "" }).tag;
+  r.formChanged = r.form != null && r.form !== f; if (r.form !== f) { r.form = f; r.reacted = false; }
+  r.prejFirst = !r.reacted && !!prejudiceOf(id); if (r.prejFirst) r.reacted = true; r.met++;
+}
+// Schedule: [{ at: "island:area", tod: [...], cond }, { away: true, cond }]: the first entry whose tod and cond match says where they are ("away" = off the island).
+// Fx npcAway { days } sends them away for that many days. No schedule: never met by walking up (events and scenes still use them).
+function npcWhere(id) {
+  const d = npcDef(id); if (!d || !d.schedule) return null; const r = npcRec(id);
+  if (r.awayUntil != null && state.clock < r.awayUntil) return "away";
+  for (const e of d.schedule) { if (e.tod && !e.tod.includes(todNow())) continue; if (e.cond && !checkCond(e.cond)) continue; return e.away ? "away" : e.at; }
+  return null;
+}
+const npcsHere = () => (state.loc && !state.voyage ? Object.keys(NPCS).filter(id => npcWhere(id) === state.loc + ":" + state.area) : []);
+// prose token values for an NPC: [npcname] [npche] [npchim] [npchis] [npchers] [npchimself] [liketag] [disliketag]
+function npcVals(id) {
+  const d = npcDef(id), p = PRONOUNS[id && d ? npcPro(id) : "they"] || PRONOUNS.they, o = { npcname: d ? d.name : "someone" };
+  ["he", "him", "his", "hers", "himself"].forEach(k => { o["npc" + k] = p[k]; });
+  o.liketag = d ? tagsMatch(d.likes)[0] || "" : ""; o.disliketag = d ? tagsMatch(d.dislikes)[0] || "" : "";
+  return o;
 }

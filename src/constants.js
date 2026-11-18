@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 11;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 12;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -227,3 +227,17 @@ const STATUSES = {
   drunk: { name: "Drunk", hours: 4, stats: { charm: 1, wit: -2 }, autoChoice: 0.15, text: "Charm +1, Wit -2, and now and then a choice makes itself." },
   weak_knees: { name: "Weak knees", hours: 2, stats: { might: -1, grace: -1 }, text: "Might -1, Grace -1." }
 };
+
+// ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.
+const NPC_TRACKS = { affection: { start: 0, min: -100, max: 100 }, lust: { start: 0, min: 0, max: 100 } };   // an NPC's own `affection` / `lust` fields override these
+const DANGER = { safe: { chance: 0, label: "Safe" }, rough: { chance: 0.25, label: "Rough" }, dangerous: { chance: 0.45, label: "Dangerous" } };   // sub-area danger: default encounter chance and label
+const STAGE_RATCHET = true;   // true: NPC stages at or above 0 never drop once reached (only negative stages can take over); false: stages follow the value both ways
+const TALK_HOURS = 1;   // a conversation costs this many hours unless the conversation sets h
+// Speech filters rewrite the player's dialogue lines (the original is shown struck through). First match wins; a hand-written choice `alt` always beats them.
+// rule: stammer | bimbo | feral | drunk (src/dialogue.js). feral scales with how many visible parts are non-human.
+const SPEECH_FILTERS = [
+  { id: "stammer", cond: { curse: "Hair Trigger" }, rule: "stammer" },
+  { id: "drunk", cond: { status: "drunk" }, rule: "drunk" },
+  { id: "bimbo", cond: { flag: "bimbo" }, rule: "bimbo" },   // no bimbo curse exists yet: the flag stands in for it
+  { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
+];

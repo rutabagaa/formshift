@@ -4,12 +4,12 @@
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
 const TABLES = ["CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
-  "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "STAT_CARDS", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME"];
+  "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "STAT_CARDS", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "DIALOGUE", "AREA_SETS", "DANGER", "SPEECH_FILTERS"];
 const RARITIES = ["common", "local", "timed", "unique"], REASONS = ["none", "contagious", "converter"];
-const SCENE_FX = ["lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "setGenitals", "hexGenitals", "dispelHex"];
+const SCENE_FX = ["lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk"];
 const CARD_FX = ["foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "energy", "handMinus"];
 const COND_KEYS = ["tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
-  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "fit", "fitVag", "fitAss", "prej", "notPrej", "npc", "anyOf", "allOf"];
+  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "fit", "fitVag", "fitAss", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf"];
 const ENEMY_KEYS = ["name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "pattern", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice"];
 const EVENT_KEYS = ["r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario"];
 const CHOICE_KEYS = ["text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show"];
@@ -70,6 +70,8 @@ function check(ctx) {
     if (c.statGte) Object.keys(c.statGte).forEach(s => { if (!T.STATS.includes(s)) E(kind, id, `${where}: cond statGte unknown stat "${s}"`); });
     ["tag", "notTag", "tagAny"].forEach(k => { if (c[k] != null) [].concat(c[k]).forEach(tg => tagRef(kind, id, tg, `${where}: cond ${k}`)); });
     if (typeof c.canSwap === "string" && !has(T.ENEMIES, c.canSwap)) W(kind, id, `${where}: cond canSwap "${c.canSwap}" is not a swap scenario (an enemy id)`);
+    [].concat(c.status || [], c.notStatus || []).forEach(s => { if (!has(T.STATUSES, s)) E(kind, id, `${where}: cond status "${s}" does not exist (STATUSES in src/constants.js)`); });
+    if (c.npc && (c.stage || c.lustStage)) { const d = T.NPCS[c.npc] || T.ENEMIES[c.npc] || {}; [].concat(c.stage || []).forEach(s => { if (!(d.stages || []).some(x => x.id === s)) W(kind, id, `${where}: npc "${c.npc}" has no stage "${s}"`); }); [].concat(c.lustStage || []).forEach(s => { if (!(d.lustStages || []).some(x => x.id === s)) W(kind, id, `${where}: npc "${c.npc}" has no lust stage "${s}"`); }); }
     if (c.npc && !has(T.NPCS, c.npc) && !has(T.ENEMIES, c.npc)) E(kind, id, `${where}: cond npc "${c.npc}" is not an npc or enemy`);
     ["fit", "fitVag", "fitAss"].forEach(k => { if (c[k]) [].concat(c[k]).forEach(w => { if (!["small", "big", "ok", "prefer"].includes(w)) E(kind, id, `${where}: cond ${k} "${w}" must be small, big, ok or prefer`); }); });
     (c.anyOf || []).concat(c.allOf || []).forEach(x => walkCond(kind, id, x, where));
@@ -93,6 +95,11 @@ function check(ctx) {
       if (f.k === "hexGenitals") { if (!has(T.PARTS.genitals, f.part)) E(kind, id, `${w}: hexGenitals part "${f.part}" does not exist`); if (f.curse && !has(T.CURSES, f.curse)) E(kind, id, `${w}: hexGenitals curse "${f.curse}" does not exist`); if (f.kink && !has(T.KINKS, f.kink)) E(kind, id, `${w}: hexGenitals kink "${f.kink}" does not exist`); }
       if (f.k === "combat" && !has(T.ENEMIES, f.enemy)) E(kind, id, `${w}: combat enemy "${f.enemy}" does not exist`);
       if (f.k === "swap" && f.by && !has(T.ENEMIES, f.by)) E(kind, id, `${w}: swap by "${f.by}" is not an enemy`);
+      if (f.k === "talk" && !(T.DIALOGUE[f.npc] && f.conv !== "shared" && T.DIALOGUE[f.npc][f.conv])) E(kind, id, `${w}: talk needs { npc, conv } naming a conversation in content/dialogue/${f.npc}.js`);
+      if (["affection", "npcFlag", "npcPro", "npcAway"].includes(f.k) || (f.k === "lust" && f.npc)) { if (typeof f.npc === "string" && !has(T.NPCS, f.npc) && !has(T.ENEMIES, f.npc)) E(kind, id, `${w}: ${f.k} npc "${f.npc}" does not exist`); }
+      if (f.k === "affection" && typeof f.n !== "number") E(kind, id, `${w}: affection needs a number n`);
+      if (f.k === "npcFlag" && !f.f) E(kind, id, `${w}: npcFlag needs f (the flag name)`);
+      if (f.k === "npcPro" && f.pro != null && !["he", "she", "they"].includes(f.pro)) E(kind, id, `${w}: npcPro pro must be he, she, they or null`);
       if (f.k === "moveTo" && !has(T.ISLANDS, f.loc)) E(kind, id, `${w}: moveTo island "${f.loc}" does not exist`);
       if (f.k === "stat" && !T.STATS.includes(f.s)) E(kind, id, `${w}: stat "${f.s}" does not exist`);
       if (["lust", "mental", "coin", "hp", "corr", "libido", "time"].includes(f.k) && typeof f.n !== "number") E(kind, id, `${w}: "${f.k}" needs a number n`);
@@ -225,7 +232,20 @@ function check(ctx) {
       else Object.keys(d.prejudice).forEach(tg => { if (!knownTags.has(tg)) e(`prejudice tag "${tg}" is not a known body or species tag`); if (typeof d.prejudice[tg] !== "string" || !d.prejudice[tg]) e(`prejudice "${tg}" needs a reaction word`); }); }
   };
   Object.keys(T.ENEMIES).forEach(id => fitCheck("enemy", id, T.ENEMIES[id]));
-  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice"]); if (typeof n.name !== "string" || !n.name) E("npc", id, "needs a name"); fitCheck("npc", id, n);
+  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "pro", "body", "affection", "lust", "stages", "lustStages", "likes", "dislikes", "schedule"]);
+    if (n.pro != null && !["he", "she", "they", "auto"].includes(n.pro)) E("npc", id, 'pro must be "he", "she", "they" or "auto" (from the body)');
+    if (n.body && !has(T.FORMS, n.body.form)) E("npc", id, `body.form "${n.body.form}" is not a form`);
+    ["affection", "lust"].forEach(k => { if (n[k] != null && (!isObj(n[k]) || Object.keys(n[k]).some(x => !["start", "min", "max"].includes(x)))) E("npc", id, `${k} must be { start, min, max }`); });
+    ["stages", "lustStages"].forEach(k => { if (n[k] == null) return; if (!Array.isArray(n[k])) { E("npc", id, `${k} must be a list`); return; } const seen = [];
+      n[k].forEach((s, i) => { if (!s.id || seen.includes(s.id)) E("npc", id, `${k}[${i}] needs a unique id`); seen.push(s.id); if (s.at != null && typeof s.at !== "number") E("npc", id, `${k} "${s.id}": at must be a number`);
+        Object.keys(s).forEach(x => { if (!["id", "at", "cond", "sticky"].includes(x)) E("npc", id, `${k} "${s.id}": unknown field "${x}"`); }); if (s.cond) walkCond("npc", id, s.cond, `${k} "${s.id}"`); }); });
+    ["likes", "dislikes"].forEach(k => { if (n[k] == null) return; if (!isObj(n[k])) { E("npc", id, `${k} must be { tag: number }`); return; } Object.keys(n[k]).forEach(tg => { if (typeof n[k][tg] !== "number") E("npc", id, `${k} "${tg}" needs a number`); if (!knownTags.has(tg)) W("npc", id, `${k} tag "${tg}" is not a known body or species tag`); }); });
+    if (n.schedule != null) { if (!Array.isArray(n.schedule)) E("npc", id, "schedule must be a list"); else n.schedule.forEach((e, i) => { const w = `schedule[${i}]`;
+      Object.keys(e).forEach(x => { if (!["at", "tod", "cond", "away"].includes(x)) E("npc", id, `${w}: unknown field "${x}"`); });
+      if (e.away) { if (e.at) E("npc", id, `${w}: an away entry has no at`); }
+      else { const [isl, ar] = String(e.at || "").split(":"); if (!(T.ISLANDS[isl] && T.ISLANDS[isl].areas[ar])) E("npc", id, `${w}: at "${e.at}" must be "<island>:<area>" naming a real area`); }
+      if (e.tod) [].concat(e.tod).forEach(x => { if (!T.TOD.some(r => r[0] === x)) E("npc", id, `${w}: tod "${x}" is not a time of day`); });
+      if (e.cond) walkCond("npc", id, e.cond, w); }); } if (typeof n.name !== "string" || !n.name) E("npc", id, "needs a name"); fitCheck("npc", id, n);
     if (has(T.ENEMIES, id)) E("npc", id, "is also an enemy id"); if (path.basename(file("npc", id), ".js") !== id) E("npc", id, `file name must match the id (found ${file("npc", id)})`); });
   Object.keys(T.SCENES).forEach(id => { const s = T.SCENES[id]; if (s.npc && !has(T.NPCS, s.npc) && !has(T.ENEMIES, s.npc)) E(/^ev_/.test(id) ? "event" : "scene", id.replace(/^ev_/, ""), `npc "${s.npc}" is not an npc or enemy`); if (s.scenario && !has(T.ENEMIES, s.scenario)) E("scene", id, `scenario "${s.scenario}" is not a swap scenario (an enemy id)`); });
   // ---- scenes and events
@@ -263,8 +283,63 @@ function check(ctx) {
   const simple = [["kink", Object.keys(T.KINKS), id => id], ["item", Object.keys(T.ITEMS), id => id], ["bad end", Object.keys(T.BAD_ENDS), id => id], ["curse", Object.keys(T.CURSES), slug]];
   simple.forEach(([kind, ids, fn]) => ids.forEach(id => { const f = file(kind, id); if (path.basename(f, ".js") !== fn(id)) E(kind, id, `file name must be "${fn(id)}.js" (found ${f})`); }));
   species.forEach(sp => { const f = T.SRC["species:" + sp]; if (f && path.basename(f, ".js") !== sp) errors.push(`${f}: species "${sp}" must live in content/parts/${sp}.js`); });
+  // ---- sub-areas (FS.areas: content/areas/<island>.js)
+  const AREA_KEYS = ["name", "desc", "brief", "danger", "dangerLabel", "links", "encounters", "services", "events", "dock", "lock"];
+  Object.keys(T.AREA_SETS).forEach(isl => { const set = T.AREA_SETS[isl], e = m => E("areas", isl, m);
+    if (!has(T.ISLANDS, isl)) { e("is not an island"); return; }
+    if (path.basename(file("areas", isl), ".js") !== isl) e(`file name must be "${isl}.js" (found ${file("areas", isl)})`);
+    const docks = Object.keys(set).filter(a => set[a].dock); if (docks.length !== 1) e(`exactly one sub-area needs dock: true (found ${docks.length})`);
+    Object.keys(set).forEach(a => { const A = set[a], w = `sub-area "${a}"`;
+      Object.keys(A).forEach(k => { if (!AREA_KEYS.includes(k)) e(`${w}: unknown field "${k}" (allowed: ${AREA_KEYS.join(", ")})`); });
+      if (!A.name || typeof A.desc !== "string") e(`${w} needs name and desc`); if (A.brief != null && typeof A.brief !== "string") e(`${w}: brief must be text`);
+      if (A.danger != null && !has(T.DANGER, A.danger)) e(`${w}: danger must be one of ${Object.keys(T.DANGER).join(", ")}`);
+      Object.keys(A.links || {}).forEach(b => { const L = A.links[b]; if (!has(set, b)) e(`${w}: link to "${b}", which is not a sub-area of ${isl}`); if (!(L === true || typeof L === "number" || (isObj(L) && Object.keys(L).every(x => ["h", "oneway"].includes(x))))) e(`${w}: link "${b}" must be true, hours, or { h, oneway }`); });
+      (A.services || []).forEach((s, i) => { if (s.scene && !sceneOk(s.scene)) e(`${w}: service ${i + 1} scene "${s.scene}" does not exist`); (s.reqs || []).forEach(r => walkCond("areas", isl, r.cond, `${w} service ${i + 1}`)); });
+      (A.events || []).forEach(ev => { if (!has(T.EVENTS, ev)) e(`${w}: event "${ev}" does not exist`); else if (T.EVENTS[ev].at !== isl) e(`${w}: event "${ev}" is not at ${isl}`); });
+      if (A.lock) { if (!isObj(A.lock) || !A.lock.cond) e(`${w}: lock needs { cond, why }`); else walkCond("areas", isl, A.lock.cond, `${w} lock`); }
+      if (A.dock && A.encounters) e(`${w}: the dock sub-area should not have encounters`); });
+    const reach = new Set([docks[0]]), q = [docks[0]], I = T.ISLANDS[isl]; while (q.length) { const a = q.shift(); Object.keys((I.areas[a] || {}).links || {}).forEach(b => { if (!reach.has(b)) { reach.add(b); q.push(b); } }); }
+    Object.keys(set).forEach(a => { if (!reach.has(a)) W("areas", isl, `sub-area "${a}" cannot be reached on foot from the dock`); });
+  });
+  Object.keys(T.EVENTS).forEach(id => { const ev = T.EVENTS[id]; if (ev.area && ev.at && T.ISLANDS[ev.at] && !T.ISLANDS[ev.at].areas[ev.area]) E("event", id, `area "${ev.area}" is not an area of ${ev.at}`); });
+  // ---- dialogue (FS.dialogue: content/dialogue/<npc>.js)
+  const NODE_KEYS = ["narr", "say", "again", "alt", "choices", "fx", "interject"], DCH_KEYS = ["id", "text", "alt", "cond", "show", "why", "once", "check", "pass", "fail", "next", "back", "fx", "filter"];
+  Object.keys(T.DIALOGUE).forEach(npc => { const D = T.DIALOGUE[npc], e = m => E("dialogue", npc, m);
+    if (!npcOk(npc)) e("is not an npc (FS.npc) or enemy id");
+    if (path.basename(file("dialogue", npc), ".js") !== npc) e(`file name must be "${npc}.js" (found ${file("dialogue", npc)})`);
+    const shared = D.shared || {};
+    Object.keys(D).filter(k => k !== "shared").forEach(cv => { const C = D[cv], nodes = C.nodes || {}, nodeOk = x => x === "end" || has(nodes, x) || has(shared, x);
+      Object.keys(C).forEach(k => { if (!["start", "nodes", "cond", "label", "h", "end", "talk"].includes(k)) e(`conversation "${cv}": unknown field "${k}"`); });
+      if (!has(nodes, C.start) && !has(shared, C.start)) e(`conversation "${cv}": start node "${C.start}" does not exist`);
+      if (C.cond) walkCond("dialogue", npc, C.cond, `conversation "${cv}"`);
+      if (C.end) { if (C.end.fx) walkFx("dialogue", npc, C.end.fx, `conversation "${cv}" end`); if (C.end.next && !sceneOk(C.end.next)) e(`conversation "${cv}": end.next scene "${C.end.next}" does not exist`); }
+      const allNodes = Object.assign({}, shared, nodes);
+      Object.keys(allNodes).forEach(nid => { const n = allNodes[nid], w = `${cv}.${nid}`;
+        Object.keys(n).forEach(k => { if (!NODE_KEYS.includes(k)) e(`node ${w}: unknown field "${k}" (allowed: ${NODE_KEYS.join(", ")})`); });
+        if (typeof n.say !== "string" && !(n.alt || []).length) e(`node ${w} needs a say line`);
+        if (n.fx) walkFx("dialogue", npc, n.fx, `node ${w}`);
+        (n.alt || []).forEach((a, i) => { if (!a.cond || typeof a.say !== "string") e(`node ${w}: alt ${i + 1} needs { cond, say }`); else walkCond("dialogue", npc, a.cond, `node ${w} alt ${i + 1}`); });
+        const chs = (n.choices || []).map(ch => ({ ch, w: `node ${w} choice "${(ch.text || "").slice(0, 30)}"` })).concat((n.interject || []).filter(x => x.choice).map(x => ({ ch: x.choice, w: `node ${w} interject choice` })));
+        (n.interject || []).forEach((x, i) => { Object.keys(x).forEach(k => { if (!["cond", "say", "who", "choice"].includes(k)) e(`node ${w}: interject ${i + 1} unknown field "${k}"`); }); if (x.cond) walkCond("dialogue", npc, x.cond, `node ${w} interject ${i + 1}`); });
+        chs.forEach(({ ch, w: cw }) => {
+          Object.keys(ch).forEach(k => { if (!DCH_KEYS.includes(k)) e(`${cw}: unknown field "${k}" (allowed: ${DCH_KEYS.join(", ")})`); });
+          if (typeof ch.text !== "string" || !ch.text) e(`${cw}: needs a text`);
+          ["cond", "show"].forEach(k => { if (ch[k]) walkCond("dialogue", npc, ch[k], cw); }); if (ch.fx) walkFx("dialogue", npc, ch.fx, cw);
+          (ch.alt || []).forEach((a, i) => { if (!a.cond || typeof a.text !== "string") e(`${cw}: alt ${i + 1} needs { cond, text }`); else walkCond("dialogue", npc, a.cond, cw); });
+          if (ch.check) { const k = ch.check; if (!T.STATS.includes(k.stat) || typeof k.dc !== "number") e(`${cw}: check needs { stat, dc }`); Object.keys(k).forEach(x => { if (!["stat", "dc", "mods", "red"].includes(x)) e(`${cw}: check has unknown field "${x}"`); });
+            Object.keys(k.mods || {}).forEach(tg => { if (typeof k.mods[tg] !== "number") e(`${cw}: mods "${tg}" needs a number`); if (!knownTags.has(tg)) W("dialogue", npc, `${cw}: mods tag "${tg}" is not a known body or species tag`); });
+            ["pass", "fail"].forEach(b => { if (!ch[b] || !nodeOk(ch[b])) e(`${cw}: a check needs ${b} naming a node (or "end"); "${ch[b]}" does not exist`); }); }
+          else if (ch.back) { if (!nodeOk(ch.back) || ch.back === "end") e(`${cw}: back "${ch.back}" is not a node`); }
+          else if (Array.isArray(ch.next)) { ch.next.forEach(x => { const nn = typeof x === "string" ? x : x && x.node; if (!nodeOk(nn)) e(`${cw}: next branch "${nn}" is not a node`); if (isObj(x) && x.cond) walkCond("dialogue", npc, x.cond, cw); }); }
+          else if (!ch.next || !nodeOk(ch.next)) e(`${cw}: next "${ch.next}" is not a node of "${cv}", a shared node, or "end"`);
+          if (ch.once != null && ch.once !== true && ch.once !== "hide") e(`${cw}: once must be true or "hide"`);
+        });
+      });
+    });
+  });
+  T.SPEECH_FILTERS.forEach(f => { if (!["stammer", "bimbo", "feral", "drunk"].includes(f.rule)) errors.push(`src/constants.js: SPEECH_FILTERS "${f.id}": unknown rule "${f.rule}"`); });
   // ---- prose cross-references (warnings): [if ...] conds and scoped tags in every content string
-  const PROSE_WORDS = new Set(["first", "likesmen", "likeswomen", "scaled", "day", "morning", "afternoon", "evening", "night", "prej"]);
+  const PROSE_WORDS = new Set(["first", "likesmen", "likeswomen", "scaled", "day", "morning", "afternoon", "evening", "night", "prej", "firstvisit", "likes", "dislikes", "formchanged", "prejfirst"]);
   const FIT_WORDS = ["small", "big", "ok", "prefer"];
   const scanProse = (kind, id, s, where) => {
     if (typeof s !== "string") return;
@@ -273,10 +348,15 @@ function check(ctx) {
       if (PROSE_WORDS.has(c)) continue;
       if (p[0] === "thief") { if (p.length >= 3 && !has(T.ENEMIES, p[1])) W(kind, id, `${where}: [if ${c}]: "${p[1]}" is not a swap scenario`); const x = p[p.length - 1]; if (!knownTags.has(x) && !Object.keys(T.PARTS).some(sl => has(T.PARTS[sl], x))) W(kind, id, `${where}: [if ${c}]: "${x}" is neither a body tag nor a part id`); continue; }
       if (["fit", "fitvag", "fitass"].includes(p[0])) { if (!FIT_WORDS.includes(p[p.length - 1])) W(kind, id, `${where}: [if ${c}]: the last part must be ${FIT_WORDS.join(", ")}`); if (p.length >= 3 && !npcOk(p[1])) W(kind, id, `${where}: [if ${c}]: npc "${p[1]}" does not exist`); continue; }
+      if (["stage", "lust", "npcflag", "seen"].includes(p[0]) && p.length >= 2) { if (p.length >= 3 && !npcOk(p[1])) W(kind, id, `${where}: [if ${c}]: npc "${p[1]}" does not exist`);
+        if (p.length >= 3 && (p[0] === "stage" || p[0] === "lust")) { const d = T.NPCS[p[1]] || T.ENEMIES[p[1]] || {}; if (!((p[0] === "stage" ? d.stages : d.lustStages) || []).some(x => x.id === p[2])) W(kind, id, `${where}: [if ${c}]: npc "${p[1]}" has no such stage`); }
+        continue; }
+      if (["likes", "dislikes", "formchanged", "prejfirst"].includes(p[0])) { if (p.length >= 2 && !npcOk(p[1])) W(kind, id, `${where}: [if ${c}]: npc "${p[1]}" does not exist`); continue; }
       if (p[0] === "prej") { if (p.length >= 3 && !npcOk(p[1])) W(kind, id, `${where}: [if ${c}]: npc "${p[1]}" does not exist`); continue; }
       tagRef(kind, id, c, `${where}: [if ${c}]`); }
     while ((m = reTok.exec(s))) { const tk = m[1].toLowerCase();
       if (/^thief/.test(tk) && !has(T.ENEMIES, m[2])) W(kind, id, `${where}: [${m[1]}:${m[2]}]: "${m[2]}" is not a swap scenario`);
+      if (/^(npc(name|he|him|his|hers|himself)|liketag|disliketag)$/.test(tk) && !npcOk(m[2])) W(kind, id, `${where}: [${m[1]}:${m[2]}]: npc "${m[2]}" does not exist`);
       if ((tk === "prejtag" || tk === "prejreaction") && !npcOk(m[2])) W(kind, id, `${where}: [${m[1]}:${m[2]}]: npc "${m[2]}" does not exist`); }
   };
   const walkStrings = (kind, id, o, where) => { if (typeof o === "string") scanProse(kind, id, o, where); else if (Array.isArray(o)) o.forEach(x => walkStrings(kind, id, x, where)); else if (isObj(o)) Object.keys(o).forEach(k => walkStrings(kind, id, o[k], where)); };
@@ -284,9 +364,11 @@ function check(ctx) {
   Object.keys(T.EVENTS).forEach(id => walkStrings("event", id, T.EVENTS[id], "text"));
   Object.keys(T.ENEMIES).forEach(id => walkStrings("enemy", id, T.ENEMIES[id], "text"));
   Object.keys(T.ISLANDS).forEach(id => walkStrings("island", id, T.ISLANDS[id], "text"));
+  Object.keys(T.DIALOGUE).forEach(id => walkStrings("dialogue", id, T.DIALOGUE[id], "text"));
+  Object.keys(T.NPCS).forEach(id => walkStrings("npc", id, T.NPCS[id], "text"));
   Object.keys(T.PARTS).forEach(s => Object.keys(T.PARTS[s]).forEach(pid => scanProse("part " + s, pid, T.PARTS[s][pid].desc, "desc")));
   // ---- generic: raw strings that look like unresolved or forbidden prose
-  const emDash = JSON.stringify([T.CARDS, T.ENEMIES, T.EVENTS, T.SCENES, T.KINKS]).includes("\u2014"); if (emDash) errors.push("content contains an em dash (see docs/STYLE.md)");
+  const emDash = JSON.stringify([T.CARDS, T.ENEMIES, T.EVENTS, T.SCENES, T.KINKS, T.DIALOGUE, T.NPCS, T.AREA_SETS]).includes("\u2014"); if (emDash) errors.push("content contains an em dash (see docs/STYLE.md)");
   errors.warnings = warnings;
   return errors;
 }

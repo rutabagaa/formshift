@@ -7,7 +7,7 @@ const FS = {};                    // the public API object; ui.js fills in the r
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
-const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {};
+const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {};
@@ -25,7 +25,20 @@ FS.item = (id, def) => {   // an item with a `card` also makes its item card (na
   return def;
 };
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
-FS.npc = (id, def) => reg("npc", NPCS, id, def);   // a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice (see content/README.md). Enemies can carry the same fields.
+FS.npc = (id, def) => reg("npc", NPCS, id, def);
+// FS.dialogue("<npc id>", { <conversation id>: { start, nodes, cond, label, h, end }, ..., shared: { <node id>: node } }): one file per NPC (content/dialogue/<npc>.js). See docs/FORMATS.md.
+FS.dialogue = (npcId, def) => reg("dialogue", DIALOGUE, npcId, def);
+// FS.areas("<island id>", { <area id>: { name, desc, brief, danger, dangerLabel, links, encounters, services, events, dock, lock }, ... }): the island's sub-areas (content/areas/<island>.js).
+// They REPLACE the island's own `areas` block. links: { other: 1 | true (1h) | { h, oneway } }, two-way unless oneway. encounters: today's ambush list; its chance defaults by danger.
+FS.areas = (islandId, def) => {
+  const I = ISLANDS[islandId]; if (!I) throw new Error(`content: FS.areas("${islandId}") names an island that is not registered (${CUR_FILE})`);
+  reg("areas", AREA_SETS, islandId, def); I.areas = {}; I.subAreas = true;
+  Object.keys(def).forEach(a => { const A = Object.assign({}, def[a], { links: {} });
+    if (A.encounters) { A.ambush = Object.assign({ chance: (DANGER[A.danger] || DANGER.safe).chance }, A.encounters); delete A.encounters; }
+    if (A.dock) I.dock = a; I.areas[a] = A; });
+  Object.keys(def).forEach(a => Object.keys(def[a].links || {}).forEach(b => { const L = def[a].links[b], h = L === true ? 1 : typeof L === "number" ? L : (L && L.h) || 1;
+    I.areas[a].links[b] = h; if (!(L && L.oneway) && I.areas[b]) { if (I.areas[b].links[a] == null) I.areas[b].links[a] = h; } }));
+};   // a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice (see content/README.md). Enemies can carry the same fields.
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, def);
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag

@@ -78,20 +78,39 @@ const REST_HOURS = 2;
 function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
-  state.area = id; state.hand = null; state.turnCount++; advance(1); log(prose(I.areas[id].desc, { id: "area:" + state.loc + ":" + id })); return true;
+  const opt = areaOptions().find(o => o.id === id); if (!opt || opt.why) return false;
+  state.area = id; state.hand = null; state.turnCount++; advance(opt.h);
+  const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
+  log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
+  if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
+  return true;
 }
-function areaOptions() { const I = ISLANDS[state.loc]; return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 })); }
+// Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
+function areaOptions() {
+  const I = ISLANDS[state.loc];
+  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 }));
+  const L = I.areas[state.area].links || {};
+  return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: L[a], why: areaLock(a), danger: dangerText(I.areas[a]) }));
+}
+const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; return L && !checkCond(L.cond) ? prose(L.why || "You cannot go there yet.") : null; };
+const dangerText = A => (A && A.danger ? prose(A.dangerLabel || (DANGER[A.danger] || {}).label || A.danger) : "");
+function lookAround() {   // sub-areas only: the full desc again, no time
+  if (!ashore() || !ISLANDS[state.loc].subAreas) return false;
+  log(prose(ISLANDS[state.loc].areas[state.area].desc)); return true;
+}
+const curServices = () => { const I = ISLANDS[state.loc], A = I && I.areas[state.area]; return (A && A.services) || (I ? I.services : []); };   // a sub-area's own services, else the island's
 function serviceActions() {
   if (!state.loc) return [];
   const I = ISLANDS[state.loc], out = [];
-  I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
+  curServices().forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
+  npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : `Talk to the ${NPCS[n].name.toLowerCase()}`, h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
   if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
   thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
 function doService(i) {
   if (!ashore()) return false;
-  const s = ISLANDS[state.loc].services[i]; if (!s || checkReqs(s.reqs)) return false;
+  const s = curServices()[i]; if (!s || checkReqs(s.reqs)) return false;
   state.hand = null; state.turnCount++; advance(s.h || 1); runScene(s.scene); return true;
 }
 function doHunt(key) {   // key: the scenario of the thief to confront (default: the first one on this island)

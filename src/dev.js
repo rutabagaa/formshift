@@ -120,11 +120,11 @@ function devCommand(cmd) {   // one "name:arg:arg" command
 function devPreset(mode) {   // the older fixed screenshot states
   const p = state.player; p.stats.charm = 6; p.stats.grace = 6; p.stats.wit = 5; p.coin = 34;
   if (mode === "hand") { moveTo("tsuzumi"); state.clock = 24 + 19; state.flags.dragon_noticed = true; state.hand = { kind: "events", cards: ["t_floor", "t_show", "t_passage"] }; }
-  if (mode === "ambush") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
-  if (mode === "combat") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
+  if (mode === "ambush") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
+  if (mode === "combat") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
   if (mode === "ship") { state.clock = 24 + 17; boardShip(); }
   if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 4; startCombat("orc"); }
-  if (mode === "lookenemy") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("fennec"); }
+  if (mode === "lookenemy") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("fennec"); }
 }
 const DEV_PRESETS = ["hand", "ambush", "combat", "ship", "kink", "lookenemy", "look", "lookmeasure", "lookrecords"];
 function devBoot(spec) {
