@@ -3,7 +3,7 @@
 // Order is fixed and stable: head, registry, constants, content (dirs in CONTENT_ORDER, files sorted by name), engine (ENGINE_FILES), ui, tail.
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), rd = p => fs.readFileSync(path.join(root, p), "utf8");
-const CONTENT_ORDER = ["parts", "cards", "curses", "items", "kinks", "bad_ends", "scenes", "npcs", "enemies", "islands", "events", "sea_events", "ship.js"];
+const CONTENT_ORDER = ["parts", "cards", "curses", "items", "kinks", "bad_ends", "scenes", "npcs", "dialogue", "enemies", "islands", "areas", "events", "sea_events", "ship.js"];
 // engine files in load order (all one script: declarations only, plus the init call at the end of world.js)
 const ENGINE_FILES = ["state.js", "body.js", "player.js", "npc.js", "prose.js", "swap.js", "combat.js", "scenes.js", "world.js"];
 const args = process.argv.slice(2), quiet = args.includes("--quiet");
@@ -32,6 +32,7 @@ if (require.main === module) {
   const { content, lintParts } = collect();
   if (!args.includes("--no-lint")) {
     const errors = require("./lint_content.js").lintParts(lintParts);
+    if (errors.warnings && errors.warnings.length && !quiet) console.warn("content lint: " + errors.warnings.length + " warning(s)\n  " + errors.warnings.join("\n  "));
     if (errors.length) { console.error("\ncontent lint: " + errors.length + " problem(s)\n  " + errors.join("\n  ") + "\n"); process.exit(1); }
   }
   const html = [rd("src/head.html"), rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap), ...ENGINE_FILES.map(f => rd("src/" + f)), rd("src/ui.js"), rd("src/dev.js"), rd("src/boot.js"), rd("src/tail.html")].join("");

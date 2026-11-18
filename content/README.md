@@ -11,6 +11,8 @@ Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No em dashes.
 | Folder | One file is | Registered with |
 |---|---|---|
 | `npcs/<id>.js` | one non-combat NPC (name, fit, prejudice; enemies carry the same fields) | `FS.npc` |
+| `dialogue/<id>.js` | reserved: one NPC conversation (draft format in docs/FORMATS.md, not built yet) | (none yet) |
+| `areas/<id>.js` | reserved: sub-areas of an island (draft format in docs/FORMATS.md, not built yet) | (none yet) |
 | `enemies/<id>.js` | one enemy plus its `win_<id>` and `lose_<id>` scenes (and any scenes only it uses) | `FS.enemy`, `FS.scene` |
 | `events/<island>/<id>.js` | one event; `events/common/` is for events that can happen anywhere | `FS.event` |
 | `sea_events/<id>.js` | one event on the voyage between islands | `FS.event` with `at: "sea"` |
@@ -218,3 +220,7 @@ FS.npc("otter_deckhand", { name: "Otter Deckhand",
   next: [{ cond: { prej: true }, scene: "t_porter_wary" }, { cond: { fit: "prefer" }, scene: "t_porter_prefer" }, "t_porter_ok"] }
 ```
 A worked example is `content/events/tsuzumi/t_porters.js` (placeholder NPC data: `otter_deckhand`, `tanuki_porter`, `nuki`, and the `goblin_f` enemy).
+
+## Lint warnings (cross-references)
+
+Besides hard errors, the lint lists **warnings** that never fail the build (printed by `node scripts/build.js` and `node scripts/lint_content.js`): cond `tag` / `notTag` / `tagAny` values that no part carries and the engine never derives (or `slot:part` ids that do not exist), `canSwap` scenarios that are not enemies, and in prose: `[if <tag>]` with an unknown tag, `[if thief:<scenario>:..]` / `[thief:<scenario>]` with an unknown scenario, `[if fit:<npc>:..]`, `[if prej:<npc>:..]`, `[prejtag:<npc>]` with an unknown NPC. Missing scenes (`next`, branch lists, services, lossChoice), items, parts, enemies and npcs referenced from data stay hard errors.

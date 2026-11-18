@@ -36,6 +36,17 @@ function check(ctx) {
   let T; try { T = vm.runInContext("({" + TABLES.join(",") + "})", ctx); } catch (e) { return ["could not read the content tables: " + e.message]; }
   const file = (kind, id) => T.SRC[kind + ":" + id] || "(generated)";
   const E = (kind, id, msg) => errors.push(`${file(kind, id)}: ${kind} "${id}": ${msg}`);
+  const warnings = [], W = (kind, id, msg) => warnings.push(`${file(kind, id)}: ${kind} "${id}": ${msg}`);   // cross-reference findings that may be legit: reported, never fail the build
+  // every tag a body can carry: part tags, species ids, and the tags derive() adds (src/body.js); byLust / byHp are hasTag() specials
+  const knownTags = new Set(["passing", "supernatural", "mixed", "monstrous", "large", "small", "tiny", "corrupt", "bigcock", "tinycock", "bigbust", "bigass", "byLust", "byHp"]);
+  Object.keys(T.PARTS).forEach(s => Object.keys(T.PARTS[s]).forEach(p => (T.PARTS[s][p].tags || []).concat(T.PARTS[s][p].species || []).forEach(x => knownTags.add(x))));
+  Object.keys(T.SPECIES_LABEL).forEach(x => knownTags.add(x));
+  const npcOk = id => has(T.NPCS, id) || has(T.ENEMIES, id);
+  const tagRef = (kind, id, tg, where) => {   // a body tag, or "slot:part id"
+    if (typeof tg !== "string") return;
+    if (tg.indexOf(":") > 0) { const [s, pid] = tg.split(":"); if (!(T.PARTS[s] && T.PARTS[s][pid])) W(kind, id, `${where}: tag "${tg}" names part ${s}.${pid}, which does not exist`); }
+    else if (!knownTags.has(tg)) W(kind, id, `${where}: tag "${tg}" is not carried by any part or derived by the engine`);
+  };
   const isObj = v => v && typeof v === "object" && !Array.isArray(v);
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const sceneOk = id => has(T.SCENES, id);
@@ -57,6 +68,8 @@ function check(ctx) {
     if (c.kink && !has(T.KINKS, c.kink)) E(kind, id, `${where}: cond kink "${c.kink}" does not exist`);
     if (c.spGte && !species.includes(c.spGte[0])) E(kind, id, `${where}: cond spGte names unknown species "${c.spGte[0]}"`);
     if (c.statGte) Object.keys(c.statGte).forEach(s => { if (!T.STATS.includes(s)) E(kind, id, `${where}: cond statGte unknown stat "${s}"`); });
+    ["tag", "notTag", "tagAny"].forEach(k => { if (c[k] != null) [].concat(c[k]).forEach(tg => tagRef(kind, id, tg, `${where}: cond ${k}`)); });
+    if (typeof c.canSwap === "string" && !has(T.ENEMIES, c.canSwap)) W(kind, id, `${where}: cond canSwap "${c.canSwap}" is not a swap scenario (an enemy id)`);
     if (c.npc && !has(T.NPCS, c.npc) && !has(T.ENEMIES, c.npc)) E(kind, id, `${where}: cond npc "${c.npc}" is not an npc or enemy`);
     ["fit", "fitVag", "fitAss"].forEach(k => { if (c[k]) [].concat(c[k]).forEach(w => { if (!["small", "big", "ok", "prefer"].includes(w)) E(kind, id, `${where}: cond ${k} "${w}" must be small, big, ok or prefer`); }); });
     (c.anyOf || []).concat(c.allOf || []).forEach(x => walkCond(kind, id, x, where));
@@ -91,7 +104,7 @@ function check(ctx) {
       const w = `${where} choice ${i + 1}`;
       if (!isObj(ch) || typeof ch.text !== "string" || !ch.text) { E(kind, id, `${w}: needs a text`); return; }
       unknownKeys(kind, id, ch, CHOICE_KEYS);
-      if (ch.cond) walkCond(kind, id, ch.cond, w); if (ch.fx) walkFx(kind, id, ch.fx, w);
+      if (ch.cond) walkCond(kind, id, ch.cond, w); if (ch.show) walkCond(kind, id, ch.show, w + " show"); if (ch.fx) walkFx(kind, id, ch.fx, w);
       if (ch.next && !nextOk(ch.next, kind, id, w)) E(kind, id, `${w} ("${ch.text.slice(0, 30)}"): next scene "${JSON.stringify(ch.next)}" does not exist`);
       if (ch.roll) {
         if (!Array.isArray(ch.roll) || !ch.roll.length) E(kind, id, `${w}: roll must be a list of outcomes`);
@@ -203,16 +216,13 @@ function check(ctx) {
     if (path.basename(file("enemy", id), ".js") !== id) e(`file name must match the id (found ${file("enemy", id)})`);
   });
   // ---- npcs (non-combat) and the fit / prejudice data both npcs and enemies may carry
-  const tagSet = new Set(["taur", "winged", "tailed", "horned", "furred", "passing", "supernatural", "mixed", "monstrous", "large", "small", "tiny", "corrupt", "bigcock", "tinycock", "cock", "pussy", "male", "female", "flat", "breasts", "elf", "orc", "demon"]);
-  Object.keys(T.PARTS).forEach(s => Object.keys(T.PARTS[s]).forEach(p => (T.PARTS[s][p].tags || []).concat(T.PARTS[s][p].species || []).forEach(x => tagSet.add(x))));
-  Object.keys(T.SPECIES_LABEL).forEach(x => tagSet.add(x));
   const fitCheck = (kind, id, d) => {
     const e = m => E(kind, id, m);
     ["fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss"].forEach(k => { const r = d[k]; if (r == null) return;
       if (!isObj(r) || Object.keys(r).some(x => !["min", "max"].includes(x)) || (r.min == null && r.max == null) || [r.min, r.max].some(x => x != null && typeof x !== "number")) e(`${k} must be { min, max } (cock area in inches: length x girth; either may be left out)`);
       else if (r.min != null && r.max != null && r.min > r.max) e(`${k}: min is above max`); });
     if (d.prejudice != null) { if (!isObj(d.prejudice)) e("prejudice must be { <tag>: <reaction> }");
-      else Object.keys(d.prejudice).forEach(tg => { if (!tagSet.has(tg)) e(`prejudice tag "${tg}" is not a known body or species tag`); if (typeof d.prejudice[tg] !== "string" || !d.prejudice[tg]) e(`prejudice "${tg}" needs a reaction word`); }); }
+      else Object.keys(d.prejudice).forEach(tg => { if (!knownTags.has(tg)) e(`prejudice tag "${tg}" is not a known body or species tag`); if (typeof d.prejudice[tg] !== "string" || !d.prejudice[tg]) e(`prejudice "${tg}" needs a reaction word`); }); }
   };
   Object.keys(T.ENEMIES).forEach(id => fitCheck("enemy", id, T.ENEMIES[id]));
   Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice"]); if (typeof n.name !== "string" || !n.name) E("npc", id, "needs a name"); fitCheck("npc", id, n);
@@ -253,16 +263,41 @@ function check(ctx) {
   const simple = [["kink", Object.keys(T.KINKS), id => id], ["item", Object.keys(T.ITEMS), id => id], ["bad end", Object.keys(T.BAD_ENDS), id => id], ["curse", Object.keys(T.CURSES), slug]];
   simple.forEach(([kind, ids, fn]) => ids.forEach(id => { const f = file(kind, id); if (path.basename(f, ".js") !== fn(id)) E(kind, id, `file name must be "${fn(id)}.js" (found ${f})`); }));
   species.forEach(sp => { const f = T.SRC["species:" + sp]; if (f && path.basename(f, ".js") !== sp) errors.push(`${f}: species "${sp}" must live in content/parts/${sp}.js`); });
+  // ---- prose cross-references (warnings): [if ...] conds and scoped tags in every content string
+  const PROSE_WORDS = new Set(["first", "likesmen", "likeswomen", "scaled", "day", "morning", "afternoon", "evening", "night", "prej"]);
+  const FIT_WORDS = ["small", "big", "ok", "prefer"];
+  const scanProse = (kind, id, s, where) => {
+    if (typeof s !== "string") return;
+    let m; const reIf = /\[if !?([^\]\s]+)\]/g, reTok = /\[(\w+):(\w+)\]/g;
+    while ((m = reIf.exec(s))) { const c = m[1], p = c.split(":");
+      if (PROSE_WORDS.has(c)) continue;
+      if (p[0] === "thief") { if (p.length >= 3 && !has(T.ENEMIES, p[1])) W(kind, id, `${where}: [if ${c}]: "${p[1]}" is not a swap scenario`); const x = p[p.length - 1]; if (!knownTags.has(x) && !Object.keys(T.PARTS).some(sl => has(T.PARTS[sl], x))) W(kind, id, `${where}: [if ${c}]: "${x}" is neither a body tag nor a part id`); continue; }
+      if (["fit", "fitvag", "fitass"].includes(p[0])) { if (!FIT_WORDS.includes(p[p.length - 1])) W(kind, id, `${where}: [if ${c}]: the last part must be ${FIT_WORDS.join(", ")}`); if (p.length >= 3 && !npcOk(p[1])) W(kind, id, `${where}: [if ${c}]: npc "${p[1]}" does not exist`); continue; }
+      if (p[0] === "prej") { if (p.length >= 3 && !npcOk(p[1])) W(kind, id, `${where}: [if ${c}]: npc "${p[1]}" does not exist`); continue; }
+      tagRef(kind, id, c, `${where}: [if ${c}]`); }
+    while ((m = reTok.exec(s))) { const tk = m[1].toLowerCase();
+      if (/^thief/.test(tk) && !has(T.ENEMIES, m[2])) W(kind, id, `${where}: [${m[1]}:${m[2]}]: "${m[2]}" is not a swap scenario`);
+      if ((tk === "prejtag" || tk === "prejreaction") && !npcOk(m[2])) W(kind, id, `${where}: [${m[1]}:${m[2]}]: npc "${m[2]}" does not exist`); }
+  };
+  const walkStrings = (kind, id, o, where) => { if (typeof o === "string") scanProse(kind, id, o, where); else if (Array.isArray(o)) o.forEach(x => walkStrings(kind, id, x, where)); else if (isObj(o)) Object.keys(o).forEach(k => walkStrings(kind, id, o[k], where)); };
+  Object.keys(T.SCENES).forEach(id => { if (/^ev_/.test(id) && has(T.EVENTS, id.slice(3))) return; walkStrings("scene", id, T.SCENES[id], "text"); });
+  Object.keys(T.EVENTS).forEach(id => walkStrings("event", id, T.EVENTS[id], "text"));
+  Object.keys(T.ENEMIES).forEach(id => walkStrings("enemy", id, T.ENEMIES[id], "text"));
+  Object.keys(T.ISLANDS).forEach(id => walkStrings("island", id, T.ISLANDS[id], "text"));
+  Object.keys(T.PARTS).forEach(s => Object.keys(T.PARTS[s]).forEach(pid => scanProse("part " + s, pid, T.PARTS[s][pid].desc, "desc")));
   // ---- generic: raw strings that look like unresolved or forbidden prose
   const emDash = JSON.stringify([T.CARDS, T.ENEMIES, T.EVENTS, T.SCENES, T.KINKS]).includes("\u2014"); if (emDash) errors.push("content contains an em dash (see docs/STYLE.md)");
+  errors.warnings = warnings;
   return errors;
 }
 
-function lintParts(partsList) { const { ctx, errors } = load(partsList); return errors.length ? errors : check(ctx); }
+// returns the error list; its .warnings property lists the cross-reference warnings (which never fail the build)
+function lintParts(partsList) { const { ctx, errors } = load(partsList); if (errors.length) { errors.warnings = []; return errors; } return check(ctx); }
 module.exports = { lintParts };
 
 if (require.main === module) {   // standalone: node scripts/lint_content.js
   const { collect } = require("./build.js");
   const errors = lintParts(collect().lintParts);
+  if (errors.warnings.length) console.warn("content lint: " + errors.warnings.length + " warning(s)\n  " + errors.warnings.join("\n  "));
   if (errors.length) { console.error("content lint: " + errors.length + " problem(s)\n  " + errors.join("\n  ")); process.exit(1); } else console.log("content lint: ok");
 }
