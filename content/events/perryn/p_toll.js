@@ -1,1 +1,1 @@
-FS.event("p_toll", { r: "local", at: "perryn", area: "underbridge", cond: { flag: "bridge_fixed" }, title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] });
+FS.event("p_toll", { r: "local", at: "perryn", area: "underdock", cond: { flag: "bridge_fixed" }, title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] });

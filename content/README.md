@@ -10,9 +10,9 @@ Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No em dashes.
 
 | Folder | One file is | Registered with |
 |---|---|---|
-| `npcs/<id>.js` | one non-combat NPC (name, fit, prejudice; enemies carry the same fields) | `FS.npc` |
-| `dialogue/<id>.js` | reserved: one NPC conversation (draft format in docs/FORMATS.md, not built yet) | (none yet) |
-| `areas/<id>.js` | reserved: sub-areas of an island (draft format in docs/FORMATS.md, not built yet) | (none yet) |
+| `npcs/<id>.js` | one non-combat NPC (name, pronouns, tracks, stages, likes, schedule, fit, prejudice) | `FS.npc` |
+| `dialogue/<npc>.js` | every conversation with one NPC, plus shared nodes | `FS.dialogue` |
+| `areas/<island>.js` | an island's sub-areas: links in hours, danger, per-area services | `FS.areas` |
 | `enemies/<id>.js` | one enemy plus its `win_<id>` and `lose_<id>` scenes (and any scenes only it uses) | `FS.enemy`, `FS.scene` |
 | `events/<island>/<id>.js` | one event; `events/common/` is for events that can happen anywhere | `FS.event` |
 | `sea_events/<id>.js` | one event on the voyage between islands | `FS.event` with `at: "sea"` |
@@ -112,6 +112,8 @@ FS.island("coral_key", { name: "Coral Key", short: "Coral", dock: "pier", desc: 
     services: [] });
 FS.relieveWhere("coral_key", "[placeholder: where you go to take care of it on Coral Key]");
 ```
+
+For walking times, danger levels and first-visit text, put the areas in `content/areas/<island>.js` instead (docs/FORMATS.md, part b); Port Perryn does. The two ways can sit side by side.
 
 A new island also needs a travel time in `content/ship.js` (`FS.seaHours({ "perryn-coral_key": 20 })`). The dock area never ambushes.
 
@@ -224,3 +226,14 @@ A worked example is `content/events/tsuzumi/t_porters.js` (placeholder NPC data:
 ## Lint warnings (cross-references)
 
 Besides hard errors, the lint lists **warnings** that never fail the build (printed by `node scripts/build.js` and `node scripts/lint_content.js`): cond `tag` / `notTag` / `tagAny` values that no part carries and the engine never derives (or `slot:part` ids that do not exist), `canSwap` scenarios that are not enemies, and in prose: `[if <tag>]` with an unknown tag, `[if thief:<scenario>:..]` / `[thief:<scenario>]` with an unknown scenario, `[if fit:<npc>:..]`, `[if prej:<npc>:..]`, `[prejtag:<npc>]` with an unknown NPC. Missing scenes (`next`, branch lists, services, lossChoice), items, parts, enemies and npcs referenced from data stay hard errors.
+
+## NPCs, sub-areas and dialogue (v1.0)
+
+Full syntax with examples: docs/FORMATS.md. Short version:
+
+- NPC fields: `pro` (or `"auto"` from `body`), `affection` / `lust` tracks, `stages` / `lustStages` (negative `at` is an opt-in drop stage, `sticky: true` never drops), `likes` / `dislikes` by tag, `schedule` (`at: "island:area"`, `tod`, `cond`, or `away: true`).
+- New conds: `stage`, `lustStage`, `affectionGte`, `affectionLt`, `npcLustGte`, `npcLustLt`, `npcFlag`, `notNpcFlag`, `seen`, `notSeen`, `status`, `notStatus` (all take an optional `npc`).
+- New fx: `affection`, `npcFlag`, `npcPro`, `npcAway`, `talk`; `lust` with `npc` moves the NPC's lust.
+- New prose tags: `[npcname]`, `[npche]` `[npchim]` `[npchis]` `[npchers]` `[npchimself]` (capitalised forms, `:id` scope), `[liketag]`, `[disliketag]`, `[if stage:x]`, `[if lust:x]`, `[if npcflag:x]`, `[if seen:node]`, `[if likes]`, `[if dislikes]`, `[if formchanged]`, `[if prejfirst]`, `[if firstvisit]`.
+- Placeholder text is fine in choice text. Speech filters also change placeholder lines (this is intentional, so you can see them work).
+- The lint checks dialogue targets (next, back, pass, fail, branch lists), check stats, end scenes, area links, docks, schedules and stages. Unknown mods, likes and dislikes tags are warnings.

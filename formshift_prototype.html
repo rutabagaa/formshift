@@ -214,6 +214,12 @@
   /* scene choices as pseudo-cards under the text (simpler than hand cards); they wrap, never scroll sideways */
   #choicebar { flex: none; padding: 8px; }
   #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #choiceCards:has(.dchoice) { flex-direction: column; align-items: stretch; gap: 4px; }
+  .dchoice { text-align: left; background: none; border: none; border-left: 2px solid transparent; padding: 4px 10px; color: var(--brass); cursor: pointer; font: inherit; }
+  .dchoice:hover:not(:disabled) { border-left-color: var(--brass); color: var(--text); }
+  .dchoice.off { opacity: .45; cursor: default; } .dchoice.voice { font-style: italic; }
+  .dchoice .dnum { opacity: .7; } .dchoice .dcheck { font-size: 11px; opacity: .85; } .dchoice .dcheck.red { color: #d06060; } .dchoice .why { font-size: 11px; opacity: .8; }
+  .danger { font-size: 11px; padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; } .danger.dangerous { color: #d06060; } .danger.rough { color: #d0a040; }
   .pcard { flex: 1 1 150px; max-width: 250px; min-width: 0; min-height: 70px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-align: left; padding: 8px 10px 6px; border: 1px solid var(--brass-dim); border-top: 4px solid var(--brass-dim); border-radius: var(--radius-8px); background: linear-gradient(var(--c-pcard-bg), var(--panel2)); color: var(--text); font-family: var(--font-ui-small); font-size: 13.5px; line-height: 1.3; box-shadow: 0 2px 6px var(--c-pcard-shadow); overflow-wrap: anywhere; }
   .pcard:hover:not(:disabled) { border-color: var(--brass); border-top-color: var(--brass); transform: translateY(-2px); }
   .pcard .pbad { display: flex; flex-wrap: wrap; gap: 3px; } .pcard .pbad span { font-size: 10.5px; background: var(--c-tkmeter-pips-i-bg); border: 1px solid var(--line); border-radius: var(--radius-8px); padding: 0 6px; color: var(--muted); }
@@ -291,7 +297,7 @@ const FS = {};                    // the public API object; ui.js fills in the r
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
-const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {};
+const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {};
@@ -309,7 +315,20 @@ FS.item = (id, def) => {   // an item with a `card` also makes its item card (na
   return def;
 };
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
-FS.npc = (id, def) => reg("npc", NPCS, id, def);   // a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice (see content/README.md). Enemies can carry the same fields.
+FS.npc = (id, def) => reg("npc", NPCS, id, def);
+// FS.dialogue("<npc id>", { <conversation id>: { start, nodes, cond, label, h, end }, ..., shared: { <node id>: node } }): one file per NPC (content/dialogue/<npc>.js). See docs/FORMATS.md.
+FS.dialogue = (npcId, def) => reg("dialogue", DIALOGUE, npcId, def);
+// FS.areas("<island id>", { <area id>: { name, desc, brief, danger, dangerLabel, links, encounters, services, events, dock, lock }, ... }): the island's sub-areas (content/areas/<island>.js).
+// They REPLACE the island's own `areas` block. links: { other: 1 | true (1h) | { h, oneway } }, two-way unless oneway. encounters: today's ambush list; its chance defaults by danger.
+FS.areas = (islandId, def) => {
+  const I = ISLANDS[islandId]; if (!I) throw new Error(`content: FS.areas("${islandId}") names an island that is not registered (${CUR_FILE})`);
+  reg("areas", AREA_SETS, islandId, def); I.areas = {}; I.subAreas = true;
+  Object.keys(def).forEach(a => { const A = Object.assign({}, def[a], { links: {} });
+    if (A.encounters) { A.ambush = Object.assign({ chance: (DANGER[A.danger] || DANGER.safe).chance }, A.encounters); delete A.encounters; }
+    if (A.dock) I.dock = a; I.areas[a] = A; });
+  Object.keys(def).forEach(a => Object.keys(def[a].links || {}).forEach(b => { const L = def[a].links[b], h = L === true ? 1 : typeof L === "number" ? L : (L && L.h) || 1;
+    I.areas[a].links[b] = h; if (!(L && L.oneway) && I.areas[b]) { if (I.areas[b].links[a] == null) I.areas[b].links[a] = h; } }));
+};   // a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice (see content/README.md). Enemies can carry the same fields.
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, def);
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
@@ -372,7 +391,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 11;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 12;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -583,6 +602,20 @@ const STATUSES = {
   drunk: { name: "Drunk", hours: 4, stats: { charm: 1, wit: -2 }, autoChoice: 0.15, text: "Charm +1, Wit -2, and now and then a choice makes itself." },
   weak_knees: { name: "Weak knees", hours: 2, stats: { might: -1, grace: -1 }, text: "Might -1, Grace -1." }
 };
+
+// ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.
+const NPC_TRACKS = { affection: { start: 0, min: -100, max: 100 }, lust: { start: 0, min: 0, max: 100 } };   // an NPC's own `affection` / `lust` fields override these
+const DANGER = { safe: { chance: 0, label: "Safe" }, rough: { chance: 0.25, label: "Rough" }, dangerous: { chance: 0.45, label: "Dangerous" } };   // sub-area danger: default encounter chance and label
+const STAGE_RATCHET = true;   // true: NPC stages at or above 0 never drop once reached (only negative stages can take over); false: stages follow the value both ways
+const TALK_HOURS = 1;   // a conversation costs this many hours unless the conversation sets h
+// Speech filters rewrite the player's dialogue lines (the original is shown struck through). First match wins; a hand-written choice `alt` always beats them.
+// rule: stammer | bimbo | feral | drunk (src/dialogue.js). feral scales with how many visible parts are non-human.
+const SPEECH_FILTERS = [
+  { id: "stammer", cond: { curse: "Hair Trigger" }, rule: "stammer" },
+  { id: "drunk", cond: { status: "drunk" }, rule: "drunk" },
+  { id: "bimbo", cond: { flag: "bimbo" }, rule: "bimbo" },   // no bimbo curse exists yet: the flag stands in for it
+  { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
+];
 CUR_FILE = "content/parts/body.js";
 // Species-neutral body parts: tailless / wingless, torso builds, chests, and rumps.
 
@@ -1346,15 +1379,56 @@ FS.npc("nuki", { name: "Nuki", note: "[placeholder] A shopkeeper's eye for stock
     fit: { min: 10 }, prefer: { min: 20, max: 60 },
     prejudice: { demon: "wary" } });
 CUR_FILE = "content/npcs/otter_deckhand.js";
-// The otter deckhand of p_grunt_reaction. Placeholder numbers (cock AREA = length x girth in inches; a 6" human cock is about 8). Writer / the user: retune freely.
-FS.npc("otter_deckhand", { name: "Otter Deckhand", note: "[placeholder] Easygoing, takes a lot, likes a lot.",
+// The otter deckhand of p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
+// Cock AREA = length x girth in inches (a 6" human cock is about 8).
+FS.npc("otter_deckhand", { name: "Otter Deckhand", pro: "he", note: "[placeholder] Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
-    prejudice: { monstrous: "wary", demon: "wary" } });
+    prejudice: { monstrous: "wary", demon: "wary" },
+    affection: { start: 0 }, lust: { start: 10 },
+    stages: [{ id: "stranger" }, { id: "drinking_buddy", at: 15 }, { id: "regular", at: 40, cond: { npcFlag: "loft" }, sticky: true }, { id: "cold", at: -20 }],
+    lustStages: [{ id: "cool" }, { id: "interested", at: 30 }],
+    likes: { furred: 2, otter: 3 }, dislikes: { corrupt: -2 },
+    // where he is: away while the flag is set, the Southern Docks by day, Market Street in the evening, nowhere at night
+    schedule: [{ away: true, cond: { flag: "otter_deckhand_shipped_out" } }, { at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });
 CUR_FILE = "content/npcs/tanuki_porter.js";
 // The tanuki porter at Nuki's resort (svc_room, t_porters). Placeholder numbers (cock AREA = length x girth in inches).
 FS.npc("tanuki_porter", { name: "Tanuki Porter", note: "[placeholder] Small, plump and professional. Trusts nobody who looks like a monster.",
     fit: { max: 28 }, fitVag: { max: 28 }, fitAss: { min: 4, max: 20 }, prefer: { min: 5, max: 16 },
     prejudice: { monstrous: "disgust", taur: "wary" } });
+CUR_FILE = "content/dialogue/otter_deckhand.js";
+// DIALOGUE PILOT (placeholder text throughout: Writer fills it in). Reached in play: Port Perryn, Southern Docks (morning / afternoon) or Market Street (evening),
+// Services: "Have a drink with the otter deckhand". It exercises: narr, say, again (via back), once, a check with mods (white: retry later), a red check,
+// a stage-gated choice, an interject ("body voice", Writer's proposal awaiting the user's okay), a shared node, and the end hook.
+FS.dialogue("otter_deckhand", {
+  bar: { label: "Have a drink with the otter deckhand", start: "hello",
+    end: { fx: [{ k: "mental", n: 1 }], next: "otter_bar_end" },
+    nodes: {
+      hello: { narr: `[placeholder: narration. The bar, the grog, the otter's tail flicking under the stool]`,
+        say: `[placeholder: the otter's opening line][if formchanged] (placeholder: he notices you look different from last time)[/if][if prejfirst] (placeholder: he eyes your [prejtag] parts, the first time he sees this form)[/if]`,
+        again: `[placeholder: short line when you come back to this topic list]`,
+        interject: [{ cond: { anyOf: [{ corrGte: 20 }, { curse: "Hair Trigger" }, { flag: "pig_hexed" }] }, who: "Something below your belt",
+          say: `[placeholder: a body voice: a cursed or stolen part, or your corruption, whispers]`,
+          choice: { text: "[placeholder: let the voice do the talking]", next: "voice" } }],
+        choices: [
+          { text: "[placeholder: ask about his ship]", once: true, fx: [{ k: "affection", n: 3 }], next: "ship" },
+          { text: "[placeholder: spin a story about yourself]", check: { stat: "charm", dc: 8, mods: { otter: 2, furred: 1, corrupt: -1 } }, pass: "story_ok", fail: "story_bad" },
+          { text: "[placeholder: dare him to a drinking contest]", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
+          { text: "[placeholder: ask about the net loft]", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
+          { text: "[placeholder: say goodbye]", next: "bye" } ] },
+      ship: { say: `[placeholder: he talks about his ship]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      story_ok: { say: `[placeholder: he buys the story, and the next round]`, fx: [{ k: "affection", n: 5 }, { k: "lust", npc: true, n: 5 }], choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      story_bad: { say: `[placeholder: he grins; he does not buy a word of it]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      dare_ok: { say: `[placeholder: you drink him under the table]`, fx: [{ k: "affection", n: 8 }], choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      dare_bad: { say: `[placeholder: he drinks you under the table]`, fx: [{ k: "status", id: "drunk" }], choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      voice: { say: `[placeholder: he reacts to whatever the voice made you say]`, fx: [{ k: "lust", npc: true, n: 10 }], choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      loft: { say: `[placeholder: he nods at the ladder]`, choices: [{ text: "[placeholder: follow him up]", fx: [{ k: "npcFlag", f: "loft" }], next: "end" }, { text: "[placeholder: not tonight]", back: "hello" }] }
+    } },
+  // shared nodes: any conversation of this NPC can go to them
+  shared: {
+    bye: { say: `[placeholder: he raises his mug as you go]`, choices: [{ text: "[placeholder: leave]", next: "end" }] }
+  }
+});
+FS.scene("otter_bar_end", { text: `[placeholder: the end hook's scene: you step out of the bar]` });
 CUR_FILE = "content/enemies/fennec.js";
 FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", sex: "f", hp: 70, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
    
@@ -1478,20 +1552,10 @@ FS.island("jungle", { name: "(Jungle Isle)", short: "(Jungle Isle)", dock: "land
 
 FS.relieveWhere("jungle", "You find a screened spot under the broad leaves and get your hand on yourself.");
 CUR_FILE = "content/islands/perryn.js";
-FS.island("perryn", { name: "Port Perryn", short: "Perryn", dock: "docks",
+// Port Perryn's areas are sub-areas: content/areas/perryn.js (FS.areas). The dock is the sub-area marked dock: true.
+FS.island("perryn", { name: "Port Perryn", short: "Perryn",
     desc: `Port Perryn floats on a bright, shallow lagoon, a town of stilt houses and moored rafts strung together by plank bridges at every height. The hulls and shutters are painted red, yellow, and sea-green, the bunting is always out, and [if night]lanterns are lit on every railing, so the whole town doubles itself in the water[else]somebody somewhere is always [pick]playing an accordion[|]singing badly[|]hammering something[/pick][/if]. Everyone ends up here sooner or later: sailors, traders, castaways, and anyone with a reason not to be found.`,
     arrive: `You tie up at Port Perryn, and a [pick]seal[|]otter[/pick] on the next jetty looks up from his fishing line[if taur], then all the way along the rest of you[/if][if corrupt], and his whiskers go flat[/if]. Then he goes back to fishing.`,
-    areas: {
-      docks: { name: "Docks", desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otters and seals haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.` },
-      underbridge: { name: "Underbridge", desc: `Below the bridges, the colour drains out of Perryn. The walkways are narrow and slick, barely above the waterline, and [if night]the only light comes from doorways[else]the light comes down in stripes between the planks[/if]. The doors down here open onto rooms nobody rents twice[if corrupt], and something in the dark seems to know you[/if]. People pass close enough to touch you, and some of them do.`,
-        ambush: { chance: 0.4, list: [
-          { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-          { enemy: "goblin_f", w: 2, escape: { text: "Shove past her (Might 6+)", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } },
-          { enemy: "otter", w: 2, escape: { text: "Talk him down (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
-          { enemy: "fennec", w: 2, escape: { text: "Out-think her (Wit 6+)", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
-          { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer (Will 7+)", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
-        ] } }
-    },
     services: [
       { text: "Visit the healer [placeholder NPC]", scene: "svc_healer", h: 1 },
       { text: "Browse the tonic stall [placeholder NPC]", scene: "svc_tonics", h: 1 },
@@ -1575,6 +1639,32 @@ FS.note("nuki_guest", { at: "tsuzumi", text: "[placeholder] Nuki has written you
 FS.note("scalefall_open", { at: "tsuzumi", text: "[placeholder] You know the way to Scalefall." });
 
 FS.relieveWhere("tsuzumi", "You find a screened corner away from the lanterns and get your hand on yourself.");
+CUR_FILE = "content/areas/perryn.js";
+// Port Perryn as sub-areas (docs/FORMATS.md, sub-areas). Southern Docks and Underdock are the old Docks and Underbridge (same text, events and encounters).
+// Market Street and Fishery are new, with placeholder text. Events keep their own area: (southern_docks / underdock).
+FS.areas("perryn", {
+  southern_docks: { name: "Southern Docks", dock: true, danger: "safe",
+    desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otters and seals haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
+    brief: `[placeholder: brief line for the Southern Docks on a revisit]`,
+    links: { market_street: true, underdock: 1, fishery: true } },
+  market_street: { name: "Market Street", danger: "safe",
+    desc: `[placeholder: Market Street. Stalls on lashed rafts, awnings, the tonic seller and the healer's sign][if firstvisit] [placeholder: a first-visit line][/if]`,
+    brief: `[placeholder: brief line for Market Street on a revisit]`,
+    links: { underdock: true } },
+  underdock: { name: "Underdock", danger: "dangerous",
+    desc: `Below the bridges, the colour drains out of Perryn. The walkways are narrow and slick, barely above the waterline, and [if night]the only light comes from doorways[else]the light comes down in stripes between the planks[/if]. The doors down here open onto rooms nobody rents twice[if corrupt], and something in the dark seems to know you[/if]. People pass close enough to touch you, and some of them do.`,
+    brief: `[placeholder: brief line for the Underdock on a revisit]`,
+    encounters: { chance: 0.4, list: [
+          { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
+          { enemy: "goblin_f", w: 2, escape: { text: "Shove past her (Might 6+)", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } },
+          { enemy: "otter", w: 2, escape: { text: "Talk him down (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+          { enemy: "fennec", w: 2, escape: { text: "Out-think her (Wit 6+)", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
+          { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer (Will 7+)", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
+        ] } },
+  fishery: { name: "Fishery", danger: "rough",
+    desc: `[placeholder: the Fishery. Gutting tables, gulls, the smell, hard looks from the crews]`,
+    brief: `[placeholder: brief line for the Fishery on a revisit]` }
+});
 CUR_FILE = "content/events/common/c_curse_itch.js";
 FS.event("c_curse_itch", { r: "common", title: "Your Curse Acts Up", h: 1, cond: { hasCurse: true }, text: `[placeholder: your curse acts up]`,
     choices: [{ text: "Ride it out", check: { stat: "will", dc: 8 }, pass: { text: `[placeholder: it passes]`, fx: [{ k: "mental", n: 2 }] }, fail: { text: `[placeholder: it does not pass]`, fx: [{ k: "lust", n: 12 }] } }, { text: "Ignore it" }] });
@@ -1618,20 +1708,20 @@ FS.event("c_taur_squeeze", { r: "common", title: "Tight Quarters", h: 1, cond: {
 CUR_FILE = "content/events/common/c_wing_loop.js";
 FS.event("c_wing_loop", { r: "common", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `[placeholder: you stretch your wings and take a short flight]`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] });
 CUR_FILE = "content/events/perryn/p_agent.js";
-FS.event("p_agent", { r: "local", at: "perryn", area: "underbridge", title: "A Demon's Agent", h: 1, text: `[placeholder: a demon's agent offers you a bargain: coin and power in exchange for your signature]`,
+FS.event("p_agent", { r: "local", at: "perryn", area: "underdock", title: "A Demon's Agent", h: 1, text: `[placeholder: a demon's agent offers you a bargain: coin and power in exchange for your signature]`,
     choices: [
       { text: "Sign", fx: [{ k: "corr", n: 8 }, { k: "coin", n: 30 }, { k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 5 }] },
       { text: "Decline" }
     ] });
 CUR_FILE = "content/events/perryn/p_brand.js";
 // events that only appear while you carry a particular curse (curses are conditions: they change which cards you are dealt)
-FS.event("p_brand", { r: "local", at: "perryn", area: "docks", cond: { curse: "Demon's Brand" }, title: "A Sailor Sees the Brand", h: 1, text: `[placeholder: a sailor stares at your Demon's Brand]`,
+FS.event("p_brand", { r: "local", at: "perryn", area: "southern_docks", cond: { curse: "Demon's Brand" }, title: "A Sailor Sees the Brand", h: 1, text: `[placeholder: a sailor stares at your Demon's Brand]`,
     choices: [{ text: "Show it off", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: it earns you a drink and a coin]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they back away]`, fx: [{ k: "mental", n: -3 }] } }, { text: "Cover it up" }] });
 CUR_FILE = "content/events/perryn/p_bridge.js";
-FS.event("p_bridge", { r: "unique", at: "perryn", area: "underbridge", title: "A Broken Bridge", h: 3, text: `[placeholder: a bridge has broken and nobody has mended it]`,
+FS.event("p_bridge", { r: "unique", at: "perryn", area: "underdock", title: "A Broken Bridge", h: 3, text: `[placeholder: a bridge has broken and nobody has mended it]`,
     choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { text: `[placeholder: it holds]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: you do what you can]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "hp", n: -4 }] } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/perryn/p_dice.js";
-FS.event("p_dice", { r: "local", at: "perryn", area: "docks", title: "Otter Dice Game", h: 1, cond: { coinGte: 5 }, text: `[placeholder: scruffy otter pirates run a dice game on an upturned barrel]`,
+FS.event("p_dice", { r: "local", at: "perryn", area: "southern_docks", title: "Otter Dice Game", h: 1, cond: { coinGte: 5 }, text: `[placeholder: scruffy otter pirates run a dice game on an upturned barrel]`,
     choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you win]`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
 CUR_FILE = "content/events/perryn/p_gloryhole.js";
 // The Gloryhole: repeatable, Perryn underbridge. Using it relieves Lust (to 0) and rolls a hidden weighted outcome with the seeded RNG (odds shown in dev mode only).
@@ -1639,7 +1729,7 @@ CUR_FILE = "content/events/perryn/p_gloryhole.js";
 // reason: "contagious" marks an outcome that changes your body (the existing TF reason rule). The cursed outcome is unique: it can fire once per game.
 // Dev: #dev=event:p_gloryhole&roll:cursed&choose:0   (roll ids: normal normal_coin size_thief canine_oral canine_ride equine_oral equine_ride cursed)
 // canine_oral / equine_oral: the unseen partner goes down on you and you end up with that species' PUSSY. canine_ride / equine_ride: you end up with that species' COCK set (setGenitals sex "f" / "m").
-FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underbridge", cond: { tag: "cock" }, cooldown: 8, title: "A Gloryhole", h: 1,
+FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underdock", cond: { tag: "cock" }, cooldown: 8, title: "A Gloryhole", h: 1,
     text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.[if tiny]
 (Writer: the hole is at hip height for an average person. At [height] and as [race], you would need a crate to reach it. No outcome.)[/if]`,
     choices: [
@@ -1669,15 +1759,15 @@ He doesn't look back.`,
       { text: "Decline", decline: true }
     ] });
 CUR_FILE = "content/events/perryn/p_goblins.js";
-FS.event("p_goblins", { r: "local", at: "perryn", area: "underbridge", title: "Goblins on the Bridge", h: 1, text: `[placeholder: a goblin pirate blocks the bridge with a rusty cutlass]`,
+FS.event("p_goblins", { r: "local", at: "perryn", area: "underdock", title: "Goblins on the Bridge", h: 1, text: `[placeholder: a goblin pirate blocks the bridge with a rusty cutlass]`,
     choices: [{ text: "Fight him", fx: [{ k: "combat", enemy: "goblin_m" }] }, { text: "Back off" }] });
 CUR_FILE = "content/events/perryn/p_gossip.js";
-FS.event("p_gossip", { r: "local", at: "perryn", area: "docks", title: "Sailors' Gossip", h: 2, text: `[placeholder: sailors trade rumours on the docks]`,
+FS.event("p_gossip", { r: "local", at: "perryn", area: "southern_docks", title: "Sailors' Gossip", h: 2, text: `[placeholder: sailors trade rumours on the docks]`,
     choices: [{ text: "Listen for something useful", check: { stat: "wit", dc: 8 }, pass: { text: `[placeholder: you pick out a useful rumour about dragons at Tsuzumi Isle]`, fx: [{ k: "stat", s: "wit", n: 1 }, { k: "flag", f: "heard_dragons" }] }, fail: { text: `[placeholder: it is all noise]` } }, { text: "Move on" }] });
 CUR_FILE = "content/events/perryn/p_grunt_reaction.js";
 // A local reacts to you wearing the pig pirate's parts: an otter deckhand hookup. Needs the hex flag AND the Hair Trigger curse, so it cannot fire after a dispel.
 // Fires once. The name is the PIG_PIRATE_NAME constant (src/constants.js).
-FS.event("p_grunt_reaction", { r: "unique", at: "perryn", area: "docks", npc: "otter_deckhand", cond: { flag: "pig_hexed", curse: "Hair Trigger" }, title: "An Otter Deckhand", h: 2,
+FS.event("p_grunt_reaction", { r: "unique", at: "perryn", area: "southern_docks", npc: "otter_deckhand", cond: { flag: "pig_hexed", curse: "Hair Trigger" }, title: "An Otter Deckhand", h: 2,
     text: `An otter deckhand buys you a grog at the dockside bar, then another, and his knee keeps finding yours under the table. When he nods at the door, you go. He pulls you up a ladder into a net loft over the water and kisses you hard against a pile of rope, all whiskers and damp fur.
 [x]His hand slides down the front of your trousers and stops. He pulls back and sniffs. Then he tugs your waistband open and stares down at the stubby chode, the steel ring through the tip, the fat sweaty balls.
 "That's Grunt's," he says. "That's ${PIG_PIRATE_NAME}'s cock. I'd know that ring anywhere."
@@ -1688,7 +1778,7 @@ He wipes his hand on the ropes and climbs back down the ladder, still laughing.`
       { text: "Continue", fx: [{ k: "lust", n: -100 }] }
     ] });
 CUR_FILE = "content/events/perryn/p_market.js";
-FS.event("p_market", { r: "timed", at: "perryn", area: "docks", time: ["evening", "night"], title: "Lantern Market", h: 2, text: `[placeholder: lantern stalls open along the docks after dark]`,
+FS.event("p_market", { r: "timed", at: "perryn", area: "southern_docks", time: ["evening", "night"], title: "Lantern Market", h: 2, text: `[placeholder: lantern stalls open along the docks after dark]`,
     choices: [
       { text: "Buy a sea-glass charm (12 coin)", cond: { coinGte: 12, notItem: "sea_charm" }, why: "You need 12 coin and no charm yet.", fx: [{ k: "coin", n: -12 }, { k: "item", id: "sea_charm" }] },
       { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }] },
@@ -1696,25 +1786,25 @@ FS.event("p_market", { r: "timed", at: "perryn", area: "docks", time: ["evening"
       { text: "Browse", fx: [{ k: "mental", n: 1 }] }
     ] });
 CUR_FILE = "content/events/perryn/p_nets.js";
-FS.event("p_nets", { r: "timed", at: "perryn", area: "docks", time: ["morning"], title: "Nets at Dawn", h: 2, text: `[placeholder: crews haul in the nets]`,
+FS.event("p_nets", { r: "timed", at: "perryn", area: "southern_docks", time: ["morning"], title: "Nets at Dawn", h: 2, text: `[placeholder: crews haul in the nets]`,
     choices: [{ text: "Lend a hand", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: they pay you in coin]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: you only get in the way]` } }, { text: "Leave them to it" }] });
 CUR_FILE = "content/events/perryn/p_ropes.js";
-FS.event("p_ropes", { r: "local", at: "perryn", area: "underbridge", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
+FS.event("p_ropes", { r: "local", at: "perryn", area: "underdock", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
     choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you find a purse tied to a post]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you fall]`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });
 CUR_FILE = "content/events/perryn/p_rumour_angus.js";
 // Discovery: a drunk sailor's rumour that unlocks St. Angus. Same pattern as p_rumour_tsuzumi.
-FS.event("p_rumour_angus", { r: "local", w: 8, at: "perryn", area: "docks", cond: { notFlag: "found_angus" }, title: "A Drunk Sailor's Rumour", h: 1,
+FS.event("p_rumour_angus", { r: "local", w: 8, at: "perryn", area: "southern_docks", cond: { notFlag: "found_angus" }, title: "A Drunk Sailor's Rumour", h: 1,
     text: `[placeholder: a drunk sailor grabs your sleeve and tells you, at length, about green farmland to the south where the cattle barges go, and what the farmhands there are like. He draws the route on the table in spilled grog]`,
     fx: [{ k: "unlock", f: "found_angus", island: "stangus" }] });
 CUR_FILE = "content/events/perryn/p_rumour_tsuzumi.js";
 // Discovery: sailor gossip that unlocks Tsuzumi Isle. Repeatable until you know (it drops out once found_tsuzumi is set). w: draw weight (default for a local event is 3), so it comes up early.
-FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "docks", cond: { notFlag: "found_tsuzumi" }, title: "Sailors' Gossip", h: 1,
+FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "southern_docks", cond: { notFlag: "found_tsuzumi" }, title: "Sailors' Gossip", h: 1,
     text: `[placeholder: two sailors on the docks argue about a resort island to the east, run by a spirit with a casino, where the lanterns never go out. One of them tells you which way to sail]`,
     fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }] });
 CUR_FILE = "content/events/perryn/p_toll.js";
-FS.event("p_toll", { r: "local", at: "perryn", area: "underbridge", cond: { flag: "bridge_fixed" }, title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] });
+FS.event("p_toll", { r: "local", at: "perryn", area: "underdock", cond: { flag: "bridge_fixed" }, title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] });
 CUR_FILE = "content/events/perryn/p_wall.js";
-FS.event("p_wall", { r: "unique", at: "perryn", area: "docks", title: "The Wall of Tributes", h: 1, text: `[placeholder: names of earlier tributes are scratched into a wall. You scratch your own]`, fx: [{ k: "flag", f: "perryn_wall_read" }, { k: "stat", s: "will", n: 1 }, { k: "mental", n: -2 }] });
+FS.event("p_wall", { r: "unique", at: "perryn", area: "southern_docks", title: "The Wall of Tributes", h: 1, text: `[placeholder: names of earlier tributes are scratched into a wall. You scratch your own]`, fx: [{ k: "flag", f: "perryn_wall_read" }, { k: "stat", s: "will", n: 1 }, { k: "mental", n: -2 }] });
 CUR_FILE = "content/events/scalefall/f_ash.js";
 FS.event("f_ash", { r: "local", at: "scalefall", area: "flats", title: "Walk the Ash", h: 3, text: `[placeholder: you walk the ash flats under a red sky]`,
     choices: [{ text: "Push on", check: { stat: "will", dc: 9 }, pass: { text: `[placeholder: you find coin in the ash]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "will", n: 1 }] }, fail: { text: `[placeholder: the heat wears you down]`, fx: [{ k: "hp", n: -6 }] } }, { text: "Turn back" }] });
@@ -1923,7 +2013,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -1952,7 +2042,12 @@ const MIGRATIONS = [
   { from: 9, note: "islands locked until discovered: saves from before keep every island they had", run: s => {
     s.flags = s.flags || {};
     if (!s.flags.islands_gated) { s.flags.islands_gated = true; ["found_tsuzumi", "found_angus", "scalefall_open"].forEach(f => { s.flags[f] = true; }); } return s; } },
-  { from: 10, note: "the horns slot: heads that carried horns hand them to the new slot", run: s => { saveBodies(s).forEach(c => { if (!c.parts.horns) c.parts.horns = LEGACY_HORNS[c.parts.head] || "none"; }); return s; } }
+  { from: 10, note: "the horns slot: heads that carried horns hand them to the new slot", run: s => { saveBodies(s).forEach(c => { if (!c.parts.horns) c.parts.horns = LEGACY_HORNS[c.parts.head] || "none"; }); return s; } },
+  { from: 11, note: "NPC records, conversations, visited sub-areas; Port Perryn's areas became sub-areas (docks -> southern_docks, underbridge -> underdock)", run: s => {
+    s.npcs = s.npcs || {}; s.talk = null; s.visited = s.visited || {}; if (s.mode === "talk") s.mode = "explore";
+    const PERRYN = { docks: "southern_docks", underbridge: "underdock" }; if (s.loc === "perryn" && PERRYN[s.area]) s.area = PERRYN[s.area];
+    Object.keys(s.seenText || {}).forEach(k => { const m = /^area:perryn:(docks|underbridge)$/.exec(k); if (m) s.seenText["area:perryn:" + PERRYN[m[1]]] = true; });
+    return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -1973,7 +2068,8 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
-  s.seenText = s.seenText || {};
+  s.seenText = s.seenText || {}; s.npcs = s.npcs || {}; s.visited = s.visited || {};
+  if (s.talk && !(DIALOGUE[s.talk.npc] && DIALOGUE[s.talk.npc][s.talk.conv])) s.talk = null; if (s.mode === "talk" && !s.talk) s.mode = "explore"; if (s.mode !== "talk") s.talk = null;
   s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
@@ -2150,7 +2246,20 @@ function checkCond(k, c) {
     if (k.fitVag && !anyOf(k.fitVag, w => fitState("fitvag", npc, null, w))) return false;
     if (k.fitAss && !anyOf(k.fitAss, w => fitState("fitass", npc, null, w))) return false;
     if (k.prej && !anyOf(k.prej, r => prejIs(npc, c, r))) return false;
-    if (k.notPrej && anyOf(k.notPrej, r => prejIs(npc, c, r))) return false; }
+    if (k.notPrej && anyOf(k.notPrej, r => prejIs(npc, c, r))) return false;
+    // NPC tracks, stages, flags and dialogue memory (src/npc.js, src/dialogue.js)
+    if (k.stage && !anyOf(k.stage, s => stageIs(npc, "affection", s))) return false;
+    if (k.lustStage && !anyOf(k.lustStage, s => stageIs(npc, "lust", s))) return false;
+    if (k.affectionGte != null && !(npc && npcDef(npc) && npcRec(npc).affection >= k.affectionGte)) return false;
+    if (k.affectionLt != null && !(npc && npcDef(npc) && npcRec(npc).affection < k.affectionLt)) return false;
+    if (k.npcLustGte != null && !(npc && npcDef(npc) && npcRec(npc).lust >= k.npcLustGte)) return false;
+    if (k.npcLustLt != null && !(npc && npcDef(npc) && npcRec(npc).lust < k.npcLustLt)) return false;
+    if (k.npcFlag && !(npc && npcDef(npc) && arr(k.npcFlag).every(f => npcRec(npc).flags[f]))) return false;
+    if (k.notNpcFlag && npc && npcDef(npc) && arr(k.notNpcFlag).some(f => npcRec(npc).flags[f])) return false;
+    if (k.seen && !arr(k.seen).every(s => nodeSeen(npc, s))) return false;
+    if (k.notSeen && arr(k.notSeen).some(s => nodeSeen(npc, s))) return false; }
+  if (k.status && !arr(k.status).every(hasStatus)) return false;
+  if (k.notStatus && arr(k.notStatus).some(hasStatus)) return false;
   if (k.aboard != null && !!state.aboard !== k.aboard) return false;
   if (k.libidoGte != null && (c.libido == null ? LIBIDO_BASE : c.libido) < k.libidoGte) return false;
   if (k.heightLtIn != null && derive(c).heightCm / 2.54 >= k.heightLtIn) return false;
@@ -2351,6 +2460,7 @@ function sceneScope(id) {
 }
 function curScope() {
   if (!state) return {};
+  if (state.talk) return { npc: state.talk.npc, scenario: state.talk.npc };   // a conversation is about its NPC
   if (state.mode === "combat" && state.combat) { const cb = state.combat; return { npc: cb.enemyId, scenario: cb.hunt ? cb.thiefKey : cb.enemyId }; }
   if (state.scene) { const x = sceneScope(state.scene.id); if (x) return x; }
   return SCOPE || {};
@@ -2384,6 +2494,82 @@ function nextScene(n) {
   for (const e of n) { if (typeof e === "string") return e; if (!e.cond || checkCond(e.cond)) return e.scene; }
   return null;
 }
+
+// ---------------------------------------------------------------- NPC runtime (docs/FORMATS.md, NPC file): two tracks, stages, flags, pronouns, likes, form memory, schedule
+// state.npcs[id] holds what the game remembers about an NPC (made on first use). Thieves keep their own records (state.thieves).
+function npcRec(id) {
+  state.npcs = state.npcs || {};
+  if (!state.npcs[id]) { const d = npcDef(id) || {};
+    state.npcs[id] = { affection: trackCfg(id, "affection").start, lust: trackCfg(id, "lust").start, flags: {}, pro: null, sticky: {}, form: null, formChanged: false, reacted: false, prejFirst: false, met: 0, seen: {}, used: {}, checks: {}, awayUntil: null }; }
+  return state.npcs[id];
+}
+const trackCfg = (id, track) => Object.assign({}, NPC_TRACKS[track], (npcDef(id) || {})[track] || {});
+const npcOf = x => (x === true || x == null ? curScope().npc : x) || null;   // fx / cond `npc`: true or missing = the scene's NPC
+// Stages: [{ id, at, cond, sticky }], one list per track (stages = affection, lustStages = lust). The first stage usually has no `at` (always reached).
+// Writer's default (STAGE_RATCHET): a stage at or above 0 is kept once reached (it never drops), and the highest kept one is current.
+// Dropping is opt-in: a stage with a NEGATIVE `at` (cold at -20) takes over while the value is at or below it (the lowest such wins), unless a kept stage is sticky.
+function stageOf(id, track) {
+  const d = npcDef(id); const list = d && (track === "lust" ? d.lustStages : d.stages); if (!list || !list.length) return null;
+  const r = npcRec(id), v = r[track], at = s => (s.at == null ? -Infinity : s.at), key = s => track + ":" + s.id;
+  r.sticky = r.sticky || {};
+  list.filter(s => at(s) < 0 && s.at != null ? false : v >= at(s) && checkCond(s.cond)).forEach(s => { r.sticky[key(s)] = true; });   // r.sticky: positive stages reached so far
+  const pos = list.filter(s => !(s.at != null && s.at < 0) && (STAGE_RATCHET ? r.sticky[key(s)] : (v >= at(s) && checkCond(s.cond)) || (s.sticky && r.sticky[key(s)])));
+  const neg = list.filter(s => s.at != null && s.at < 0 && v <= s.at && checkCond(s.cond));
+  if (neg.length && !pos.some(s => s.sticky)) return neg.sort((a, b) => a.at - b.at)[0];
+  return pos.sort((a, b) => at(b) - at(a))[0] || null;
+}
+// [if stage:friendly] / { stage: "friendly" }: that stage or higher; for a stage with a negative `at` (cold at -20) it means that stage or lower
+function stageIs(id, track, name) {
+  const d = npcDef(id), list = d && (track === "lust" ? d.lustStages : d.stages), want = list && list.find(s => s.id === name), cur = id && stageOf(id, track);
+  if (!want || !cur) return false; const at = s => (s.at == null ? -Infinity : s.at);
+  return at(want) < 0 ? at(cur) <= at(want) : at(cur) >= at(want);
+}
+// likes / dislikes { tag: n }: every affection GAIN is adjusted by the sum for the tags you carry (likes add, dislikes subtract); [liketag] / [disliketag] name the first match
+const tagsMatch = (o, c) => Object.keys(o || {}).filter(t => hasTag(c || state.player, t) || !!derive(c || state.player).species[t]);
+function npcChange(id, track, n) {
+  if (!id || !npcDef(id)) return; const r = npcRec(id), cfg = trackCfg(id, track), d = npcDef(id);
+  if (track === "affection" && n > 0) n = Math.max(0, n + tagsMatch(d.likes).reduce((s, t) => s + d.likes[t], 0) + tagsMatch(d.dislikes).reduce((s, t) => s + d.dislikes[t], 0));
+  r[track] = clamp(r[track] + n, cfg.min, cfg.max); stageOf(id, track);
+}
+// Pronouns: an fx-set override, else the NPC's `pro`; pro: "auto" (or no pro but a body) reads the body's presentation (src/swap.js)
+const NPC_BODY = {};   // built once per load from the NPC's `body` spec (not saved)
+function npcBody(id) {
+  const d = npcDef(id); if (!d) return null;
+  if (state.combat && state.combat.enemyId === id && state.combat.body) return state.combat.body;
+  if (!NPC_BODY[id]) NPC_BODY[id] = NPCS[id] ? (d.body ? makeCreature(Object.assign({ name: d.name }, d.body)) : null) : (d.body ? makeCreature(Object.assign({}, d.body, { name: d.name })) : null);
+  return NPC_BODY[id];
+}
+function npcPro(id) {
+  const d = npcDef(id); if (!d) return "they"; const r = npcRec(id);
+  if (r.pro) return r.pro;
+  if (d.pro && d.pro !== "auto") return d.pro;
+  const b = (d.pro === "auto" || NPCS[id]) ? npcBody(id) : null;
+  if (b) return presentedPro(b);
+  return (d.body && d.body.pro) || "they";
+}
+// Form memory: on meeting the player (a scene or talk that is about this NPC starts) the NPC compares your form with the one it last reacted to.
+// formChanged: it differs (and they had seen you before). The prejudice reaction resets with a new form: [if prejfirst] is true once per form.
+function meetNpc(id) {
+  if (!id || !npcDef(id)) return; const r = npcRec(id), f = raceLabel(state.player) + "|" + (prejudiceOf(id) || { tag: "" }).tag;
+  r.formChanged = r.form != null && r.form !== f; if (r.form !== f) { r.form = f; r.reacted = false; }
+  r.prejFirst = !r.reacted && !!prejudiceOf(id); if (r.prejFirst) r.reacted = true; r.met++;
+}
+// Schedule: [{ at: "island:area", tod: [...], cond }, { away: true, cond }]: the first entry whose tod and cond match says where they are ("away" = off the island).
+// Fx npcAway { days } sends them away for that many days. No schedule: never met by walking up (events and scenes still use them).
+function npcWhere(id) {
+  const d = npcDef(id); if (!d || !d.schedule) return null; const r = npcRec(id);
+  if (r.awayUntil != null && state.clock < r.awayUntil) return "away";
+  for (const e of d.schedule) { if (e.tod && !e.tod.includes(todNow())) continue; if (e.cond && !checkCond(e.cond)) continue; return e.away ? "away" : e.at; }
+  return null;
+}
+const npcsHere = () => (state.loc && !state.voyage ? Object.keys(NPCS).filter(id => npcWhere(id) === state.loc + ":" + state.area) : []);
+// prose token values for an NPC: [npcname] [npche] [npchim] [npchis] [npchers] [npchimself] [liketag] [disliketag]
+function npcVals(id) {
+  const d = npcDef(id), p = PRONOUNS[id && d ? npcPro(id) : "they"] || PRONOUNS.they, o = { npcname: d ? d.name : "someone" };
+  ["he", "him", "his", "hers", "himself"].forEach(k => { o["npc" + k] = p[k]; });
+  o.liketag = d ? tagsMatch(d.likes)[0] || "" : ""; o.disliketag = d ? tagsMatch(d.dislikes)[0] || "" : "";
+  return o;
+}
 // ---------------------------------------------------------------- src/prose.js: the prose tag language and Look-at-yourself text
 
 // ---------------------------------------------------------------- prose parser (tiny tag language)
@@ -2406,6 +2592,15 @@ function condTrue(name, c, first, th) {
   }
   { const p = name.split(":");
     if (FIT_KEYS[p[0]] && p.length >= 2) return fitState(p[0], p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if fit:big] / [if fit:<npc>:big]; fitvag, fitass the same
+    const who = () => (p.length >= 3 ? p[1] : curScope().npc), last = p[p.length - 1];
+    if (p[0] === "stage" && p.length >= 2) return stageIs(who(), "affection", last);   // [if stage:friendly] / [if stage:<npc>:friendly]
+    if (p[0] === "lust" && p.length >= 2) return stageIs(who(), "lust", last);         // [if lust:<stage>] / [if lust:<npc>:<stage>]
+    if (p[0] === "npcflag" && p.length >= 2) { const n = who(); return !!(n && npcDef(n) && npcRec(n).flags[last]); }
+    if (p[0] === "seen" && p.length >= 2) return nodeSeen(p.length >= 3 ? p[1] : curScope().npc, last);   // [if seen:<node>] / [if seen:<conv>.<node>] / [if seen:<npc>:<node>]
+    if (["likes", "dislikes", "formchanged", "prejfirst"].includes(p[0])) { const n = p.length >= 2 ? p[1] : curScope().npc, d = npcDef(n); if (!d) return false;
+      if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
+      return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
+    if (p[0] === "firstvisit") return !!state.loc && !(state.visited || {})[state.loc + ":" + state.area];   // first time in this (sub-)area
     if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
   }
   if (name === "likesmen" || name === "likeswomen") return attractedTo(c, name === "likesmen" ? "m" : "f") === true;   // attractedTo(): orientation, and an imposed straight / gay kink (the pig hex) overrides it; bi is both
@@ -2468,11 +2663,13 @@ function prose(s, ctx) {
     const lower = t.toLowerCase(); let v;
     if (arg) {   // scoped forms: [thief:imp] [thiefhe:imp] [Thiefhe:imp] [thiefreal:imp], [prejtag:<npc>] [prejreaction:<npc>]
       if (/^thief/.test(lower)) v = thiefVals(thiefFor(arg))[lower];
+      else if (/^(npc|liketag|disliketag)/.test(lower)) v = npcDef(arg) ? npcVals(arg)[lower] : undefined;
       else if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(arg, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }
       if (v === undefined) return m;
       return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
     }
     if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(curScope().npc, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }   // what you carry that triggered the NPC's prejudice (empty if none)
+    else if (/^(npc(name|he|him|his|hers|himself)|liketag|disliketag)$/.test(lower)) v = npcVals(curScope().npc)[lower];   // the scene's NPC
     else if (pro[lower]) v = pro[lower];
     else if (nouns[t]) v = PARTS[nouns[t]][c.parts[nouns[t]]].noun;
     else if (t === "height") v = heightText(c);
@@ -2993,6 +3190,7 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
   if (!chain) state.leadFrom = state.log.length;
   const v = pickVariant(base), s = sceneDef(id, v), sc = sceneScope(id);
   if (sc || !chain) SCOPE = sc;   // who the scene is about (see curScope); a chained scene with none of its own keeps the last one
+  if (sc && sc.npc && !chain && NPCS[sc.npc]) meetNpc(sc.npc);   // form memory (src/npc.js)
   if (s.text) log(prose(s.text, { id: "scene:" + id }));
   state.mode = "explore"; state.scene = null;
   applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
@@ -3069,7 +3267,13 @@ function applyFx(list, src) {
         gainCorruption(f.n, "choice"); break;
       case "cleanse": cleanse(f.n); break;
       case "mental": addMental(f.n); break;
-      case "lust": addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); break;   // lib:true = CoC "base + lib/10"
+      case "lust": if (f.npc) { npcChange(npcOf(f.npc), "lust", f.n); break; }   // npc: true (the scene's NPC) or an id: that NPC's lust track
+        addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); break;   // lib:true = CoC "base + lib/10"
+      case "affection": npcChange(npcOf(f.npc), "affection", f.n); break;
+      case "npcFlag": { const n = npcOf(f.npc); if (n && npcDef(n)) { if (f.off) delete npcRec(n).flags[f.f]; else npcRec(n).flags[f.f] = true; } break; }
+      case "npcPro": { const n = npcOf(f.npc); if (n && npcDef(n)) npcRec(n).pro = f.pro || null; break; }   // pro: null goes back to the default / the body
+      case "npcAway": { const n = npcOf(f.npc); if (n && npcDef(n)) npcRec(n).awayUntil = state.clock + 24 * (f.days || 1); break; }
+      case "talk": startTalk(f.npc, f.conv, true); break;
       case "libido": addLibido(f.n); break;
       case "kink": addKink(f.id === "random" ? randomKink() : f.id); break;
       case "unkink": removeKink(f.id); break;
@@ -3105,6 +3309,102 @@ function applyFx(list, src) {
         startCombat(f.enemy, { hunt: !!f.hunt, lead: true, noFlee: !!f.unfleeable }); break;
     }
   });
+}
+// ---------------------------------------------------------------- src/dialogue.js: Disco-style conversations (docs/FORMATS.md, dialogue), speech filters
+// state.talk = { npc, conv, node } while a conversation runs (state.mode "talk"). Lines go to the main log; choices render as numbered lines under it.
+const talkDef = (npc, conv) => (DIALOGUE[npc] && conv !== "shared" && DIALOGUE[npc][conv]) || null;
+const dNode = (npc, conv, id) => { const D = DIALOGUE[npc] || {}, C = talkDef(npc, conv) || {}; return (C.nodes || {})[id] || (D.shared || {})[id] || null; };
+function nodeSeen(npc, s) {   // "node" (this conversation, else any of the NPC's), "conv.node"
+  if (!npc || !npcDef(npc)) return false; const seen = npcRec(npc).seen;
+  if (s.includes(".")) return !!seen[s];
+  if (state.talk && state.talk.npc === npc && seen[state.talk.conv + "." + s]) return true;
+  return Object.keys(seen).some(k => k.endsWith("." + s));
+}
+// Conversations you can start with an NPC right now: every conversation whose cond holds (and that does not say talk: false), in file order
+const talksWith = npc => Object.keys(DIALOGUE[npc] || {}).filter(k => k !== "shared" && DIALOGUE[npc][k].talk !== false && checkCond(DIALOGUE[npc][k].cond));
+function startTalk(npc, conv, fromFx) {
+  const C = talkDef(npc, conv); if (!C) return false;
+  if (!fromFx) { if (!ashore() || !npcsHere().includes(npc) || !talksWith(npc).includes(conv)) return false; state.hand = null; state.turnCount++; advance(C.h == null ? TALK_HOURS : C.h); }
+  state.mode = "talk"; state.scene = null; state.talk = { npc, conv, node: null }; meetNpc(npc); state.leadFrom = state.log.length;
+  showNode(C.start); return true;
+}
+const npcLabel = npc => (npcDef(npc) ? npcDef(npc).name : "Someone").toUpperCase();
+function showNode(id, again) {
+  const t = state.talk, n = t && dNode(t.npc, t.conv, id); if (!n) { endTalk(); return; }
+  t.node = id; const r = npcRec(t.npc), key = t.conv + "." + id;
+  if (n.fx) applyFx(n.fx, "auto"); if (state.mode !== "talk") { state.talk = null; return; }
+  if (n.narr && !again) log("*" + prose(n.narr) + "*");   // narration only on arrival, not on a back: return
+  const alt = (n.alt || []).find(a => checkCond(a.cond)), line = again && n.again ? n.again : alt ? alt.say : n.say;
+  if (line) log(npcLabel(t.npc) + ": " + prose(line));
+  (n.interject || []).forEach(x => { if (x.say && checkCond(x.cond)) log("*" + (x.who ? prose(x.who) : "A voice in your body").toUpperCase() + ": " + prose(x.say) + "*"); });
+  r.seen[key] = true;
+}
+// ---- choices
+const choiceKey = (t, ch, i) => t.conv + "." + t.node + "." + (ch.id || i);
+const checkMods = ch => Object.keys((ch.check && ch.check.mods) || {}).filter(tg => hasTag(state.player, tg) || !!derive(state.player).species[tg]).reduce((s, tg) => s + ch.check.mods[tg], 0);
+const checkPct = ch => clamp((11 - (ch.check.dc - statOf(state.player, ch.check.stat) - checkMods(ch))) / 10, 0, 1);
+function nodeChoices() {   // the node's choices plus any interject choices whose cond holds; the same list (and order) for rendering and choosing
+  const t = state.talk, n = t && dNode(t.npc, t.conv, t.node); if (!n) return [];
+  const list = (n.choices || []).concat((n.interject || []).filter(x => x.choice && checkCond(x.cond)).map(x => Object.assign({ voice: true }, x.choice)));
+  return list.length ? list : [{ text: (typeof US !== "undefined" && US.talkLeave) || "Leave.", next: "end", filter: false }];   // a node with no choices gets a plain Leave
+}
+function checkState(t, ch, i) {   // null | "pass" | "locked" (a red check failed once, or a white one failed and nothing changed since)
+  const c = npcRec(t.npc).checks[choiceKey(t, ch, i)]; if (!c) return null;
+  if (c.pass) return "pass"; if (ch.check.red) return "locked";
+  const r = npcRec(t.npc), st = stageOf(t.npc, "affection");
+  return c.day === dayNow() && c.aff === r.affection && c.stage === (st ? st.id : null) ? "locked" : null;
+}
+function talkChoices() {
+  const t = state.talk; if (!t) return [];
+  return nodeChoices().map((ch, i) => ({ ch, i })).filter(({ ch, i }) => !(ch.show && !checkCond(ch.show)) && !(ch.once === "hide" && npcRec(t.npc).used[choiceKey(t, ch, i)])).map(({ ch, i }) => {
+    const used = ch.once && npcRec(t.npc).used[choiceKey(t, ch, i)], cs = ch.check ? checkState(t, ch, i) : null;
+    const ok = checkCond(ch.cond) && !used && cs !== "locked";
+    const why = !checkCond(ch.cond) ? ch.why || "Not available." : used ? "Already said." : cs === "locked" ? (ch.check.red ? "Failed. This chance is gone." : "Failed. Try again later.") : null;
+    return { i, text: playerLine(ch), ok, why, voice: !!ch.voice,
+      check: ch.check ? { label: STAT_NAMES[ch.check.stat], dc: ch.check.dc, pct: Math.round(checkPct(ch) * 100), mods: checkMods(ch), red: !!ch.check.red, passed: cs === "pass" } : null };
+  });
+}
+function chooseTalk(i) {
+  const t = state.talk; if (state.mode !== "talk" || !t) return false;
+  const list = nodeChoices(), ch = list[i], shown = talkChoices().find(x => x.i === i); if (!ch || !shown || !shown.ok) return false;
+  const key = choiceKey(t, ch, i), C = talkDef(t.npc, t.conv);
+  log("YOU: " + shown.text);
+  if (ch.once) npcRec(t.npc).used[key] = true;
+  if (ch.fx) applyFx(ch.fx, "choice"); if (state.mode !== "talk") { state.talk = null; return true; }
+  let next;
+  if (ch.check) {
+    const r = npcRec(t.npc), prev = r.checks[key];
+    if (prev && prev.pass) next = ch.pass;
+    else { const roll = randInt(10) + 1, st = statOf(state.player, ch.check.stat), md = checkMods(ch), total = roll + st + md, pass = total >= ch.check.dc, sg = stageOf(t.npc, "affection");
+      log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}${ch.check.red ? ", red" : ""}): rolled ${roll} + ${st}${md ? (md > 0 ? " + " : " - ") + Math.abs(md) : ""} = ${total}. ${pass ? "Success" : "Failure"}.*`);
+      r.checks[key] = { pass, day: dayNow(), aff: r.affection, stage: sg ? sg.id : null }; next = pass ? ch.pass : ch.fail; }
+  } else if (ch.back) { showNode(ch.back, true); return true; }
+  else next = Array.isArray(ch.next) ? (ch.next.map(e => (typeof e === "string" ? { node: e } : e)).find(e => !e.cond || checkCond(e.cond)) || {}).node : ch.next;   // a branch list: [{ cond, node }, ..., "fallback"]
+  if (!next || next === "end" || !dNode(t.npc, t.conv, next)) endTalk(); else showNode(next);
+  return true;
+}
+function endTalk() {
+  const t = state.talk; state.talk = null; if (state.mode === "talk") state.mode = "explore";
+  const C = t && talkDef(t.npc, t.conv), E = C && C.end; if (!E) return;
+  if (E.fx) applyFx(E.fx, "choice");
+  if (E.next && state.mode === "explore") runScene(E.next, null, true);
+}
+// ---- speech filters (player lines). A hand-written choice `alt` wins; otherwise the first SPEECH_FILTERS entry whose cond holds rewrites the line, shown as ~~original~~ new.
+function playerLine(ch) {
+  const alt = (ch.alt || []).find(a => checkCond(a.cond)); if (alt) return prose(alt.text);
+  const raw = prose(ch.text), f = ch.filter === false ? null : SPEECH_FILTERS.find(x => checkCond(x.cond)); if (!f) return raw;
+  const out = speechRule(f.rule, raw); return out === raw ? raw : "~~" + raw + "~~ " + out;
+}
+const lineRand = (s, k) => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; };   // stable per line: filters do not flicker on re-render
+function speechRule(rule, s) {
+  const words = s.split(/(\s+)/);
+  const mapWords = fn => words.map((w, i) => (/^\s*$/.test(w) || /^\[/.test(w) ? w : fn(w, i))).join("");
+  if (rule === "stammer") { let done = 0; return mapWords((w, i) => (done < 2 && /^[A-Za-z]/.test(w) && lineRand(s, i) < 0.5 && ++done ? w[0] + "-" + w : w)); }
+  if (rule === "drunk") return mapWords((w, i) => (lineRand(s, i) < 0.3 ? w.replace(/s/g, "sh").replace(/([aeiou])/, "$1$1") : w));
+  if (rule === "bimbo") return mapWords((w, i) => (lineRand(s, i) < 0.15 ? "like, " + w : w)).replace(/[.!?]?$/, m => (m === "?" ? "?" : "!") + " Hehe.");
+  if (rule === "feral") { const sc = (derive(state.player).nonhuman || 0) / VISIBLE.length;   // 0..1: share of visible parts that are not human
+    return mapWords((w, i) => (lineRand(s, i) < sc * 0.6 ? (lineRand(w, i) < 0.5 ? "*grr*" : "*huff*") : w)); }
+  return s;
 }
 // ---------------------------------------------------------------- src/world.js: islands, areas, the event hand, the ship, travel, relief
 
@@ -3186,20 +3486,39 @@ const REST_HOURS = 2;
 function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
-  state.area = id; state.hand = null; state.turnCount++; advance(1); log(prose(I.areas[id].desc, { id: "area:" + state.loc + ":" + id })); return true;
+  const opt = areaOptions().find(o => o.id === id); if (!opt || opt.why) return false;
+  state.area = id; state.hand = null; state.turnCount++; advance(opt.h);
+  const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
+  log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
+  if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
+  return true;
 }
-function areaOptions() { const I = ISLANDS[state.loc]; return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 })); }
+// Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
+function areaOptions() {
+  const I = ISLANDS[state.loc];
+  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 }));
+  const L = I.areas[state.area].links || {};
+  return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: L[a], why: areaLock(a), danger: dangerText(I.areas[a]) }));
+}
+const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; return L && !checkCond(L.cond) ? prose(L.why || "You cannot go there yet.") : null; };
+const dangerText = A => (A && A.danger ? prose(A.dangerLabel || (DANGER[A.danger] || {}).label || A.danger) : "");
+function lookAround() {   // sub-areas only: the full desc again, no time
+  if (!ashore() || !ISLANDS[state.loc].subAreas) return false;
+  log(prose(ISLANDS[state.loc].areas[state.area].desc)); return true;
+}
+const curServices = () => { const I = ISLANDS[state.loc], A = I && I.areas[state.area]; return (A && A.services) || (I ? I.services : []); };   // a sub-area's own services, else the island's
 function serviceActions() {
   if (!state.loc) return [];
   const I = ISLANDS[state.loc], out = [];
-  I.services.forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
+  curServices().forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
+  npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : `Talk to the ${NPCS[n].name.toLowerCase()}`, h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
   if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
   thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
 function doService(i) {
   if (!ashore()) return false;
-  const s = ISLANDS[state.loc].services[i]; if (!s || checkReqs(s.reqs)) return false;
+  const s = curServices()[i]; if (!s || checkReqs(s.reqs)) return false;
   state.hand = null; state.turnCount++; advance(s.h || 1); runScene(s.scene); return true;
 }
 function doHunt(key) {   // key: the scenario of the thief to confront (default: the first one on this island)
@@ -3320,7 +3639,9 @@ const UI_STRINGS = {
   // side actions
   seaHint: "You are between ports. Something is happening on the water: pick a card.", yourself: "Yourself", masturbate: n => `Masturbate: relieve lust (now ${n}, 1h)`,
   sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `Sail to ${name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
-  services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name} (${h}h)`,
+  services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name} (${h}h)`, lookAround: "Look around",
+  talking: "Talking", talkLeave: "(Leave.)", talkHint: "Pick a numbered line under the text.",
+  talkCheck: c => `${c.label} ${c.dc}${c.red ? ", red" : ""}: ${c.passed ? "passed" : c.pct + "%"}${c.mods ? ` (${c.mods > 0 ? "+" : ""}${c.mods} from your form)` : ""}`,
   // overlays
   lookTitle: "You, looked at closely", tabs: { body: "Appearance", measure: "Measurements", records: "Records", pack: "Pack" }, close: "Close", done: "Done",
   packEmpty: "Your pack is empty.", use: "Use", notNow: "Not while something is happening", goBy: "You go by", tags: "Tags", flags: "Flags", noFlags: "No flags.", reason: "Reason",
@@ -3343,7 +3664,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 // Engine strings may mark spans with {c}...{/c}; bare words (Corruption, corrupt, corrupted, corruption) are caught automatically.
 const corr = s => String(s).replace(/\{c\}([\s\S]*?)\{\/c\}/g, '<span class="corr">$1</span>')
   .replace(/(^|[^\w>-])((?:Corruption|corruption|corrupt(?:ed|ion|ing)?))(?![\w-]*<\/span>)/g, (m, a, w) => a + '<span class="corr">' + w + "</span>");
-const fmt = s => corr(esc(s)).replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");
+const fmt = s => corr(esc(s)).replace(/~~([^~]+)~~/g, "<s>$1</s>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");   // ~~struck~~: a speech filter's original line
 const plain = s => String(s).replace(/\{\/?c\}/g, "");
 let debugOn = false, urlDev = false;
 // Dev mode (shows the transformation-progress panel and the Debug button): the Settings checkbox, or a #dev... URL hash.
@@ -3374,7 +3695,8 @@ function whereHtml() {
   if (state.voyage) return `<b>${US.atSea}</b><br>${esc(prose(SEA.desc))}`;
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
   if (state.aboard) return `<b>${US.yourShip}</b> &middot; ${US.dockedAt} ${esc(I.name)}<br>${esc(prose(SHIP.desc))}`;
-  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}<br>${esc(I.desc)}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
+  const dg = dangerText(I.areas[state.area]);
+  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(I.areas[state.area].danger)}">${esc(dg)}</span>` : ""}<br>${esc(I.desc)}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
 }
 function renderSheet() {
   const p = state.player, d = derive(p), mods = getMods(p);
@@ -3499,8 +3821,15 @@ function renderEvents() {
 // Scene progression as a row of pseudo-cards under the main text (events, intro, combat aftermath, Continue, a new run after a bad end).
 // The side menu keeps travel, locations, the ship and Look at yourself.
 function renderChoices() {
-  const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end";
-  bar.classList.toggle("hidden", !(scene || end)); box.innerHTML = ""; if (!(scene || end)) return;
+  const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", talk = state.mode === "talk";
+  bar.classList.toggle("hidden", !(scene || end || talk)); box.innerHTML = ""; if (!(scene || end || talk)) return;
+  if (talk) {   // Disco style: numbered lines under the text; the chosen one is echoed into the log
+    talkChoices().forEach((c, n) => { const b = document.createElement("button"); b.className = "dchoice" + (c.voice ? " voice" : "") + (c.ok ? "" : " off"); if (!c.ok) b.disabled = true;
+      const ck = c.check ? ` <span class="dcheck${c.check.red ? " red" : ""}">[${esc(US.talkCheck(c.check))}]</span>` : "";
+      b.innerHTML = `<span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}`;
+      b.onclick = () => onAction("d" + c.i); box.appendChild(b); });
+    return;
+  }
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [], cls: "cont" }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
@@ -3516,6 +3845,8 @@ function renderActions() {
     A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><p class="small">${US.endHint}</p>`;
   } else if (state.mode === "combat") {
     A.innerHTML = `<h3>${US.combat}</h3><p class="small">${corr(US.combatHelp)} ${US.combatHelp2}</p>${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${US.surrender}</button>`;
+  } else if (state.mode === "talk") {
+    A.innerHTML = `<h3>${US.talking}</h3><p class="small">${US.talkHint}</p>`;
   } else if (state.mode === "scene") {
     A.innerHTML = `<h3>${US.choose}</h3><p class="small">${US.chooseHint}</p>`;
   } else if (inAmbush()) {
@@ -3530,8 +3861,9 @@ function renderActions() {
       `<h3 style="margin-top:12px">${US.ashore}</h3>` + btn(US.disembark(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase()), null, "disembark");
   } else {
     const sv = serviceActions(), ar = areaOptions();
-    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
-      (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => btn(US.goTo(a.name, a.h), null, "g" + a.id)).join("") : "") +
+    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
+      (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => btn(US.goTo(a.name, a.h) + (a.danger ? " · " + a.danger : ""), a.why || null, "g" + a.id)).join("") : "") +
+      (ISLANDS[state.loc].subAreas ? btn(US.lookAround, null, "lookaround") : "") +
       `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
   }
   if (debugOn && devMode()) A.innerHTML += debugHtml();
@@ -3543,6 +3875,9 @@ function onAction(id) {
   if (id === "surrender") surrender();
   else if (id === "flee") flee();
   else if (id.startsWith("hunt:")) doHunt(id.slice(5));
+  else if (id.startsWith("talk:")) { const [, n, cv] = id.split(":"); startTalk(n, cv); }
+  else if (id === "lookaround") lookAround();
+  else if (id[0] === "d" && /^d\d+$/.test(id)) chooseTalk(+id.slice(1));
   else if (id === "relieve") doRelieve();
   else if (id === "board") boardShip();
   else if (id === "disembark") disembark();
@@ -3664,7 +3999,7 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemCards, itemUsable, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
+    useItem, itemCards, itemUsable, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
     DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
@@ -3791,11 +4126,11 @@ function devCommand(cmd) {   // one "name:arg:arg" command
 function devPreset(mode) {   // the older fixed screenshot states
   const p = state.player; p.stats.charm = 6; p.stats.grace = 6; p.stats.wit = 5; p.coin = 34;
   if (mode === "hand") { moveTo("tsuzumi"); state.clock = 24 + 19; state.flags.dragon_noticed = true; state.hand = { kind: "events", cards: ["t_floor", "t_show", "t_passage"] }; }
-  if (mode === "ambush") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
-  if (mode === "combat") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
+  if (mode === "ambush") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
+  if (mode === "combat") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
   if (mode === "ship") { state.clock = 24 + 17; boardShip(); }
   if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 4; startCombat("orc"); }
-  if (mode === "lookenemy") { moveTo("perryn"); state.area = "underbridge"; state.clock = 24 + 14; debugAmbush("fennec"); }
+  if (mode === "lookenemy") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("fennec"); }
 }
 const DEV_PRESETS = ["hand", "ambush", "combat", "ship", "kink", "lookenemy", "look", "lookmeasure", "lookrecords"];
 function devBoot(spec) {

@@ -1,4 +1,11 @@
-// The otter deckhand of p_grunt_reaction. Placeholder numbers (cock AREA = length x girth in inches; a 6" human cock is about 8). Writer / the user: retune freely.
-FS.npc("otter_deckhand", { name: "Otter Deckhand", note: "[placeholder] Easygoing, takes a lot, likes a lot.",
+// The otter deckhand of p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
+// Cock AREA = length x girth in inches (a 6" human cock is about 8).
+FS.npc("otter_deckhand", { name: "Otter Deckhand", pro: "he", note: "[placeholder] Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
-    prejudice: { monstrous: "wary", demon: "wary" } });
+    prejudice: { monstrous: "wary", demon: "wary" },
+    affection: { start: 0 }, lust: { start: 10 },
+    stages: [{ id: "stranger" }, { id: "drinking_buddy", at: 15 }, { id: "regular", at: 40, cond: { npcFlag: "loft" }, sticky: true }, { id: "cold", at: -20 }],
+    lustStages: [{ id: "cool" }, { id: "interested", at: 30 }],
+    likes: { furred: 2, otter: 3 }, dislikes: { corrupt: -2 },
+    // where he is: away while the flag is set, the Southern Docks by day, Market Street in the evening, nowhere at night
+    schedule: [{ away: true, cond: { flag: "otter_deckhand_shipped_out" } }, { at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });
