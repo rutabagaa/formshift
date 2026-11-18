@@ -1,26 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="theme-pc98">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Formshift</title>
 <style>
+/*@FONTS*/
 /*@THEME*/
 /*@LAYOUT*/
+/*@PC98*/
 </style>
 </head>
 <body>
 <div id="app">
   <div id="header" class="panel">
-    <div id="title">Formshift<small id="hdrVer">v0.5 prototype · adults only</small></div>
+    <div id="title"><span id="titleName">Formshift</span><small id="hdrVer">v0.5 prototype · adults only</small></div>
+    <div id="topLoc" class="pc98-only"></div>
+    <div id="clockBox" class="pc98-only"></div>
     <div class="row">
       <button id="btnLook">Look at yourself</button>
       <button id="btnSave">Save</button><button id="btnLoad">Load</button><button id="btnNew">New Run</button>
       <button id="btnSettings">Settings</button><button id="btnDebug">Debug</button>
     </div>
   </div>
+  <div id="tabs" class="pc98-only"></div>
   <div id="sheet" class="panel"></div>
   <div id="center">
+    <div id="sceneWin" class="panel pc98-only"></div>
     <div id="log" class="panel"></div>
     <div id="choicebar" class="panel hidden"><div id="choiceCards"></div></div>
     <div id="eventbar" class="panel hidden">
@@ -34,6 +40,7 @@
         <button id="endTurn">End Turn</button>
         <div id="tkMeter"></div>
         <div class="small" id="pileTxt"></div>
+        <span id="combatCmds" class="pc98-only"></span>
       </div>
       <div id="hand"></div>
     </div>
@@ -41,8 +48,10 @@
   <div id="right">
     <div id="combatPanel" class="panel hidden"></div>
     <div id="combatLog" class="panel hidden"></div>
+    <div id="side" class="panel pc98-only"></div>
     <div id="actions" class="panel"></div>
   </div>
+  <div id="cmdbar" class="panel pc98-only"><div id="cmdstrip"></div></div>
 </div>
 <div id="overlay" class="hidden"><div class="box" id="overlayBox"></div></div>
 <script>

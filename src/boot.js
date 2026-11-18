@@ -2,7 +2,7 @@
 // BOOT: wires the top-bar buttons and starts the game (or a #dev=... hook; see src/dev.js).
 // ======================================================================
 if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
-  loadSettings();
+  loadSettings(); applyTheme(); document.addEventListener("keydown", pcKeys);
   ["btnLook", "btnSave", "btnLoad", "btnNew", "btnSettings", "btnDebug", "endTurn"].forEach(id => { $(id).textContent = UI_STRINGS[id]; });   // top-bar labels come from UI_STRINGS (src/strings.js)
   $("btnLook").onclick = () => state && showAppearance();
   $("btnSave").onclick = () => { if (state) { saveGame(); render(); } };

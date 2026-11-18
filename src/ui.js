@@ -43,6 +43,7 @@ function whereHtml() {
   return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(I.areas[state.area].danger)}">${esc(dg)}</span>` : ""}<br>${esc(I.desc)}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
 }
 function renderSheet() {
+  if (isPc98()) return sheetPc98();
   const p = state.player, d = derive(p), mods = getMods(p);
   const tags = [...d.tags].filter(t => ["taur", "winged", "tailed", "passing", "mixed", "monstrous", "small", "large", "corrupt", "furred", "horned", "elf", "orc"].includes(t));
   const act = new Set(d.passives.filter(x => checkCond(x.cond, p)).map(x => x.id));
@@ -111,7 +112,7 @@ function renderCombat() {
   const hand = $("hand"); hand.innerHTML = "";
   cb.hand.forEach((id, i) => hand.appendChild(cardEl(id, i, cb)));
   cb.flash = [];
-  const avail = hand.clientWidth, n = cb.hand.length, cardW = 100, gap = 6;
+  const avail = hand.clientWidth, n = cb.hand.length, cardW = isPc98() ? PC98_CARD_W() : 100, gap = 6;
   if (avail > 0 && n > 1 && n * cardW + (n - 1) * gap > avail) {   // more cards than fit: overlap them, never scroll
     const over = Math.ceil((n * cardW + (n - 1) * gap - avail) / (n - 1));
     [...hand.children].forEach((c, i) => { c.style.marginLeft = i ? "-" + over + "px" : "0"; });
@@ -174,6 +175,7 @@ function renderChoices() {
       b.onclick = () => onAction("d" + c.i); box.appendChild(b); });
     return;
   }
+  if (isPc98()) return choicesPc98(end);
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [], cls: "cont" }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
@@ -195,6 +197,8 @@ function renderActions() {
     A.innerHTML = `<h3>${US.choose}</h3><p class="small">${US.chooseHint}</p>`;
   } else if (inAmbush()) {
     A.innerHTML = `<h3>${US.trouble}</h3><p class="small">${US.troubleHint}</p>`;   // an ambush offers only the fight and, if you qualify, the escape (both are cards)
+  } else if (isPc98()) {
+    A.innerHTML = "";   // PC-98: walking, services, the ship and yourself live in PLACES / PEOPLE / HERE and the COMMAND strip (src/ui_pc98.js)
   } else if (state.voyage) {
     A.innerHTML = `<h3>${US.atSea}</h3><p class="small">${US.seaHint}</p>` + `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
   } else if (state.aboard) {
@@ -210,7 +214,9 @@ function renderActions() {
       (ISLANDS[state.loc].subAreas ? btn(US.lookAround, null, "lookaround") : "") +
       `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
   }
+  if (isPc98() && state.mode === "combat") A.innerHTML = `<h3>${US.combat}</h3><p class="small">${corr(US.combatHelp)} ${US.combatHelp2}</p>`;   // flee and surrender sit by End Turn
   if (debugOn && devMode()) A.innerHTML += debugHtml();
+  A.classList.toggle("hidden", isPc98() && !A.innerHTML);
   A.querySelectorAll("button[data-id]").forEach(b => { b.onclick = () => onAction(b.getAttribute("data-id")); });
   if (debugOn && devMode()) wireDebug();
 }
@@ -237,6 +243,7 @@ function render() {
   if (!state) return;
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
   renderSheet(); renderLog(); renderCombat(); renderChoices(); renderEvents(); renderActions();
+  if (isPc98()) renderPc98();
   $("btnDebug").classList.toggle("hidden", !devMode());
   $('hdrVer').textContent = US.version(GAME_VERSION.replace(/\.0$/, ''));
 }
@@ -277,9 +284,11 @@ function settingsHtml() {
   return `<label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> ${US.setHide}</label>
     <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> ${US.setTheft}</label>
     <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> ${US.setBad}</label>
-    <label><input type="checkbox" id="sDev" ${settings.dev ? "checked" : ""}> ${US.setDev}</label>`;
+    <label><input type="checkbox" id="sDev" ${settings.dev ? "checked" : ""}> ${US.setDev}</label>
+    <label>${US.setTheme} ${sel("sTheme", [["pc98", US.themePc98], ["classic", US.themeClassic]], isPc98() ? "pc98" : "classic")}</label>
+    <label>${US.setProse} ${sel("sProse", [["pixel", US.prosePixel], ["plain", US.prosePlain]], settings.proseFont === "plain" ? "plain" : "pixel")} <span class="small">${US.proseNote}</span></label>`;
 }
-function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; settings.dev = $("sDev").checked; saveSettings(); }
+function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; settings.dev = $("sDev").checked; settings.theme = $("sTheme").value; settings.proseFont = $("sProse").value; saveSettings(); applyTheme(); }
 function showSettings() {
   overlay(`<h2>${US.settingsTitle}</h2>${settingsHtml()}<p class="small">${US.settingsNote}</p><button id="ovClose">${US.done}</button>`,
     () => { $("ovClose").onclick = () => { readSettings(); closeOverlay(); render(); }; });
