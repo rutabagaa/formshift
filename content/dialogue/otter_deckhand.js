@@ -2,7 +2,7 @@
 // Services: "Have a drink with the otter deckhand". It exercises: narr, say, again (via back), once, a check with mods (white: retry later), a red check,
 // a stage-gated choice, an interject ("body voice", Writer's proposal awaiting the user's okay), a shared node, and the end hook.
 FS.dialogue("otter_deckhand", {
-  bar: { label: "Have a drink with the otter deckhand", start: "hello",
+  bar: { label: "Buy the otter a drink", start: "hello",
     end: { fx: [{ k: "mental", n: 1 }], next: "otter_bar_end" },
     nodes: {
       hello: { narr: `[placeholder: narration. The bar, the grog, the otter's tail flicking under the stool]`,

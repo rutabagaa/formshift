@@ -1,34 +1,37 @@
-/* LAYOUT (PC-98): one fixed screen. Top bar, STATUS left, main text centre, PLACES / PEOPLE right, COMMAND strip bottom.
+/* LAYOUT (PC-98): one fixed screen. Top bar, STATUS left, main text centre, PLACES / PEOPLE / HERE right, COMMAND strip bottom.
    Everything is scoped to html.theme-pc98; the Classic skin uses src/layout.css alone. Colours and fonts: src/theme_pc98.css. */
   html:not(.theme-pc98) .pc98-only { display: none !important; }
   .theme-pc98 body { background: var(--pc-ground); font-family: var(--font-ui); font-size: 14px; -webkit-font-smoothing: none; font-smooth: never; }
   .theme-pc98 #app { grid-template-columns: 250px minmax(0, 1fr) 260px; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; padding: 6px; }
   /* frames: single and double lines, square, no shadows; a faint dither on the side panels */
-  .theme-pc98 .panel { border: 3px double var(--pc-cyan-dim); box-shadow: none; padding: 8px 10px; }
-  .theme-pc98 #sheet, .theme-pc98 #side, .theme-pc98 #cmdbar, .theme-pc98 #actions { background: var(--pc-panel) repeating-conic-gradient(var(--pc-dither) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
-  .theme-pc98 h3 { display: inline-block; background: var(--pc-cyan-dim); color: var(--pc-cream); border: none; padding: 1px 8px; margin: 2px 0 6px; font-family: var(--font-ui); font-size: 13px; letter-spacing: 2px; font-weight: normal; }
-  .theme-pc98 h3 .small { color: var(--pc-cream); }
+  .theme-pc98 .panel { border: 3px double var(--pc-gold-dim); box-shadow: none; padding: 8px 10px; }
+  .theme-pc98 #sheet, .theme-pc98 #side, .theme-pc98 #cmdbar, .theme-pc98 #actions { background: var(--pc-band-fade) 0 0 / auto repeat-x, repeating-conic-gradient(var(--pc-dither) 0 25%, transparent 0 50%) 0 0 / 4px 4px, var(--pc-panel); image-rendering: pixelated; }
+  /* panel title bars: tarnished gold dither band, pixel blackletter */
+  .theme-pc98 h3 { display: block; background: var(--pc-band-gold) 0 0 / auto 100% repeat-x, var(--pc-gold-dim); image-rendering: pixelated; color: var(--pc-cream); border: 1px solid var(--pc-gold-dim); padding: 0 8px; margin: 2px 0 6px;
+    font-family: var(--font-fancy); font-size: 22px; line-height: 26px; letter-spacing: 1px; text-transform: none; font-weight: normal; }
+  .theme-pc98 h3 .small { font-family: var(--font-ui); font-size: 11px; }
+  /* collapsible sections (STATUS, PLACES, PEOPLE, HERE); the closed set is settings.collapsed */
+  .theme-pc98 .sech { cursor: pointer; user-select: none; }
+  .theme-pc98 .sech::after { content: "\25BC"; float: right; font-family: var(--font-ui); font-size: 10px; color: var(--pc-gold); }
+  .theme-pc98 .sec.closed .sech::after { content: "\25B6"; }
+  .theme-pc98 .sech:hover { border-color: var(--pc-cyan); }
+  .theme-pc98 .sec.closed > :not(.sech) { display: none; }
   /* top bar: title slot, location, clock */
-  .theme-pc98 #header { grid-column: 1 / -1; border: 3px double var(--pc-cyan); background: var(--pc-panel); padding: 4px 10px; flex-wrap: nowrap; }
-  .theme-pc98 #title { font-family: var(--font-title); font-size: 20px; letter-spacing: 4px; color: var(--pc-cyan); flex: none; }
+  .theme-pc98 #header { grid-column: 1 / -1; border: 3px double var(--pc-gold); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, var(--pc-panel); image-rendering: pixelated; padding: 4px 10px; flex-wrap: nowrap; }
+  .theme-pc98 #title { font-family: var(--font-title); font-size: 30px; line-height: 1; letter-spacing: 1px; text-transform: none; color: var(--pc-gold); flex: none; }
   .theme-pc98 #title small { font-family: var(--font-ui); color: var(--pc-muted); letter-spacing: 0; font-size: 11px; }
   .theme-pc98 #topLoc { flex: 1; min-width: 0; text-align: center; color: var(--pc-cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 1px; }
-  .theme-pc98 #topLoc .sep { color: var(--pc-cyan); margin: 0 6px; }
+  .theme-pc98 #topLoc .sep { color: var(--pc-gold); margin: 0 8px; }
+  .theme-pc98 .fancy { font-family: var(--font-fancy); font-size: 24px; line-height: 1; letter-spacing: 0; }
   .theme-pc98 #clockBox { flex: none; border: 1px solid var(--pc-amber); color: var(--pc-amber); padding: 2px 8px; letter-spacing: 1px; }
   .theme-pc98 #header .row { flex-wrap: nowrap; gap: 4px; } .theme-pc98 #header .row button { padding: 3px 8px; font-size: 12px; }
   .theme-pc98 #btnLook { display: none; }   /* SELF in the command strip */
   /* centre: the main window gets the bevelled ornamental double frame */
-  .theme-pc98 #center { position: relative; gap: 6px; padding: 8px; border: 5px double var(--pc-cyan); outline: 1px solid var(--pc-cyan-dim); outline-offset: 2px; margin: 3px;
-    box-shadow: inset 2px 2px 0 var(--pc-bevel-hi), inset -2px -2px 0 var(--pc-bevel-lo); background: var(--pc-ground); }
-  .theme-pc98 #center::before, .theme-pc98 #center::after { content: "\25C6"; position: absolute; top: -12px; color: var(--pc-cyan); font-size: 13px; line-height: 1; background: var(--pc-ground); padding: 0 3px; }
+  .theme-pc98 #center { position: relative; gap: 6px; padding: 16px 8px 8px; border: 5px double var(--pc-gold); outline: 1px solid var(--pc-gold-dim); outline-offset: 2px; margin: 3px;
+    box-shadow: inset 2px 2px 0 var(--pc-bevel-hi), inset -2px -2px 0 var(--pc-bevel-lo); background: var(--pc-band-ember) 0 0 / auto 16px repeat-x, var(--pc-ground); image-rendering: pixelated; }
+  .theme-pc98 #center::before, .theme-pc98 #center::after { content: "\25C6"; position: absolute; top: -12px; color: var(--pc-gold); font-size: 13px; line-height: 1; background: var(--pc-ground); padding: 0 3px; }
   .theme-pc98 #center::before { left: 10px; } .theme-pc98 #center::after { right: 10px; }
   .theme-pc98 #center > .panel { border: 1px solid var(--pc-line); }
-  /* scene window: the slot for a future picture or portrait */
-  .theme-pc98 #sceneWin { flex: none; display: flex; gap: 10px; align-items: stretch; height: 112px; padding: 6px; overflow: hidden; }
-  .theme-pc98 #sceneWin .sw-art { flex: 0 0 180px; border: 3px double var(--pc-cyan-dim); display: flex; align-items: center; justify-content: center; text-align: center; color: var(--pc-muted); font-size: 12px; padding: 4px;
-    background: repeating-conic-gradient(var(--pc-dither) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
-  .theme-pc98 #sceneWin .sw-cap { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-  .theme-pc98 #sceneWin .sw-cap b { color: var(--pc-cyan); font-size: 17px; letter-spacing: 2px; font-weight: normal; }
   /* main text: prose font, numbered choices, blinking cursor at the end */
   .theme-pc98 #log { font-family: var(--font-prose); font-size: var(--font-prose-size); line-height: 1.3; }
   .theme-pc98 #log p { margin: 0 0 12px 0; }
@@ -47,14 +50,13 @@
   .theme-pc98 .dchoice.voice { color: var(--pc-pink); }
   .theme-pc98 #log s, .theme-pc98 .dchoice s { color: var(--pc-muted); }
   /* buttons: square, inverse on hover */
-  .theme-pc98 button, .theme-pc98 .btn { border: 1px solid var(--pc-cyan-dim); background: var(--pc-panel); color: var(--pc-cream); font-family: var(--font-ui); font-size: 13px; padding: 5px 10px; }
+  .theme-pc98 button, .theme-pc98 .btn { border: 1px solid var(--pc-gold-dim); background: var(--pc-panel); color: var(--pc-cream); font-family: var(--font-ui); font-size: 13px; padding: 5px 10px; }
   .theme-pc98 button:hover:not(:disabled) { background: var(--pc-cyan); border-color: var(--pc-cyan); color: var(--pc-ground); }
   .theme-pc98 button:hover:not(:disabled) .corr, .theme-pc98 button:hover:not(:disabled) .why { color: var(--pc-ground); }
   /* status panel */
   .theme-pc98 #sheet .pcname { color: var(--pc-cyan); font-size: 16px; letter-spacing: 1px; }
   .theme-pc98 .bar .track { height: 8px; border: 1px solid var(--pc-line); }
   .theme-pc98 .stat { border-color: var(--pc-line); } .theme-pc98 .tag-pill { border-color: var(--pc-line); }
-  .theme-pc98 #sheet details summary { cursor: pointer; color: var(--pc-cyan); font-size: 12px; margin-top: 8px; }
   /* right panel: PLACES, PEOPLE, HERE */
   .theme-pc98 #right { gap: 6px; }
   .theme-pc98 #side { flex: 1; min-height: 0; }
@@ -65,58 +67,57 @@
   .theme-pc98 .plink .h { color: var(--pc-muted); float: right; } .theme-pc98 .plink:hover:not(:disabled) .h { color: var(--pc-ground); }
   .theme-pc98 .plink .why { display: block; font-size: 11px; color: var(--pc-amber); }
   .theme-pc98 .person { margin: 0 0 6px; } .theme-pc98 .person .pn { color: var(--pc-pink); }
-  .theme-pc98 .danger { border-radius: 0; border-color: currentColor; color: var(--pc-cyan-dim); font-family: var(--font-ui); }
-  .theme-pc98 .danger.rough { color: var(--pc-amber); } .theme-pc98 .danger.dangerous { color: var(--pc-red); }
+  .theme-pc98 .danger { border-radius: 0; border-color: currentColor; color: var(--pc-red); font-family: var(--font-ui); font-size: 11px; vertical-align: middle; }
   .theme-pc98 #actions { flex: none; max-height: 45%; min-height: 0; }
   /* command strip (verb box) */
-  .theme-pc98 #cmdbar { grid-column: 1 / -1; grid-row: 3; padding: 6px 8px; border: 3px double var(--pc-cyan); }
-  .theme-pc98 #cmdstrip { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-  .theme-pc98 #cmdstrip .cmdlbl { color: var(--pc-cyan); letter-spacing: 2px; margin-right: 6px; }
-  .theme-pc98 #cmdstrip .verb { min-width: 86px; letter-spacing: 2px; padding: 6px 10px; }
+  .theme-pc98 #cmdbar { grid-column: 1 / -1; grid-row: 3; padding: 8px 10px; border: 3px double var(--pc-gold); }
+  .theme-pc98 #cmdstrip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .theme-pc98 #cmdstrip .cmdlbl { color: var(--pc-gold); font-family: var(--font-fancy); font-size: 24px; margin-right: 8px; }
+  .theme-pc98 #cmdstrip .verb { min-width: 108px; letter-spacing: 2px; padding: 10px 18px; font-size: 15px; line-height: 1.1; }
   .theme-pc98 #cmdstrip .verb.lust { border-color: var(--pc-magenta); color: var(--pc-pink); }
   .theme-pc98 #cmdstrip .verb.lust:hover:not(:disabled) { background: var(--pc-magenta); color: var(--pc-ground); }
   .theme-pc98 #cmdstrip .hint { color: var(--pc-muted); font-size: 12px; margin-left: 8px; }
   .theme-pc98 #side.ping, .theme-pc98 #sheet.ping { outline: 2px solid var(--pc-amber); }
   /* combat: foe at the top of the centre, combat log as the main text, the hand takes over the command strip */
-  .theme-pc98 #app.m-combat #sceneWin, .theme-pc98 #app.m-combat #log, .theme-pc98 #app.m-combat #cmdstrip { display: none; }
+  .theme-pc98 #app.m-combat #log, .theme-pc98 #app.m-combat #cmdstrip { display: none; }
   .theme-pc98 #combatPanel { flex: none; padding: 6px 10px; }
-  .theme-pc98 #combatPanel h3 { color: var(--pc-cream); background: var(--pc-red); }
+  .theme-pc98 #combatPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, #3a1020; border-color: var(--pc-red); font-size: 26px; line-height: 30px; }
   .theme-pc98 #combatLog { flex: 1; font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 3px); line-height: 1.25; color: var(--pc-muted); }
   .theme-pc98 #combatLog h3 { display: none; }
   .theme-pc98 #handbar { border: none; padding: 0; height: auto; min-height: 0; background: none; }
   .theme-pc98 #hand { height: 222px; min-height: 222px; }
   .theme-pc98 .card { width: 136px; height: 214px; font-size: 13px; }
-  .theme-pc98 .card .nm { font-size: 13px; height: 32px; } .theme-pc98 .card .art { height: 30px; font-size: 22px; } .theme-pc98 .card .tx { line-height: 1.25; font-size: 12.5px; }
+  .theme-pc98 .card .nm { font-family: var(--font-card-title); font-size: 19px; font-weight: normal; line-height: .95; height: 36px; letter-spacing: 0; } .theme-pc98 .card .art { height: 30px; font-size: 22px; } .theme-pc98 .card .tx { line-height: 1.25; font-size: 12.5px; }
   .theme-pc98 .card .band, .theme-pc98 .card .src { font-family: var(--font-ui); }
-  .theme-pc98 .card .cost { border-radius: 0; background: var(--pc-cyan); }
+  .theme-pc98 .card .cost { border-radius: 0; background: var(--pc-gold); font-family: var(--font-ui); font-size: 15px; font-weight: normal; }
   .theme-pc98 .card:hover { box-shadow: none; border-color: var(--pc-cyan); }
+  .theme-pc98 .ecard .et { font-family: var(--font-card-title); font-size: 20px; line-height: .95; }
   .theme-pc98 .card.takeover:hover { border-color: var(--c-cardtakeover-border); }
-  .theme-pc98 #energyOrb { width: 40px; height: 40px; background: var(--pc-cyan); border-radius: 0; }
+  .theme-pc98 #energyOrb { width: 40px; height: 40px; background: var(--pc-gold); border-radius: 0; }
   .theme-pc98 #endTurn { box-shadow: none; padding: 6px 18px; }
   .theme-pc98 #eventbar { border: 1px solid var(--pc-line); background: var(--pc-panel); }
   .theme-pc98 .ecard { background: var(--pc-panel2); }
   .theme-pc98 .ecard.unique, .theme-pc98 .ecard.ambush { background: var(--pc-panel2); box-shadow: none; }
-  .theme-pc98 .ecard .et, .theme-pc98 .ecard .eband, .theme-pc98 .ecard .esrc { font-family: var(--font-ui); font-weight: normal; }
+  .theme-pc98 .ecard .eband, .theme-pc98 .ecard .esrc { font-family: var(--font-ui); font-weight: normal; } .theme-pc98 .ecard .et { font-weight: normal; }
   /* hits: one short flash, nothing else moves */
   .theme-pc98 .hit { animation: pchit .3s steps(2) 1; }
   @keyframes pchit { 0% { background-color: var(--pc-hit); } 100% { background-color: transparent; } }
   /* overlays */
-  .theme-pc98 #overlay .box { border: 5px double var(--pc-cyan); outline: 1px solid var(--pc-cyan-dim); outline-offset: 2px; }
-  .theme-pc98 #overlay .box h2 { font-weight: normal; letter-spacing: 3px; }
+  .theme-pc98 #overlay .box { border: 5px double var(--pc-gold); outline: 1px solid var(--pc-gold-dim); outline-offset: 2px; }
+  .theme-pc98 #overlay .box h2 { font-family: var(--font-fancy); font-weight: normal; font-size: 32px; line-height: 1.1; letter-spacing: 1px; text-transform: none; color: var(--pc-gold); }
   .theme-pc98 #overlay .box p { font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 2px); line-height: 1.3; }
-  .theme-pc98 input, .theme-pc98 select { background: var(--pc-panel2); color: var(--pc-cream); border: 1px solid var(--pc-cyan-dim); font-family: var(--font-ui); border-radius: 0; }
+  .theme-pc98 input, .theme-pc98 select { background: var(--pc-panel2); color: var(--pc-cream); border: 1px solid var(--pc-gold-dim); font-family: var(--font-ui); border-radius: 0; }
   /* narrow screens: STATUS and PLACES fold into tabs above the text */
   .theme-pc98 #tabs { display: none; }
   @media (max-width: 1000px) {
     .theme-pc98 #app { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100vh; }
     .theme-pc98 #header { flex-wrap: wrap; } .theme-pc98 #topLoc { order: 3; flex-basis: 100%; text-align: left; }
     .theme-pc98 #tabs { display: flex; gap: 4px; grid-row: 2; grid-column: 1; }
-    .theme-pc98 #tabs button { flex: 1; } .theme-pc98 #tabs button.on { background: var(--pc-cyan-dim); }
+    .theme-pc98 #tabs button { flex: 1; } .theme-pc98 #tabs button.on { background: var(--pc-gold-dim); }
     .theme-pc98 #sheet, .theme-pc98 #center, .theme-pc98 #right { grid-column: 1; grid-row: 3; min-height: 0; }
     .theme-pc98 #app:not([data-tab="status"]) #sheet, .theme-pc98 #app:not([data-tab="places"]) #right, .theme-pc98 #app[data-tab="status"] #center, .theme-pc98 #app[data-tab="places"] #center { display: none; }
     .theme-pc98 #app.m-combat #center { display: flex; } .theme-pc98 #app.m-combat #sheet, .theme-pc98 #app.m-combat #right { display: none; }
     .theme-pc98 #cmdbar { grid-row: 4; }
-    .theme-pc98 #sceneWin { height: 72px; } .theme-pc98 #sceneWin .sw-art { flex-basis: 110px; }
     .theme-pc98 #log { max-height: none; }
     .theme-pc98 #hand { height: 200px; min-height: 200px; } .theme-pc98 .card { width: 118px; height: 194px; font-size: 12px; }
   }

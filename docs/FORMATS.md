@@ -59,7 +59,7 @@ FS.areas("perryn", {
 ```
 
 - Exactly one `dock: true`. Links are hours: `true` is 1. A link is two-way unless `oneway`.
-- `danger`: `safe` | `rough` | `dangerous` (labels in `DANGER`, shown on walk buttons and the location header; `dangerLabel` overrides, prose tags work).
+- `danger`: `safe` | `rough` | `dangerous` sets the default encounter chance (`DANGER`). Only a sub-area that can actually ambush you (an `encounters` list with a chance above 0) is marked, with "Dangerous" (`dangerLabel` overrides, prose tags work). Safe and rough show no label.
 - `desc` shows on the first visit and on Look around; `brief` on later visits (no `brief`: `desc` every time). `[if firstvisit]` is true on the first visit.
 - `lock.hidden: true` hides the link until open.
 - An island with a `content/areas/` file uses this system. Other islands keep `areas` inside `FS.island` and work as before (1 hour between any two areas).
@@ -71,7 +71,7 @@ Port Perryn now: Southern Docks (dock, safe, the old docks text), Market Street 
 ```js
 FS.dialogue("otter_deckhand", {
   bar: {
-    label: "Have a drink with the otter deckhand",   // the Talk button
+    label: "Buy the otter a drink",   // the opener: shown under the NPC in PEOPLE and as a numbered line in the sub-area (no label: the key, "Bar")
     cond: { ... }, h: 1,                              // optional; h = hours it costs (TALK_HOURS)
     start: "hello",
     end: { fx: [...], next: "otter_bar_end" },        // runs when the talk ends; next is a scene
@@ -106,4 +106,4 @@ FS.dialogue("otter_deckhand", {
 - A node with no choices gets a plain Leave line. `"end"` or a missing node ends the talk.
 - Speech filters (`SPEECH_FILTERS`): stammer (curse Hair Trigger), drunk (status drunk), bimbo (flag `bimbo`, no curse sets it yet), feral (tag `monstrous`, stronger the more non-human your visible parts are). Your line shows as ~~original~~ then the filtered version. `alt: [{ cond, text }]` on a choice is a hand-written line that wins over the filter. `filter: false` turns it off for that choice.
 - `interject` (body voices) is Writer's proposal and still waits for the user's okay. It is optional; leave it out and nothing changes.
-- Talk: the Services list gets one button per conversation for each NPC whose schedule puts them here now. Fx `talk` starts a conversation from a scene or event, without the schedule check.
+- Talking: there is no generic Talk button. Each NPC present (per their schedule) is listed under PEOPLE by name, with one opener per available conversation under it. The same openers are numbered lines under the sub-area text. The opener text is the conversation's optional `label` (prose tags work); with no label it is the key, made readable (`bar` shows as "Bar", `net_loft` as "Net loft"). In the Classic look the openers are buttons under Services. Fx `talk` starts a conversation from a scene or event without the schedule check.

@@ -1,29 +1,36 @@
 /* THEME (PC-98): colours and fonts for the default skin. Only variables, scoped to html.theme-pc98; src/layout_pc98.css uses them.
    The Classic skin is src/theme.css. Pink lust and takeover card colours are deliberately NOT overridden (the lust flood looks the same in both). */
 html.theme-pc98 {
-  /* PC-98 palette (16-colour feel, softened a little for long reading) */
-  --pc-ground: #03051a;
-  --pc-panel: #080d2c;
-  --pc-panel2: #0d1442;
-  --pc-cream: #f3ead0;
-  --pc-muted: #98a3c6;
-  --pc-cyan: #5fe3e8;
-  --pc-cyan-dim: #2b6f8a;
-  --pc-line: #24346e;
+  /* night palette: aubergine ground, parchment text, tarnished gold frames, arcane teal highlights */
+  --pc-ground: #120a1c;
+  --pc-panel: #1a0f28;
+  --pc-panel2: #25163a;
+  --pc-cream: #efe2c2;
+  --pc-muted: #a796b4;
+  --pc-gold: #c9a24a;
+  --pc-gold-dim: #7a5c2a;
+  --pc-cyan: #4fd6c4;          /* arcane teal: hover, choices, links (name kept so the layout stays readable) */
+  --pc-cyan-dim: #2a7a72;
+  --pc-line: #3d2a52;
   --pc-magenta: #ff5fd2;
   --pc-pink: #ff9fd0;
   --pc-amber: #ffb43c;
   --pc-red: #ff5050;
-  --pc-green: #6fdc8c;
+  --pc-green: #7fdc8c;
   --pc-violet: #b48cff;
-  --pc-bevel-hi: rgba(255,255,255,.22);
+  --pc-bevel-hi: rgba(255,230,180,.18);
   --pc-bevel-lo: rgba(0,0,0,.7);
-  --pc-dither: rgba(95,227,232,.045);
+  --pc-dither: rgba(201,162,74,.05);
   --pc-hit: #ff5050;
   --pc-cursor: #ff9fd0;
+  /* ordered-dither bands (tiny PNGs from scripts/make_dither.py; pixelated, no smooth gradients) */
+  --pc-band-dusk: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAgCAIAAACgkq6HAAAATElEQVR42mNQEbLCihhoJFGlJwNEpEgQZweydhSjcEpgChGSINcOTG/iloBQyAjFDiwSmNai2IFFAlOIkAS5dmAi4iRwGkVFO4iSAAB/95oBXuC/hwAAAABJRU5ErkJggg==);
+  --pc-band-gold: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAYCAIAAABIuytHAAAANElEQVR42mPIC1LCihhoJKEjpQdEpEgQZweydhSjcEpgCkHYuCXoZwcmIk4Cp1FUtIMoCQCVb4BBwH3D5wAAAABJRU5ErkJggg==);
+  --pc-band-fade: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAwCAIAAACjRKwcAAAAOUlEQVR42mPQknDAihiGmIQ4rwoQQTjIbNwSw8sOZCFCEtSwA8LGLTEwdhCSINcOTIRbYrjYMSglABO4l4FrwAITAAAAAElFTkSuQmCC);
+  --pc-band-ember: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAQCAIAAACk6KkqAAAANElEQVR42mMQ51XBihioKOElowREEA4yG7cEpiEQadwSEAoZodiBRQLTWhQ7sEhgGkV1CQDIXTQBBsavEgAAAABJRU5ErkJggg==);
   /* the core names the shared CSS uses */
-  --ink: var(--pc-ground); --ink2: #050826; --panel: var(--pc-panel); --panel2: var(--pc-panel2);
-  --brass: var(--pc-cyan); --brass-dim: var(--pc-cyan-dim); --line: var(--pc-line);
+  --ink: var(--pc-ground); --ink2: #0c0614; --panel: var(--pc-panel); --panel2: var(--pc-panel2);
+  --brass: var(--pc-gold); --brass-dim: var(--pc-gold-dim); --line: var(--pc-line);
   --text: var(--pc-cream); --muted: var(--pc-muted);
   --hp: var(--pc-red); --lust: var(--pc-magenta); --corr: var(--pc-violet); --mental: #4fa8ff; --good: var(--pc-green);
   /* fonts: embedded pixel faces (see the @font-face block at the top), then system fallbacks */
@@ -31,20 +38,22 @@ html.theme-pc98 {
   --font-ui-small: "FS Dot", "MS Gothic", ui-monospace, monospace;
   --font-prose: "FS Term", "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace;
   --font-prose-size: 21px;
-  --font-title: "FS Dot", "MS Gothic", monospace;
+  --font-title: "FS Black", "FS Dot", "MS Gothic", serif;
+  --font-fancy: "FS Black", "FS Dot", serif;   /* pixel blackletter: titles and names only, never prose, choices, cards or stats */
+  --font-card-title: "FS Term", "Cascadia Mono", Consolas, ui-monospace, monospace;
   --font-inline: "FS Dot", ui-monospace, monospace;
   /* no rounded corners */
   --radius-10px: 0; --radius-11px: 0; --radius-2px: 0; --radius-4px: 0; --radius-50pct: 0; --radius-5px: 0; --radius-6px: 0; --radius-8px: 0;
   /* flat colours where the classic skin had gradients */
   --c-body-bg: var(--pc-ground); --c-header-bg: var(--pc-panel); --c-header-bg2: var(--pc-panel); --c-handbar-bg: var(--pc-panel);
-  --c-corr-fg: var(--pc-violet); --c-log-em-fg: #9fdcff;
+  --c-corr-fg: var(--pc-violet); --c-log-em-fg: #e6c98a;
   --c-endturn-bg: var(--pc-amber); --c-endturn-bg2: var(--pc-amber); --c-endturn-fg: #1a0e00; --c-endturn-border: #ffe0a0; --c-endturn-shadow: transparent;
-  --c-energyorb-bg: var(--pc-cyan); --c-energyorb-bg2: var(--pc-cyan);
-  --c-tkmeter-pips-i-bg: #02031a;
-  --c-0-shadow: #ffffff; --c-lookbtnon-bg: var(--pc-cyan-dim);
+  --c-energyorb-bg: var(--pc-gold); --c-energyorb-bg2: var(--pc-gold);
+  --c-tkmeter-pips-i-bg: #0c0614;
+  --c-0-shadow: #ffffff; --c-lookbtnon-bg: var(--pc-gold-dim);
   --c-eventstrip-trouble-fg: var(--pc-red);
   --c-button-bg: var(--pc-panel); --c-pcard-bg: var(--pc-panel); --c-pcard-shadow: transparent; --c-tag-pill-bg: var(--pc-panel2);
-  --c-intent-fg: var(--pc-amber); --c-overlay-bg: rgba(1,2,14,.9);
+  --c-intent-fg: var(--pc-amber); --c-overlay-bg: rgba(8,4,14,.9);
   --c-ui-packrow-border: var(--pc-line);
 }
 /* Settings: Prose font "Plain" swaps only the reading font */

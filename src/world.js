@@ -93,7 +93,10 @@ function areaOptions() {
   return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: L[a], why: areaLock(a), danger: dangerText(I.areas[a]) }));
 }
 const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; return L && !checkCond(L.cond) ? prose(L.why || "You cannot go there yet.") : null; };
-const dangerText = A => (A && A.danger ? prose(A.dangerLabel || (DANGER[A.danger] || {}).label || A.danger) : "");
+// Only places where random encounters can actually happen are marked (an ambush list with a chance above 0); safe and rough get no label.
+const hasEncounters = A => !!(A && A.ambush && A.ambush.chance > 0 && (A.ambush.list || []).length);
+const dangerText = A => (hasEncounters(A) ? prose(A.dangerLabel || DANGER.dangerous.label) : "");
+const convName = cv => { const s = String(cv).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };   // a conversation with no label shows its key
 function lookAround() {   // sub-areas only: the full desc again, no time
   if (!ashore() || !ISLANDS[state.loc].subAreas) return false;
   log(prose(ISLANDS[state.loc].areas[state.area].desc)); return true;
@@ -103,7 +106,7 @@ function serviceActions() {
   if (!state.loc) return [];
   const I = ISLANDS[state.loc], out = [];
   curServices().forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
-  npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : `Talk to the ${NPCS[n].name.toLowerCase()}`, h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
+  npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : convName(cv), h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
   if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
   thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;

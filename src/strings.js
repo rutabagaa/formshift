@@ -7,10 +7,10 @@ const UI_STRINGS = {
   btnLook: "Look at yourself", btnSave: "Save", btnLoad: "Load", btnNew: "New Run", btnSettings: "Settings", btnDebug: "Debug", endTurn: "End Turn",
   version: v => `v${v} prototype · adults only`,
   // PC-98 skin (src/ui_pc98.js): panel titles, the COMMAND strip, the scene window, narrow-screen tabs, Settings
-  statusH: "STATUS", formH: "FORM", placesH: "PLACES", peopleH: "PEOPLE", hereH: "HERE", commandH: "COMMAND",
-  vLook: "LOOK", vTalk: "TALK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
-  notNow: "Not now.", chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
-  picture: n => `[ picture: ${n} ]`, tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
+  statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
+  vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
+  pcNotNow: "Not now.", chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
+  tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",
   // character sheet
   you: "You", coin: "Coin", libido: "Libido", libidoTip: n => `Libido makes Lust build faster as the hours pass (${n} an hour out of combat).`, body: "Body", pronouns: "Pronouns",

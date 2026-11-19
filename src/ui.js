@@ -13,6 +13,7 @@ const plain = s => String(s).replace(/\{\/?c\}/g, "");
 let debugOn = false, urlDev = false;
 // Dev mode (shows the transformation-progress panel and the Debug button): the Settings checkbox, or a #dev... URL hash.
 const devMode = () => !!(settings.dev || urlDev);
+const dbgView = () => debugOn && devMode();   // internal tags and ids are shown only with the Debug view on
 
 function bar(label, v, max, cls) {
   return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${v}/${max}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
@@ -53,7 +54,7 @@ function renderSheet() {
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(US.corruption, p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip((p.libido * LIB_HOURLY).toFixed(1))}">${US.libido}: <b>${p.libido}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${p.pro}</div>
     ${statsHtml(p)}
-    <div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>
+    ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
     ${devMode() ? tfProgressHtml(p, d) : ""}
     <div class="small" style="margin-top:8px">${Object.keys(p.items).filter(k => p.items[k] > 0).map(k => "&bull; " + esc(ITEMS[k].name)).join("<br>") || US.noItems}</div>
@@ -98,7 +99,7 @@ function renderCombat() {
   if (!show) return;
   const e = cb.enemy, def = ENEMIES[cb.enemyId], it = intentOf(cb), L = def.lust;
   const lustInfo = L.max <= 0 ? `<div class="small">${US.foeLustImmune} ${esc(L.note)}</div>`
-    : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`;
+    : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${dbgView() && L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${dbgView() && L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`;
   const att = attractedTo(state.player, def.sex), orientInfo = att === null ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
   $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${orientInfo}<div class="intent">${US.next}: ${esc(intentText(it))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
@@ -136,7 +137,7 @@ function showFoeLook(id, body) {   // "Look at" a foe: third person, the same pa
     <div id="foeLook">${L.paras.map(p => `<p>${fmt(p)}</p>`).join("")}</div>
     <div class="small look-measure" style="font-family:var(--font-inline)">${L.parts.map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
     <div class="small look-measure" id="foeMeasure" style="font-family:var(--font-inline);margin-top:8px">${L.rows.map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
-    <p class="small" style="font-family:var(--font-inline)" id="foeFlags">${L.flags.length ? US.flags + ": " + esc(L.flags.join(", ")) + "." : US.noFlags}${devMode() ? " " + US.reason + ": " + esc(L.reason) + "." : ""}</p>
+    <p class="small" style="font-family:var(--font-inline)" id="foeFlags">${dbgView() ? (L.flags.length ? US.flags + ": " + esc(L.flags.join(", ")) + "." : US.noFlags) + " " + US.reason + ": " + esc(L.reason) + "." : ""}</p>
     <button id="ovClose" style="margin-top:6px">${US.close}</button>`, () => { $("ovClose").onclick = closeOverlay; });
 }
 function renderEvents() {
@@ -167,7 +168,8 @@ function renderEvents() {
 // The side menu keeps travel, locations, the ship and Look at yourself.
 function renderChoices() {
   const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", talk = state.mode === "talk";
-  bar.classList.toggle("hidden", !(scene || end || talk)); box.innerHTML = ""; if (!(scene || end || talk)) return;
+  const open = isPc98() && !scene && !end && !talk ? pcOpeners() : [];   // PC-98: conversation openers as numbered lines under the sub-area text
+  bar.classList.toggle("hidden", !(scene || end || talk || open.length)); box.innerHTML = ""; if (!(scene || end || talk || open.length)) return;
   if (talk) {   // Disco style: numbered lines under the text; the chosen one is echoed into the log
     talkChoices().forEach((c, n) => { const b = document.createElement("button"); b.className = "dchoice" + (c.voice ? " voice" : "") + (c.ok ? "" : " off"); if (!c.ok) b.disabled = true;
       const ck = c.check ? ` <span class="dcheck${c.check.red ? " red" : ""}">[${esc(US.talkCheck(c.check))}]</span>` : "";
@@ -175,7 +177,7 @@ function renderChoices() {
       b.onclick = () => onAction("d" + c.i); box.appendChild(b); });
     return;
   }
-  if (isPc98()) return choicesPc98(end);
+  if (isPc98()) return choicesPc98(end, open);
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [], cls: "cont" }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
@@ -266,7 +268,7 @@ function lookContent(tab) {
   if (tab === "measure") return `<div class="small look-measure" id="measure" style="font-family:var(--font-inline)">${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>`;
   if (tab === "pack") return packHtml();
   if (tab === "records") return `<div style="font-family:var(--font-inline)" id="lookRecords">${recordsHtml()}</div>`;
-  return `${state.player.name ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(state.player.name)}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>`;
+  return `${state.player.name ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(state.player.name)}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
 }
 function showLook(tab) {
   if (!state) return;
