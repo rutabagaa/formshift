@@ -79,7 +79,13 @@ const MIGRATIONS = [
     if (s.player) { s.player.moves = Array.isArray(s.player.deck) && s.player.deck.length && cur ? movesOf(cur.by) : (s.player.moves || []); delete s.player.deck; delete s.player.deckSeen; }
     if (s.foe && s.foe.body) { s.foe.body.moves = movesOf(s.foe.id); delete s.foe.body.deck; }
     if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
-    s.reveal = []; return s; } }
+    s.reveal = []; return s; } },
+  { from: 14, note: "v0.9.3: Mental replaces the Mind bar, Throb leaves the baseline, the St. Angus milk curse is gone (cow TF replaces it); a fight in progress is dropped", run: s => {
+    const clean = c => { if (c && Array.isArray(c.curses)) c.curses = c.curses.filter(id => id !== "Milk-Heavy"); if (c) delete c.deckSeen; };
+    clean(s.player); Object.keys(s.thieves || {}).forEach(k => clean(s.thieves[k].rec)); if (s.foe) clean(s.foe.body);
+    if (s.lastEnd === "mind") s.lastEnd = "mental";
+    if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
+    s.reveal = []; s.banner = null; return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };

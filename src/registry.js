@@ -7,7 +7,7 @@ const FS = {};                    // the public API object; ui.js fills in the r
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
-const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
+const TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {};
@@ -18,10 +18,16 @@ function reg(kind, table, id, def) {
   table[id] = def; SRC[kind + ":" + id] = CUR_FILE; return def;
 }
 FS.card = (id, def) => reg("card", CARDS, id, def);
+// FS.tag("Hex", { text, stat, scaleSp, per, cap }): a card / curse / status keyword with its short rules line (content/tags/). stat: the stat that adds +1 per STAT_CARD_DIV;
+// scaleSp / per / cap: +1 per `per` parts of that species the caster has, up to `cap`. The engine reads a few tags by name (Hex, Potion, Mental, Physical); see docs/FORMATS.md.
+FS.tag = (id, def) => reg("tag", TAGS, id, def);
+// FS.lore("St. Angus", { text, aka: ["Angus"] }): a glossary entry. Any prose or UI text can mark it as {{St. Angus}} or {{St. Angus|shown words}} (content/lore/).
+FS.lore = (id, def) => { reg("lore", LORE, id, def); (def.aka || []).forEach(a => { LORE_AKA[a.toLowerCase()] = id; }); LORE_AKA[id.toLowerCase()] = id; return def; };
+const LORE_AKA = {};
 FS.curse = (id, def) => reg("curse", CURSES, id, def);
 FS.item = (id, def) => {   // an item with a `card` also makes its item card (named like the item): one copy sits in your deck while you carry the item
   reg("item", ITEMS, id, def);
-  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, replaces: def.card.replaces || "Throb", cd: def.card.cd, exhaust: true, fx: def.card.fx, text: def.card.text + " Uses up the item." }); }
+  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, replaces: def.card.replaces, tags: def.card.tags, cd: def.card.cd, exhaust: true, fx: def.card.fx, text: def.card.text + " Uses up the item." }); }
   return def;
 };
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);

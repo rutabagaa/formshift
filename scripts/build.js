@@ -3,7 +3,7 @@
 // Order is fixed and stable: head, registry, constants, content (dirs in CONTENT_ORDER, files sorted by name), engine (ENGINE_FILES), ui, tail.
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), rd = p => fs.readFileSync(path.join(root, p), "utf8");
-const CONTENT_ORDER = ["parts", "cards", "curses", "items", "kinks", "bad_ends", "scenes", "npcs", "dialogue", "enemies", "islands", "areas", "events", "sea_events", "ship.js"];
+const CONTENT_ORDER = ["tags", "lore", "parts", "cards", "curses", "items", "kinks", "bad_ends", "scenes", "npcs", "dialogue", "enemies", "islands", "areas", "events", "sea_events", "ship.js"];
 // engine files in load order (all one script: declarations only, plus the init call at the end of world.js)
 const ENGINE_FILES = ["state.js", "body.js", "player.js", "npc.js", "prose.js", "swap.js", "combat.js", "scenes.js", "dialogue.js", "world.js"];
 const args = process.argv.slice(2), quiet = args.includes("--quiet");

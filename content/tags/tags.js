@@ -1,0 +1,41 @@
+// Card / curse / status keywords. Shown in a card's tooltip (long hover, or long press on a phone) with this rules line.
+// Fields: text (the rules line), boosts (effect kinds this tag's stat adds to: dmg lust mental block), stat (+1 per STAT_CARD_DIV points),
+// overrides (wins over the plain tags for the stat: Hex, Potion), resist (the TARGET's stat that takes 1 off per STAT_CARD_DIV), plusNoBlock (+n vs a target with no block),
+// plusMentalBelow [under, +n], scaleSp / per / cap (+1 per `per` parts of that species, up to cap). Most tags just explain; few change numbers. See docs/FORMATS.md.
+
+// ---- kinds of card (most are read off what the card does)
+FS.tag("Physical", { boosts: ["dmg"], stat: "might", text: "A blow. Block soaks it. +1 damage per 4 Might." });
+FS.tag("Lust", { boosts: ["lust"], stat: "charm", text: "Teasing. +1 lust per 4 Charm. Who the target fancies matters." });
+FS.tag("Defence", { boosts: ["block"], stat: "grace", text: "Block lasts until your next turn. +1 block per 4 Grace." });
+FS.tag("Mental", { boosts: ["mental"], stat: "wit", resist: "will", text: "Erodes Mental, which ignores block. +1 per 4 Wit; the target's Will takes 1 off per 4. The loss comes back after the fight, unless it hits 0." });
+FS.tag("Hex", { boosts: ["dmg", "lust"], stat: "will", overrides: true, resist: "will", text: "Lust magic. Uses Will instead of Might or Charm (+1 per 4); the target's Will takes 1 off per 4. Brands and wards key off Hexes." });
+FS.tag("Potion", { boosts: ["dmg", "lust"], stat: null, overrides: true, plusNoBlock: 2, text: "Thrown or drunk. No stat bonus. Splash: +2 against a target with no block." });
+FS.tag("Hypnosis", { plusMentalBelow: [30, 2], text: "A trance trick. +2 against a target whose Mental is under 30." });
+FS.tag("Transformation", { text: "Changes a body. Your deck follows your body, so cards may change too." });
+FS.tag("Unwanted", { text: "You didn't pick this card. It took a slot, and it is not doing you any favours." });
+FS.tag("Item", { text: "One copy sits in your deck while you carry the item. Playing it uses one up." });
+FS.tag("Takeover", { text: "Lust put this in your head. Focus can clear some of it." });
+FS.tag("Kink", { text: "A fantasy this foe sets off. It can't be played." });
+// ---- keywords
+FS.tag("Pierce", { text: "Ignores block." });
+FS.tag("Telegraph", { text: "A foe winds it up a turn before it lands, so you can see it coming." });
+FS.tag("Cooldown", { text: "After you play it, it needs some turns before it can be played again." });
+FS.tag("Clear", { text: "Clears your head: two flooded cards turn back, and a compelled card no longer has to come first." });
+FS.tag("Exhaust", { text: "Gone for the rest of the fight once played." });
+FS.tag("Unplayable", { text: "Can't be played." });
+// ---- families (species and the like)
+FS.tag("Human", { text: "Plain human know-how." });
+FS.tag("Demon", { text: "Demonic. Demon's Brand makes these hit you harder, and your own harder too." });
+FS.tag("Rat", { text: "Rat-kind. Quick and dirty." });
+FS.tag("Stag", { text: "Stag-kind. Antlers and pride." });
+FS.tag("Corvid", { text: "Corvid-kind. Clever and grabby." });
+FS.tag("Bovine", { scaleSp: "bull", per: 2, cap: 2, text: "Of the herd. +1 per 2 bovine parts the user has (up to +2)." });
+FS.tag("Musk", { text: "A scent. Lust that hangs in the air." });
+FS.tag("Milk", { text: "Fresh from the herd. Fattening, in every sense." });
+FS.tag("Conditioning", { text: "Herd training. It wears down who you were." });
+// ---- curse and status tags
+FS.tag("Curse", { text: "A lasting condition. A healer can lift most of them." });
+FS.tag("Brand", { text: "A mark burned into you by something that wants you back." });
+FS.tag("Lock", { text: "Holds parts of the matching species as they are: no change, drift or growth undoes them. Other parts can still change." });
+FS.tag("Herd", { text: "Part of belonging to the herd. The bulls notice." });
+FS.tag("Instinct", { text: "A body urge. It wins arguments with you." });

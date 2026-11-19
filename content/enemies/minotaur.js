@@ -1,15 +1,15 @@
 // The minotaur's musk is contagious: Rut Musk can start a bull change mid-fight.
-FS.card("Gore", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Bull Rush", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
-FS.card("Snort", { replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 6 }], text: "Apply 8 lust. Gain 6 block." });
-FS.card("Rut Musk", { replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 10 }, { k: "tf", form: "bull", n: 1, chance: 0.25 }], text: "Apply 10 lust. A 1 in 4 chance the target changes a part toward bull. Cooldown 3." });
-FS.card("Pin Down", { replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
-FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 50, reason: "contagious",
+FS.card("Gore", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Bull Rush", { tags: ["Bovine"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Snort", { tags: ["Bovine", "Musk"], replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 6 }], text: "Apply 8 lust. Gain 6 block." });
+FS.card("Rut Musk", { tags: ["Bovine", "Musk"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 10 }, { k: "tf", form: "bull", n: 1, chance: 0.25 }], text: "Apply 10 lust. A 1 in 4 chance the target changes a part toward bull. Cooldown 3." });
+FS.card("Pin Down", { tags: ["Bovine"], replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
+FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 44, reason: "contagious",
     body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
     lust: { max: 50, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
     desc: `The minotaur stands 6'8" before you count the horns: a wall of brown hide and muscle with a brass ring through his nose. He wears a leather belt with a purse on it and nothing else. His 15 inch cock hangs half-hard between his thighs, dark and wet at the tip, over a pair of balls as big as your fists. You smell him before you see him. Hot musk, sweat and hay, carried on the wind across the whole field. He snorts, scrapes the dirt with a hoof, and lowers his horns.`,
-    mind: 30, weak: "lust", goal: "hp", moves: ["Gore", "Bull Rush", "Snort", "Rut Musk", "Pin Down"] });
+    mental: 30, weak: "lust", goal: "hp", moves: ["Gore", "Bull Rush", "Snort", "Rut Musk", "Pin Down"] });
 
 FS.scene("win_minotaur", { text: `The minotaur drops to one knee, then onto his back in the grass, chest heaving. His cock hasn't softened at all. It lies up along his belly, all 15 inches, leaking a clear puddle into his hide.
 "Hrrn. Good fight," he rumbles. "You want something, take it. Purse is on the belt."

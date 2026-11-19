@@ -3,15 +3,15 @@
 // Used by scripts/build.js (a failing lint stops the build); run on its own with: node scripts/lint_content.js
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
-const TABLES = ["CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
+const TABLES = ["TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
   "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "DECK_RULES", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "WEEKDAYS", "DIALOGUE", "AREA_SETS", "DANGER", "SPEECH_FILTERS"];
 const RARITIES = ["common", "local", "timed", "unique", "fixed"], REASONS = ["none", "contagious", "converter"];
-const SCENE_FX = ["learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk"];
-const CARD_FX = ["foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mind", "selfMind", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow"];
-const CARD_KEYS = ["text", "fx", "trig", "replaces", "cd", "tele", "keepOnSwap", "exhaust", "unplayable", "clear", "junk", "filler", "tf", "sp", "takeover", "level", "needAny", "needTag", "notTag", "kink", "item", "flavor"];
+const SCENE_FX = ["roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk"];
+const CARD_FX = ["foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mental", "selfMental", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow"];
+const CARD_KEYS = ["text", "tags", "fx", "trig", "replaces", "cd", "tele", "keepOnSwap", "exhaust", "unplayable", "clear", "junk", "filler", "tf", "sp", "takeover", "level", "needAny", "needTag", "notTag", "kink", "item", "flavor"];
 const COND_KEYS = ["tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
   "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "fit", "fitVag", "fitAss", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf"];
-const ENEMY_KEYS = ["name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mind", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice"];
+const ENEMY_KEYS = ["name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mental", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice"];
 const EVENT_KEYS = ["r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique"];
 const CHOICE_KEYS = ["text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show"];
 const BODY_FX = ["sizeThief", "setGenitals", "hexGenitals"];   // effects that change your body in a way a foe would need a TF reason for: a roll outcome using one must say reason: "contagious" or "converter"
@@ -39,7 +39,7 @@ function check(ctx) {
   const E = (kind, id, msg) => errors.push(`${file(kind, id)}: ${kind} "${id}": ${msg}`);
   const warnings = [], W = (kind, id, msg) => warnings.push(`${file(kind, id)}: ${kind} "${id}": ${msg}`);   // cross-reference findings that may be legit: reported, never fail the build
   // every tag a body can carry: part tags, species ids, and the tags derive() adds (src/body.js); byLust / byHp are hasTag() specials
-  const knownTags = new Set(["passing", "supernatural", "mixed", "monstrous", "large", "small", "tiny", "corrupt", "bigcock", "tinycock", "bigbust", "bigass", "byLust", "byHp", "byMind"]);
+  const knownTags = new Set(["passing", "supernatural", "mixed", "monstrous", "large", "small", "tiny", "corrupt", "bigcock", "tinycock", "bigbust", "bigass", "byLust", "byHp", "byMental", "bySubmit"]);
   Object.keys(T.PARTS).forEach(s => Object.keys(T.PARTS[s]).forEach(p => (T.PARTS[s][p].tags || []).concat(T.PARTS[s][p].species || []).forEach(x => knownTags.add(x))));
   Object.keys(T.SPECIES_LABEL).forEach(x => knownTags.add(x));
   const npcOk = id => has(T.NPCS, id) || has(T.ENEMIES, id);
@@ -95,6 +95,12 @@ function check(ctx) {
       if (f.k === "setGenitals" && f.sex != null && f.sex !== "m" && f.sex !== "f") E(kind, id, `${w}: setGenitals sex must be "m" or "f"`);
       if (f.k === "setGenitals" && !["m", "f"].every(sx => has(T.PARTS.genitals, f.set + "_" + sx))) E(kind, id, `${w}: setGenitals "${f.set}" needs parts ${f.set}_m and ${f.set}_f`);
       if (f.k === "hexGenitals") { if (!has(T.PARTS.genitals, f.part)) E(kind, id, `${w}: hexGenitals part "${f.part}" does not exist`); if (f.curse && !has(T.CURSES, f.curse)) E(kind, id, `${w}: hexGenitals curse "${f.curse}" does not exist`); if (f.kink && !has(T.KINKS, f.kink)) E(kind, id, `${w}: hexGenitals kink "${f.kink}" does not exist`); }
+      if (f.k === "badEnd" && !has(T.BAD_ENDS, f.id)) E(kind, id, `${w}: badEnd "${f.id}" does not exist`);
+      if (f.k === "rename" && !(Array.isArray(f.names) && f.names.length && f.names.every(n => typeof n === "string"))) E(kind, id, `${w}: rename needs names: [a list of names]`);
+      if (f.k === "roll") { if (!Array.isArray(f.list) || !f.list.length) E(kind, id, `${w}: roll needs a list of outcomes`); else f.list.forEach((o, j) => { const ow = `${w} outcome ${j + 1} ("${o.id}")`;
+        if (typeof o.id !== "string" || typeof o.w !== "number") E(kind, id, `${ow}: needs an id and a weight w`);
+        Object.keys(o).forEach(k => { if (!["id", "w", "cond", "unique", "reason", "text", "fx", "next"].includes(k)) E(kind, id, `${ow}: unknown field "${k}"`); });
+        if (o.cond) walkCond(kind, id, o.cond, ow); if (o.fx) walkFx(kind, id, o.fx, ow); }); }
       if (f.k === "combat" && !has(T.ENEMIES, f.enemy)) E(kind, id, `${w}: combat enemy "${f.enemy}" does not exist`);
       if (f.k === "swap" && f.by && !has(T.ENEMIES, f.by)) E(kind, id, `${w}: swap by "${f.by}" is not an enemy`);
       if (f.k === "talk" && !(T.DIALOGUE[f.npc] && f.conv !== "shared" && T.DIALOGUE[f.npc][f.conv])) E(kind, id, `${w}: talk needs { npc, conv } naming a conversation in content/dialogue/${f.npc}.js`);
@@ -154,11 +160,26 @@ function check(ctx) {
     if (c.tele && !c.cd) W("card", id, "a tele (wound-up) card usually has a cd too");
     if (!Array.isArray(c.fx)) E("card", id, "needs an fx list"); else walkFx("card", id, c.fx.concat(c.trig || []), "card", true);
     if (c.tf && !c.fx.some(f => f.k === "pressure")) E("card", id, "a tf card should carry a pressure effect");
+    (c.tags || []).forEach(t => { if (!has(T.TAGS, t)) E("card", id, `tag "${t}" is not in the tag table (content/tags/)`); });
   });
+  T.BASE_SPARE.forEach(id => { if (!T.BASE_DECK.includes(id)) errors.push(`src/constants.js: BASE_SPARE names "${id}", which is not in BASE_DECK`); });
+  Object.keys(T.TAGS).forEach(id => { const g = T.TAGS[id]; unknownKeys("tag", id, g, ["text", "boosts", "stat", "overrides", "resist", "plusNoBlock", "plusMentalBelow", "scaleSp", "per", "cap"]);
+    if (typeof g.text !== "string" || !g.text) E("tag", id, "needs a text (its rules line)");
+    (g.boosts || []).forEach(k => { if (!["dmg", "lust", "mental", "block"].includes(k)) E("tag", id, `boosts "${k}": use dmg, lust, mental or block`); });
+    [g.stat, g.resist].forEach(st => { if (st && !T.STATS.includes(st)) E("tag", id, `stat "${st}" is not a stat`); });
+    if (g.scaleSp && !species.includes(g.scaleSp)) E("tag", id, `scaleSp "${g.scaleSp}" is not a species`); });
+  Object.keys(T.LORE).forEach(id => { if (typeof T.LORE[id].text !== "string" || !T.LORE[id].text) E("lore", id, "needs a text"); unknownKeys("lore", id, T.LORE[id], ["text", "aka"]); });
+  // every {{lore}} mark in any content text must name a glossary entry (by name or aka)
+  const loreRefs = (kind, id, o) => { const j = JSON.stringify(o) || ""; (j.match(/\{\{[^}]+\}\}/g) || []).forEach(m => { const k = m.slice(2, -2).split("|")[0].trim().toLowerCase(); if (!has(T.LORE_AKA, k)) E(kind, id, `lore mark ${m} names no FS.lore entry`); }); };
+  [["scene", T.SCENES], ["card", T.CARDS], ["curse", T.CURSES], ["enemy", T.ENEMIES], ["island", T.ISLANDS], ["item", T.ITEMS], ["bad end", T.BAD_ENDS], ["npc", T.NPCS], ["dialogue", T.DIALOGUE]].forEach(([k, tb]) => Object.keys(tb).forEach(id => loreRefs(k, id, tb[id])));
   T.BASE_DECK.forEach(id => { if (!has(T.CARDS, id)) errors.push(`src/constants.js: BASE_DECK names unknown card "${id}"`); });
   T.DECK_RULES.forEach(s => { if (!has(T.CARDS, s.card)) errors.push(`src/constants.js: DECK_RULES names unknown card "${s.card}"`); });
   // ---- curses, items, bad ends
   Object.keys(T.CURSES).forEach(id => { const c = T.CURSES[id]; if (typeof c.text !== "string") E("curse", id, "needs a text");
+    (c.tags || []).forEach(t => { if (!has(T.TAGS, t)) E("curse", id, `tag "${t}" is not in the tag table (content/tags/)`); });
+    (c.locks || []).forEach(sl => { if (!T.SLOT_IDS.includes(sl)) E("curse", id, `locks slot "${sl}" is not a slot`); });
+    if (c.lockSp && !species.includes(c.lockSp)) E("curse", id, `lockSp "${c.lockSp}" is not a species`);
+    if (c.noLeave && !has(T.ISLANDS, c.noLeave)) E("curse", id, `noLeave "${c.noLeave}" is not an island`);
     ((c.cards || [])).forEach(x => { if (!has(T.CARDS, x)) E("curse", id, `card "${x}" does not exist`); });
     if (c.onLustGain && (typeof c.onLustGain.chance !== "number" || typeof c.onLustGain.text !== "string")) E("curse", id, "onLustGain needs { chance, needs, text }");
     if (c.dispel && (typeof c.dispel.coin !== "number" || !has(T.ITEMS, c.dispel.item) || typeof c.dispel.why !== "string")) E("curse", id, "dispel needs { coin, item (an item id), why }"); if (c.removeCost != null && typeof c.removeCost !== "number") E("curse", id, "removeCost must be a number"); });
@@ -215,7 +236,8 @@ function check(ctx) {
     if (!Array.isArray(en.tags) || !Array.isArray(en.kinkTags)) e("needs tags and kinkTags lists");
     if (!isObj(en.lust) || typeof en.lust.max !== "number" || typeof en.lust.resist !== "number" || !Array.isArray(en.lust.likes) || !Array.isArray(en.lust.dislikes)) e("lust needs { max, resist, likes[], dislikes[] }");
     if (!Array.isArray(en.moves) || !en.moves.length) e("needs moves (its signature cards; they ride on its body)"); else en.moves.forEach(m => { if (!has(T.CARDS, m)) e(`move "${m}" is not a card`); });
-    if (typeof en.mind !== "number") e("needs a mind number (its Mind bar)"); if (en.weak && !["hp", "lust", "mind"].includes(en.weak)) e("weak must be hp, lust or mind"); if (en.goal && !["hp", "lust", "mind"].includes(en.goal)) e("goal must be hp, lust or mind");
+    if (typeof en.mental !== "number") e("needs a mental number (its Mental track)"); if (en.weak && !["hp", "lust", "mental"].includes(en.weak)) e("weak must be hp, lust or mental"); if (en.goal && !["hp", "lust", "mental"].includes(en.goal)) e("goal must be hp, lust or mental");
+    if (en.goal === "mental" && !en.moves.some(m => T.CARDS[m] && T.CARDS[m].fx.some(f => f.k === "mental"))) e('goal "mental" needs at least one move that erodes Mental');
     if (en.heightRange && !(Array.isArray(en.heightRange) && en.heightRange.length === 2 && en.heightRange[0] <= en.heightRange[1])) e("heightRange must be [lo, hi] in cm");
     (en.variants || []).forEach((v, i) => { const w = `variant ${i + 1} ("${v.id}")`; if (!v.id || !v.label || typeof v.desc !== "string") e(`${w} needs id, label and desc`);
       Object.keys(v.parts || {}).forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][v.parts[s]])) e(`${w}: part ${s} "${v.parts[s]}" does not exist`); }); });

@@ -262,7 +262,7 @@
   @media (max-width: 1000px) { #app { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; height: auto; } #sheet, #center, #right { grid-column: 1; grid-row: auto; } #log { max-height: 50vh; } }
   /* ---- v0.9 combat: card dissolve, reveal box, Victory / Defeat banner, status icons, Mind, the Deck tab */
   .card { position: relative; }
-  .card.mind .band { background: var(--c-intent-fg); }
+  .card.mental .band { background: var(--c-intent-fg); }
   .card.dis { position: absolute; inset: 0; width: auto; height: auto; margin: 0 !important; z-index: 2; pointer-events: none; image-rendering: pixelated; }
   #reveal { position: fixed; right: 16px; bottom: 16px; z-index: 60; padding: 8px 10px; background: var(--panel); border: 2px solid var(--brass); display: none; cursor: pointer; }
   #reveal.show { display: block; }
@@ -283,6 +283,18 @@
   .decklist { display: flex; flex-wrap: wrap; gap: 6px; }
   .card.mini { cursor: default; } .card.mini .was { position: absolute; bottom: -14px; left: 0; right: 0; font-size: 9px; text-align: center; color: var(--muted); }
   .decklist .card.mini { margin-bottom: 14px; }
+  /* v0.9.3: banner backing panel, tooltips, hover lore */
+  #fsBanner .bp { display: inline-block; padding: 14px 52px 18px; border: 2px solid var(--brass); box-shadow: 0 0 0 3px #000, 8px 8px 0 rgba(0,0,0,.6);
+    background: repeating-conic-gradient(rgba(0,0,0,.55) 0 25%, transparent 0 50%) 0 0 / 4px 4px, rgba(18,12,22,.94); }
+  #fsBanner.lose .bp { border-color: var(--lust); }
+  #fsTip { position: fixed; z-index: 90; left: -999px; top: 0; max-width: 300px; padding: 8px 10px; font-size: 12px; line-height: 1.35; pointer-events: none; opacity: 0; transition: opacity .12s;
+    background: rgba(14,10,18,.97); color: var(--text); border: 1px solid var(--brass); box-shadow: 4px 4px 0 #000; font-family: var(--font-inline); }
+  #fsTip.show { opacity: 1; }
+  #fsTip b { color: var(--brass); } #fsTip .tiptags { margin-top: 6px; border-top: 1px dotted var(--line); padding-top: 4px; }
+  #fsTip .tiptags div { margin-top: 3px; } #fsTip .tg { display: inline-block; padding: 0 4px; border: 1px solid var(--brass); font-weight: normal; font-size: 11px; }
+  #fsTip .tipstat { margin-top: 6px; border-top: 1px dotted var(--line); padding-top: 4px; }
+  .lore { border-bottom: 1px dotted currentColor; color: var(--c-lore, #9fc7e8); cursor: help; }
+  .ctags { color: var(--muted); }
 /* THEME (PC-98): colours and fonts for the default skin. Only variables, scoped to html.theme-pc98; src/layout_pc98.css uses them.
    The Classic skin is src/theme.css. Pink lust and takeover card colours are deliberately NOT overridden (the lust flood looks the same in both). */
 html.theme-pc98 {
@@ -549,7 +561,7 @@ const FS = {};                    // the public API object; ui.js fills in the r
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
-const CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
+const TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {};
@@ -560,10 +572,16 @@ function reg(kind, table, id, def) {
   table[id] = def; SRC[kind + ":" + id] = CUR_FILE; return def;
 }
 FS.card = (id, def) => reg("card", CARDS, id, def);
+// FS.tag("Hex", { text, stat, scaleSp, per, cap }): a card / curse / status keyword with its short rules line (content/tags/). stat: the stat that adds +1 per STAT_CARD_DIV;
+// scaleSp / per / cap: +1 per `per` parts of that species the caster has, up to `cap`. The engine reads a few tags by name (Hex, Potion, Mental, Physical); see docs/FORMATS.md.
+FS.tag = (id, def) => reg("tag", TAGS, id, def);
+// FS.lore("St. Angus", { text, aka: ["Angus"] }): a glossary entry. Any prose or UI text can mark it as {{St. Angus}} or {{St. Angus|shown words}} (content/lore/).
+FS.lore = (id, def) => { reg("lore", LORE, id, def); (def.aka || []).forEach(a => { LORE_AKA[a.toLowerCase()] = id; }); LORE_AKA[id.toLowerCase()] = id; return def; };
+const LORE_AKA = {};
 FS.curse = (id, def) => reg("curse", CURSES, id, def);
 FS.item = (id, def) => {   // an item with a `card` also makes its item card (named like the item): one copy sits in your deck while you carry the item
   reg("item", ITEMS, id, def);
-  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, replaces: def.card.replaces || "Throb", cd: def.card.cd, exhaust: true, fx: def.card.fx, text: def.card.text + " Uses up the item." }); }
+  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, replaces: def.card.replaces, tags: def.card.tags, cd: def.card.cd, exhaust: true, fx: def.card.fx, text: def.card.text + " Uses up the item." }); }
   return def;
 };
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
@@ -643,7 +661,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 14;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 15;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -690,7 +708,7 @@ const ORIGINS = {
 // ---------------------------------------------------------------- OVERWORLD STATS (names are placeholders; see docs/LORE.md section 10)
 const STATS = ["might", "grace", "wit", "will", "charm", "luck"];
 const STAT_NAMES = { might: "Might", grace: "Grace", wit: "Wit", will: "Will", charm: "Charm", luck: "Luck" };
-const STAT_USE = { might: "force, lifting, intimidation", grace: "climbing, sneaking, balance", wit: "reading, spotting tells, haggling; your hand size in a fight", will: "resisting pushes and deals; your Mind bar in a fight", charm: "persuasion, seduction, bargaining", luck: "chance events" };
+const STAT_USE = { might: "force, lifting, intimidation; Physical cards", grace: "climbing, sneaking, balance; Defence cards", wit: "reading, spotting tells, haggling; your hand size in a fight, Mental cards", will: "resisting pushes and deals; Hexes, and resisting Hexes and Mental cards", charm: "persuasion, seduction, bargaining; Lust cards", luck: "chance events" };
 const STAT_MAX = 10;
 const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neither: "nobody in particular" };
 // ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
@@ -721,9 +739,11 @@ const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not at
 
 
 // ---------------------------------------------------------------- COMBAT (v0.9: one card a turn, decks from the body; see docs/FORMATS.md "Cards and movesets")
-// Every deck (yours and every foe's) starts as these 8 baseline slots. Signature cards from the body REPLACE slots (card.replaces, then a spare Throb);
-// a card with no slot left is dropped, never added. Sources in order: the body's own moves (c.moves), learned cards, parts, DECK_RULES, curses, items.
-const BASE_DECK = ["Strike", "Strike", "Strike", "Guard", "Flirt", "Focus", "Throb", "Throb"];
+// Every deck (yours and every foe's) starts as these 8 baseline slots. Signature cards from the body REPLACE slots (card.replaces, else a spare
+// baseline Strike or Guard while two or more are left: BASE_SPARE); a card with no slot left is dropped, never added. Unwanted cards (Throb, Moo)
+// only come from curses and TF. Sources in order: the body's own moves (c.moves), learned cards, parts, DECK_RULES, curses, items.
+const BASE_DECK = ["Strike", "Strike", "Strike", "Strike", "Guard", "Guard", "Flirt", "Focus"];
+const BASE_SPARE = ["Strike", "Guard"];
 const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, Corruption, Mental)
   { card: "Swipe", cond: { tag: "clawed" } }, { card: "Stomp", cond: { tag: "hooved" } },
   { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
@@ -731,20 +751,26 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } },
   { card: "Rat Surge", cond: { spGte: ["rat", 4] } }, { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
   { card: "Stag Surge", cond: { spGte: ["stag", 4] } }, { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
+  { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
+  { card: "Herd Call", cond: { spGte: ["bull", 4] } },
   { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } },
   { card: "Cold Logic", cond: { mentalGte: 70 } },
   { card: "Intrusive Thought", cond: { mentalLt: 30 } }, { card: "Intrusive Thought", cond: { mentalLt: 15 } }
 ];
 // Hand size from Wit: 3 + Wit/3 (Wit 3 = 4 cards), held to 3..5 before modifiers (mods.handSize), at least 2. Mental under 15: one fewer.
 const HAND_BASE = 3, HAND_WIT_DIV = 3, HAND_MIN = 3, HAND_MAX = 5;
-// Mind (composure, a combat-only bar for both sides): 20 + 3 x Will (+ mods.mind). You start a fight with a share of it set by Mental (Mental 70+ = full).
-const MIND_BASE = 20, MIND_PER_WILL = 3;
+// Mental is the third track (no separate bar): only some cards erode it (the Mental tag: hypnosis, the fennec, herd conditioning, some demons).
+// In a fight the loss is temporary (it comes back when the fight ends), but hitting 0 loses the fight and costs MENTAL_BREAK_COST for real.
+// A foe's Mental is its def.mental. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (see the tag table, content/tags.js).
+const MENTAL_BREAK_COST = 5;
+const STAT_CARD_DIV = 4;
 const PASS_BLOCK = 3;          // passing your turn (no card) braces you for this much block
 const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a full-blooded foe is not 7 stronger)
 const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the foe's weak track lands x1.5
 const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
-const MAX_CURSES = 4;             // persistent curses carried at once (only 4 exist for now)
+const MAX_CURSES = 8;             // persistent curses carried at once (the St. Angus herd can stack several)
+const HEIGHT_STEP = 8, HEIGHT_MAX = 260;   // grow { what: "height" }: cm per step, and the cap
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.
 const TF_CURSES = [
@@ -753,8 +779,7 @@ const TF_CURSES = [
 const LUST_PER_TURN_CAP = 24;  // incoming lust per foe card
 const TAKEOVER_STEP = 15;           // Lust per takeover level (levels 0-6; level 6 = lust 90+)
 const TAKEOVER_MAX = 6;
-const COMBAT_MENTAL_FLOOR = 10;   // a Mind defeat costs some Mental, but never below this (no Hollow end straight out of a fight)
-const MIND_LOSS_MENTAL = 4;       // Mental lost when your Mind breaks in a fight
+const COMBAT_MENTAL_FLOOR = 10;   // a Mental defeat costs some Mental, but never below this (no Hollow end straight out of a fight)
 
 
 // ---------------------------------------------------------------- KINKS (v0.7)
@@ -873,6 +898,57 @@ const SPEECH_FILTERS = [
   { id: "bimbo", cond: { flag: "bimbo" }, rule: "bimbo" },   // no bimbo curse exists yet: the flag stands in for it
   { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
 ];
+CUR_FILE = "content/tags/tags.js";
+// Card / curse / status keywords. Shown in a card's tooltip (long hover, or long press on a phone) with this rules line.
+// Fields: text (the rules line), boosts (effect kinds this tag's stat adds to: dmg lust mental block), stat (+1 per STAT_CARD_DIV points),
+// overrides (wins over the plain tags for the stat: Hex, Potion), resist (the TARGET's stat that takes 1 off per STAT_CARD_DIV), plusNoBlock (+n vs a target with no block),
+// plusMentalBelow [under, +n], scaleSp / per / cap (+1 per `per` parts of that species, up to cap). Most tags just explain; few change numbers. See docs/FORMATS.md.
+
+// ---- kinds of card (most are read off what the card does)
+FS.tag("Physical", { boosts: ["dmg"], stat: "might", text: "A blow. Block soaks it. +1 damage per 4 Might." });
+FS.tag("Lust", { boosts: ["lust"], stat: "charm", text: "Teasing. +1 lust per 4 Charm. Who the target fancies matters." });
+FS.tag("Defence", { boosts: ["block"], stat: "grace", text: "Block lasts until your next turn. +1 block per 4 Grace." });
+FS.tag("Mental", { boosts: ["mental"], stat: "wit", resist: "will", text: "Erodes Mental, which ignores block. +1 per 4 Wit; the target's Will takes 1 off per 4. The loss comes back after the fight, unless it hits 0." });
+FS.tag("Hex", { boosts: ["dmg", "lust"], stat: "will", overrides: true, resist: "will", text: "Lust magic. Uses Will instead of Might or Charm (+1 per 4); the target's Will takes 1 off per 4. Brands and wards key off Hexes." });
+FS.tag("Potion", { boosts: ["dmg", "lust"], stat: null, overrides: true, plusNoBlock: 2, text: "Thrown or drunk. No stat bonus. Splash: +2 against a target with no block." });
+FS.tag("Hypnosis", { plusMentalBelow: [30, 2], text: "A trance trick. +2 against a target whose Mental is under 30." });
+FS.tag("Transformation", { text: "Changes a body. Your deck follows your body, so cards may change too." });
+FS.tag("Unwanted", { text: "You didn't pick this card. It took a slot, and it is not doing you any favours." });
+FS.tag("Item", { text: "One copy sits in your deck while you carry the item. Playing it uses one up." });
+FS.tag("Takeover", { text: "Lust put this in your head. Focus can clear some of it." });
+FS.tag("Kink", { text: "A fantasy this foe sets off. It can't be played." });
+// ---- keywords
+FS.tag("Pierce", { text: "Ignores block." });
+FS.tag("Telegraph", { text: "A foe winds it up a turn before it lands, so you can see it coming." });
+FS.tag("Cooldown", { text: "After you play it, it needs some turns before it can be played again." });
+FS.tag("Clear", { text: "Clears your head: two flooded cards turn back, and a compelled card no longer has to come first." });
+FS.tag("Exhaust", { text: "Gone for the rest of the fight once played." });
+FS.tag("Unplayable", { text: "Can't be played." });
+// ---- families (species and the like)
+FS.tag("Human", { text: "Plain human know-how." });
+FS.tag("Demon", { text: "Demonic. Demon's Brand makes these hit you harder, and your own harder too." });
+FS.tag("Rat", { text: "Rat-kind. Quick and dirty." });
+FS.tag("Stag", { text: "Stag-kind. Antlers and pride." });
+FS.tag("Corvid", { text: "Corvid-kind. Clever and grabby." });
+FS.tag("Bovine", { scaleSp: "bull", per: 2, cap: 2, text: "Of the herd. +1 per 2 bovine parts the user has (up to +2)." });
+FS.tag("Musk", { text: "A scent. Lust that hangs in the air." });
+FS.tag("Milk", { text: "Fresh from the herd. Fattening, in every sense." });
+FS.tag("Conditioning", { text: "Herd training. It wears down who you were." });
+// ---- curse and status tags
+FS.tag("Curse", { text: "A lasting condition. A healer can lift most of them." });
+FS.tag("Brand", { text: "A mark burned into you by something that wants you back." });
+FS.tag("Lock", { text: "Holds parts of the matching species as they are: no change, drift or growth undoes them. Other parts can still change." });
+FS.tag("Herd", { text: "Part of belonging to the herd. The bulls notice." });
+FS.tag("Instinct", { text: "A body urge. It wins arguments with you." });
+CUR_FILE = "content/lore/lore.js";
+// Glossary entries for hover lore. Mark any prose or UI text with {{Name}} or {{Name|shown words}}: it shows dotted and coloured,
+// and hovering (or tapping on a phone) shows the text below. aka: other spellings that find the same entry. All placeholders. See docs/FORMATS.md.
+FS.lore("St. Angus", { aka: ["Angus"], text: "[placeholder] A fertile island of farms and pasture. The herd runs it. The sheep pray over it." });
+FS.lore("Hollis Farm", { aka: ["the Farm"], text: "[placeholder] The big dairy holding on St. Angus, run by [placeholder owner] Ma Hollis. Cows, bulls, and anyone who stays long enough to become one." });
+FS.lore("Temperance Flock", { aka: ["the Flock"], text: "[placeholder] The sheep and rams of St. Angus. Pious, proper and against Corruption, with a strict order of who answers to whom." });
+FS.lore("Crown Maritime Company", { aka: ["the Company"], text: "[placeholder] The law at sea. Uniformed lions and unicorns, charters, tariffs and a very long list of rules." });
+FS.lore("Corruption", { text: "[placeholder] Demonic taint. It comes from demons and the choices you make around them, never from lust alone. At 100 there is no coming back." });
+FS.lore("Pencreak", { text: "[placeholder] Home. The town that sent you off as a tribute, hoping it would be enough." });
 CUR_FILE = "content/parts/body.js";
 // Species-neutral body parts: tailless / wingless, torso builds, chests, and rumps.
 
@@ -1196,13 +1272,13 @@ CUR_FILE = "content/parts/human.js";
 FS.part("head", "human", { name: "human head", noun: "face", species: "human", tags: ["human"],
       desc: `Your face is human and unremarkable: [if female]fine-boned, with a mouth that has never once kept a secret[else]strong-browed, with a jaw that keeps a day's stubble and a stubborn dimple[/if], and eyes that track a room. Nobody would look twice at it.`,
       tf: `Your face rearranges itself with a wet, creaking ache and a rude little *pop*, until it's human again: flat, soft, and weirdly naked without the extra features.`,
-      passives: [{ id: "cogent", text: "Cogent: +4 Mind in a fight.", mods: { mind: 4 } }],
+      passives: [{ id: "cogent", text: "Cogent: Mental cards erode you 2 less.", mods: { mentalResist: 2 } }],
       cards: ["Analyze"] });
 
 FS.part("head", "elf", { name: "elf head", noun: "face", species: "human", tags: ["human", "elf"],
       desc: `Your face is fine-boned and angular, with long pointed ears that sit high on your skull and move a little when you're listening.`,
       tf: `Your ears draw out into long points and your face narrows. You are an elf again.`,
-      passives: [{ id: "cogent", text: "Cogent: +4 Mind in a fight.", mods: { mind: 4 } }],
+      passives: [{ id: "cogent", text: "Cogent: Mental cards erode you 2 less.", mods: { mentalResist: 2 } }],
       cards: ["Analyze"] });
 
 FS.part("head", "orc", { name: "orc head", noun: "face", species: "human", tags: ["human", "orc"],
@@ -1413,53 +1489,60 @@ FS.species("stag", {
   }
 });
 CUR_FILE = "content/cards/base.js";
-// Ordinary cards: the 8-slot baseline (Strike, Guard, Flirt, Focus, Throb) and the part / rule signature cards that replace slots in it.
-// One card is played per turn, so each card is worth a whole turn. Fields: text, fx, replaces (card id or list: the slot it takes; a spare Throb if none is left),
-// cd (turns before it can be played again), tele (a foe winds it up one turn ahead), keepOnSwap, exhaust, unplayable, trig, clear. See docs/FORMATS.md.
+// Ordinary cards: the 8-slot baseline (Strike x4, Guard x2, Flirt, Focus) and the part / rule signature cards that replace slots in it.
+// One card is played per turn, so each card is worth a whole turn. Fields: text, fx, replaces (card id or list: the slot it takes; else a spare Strike or Guard),
+// tags (keywords, content/tags/; most are read off the fx), cd, tele (a foe winds it up one turn ahead), keepOnSwap, exhaust, unplayable, trig, clear. See docs/FORMATS.md.
 
 // ---- baseline (everyone has these until signature cards replace them)
 FS.card("Strike", { fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
 FS.card("Guard", { fx: [{ k: "block", n: 8 }], text: "Gain 8 block." });
 FS.card("Flirt", { fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
-FS.card("Focus", { fx: [{ k: "selfLust", n: -12 }, { k: "selfMind", n: 8 }], clear: true, text: "Lose 12 lust. Recover 8 Mind. Clear your head: 2 swapped cards turn back." });
-FS.card("Throb", { filler: true, fx: [{ k: "selfLust", n: 4 }], text: "Gain 4 lust. (A spare slot: signature cards take it.)" });
+FS.card("Focus", { fx: [{ k: "selfLust", n: -12 }, { k: "selfMental", n: 8 }], clear: true, text: "Lose 12 lust. Win back up to 8 Mental lost this fight. Clear your head: 2 swapped cards turn back." });
+// ---- unwanted cards (only curses and TF put these in: see Needy, the herd's lock accessories)
+FS.card("Throb", { junk: true, replaces: "Guard", fx: [{ k: "selfLust", n: 4 }], text: "Gain 4 lust. That's all it does." });
+FS.card("Moo", { junk: true, replaces: "Focus", tags: ["Bovine", "Herd"], fx: [{ k: "selfLust", n: 3 }, { k: "selfMental", n: -2 }], text: "You moo. Gain 3 lust. Lose 2 Mental." });
 
 // ---- generic part cards (DECK_RULES in src/constants.js: any body with the tag)
 FS.card("Swipe", { replaces: "Strike", fx: [{ k: "dmg", n: 10 }, { k: "dmg", n: 4, vs: { noBlock: true } }], text: "Deal 10 damage. +4 if the target has no block." });
-FS.card("Stomp", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "mind", n: 3 }], text: "Deal 8 damage. 3 Mind damage." });
+FS.card("Stomp", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 3 }], text: "Deal 8 damage. Gain 3 block." });
 
 // ---- human baseline
-FS.card("Analyze", { replaces: "Throb", cd: 2, fx: [{ k: "expose" }, { k: "block", n: 4 }], text: "Find the target's weak spot (HP, Lust or Mind): your next hit on it lands x1.5. Gain 4 block. Cooldown 2." });
-FS.card("Perfect Shot", { replaces: "Strike", fx: [{ k: "dmg", n: 11, pierce: true }], text: "Deal 11 damage. Ignores block." });
+FS.card("Analyze", { tags: ["Human"], cd: 2, fx: [{ k: "expose" }, { k: "block", n: 4 }], text: "Find the target's weak spot (HP, Lust, or Mental if you have Mental cards): your next hit on it lands x1.5. Gain 4 block. Cooldown 2." });
+FS.card("Perfect Shot", { tags: ["Human"], replaces: "Strike", fx: [{ k: "dmg", n: 11, pierce: true }], text: "Deal 11 damage. Ignores block." });
 
 // ---- part cards (the part lists them; see content/parts/)
 FS.card("Light Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "draw", n: 1 }], text: "Deal 7 damage. Draw 1." });
 FS.card("Quick Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "block", n: 3 }], text: "Deal 7 damage. Gain 3 block." });
 FS.card("Hard Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 12 }], text: "Deal 12 damage." });
-FS.card("Heavy Strike", { replaces: ["Strike", "Throb"], cd: 2, fx: [{ k: "dmg", n: 16 }], text: "Deal 16 damage. Cooldown 2." });
+FS.card("Heavy Strike", { replaces: "Strike", cd: 2, fx: [{ k: "dmg", n: 16 }], text: "Deal 16 damage. Cooldown 2." });
 FS.card("Wild Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 14 }, { k: "selfDmg", n: 4 }], text: "Deal 14 damage. Lose 4 HP." });
 FS.card("Reckless Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 15 }, { k: "selfDmg", n: 5 }], text: "Deal 15 damage. Lose 5 HP." });
-FS.card("Charge", { replaces: "Throb", cd: 2, fx: [{ k: "dmg", n: 12 }, { k: "dmg", n: 6, if: { tag: "taur" } }], text: "Deal 12 damage. If taur, +6. Cooldown 2." });
-FS.card("Finisher", { replaces: "Throb", cd: 3, fx: [{ k: "dmg", n: 8 }, { k: "dmg", n: 12, vs: { hpBelow: 0.5 } }], text: "Deal 8 damage. +12 if the target is under half HP. Cooldown 3." });
+FS.card("Charge", { cd: 2, fx: [{ k: "dmg", n: 12 }, { k: "dmg", n: 6, if: { tag: "taur" } }], text: "Deal 12 damage. If taur, +6. Cooldown 2." });
+FS.card("Finisher", { cd: 3, fx: [{ k: "dmg", n: 8 }, { k: "dmg", n: 12, vs: { hpBelow: 0.5 } }], text: "Deal 8 damage. +12 if the target is under half HP. Cooldown 3." });
 FS.card("Kick", { replaces: "Strike", fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage." });
 FS.card("Press On", { replaces: "Guard", fx: [{ k: "dmg", n: 7 }, { k: "block", n: 5 }], text: "Deal 7 damage. Gain 5 block." });
 FS.card("Guarded Strike", { replaces: "Guard", fx: [{ k: "dmg", n: 6 }, { k: "block", n: 6 }], text: "Deal 6 damage. Gain 6 block." });
-FS.card("Feint", { replaces: "Guard", fx: [{ k: "dmg", n: 5 }, { k: "block", n: 5 }, { k: "mind", n: 2 }], text: "Deal 5 damage. Gain 5 block. 2 Mind damage." });
+FS.card("Feint", { replaces: "Guard", fx: [{ k: "dmg", n: 5 }, { k: "block", n: 5 }, { k: "weaken" }], text: "Deal 5 damage. Gain 5 block. The target's next attack deals half." });
 FS.card("Sidestep", { replaces: "Guard", fx: [{ k: "block", n: 7 }, { k: "draw", n: 1 }], text: "Gain 7 block. Draw 1." });
-FS.card("Gamble", { replaces: "Throb", fx: [{ k: "draw", n: 2 }, { k: "selfLust", n: 5 }], text: "Draw 2. Gain 5 lust." });
-FS.card("Cold Logic", { replaces: ["Focus", "Throb"], clear: true, fx: [{ k: "block", n: 8 }, { k: "selfLust", n: -8 }, { k: "selfMind", n: 4 }], text: "Gain 8 block. Lose 8 lust. Recover 4 Mind. Clear your head." });
-FS.card("Drain", { replaces: "Guard", fx: [{ k: "dmg", n: 8 }, { k: "heal", n: 8 }], text: "Deal 8 damage. Heal 8 HP." });
-FS.card("Wink", { replaces: "Throb", fx: [{ k: "lust", n: 5 }, { k: "draw", n: 1 }], text: "Apply 5 lust. Draw 1." });
+FS.card("Gamble", { fx: [{ k: "draw", n: 2 }, { k: "selfLust", n: 5 }], text: "Draw 2. Gain 5 lust." });
+FS.card("Cold Logic", { replaces: "Focus", clear: true, fx: [{ k: "block", n: 8 }, { k: "selfLust", n: -8 }, { k: "selfMental", n: 4 }], text: "Gain 8 block. Lose 8 lust. Win back up to 4 Mental. Clear your head." });
+FS.card("Drain", { tags: ["Hex", "Demon"], replaces: "Guard", fx: [{ k: "dmg", n: 8 }, { k: "heal", n: 8 }], text: "Deal 8 damage. Heal 8 HP." });
+FS.card("Wink", { fx: [{ k: "lust", n: 5 }, { k: "draw", n: 1 }], text: "Apply 5 lust. Draw 1." });
 FS.card("Tease", { replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "lust", n: 4, vs: { lustAbove: 0.5 } }], text: "Apply 8 lust. +4 if the target is over half lust." });
-FS.card("Tempt", { replaces: "Throb", fx: [{ k: "lust", n: 6 }, { k: "draw", n: 1 }], text: "Apply 6 lust. Draw 1." });
+FS.card("Tempt", { fx: [{ k: "lust", n: 6 }, { k: "draw", n: 1 }], text: "Apply 6 lust. Draw 1." });
 FS.card("Charm", { replaces: "Flirt", fx: [{ k: "lust", n: 7 }, { k: "block", n: 4 }], text: "Apply 7 lust. Gain 4 block." });
 FS.card("Touch", { replaces: "Flirt", fx: [{ k: "lust", n: 10 }, { k: "selfLust", n: 3 }], text: "Apply 10 lust. Gain 3 lust." });
-FS.card("Show Off", { replaces: "Throb", fx: [{ k: "lust", n: 10 }, { k: "lust", n: 4, if: { tagAny: ["bigcock", "bigbust", "taur"] } }], text: "Apply 10 lust. +4 if you are big where it counts." });
-FS.card("Lustful Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 5 }], text: "Deal 7 damage. Apply 5 lust." });
+FS.card("Show Off", { fx: [{ k: "lust", n: 10 }, { k: "lust", n: 4, if: { tagAny: ["bigcock", "bigbust", "taur"] } }], text: "Apply 10 lust. +4 if you are big where it counts." });
+FS.card("Lustful Strike", { tags: ["Demon"], replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 5 }], text: "Deal 7 damage. Apply 5 lust." });
 FS.card("Combo", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "lust", n: 6 }], text: "Deal 8 damage. Apply 6 lust." });
-FS.card("Seduce", { replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 15 }, { k: "draw", n: 1 }], text: "Apply 15 lust. Draw 1. Cooldown 2." });
-FS.card("Full Tease", { replaces: "Throb", cd: 3, fx: [{ k: "lust", n: 20 }, { k: "selfLust", n: 6 }], text: "Apply 20 lust. Gain 6 lust. Cooldown 3." });
-FS.card("Intrusive Thought", { replaces: ["Focus", "Throb"], junk: true, fx: [{ k: "selfLust", n: 5 }, { k: "selfMind", n: -3 }], text: "Gain 5 lust. Lose 3 Mind." });
+FS.card("Seduce", { tags: ["Hex", "Demon"], replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 15 }, { k: "draw", n: 1 }], text: "Apply 15 lust. Draw 1. Cooldown 2." });
+FS.card("Full Tease", { cd: 3, fx: [{ k: "lust", n: 20 }, { k: "selfLust", n: 6 }], text: "Apply 20 lust. Gain 6 lust. Cooldown 3." });
+FS.card("Intrusive Thought", { replaces: "Focus", junk: true, fx: [{ k: "selfLust", n: 5 }, { k: "selfMental", n: -3 }], text: "Gain 5 lust. Lose 3 Mental." });
+CUR_FILE = "content/cards/bovine.js";
+// Bovine body cards (DECK_RULES in src/constants.js: 2+ bull parts, 4+ bull parts, and a big chest on a cow body). The herd's own moves live in content/enemies/cowgirl.js and herd_bull.js.
+FS.card("Hoof Stamp", { tags: ["Bovine"], replaces: "Guard", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 4 }], text: "Deal 8 damage. Gain 4 block." });
+FS.card("Titty Squeeze", { tags: ["Bovine", "Milk"], replaces: ["Perfect Shot", "Flirt"], fx: [{ k: "lust", n: 12 }, { k: "selfLust", n: 3 }, { k: "heal", n: 4 }], text: "Apply 12 lust. Gain 3 lust. Heal 4." });
+FS.card("Herd Call", { tags: ["Bovine", "Conditioning"], replaces: "Focus", cd: 2, fx: [{ k: "mental", n: 7 }, { k: "lust", n: 5 }], text: "Erode 7 Mental. Apply 5 lust. Cooldown 2." });
 CUR_FILE = "content/cards/form_tf.js";
 // Species-set cards (DECK_RULES: 2 parts of a species, Surges at 4): effect + TF pressure on that form. 3 pressure converts one more part.
 // sp: the species these belong to (curse mods like cardBonus_demon add to their first number).
@@ -1467,13 +1550,13 @@ CUR_FILE = "content/cards/form_tf.js";
 FS.card("Rat Strike", { tf: true, sp: "rat", replaces: "Strike", fx: [{ k: "dmg", n: 10, scale: { sp: "rat", n: 1 } }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 10 damage, +1 per rat part (up to +4). +1 rat pressure." });
 FS.card("Rat Tease", { tf: true, sp: "rat", replaces: "Flirt", fx: [{ k: "lust", n: 8, scale: { sp: "rat", n: 1 } }, { k: "selfLust", n: 3 }, { k: "pressure", form: "rat", n: 1 }], text: "Apply 8 lust, +1 per rat part (up to +4). Gain 3 lust. +1 rat pressure." });
 FS.card("Demon Strike", { tf: true, sp: "demon", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "demon", n: 1 } }, { k: "block", n: 3 }, { k: "pressure", form: "demon", n: 1 }], text: "Deal 9 damage, +1 per demon part (up to +4). Gain 3 block. +1 demon pressure." });
-FS.card("Demon Tease", { tf: true, sp: "demon", replaces: "Flirt", fx: [{ k: "lust", n: 12, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 4 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 12 lust, +1 per demon part (up to +4). Gain 4 lust. +1 demon pressure." });
+FS.card("Demon Tease", { tags: ["Hex"], tf: true, sp: "demon", replaces: "Flirt", fx: [{ k: "lust", n: 12, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 4 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 12 lust, +1 per demon part (up to +4). Gain 4 lust. +1 demon pressure." });
 FS.card("Stag Strike", { tf: true, sp: "stag", replaces: "Strike", fx: [{ k: "dmg", n: 12, scale: { sp: "stag", n: 1 } }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 12 damage, +1 per stag part (up to +4). +1 stag pressure." });
 FS.card("Corvid Strike", { tf: true, sp: "corvid", replaces: "Strike", fx: [{ k: "dmg", n: 7, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 7 damage, +1 per corvid part (up to +4). Draw 1. +1 corvid pressure." });
-FS.card("Rat Surge", { tf: true, sp: "rat", replaces: ["Throb", "Guard"], cd: 2, fx: [{ k: "dmg", n: 14, scale: { sp: "rat", n: 1 } }, { k: "lust", n: 6 }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 14 damage, +1 per rat part (up to +4). Apply 6 lust. +1 rat pressure. Cooldown 2." });
-FS.card("Demon Surge", { tf: true, sp: "demon", replaces: ["Throb", "Guard"], cd: 2, fx: [{ k: "lust", n: 14, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 14 lust, +1 per demon part (up to +4). Gain 5 lust. +1 demon pressure. Cooldown 2." });
-FS.card("Stag Surge", { tf: true, sp: "stag", replaces: ["Throb", "Guard"], cd: 2, fx: [{ k: "dmg", n: 16, scale: { sp: "stag", n: 1 } }, { k: "block", n: 5 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 16 damage, +1 per stag part (up to +4). Gain 5 block. +1 stag pressure. Cooldown 2." });
-FS.card("Corvid Surge", { tf: true, sp: "corvid", replaces: ["Throb", "Guard"], cd: 2, fx: [{ k: "dmg", n: 8, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 2 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 8 damage, +1 per corvid part (up to +4). Draw 2. +1 corvid pressure. Cooldown 2." });
+FS.card("Rat Surge", { tf: true, sp: "rat", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 14, scale: { sp: "rat", n: 1 } }, { k: "lust", n: 6 }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 14 damage, +1 per rat part (up to +4). Apply 6 lust. +1 rat pressure. Cooldown 2." });
+FS.card("Demon Surge", { tags: ["Hex"], tf: true, sp: "demon", replaces: "Guard", cd: 2, fx: [{ k: "lust", n: 14, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 14 lust, +1 per demon part (up to +4). Gain 5 lust. +1 demon pressure. Cooldown 2." });
+FS.card("Stag Surge", { tf: true, sp: "stag", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 16, scale: { sp: "stag", n: 1 } }, { k: "block", n: 5 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 16 damage, +1 per stag part (up to +4). Gain 5 block. +1 stag pressure. Cooldown 2." });
+FS.card("Corvid Surge", { tf: true, sp: "corvid", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 8, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 2 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 8 damage, +1 per corvid part (up to +4). Draw 2. +1 corvid pressure. Cooldown 2." });
 CUR_FILE = "content/cards/takeover.js";
 // LUST TAKEOVER cards: never in the deck. As Lust climbs during a fight, ordinary cards in the hand and draw pile are swapped for these (see updateTakeover).
 // They revert when the fight ends. level = first takeover level that can produce it. needAny: only appears if the body has one of those tags.
@@ -1488,43 +1571,68 @@ FS.card("Present Yourself", { takeover: true, level: 3, fx: [{ k: "selfLust", n:
 FS.card("Moan", { takeover: true, level: 4, fx: [{ k: "selfLust", n: 9 }], text: "Gain 9 lust." });
 FS.card("Drop To Your Knees", { takeover: true, level: 5, fx: [{ k: "selfLust", n: 15 }], text: "Gain 15 lust." });
 FS.card("Give In", { takeover: true, level: 6, fx: [{ k: "selfLust", n: 30 }], text: "Gain 30 lust." });
+CUR_FILE = "content/curses/bull_broken.js";
+// One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
+FS.curse("Bull-Broken", { removeCost: 80, tags: ["Curse", "Herd", "Instinct"], icon: "\u2649", brief: "You submit to bulls on sight", autoLoseVs: "bull",
+  submitText: "[placeholder] One look at him and your knees give. You don't fight. You present.",
+  text: "[placeholder] Any fight against a bull ends before it starts: you submit, and lose." });
+CUR_FILE = "content/curses/cowbell.js";
+// One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
+// A lock accessory: locks (slots) + lockSp "bull" hold every cow part in those slots as it is (other parts can still turn cow); lockGrowth stops a size shrinking.
+FS.curse("Cowbell", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u266A", brief: "Head and hide stay cow; Moo in your deck", locks: ["head", "covering"], lockSp: "bull", cards: ["Moo"], stats: { wit: -1 },
+  text: "[placeholder] A brass bell on a leather collar. Your cow head and hide stay as they are. An unwanted Moo takes your Focus. Wit -1." });
 CUR_FILE = "content/curses/demons_brand.js";
-FS.curse("Demon's Brand", { removeCost: 35, icon: "\u26E7", brief: "Demons +25% lust on you; your demon cards +3", mods: { lustTakenVs_demon: 25, cardBonus_demon: 3 }, stats: { will: -2 }, text: "Demons inflict 25% more lust on you, but your demon cards hit 3 harder. Will -2." });
+FS.curse("Demon's Brand", { removeCost: 35, tags: ["Curse", "Brand", "Demon"], icon: "\u26E7", brief: "More lust from Demon foes and Hexes; your Demon cards +3", mods: { lustTakenVs_demon: 25, lustTakenTag_Hex: 25, cardBonus_Demon: 3 }, stats: { will: -2 },
+  text: "You take 25% more lust from Demon foes, and 25% more from Hexes (they stack). Your own Demon cards hit 3 harder. Will -2." });
+CUR_FILE = "content/curses/ear_tag.js";
+// One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
+// A lock accessory: locks (slots) + lockSp "bull" hold every cow part in those slots as it is (other parts can still turn cow); lockGrowth stops a size shrinking.
+FS.curse("Ear Tag", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u25B2", brief: "Head and horns stay cow", locks: ["head", "horns"], lockSp: "bull", stats: { will: -1 },
+  text: "[placeholder] A yellow tag punched through one ear, with a herd number on it. Your cow head and horns stay as they are. Will -1." });
 CUR_FILE = "content/curses/hair_trigger.js";
 // Hair Trigger: in a fight against a foe your orientation applies to, any Lust you gain has a chance to take you straight to 100 (the normal lust-defeat scene follows).
 // onLustGain.chance is the chance per Lust gain. dispel: this curse can only be removed by the dispel (healer: coin plus the item), never by a normal lift.
-FS.curse("Hair Trigger", { removeCost: 120, icon: "\u26A1",
+FS.curse("Hair Trigger", { removeCost: 120, tags: ["Curse", "Hex"], icon: "\u26A1",
   onLustGain: { chance: 0.2, needs: "attracted", text: "One touch too many. Your fat little cock jerks, you come in your trousers mid-fight, and your knees go." },
   dispel: { coin: 120, item: "binding_salt", why: "[placeholder: the healer says breaking a hex like this one takes 120 coin and a pinch of binding salt]" },
   text: "Against foes you are attracted to, any Lust you gain has a 20% chance to make you climax at once and lose. It can only be dispelled: 120 coin and a pinch of binding salt." });
-CUR_FILE = "content/curses/milk_heavy.js";
-// Milk-Heavy: the St. Angus milk change (placeholder). Its card replaces the human Perfect Shot (else a spare Throb): curse cards swap out what they touch, never add.
-FS.curse("Milk-Heavy", { removeCost: 20, icon: "\u25C9", brief: "Your chest fights for you", cards: ["Titty Squeeze"],
-  text: "[placeholder: the St. Angus dairy milk has made your chest heavy and full.] Titty Squeeze replaces Perfect Shot." });
-FS.card("Titty Squeeze", { replaces: ["Perfect Shot", "Throb"], fx: [{ k: "lust", n: 12 }, { k: "selfLust", n: 3 }, { k: "heal", n: 4 }], text: "Apply 12 lust. Gain 3 lust. Heal 4." });
+CUR_FILE = "content/curses/herd_bound.js";
+// One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
+FS.curse("Herd-Bound", { removeCost: 80, tags: ["Curse", "Herd"], icon: "\u2302", brief: "You can't leave St. Angus", noLeave: "stangus", noLeaveWhy: "[placeholder] You can't make yourself leave the herd.",
+  text: "[placeholder] You can't bring yourself to sail away from St. Angus." });
 CUR_FILE = "content/curses/needy.js";
-FS.curse("Needy", { removeCost: 20, hourLust: 1, hourLustCap: 50, icon: "\u2766", brief: "The lust flood starts a level early", mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier (once Lust is 5+)." });
+FS.curse("Needy", { removeCost: 20, tags: ["Curse", "Demon", "Instinct"], cards: ["Throb"], hourLust: 1, hourLustCap: 50, icon: "\u2766", brief: "The lust flood starts a level early", mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier (once Lust is 5+). An unwanted Throb takes a slot in your deck." });
+CUR_FILE = "content/curses/nipple_rings.js";
+// One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
+// A lock accessory: locks (slots) + lockSp "bull" hold every cow part in those slots as it is (other parts can still turn cow); lockGrowth stops a size shrinking.
+FS.curse("Nipple Rings", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u25CB", brief: "Chest can't shrink; +10% lust taken", locks: ["genitals"], lockSp: "bull", lockGrowth: ["bust"], mods: { lustTakenPct: 10 },
+  text: "[placeholder] Heavy rings through both nipples. Your breasts can't shrink and your cow sex stays as it is. You take 10% more lust." });
+CUR_FILE = "content/curses/nose_ring.js";
+// One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
+// A lock accessory: locks (slots) + lockSp "bull" hold every cow part in those slots as it is (other parts can still turn cow); lockGrowth stops a size shrinking.
+FS.curse("Nose Ring", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u25CE", brief: "Bulls +25% lust on you", locks: ["head", "lowerBody"], lockSp: "bull", mods: { lustTakenVs_bull: 25 }, stats: { grace: -1 },
+  text: "[placeholder] A ring through your nose, just right for leading you by. Your cow head and legs stay as they are. Bulls inflict 25% more lust on you. Grace -1." });
 CUR_FILE = "content/curses/rut.js";
-FS.curse("Rut", { removeCost: 15, compelLust: 50, icon: "\u2668", brief: "Lust 50+: sexual cards compelled", cards: ["Rutting Shove"], stats: { might: 1, charm: 1, wit: -2 }, text: "While Lust is 50+, your sexual cards are compelled. Rutting Shove takes a Guard slot. Might +1, Charm +1, Wit -2 (a smaller hand)." });
-FS.card("Rutting Shove", { replaces: "Guard", fx: [{ k: "dmg", n: 11 }, { k: "lust", n: 4 }, { k: "selfLust", n: 5 }], text: "Deal 11 damage. Apply 4 lust. Gain 5 lust." });
+FS.curse("Rut", { removeCost: 15, tags: ["Curse", "Instinct"], compelLust: 50, icon: "\u2668", brief: "Lust 50+: sexual cards compelled", cards: ["Rutting Shove"], stats: { might: 1, charm: 1, wit: -2 }, text: "While Lust is 50+, your sexual cards are compelled. Rutting Shove takes a Guard slot. Might +1, Charm +1, Wit -2 (a smaller hand)." });
+FS.card("Rutting Shove", { tags: ["Instinct"], replaces: "Guard", fx: [{ k: "dmg", n: 11 }, { k: "lust", n: 4 }, { k: "selfLust", n: 5 }], text: "Deal 11 damage. Apply 4 lust. Gain 5 lust." });
 CUR_FILE = "content/curses/sensitive_spot.js";
-FS.curse("Sensitive Spot", { removeCost: 15, icon: "\u2737", brief: "+25% lust taken", mods: { lustTakenPct: 25 }, stats: { grace: -1 }, text: "You take 25% more lust. Grace -1." });
+FS.curse("Sensitive Spot", { removeCost: 15, tags: ["Curse"], icon: "\u2737", brief: "+25% lust taken", mods: { lustTakenPct: 25 }, stats: { grace: -1 }, text: "You take 25% more lust. Grace -1." });
 CUR_FILE = "content/items/binding_salt.js";
 FS.item("binding_salt", { name: "Binding Salt", text: "A pinch of grey salt in a twist of paper, cold to the touch. Healers use it to break hexes that won't lift." });
 CUR_FILE = "content/items/cooling_tonic.js";
 FS.item("cooling_tonic", { name: "Cooling Tonic", text: "A little blue bottle of cold, bitter tonic. One swallow takes the heat out of you.",
     use: [{ k: "lust", n: -25 }],
-    card: { replaces: "Throb", fx: [{ k: "selfLust", n: -20 }, { k: "selfMind", n: 4 }], text: "Lose 20 lust. Recover 4 Mind." } });
+    card: { tags: ["Potion"], fx: [{ k: "selfLust", n: -20 }, { k: "selfMental", n: 4 }], text: "Lose 20 lust. Win back up to 4 Mental." } });
 CUR_FILE = "content/items/dragon_token.js";
 FS.item("dragon_token", { name: "Dragon Token", text: "[placeholder item] A scale on a cord. Proof you have been to Scalefall." });
 CUR_FILE = "content/items/grog_bottle.js";
 FS.item("grog_bottle", { name: "Grog Bottle", text: "A corked bottle of rough grog. It smells strong enough to strip paint.",
     use: [{ k: "status", id: "drunk" }],                                                   // used from the pack, outside combat
-    card: { replaces: "Focus", fx: [{ k: "selfLust", n: 6 }, { k: "selfMind", n: 10 }, { k: "draw", n: 1 }], text: "Liquid courage: recover 10 Mind. Gain 6 lust. Draw 1." } });   // in a fight it takes the Focus slot
+    card: { tags: ["Potion"], replaces: "Focus", fx: [{ k: "selfLust", n: 6 }, { k: "selfMental", n: 10 }, { k: "draw", n: 1 }], text: "Liquid courage: win back up to 10 Mental. Gain 6 lust. Draw 1." } });   // in a fight it takes the Focus slot
 CUR_FILE = "content/items/healing_ration.js";
 FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hardtack and salt fish. It tastes awful, and it mends you.",
     use: [{ k: "hp", n: 15 }],
-    card: { replaces: "Throb", fx: [{ k: "heal", n: 16 }], text: "Heal 16." } });
+    card: { fx: [{ k: "heal", n: 16 }], text: "Heal 16." } });
 CUR_FILE = "content/items/sea_charm.js";
 FS.item("sea_charm", { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." });
 CUR_FILE = "content/kinks/feet.js";
@@ -1569,6 +1677,8 @@ FS.kink("straight", { name: "Straight (imposed)", card: "Fixate: Straight", orie
     } });
 CUR_FILE = "content/bad_ends/fallen.js";
 FS.badEnd("fallen", { title: "Corruption", text: `[placeholder: bad end. Your Corruption reached 100 and you stopped being someone who could come back from it.]` });
+CUR_FILE = "content/bad_ends/herd.js";
+FS.badEnd("herd", { title: "Part of the Herd", text: `[placeholder: bad end. Belled, tagged and ringed, you stop thinking of yourself as anything but one of the Hollis Farm herd. You don't remember Pencreak. You don't miss it.]` });
 CUR_FILE = "content/bad_ends/hollow.js";
 FS.badEnd("hollow", { title: "Hollow", text: `[placeholder: bad end. Your Mental ran out and nothing in you minds anymore.]` });
 CUR_FILE = "content/scenes/core.js";
@@ -1707,11 +1817,33 @@ FS.dialogue("otter_deckhand", {
   }
 });
 FS.scene("otter_bar_end", { text: `[placeholder: the end hook's scene: you step out of the bar]` });
+CUR_FILE = "content/enemies/cowgirl.js";
+// Cowgirl: a huge, doting farmgirl of Hollis Farm who wants to feed you until you're one of the herd (a converter: her milk changes you, mid-fight and on a loss).
+// Beating one sets the flag beat_cowgirl, and from then on the Herd Bull (herd_bull.js) treats you as a threat.
+FS.card("Udder Smother", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 8 }], text: "Deal 6 damage. Apply 8 lust." });
+FS.card("Hip Check", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
+FS.card("Fresh Milk", { tags: ["Bovine", "Milk"], replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 6 }, { k: "grow", what: "bust", n: 1 }, { k: "tf", form: "bull", n: 1, chance: 0.5 }],
+  text: "Feed the target: apply 6 lust, their chest swells, and half the time a part turns bovine. Cooldown 2." });
+FS.card("Herd Lullaby", { tags: ["Bovine", "Conditioning"], replaces: "Focus", fx: [{ k: "mental", n: 8 }], text: "Erode 8 Mental." });
+FS.card("Big Hug", { tags: ["Bovine"], replaces: "Guard", tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }], text: "Deal 10 damage. Apply 12 lust. Wound up a turn ahead. Cooldown 3." });
+FS.enemy("cowgirl", { name: "Cowgirl", species: "bull", archetype: "doting milkmaid", sex: "f", hp: 44, reason: "converter", heightRange: [198, 214],
+    body: { form: "bull", sex: "f", pro: "she", height: 200, torso: "soft", coin: 6, numbers: { breasts: 16, ass: 9 } },
+    tags: ["bull", "cow", "big"], kinkTags: ["huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: { form: "bull", n: 1 },
+    lust: { max: 55, resist: 0, likes: ["small", "tiny"], dislikes: [], note: "[placeholder] Wants to mother you, then milk you." },
+    desc: `[placeholder: a cowgirl of {{Hollis Farm}} towers over you, seven feet and then some, with an udder-heavy chest straining a gingham dress. She looks you up and down and tuts. "Oh, you poor scrawny thing. Let's get some milk in you."]`,
+    mental: 30, weak: "lust", goal: "lust", moves: ["Udder Smother", "Hip Check", "Fresh Milk", "Herd Lullaby", "Big Hug"] });
+
+FS.scene("win_cowgirl", { text: `[placeholder: the cowgirl sits down hard in the grass, flushed and pouting. "Well! You didn't have to be so rough." Across the field, a very large bull has stopped grazing to watch you.]`,
+    fx: [{ k: "flag", f: "beat_cowgirl" }],
+    choices: [{ text: "Take her coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Let her feed you anyway", fx: [{ k: "tf", form: "bull", n: 1 }, { k: "grow", what: "bust", n: 1 }, { k: "lust", n: 6 }, { k: "hp", n: 10 }] }, { text: "Walk away" }] });
+
+FS.scene("lose_cowgirl", { text: `[placeholder: the cowgirl scoops you up like a calf and settles you in her lap with your face against her chest. She doesn't let you up until you've drunk your fill, and then some. "There. Isn't that better? You'll fill out lovely."]`,
+    fx: [{ k: "grow", what: "bust", n: 2 }, { k: "grow", what: "ass", n: 1 }, { k: "grow", what: "height", n: 1 }, { k: "mental", n: -2 }] });
 CUR_FILE = "content/enemies/fennec.js";
-// The fennec's moveset (swapped into her body, you get these): Mind attacks and cunning tricks.
-FS.card("Hypnotise", { replaces: "Focus", cd: 3, fx: [{ k: "skip" }, { k: "mind", n: 4 }], text: "The target skips their next move. 4 Mind damage. Cooldown 3." });
-FS.card("Whisper", { replaces: "Flirt", fx: [{ k: "mind", n: 8 }], text: "8 Mind damage." });
-FS.card("Pocket Watch", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "mind", n: 16 }], text: "16 Mind damage. Wound up a turn ahead. Cooldown 3." });
+// The fennec's moveset (swapped into her body, you get these): hypnosis that erodes Mental, and cunning tricks.
+FS.card("Hypnotise", { tags: ["Hypnosis"], replaces: "Focus", cd: 3, fx: [{ k: "mental", n: 8 }, { k: "skip" }], text: "Erode 8 Mental. The target skips their next move. Cooldown 3." });
+FS.card("Whisper", { tags: ["Hypnosis"], replaces: "Flirt", fx: [{ k: "mental", n: 13 }], text: "Erode 13 Mental." });
+FS.card("Pocket Watch", { tags: ["Hypnosis"], tele: true, cd: 3, fx: [{ k: "mental", n: 26 }], text: "Erode 26 Mental. Wound up a turn ahead. Cooldown 3." });
 FS.card("Sand Toss", { replaces: "Guard", fx: [{ k: "dmg", n: 4 }, { k: "weaken" }, { k: "block", n: 4 }], text: "Deal 4 damage. The target's next attack deals half. Gain 4 block." });
 FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", sex: "f", hp: 36, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
    
@@ -1719,7 +1851,7 @@ FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoun
     tags: ["fennec", "pirate", "furred"], kinkTags: ["paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "[placeholder] A small, quick, flirty scoundrel." },
     desc: `[placeholder: describe the fennec pirate. A small sand-furred fox with huge ears, a tricorn hat, and quick, bare, clever feet]`,
-    mind: 34, weak: "lust", goal: "mind", moves: ["Hypnotise", "Whisper", "Pocket Watch", "Sand Toss"] });
+    mental: 34, weak: "lust", goal: "mental", moves: ["Hypnotise", "Whisper", "Pocket Watch", "Sand Toss"] });
 
 FS.scene("win_fennec", { text: `[placeholder: win scene, Fennec Pirate]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
@@ -1728,17 +1860,17 @@ FS.scene("lose_fennec", { text: `[placeholder: loss scene, Fennec Pirate. She ta
     fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }, { k: "kink", id: "paws" }] });
 CUR_FILE = "content/enemies/goblin_f.js";
 // Female goblins fight a little (goblin arms and head) but mainly throw potions. Some potions change the target mid-fight (minor TF).
-FS.card("Lust Draught", { replaces: "Flirt", fx: [{ k: "lust", n: 12 }], text: "Throw a potion: apply 12 lust." });
-FS.card("Swelling Draught", { replaces: "Strike", cd: 2, fx: [{ k: "lust", n: 7 }, { k: "grow", what: "auto", n: 1 }], text: "Throw a potion: apply 7 lust, and the target's cock or chest swells. Cooldown 2." });
-FS.card("Green Tonic", { replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 6 }, { k: "tfPart", slot: "arms", id: "goblin", chance: 0.5 }], text: "Throw a potion: apply 6 lust. Half the time the target's arms turn goblin. Cooldown 3." });
-FS.card("Big Jug", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "lust", n: 22 }], text: "Throw a big jug: apply 22 lust. Wound up a turn ahead. Cooldown 3." });
+FS.card("Lust Draught", { tags: ["Potion"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }], text: "Throw a potion: apply 12 lust." });
+FS.card("Swelling Draught", { tags: ["Potion"], replaces: "Strike", cd: 2, fx: [{ k: "lust", n: 7 }, { k: "grow", what: "auto", n: 1 }], text: "Throw a potion: apply 7 lust, and the target's cock or chest swells. Cooldown 2." });
+FS.card("Green Tonic", { tags: ["Potion"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 6 }, { k: "tfPart", slot: "arms", id: "goblin", chance: 0.5 }], text: "Throw a potion: apply 6 lust. Half the time the target's arms turn goblin. Cooldown 3." });
+FS.card("Big Jug", { tags: ["Potion"], tele: true, cd: 3, fx: [{ k: "lust", n: 22 }], text: "Throw a big jug: apply 22 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, prejudice: { orc: "hostile" },   // placeholder fit (cock area, inches) and prejudice
     name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 34, reason: "none",
     body: { form: "goblin", sex: "f", pro: "she", height: 144, coin: 14, numbers: { breasts: 8, ass: 8 } },
     tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },
     desc: `[placeholder: describe the goblin pirate. Busty, green, half-dressed, and entirely focused on getting you under her]`,
-    mind: 26, weak: "mind", goal: "lust", moves: ["Lust Draught", "Swelling Draught", "Green Tonic", "Big Jug"] });
+    mental: 26, weak: "hp", goal: "lust", moves: ["Lust Draught", "Swelling Draught", "Green Tonic", "Big Jug"] });
 
 FS.scene("win_goblin_f", { text: `[placeholder: win scene, Goblin Pirate (F)]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
@@ -1749,24 +1881,58 @@ She digs through your pockets on the way up and comes out with a fistful of coin
 CUR_FILE = "content/enemies/goblin_m.js";
 // Male goblins fight: cutlass work, a telegraphed lunge, and jeering.
 FS.card("Cutlass Slash", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Lunge", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 17 }], text: "Deal 17 damage. Wound up a turn ahead. Cooldown 3." });
-FS.card("Jeer", { replaces: "Flirt", fx: [{ k: "dmg", n: 4 }, { k: "mind", n: 5 }], text: "Deal 4 damage. 5 Mind damage." });
+FS.card("Lunge", { tele: true, cd: 3, fx: [{ k: "dmg", n: 17 }], text: "Deal 17 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Jeer", { replaces: "Flirt", fx: [{ k: "dmg", n: 4 }, { k: "weaken" }], text: "Deal 4 damage. The target's next attack deals half." });
 FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", sex: "m", hp: 28, reason: "none",
     body: { form: "goblin", sex: "m", pro: "he", height: 140, coin: 12 },
     tags: ["goblin", "pirate"], kinkTags: ["sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 30, resist: -0.25, likes: ["small"], dislikes: [], note: "[placeholder] Easily toppled. Weak to lust." },
     desc: `[placeholder: describe the goblin pirate. A scrawny cutthroat with a rusty cutlass and a lot of nerve]`,
-    mind: 22, weak: "lust", goal: "hp", moves: ["Cutlass Slash", "Lunge", "Jeer"] });
+    mental: 22, weak: "lust", goal: "hp", moves: ["Cutlass Slash", "Lunge", "Jeer"] });
 
 // A loss may change you only if the foe has a reason (ENEMIES[*].reason: contagious or converter). See docs/COMBAT_AUDIT.md.
 FS.scene("win_goblin_m", { text: `[placeholder: win scene, Goblin Pirate (M)]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
 
 FS.scene("lose_goblin_m", { text: `[placeholder: loss scene, Goblin Pirate (M). He takes coin]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
+CUR_FILE = "content/enemies/herd_bull.js";
+// The Herd Bull guards Hollis Farm's cows. He ignores you until you beat a cowgirl (flag beat_cowgirl); then he is very hard and very aggressive, and can't be fled.
+// Each loss rolls ONE effect from the pool below (more cow, a lock accessory, a cow name, Bull-Broken, Herd-Bound). With both Bull-Broken and Herd-Bound, a loss can end the run.
+FS.card("Horn Hook", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Trample", { tags: ["Bovine"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22, pierce: true }], text: "Deal 22 damage. Ignores block. Wound up a turn ahead. Cooldown 3." });
+FS.card("Bellow", { tags: ["Bovine", "Conditioning"], replaces: "Flirt", fx: [{ k: "mental", n: 10 }, { k: "weaken" }], text: "Erode 10 Mental. The target's next attack deals half." });
+FS.card("Claim", { tags: ["Bovine", "Musk"], replaces: "Focus", cd: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 14 }, { k: "tf", form: "bull", n: 1, chance: 0.3 }], text: "Deal 6 damage. Apply 14 lust. A 3 in 10 chance a part turns bovine. Cooldown 2." });
+FS.card("Stamp and Snort", { tags: ["Bovine"], replaces: "Guard", fx: [{ k: "block", n: 10 }, { k: "dmg", n: 6 }], text: "Gain 10 block. Deal 6 damage." });
+FS.card("Frenzy", { tags: ["Bovine"], replaces: "Strike", cd: 2, fx: [{ k: "dmg", n: 9 }, { k: "dmg", n: 7, vs: { hpBelow: 0.5 } }], text: "Deal 9 damage. +7 if the target is under half HP. Cooldown 2." });
+FS.enemy("herd_bull", { name: "Herd Bull", species: "bull", archetype: "jealous herd guard", sex: "m", hp: 54, reason: "converter", heightRange: [230, 245], unfleeable: true,
+    body: { form: "bull", sex: "m", pro: "he", height: 236, torso: "stocky", coin: 12, numbers: { cockLen: 20 } },
+    tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 70, resist: 0.25, likes: ["cow"], dislikes: [], note: "[placeholder] Possessive. Every cow on the farm is his, and you hurt one." },
+    desc: `[placeholder: the Herd Bull of {{Hollis Farm}}. Nearly eight feet of black hide, horns like a gate, a ring through his nose. He has seen what you did to one of his cows, and he lowers his head.]`,
+    mental: 40, weak: "lust", goal: "hp", moves: ["Horn Hook", "Trample", "Bellow", "Claim", "Stamp and Snort", "Frenzy"] });
+
+FS.scene("win_herd_bull", { text: `[placeholder: the Herd Bull goes down on his knees, blowing hard. The cows at the fence have gone very quiet.]`,
+    choices: [{ text: "Take his coin (12 coin)", fx: [{ k: "coin", n: 12 }] }, { text: "Walk away" }] });
+
+// The loss pool. Conds keep an effect from repeating; weights are placeholders. The prose is placeholder throughout.
+const HERD_COW_NAMES = ["Daisy", "Buttercup", "Clover", "Bessie", "Honey", "Maple", "Peaches", "Dolly", "Nellie", "Rosie"];
+const HERD_LOCK = (id, what) => ({ id: "lock_" + id.toLowerCase().replace(/\W+/g, "_"), w: 2, cond: { notCurse: id },
+  text: `[placeholder: while you're still dazed, the farmhands fit you with ${what}. Something about home slips out of reach as they do.]`,
+  fx: [{ k: "curse", pool: [id] }, { k: "mental", n: -5 }, { k: "record", art: "a cow of Hollis Farm" }] });
+FS.scene("lose_herd_bull", { text: `[placeholder: the Herd Bull pins you in the mud and takes his time making clear whose farm this is.]`,
+    fx: [{ k: "roll", list: [
+      { id: "more_cow", w: 4, text: `[placeholder: afterwards the cows take turns feeding you, and you grow into it.]`,
+        fx: [{ k: "tf", form: "bull", n: 2 }, { k: "grow", what: "bust", n: 2 }, { k: "grow", what: "ass", n: 1 }, { k: "grow", what: "height", n: 1 }, { k: "mental", n: -3 }] },
+      HERD_LOCK("Cowbell", "a cowbell on a collar"), HERD_LOCK("Ear Tag", "an ear tag"), HERD_LOCK("Nipple Rings", "a pair of nipple rings"), HERD_LOCK("Nose Ring", "a nose ring"),
+      { id: "cow_name", w: 2, fx: [{ k: "rename", names: HERD_COW_NAMES, text: "[placeholder: the farmhands call you [newname] now. After a while, so do you.]" }, { k: "mental", n: -3 }] },
+      { id: "bull_broken", w: 1, cond: { notCurse: "Bull-Broken" }, text: `[placeholder: something in you gives way for good.]`, fx: [{ k: "curse", pool: ["Bull-Broken"] }] },
+      { id: "herd_bound", w: 1, cond: { notCurse: "Herd-Bound" }, text: `[placeholder: the thought of the ship makes you uneasy now.]`, fx: [{ k: "curse", pool: ["Herd-Bound"] }] },
+      { id: "the_herd", w: 6, cond: { allOf: [{ curse: "Bull-Broken" }, { curse: "Herd-Bound" }] }, text: `[placeholder: you don't get up this time. You don't want to.]`, fx: [{ k: "badEnd", id: "herd" }] }
+    ] }] });
 CUR_FILE = "content/enemies/imp.js";
 // The imp's moveset (it goes with his body: sign the Deal and these are yours). Lust magic with a Corruption kickback, a telegraphed Hellfire, contract tricks.
-FS.card("Brimstone Kiss", { replaces: "Flirt", fx: [{ k: "lust", n: 12 }, { k: "corr", n: 1 }], text: "Apply 12 lust. The caster gains 1 Corruption." });
-FS.card("Hellfire", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
-FS.card("Fine Print", { replaces: "Guard", fx: [{ k: "block", n: 6 }, { k: "mind", n: 7 }], text: "Gain 6 block. 7 Mind damage." });
+FS.card("Brimstone Kiss", { tags: ["Hex", "Demon"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }, { k: "corr", n: 1 }], text: "Apply 12 lust. The caster gains 1 Corruption." });
+FS.card("Hellfire", { tags: ["Hex", "Demon"], tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Fine Print", { tags: ["Demon"], replaces: "Guard", fx: [{ k: "block", n: 6 }, { k: "mental", n: 7 }], text: "Gain 6 block. Erode 7 Mental." });
 FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", sex: "m", hp: 40, reason: "converter",
     body: { form: "demon", sex: "m", pro: "he", corruption: 35, coin: 25 },
     heightRange: [61, 91],   // 2'0" to 3'0", rolled per imp
@@ -1781,7 +1947,7 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
     tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
     lust: { max: 50, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
     desc: `[placeholder: describe the imp. A small horned devil, 2 to 3 feet tall, holding out a pen and a very long contract]`,
-    mind: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print"] });
+    mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print"] });
 
 FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
 
@@ -1798,17 +1964,17 @@ FS.scene("imp_suck", { text: `[placeholder: you do it, and it is thorough. He le
 FS.scene("imp_deal", { text: `[placeholder: you sign. The imp walks off wearing your old body, and you are left in his]` });
 CUR_FILE = "content/enemies/minotaur.js";
 // The minotaur's musk is contagious: Rut Musk can start a bull change mid-fight.
-FS.card("Gore", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Bull Rush", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
-FS.card("Snort", { replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 6 }], text: "Apply 8 lust. Gain 6 block." });
-FS.card("Rut Musk", { replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 10 }, { k: "tf", form: "bull", n: 1, chance: 0.25 }], text: "Apply 10 lust. A 1 in 4 chance the target changes a part toward bull. Cooldown 3." });
-FS.card("Pin Down", { replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
-FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 50, reason: "contagious",
+FS.card("Gore", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Bull Rush", { tags: ["Bovine"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Snort", { tags: ["Bovine", "Musk"], replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 6 }], text: "Apply 8 lust. Gain 6 block." });
+FS.card("Rut Musk", { tags: ["Bovine", "Musk"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 10 }, { k: "tf", form: "bull", n: 1, chance: 0.25 }], text: "Apply 10 lust. A 1 in 4 chance the target changes a part toward bull. Cooldown 3." });
+FS.card("Pin Down", { tags: ["Bovine"], replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
+FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 44, reason: "contagious",
     body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
     lust: { max: 50, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
     desc: `The minotaur stands 6'8" before you count the horns: a wall of brown hide and muscle with a brass ring through his nose. He wears a leather belt with a purse on it and nothing else. His 15 inch cock hangs half-hard between his thighs, dark and wet at the tip, over a pair of balls as big as your fists. You smell him before you see him. Hot musk, sweat and hay, carried on the wind across the whole field. He snorts, scrapes the dirt with a hoof, and lowers his horns.`,
-    mind: 30, weak: "lust", goal: "hp", moves: ["Gore", "Bull Rush", "Snort", "Rut Musk", "Pin Down"] });
+    mental: 30, weak: "lust", goal: "hp", moves: ["Gore", "Bull Rush", "Snort", "Rut Musk", "Pin Down"] });
 
 FS.scene("win_minotaur", { text: `The minotaur drops to one knee, then onto his back in the grass, chest heaving. His cock hasn't softened at all. It lies up along his belly, all 15 inches, leaking a clear puddle into his hide.
 "Hrrn. Good fight," he rumbles. "You want something, take it. Purse is on the belt."
@@ -1820,29 +1986,29 @@ He pulls out with a wet sound and pats your rump. "Good," he says, and walks off
 You lie there a long while. Your skin is hot all over. When you sniff your wrist, the musk is coming off you too.`, fx: [{ k: "mental", n: -4 }] });
 CUR_FILE = "content/enemies/orc.js";
 FS.card("Heavy Swing", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Haymaker", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 20 }], text: "Deal 20 damage. Wound up a turn ahead. Cooldown 3." });
-FS.card("Roar", { replaces: "Flirt", fx: [{ k: "mind", n: 9 }], text: "9 Mind damage." });
+FS.card("Haymaker", { tele: true, cd: 3, fx: [{ k: "dmg", n: 20 }], text: "Deal 20 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Roar", { replaces: "Flirt", fx: [{ k: "block", n: 6 }, { k: "weaken" }], text: "Gain 6 block. The target's next attack deals half." });
 FS.card("Brace", { replaces: "Guard", fx: [{ k: "block", n: 12 }], text: "Gain 12 block." });
 FS.enemy("orc", { name: "Orc Brute", species: "human", archetype: "sweaty bruiser", sex: "m", hp: 40, reason: "none",
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 205, torso: "stocky", coin: 10, numbers: { cockLen: 9 } },
     tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0.15, likes: ["small"], dislikes: ["monstrous"], note: "[placeholder] Big, sweaty and plain." },
     desc: `[placeholder: describe the orc brute. A tusked, scarred dockhand the size of a doorway, sweating through his shirt]`,
-    mind: 22, weak: "mind", goal: "hp", moves: ["Heavy Swing", "Haymaker", "Roar", "Brace"] });
+    mental: 22, weak: "lust", goal: "hp", moves: ["Heavy Swing", "Haymaker", "Roar", "Brace"] });
 
 FS.scene("win_orc", { text: `[placeholder: win scene, Orc Brute]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
 
 FS.scene("lose_orc", { text: `[placeholder: loss scene, Orc Brute. He takes coin and carries you off like luggage]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] });
 CUR_FILE = "content/enemies/otter.js";
 FS.card("Boarding Axe", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Belly Flop", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust", n: 8 }], text: "Deal 12 damage. Apply 8 lust. Wound up a turn ahead. Cooldown 3." });
-FS.card("Wink and Grin", { replaces: "Flirt", fx: [{ k: "lust", n: 9 }, { k: "mind", n: 2 }], text: "Apply 9 lust. 2 Mind damage." });
+FS.card("Belly Flop", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust", n: 8 }], text: "Deal 12 damage. Apply 8 lust. Wound up a turn ahead. Cooldown 3." });
+FS.card("Wink and Grin", { replaces: "Flirt", fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust." });
 FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sailor", sex: "m", hp: 36, reason: "none",
     body: { form: "otter", sex: "m", pro: "he", height: 176, coin: 16 },
     tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
     desc: `A sleek brown otter in a [pick]salt-stained[|]faded[/pick] sailor's vest and not much else, with a boarding axe slung easy over one shoulder. He smells of brine and [pick]old sweat[|]a long week at sea[/pick], and he's grinning at you like this is the best part of his day. His tail sways behind him, thick and heavy; his feet are bare and webbed, planted wide on the boards like he's never lost his footing in his life.`,
-    mind: 26, weak: "lust", goal: "lust", moves: ["Boarding Axe", "Belly Flop", "Wink and Grin"] });
+    mental: 26, weak: "lust", goal: "lust", moves: ["Boarding Axe", "Belly Flop", "Wink and Grin"] });
 
 FS.scene("win_otter", { text: `The otter goes down on his rump with a grunt and a laugh, and his axe skitters off out of reach. He doesn't go for it. He just leans back on his elbows, vest fallen open, and looks you over. "Alright, you got me," he says. "Purse is on my belt. Or..." He lets his legs fall open a little, sheath fattening in the fur between them, and wiggles his toes at you. "You could take something else. Up to you, mate."`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
@@ -1901,17 +2067,19 @@ FS.note("egg_found", { at: "scalefall", text: "[placeholder] You found the crack
 FS.relieveWhere("scalefall", "You find a warm ledge out of the wind and get your hand on yourself.");
 CUR_FILE = "content/islands/stangus.js";
 FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
-    desc: `[placeholder: describe St. Angus, fertile idyllic farmland. The Treatment and the herd culture are not written yet]`,
+    desc: `[placeholder: describe {{St. Angus}}, fertile idyllic farmland. The cows and bulls of {{Hollis Farm}} work the pasture; the sheep of the {{Temperance Flock}} keep the chapel]`,
     lock: { cond: { flag: "found_angus" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at St. Angus]`,
     areas: {
       landing: { name: "Landing", desc: `[placeholder: describe the landing stage where the ferries and cattle barges come in]` },
       farmlands: { name: "Farmlands", drawChance: 0.33, desc: `[placeholder: describe the farmlands]`,
         ambush: { chance: 0.25, list: [
+          { enemy: "cowgirl", w: 2 }, { enemy: "herd_bull", w: 2, cond: { flag: "beat_cowgirl" } },
           { enemy: "minotaur", w: 1, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
         ] } },
       backfields: { name: "Back Fields", desc: `[placeholder: describe the back fields]`,
         ambush: { chance: 0.45, list: [
+          { enemy: "herd_bull", w: 3, cond: { flag: "beat_cowgirl" } },
           { enemy: "minotaur", w: 3, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
         ] } }
     },
@@ -2103,7 +2271,7 @@ FS.event("p_ropes", { r: "local", at: "perryn", area: "underdock", title: "The R
 CUR_FILE = "content/events/perryn/p_rumour_angus.js";
 // Discovery: a drunk sailor's rumour that unlocks St. Angus. Same pattern as p_rumour_tsuzumi.
 FS.event("p_rumour_angus", { r: "local", w: 8, at: "perryn", area: "southern_docks", cond: { notFlag: "found_angus" }, title: "A Drunk Sailor's Rumour", h: 1,
-    text: `[placeholder: a drunk sailor grabs your sleeve and tells you, at length, about green farmland to the south where the cattle barges go, and what the farmhands there are like. He draws the route on the table in spilled grog]`,
+    text: `[placeholder: a drunk sailor grabs your sleeve and tells you, at length, about green farmland to the south where the cattle barges go, {{St. Angus}}, and what the farmhands there are like. He draws the route on the table in spilled grog]`,
     fx: [{ k: "unlock", f: "found_angus", island: "stangus" }] });
 CUR_FILE = "content/events/perryn/p_rumour_tsuzumi.js";
 // Discovery: sailor gossip that unlocks Tsuzumi Isle. Repeatable until you know (it drops out once found_tsuzumi is set). w: draw weight (default for a local event is 3), so it comes up early.
@@ -2157,24 +2325,56 @@ FS.event("s_bull", { r: "local", at: "stangus", area: "backfields", title: "A Bu
       { text: "Slip past", check: { stat: "grace", dc: 10 }, pass: { text: `[placeholder: you get past him]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: he notices you]`, fx: [{ k: "combat", enemy: "minotaur" }] } },
       { text: "Turn back" }
     ] });
+CUR_FILE = "content/events/stangus/s_bull_guard.js";
+// The Herd Bull once you have beaten a cowgirl (flag beat_cowgirl): hostile, very hard, no fleeing.
+FS.event("s_bull_guard", { r: "local", w: 5, at: "stangus", area: "farmlands", cond: { flag: "beat_cowgirl" }, title: "The Herd Bull", h: 1,
+    text: `[placeholder: the Herd Bull is waiting at the gate this time. He knows what you did. He steps out into the lane, snorting, and lowers his horns.]`,
+    choices: [
+      { text: "Fight him", fx: [{ k: "combat", enemy: "herd_bull", unfleeable: true }] },
+      { text: "Run for it", check: { stat: "grace", dc: 13 }, pass: { text: `[placeholder: you vault a fence and keep running]` }, fail: { text: `[placeholder: he runs you down in a dozen strides]`, fx: [{ k: "combat", enemy: "herd_bull", unfleeable: true }] } }
+    ] });
+CUR_FILE = "content/events/stangus/s_bull_watch.js";
+// The Herd Bull before you have beaten a cowgirl: he watches, nothing more. After (flag beat_cowgirl) s_bull_guard and the ambush lists bring him in hostile.
+FS.event("s_bull_watch", { r: "local", at: "stangus", area: "farmlands", cond: { notFlag: "beat_cowgirl" }, title: "The Herd Bull", h: 1,
+    text: `[placeholder: a huge black bull leans on the paddock gate, chewing, watching his cows. He looks at you once, decides you're nothing to worry about, and goes back to watching them.]`,
+    choices: [{ text: "Keep your distance" }] });
 CUR_FILE = "content/events/stangus/s_cart.js";
 FS.event("s_cart", { r: "local", at: "stangus", area: "landing", title: "A Hay Cart", h: 1, text: `[placeholder: a farmer is loading a hay cart at the landing and needs a hand]`,
     choices: [{ text: "Help load", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: you earn a few coins]`, fx: [{ k: "coin", n: 6 }] }, fail: { text: `[placeholder: you strain yourself]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Move on" }] });
+CUR_FILE = "content/events/stangus/s_cowgirl_feed.js";
+// A doting cowgirl wants to feed you up until you are a fitting member of the herd. Fighting her (and winning) is what makes the Herd Bull hostile.
+FS.event("s_cowgirl_feed", { r: "local", w: 4, at: "stangus", area: "farmlands", title: "A Doting Cowgirl", h: 1,
+    text: `[placeholder: a huge cowgirl leans over the fence and coos at you. You're [height], and she has to bend a long way down. "Look at you, all skin and bone! Come here and let Mama fix that."]`,
+    choices: [
+      { text: "Let her feed you (cow change)", fx: [{ k: "tf", form: "bull", n: 1 }, { k: "grow", what: "bust", n: 2 }, { k: "grow", what: "ass", n: 1 }, { k: "grow", what: "height", n: 1 }, { k: "lust", n: 8 }, { k: "mental", n: -2 }, { k: "hp", n: 10 }] },
+      { text: "Fight her off", fx: [{ k: "combat", enemy: "cowgirl" }] },
+      { text: "Slip away", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you duck under her arm and away]` }, fail: { text: `[placeholder: she catches you by the collar, laughing]`, fx: [{ k: "combat", enemy: "cowgirl" }] } }
+    ] });
 CUR_FILE = "content/events/stangus/s_dairy.js";
-FS.event("s_dairy", { r: "local", at: "stangus", area: "farmlands", title: "A Cup at the Dairy", h: 1, text: `[placeholder: the dairy offers you a cup. The Treatment is not written yet]`,
-    choices: [{ text: "Drink (stag transformation +2)", fx: [{ k: "pressure", form: "stag", n: 2 }, { k: "lust", n: 5 }] }, { text: "Decline" }] });
+FS.event("s_dairy", { r: "local", at: "stangus", area: "farmlands", title: "A Cup at the Dairy", h: 1,
+    text: `[placeholder: a cowgirl at the {{Hollis Farm}} dairy door pushes a warm cup of milk into your hands before you can say no. "On the house, sweetpea. You look like you need it."]`,
+    choices: [{ text: "Drink it (cow change)", fx: [{ k: "tf", form: "bull", n: 1 }, { k: "grow", what: "bust", n: 1 }, { k: "lust", n: 5 }, { k: "mental", n: -1 }] }, { text: "Decline" }] });
 CUR_FILE = "content/events/stangus/s_dance.js";
 FS.event("s_dance", { r: "fixed", at: "stangus", area: "farmlands", hours: { from: 19, to: 23 }, days: ["fri", "sat"], title: "Barn Dance", h: 3, text: `[placeholder: the farms hold a dance in the big barn]`,
     choices: [{ text: "Dance", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you dance well]`, fx: [{ k: "lust", n: 8 }, { k: "coin", n: 4 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you dance badly]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Sit it out" }] });
 CUR_FILE = "content/events/stangus/s_farmhand.js";
 FS.event("s_farmhand", { r: "local", at: "stangus", area: "farmlands", title: "A Farmhand", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: a farmhand you find attractive leans on a fence]`,
     choices: [{ text: "Chat", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: a pleasant hour]`, fx: [{ k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: they are busy]` } }, { text: "Move on" }] });
+CUR_FILE = "content/events/stangus/s_flock.js";
+FS.event("s_flock", { r: "local", at: "stangus", area: "landing", title: "The Temperance Flock", h: 1,
+    text: `[placeholder: two rams and a ewe of the {{Temperance Flock}} hand out tracts at the landing. They look at the dairy road, then at you, and press a tract into your hand a little harder.]`,
+    choices: [{ text: "Take a tract and listen", fx: [{ k: "mental", n: 2 }] }, { text: "Walk on" }] });
 CUR_FILE = "content/events/stangus/s_harvest.js";
 FS.event("s_harvest", { r: "local", at: "stangus", area: "farmlands", title: "Harvest Help", h: 3, text: `[placeholder: the harvest needs hands]`,
     choices: [{ text: "Work the rows", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: a good day's work]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: a poor day's work]`, fx: [{ k: "coin", n: 4 }] } }, { text: "Move on" }] });
-CUR_FILE = "content/events/stangus/s_milking.js";
-FS.event("s_milking", { r: "fixed", at: "stangus", area: "farmlands", hours: { from: 5, to: 8 }, title: "Dawn Milking", h: 2, text: `[placeholder: the dairy hands are milking at dawn]`,
-    choices: [{ text: "Help", fx: [{ k: "coin", n: 6 }, { k: "mental", n: 1 }] }, { text: "Drink from the pail", fx: [{ k: "curse", pool: ["Milk-Heavy"] }, { k: "grow", what: "bust", n: 1 }] }, { text: "Leave them to it" }] });
+CUR_FILE = "content/events/stangus/s_herd_breakfast.js";
+FS.event("s_herd_breakfast", { r: "fixed", at: "stangus", area: "farmlands", hours: { from: 5, to: 9 }, title: "Breakfast with the Herd", h: 2,
+    text: `[placeholder: the cowgirls of {{Hollis Farm}} sit you down at the long table and keep filling your cup. Every one of them has an opinion on how much you need to grow.]`,
+    choices: [
+      { text: "Eat everything they give you (big cow change)", fx: [{ k: "tf", form: "bull", n: 2 }, { k: "grow", what: "bust", n: 2 }, { k: "grow", what: "ass", n: 1 }, { k: "grow", what: "height", n: 1 }, { k: "mental", n: -3 }, { k: "healFull" }] },
+      { text: "Just a glass", fx: [{ k: "grow", what: "bust", n: 1 }, { k: "lust", n: 4 }, { k: "hp", n: 8 }] },
+      { text: "Leave them to it" }
+    ] });
 CUR_FILE = "content/events/stangus/s_night_lights.js";
 FS.event("s_night_lights", { r: "timed", at: "stangus", area: "backfields", time: ["night"], title: "Lights in the Field", h: 2, text: `[placeholder: strange lights move in the field at night]`,
     choices: [{ text: "Follow them", fx: [{ k: "combat", enemy: "minotaur" }] }, { text: "Stay away" }] });
@@ -2366,7 +2566,13 @@ const MIGRATIONS = [
     if (s.player) { s.player.moves = Array.isArray(s.player.deck) && s.player.deck.length && cur ? movesOf(cur.by) : (s.player.moves || []); delete s.player.deck; delete s.player.deckSeen; }
     if (s.foe && s.foe.body) { s.foe.body.moves = movesOf(s.foe.id); delete s.foe.body.deck; }
     if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
-    s.reveal = []; return s; } }
+    s.reveal = []; return s; } },
+  { from: 14, note: "v0.9.3: Mental replaces the Mind bar, Throb leaves the baseline, the St. Angus milk curse is gone (cow TF replaces it); a fight in progress is dropped", run: s => {
+    const clean = c => { if (c && Array.isArray(c.curses)) c.curses = c.curses.filter(id => id !== "Milk-Heavy"); if (c) delete c.deckSeen; };
+    clean(s.player); Object.keys(s.thieves || {}).forEach(k => clean(s.thieves[k].rec)); if (s.foe) clean(s.foe.body);
+    if (s.lastEnd === "mind") s.lastEnd = "mental";
+    if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
+    s.reveal = []; s.banner = null; return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -2439,6 +2645,7 @@ function makeCreature(o) {
 function growBody(c, what, n, quiet) {
   const b = c.body, d = derive(c), me = c === state.player, before = JSON.parse(JSON.stringify(b)); let msg = "";
   const up = n > 0, ab = Math.abs(n);
+  if (!up && (c.curses || []).some(id => CURSES[id] && (CURSES[id].lockGrowth || []).includes(what))) { if (!quiet && me) log("*Nothing changes. Something you wear holds it as it is.*"); return 0; }
   if (what === "cock") {
     if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
     b.cockLen = clampEndow("cockLen", b.cockLen + n);
@@ -2452,6 +2659,10 @@ function growBody(c, what, n, quiet) {
     if (!d.tags.has("pussy")) { if (!quiet && me) log("*Nothing much happens: you'd need a pussy for that.*"); return 0; }
     b.vagDepth = clampEndow("vagDepth", b.vagDepth + n); b.vagLoose = clampEndow("vagLoose", b.vagLoose + (ab >= 2 ? (up ? 1 : -1) : 0));
     msg = up ? `Warmth spreads through your pussy, deepening and softening it: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.` : `Your pussy tightens with a slow, delicious squeeze: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.`;
+  } else if (what === "height") {   // n steps of HEIGHT_STEP cm, up to HEIGHT_MAX
+    const before = c.height; c.height = clamp(c.height + n * HEIGHT_STEP, 90, HEIGHT_MAX);
+    if (c.height === before) return 0; msg = up ? `You grow taller with a long, aching stretch. You are ${heightText(c)} now.` : `You shrink down with a dizzy lurch. You are ${heightText(c)} now.`;
+    if (!quiet && me) log("*" + msg + "*"); return n;
   } else if (what === "ass") {
     b.ass = clampEndow("ass", b.ass + n);
     msg = up ? `Your ass plumps out with a soft, warm *poof*: it's now ${adjFor("ass", b.ass)}.` : `Your ass tightens up and trims down; it's now ${adjFor("ass", b.ass)}.`;
@@ -2528,10 +2739,13 @@ function derive(c) {
   const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
   return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus, bodyType: tags.has("taur") ? "taur" : "biped" };
 }
+// Mental as a fight sees it: the working copy while a fight is on (the erosion is temporary), else the creature's own.
+function mentalOf(c) { const cb = state && state.combat; if (cb && cb.me && c === state.player) return cb.me.mental; if (cb && cb.enemy && c === cb.body) return cb.enemy.mental; return c.mental; }
 function hasTag(c, t) {
   if (t === "byLust") return state && state.lastEnd === "lust";
   if (t === "byHp") return state && state.lastEnd === "hp";
-  if (t === "byMind") return state && state.lastEnd === "mind";
+  if (t === "byMental") return state && state.lastEnd === "mental";
+  if (t === "bySubmit") return state && state.lastEnd === "submit";
   if (t.indexOf(":") > 0) { const [s, id] = t.split(":"); return c.parts[s] === id; }
   return derive(c).tags.has(t);
 }
@@ -2549,8 +2763,8 @@ function checkCond(k, c) {
   if (k.tagAny && !arr(k.tagAny).some(t => hasTag(c, t))) return false;
   if (k.corrGte != null && c.corruption < k.corrGte) return false;
   if (k.corrLt != null && c.corruption >= k.corrLt) return false;
-  if (k.mentalGte != null && c.mental < k.mentalGte) return false;
-  if (k.mentalLt != null && c.mental >= k.mentalLt) return false;
+  if (k.mentalGte != null && mentalOf(c) < k.mentalGte) return false;
+  if (k.mentalLt != null && mentalOf(c) >= k.mentalLt) return false;
   if (k.lustGte != null && c.lust < k.lustGte) return false;
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
@@ -2603,9 +2817,10 @@ function checkCond(k, c) {
 
 // ---------------------------------------------------------------- transformation & body exchange
 // A hex (c.hex, set by the hexGenitals effect) pins the genitals slot: no TF, drift or pressure changes it until dispelHex.
-const slotLocked = (c, slot) => slot === "genitals" && !!c.hex;
+// A lock curse (curse.locks: [slots], lockSp: species) pins those slots while they are of that species: cow parts stay cow, the rest can still change.
+const slotLocked = (c, slot) => (slot === "genitals" && !!c.hex) || (c.curses || []).some(id => { const C = CURSES[id]; return C && C.locks && C.locks.includes(slot) && (!C.lockSp || (PARTS[slot][c.parts[slot]] || {}).species === C.lockSp); });
 function setPart(c, slot, id) {
-  if (slotLocked(c, slot) && id !== (c.hex.part)) return;
+  if (slotLocked(c, slot) && !(c.hex && slot === "genitals" && id === c.hex.part)) return;
   if (slot === "genitals" && c.body && PARTS.genitals[c.parts.genitals]) {
     const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
     if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
@@ -3086,8 +3301,8 @@ function doSwapBack(key) {
   log("*You take your body back, and they go, empty-handed.*");
 }
 // ---------------------------------------------------------------- src/combat.js: decks from the body, lust takeover, kink cards, body-changing fx, combat
-// v0.9 combat: ONE card a turn, no energy. Both sides are "fighters" on one sheet (HP, Lust, Mind, block, a deck built from the body) and play the same card data.
-// Three ways to win or lose, for both sides: HP to 0, Lust full, Mind to 0. Foes pick from their own hand; big moves (tele) are wound up a turn ahead.
+// v0.9 combat: ONE card a turn, no energy. Both sides are "fighters" on one sheet (HP, Lust, Mental, block, a deck built from the body) and play the same card data.
+// Three ways to win or lose, for both sides: HP to 0, Lust full, Mental to 0 (only where Mental cards exist: hypnosis, herd conditioning, some demons). Foes pick from their own hand; big moves (tele) are wound up a turn ahead.
 
 // ---------------------------------------------------------------- decks: 8 baseline slots, signature cards replace them
 const itemUsable = id => !!(ITEMS[id] && ITEMS[id].use);
@@ -3098,9 +3313,38 @@ function useItem(id) {   // from the pack, outside combat only: applies its `use
 }
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these)
-function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.item ? "item" : c.junk || c.filler ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : c.fx.some(f => f.k === "mind" || f.k === "skip") ? "mind" : "skill"; }
-const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Filler", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mind: "Mind" };
-const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8", mind: "\u2735" };
+function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.item ? "item" : c.junk || c.filler ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : c.fx.some(f => f.k === "mental" || f.k === "skip") ? "mental" : "skill"; }
+const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Unwanted", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mental: "Mental" };
+const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8", mental: "\u2735" };
+// ---- card tags (keywords): the card's own `tags`, then tags read off what it does. Each has a rules line in TAGS (content/tags/); a few change numbers (tagRiders).
+const SP_TAG = { demon: "Demon", rat: "Rat", stag: "Stag", corvid: "Corvid", bull: "Bovine", human: "Human" };
+function cardTags(id) {
+  const c = CARDS[id], t = (c.tags || []).slice(), has = k => c.fx.some(f => f.k === k), add = x => { if (TAGS[x] && !t.includes(x)) t.push(x); };
+  if (c.sp && SP_TAG[c.sp]) add(SP_TAG[c.sp]);
+  const magic = t.includes("Hex") || t.includes("Potion");
+  if (has("dmg") && !magic) add("Physical");
+  if ((has("lust") || has("foeLust")) && !magic) add("Lust");
+  if (has("mental")) add("Mental");
+  if (has("block") && !has("dmg")) add("Defence");
+  if (c.tf || has("tf") || has("tfPart") || has("grow") || has("pressure")) add("Transformation");
+  if (c.fx.some(f => f.pierce)) add("Pierce");
+  if (c.tele) add("Telegraph"); if (c.cd) add("Cooldown"); if (c.clear) add("Clear"); if (c.exhaust) add("Exhaust"); if (c.unplayable) add("Unplayable");
+  if (c.junk || c.filler) add("Unwanted"); if (c.item) add("Item"); if (c.kink) add("Kink"); else if (c.takeover) add("Takeover");
+  return t;
+}
+// The stat that feeds a number: the first tag (overriding tags first: Hex, Potion) whose `boosts` lists the effect kind. +1 per STAT_CARD_DIV points.
+function statFor(id, kind) {
+  const tags = cardTags(id).map(x => TAGS[x]).filter(T => T && (T.boosts || []).includes(kind));
+  const T = tags.find(x => x.overrides) || tags[0]; return T ? T.stat || null : null;
+}
+const statBonus = (c, id, kind) => { const st = statFor(id, kind); return st ? Math.floor(statOf(c, st) / STAT_CARD_DIV) : 0; };
+// Lines for the card's tooltip: tags with their rules, then what your stats add right now.
+function cardTip(id, c) {
+  c = c || state.player; const card = CARDS[id], kinds = ["dmg", "lust", "mental", "block"].filter(k => card.fx.some(f => f.k === k || (k === "lust" && f.k === "foeLust")));
+  const stat = kinds.map(k => { const st = statFor(id, k); if (!st) return null; const v = statOf(c, st), b = Math.floor(v / STAT_CARD_DIV);
+    return `${STAT_NAMES[st]} ${v}: ${b ? "+" + b : "+0"} ${{ dmg: "damage", lust: "lust", mental: "Mental", block: "block" }[k]} (+1 per ${STAT_CARD_DIV})`; }).filter(Boolean);
+  return { tags: cardTags(id).map(t => ({ t, text: TAGS[t].text })), stat };
+}
 function condLabel(k) {
   if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
   if (k.lustGte != null) return "Lust " + k.lustGte + "+"; if (k.corrGte != null) return "Corruption " + k.corrGte + "+";
@@ -3119,12 +3363,13 @@ function deckSources(c) {
   Object.keys(c.items || {}).forEach(k => { const it = ITEMS[k]; if (it && it.cardId && c.items[k] > 0) push(it.cardId, "Item"); });
   return out;
 }
-// The slot list: BASE_DECK, then every source takes the first slot holding one of its card.replaces ids, else a spare Throb, else it is dropped.
+// The slot list: BASE_DECK, then every source takes the first slot holding one of its card.replaces ids, else a spare baseline card
+// (BASE_SPARE: a Strike, then a Guard, only while two or more of it are still baseline), else it is dropped.
 function deckSlots(c) {
   const slots = BASE_DECK.map(id => ({ id, src: "Baseline" })), dropped = [];
   deckSources(c).forEach(s => {
-    const targets = [].concat(CARDS[s.id].replaces || []).concat("Throb");
-    for (const t of targets) { const i = slots.findIndex(x => x.id === t); if (i >= 0) { slots[i] = { id: s.id, src: s.src, was: t }; return; } }
+    for (const t of [].concat(CARDS[s.id].replaces || [])) { const i = slots.findIndex(x => x.id === t); if (i >= 0) { slots[i] = { id: s.id, src: s.src, was: t }; return; } }
+    for (const t of BASE_SPARE) { const base = slots.filter(x => x.id === t && x.src === "Baseline"); if (base.length >= 2) { const i = slots.lastIndexOf(base[base.length - 1]); slots[i] = { id: s.id, src: s.src, was: t }; return; } }
     dropped.push(s.id);
   });
   slots.dropped = dropped; return slots;
@@ -3138,10 +3383,9 @@ function cardSource(id, c) {
 }
 function handSize(c) {
   const m = getMods(c); let n = clamp(HAND_BASE + Math.floor(statOf(c, "wit") / HAND_WIT_DIV), HAND_MIN, HAND_MAX) + (m.handSize || 0);
-  if (c.mental < 15) n -= 1;
+  if (mentalOf(c) < 15) n -= 1;
   return Math.max(2, n);
 }
-const mindMax = c => MIND_BASE + MIND_PER_WILL * statOf(c, "will") + (getMods(c).mind || 0);
 // ---- deck changes are events: a TF (in or out of a fight) that changes a slot logs it and queues a dissolve (state.reveal, read by the UI)
 function deckPairs(old, now) { const out = []; now.forEach((id, i) => { if (old[i] && old[i] !== id) out.push({ from: old[i], to: id }); }); return out; }
 function announcePairs(pairs, whose) {
@@ -3310,7 +3554,7 @@ function revertTakeover(n) {
   return done;
 }
 // sexual cards are compelled at very low Mental, or by a curse (Rut) while Lust is high enough
-function compelOn(c) { return c.mental < 15 || (c.curses || []).some(id => CURSES[id] && CURSES[id].compelLust != null && c.lust >= CURSES[id].compelLust); }
+function compelOn(c) { return mentalOf(c) < 15 || (c.curses || []).some(id => CURSES[id] && CURSES[id].compelLust != null && c.lust >= CURSES[id].compelLust); }
 const isCompelled = id => compelOn(state.player) && isSexual(id);
 
 // ---------------------------------------------------------------- foes
@@ -3351,17 +3595,17 @@ function foeLook(id, body) {
 }
 
 // ---------------------------------------------------------------- fighters
-// cb.me (you) and cb.enemy (the foe) share one sheet: { me, name, maxHp, lustMax, mind, mindMax, block, hand, draw, discard, exhaust, cd, skip, weak, expose, charge, plan, slots, goal }.
-// Your HP and Lust live on state.player (they persist); the foe's live on its fighter. Mind is combat-only for both.
+// cb.me (you) and cb.enemy (the foe) share one sheet: { me, name, maxHp, lustMax, mental, mentalStart, block, hand, draw, discard, exhaust, cd, skip, weak, expose, charge, plan, slots, goal }.
+// Your HP and Lust live on state.player (they persist); the foe's live on its fighter. Mental in a fight is a working copy: yours starts at your Mental and
+// comes back when the fight ends (mentalOf reads it, so compulsion, hand size and Mental conds see the erosion); the foe's is def.mental.
 const bodyOf = F => (F.me ? state.player : state.combat.body);
 const sheet = F => (F.me ? state.player : F);   // where hp and lust live
 const maxHpOf = F => (F.me ? derive(state.player).maxHp : F.maxHp);
 const otherOf = F => (F.me ? state.combat.enemy : state.combat.me);
 const cdLeft = (F, id) => Math.max(0, (F.cd && F.cd[id]) || 0);
 function makeFighter(me, c, def) {
-  const mm = me ? mindMax(c) : (def.mind || MIND_BASE + MIND_PER_WILL * statOf(c, "will"));
-  const share = me ? clamp((c.mental + 30) / 100, 0.3, 1) : 1;
-  const F = { me, name: me ? (c.name || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mindMax: mm, mind: Math.round(mm * share),
+  const m0 = me ? c.mental : def.mental;
+  const F = { me, name: me ? (c.name || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mental: m0, mentalStart: m0,
     block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: buildDeck(c), goal: me ? null : def.goal || "hp" };
   if (!me) { F.hp = def.hp; F.lust = 0; }
   F.draw = shuffle(F.slots.slice()); return F;
@@ -3395,6 +3639,8 @@ function startCombat(enemyId, opts) {
   state.log = opts.lead && state.leadFrom != null ? state.log.slice(state.leadFrom) : []; state.leadFrom = null;   // a fight reads on a clean page (the lead-in is kept)
   const open = getMods(p).openLust || 0; if (open) { addLust(p, Math.max(0, Math.min(open, 99 - p.lust))); log(`*Your curse acts up: you start this fight with ${Math.round(p.lust)} lust.*`); }
   log(prose(e.desc, { c: body }) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  const sub = (p.curses || []).find(id => CURSES[id] && CURSES[id].autoLoseVs && hasTag(body, CURSES[id].autoLoseVs));   // Bull-Broken and its kind: no fight at all
+  if (sub) { log(`*${CURSES[sub].submitText || "You submit."}*`); endCombat("lose", "submit"); return; }
   const mo = getMods(p).openBlock || 0, fo = getMods(body).openBlock || 0; cb.me.block += mo; cb.enemy.block += fo;
   drawCards(cb.enemy, handSize(body));
   updateTakeover();
@@ -3422,11 +3668,11 @@ function aiScore(F, id) {
   c.fx.forEach(f => { const n = f.n || 0, w = k => (F.goal === k ? 1.35 : 1);
     if (f.k === "dmg") s += n * w("hp") * (ST.hp <= n ? 3 : 1);
     else if (f.k === "lust") s += n * w("lust") * (T.lustMax > 0 ? 1 : 0) * (ST.lust + n >= T.lustMax ? 3 : 1);
-    else if (f.k === "mind") s += n * w("mind") * (T.mind <= n ? 3 : 1);
+    else if (f.k === "mental") s += n * w("mental") * (T.mental <= n ? 3 : 1);
     else if (f.k === "block") s += n * (S.hp < maxHpOf(F) * 0.5 ? 0.9 : 0.45);
     else if (f.k === "heal") s += S.hp < maxHpOf(F) * 0.6 ? n : n * 0.2;
     else if (f.k === "selfLust") s -= n * (n > 0 ? 0.6 : (S.lust > F.lustMax * 0.4 ? 0.8 : 0.2));
-    else if (f.k === "selfMind") s += n * (F.mind < F.mindMax * 0.5 ? 0.8 : 0.2);
+    else if (f.k === "selfMental") s += n * (F.mental < F.mentalStart * 0.6 ? 0.8 : 0.1);
     else if (f.k === "selfDmg") s -= n * 0.6;
     else if (f.k === "skip") s += 9; else if (f.k === "weaken" || f.k === "expose") s += 4;
     else if (["tf", "tfPart", "grow"].includes(f.k)) s += 4; else if (f.k === "draw") s += 1.5 * (f.n || 1);
@@ -3453,17 +3699,21 @@ function vsOk(v, T) {
   if (v.lustAbove != null && !(T.lustMax > 0 && S.lust > T.lustMax * v.lustAbove)) return false;
   return true;
 }
-function weakTrack(T) {   // a foe's def.weak; for you, whichever bar is closest to breaking
-  if (!T.me) return ENEMIES[state.combat.enemyId].weak || "hp";
-  const p = state.player, r = { hp: p.hp / maxHpOf(T), lust: 1 - p.lust / 100, mind: T.mind / T.mindMax };
+const deckHasMental = F => F.slots.some(id => CARDS[id] && CARDS[id].fx.some(f => f.k === "mental"));
+function weakTrack(T) {   // a foe's def.weak; for you, whichever track is closest to breaking. Mental only counts if the attacker has Mental cards.
+  const A = otherOf(T), mOk = deckHasMental(A);
+  if (!T.me) { const w = ENEMIES[state.combat.enemyId].weak || "hp"; return w === "mental" && !mOk ? (T.lustMax > 0 ? "lust" : "hp") : w; }
+  const p = state.player, r = { hp: p.hp / maxHpOf(T), lust: 1 - p.lust / 100 }; if (mOk) r.mental = T.mental / 100;
   return Object.keys(r).sort((a, b) => r[a] - r[b])[0];
 }
-function lustInto(A, T, base) {   // the real lust a card lands: the target's resistances, attraction, mods
+function lustInto(A, T, base, tags) {   // tags: the card's tags (lustTakenTag_<Tag> mods)
+  tags = tags || [];   // the real lust a card lands: the target's resistances, attraction, mods
   const cb = state.combat, def = ENEMIES[cb.enemyId], p = state.player, mA = getMods(bodyOf(A)), mT = getMods(bodyOf(T));
   if (T.lustMax <= 0) return 0;
   let mult = (1 + (mA.lustDealtPct || 0) / 100) * orientMult(p, def);
   if (!T.me) mult *= enemyLustMult(def, p);
-  else { let pct = mT.lustTakenPct || 0; Object.keys(mT).forEach(k => { const m = /^lustTakenVs_(\w+)$/.exec(k); if (m && hasTag(bodyOf(A), m[1])) pct += mT[k]; }); mult *= (1 + pct / 100) * (p.lust >= 70 ? 0.75 : 1); }
+  else { let pct = mT.lustTakenPct || 0; Object.keys(mT).forEach(k => { const m = /^lustTakenVs_(\w+)$/.exec(k), t = /^lustTakenTag_(\w+)$/.exec(k);
+    if (m && hasTag(bodyOf(A), m[1])) pct += mT[k]; if (t && tags.includes(t[1])) pct += mT[k]; }); mult *= (1 + pct / 100) * (p.lust >= 70 ? 0.75 : 1); }
   if (mult <= 0) return 0;
   let n = Math.max(1, Math.round(base * mult)); if (T.me) n = Math.min(LUST_PER_TURN_CAP, n); return n;
 }
@@ -3471,9 +3721,19 @@ function lustOnto(T, n) { const S = sheet(T); if (T.me) addLust(S, n); else S.lu
 function exposeHit(T, track, n) { if (T.expose === track && n > 0) { T.expose = null; return Math.round(n * EXPOSE_MULT); } return n; }
 function applyCard(A, id) {
   const cb = state.combat, T = otherOf(A), card = CARDS[id], mA = getMods(bodyOf(A)), SA = sheet(A), ST = sheet(T), msg = [], extra = [];
-  let gained = 0, tfDone = false;
-  const spBonus = card.sp ? (mA["cardBonus_" + card.sp] || 0) : 0; let bonusUsed = false;
-  const first = n => { if (bonusUsed || !spBonus) return n; bonusUsed = true; return n + spBonus; };
+  let gained = 0, tfDone = false, mentalHit = false;
+  const tags = cardTags(id), bA = bodyOf(A), bT = bodyOf(T);
+  // the card's first number gets the tag bonuses: cardBonus_<Tag> mods (Demon's Brand), and tag riders (Bovine scaling, Potion splash, Hypnosis on a weak mind)
+  let tagBonus = tags.reduce((s, t) => s + (mA["cardBonus_" + t] || 0), 0); let bonusUsed = false;
+  tags.forEach(t => { const R = TAGS[t];
+    if (R.scaleSp) tagBonus += Math.min(R.cap || 3, Math.floor((derive(bA).species[R.scaleSp] || 0) / (R.per || 1)));
+    if (R.plusNoBlock && T.block <= 0) tagBonus += R.plusNoBlock;
+    if (R.plusMentalBelow && T.mental < R.plusMentalBelow[0]) tagBonus += R.plusMentalBelow[1]; });
+  const first = n => { if (bonusUsed || !tagBonus) return n; bonusUsed = true; return n + tagBonus; };
+  const statUsed = {}, withStat = (kind, n) => { if (statUsed[kind]) return n; statUsed[kind] = true; return n + statBonus(bA, id, kind); };
+  // resisted by the target's stat (Hex: Will; Mental: Will and mods.mentalResist), never below 1
+  const resist = (kind, n) => { let r = 0; tags.forEach(t => { const R = TAGS[t]; if (R.resist && (R.boosts || []).includes(kind)) r += Math.floor(statOf(bT, R.resist) / STAT_CARD_DIV); });
+    if (kind === "mental") r += getMods(bT).mentalResist || 0; return r ? Math.max(1, n - r) : n; };
   card.fx.forEach(f => {
     if (f.chance != null && f.k !== "foeLust" && rand() >= f.chance) return;
     if (f.if && !checkCond(f.if, bodyOf(A))) return;
@@ -3481,19 +3741,20 @@ function applyCard(A, id) {
     const scale = f.scale ? Math.min(SCALE_CAP, f.scale.n * (derive(bodyOf(A)).species[f.scale.sp] || 0)) : 0;
     switch (f.k) {
       case "dmg": {
-        let n = first(f.n + (f.if || f.vs ? 0 : (mA.attackBonus || 0)) + scale); if (A.weak) n = Math.ceil(n / 2);
+        let n = resist("dmg", withStat("dmg", first(f.n + (f.if || f.vs ? 0 : (mA.attackBonus || 0)) + scale))); if (A.weak) n = Math.ceil(n / 2);
         n = exposeHit(T, "hp", n); const soak = f.pierce ? 0 : Math.min(T.block, n); T.block -= soak; ST.hp -= n - soak;
         msg.push(soak ? `${n - soak} damage (${soak} blocked)` : `${n} damage`); break; }
-      case "block": A.block += f.n; msg.push(`${f.n} block`); break;
+      case "block": { const n = withStat("block", f.n); A.block += n; msg.push(`${n} block`); break; }
       case "heal": if (A.me) healPlayer(f.n); else A.hp = Math.min(A.maxHp, A.hp + f.n); msg.push(`heal ${f.n}`); break;
       case "selfDmg": SA.hp -= f.n; msg.push(`lose ${f.n} HP`); break;
       case "lust": case "foeLust": {
         if (f.k === "foeLust" && rand() >= f.chance) break;
-        const n = exposeHit(T, "lust", lustInto(A, T, first(f.n + scale)));
+        const n = exposeHit(T, "lust", lustInto(A, T, resist("lust", withStat("lust", first(f.n + scale))), tags));
         if (n) { lustOnto(T, n); if (T.me) gained += n; msg.push(`${n} lust`); if (f.text) extra.push("*" + f.text + "*"); } else msg.push(`no lust (${T.name} is unmoved)`); break; }
       case "selfLust": { const before = SA.lust; lustOnto(A, f.n); if (A.me) gained += Math.max(0, SA.lust - before); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break; }
-      case "mind": { const n = exposeHit(T, "mind", first(f.n + scale)); T.mind = Math.max(0, T.mind - n); msg.push(`${n} Mind damage`); break; }
-      case "selfMind": A.mind = clamp(A.mind + f.n, 0, A.mindMax); msg.push(f.n >= 0 ? `+${f.n} Mind` : `${f.n} Mind`); break;
+      case "mental": { const n = exposeHit(T, "mental", resist("mental", withStat("mental", first(f.n + scale)))); T.mental = Math.max(0, T.mental - n); mentalHit = true; msg.push(`${T.me ? "your" : T.name + "'s"} Mental -${n}`); break; }
+      case "selfMental": { const b = A.mental; A.mental = f.n >= 0 ? Math.max(b, Math.min(A.mentalStart, b + f.n)) : Math.max(0, b + f.n); mentalHit = true;   // recovering only gives back what this fight took
+        msg.push(A.mental >= b ? `Mental +${A.mental - b}` : `Mental ${A.mental - b}`); break; }
       case "draw": drawCards(A, f.n); msg.push(`draw ${f.n}`); break;
       case "skip": T.skip = 1; msg.push(`${T.me ? "you lose" : T.name + " loses"} the next move`); break;
       case "weaken": T.weak = 1; msg.push(`${T.me ? "your" : T.name + "'s"} next attack is halved`); break;
@@ -3510,7 +3771,7 @@ function applyCard(A, id) {
   if (card.cd) A.cd[id] = card.cd + 1;
   log(`${A.me ? "You play" : A.name + " uses"} ${id}: ${msg.join(", ") || "nothing happens"}.`); extra.forEach(log);
   if (A.me && card.clear) revertTakeover(2);
-  if (tfDone) { syncDeck(cb.me); syncDeck(cb.enemy); }
+  if (tfDone || mentalHit) { syncDeck(cb.me); syncDeck(cb.enemy); }   // Mental conds (Cold Logic, Intrusive Thought) follow the erosion too
   if (gained) lustGainHook(gained);
   updateTakeover();
 }
@@ -3560,27 +3821,27 @@ function checkCombatEnd() {
   const e = cb.enemy, me = cb.me, p = state.player;
   if (e.hp <= 0) return endCombat("win", "hp");
   if (e.lustMax > 0 && e.lust >= e.lustMax) return endCombat("win", "lust");
-  if (e.mind <= 0) return endCombat("win", "mind");
+  if (e.mental <= 0) return endCombat("win", "mental");
   if (p.hp <= 0) return endCombat("lose", "hp");
   if (p.lust >= 100) return endCombat("lose", "lust");
-  if (me.mind <= 0) return endCombat("lose", "mind");
+  if (me.mental <= 0) return endCombat("lose", "mental");
 }
-// Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mind"; tags byHp / byLust / byMind).
+// Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mental", "submit"; tags byHp / byLust / byMental / bySubmit).
 function endCombat(result, cause) {
   const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body;
   body.hp = derive(body).maxHp; body.lust = 0;   // the foe's body is kept tidy (Look, swaps)
   state.lastEnd = cause; state.foe = { id, body }; state.combat = null; state.mode = "explore"; state.hand = null;
   state.banner = { win: result === "win", cause };
   if (result === "win") {
-    log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mind" ? `*${def.name} breaks and gives up: a Mind victory.*` : `*${def.name} is beaten.*`);
+    log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a Mental victory.*` : `*${def.name} is beaten.*`);
     runScene(hunt ? "win_hunt" : "win_" + id);      // victories NEVER grant corruption; only a player's choice inside can
   } else {
     state.losses[id] = (state.losses[id] || 0) + 1;
     const p = state.player;
     p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
-    log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : cause === "mind" ? " (your will gives out)" : ""}.*`);
+    log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : cause === "mental" ? " (your mind gives out)" : cause === "submit" ? " (you submit)" : ""}.*`);
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
-    if (cause === "mind") { const lost = Math.min(MIND_LOSS_MENTAL, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); if (lost) addMental(-lost); }
+    if (cause === "mental") { const lost = Math.min(MENTAL_BREAK_COST, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); if (lost) addMental(-lost); }
     runScene(hunt ? "lose_hunt" : "lose_" + id, "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
@@ -3608,11 +3869,12 @@ function statusIcons(F) {
   if (F.weak) out.push({ g: "\u2736", t: US.stWeak, tip: US.stWeakTip });
   if (F.expose) out.push({ g: "\u25CE", t: US.stExposed(US.trackName[F.expose]), tip: US.stExposedTip });
   if (!F.me && F.seen) out.push({ g: "\u2316", t: US.stWeakSpot(US.trackName[F.seen]), tip: US.stWeakSpotTip });
+  if (F.mental < F.mentalStart) out.push({ g: "\u2735", t: US.stEroded(F.mentalStart - F.mental), tip: F.me ? US.stErodedTip : US.stErodedFoeTip, cls: "warn" });
   if (F.me) {
     (p.curses || []).forEach(id => { const C = CURSES[id]; if (!C) return; let t = C.brief || id;
       if (C.onLustGain) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? sexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
       if (C.compelLust != null) t += p.lust >= C.compelLust ? " (" + US.stOn + ")" : "";
-      out.push({ g: C.icon || "\u2620", t: id + ": " + t, tip: C.text, cls: "curse" }); });
+      out.push({ g: C.icon || "\u2620", t: id + ": " + t, tip: C.text, curse: id, cls: "curse" }); });
     if (cb) kinksVs(p, cb.enemyId, cb.body).forEach(k => out.push({ g: "\u2665", t: KINKS[k].name, tip: KINKS[k].text, cls: "kink" }));
   }
   return out;
@@ -3746,6 +4008,11 @@ function applyFx(list, src) {
       case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
       case "swapBack": doSwapBack(f.scenario); break;
       case "moveTo": moveTo(f.loc); break;
+      case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll
+      case "rename": { const pool = (f.names || []).filter(n => n !== p.name), n = pool.length ? pool[randInt(pool.length)] : null;   // the original name stays in state.identity.orig
+        if (n) { setCurrentRecord({ name: n }); log(`*${f.text ? prose(f.text).replace("[newname]", n) : "Your name is " + n + " now."}*`); } break; }
+      case "badEnd": if (settings.noBadEnds) { log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); break; }
+        state.mode = "end"; state.endId = f.id; state.combat = null; state.scene = null; break;
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
         startCombat(f.enemy, { hunt: !!f.hunt, lead: true, noFlee: !!f.unfleeable }); break;
@@ -4038,11 +4305,13 @@ function shipSleep() {
   state.turnCount++; advance(SHIP.sleepHours); runScene("svc_ship"); return true;
 }
 function seaOptions() {
-  return Object.keys(ISLANDS).filter(d => d !== state.loc && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: islandLock(d) }));
+  return Object.keys(ISLANDS).filter(d => d !== state.loc && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: leaveLock() || islandLock(d) }));
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
+// A curse with noLeave: "<island>" (Herd-Bound) keeps you from sailing away from that island.
+function leaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
 function sail(dest) {
-  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest)) return false;
+  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock()) return false;
   const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
   log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", ISLANDS[dest].name));
   advance(first); state.turnCount++;
@@ -4135,12 +4404,13 @@ const UI_STRINGS = {
   attracted: x => `You are attracted to this enemy: lust dealt and taken x${x}.`, notAttracted: x => `You are not attracted to this enemy: lust dealt and taken x${x}.`,
   guard: n => `(guard ${n})`, next: "Next", lookAt: name => `Look at ${name}`, combatLog: "Combat log", block: "block", takeover: "Lust takeover", takeoverSwapped: (a, b) => `${a}/${b} cards in hand + draw swapped`,
   draw: "draw", discard: "discard", exhaust: "exhaust", turn: "turn",
-  combat: "Combat", combatHelp: "Play ONE card a turn (click it or press 1-9), or Pass. Win by HP to 0, their lust bar full, or their Mind to 0; the same three can beat you. None of them changes Corruption.", combatHelp2: "As your Lust climbs, ordinary cards turn into lust cards. Big foe moves are wound up a turn ahead.",
-  mindBar: "Mind", foeMindBar: "Mind (0 = they break)", mindLbl: "mind", pass: "Pass", passTip: "Play no card and brace for a little block", ready: n => `ready in ${n}`, cdTag: n => `cooldown ${n}`,
+  combat: "Combat", combatHelp: "Play ONE card a turn (click it or press 1-9), or Pass. Win by HP to 0, or their lust bar full; Mental cards (hypnosis, the herd, some demons) can also break a mind at 0. The same can beat you. None of them changes Corruption.", combatHelp2: "As your Lust climbs, ordinary cards turn into lust cards. Big foe moves are wound up a turn ahead. Hold a card to see its tags and rules.",
+  mentalBar: "Mental", foeMentalBar: "Mental (0 = they break)", mentalLbl: "mental", mentalTip: "Your Mental in this fight. Only Mental cards erode it, and the loss comes back when the fight ends, unless it hits 0.", pass: "Pass", passTip: "Play no card and brace for a little block", ready: n => `ready in ${n}`, cdTag: n => `cooldown ${n}`,
   foePass: "nothing (no card it can play)", foeWindup: (id, tx) => `winding up ${id}, lands NEXT turn (${tx})`, foeFire: id => `${id}!`,
-  trackName: { hp: "HP", lust: "Lust", mind: "Mind" }, stCharge: id => `Winding up ${id}`, stDazed: "Dazed", stDazedTip: "Loses the next move.", stWeak: "Blinded", stWeakTip: "The next attack deals half.",
+  trackName: { hp: "HP", lust: "Lust", mental: "Mental" }, stEroded: n => `Mental -${n}`, stErodedTip: "Eroded this fight. It comes back when the fight ends, unless it hits 0.", stErodedFoeTip: "Eroded this fight. At 0 their mind gives out.", stCharge: id => `Winding up ${id}`, stDazed: "Dazed", stDazedTip: "Loses the next move.", stWeak: "Blinded", stWeakTip: "The next attack deals half.",
   stExposed: t => `Exposed: ${t}`, stExposedTip: "The next hit on this lands x1.5.", stWeakSpot: t => `Weak spot: ${t}`, stWeakSpotTip: "Found with Analyze.", stOdds: n => `${n}% a lust gain makes you climax`, stOn: "on",
-  victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mind: "by breaking their will" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mind: "your will gave out" },
+  victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mental: "by breaking their mind" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mental: "your mind gave out", submit: "you submitted" },
+  tipTags: "Tags", tipStats: "Your stats", tipFrom: "From",
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
   revealH: "Your moveset changes", handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
   flee: n => `Flee (your Grace + Luck ${n} against theirs; failing loses the turn)`, noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender (take the loss scene)",
@@ -4178,8 +4448,14 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 // Engine strings may mark spans with {c}...{/c}; bare words (Corruption, corrupt, corrupted, corruption) are caught automatically.
 const corr = s => String(s).replace(/\{c\}([\s\S]*?)\{\/c\}/g, '<span class="corr">$1</span>')
   .replace(/(^|[^\w>-])((?:Corruption|corruption|corrupt(?:ed|ion|ing)?))(?![\w-]*<\/span>)/g, (m, a, w) => a + '<span class="corr">' + w + "</span>");
-const fmt = s => corr(esc(s)).replace(/~~([^~]+)~~/g, "<s>$1</s>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");   // ~~struck~~: a speech filter's original line
-const plain = s => String(s).replace(/\{\/?c\}/g, "");
+// Hover lore: {{Name}} or {{Name|shown words}} in any text becomes a dotted span; hovering (tap on a phone) shows its FS.lore entry. The id is an index,
+// so the corr() pass can't touch it. An unknown name is shown as plain text.
+const LORE_IDS = Object.keys(LORE);
+const lore = s => String(s).replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, (m, name, shown) => { const id = LORE_AKA[name.trim().toLowerCase()];
+  return id ? `<span class="lore" data-lore="${LORE_IDS.indexOf(id)}">${shown || name}</span>` : (shown || name); });
+const unlore = s => String(s).replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, (m, name, shown) => shown || name);
+const fmt = s => corr(lore(esc(s))).replace(/~~([^~]+)~~/g, "<s>$1</s>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");   // ~~struck~~: a speech filter's original line
+const plain = s => unlore(String(s).replace(/\{\/?c\}/g, ""));
 let debugOn = false, urlDev = false;
 // Dev mode (shows the transformation-progress panel and the Debug button): the Settings checkbox, or a #dev... URL hash.
 const devMode = () => !!(settings.dev || urlDev);
@@ -4201,7 +4477,7 @@ function statusHtml() {
   return `<h3 style="margin-top:12px">${US.status}</h3>` + on.map(id => `<div class="small curse" title="${esc(STATUSES[id].text)}"><b>${esc(STATUSES[id].name)}</b>: ${esc(STATUSES[id].text)} (${US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock)))})</div>`).join("");
 }
 function cursesHtml(p) {
-  return p.curses.length ? `<h3 style="margin-top:12px">${US.curses}</h3>` + p.curses.map(id => `<div class="small curse" title="${esc(CURSES[id].text)}"><b>${esc(id)}</b>: ${esc(CURSES[id].text)}</div>`).join("") : "";
+  return p.curses.length ? `<h3 style="margin-top:12px">${US.curses}</h3>` + p.curses.map(id => `<div class="small curse" data-tip="curse:${esc(id)}"><b>${esc(id)}</b>: ${fmt(CURSES[id].text)}${(CURSES[id].tags || []).length ? ` <span class="ctags">[${esc(CURSES[id].tags.join(", "))}]</span>` : ""}</div>`).join("") : "";
 }
 function kinksHtml(p) {
   return (p.kinks || []).length ? `<h3 style="margin-top:12px">${US.kinks}</h3>` + p.kinks.map(id => `<div class="small curse" title="${esc(KINKS[id].text)}"><b>${esc(KINKS[id].name)}</b>: ${esc(KINKS[id].text)}</div>`).join("") : "";
@@ -4211,7 +4487,7 @@ function whereHtml() {
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
   if (state.aboard) return `<b>${US.yourShip}</b> &middot; ${US.dockedAt} ${esc(I.name)}<br>${esc(prose(SHIP.desc))}`;
   const dg = dangerText(I.areas[state.area]);
-  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(I.areas[state.area].danger)}">${esc(dg)}</span>` : ""}<br>${esc(I.desc)}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
+  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(I.areas[state.area].danger)}">${esc(dg)}</span>` : ""}<br>${lore(esc(I.desc))}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
 }
 function renderSheet() {
   if (isPc98()) return sheetPc98();
@@ -4221,7 +4497,7 @@ function renderSheet() {
   const where = whereHtml();
   $("sheet").innerHTML = `<h3>${esc(p.name || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
-    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(US.corruption, p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
+    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${p.pro}</div>
     ${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
@@ -4278,7 +4554,7 @@ function inlineChoices() {   // talk choices, or (PC-98) the person view: opener
 }
 function cardFace(id, F, i) {   // the card's inner HTML (also used for the dissolve's old card and the Deck tab)
   const c = CARDS[id], type = cardType(id), cd = F ? cdLeft(F, id) : 0;
-  const tx = corr(esc(c.text)).replace(/\b(Exhaust|Unplayable|Clear your head|Ignores block|Cooldown \d+|Wound up a turn ahead)\b/g, '<span class="kw">$1</span>');
+  const tx = corr(lore(esc(c.text))).replace(/\b(Exhaust|Unplayable|Clear your head|Ignores block|Cooldown \d+|Wound up a turn ahead)\b/g, '<span class="kw">$1</span>');
   const kf = c.kink ? cardFlavor(id) : "";
   return `<div class="cost">${i == null ? (c.cd || "") : i + 1}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${cd ? " · " + US.ready(cd) : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
 }
@@ -4286,12 +4562,48 @@ function cardEl(id, i, cb) {
   const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id), cd = cdLeft(cb.me, id);
   const d = document.createElement("div");
   d.className = "card " + type + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (cd ? " cant" : "") + (comp ? " compelled" : "");
-  d.title = id + " (" + TYPE_LABEL[type] + (c.cd ? ", " + US.cdTag(c.cd) : "") + "): " + c.text + (c.flavor ? "\n" + c.flavor : "") + (comp ? " Compelled: you must play this." : "");
-  const kf = c.kink ? cardFlavor(id) : ""; if (kf) d.title += "\n" + kf;
+  d.setAttribute("data-tip", "card:" + id); if (comp) d.setAttribute("data-tipx", "Compelled: you must play this.");   // the tags and rules show on a long hover / long press (tipHtml)
   d.innerHTML = cardFace(id, cb.me, i);
   if (cb.flash && cb.flash.indexOf(i) >= 0) d.classList.add("fresh");
-  d.onclick = () => { playCard(i); render(); };
+  d.onclick = () => { if (tipEat()) return; playCard(i); render(); };
   return d;
+}
+// ---- tooltips: one floating box. Lore spans show on hover (tap on touch); [data-tip] elements (cards, status chips, Deck tab cards) show on a long hover / long press.
+const TIP_HOLD = 550, LORE_HOLD = 150;
+let tipTimer = null, tipEaten = 0;
+const tipEat = () => { if (Date.now() - tipEaten < 600) { tipEaten = 0; return true; } return false; };   // a long press that opened a tip should not also play the card
+function tagsHtml(list) { return list.length ? `<div class="tiptags">${list.map(x => `<div><b class="tg">${esc(x.t)}</b> ${fmt(x.text)}</div>`).join("")}</div>` : ""; }
+function tipHtml(el) {
+  if (el.hasAttribute("data-lore")) { const id = LORE_IDS[+el.getAttribute("data-lore")]; return id ? `<b>${esc(id)}</b><div>${fmt(LORE[id].text)}</div>` : ""; }
+  const k = el.getAttribute("data-tip") || "", i = k.indexOf(":"), kind = k.slice(0, i), id = k.slice(i + 1), x = el.getAttribute("data-tipx");
+  if (kind === "card" && CARDS[id]) { const c = CARDS[id], T = cardTip(id), kf = c.kink ? cardFlavor(id) : "";
+    return `<b>${esc(id)}</b> <span class="small">${esc(TYPE_LABEL[cardType(id)])}${c.cd ? " · " + esc(US.cdTag(c.cd)) : ""}</span><div>${fmt(c.text)}</div>${kf ? `<div class="small"><i>${esc(kf)}</i></div>` : ""}${x ? `<div class="small">${esc(x)}</div>` : ""}
+      ${tagsHtml(T.tags)}${T.stat.length ? `<div class="tipstat"><b>${US.tipStats}</b>${T.stat.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<div class="small">${US.tipFrom}: ${corr(esc(cardSource(id)))}</div>`; }
+  if (kind === "curse" && CURSES[id]) return `<b>${esc(id)}</b><div>${fmt(CURSES[id].text)}</div>${tagsHtml((CURSES[id].tags || []).map(t => ({ t, text: TAGS[t].text })))}`;
+  if (kind === "text") return fmt(id);
+  return "";
+}
+function tipBox() { let t = $("fsTip"); if (!t) { t = document.createElement("div"); t.id = "fsTip"; document.body.appendChild(t); } return t; }
+function showTip(el, x, y) {
+  const h = tipHtml(el); if (!h) return; const t = tipBox(); t.innerHTML = h; t.className = "show";
+  const r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, tw = Math.min(300, W - 16);
+  t.style.maxWidth = tw + "px"; const bw = t.offsetWidth, bh = t.offsetHeight;
+  let left = clamp((x != null ? x : r.left + r.width / 2) - bw / 2, 8, W - bw - 8), top = r.top - bh - 8; if (top < 8) top = Math.min(H - bh - 8, r.bottom + 8);
+  t.style.left = left + "px"; t.style.top = top + "px";
+}
+function hideTip() { clearTimeout(tipTimer); const t = $("fsTip"); if (t) t.className = ""; }
+const tipTarget = e => e.target && e.target.closest ? e.target.closest(".lore, [data-tip]") : null;
+function wireTips() {
+  document.addEventListener("mouseover", e => { const el = tipTarget(e); if (!el || e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+    clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(el), el.classList.contains("lore") ? LORE_HOLD : TIP_HOLD); });
+  document.addEventListener("mouseout", e => { const el = tipTarget(e); if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) hideTip(); });
+  document.addEventListener("touchstart", e => { const el = tipTarget(e); hideTip(); if (!el || el.classList.contains("lore")) return;
+    tipTimer = setTimeout(() => { showTip(el); tipEaten = Date.now(); }, TIP_HOLD); }, { passive: true });
+  document.addEventListener("touchend", () => clearTimeout(tipTimer), { passive: true });
+  document.addEventListener("touchmove", () => clearTimeout(tipTimer), { passive: true });
+  document.addEventListener("click", e => { const el = e.target && e.target.closest ? e.target.closest(".lore") : null;   // tapping lore shows it (and does not press what it sits in)
+    if (el && (e.pointerType === "touch" || "ontouchstart" in window)) { e.preventDefault(); e.stopPropagation(); showTip(el); } }, true);
+  document.addEventListener("scroll", hideTip, true);
 }
 // ---- the pixel-dither dissolve: the old card is masked away through a 4x4 Bayer pattern, cell by cell, showing the new card under it
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -4317,10 +4629,10 @@ function showBanner() {
   const b = state.banner; if (!b) return; state.banner = null;
   let el = $("fsBanner"); if (!el) { el = document.createElement("div"); el.id = "fsBanner"; document.body.appendChild(el); }
   el.className = ""; void el.offsetWidth; el.className = (b.win ? "win" : "lose") + " show";
-  el.innerHTML = `<b>${esc(b.win ? US.victory : US.defeat)}</b><small>${esc(b.win ? US.byCause[b.cause] || "" : US.lostCause[b.cause] || "")}</small>`;
+  el.innerHTML = `<div class="bp"><b>${esc(b.win ? US.victory : US.defeat)}</b><small>${esc(b.win ? US.byCause[b.cause] || "" : US.lostCause[b.cause] || "")}</small></div>`;
   clearTimeout(showBanner.t); showBanner.t = setTimeout(() => { el.className = b.win ? "win" : "lose"; }, 2200);
 }
-const iconsHtml = list => list.length ? `<div class="sticons">${list.map(x => `<span class="sti ${x.cls || ""}" title="${esc(x.tip || "")}"><i>${x.g}</i>${esc(x.t)}</span>`).join("")}</div>` : "";
+const iconsHtml = list => list.length ? `<div class="sticons">${list.map(x => `<span class="sti ${x.cls || ""}" data-tip="${esc(x.curse ? "curse:" + x.curse : "text:" + (x.tip || ""))}"><i>${x.g}</i>${esc(x.t)}</span>`).join("")}</div>` : "";
 function renderCombat() {
   const cb = state.combat, show = state.mode === "combat" && cb;
   ["combatPanel", "combatLog", "handbar"].forEach(id => $(id).classList.toggle("hidden", !show));
@@ -4330,13 +4642,13 @@ function renderCombat() {
     : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + (!dbgView() ? "" : `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`);
   const att = attractedTo(state.player, def.sex), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
   const pl = e.plan, big = pl && (pl.windup || pl.fire);
-  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${bar(US.foeMindBar, e.mind, e.mindMax, "f-mental")}${orientInfo}${iconsHtml(statusIcons(e))}<div class="intent${big ? " big" : ""}">${US.next}: ${esc(planText(e))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
+  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${deckHasMental(me) || e.mental < e.mentalStart ? bar(US.foeMentalBar, e.mental, e.mentalStart, "f-mental") : ""}${orientInfo}${iconsHtml(statusIcons(e))}<div class="intent${big ? " big" : ""}">${US.next}: ${esc(planText(e))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
   const lines = (cb.log || []).slice(-40), CL = $("combatLog"), top = CL.scrollTop;
   CL.innerHTML = `<h3>${US.combatLog}</h3>` + lines.map(m => `<p class="${/^You play /.test(m) ? "me" : ""}">${fmt(m)}</p>`).join("");
   keepOrSnap(CL, (cb.log || []).length + "|" + (lines[lines.length - 1] || ""), top);
-  $("energyOrb").textContent = Math.round(me.mind); $("orbLbl").textContent = US.mindLbl + " /" + me.mindMax; $("blockTxt").textContent = US.block + " " + me.block;
-  $("energy").title = US.mindBar + " " + Math.round(me.mind) + "/" + me.mindMax;
+  $("energyOrb").textContent = Math.round(me.mental); $("orbLbl").textContent = US.mentalLbl + (me.mental < me.mentalStart ? " /" + me.mentalStart : ""); $("blockTxt").textContent = US.block + " " + me.block;
+  $("energy").title = US.mentalTip;
   const ts = takeoverStats(cb), lvl = cb.takeLevel || 0;
   $("tkMeter").innerHTML = `${US.takeover} <b>${lvl}/${TAKEOVER_MAX}</b> &middot; ${US.takeoverSwapped(ts.swapped, ts.total)}<div class="pips">${Array.from({ length: TAKEOVER_MAX }, (_, i) => `<i class="${i < lvl ? "on" : ""}"></i>`).join("")}</div>${iconsHtml(statusIcons(me))}`;
   $("pileTxt").innerHTML = `<span>${US.draw} ${me.draw.length}</span><span>${US.discard} ${me.discard.length}</span><span>${US.exhaust} ${me.exhaust.length}</span><span>${US.turn} ${cb.turn}</span>`;
@@ -4388,12 +4700,12 @@ function renderEvents() {
     $("eventExtra").innerHTML = "";
   } else if (h.kind === "ambush") {
     const def = ENEMIES[h.enemy];
-    box.appendChild(eventCardEl({ cls: "ambush", label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(def.desc), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
+    box.appendChild(eventCardEl({ cls: "ambush", label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(unlore(def.desc)), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
     if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: US.escape, title: h.escape.text.replace(/ \(.*\)$/, ""), h: h.escape.h || 1, text: US.escapeText, badges: [h.escape.text.replace(/^[^(]*\(/, "").replace(/\)$/, "")], src: "Only offered because you qualify", onclick: () => { escapeAmbush(); render(); } }));
     $("eventExtra").innerHTML = "";   // no "Look at" on the Trouble card (it is in the fight's foe panel)
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
-      box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(e.text.replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
+      box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(unlore(e.text).replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
         src: e.r === "common" ? (sea ? US.atSea : US.anywhere) : sea ? US.onRoute : I.areas[e.area || state.area].name + (e.area ? "" : US.island), onclick: () => { pickEvent(i); render(); } })); });
     if (isPc98()) {   // PC-98: a small corner button that lets an hour pass (REST stays in the COMMAND strip)
       $("eventExtra").innerHTML = sea ? "" : `<button id="btnWait" class="waitbtn" title="${esc(US.waitTip)}" aria-label="${esc(US.waitTip)}">${esc(US.waitIcon)}</button>`;
@@ -4411,7 +4723,7 @@ function renderChoices() {
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
   items.forEach(c => { const b = document.createElement("button"); b.className = "pcard " + c.cls; b.setAttribute("data-id", c.id); if (!c.ok) b.disabled = true;
-    b.innerHTML = `<div class="ptx">${esc(c.text)}</div>${c.badges.length ? `<div class="pbad">${c.badges.map(x => `<span class="${/Corruption/.test(x) ? "corr" : ""}">${esc(x)}</span>`).join("")}</div>` : ""}${c.ok ? "" : `<div class="pwhy">${esc(c.why)}</div>`}`;
+    b.innerHTML = `<div class="ptx">${lore(esc(c.text))}</div>${c.badges.length ? `<div class="pbad">${c.badges.map(x => `<span class="${/Corruption/.test(x) ? "corr" : ""}">${esc(x)}</span>`).join("")}</div>` : ""}${c.ok ? "" : `<div class="pwhy">${esc(c.why)}</div>`}`;
     b.onclick = () => onAction(c.id); box.appendChild(b); });
 }
 function renderActions() {
@@ -4496,7 +4808,7 @@ function packHtml() {
 }
 function deckHtml() {   // SELF > Deck: the current deck, slot by slot, with where each card comes from
   const p = state.player, sl = deckSlots(p);
-  return `<div id="deckList" style="font-family:var(--font-inline)"><p class="small">${esc(US.deckNote)} ${esc(US.handSizeIs(handSize(p)))}</p><div class="decklist">${sl.map(s => `<div class="card mini ${cardType(s.id)}" title="${esc(s.id + ": " + CARDS[s.id].text)}">${cardFace(s.id)}<div class="was">${s.was ? esc(US.deckWas(s.was)) : ""}</div></div>`).join("")}</div>${
+  return `<div id="deckList" style="font-family:var(--font-inline)"><p class="small">${esc(US.deckNote)} ${esc(US.handSizeIs(handSize(p)))}</p><div class="decklist">${sl.map(s => `<div class="card mini ${cardType(s.id)}" data-tip="card:${esc(s.id)}">${cardFace(s.id)}<div class="was">${s.was ? esc(US.deckWas(s.was)) : ""}</div></div>`).join("")}</div>${
     sl.dropped.length ? `<p class="small">${esc(US.deckDropped)}: ${esc(sl.dropped.join(", "))}</p>` : ""}</div>`;
 }
 let lookTab = "body";
@@ -4592,9 +4904,9 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemUsable, deckSlots, noteDeckChanges, statusIcons, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
+    useItem, itemUsable, deckSlots, noteDeckChanges, statusIcons, cardTags, cardTip, statBonus, mentalOf, leaveLock, slotLocked, lore, tipHtml, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, planText, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
+    DATA: { TAGS, LORE, LORE_AKA, BASE_SPARE, SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
 }
 // ======================================================================
@@ -4705,7 +5017,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
   const aff = Object.keys(STATUSES).filter(hasStatus).map(id => li(STATUSES[id].name, STATUSES[id].text + " (" + US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock))) + ")"))
     .concat(p.curses.map(id => li(id, CURSES[id].text)), (p.kinks || []).map(id => li(KINKS[id].name, KINKS[id].text))).join("");
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(p.name || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
-      ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(US.corruption, p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
+      ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
       <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${statsHtml(p)}`) +
     pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(p.pro)}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +
@@ -4938,7 +5250,7 @@ FS.dev = { devCommand, devBoot, devLauncher, devJump, devEvent, devScene, devFig
 // BOOT: wires the top-bar buttons and starts the game (or a #dev=... hook; see src/dev.js).
 // ======================================================================
 if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
-  loadSettings(); applyTheme(); document.addEventListener("keydown", pcKeys);
+  loadSettings(); applyTheme(); document.addEventListener("keydown", pcKeys); wireTips();
   ["btnLook", "btnSave", "btnLoad", "btnNew", "btnSettings", "btnDebug", "endTurn"].forEach(id => { $(id).textContent = UI_STRINGS[id]; });   // top-bar labels come from UI_STRINGS (src/strings.js)
   $("btnLook").onclick = () => state && showAppearance();
   $("btnSave").onclick = () => { if (state) { saveGame(); render(); } };

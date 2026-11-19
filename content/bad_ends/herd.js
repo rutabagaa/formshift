@@ -1,0 +1,1 @@
+FS.badEnd("herd", { title: "Part of the Herd", text: `[placeholder: bad end. Belled, tagged and ringed, you stop thinking of yourself as anything but one of the Hollis Farm herd. You don't remember Pencreak. You don't miss it.]` });

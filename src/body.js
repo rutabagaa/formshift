@@ -30,6 +30,7 @@ function makeCreature(o) {
 function growBody(c, what, n, quiet) {
   const b = c.body, d = derive(c), me = c === state.player, before = JSON.parse(JSON.stringify(b)); let msg = "";
   const up = n > 0, ab = Math.abs(n);
+  if (!up && (c.curses || []).some(id => CURSES[id] && (CURSES[id].lockGrowth || []).includes(what))) { if (!quiet && me) log("*Nothing changes. Something you wear holds it as it is.*"); return 0; }
   if (what === "cock") {
     if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
     b.cockLen = clampEndow("cockLen", b.cockLen + n);
@@ -43,6 +44,10 @@ function growBody(c, what, n, quiet) {
     if (!d.tags.has("pussy")) { if (!quiet && me) log("*Nothing much happens: you'd need a pussy for that.*"); return 0; }
     b.vagDepth = clampEndow("vagDepth", b.vagDepth + n); b.vagLoose = clampEndow("vagLoose", b.vagLoose + (ab >= 2 ? (up ? 1 : -1) : 0));
     msg = up ? `Warmth spreads through your pussy, deepening and softening it: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.` : `Your pussy tightens with a slow, delicious squeeze: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.`;
+  } else if (what === "height") {   // n steps of HEIGHT_STEP cm, up to HEIGHT_MAX
+    const before = c.height; c.height = clamp(c.height + n * HEIGHT_STEP, 90, HEIGHT_MAX);
+    if (c.height === before) return 0; msg = up ? `You grow taller with a long, aching stretch. You are ${heightText(c)} now.` : `You shrink down with a dizzy lurch. You are ${heightText(c)} now.`;
+    if (!quiet && me) log("*" + msg + "*"); return n;
   } else if (what === "ass") {
     b.ass = clampEndow("ass", b.ass + n);
     msg = up ? `Your ass plumps out with a soft, warm *poof*: it's now ${adjFor("ass", b.ass)}.` : `Your ass tightens up and trims down; it's now ${adjFor("ass", b.ass)}.`;
@@ -119,10 +124,13 @@ function derive(c) {
   const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
   return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus, bodyType: tags.has("taur") ? "taur" : "biped" };
 }
+// Mental as a fight sees it: the working copy while a fight is on (the erosion is temporary), else the creature's own.
+function mentalOf(c) { const cb = state && state.combat; if (cb && cb.me && c === state.player) return cb.me.mental; if (cb && cb.enemy && c === cb.body) return cb.enemy.mental; return c.mental; }
 function hasTag(c, t) {
   if (t === "byLust") return state && state.lastEnd === "lust";
   if (t === "byHp") return state && state.lastEnd === "hp";
-  if (t === "byMind") return state && state.lastEnd === "mind";
+  if (t === "byMental") return state && state.lastEnd === "mental";
+  if (t === "bySubmit") return state && state.lastEnd === "submit";
   if (t.indexOf(":") > 0) { const [s, id] = t.split(":"); return c.parts[s] === id; }
   return derive(c).tags.has(t);
 }
@@ -140,8 +148,8 @@ function checkCond(k, c) {
   if (k.tagAny && !arr(k.tagAny).some(t => hasTag(c, t))) return false;
   if (k.corrGte != null && c.corruption < k.corrGte) return false;
   if (k.corrLt != null && c.corruption >= k.corrLt) return false;
-  if (k.mentalGte != null && c.mental < k.mentalGte) return false;
-  if (k.mentalLt != null && c.mental >= k.mentalLt) return false;
+  if (k.mentalGte != null && mentalOf(c) < k.mentalGte) return false;
+  if (k.mentalLt != null && mentalOf(c) >= k.mentalLt) return false;
   if (k.lustGte != null && c.lust < k.lustGte) return false;
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
@@ -194,9 +202,10 @@ function checkCond(k, c) {
 
 // ---------------------------------------------------------------- transformation & body exchange
 // A hex (c.hex, set by the hexGenitals effect) pins the genitals slot: no TF, drift or pressure changes it until dispelHex.
-const slotLocked = (c, slot) => slot === "genitals" && !!c.hex;
+// A lock curse (curse.locks: [slots], lockSp: species) pins those slots while they are of that species: cow parts stay cow, the rest can still change.
+const slotLocked = (c, slot) => (slot === "genitals" && !!c.hex) || (c.curses || []).some(id => { const C = CURSES[id]; return C && C.locks && C.locks.includes(slot) && (!C.lockSp || (PARTS[slot][c.parts[slot]] || {}).species === C.lockSp); });
 function setPart(c, slot, id) {
-  if (slotLocked(c, slot) && id !== (c.hex.part)) return;
+  if (slotLocked(c, slot) && !(c.hex && slot === "genitals" && id === c.hex.part)) return;
   if (slot === "genitals" && c.body && PARTS.genitals[c.parts.genitals]) {
     const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
     if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });

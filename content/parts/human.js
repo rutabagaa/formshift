@@ -4,13 +4,13 @@
 FS.part("head", "human", { name: "human head", noun: "face", species: "human", tags: ["human"],
       desc: `Your face is human and unremarkable: [if female]fine-boned, with a mouth that has never once kept a secret[else]strong-browed, with a jaw that keeps a day's stubble and a stubborn dimple[/if], and eyes that track a room. Nobody would look twice at it.`,
       tf: `Your face rearranges itself with a wet, creaking ache and a rude little *pop*, until it's human again: flat, soft, and weirdly naked without the extra features.`,
-      passives: [{ id: "cogent", text: "Cogent: +4 Mind in a fight.", mods: { mind: 4 } }],
+      passives: [{ id: "cogent", text: "Cogent: Mental cards erode you 2 less.", mods: { mentalResist: 2 } }],
       cards: ["Analyze"] });
 
 FS.part("head", "elf", { name: "elf head", noun: "face", species: "human", tags: ["human", "elf"],
       desc: `Your face is fine-boned and angular, with long pointed ears that sit high on your skull and move a little when you're listening.`,
       tf: `Your ears draw out into long points and your face narrows. You are an elf again.`,
-      passives: [{ id: "cogent", text: "Cogent: +4 Mind in a fight.", mods: { mind: 4 } }],
+      passives: [{ id: "cogent", text: "Cogent: Mental cards erode you 2 less.", mods: { mentalResist: 2 } }],
       cards: ["Analyze"] });
 
 FS.part("head", "orc", { name: "orc head", noun: "face", species: "human", tags: ["human", "orc"],

@@ -126,38 +126,75 @@ Converted to fixed: Lantern Market (Southern Docks, 18:00 to 24:00, the daily ma
 ## (e) Cards and movesets (combat v0.9)
 
 **Turn.** You play ONE card (click it or press 1-9) or Pass (+3 block). Then the foe plays one. Each side draws a fresh hand every turn. There is no energy.
-**Win or lose** (both sides): HP to 0, Lust full, or Mind to 0. `state.lastEnd` is `hp`, `lust` or `mind` (tags `byHp`, `byLust`, `byMind`). Every cause uses the same `lose_<id>` / `win_<id>` scene. A Mind loss also costs `MIND_LOSS_MENTAL` Mental.
-**Sheet** (yours and every foe's): HP, Lust, Mind (20 + 3 x Will, or the foe's `mind`), block, and a deck. Hand size = 3 + Wit/3 (3 to 5) + `mods.handSize`. The lust flood still swaps hand slots for pink cards.
+**Win or lose** (both sides): HP to 0 or Lust full. Mental to 0 also counts, but only Mental cards erode it, so this only happens where they exist (hypnosis, herd conditioning, some demons). `state.lastEnd` is `hp`, `lust`, `mental` or `submit` (tags `byHp`, `byLust`, `byMental`, `bySubmit`). Every cause uses the same `lose_<id>` / `win_<id>` scene.
+**Mental in a fight** is a working copy: yours starts at your Mental, and the loss comes back when the fight ends. Hitting 0 loses the fight and costs `MENTAL_BREAK_COST` Mental for real. Mental conds (Cold Logic, Intrusive Thought, compulsion under 15, hand size) follow the erosion. A foe's Mental is its `mental`. Its bar only shows if you have Mental cards.
+**Sheet** (yours and every foe's): HP, Lust, Mental, block, and a deck. Hand size = 3 + Wit/3 (3 to 5) + `mods.handSize`. The lust flood still swaps hand slots for pink cards.
 
-**Deck from the body.** Every deck starts as `BASE_DECK`: Strike x3, Guard, Flirt, Focus, Throb x2. Sources then replace slots, in this order:
+**Deck from the body.** Every deck starts as `BASE_DECK`: Strike x4, Guard x2, Flirt, Focus. Sources then replace slots, in this order:
 1. the body's `moves` (a foe's signature cards; they ride on its body);
 2. learned cards (`{ k: "learn", card }`);
 3. part `cards`;
-4. `DECK_RULES` (tags like `clawed` → Swipe, species sets at 2 and 4 parts, Corruption 15 / 30 / 50, Mental);
-5. curse `cards`;
+4. `DECK_RULES` (tags like `clawed` → Swipe, species sets at 2 and 4 parts, Corruption 15 / 30 / 50, Mental, a big chest on a cow body → Titty Squeeze);
+5. curse `cards` (unwanted ones like Throb and Moo only come in this way);
 6. item `card`s.
 
-Each card takes the first slot named in its `replaces`, else a spare Throb, else it is dropped. A card is never simply added. SELF > Deck lists the slots.
+Each card takes the first slot named in its `replaces`. Otherwise it takes a spare baseline Strike, then a spare Guard (`BASE_SPARE`; only while two of that card are left), else it is dropped. A card is never simply added. SELF > Deck lists the slots.
 
 **Card fields.**
 
 | Field | What it does |
 |---|---|
 | `text`, `fx` | Required. |
+| `tags` | Keywords from the tag table (below). Most tags are read off the fx, so only add the ones that aren't, like Hex, Potion, Demon, Bovine or Hypnosis. |
 | `replaces` | A card id or a list. |
 | `cd` | Turns before it can be played again. |
 | `tele` | A foe winds it up a turn ahead (shown in its Next line). |
 | `keepOnSwap` | A learned card that stays with you when bodies swap. |
 | `exhaust`, `unplayable`, `trig`, `clear` | Clear = head-clear against the flood. |
-| `sp` | The species it belongs to, for curse `cardBonus_<sp>`. |
-| `filler` | Throb only. |
+| `sp` | Its species. This adds the species tag (Demon, Rat, ...). |
+| `junk` | An unwanted card (Throb, Moo). |
 
 **Effect kinds.**
-- On the target: `dmg` (with `pierce`), `lust`, `mind`, `skip` (they lose the next move), `weaken` (their next attack is halved), `expose` (Analyze: the next hit on their weak track lands x1.5), `tf {form, n}`, `tfPart {slot, id}`, `grow {what: cock | bust | auto, n}`, `foeLust`.
-- On yourself: `block`, `heal`, `selfLust`, `selfMind`, `selfDmg`, `draw`, `pressure`, `corr` (the caster gains Corruption).
+- On the target: `dmg` (with `pierce`), `lust`, `mental` (erode), `skip` (they lose the next move), `weaken` (their next attack is halved), `expose` (Analyze: the next hit on their weak track lands x1.5), `tf {form, n}`, `tfPart {slot, id}`, `grow {what: cock | bust | ass | height | auto, n}`, `foeLust`.
+- On yourself: `block`, `heal`, `selfLust`, `selfMental` (only wins back what this fight took; a negative n erodes you), `selfDmg`, `draw`, `pressure`, `corr` (the caster gains Corruption).
 
 Any effect may add `chance`, `if` (a cond on the caster) or `vs` (on the target: `noBlock`, `hpBelow`, `lustAbove`, as fractions). `scale {sp, n}` adds n per part of that species, capped at +4.
 
-**Enemy fields.** `hp`, `lust.max`, `mind`, `weak` (hp, lust or mind), `goal` (what its AI favours), `moves`. The old `pattern` is gone.
-**Curses** may carry `cards`, `icon` and `brief` (the status chip in a fight). New mods: `lustTakenVs_<tag>` and `cardBonus_<sp>`.
+**Tags** (`content/tags/tags.js`, `FS.tag`). Each tag has a rules line, which shows in the tooltip when you hold a card (long hover, or long press on a phone). Tags are read off the card:
+- `dmg` gives Physical, unless the card is a Hex or Potion.
+- `lust` gives Lust, with the same exception.
+- `mental` gives Mental.
+- `block` without `dmg` gives Defence.
+- tf fx give Transformation.
+- Pierce, Telegraph, Cooldown, Clear, Exhaust, Unwanted, Item, Kink and Takeover come from the matching field.
+
+A few tag fields change numbers:
+- `boosts` + `stat`: +1 per `STAT_CARD_DIV` (4) points of the stat on that effect kind. Physical uses Might, Lust uses Charm, Mental uses Wit, Defence uses Grace. Hex uses Will instead, and Potion uses no stat (`overrides`).
+- `resist`: the target's stat takes 1 off per 4. Hex and Mental use Will. `mods.mentalResist` takes more off Mental.
+- `plusNoBlock`: the Potion splash. `plusMentalBelow`: Hypnosis.
+- `scaleSp` / `per` / `cap`: Bovine.
+
+The tooltip shows what your stats add right now. Tag mods for curses and parts:
+- `lustTakenVs_<body tag>`: more lust from foes with that tag.
+- `lustTakenTag_<Tag>`: more lust from cards with that tag.
+- `cardBonus_<Tag>`: added to the first number of your cards with that tag.
+
+Demon's Brand = `lustTakenVs_demon` + `lustTakenTag_Hex` + `cardBonus_Demon`.
+
+**Enemy fields.** `hp`, `lust.max`, `mental`, `weak` (hp, lust or mental; mental falls back to lust if you have no Mental cards), `goal` (what its AI favours; `mental` needs a Mental move), `moves`.
+**Curses** may carry `tags`, `cards`, `icon` and `brief` (the status chip in a fight; hold it for the full text and tags). Herd fields:
+- `locks: [slots]` + `lockSp`: those slots can't change while they are that species.
+- `lockGrowth: ["bust"]`: no shrinking.
+- `autoLoseVs: <body tag>` + `submitText`: the fight is lost before it starts.
+- `noLeave: <island>` + `noLeaveWhy`: you can't sail away.
+
 **Deck changes are events.** When a TF changes a slot, in or out of a fight, it logs "Your X becomes Y" and shows a dither dissolve: on the card if it is in your hand, else in the small reveal box.
+
+**Scene fx for random outcomes.**
+- `{ k: "roll", list: [{ id, w, cond, text, fx }] }`: one weighted outcome. This is the choice `roll` format, used inside fx (the Herd Bull's loss pool).
+- `{ k: "rename", names: [..], text }`: a new current name. `[newname]` in the text is the name; the original stays in the hidden record.
+- `{ k: "badEnd", id }`: ends the run, unless bad ends are switched off.
+
+## (f) Hover lore
+
+Mark any prose or UI text with `{{Name}}`, or `{{Name|shown words}}`. It renders dotted and coloured. Hovering it, or tapping it on a phone, shows the glossary text. Entries are data: `FS.lore("Name", { text, aka: ["other spelling"] })` in `content/lore/lore.js`. The lint fails on a mark that names no entry. Placeholders so far: St. Angus, Hollis Farm, Temperance Flock, Crown Maritime Company, Corruption, Pencreak.

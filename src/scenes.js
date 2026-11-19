@@ -127,6 +127,11 @@ function applyFx(list, src) {
       case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
       case "swapBack": doSwapBack(f.scenario); break;
       case "moveTo": moveTo(f.loc); break;
+      case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll
+      case "rename": { const pool = (f.names || []).filter(n => n !== p.name), n = pool.length ? pool[randInt(pool.length)] : null;   // the original name stays in state.identity.orig
+        if (n) { setCurrentRecord({ name: n }); log(`*${f.text ? prose(f.text).replace("[newname]", n) : "Your name is " + n + " now."}*`); } break; }
+      case "badEnd": if (settings.noBadEnds) { log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); break; }
+        state.mode = "end"; state.endId = f.id; state.combat = null; state.scene = null; break;
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
         startCombat(f.enemy, { hunt: !!f.hunt, lead: true, noFlee: !!f.unfleeable }); break;

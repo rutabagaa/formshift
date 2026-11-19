@@ -8,8 +8,14 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 // Engine strings may mark spans with {c}...{/c}; bare words (Corruption, corrupt, corrupted, corruption) are caught automatically.
 const corr = s => String(s).replace(/\{c\}([\s\S]*?)\{\/c\}/g, '<span class="corr">$1</span>')
   .replace(/(^|[^\w>-])((?:Corruption|corruption|corrupt(?:ed|ion|ing)?))(?![\w-]*<\/span>)/g, (m, a, w) => a + '<span class="corr">' + w + "</span>");
-const fmt = s => corr(esc(s)).replace(/~~([^~]+)~~/g, "<s>$1</s>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");   // ~~struck~~: a speech filter's original line
-const plain = s => String(s).replace(/\{\/?c\}/g, "");
+// Hover lore: {{Name}} or {{Name|shown words}} in any text becomes a dotted span; hovering (tap on a phone) shows its FS.lore entry. The id is an index,
+// so the corr() pass can't touch it. An unknown name is shown as plain text.
+const LORE_IDS = Object.keys(LORE);
+const lore = s => String(s).replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, (m, name, shown) => { const id = LORE_AKA[name.trim().toLowerCase()];
+  return id ? `<span class="lore" data-lore="${LORE_IDS.indexOf(id)}">${shown || name}</span>` : (shown || name); });
+const unlore = s => String(s).replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, (m, name, shown) => shown || name);
+const fmt = s => corr(lore(esc(s))).replace(/~~([^~]+)~~/g, "<s>$1</s>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>");   // ~~struck~~: a speech filter's original line
+const plain = s => unlore(String(s).replace(/\{\/?c\}/g, ""));
 let debugOn = false, urlDev = false;
 // Dev mode (shows the transformation-progress panel and the Debug button): the Settings checkbox, or a #dev... URL hash.
 const devMode = () => !!(settings.dev || urlDev);
@@ -31,7 +37,7 @@ function statusHtml() {
   return `<h3 style="margin-top:12px">${US.status}</h3>` + on.map(id => `<div class="small curse" title="${esc(STATUSES[id].text)}"><b>${esc(STATUSES[id].name)}</b>: ${esc(STATUSES[id].text)} (${US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock)))})</div>`).join("");
 }
 function cursesHtml(p) {
-  return p.curses.length ? `<h3 style="margin-top:12px">${US.curses}</h3>` + p.curses.map(id => `<div class="small curse" title="${esc(CURSES[id].text)}"><b>${esc(id)}</b>: ${esc(CURSES[id].text)}</div>`).join("") : "";
+  return p.curses.length ? `<h3 style="margin-top:12px">${US.curses}</h3>` + p.curses.map(id => `<div class="small curse" data-tip="curse:${esc(id)}"><b>${esc(id)}</b>: ${fmt(CURSES[id].text)}${(CURSES[id].tags || []).length ? ` <span class="ctags">[${esc(CURSES[id].tags.join(", "))}]</span>` : ""}</div>`).join("") : "";
 }
 function kinksHtml(p) {
   return (p.kinks || []).length ? `<h3 style="margin-top:12px">${US.kinks}</h3>` + p.kinks.map(id => `<div class="small curse" title="${esc(KINKS[id].text)}"><b>${esc(KINKS[id].name)}</b>: ${esc(KINKS[id].text)}</div>`).join("") : "";
@@ -41,7 +47,7 @@ function whereHtml() {
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
   if (state.aboard) return `<b>${US.yourShip}</b> &middot; ${US.dockedAt} ${esc(I.name)}<br>${esc(prose(SHIP.desc))}`;
   const dg = dangerText(I.areas[state.area]);
-  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(I.areas[state.area].danger)}">${esc(dg)}</span>` : ""}<br>${esc(I.desc)}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
+  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(I.areas[state.area].danger)}">${esc(dg)}</span>` : ""}<br>${lore(esc(I.desc))}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
 }
 function renderSheet() {
   if (isPc98()) return sheetPc98();
@@ -51,7 +57,7 @@ function renderSheet() {
   const where = whereHtml();
   $("sheet").innerHTML = `<h3>${esc(p.name || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
-    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(US.corruption, p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
+    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${p.pro}</div>
     ${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
@@ -108,7 +114,7 @@ function inlineChoices() {   // talk choices, or (PC-98) the person view: opener
 }
 function cardFace(id, F, i) {   // the card's inner HTML (also used for the dissolve's old card and the Deck tab)
   const c = CARDS[id], type = cardType(id), cd = F ? cdLeft(F, id) : 0;
-  const tx = corr(esc(c.text)).replace(/\b(Exhaust|Unplayable|Clear your head|Ignores block|Cooldown \d+|Wound up a turn ahead)\b/g, '<span class="kw">$1</span>');
+  const tx = corr(lore(esc(c.text))).replace(/\b(Exhaust|Unplayable|Clear your head|Ignores block|Cooldown \d+|Wound up a turn ahead)\b/g, '<span class="kw">$1</span>');
   const kf = c.kink ? cardFlavor(id) : "";
   return `<div class="cost">${i == null ? (c.cd || "") : i + 1}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${cd ? " · " + US.ready(cd) : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
 }
@@ -116,12 +122,48 @@ function cardEl(id, i, cb) {
   const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id), cd = cdLeft(cb.me, id);
   const d = document.createElement("div");
   d.className = "card " + type + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (cd ? " cant" : "") + (comp ? " compelled" : "");
-  d.title = id + " (" + TYPE_LABEL[type] + (c.cd ? ", " + US.cdTag(c.cd) : "") + "): " + c.text + (c.flavor ? "\n" + c.flavor : "") + (comp ? " Compelled: you must play this." : "");
-  const kf = c.kink ? cardFlavor(id) : ""; if (kf) d.title += "\n" + kf;
+  d.setAttribute("data-tip", "card:" + id); if (comp) d.setAttribute("data-tipx", "Compelled: you must play this.");   // the tags and rules show on a long hover / long press (tipHtml)
   d.innerHTML = cardFace(id, cb.me, i);
   if (cb.flash && cb.flash.indexOf(i) >= 0) d.classList.add("fresh");
-  d.onclick = () => { playCard(i); render(); };
+  d.onclick = () => { if (tipEat()) return; playCard(i); render(); };
   return d;
+}
+// ---- tooltips: one floating box. Lore spans show on hover (tap on touch); [data-tip] elements (cards, status chips, Deck tab cards) show on a long hover / long press.
+const TIP_HOLD = 550, LORE_HOLD = 150;
+let tipTimer = null, tipEaten = 0;
+const tipEat = () => { if (Date.now() - tipEaten < 600) { tipEaten = 0; return true; } return false; };   // a long press that opened a tip should not also play the card
+function tagsHtml(list) { return list.length ? `<div class="tiptags">${list.map(x => `<div><b class="tg">${esc(x.t)}</b> ${fmt(x.text)}</div>`).join("")}</div>` : ""; }
+function tipHtml(el) {
+  if (el.hasAttribute("data-lore")) { const id = LORE_IDS[+el.getAttribute("data-lore")]; return id ? `<b>${esc(id)}</b><div>${fmt(LORE[id].text)}</div>` : ""; }
+  const k = el.getAttribute("data-tip") || "", i = k.indexOf(":"), kind = k.slice(0, i), id = k.slice(i + 1), x = el.getAttribute("data-tipx");
+  if (kind === "card" && CARDS[id]) { const c = CARDS[id], T = cardTip(id), kf = c.kink ? cardFlavor(id) : "";
+    return `<b>${esc(id)}</b> <span class="small">${esc(TYPE_LABEL[cardType(id)])}${c.cd ? " · " + esc(US.cdTag(c.cd)) : ""}</span><div>${fmt(c.text)}</div>${kf ? `<div class="small"><i>${esc(kf)}</i></div>` : ""}${x ? `<div class="small">${esc(x)}</div>` : ""}
+      ${tagsHtml(T.tags)}${T.stat.length ? `<div class="tipstat"><b>${US.tipStats}</b>${T.stat.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<div class="small">${US.tipFrom}: ${corr(esc(cardSource(id)))}</div>`; }
+  if (kind === "curse" && CURSES[id]) return `<b>${esc(id)}</b><div>${fmt(CURSES[id].text)}</div>${tagsHtml((CURSES[id].tags || []).map(t => ({ t, text: TAGS[t].text })))}`;
+  if (kind === "text") return fmt(id);
+  return "";
+}
+function tipBox() { let t = $("fsTip"); if (!t) { t = document.createElement("div"); t.id = "fsTip"; document.body.appendChild(t); } return t; }
+function showTip(el, x, y) {
+  const h = tipHtml(el); if (!h) return; const t = tipBox(); t.innerHTML = h; t.className = "show";
+  const r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, tw = Math.min(300, W - 16);
+  t.style.maxWidth = tw + "px"; const bw = t.offsetWidth, bh = t.offsetHeight;
+  let left = clamp((x != null ? x : r.left + r.width / 2) - bw / 2, 8, W - bw - 8), top = r.top - bh - 8; if (top < 8) top = Math.min(H - bh - 8, r.bottom + 8);
+  t.style.left = left + "px"; t.style.top = top + "px";
+}
+function hideTip() { clearTimeout(tipTimer); const t = $("fsTip"); if (t) t.className = ""; }
+const tipTarget = e => e.target && e.target.closest ? e.target.closest(".lore, [data-tip]") : null;
+function wireTips() {
+  document.addEventListener("mouseover", e => { const el = tipTarget(e); if (!el || e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+    clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(el), el.classList.contains("lore") ? LORE_HOLD : TIP_HOLD); });
+  document.addEventListener("mouseout", e => { const el = tipTarget(e); if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) hideTip(); });
+  document.addEventListener("touchstart", e => { const el = tipTarget(e); hideTip(); if (!el || el.classList.contains("lore")) return;
+    tipTimer = setTimeout(() => { showTip(el); tipEaten = Date.now(); }, TIP_HOLD); }, { passive: true });
+  document.addEventListener("touchend", () => clearTimeout(tipTimer), { passive: true });
+  document.addEventListener("touchmove", () => clearTimeout(tipTimer), { passive: true });
+  document.addEventListener("click", e => { const el = e.target && e.target.closest ? e.target.closest(".lore") : null;   // tapping lore shows it (and does not press what it sits in)
+    if (el && (e.pointerType === "touch" || "ontouchstart" in window)) { e.preventDefault(); e.stopPropagation(); showTip(el); } }, true);
+  document.addEventListener("scroll", hideTip, true);
 }
 // ---- the pixel-dither dissolve: the old card is masked away through a 4x4 Bayer pattern, cell by cell, showing the new card under it
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -147,10 +189,10 @@ function showBanner() {
   const b = state.banner; if (!b) return; state.banner = null;
   let el = $("fsBanner"); if (!el) { el = document.createElement("div"); el.id = "fsBanner"; document.body.appendChild(el); }
   el.className = ""; void el.offsetWidth; el.className = (b.win ? "win" : "lose") + " show";
-  el.innerHTML = `<b>${esc(b.win ? US.victory : US.defeat)}</b><small>${esc(b.win ? US.byCause[b.cause] || "" : US.lostCause[b.cause] || "")}</small>`;
+  el.innerHTML = `<div class="bp"><b>${esc(b.win ? US.victory : US.defeat)}</b><small>${esc(b.win ? US.byCause[b.cause] || "" : US.lostCause[b.cause] || "")}</small></div>`;
   clearTimeout(showBanner.t); showBanner.t = setTimeout(() => { el.className = b.win ? "win" : "lose"; }, 2200);
 }
-const iconsHtml = list => list.length ? `<div class="sticons">${list.map(x => `<span class="sti ${x.cls || ""}" title="${esc(x.tip || "")}"><i>${x.g}</i>${esc(x.t)}</span>`).join("")}</div>` : "";
+const iconsHtml = list => list.length ? `<div class="sticons">${list.map(x => `<span class="sti ${x.cls || ""}" data-tip="${esc(x.curse ? "curse:" + x.curse : "text:" + (x.tip || ""))}"><i>${x.g}</i>${esc(x.t)}</span>`).join("")}</div>` : "";
 function renderCombat() {
   const cb = state.combat, show = state.mode === "combat" && cb;
   ["combatPanel", "combatLog", "handbar"].forEach(id => $(id).classList.toggle("hidden", !show));
@@ -160,13 +202,13 @@ function renderCombat() {
     : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + (!dbgView() ? "" : `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`);
   const att = attractedTo(state.player, def.sex), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
   const pl = e.plan, big = pl && (pl.windup || pl.fire);
-  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${bar(US.foeMindBar, e.mind, e.mindMax, "f-mental")}${orientInfo}${iconsHtml(statusIcons(e))}<div class="intent${big ? " big" : ""}">${US.next}: ${esc(planText(e))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
+  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${deckHasMental(me) || e.mental < e.mentalStart ? bar(US.foeMentalBar, e.mental, e.mentalStart, "f-mental") : ""}${orientInfo}${iconsHtml(statusIcons(e))}<div class="intent${big ? " big" : ""}">${US.next}: ${esc(planText(e))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
   const lines = (cb.log || []).slice(-40), CL = $("combatLog"), top = CL.scrollTop;
   CL.innerHTML = `<h3>${US.combatLog}</h3>` + lines.map(m => `<p class="${/^You play /.test(m) ? "me" : ""}">${fmt(m)}</p>`).join("");
   keepOrSnap(CL, (cb.log || []).length + "|" + (lines[lines.length - 1] || ""), top);
-  $("energyOrb").textContent = Math.round(me.mind); $("orbLbl").textContent = US.mindLbl + " /" + me.mindMax; $("blockTxt").textContent = US.block + " " + me.block;
-  $("energy").title = US.mindBar + " " + Math.round(me.mind) + "/" + me.mindMax;
+  $("energyOrb").textContent = Math.round(me.mental); $("orbLbl").textContent = US.mentalLbl + (me.mental < me.mentalStart ? " /" + me.mentalStart : ""); $("blockTxt").textContent = US.block + " " + me.block;
+  $("energy").title = US.mentalTip;
   const ts = takeoverStats(cb), lvl = cb.takeLevel || 0;
   $("tkMeter").innerHTML = `${US.takeover} <b>${lvl}/${TAKEOVER_MAX}</b> &middot; ${US.takeoverSwapped(ts.swapped, ts.total)}<div class="pips">${Array.from({ length: TAKEOVER_MAX }, (_, i) => `<i class="${i < lvl ? "on" : ""}"></i>`).join("")}</div>${iconsHtml(statusIcons(me))}`;
   $("pileTxt").innerHTML = `<span>${US.draw} ${me.draw.length}</span><span>${US.discard} ${me.discard.length}</span><span>${US.exhaust} ${me.exhaust.length}</span><span>${US.turn} ${cb.turn}</span>`;
@@ -218,12 +260,12 @@ function renderEvents() {
     $("eventExtra").innerHTML = "";
   } else if (h.kind === "ambush") {
     const def = ENEMIES[h.enemy];
-    box.appendChild(eventCardEl({ cls: "ambush", label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(def.desc), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
+    box.appendChild(eventCardEl({ cls: "ambush", label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(unlore(def.desc)), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
     if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: US.escape, title: h.escape.text.replace(/ \(.*\)$/, ""), h: h.escape.h || 1, text: US.escapeText, badges: [h.escape.text.replace(/^[^(]*\(/, "").replace(/\)$/, "")], src: "Only offered because you qualify", onclick: () => { escapeAmbush(); render(); } }));
     $("eventExtra").innerHTML = "";   // no "Look at" on the Trouble card (it is in the fight's foe panel)
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
-      box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(e.text.replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
+      box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(unlore(e.text).replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
         src: e.r === "common" ? (sea ? US.atSea : US.anywhere) : sea ? US.onRoute : I.areas[e.area || state.area].name + (e.area ? "" : US.island), onclick: () => { pickEvent(i); render(); } })); });
     if (isPc98()) {   // PC-98: a small corner button that lets an hour pass (REST stays in the COMMAND strip)
       $("eventExtra").innerHTML = sea ? "" : `<button id="btnWait" class="waitbtn" title="${esc(US.waitTip)}" aria-label="${esc(US.waitTip)}">${esc(US.waitIcon)}</button>`;
@@ -241,7 +283,7 @@ function renderChoices() {
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
   items.forEach(c => { const b = document.createElement("button"); b.className = "pcard " + c.cls; b.setAttribute("data-id", c.id); if (!c.ok) b.disabled = true;
-    b.innerHTML = `<div class="ptx">${esc(c.text)}</div>${c.badges.length ? `<div class="pbad">${c.badges.map(x => `<span class="${/Corruption/.test(x) ? "corr" : ""}">${esc(x)}</span>`).join("")}</div>` : ""}${c.ok ? "" : `<div class="pwhy">${esc(c.why)}</div>`}`;
+    b.innerHTML = `<div class="ptx">${lore(esc(c.text))}</div>${c.badges.length ? `<div class="pbad">${c.badges.map(x => `<span class="${/Corruption/.test(x) ? "corr" : ""}">${esc(x)}</span>`).join("")}</div>` : ""}${c.ok ? "" : `<div class="pwhy">${esc(c.why)}</div>`}`;
     b.onclick = () => onAction(c.id); box.appendChild(b); });
 }
 function renderActions() {
@@ -326,7 +368,7 @@ function packHtml() {
 }
 function deckHtml() {   // SELF > Deck: the current deck, slot by slot, with where each card comes from
   const p = state.player, sl = deckSlots(p);
-  return `<div id="deckList" style="font-family:var(--font-inline)"><p class="small">${esc(US.deckNote)} ${esc(US.handSizeIs(handSize(p)))}</p><div class="decklist">${sl.map(s => `<div class="card mini ${cardType(s.id)}" title="${esc(s.id + ": " + CARDS[s.id].text)}">${cardFace(s.id)}<div class="was">${s.was ? esc(US.deckWas(s.was)) : ""}</div></div>`).join("")}</div>${
+  return `<div id="deckList" style="font-family:var(--font-inline)"><p class="small">${esc(US.deckNote)} ${esc(US.handSizeIs(handSize(p)))}</p><div class="decklist">${sl.map(s => `<div class="card mini ${cardType(s.id)}" data-tip="card:${esc(s.id)}">${cardFace(s.id)}<div class="was">${s.was ? esc(US.deckWas(s.was)) : ""}</div></div>`).join("")}</div>${
     sl.dropped.length ? `<p class="small">${esc(US.deckDropped)}: ${esc(sl.dropped.join(", "))}</p>` : ""}</div>`;
 }
 let lookTab = "body";
@@ -422,8 +464,8 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemUsable, deckSlots, noteDeckChanges, statusIcons, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
+    useItem, itemUsable, deckSlots, noteDeckChanges, statusIcons, cardTags, cardTip, statBonus, mentalOf, leaveLock, slotLocked, lore, tipHtml, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, planText, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
+    DATA: { TAGS, LORE, LORE_AKA, BASE_SPARE, SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
 }

@@ -23,6 +23,8 @@ Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No em dashes.
 | `cards/*.js` | a group of ordinary cards | `FS.card` |
 | `items/<id>.js` | one item | `FS.item` |
 | `bad_ends/<id>.js` | one bad end | `FS.badEnd` |
+| `tags/tags.js` | card / curse keywords and their rules lines | `FS.tag` |
+| `lore/lore.js` | hover-lore glossary entries (`{{Name}}` in any text) | `FS.lore` |
 | `scenes/*.js` | shared scenes (intro, services, hunt) | `FS.scene` |
 | `ship.js` | the ship, the open sea, sailing hours | `FS.ship`, `FS.sea`, `FS.seaHours` |
 
@@ -40,10 +42,10 @@ FS.enemy("crab_matron", { name: "Crab Matron", species: "human", archetype: "pin
     corruptionOnLoss: 0, lossCurse: null, lossTf: null,   // only a foe with a reason may set these
     lust: { max: 60, resist: 0.1, likes: ["small"], dislikes: ["monstrous"], note: "[placeholder] Hard shell, soft spot." },
     desc: `[placeholder: describe the crab matron]`,
-    mind: 26, weak: "lust", goal: "hp",                  // Mind bar; the track Analyze reveals; what its AI goes for (hp, lust, mind)
+    mental: 26, weak: "lust", goal: "hp",                // its Mental; the track Analyze reveals; what its AI goes for (hp, lust, mental)
     moves: ["Pinch", "Crush"] });                     // signature cards: they replace slots in its body's deck (and are yours if you wear the body)
 FS.card("Pinch", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Crush", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Crush", { tags: ["Physical"], tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
 
 FS.scene("win_crab_matron", { text: `[placeholder: win scene]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
 FS.scene("lose_crab_matron", { text: `[placeholder: loss scene]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -2 }] });
@@ -132,7 +134,7 @@ A new island also needs a travel time in `content/ship.js` (`FS.seaHours({ "perr
 FS.card("Jab", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "draw", n: 1 }], text: "Deal 8 damage. Draw 1." });
 ```
 
-One card is played per turn. A card never just adds itself: it takes the slot of a card in `replaces` (else a spare Throb). Give one to a part with `cards: ["Jab"]` in its `FS.part`, to a curse with `cards`, to an item with `card`, or to a foe body with `moves`. Fields and effect kinds: docs/FORMATS.md "Cards and movesets".
+One card is played per turn. A card never just adds itself: it takes the slot of a card in `replaces` (else a spare baseline Strike or Guard). Give one to a part with `cards: ["Jab"]` in its `FS.part`, to a curse with `cards`, to an item with `card`, or to a foe body with `moves`. Fields and effect kinds: docs/FORMATS.md "Cards and movesets".
 
 A part may carry its own `shape: { girth, ball, flare, flareName }` (ratios of cock length) instead of its species one (see `parts/pig_pirate.js`). Genitals parts named `<set>_m` / `<set>_f` can be applied with `{ k: "setGenitals", set: "<set>" }` (see `canine_*` in `parts/fennec.js`, `equine_*` in `parts/stag.js`).
 
@@ -146,7 +148,7 @@ Timed statuses are a table, `STATUSES` in `src/constants.js` (`drunk`: hours, st
 FS.item("rope", { name: "Rope", text: "[placeholder item]" });   // a plain item: shown in the Pack, no effect
 FS.item("grog_bottle", { name: "Grog Bottle", text: "[placeholder item] A bottle of rough grog.",
     use:  [{ k: "status", id: "drunk" }],                                                      // optional: effects (any scene fx) when used from the Pack, outside combat only
-    card: { replaces: "Focus", fx: [{ k: "selfMind", n: 10 }, { k: "draw", n: 1 }], text: "Recover 10 Mind. Draw 1." } });   // optional: one copy sits in your deck while you carry it
+    card: { replaces: "Focus", tags: ["Potion"], fx: [{ k: "selfMental", n: 10 }, { k: "draw", n: 1 }], text: "Win back up to 10 Mental. Draw 1." } });   // optional: one copy sits in your deck while you carry it
 FS.badEnd("drowned", { title: "Drowned", text: `[placeholder: bad end]` });
 FS.scene("my_scene", { text: `[placeholder]`, fx: [], choices: [{ text: "On", next: "other_scene" }] });
 ```

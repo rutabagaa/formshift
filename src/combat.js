@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- src/combat.js: decks from the body, lust takeover, kink cards, body-changing fx, combat
-// v0.9 combat: ONE card a turn, no energy. Both sides are "fighters" on one sheet (HP, Lust, Mind, block, a deck built from the body) and play the same card data.
-// Three ways to win or lose, for both sides: HP to 0, Lust full, Mind to 0. Foes pick from their own hand; big moves (tele) are wound up a turn ahead.
+// v0.9 combat: ONE card a turn, no energy. Both sides are "fighters" on one sheet (HP, Lust, Mental, block, a deck built from the body) and play the same card data.
+// Three ways to win or lose, for both sides: HP to 0, Lust full, Mental to 0 (only where Mental cards exist: hypnosis, herd conditioning, some demons). Foes pick from their own hand; big moves (tele) are wound up a turn ahead.
 
 // ---------------------------------------------------------------- decks: 8 baseline slots, signature cards replace them
 const itemUsable = id => !!(ITEMS[id] && ITEMS[id].use);
@@ -11,9 +11,38 @@ function useItem(id) {   // from the pack, outside combat only: applies its `use
 }
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these)
-function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.item ? "item" : c.junk || c.filler ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : c.fx.some(f => f.k === "mind" || f.k === "skip") ? "mind" : "skill"; }
-const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Filler", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mind: "Mind" };
-const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8", mind: "\u2735" };
+function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.item ? "item" : c.junk || c.filler ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : c.fx.some(f => f.k === "mental" || f.k === "skip") ? "mental" : "skill"; }
+const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Unwanted", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mental: "Mental" };
+const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8", mental: "\u2735" };
+// ---- card tags (keywords): the card's own `tags`, then tags read off what it does. Each has a rules line in TAGS (content/tags/); a few change numbers (tagRiders).
+const SP_TAG = { demon: "Demon", rat: "Rat", stag: "Stag", corvid: "Corvid", bull: "Bovine", human: "Human" };
+function cardTags(id) {
+  const c = CARDS[id], t = (c.tags || []).slice(), has = k => c.fx.some(f => f.k === k), add = x => { if (TAGS[x] && !t.includes(x)) t.push(x); };
+  if (c.sp && SP_TAG[c.sp]) add(SP_TAG[c.sp]);
+  const magic = t.includes("Hex") || t.includes("Potion");
+  if (has("dmg") && !magic) add("Physical");
+  if ((has("lust") || has("foeLust")) && !magic) add("Lust");
+  if (has("mental")) add("Mental");
+  if (has("block") && !has("dmg")) add("Defence");
+  if (c.tf || has("tf") || has("tfPart") || has("grow") || has("pressure")) add("Transformation");
+  if (c.fx.some(f => f.pierce)) add("Pierce");
+  if (c.tele) add("Telegraph"); if (c.cd) add("Cooldown"); if (c.clear) add("Clear"); if (c.exhaust) add("Exhaust"); if (c.unplayable) add("Unplayable");
+  if (c.junk || c.filler) add("Unwanted"); if (c.item) add("Item"); if (c.kink) add("Kink"); else if (c.takeover) add("Takeover");
+  return t;
+}
+// The stat that feeds a number: the first tag (overriding tags first: Hex, Potion) whose `boosts` lists the effect kind. +1 per STAT_CARD_DIV points.
+function statFor(id, kind) {
+  const tags = cardTags(id).map(x => TAGS[x]).filter(T => T && (T.boosts || []).includes(kind));
+  const T = tags.find(x => x.overrides) || tags[0]; return T ? T.stat || null : null;
+}
+const statBonus = (c, id, kind) => { const st = statFor(id, kind); return st ? Math.floor(statOf(c, st) / STAT_CARD_DIV) : 0; };
+// Lines for the card's tooltip: tags with their rules, then what your stats add right now.
+function cardTip(id, c) {
+  c = c || state.player; const card = CARDS[id], kinds = ["dmg", "lust", "mental", "block"].filter(k => card.fx.some(f => f.k === k || (k === "lust" && f.k === "foeLust")));
+  const stat = kinds.map(k => { const st = statFor(id, k); if (!st) return null; const v = statOf(c, st), b = Math.floor(v / STAT_CARD_DIV);
+    return `${STAT_NAMES[st]} ${v}: ${b ? "+" + b : "+0"} ${{ dmg: "damage", lust: "lust", mental: "Mental", block: "block" }[k]} (+1 per ${STAT_CARD_DIV})`; }).filter(Boolean);
+  return { tags: cardTags(id).map(t => ({ t, text: TAGS[t].text })), stat };
+}
 function condLabel(k) {
   if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
   if (k.lustGte != null) return "Lust " + k.lustGte + "+"; if (k.corrGte != null) return "Corruption " + k.corrGte + "+";
@@ -32,12 +61,13 @@ function deckSources(c) {
   Object.keys(c.items || {}).forEach(k => { const it = ITEMS[k]; if (it && it.cardId && c.items[k] > 0) push(it.cardId, "Item"); });
   return out;
 }
-// The slot list: BASE_DECK, then every source takes the first slot holding one of its card.replaces ids, else a spare Throb, else it is dropped.
+// The slot list: BASE_DECK, then every source takes the first slot holding one of its card.replaces ids, else a spare baseline card
+// (BASE_SPARE: a Strike, then a Guard, only while two or more of it are still baseline), else it is dropped.
 function deckSlots(c) {
   const slots = BASE_DECK.map(id => ({ id, src: "Baseline" })), dropped = [];
   deckSources(c).forEach(s => {
-    const targets = [].concat(CARDS[s.id].replaces || []).concat("Throb");
-    for (const t of targets) { const i = slots.findIndex(x => x.id === t); if (i >= 0) { slots[i] = { id: s.id, src: s.src, was: t }; return; } }
+    for (const t of [].concat(CARDS[s.id].replaces || [])) { const i = slots.findIndex(x => x.id === t); if (i >= 0) { slots[i] = { id: s.id, src: s.src, was: t }; return; } }
+    for (const t of BASE_SPARE) { const base = slots.filter(x => x.id === t && x.src === "Baseline"); if (base.length >= 2) { const i = slots.lastIndexOf(base[base.length - 1]); slots[i] = { id: s.id, src: s.src, was: t }; return; } }
     dropped.push(s.id);
   });
   slots.dropped = dropped; return slots;
@@ -51,10 +81,9 @@ function cardSource(id, c) {
 }
 function handSize(c) {
   const m = getMods(c); let n = clamp(HAND_BASE + Math.floor(statOf(c, "wit") / HAND_WIT_DIV), HAND_MIN, HAND_MAX) + (m.handSize || 0);
-  if (c.mental < 15) n -= 1;
+  if (mentalOf(c) < 15) n -= 1;
   return Math.max(2, n);
 }
-const mindMax = c => MIND_BASE + MIND_PER_WILL * statOf(c, "will") + (getMods(c).mind || 0);
 // ---- deck changes are events: a TF (in or out of a fight) that changes a slot logs it and queues a dissolve (state.reveal, read by the UI)
 function deckPairs(old, now) { const out = []; now.forEach((id, i) => { if (old[i] && old[i] !== id) out.push({ from: old[i], to: id }); }); return out; }
 function announcePairs(pairs, whose) {
@@ -223,7 +252,7 @@ function revertTakeover(n) {
   return done;
 }
 // sexual cards are compelled at very low Mental, or by a curse (Rut) while Lust is high enough
-function compelOn(c) { return c.mental < 15 || (c.curses || []).some(id => CURSES[id] && CURSES[id].compelLust != null && c.lust >= CURSES[id].compelLust); }
+function compelOn(c) { return mentalOf(c) < 15 || (c.curses || []).some(id => CURSES[id] && CURSES[id].compelLust != null && c.lust >= CURSES[id].compelLust); }
 const isCompelled = id => compelOn(state.player) && isSexual(id);
 
 // ---------------------------------------------------------------- foes
@@ -264,17 +293,17 @@ function foeLook(id, body) {
 }
 
 // ---------------------------------------------------------------- fighters
-// cb.me (you) and cb.enemy (the foe) share one sheet: { me, name, maxHp, lustMax, mind, mindMax, block, hand, draw, discard, exhaust, cd, skip, weak, expose, charge, plan, slots, goal }.
-// Your HP and Lust live on state.player (they persist); the foe's live on its fighter. Mind is combat-only for both.
+// cb.me (you) and cb.enemy (the foe) share one sheet: { me, name, maxHp, lustMax, mental, mentalStart, block, hand, draw, discard, exhaust, cd, skip, weak, expose, charge, plan, slots, goal }.
+// Your HP and Lust live on state.player (they persist); the foe's live on its fighter. Mental in a fight is a working copy: yours starts at your Mental and
+// comes back when the fight ends (mentalOf reads it, so compulsion, hand size and Mental conds see the erosion); the foe's is def.mental.
 const bodyOf = F => (F.me ? state.player : state.combat.body);
 const sheet = F => (F.me ? state.player : F);   // where hp and lust live
 const maxHpOf = F => (F.me ? derive(state.player).maxHp : F.maxHp);
 const otherOf = F => (F.me ? state.combat.enemy : state.combat.me);
 const cdLeft = (F, id) => Math.max(0, (F.cd && F.cd[id]) || 0);
 function makeFighter(me, c, def) {
-  const mm = me ? mindMax(c) : (def.mind || MIND_BASE + MIND_PER_WILL * statOf(c, "will"));
-  const share = me ? clamp((c.mental + 30) / 100, 0.3, 1) : 1;
-  const F = { me, name: me ? (c.name || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mindMax: mm, mind: Math.round(mm * share),
+  const m0 = me ? c.mental : def.mental;
+  const F = { me, name: me ? (c.name || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mental: m0, mentalStart: m0,
     block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: buildDeck(c), goal: me ? null : def.goal || "hp" };
   if (!me) { F.hp = def.hp; F.lust = 0; }
   F.draw = shuffle(F.slots.slice()); return F;
@@ -308,6 +337,8 @@ function startCombat(enemyId, opts) {
   state.log = opts.lead && state.leadFrom != null ? state.log.slice(state.leadFrom) : []; state.leadFrom = null;   // a fight reads on a clean page (the lead-in is kept)
   const open = getMods(p).openLust || 0; if (open) { addLust(p, Math.max(0, Math.min(open, 99 - p.lust))); log(`*Your curse acts up: you start this fight with ${Math.round(p.lust)} lust.*`); }
   log(prose(e.desc, { c: body }) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  const sub = (p.curses || []).find(id => CURSES[id] && CURSES[id].autoLoseVs && hasTag(body, CURSES[id].autoLoseVs));   // Bull-Broken and its kind: no fight at all
+  if (sub) { log(`*${CURSES[sub].submitText || "You submit."}*`); endCombat("lose", "submit"); return; }
   const mo = getMods(p).openBlock || 0, fo = getMods(body).openBlock || 0; cb.me.block += mo; cb.enemy.block += fo;
   drawCards(cb.enemy, handSize(body));
   updateTakeover();
@@ -335,11 +366,11 @@ function aiScore(F, id) {
   c.fx.forEach(f => { const n = f.n || 0, w = k => (F.goal === k ? 1.35 : 1);
     if (f.k === "dmg") s += n * w("hp") * (ST.hp <= n ? 3 : 1);
     else if (f.k === "lust") s += n * w("lust") * (T.lustMax > 0 ? 1 : 0) * (ST.lust + n >= T.lustMax ? 3 : 1);
-    else if (f.k === "mind") s += n * w("mind") * (T.mind <= n ? 3 : 1);
+    else if (f.k === "mental") s += n * w("mental") * (T.mental <= n ? 3 : 1);
     else if (f.k === "block") s += n * (S.hp < maxHpOf(F) * 0.5 ? 0.9 : 0.45);
     else if (f.k === "heal") s += S.hp < maxHpOf(F) * 0.6 ? n : n * 0.2;
     else if (f.k === "selfLust") s -= n * (n > 0 ? 0.6 : (S.lust > F.lustMax * 0.4 ? 0.8 : 0.2));
-    else if (f.k === "selfMind") s += n * (F.mind < F.mindMax * 0.5 ? 0.8 : 0.2);
+    else if (f.k === "selfMental") s += n * (F.mental < F.mentalStart * 0.6 ? 0.8 : 0.1);
     else if (f.k === "selfDmg") s -= n * 0.6;
     else if (f.k === "skip") s += 9; else if (f.k === "weaken" || f.k === "expose") s += 4;
     else if (["tf", "tfPart", "grow"].includes(f.k)) s += 4; else if (f.k === "draw") s += 1.5 * (f.n || 1);
@@ -366,17 +397,21 @@ function vsOk(v, T) {
   if (v.lustAbove != null && !(T.lustMax > 0 && S.lust > T.lustMax * v.lustAbove)) return false;
   return true;
 }
-function weakTrack(T) {   // a foe's def.weak; for you, whichever bar is closest to breaking
-  if (!T.me) return ENEMIES[state.combat.enemyId].weak || "hp";
-  const p = state.player, r = { hp: p.hp / maxHpOf(T), lust: 1 - p.lust / 100, mind: T.mind / T.mindMax };
+const deckHasMental = F => F.slots.some(id => CARDS[id] && CARDS[id].fx.some(f => f.k === "mental"));
+function weakTrack(T) {   // a foe's def.weak; for you, whichever track is closest to breaking. Mental only counts if the attacker has Mental cards.
+  const A = otherOf(T), mOk = deckHasMental(A);
+  if (!T.me) { const w = ENEMIES[state.combat.enemyId].weak || "hp"; return w === "mental" && !mOk ? (T.lustMax > 0 ? "lust" : "hp") : w; }
+  const p = state.player, r = { hp: p.hp / maxHpOf(T), lust: 1 - p.lust / 100 }; if (mOk) r.mental = T.mental / 100;
   return Object.keys(r).sort((a, b) => r[a] - r[b])[0];
 }
-function lustInto(A, T, base) {   // the real lust a card lands: the target's resistances, attraction, mods
+function lustInto(A, T, base, tags) {   // tags: the card's tags (lustTakenTag_<Tag> mods)
+  tags = tags || [];   // the real lust a card lands: the target's resistances, attraction, mods
   const cb = state.combat, def = ENEMIES[cb.enemyId], p = state.player, mA = getMods(bodyOf(A)), mT = getMods(bodyOf(T));
   if (T.lustMax <= 0) return 0;
   let mult = (1 + (mA.lustDealtPct || 0) / 100) * orientMult(p, def);
   if (!T.me) mult *= enemyLustMult(def, p);
-  else { let pct = mT.lustTakenPct || 0; Object.keys(mT).forEach(k => { const m = /^lustTakenVs_(\w+)$/.exec(k); if (m && hasTag(bodyOf(A), m[1])) pct += mT[k]; }); mult *= (1 + pct / 100) * (p.lust >= 70 ? 0.75 : 1); }
+  else { let pct = mT.lustTakenPct || 0; Object.keys(mT).forEach(k => { const m = /^lustTakenVs_(\w+)$/.exec(k), t = /^lustTakenTag_(\w+)$/.exec(k);
+    if (m && hasTag(bodyOf(A), m[1])) pct += mT[k]; if (t && tags.includes(t[1])) pct += mT[k]; }); mult *= (1 + pct / 100) * (p.lust >= 70 ? 0.75 : 1); }
   if (mult <= 0) return 0;
   let n = Math.max(1, Math.round(base * mult)); if (T.me) n = Math.min(LUST_PER_TURN_CAP, n); return n;
 }
@@ -384,9 +419,19 @@ function lustOnto(T, n) { const S = sheet(T); if (T.me) addLust(S, n); else S.lu
 function exposeHit(T, track, n) { if (T.expose === track && n > 0) { T.expose = null; return Math.round(n * EXPOSE_MULT); } return n; }
 function applyCard(A, id) {
   const cb = state.combat, T = otherOf(A), card = CARDS[id], mA = getMods(bodyOf(A)), SA = sheet(A), ST = sheet(T), msg = [], extra = [];
-  let gained = 0, tfDone = false;
-  const spBonus = card.sp ? (mA["cardBonus_" + card.sp] || 0) : 0; let bonusUsed = false;
-  const first = n => { if (bonusUsed || !spBonus) return n; bonusUsed = true; return n + spBonus; };
+  let gained = 0, tfDone = false, mentalHit = false;
+  const tags = cardTags(id), bA = bodyOf(A), bT = bodyOf(T);
+  // the card's first number gets the tag bonuses: cardBonus_<Tag> mods (Demon's Brand), and tag riders (Bovine scaling, Potion splash, Hypnosis on a weak mind)
+  let tagBonus = tags.reduce((s, t) => s + (mA["cardBonus_" + t] || 0), 0); let bonusUsed = false;
+  tags.forEach(t => { const R = TAGS[t];
+    if (R.scaleSp) tagBonus += Math.min(R.cap || 3, Math.floor((derive(bA).species[R.scaleSp] || 0) / (R.per || 1)));
+    if (R.plusNoBlock && T.block <= 0) tagBonus += R.plusNoBlock;
+    if (R.plusMentalBelow && T.mental < R.plusMentalBelow[0]) tagBonus += R.plusMentalBelow[1]; });
+  const first = n => { if (bonusUsed || !tagBonus) return n; bonusUsed = true; return n + tagBonus; };
+  const statUsed = {}, withStat = (kind, n) => { if (statUsed[kind]) return n; statUsed[kind] = true; return n + statBonus(bA, id, kind); };
+  // resisted by the target's stat (Hex: Will; Mental: Will and mods.mentalResist), never below 1
+  const resist = (kind, n) => { let r = 0; tags.forEach(t => { const R = TAGS[t]; if (R.resist && (R.boosts || []).includes(kind)) r += Math.floor(statOf(bT, R.resist) / STAT_CARD_DIV); });
+    if (kind === "mental") r += getMods(bT).mentalResist || 0; return r ? Math.max(1, n - r) : n; };
   card.fx.forEach(f => {
     if (f.chance != null && f.k !== "foeLust" && rand() >= f.chance) return;
     if (f.if && !checkCond(f.if, bodyOf(A))) return;
@@ -394,19 +439,20 @@ function applyCard(A, id) {
     const scale = f.scale ? Math.min(SCALE_CAP, f.scale.n * (derive(bodyOf(A)).species[f.scale.sp] || 0)) : 0;
     switch (f.k) {
       case "dmg": {
-        let n = first(f.n + (f.if || f.vs ? 0 : (mA.attackBonus || 0)) + scale); if (A.weak) n = Math.ceil(n / 2);
+        let n = resist("dmg", withStat("dmg", first(f.n + (f.if || f.vs ? 0 : (mA.attackBonus || 0)) + scale))); if (A.weak) n = Math.ceil(n / 2);
         n = exposeHit(T, "hp", n); const soak = f.pierce ? 0 : Math.min(T.block, n); T.block -= soak; ST.hp -= n - soak;
         msg.push(soak ? `${n - soak} damage (${soak} blocked)` : `${n} damage`); break; }
-      case "block": A.block += f.n; msg.push(`${f.n} block`); break;
+      case "block": { const n = withStat("block", f.n); A.block += n; msg.push(`${n} block`); break; }
       case "heal": if (A.me) healPlayer(f.n); else A.hp = Math.min(A.maxHp, A.hp + f.n); msg.push(`heal ${f.n}`); break;
       case "selfDmg": SA.hp -= f.n; msg.push(`lose ${f.n} HP`); break;
       case "lust": case "foeLust": {
         if (f.k === "foeLust" && rand() >= f.chance) break;
-        const n = exposeHit(T, "lust", lustInto(A, T, first(f.n + scale)));
+        const n = exposeHit(T, "lust", lustInto(A, T, resist("lust", withStat("lust", first(f.n + scale))), tags));
         if (n) { lustOnto(T, n); if (T.me) gained += n; msg.push(`${n} lust`); if (f.text) extra.push("*" + f.text + "*"); } else msg.push(`no lust (${T.name} is unmoved)`); break; }
       case "selfLust": { const before = SA.lust; lustOnto(A, f.n); if (A.me) gained += Math.max(0, SA.lust - before); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break; }
-      case "mind": { const n = exposeHit(T, "mind", first(f.n + scale)); T.mind = Math.max(0, T.mind - n); msg.push(`${n} Mind damage`); break; }
-      case "selfMind": A.mind = clamp(A.mind + f.n, 0, A.mindMax); msg.push(f.n >= 0 ? `+${f.n} Mind` : `${f.n} Mind`); break;
+      case "mental": { const n = exposeHit(T, "mental", resist("mental", withStat("mental", first(f.n + scale)))); T.mental = Math.max(0, T.mental - n); mentalHit = true; msg.push(`${T.me ? "your" : T.name + "'s"} Mental -${n}`); break; }
+      case "selfMental": { const b = A.mental; A.mental = f.n >= 0 ? Math.max(b, Math.min(A.mentalStart, b + f.n)) : Math.max(0, b + f.n); mentalHit = true;   // recovering only gives back what this fight took
+        msg.push(A.mental >= b ? `Mental +${A.mental - b}` : `Mental ${A.mental - b}`); break; }
       case "draw": drawCards(A, f.n); msg.push(`draw ${f.n}`); break;
       case "skip": T.skip = 1; msg.push(`${T.me ? "you lose" : T.name + " loses"} the next move`); break;
       case "weaken": T.weak = 1; msg.push(`${T.me ? "your" : T.name + "'s"} next attack is halved`); break;
@@ -423,7 +469,7 @@ function applyCard(A, id) {
   if (card.cd) A.cd[id] = card.cd + 1;
   log(`${A.me ? "You play" : A.name + " uses"} ${id}: ${msg.join(", ") || "nothing happens"}.`); extra.forEach(log);
   if (A.me && card.clear) revertTakeover(2);
-  if (tfDone) { syncDeck(cb.me); syncDeck(cb.enemy); }
+  if (tfDone || mentalHit) { syncDeck(cb.me); syncDeck(cb.enemy); }   // Mental conds (Cold Logic, Intrusive Thought) follow the erosion too
   if (gained) lustGainHook(gained);
   updateTakeover();
 }
@@ -473,27 +519,27 @@ function checkCombatEnd() {
   const e = cb.enemy, me = cb.me, p = state.player;
   if (e.hp <= 0) return endCombat("win", "hp");
   if (e.lustMax > 0 && e.lust >= e.lustMax) return endCombat("win", "lust");
-  if (e.mind <= 0) return endCombat("win", "mind");
+  if (e.mental <= 0) return endCombat("win", "mental");
   if (p.hp <= 0) return endCombat("lose", "hp");
   if (p.lust >= 100) return endCombat("lose", "lust");
-  if (me.mind <= 0) return endCombat("lose", "mind");
+  if (me.mental <= 0) return endCombat("lose", "mental");
 }
-// Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mind"; tags byHp / byLust / byMind).
+// Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mental", "submit"; tags byHp / byLust / byMental / bySubmit).
 function endCombat(result, cause) {
   const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body;
   body.hp = derive(body).maxHp; body.lust = 0;   // the foe's body is kept tidy (Look, swaps)
   state.lastEnd = cause; state.foe = { id, body }; state.combat = null; state.mode = "explore"; state.hand = null;
   state.banner = { win: result === "win", cause };
   if (result === "win") {
-    log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mind" ? `*${def.name} breaks and gives up: a Mind victory.*` : `*${def.name} is beaten.*`);
+    log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a Mental victory.*` : `*${def.name} is beaten.*`);
     runScene(hunt ? "win_hunt" : "win_" + id);      // victories NEVER grant corruption; only a player's choice inside can
   } else {
     state.losses[id] = (state.losses[id] || 0) + 1;
     const p = state.player;
     p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
-    log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : cause === "mind" ? " (your will gives out)" : ""}.*`);
+    log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : cause === "mental" ? " (your mind gives out)" : cause === "submit" ? " (you submit)" : ""}.*`);
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
-    if (cause === "mind") { const lost = Math.min(MIND_LOSS_MENTAL, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); if (lost) addMental(-lost); }
+    if (cause === "mental") { const lost = Math.min(MENTAL_BREAK_COST, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); if (lost) addMental(-lost); }
     runScene(hunt ? "lose_hunt" : "lose_" + id, "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
@@ -521,11 +567,12 @@ function statusIcons(F) {
   if (F.weak) out.push({ g: "\u2736", t: US.stWeak, tip: US.stWeakTip });
   if (F.expose) out.push({ g: "\u25CE", t: US.stExposed(US.trackName[F.expose]), tip: US.stExposedTip });
   if (!F.me && F.seen) out.push({ g: "\u2316", t: US.stWeakSpot(US.trackName[F.seen]), tip: US.stWeakSpotTip });
+  if (F.mental < F.mentalStart) out.push({ g: "\u2735", t: US.stEroded(F.mentalStart - F.mental), tip: F.me ? US.stErodedTip : US.stErodedFoeTip, cls: "warn" });
   if (F.me) {
     (p.curses || []).forEach(id => { const C = CURSES[id]; if (!C) return; let t = C.brief || id;
       if (C.onLustGain) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? sexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
       if (C.compelLust != null) t += p.lust >= C.compelLust ? " (" + US.stOn + ")" : "";
-      out.push({ g: C.icon || "\u2620", t: id + ": " + t, tip: C.text, cls: "curse" }); });
+      out.push({ g: C.icon || "\u2620", t: id + ": " + t, tip: C.text, curse: id, cls: "curse" }); });
     if (cb) kinksVs(p, cb.enemyId, cb.body).forEach(k => out.push({ g: "\u2665", t: KINKS[k].name, tip: KINKS[k].text, cls: "kink" }));
   }
   return out;

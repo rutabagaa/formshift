@@ -140,7 +140,7 @@
   @media (max-width: 1000px) { #app { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; height: auto; } #sheet, #center, #right { grid-column: 1; grid-row: auto; } #log { max-height: 50vh; } }
   /* ---- v0.9 combat: card dissolve, reveal box, Victory / Defeat banner, status icons, Mind, the Deck tab */
   .card { position: relative; }
-  .card.mind .band { background: var(--c-intent-fg); }
+  .card.mental .band { background: var(--c-intent-fg); }
   .card.dis { position: absolute; inset: 0; width: auto; height: auto; margin: 0 !important; z-index: 2; pointer-events: none; image-rendering: pixelated; }
   #reveal { position: fixed; right: 16px; bottom: 16px; z-index: 60; padding: 8px 10px; background: var(--panel); border: 2px solid var(--brass); display: none; cursor: pointer; }
   #reveal.show { display: block; }
@@ -161,3 +161,15 @@
   .decklist { display: flex; flex-wrap: wrap; gap: 6px; }
   .card.mini { cursor: default; } .card.mini .was { position: absolute; bottom: -14px; left: 0; right: 0; font-size: 9px; text-align: center; color: var(--muted); }
   .decklist .card.mini { margin-bottom: 14px; }
+  /* v0.9.3: banner backing panel, tooltips, hover lore */
+  #fsBanner .bp { display: inline-block; padding: 14px 52px 18px; border: 2px solid var(--brass); box-shadow: 0 0 0 3px #000, 8px 8px 0 rgba(0,0,0,.6);
+    background: repeating-conic-gradient(rgba(0,0,0,.55) 0 25%, transparent 0 50%) 0 0 / 4px 4px, rgba(18,12,22,.94); }
+  #fsBanner.lose .bp { border-color: var(--lust); }
+  #fsTip { position: fixed; z-index: 90; left: -999px; top: 0; max-width: 300px; padding: 8px 10px; font-size: 12px; line-height: 1.35; pointer-events: none; opacity: 0; transition: opacity .12s;
+    background: rgba(14,10,18,.97); color: var(--text); border: 1px solid var(--brass); box-shadow: 4px 4px 0 #000; font-family: var(--font-inline); }
+  #fsTip.show { opacity: 1; }
+  #fsTip b { color: var(--brass); } #fsTip .tiptags { margin-top: 6px; border-top: 1px dotted var(--line); padding-top: 4px; }
+  #fsTip .tiptags div { margin-top: 3px; } #fsTip .tg { display: inline-block; padding: 0 4px; border: 1px solid var(--brass); font-weight: normal; font-size: 11px; }
+  #fsTip .tipstat { margin-top: 6px; border-top: 1px dotted var(--line); padding-top: 4px; }
+  .lore { border-bottom: 1px dotted currentColor; color: var(--c-lore, #9fc7e8); cursor: help; }
+  .ctags { color: var(--muted); }
