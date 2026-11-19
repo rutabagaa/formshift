@@ -1,1 +1,1 @@
-FS.event("c_wing_loop", { r: "common", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `[placeholder: you stretch your wings and take a short flight]`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] });
+FS.event("c_wing_loop", { r: "common", blurb: "Open sky, and room to stretch your wings.", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `[placeholder: you stretch your wings and take a short flight]`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] });

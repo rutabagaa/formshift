@@ -1,2 +1,2 @@
-FS.event("t_lanterns", { r: "local", at: "tsuzumi", area: "path", title: "Drifting Lanterns", h: 2, text: `[placeholder: paper lanterns drift along the path with nobody holding them]`,
+FS.event("t_lanterns", { r: "local", at: "tsuzumi", area: "path", blurb: "Paper lanterns drift by on their own.", title: "Drifting Lanterns", h: 2, text: `[placeholder: paper lanterns drift along the path with nobody holding them]`,
     choices: [{ text: "Follow them", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you learn something]`, fx: [{ k: "mental", n: 3 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you lose the path]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Ignore them" }] });

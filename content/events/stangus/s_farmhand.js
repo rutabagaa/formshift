@@ -1,2 +1,2 @@
-FS.event("s_farmhand", { r: "local", at: "stangus", area: "farmlands", title: "A Farmhand", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: a farmhand you find attractive leans on a fence]`,
+FS.event("s_farmhand", { r: "local", at: "stangus", area: "farmlands", blurb: "A farmhand leans on a fence.", title: "A Farmhand", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: a farmhand you find attractive leans on a fence]`,
     choices: [{ text: "Chat", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: a pleasant hour]`, fx: [{ k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: they are busy]` } }, { text: "Move on" }] });

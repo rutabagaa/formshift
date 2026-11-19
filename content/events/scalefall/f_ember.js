@@ -1,2 +1,2 @@
-FS.event("f_ember", { r: "timed", at: "scalefall", area: "flats", time: ["evening"], title: "Ember Dusk", h: 2, text: `[placeholder: the sky goes orange and embers fall]`,
+FS.event("f_ember", { r: "timed", at: "scalefall", area: "flats", time: ["evening"], blurb: "Embers fall from an orange sky.", title: "Ember Dusk", h: 2, text: `[placeholder: the sky goes orange and embers fall]`,
     choices: [{ text: "Watch and think", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you notice a pattern in the embers]`, fx: [{ k: "stat", s: "wit", n: 1 }, { k: "coin", n: 6 }] }, fail: { text: `[placeholder: embers burn your sleeve]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Take cover" }] });

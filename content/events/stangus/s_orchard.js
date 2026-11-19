@@ -1,1 +1,1 @@
-FS.event("s_orchard", { r: "local", at: "stangus", area: "farmlands", title: "The Orchard", h: 2, text: `[placeholder: you rest in the orchard and eat fruit]`, fx: [{ k: "hp", n: 8 }, { k: "lust", n: 3 }] });
+FS.event("s_orchard", { r: "local", at: "stangus", area: "farmlands", blurb: "Fruit trees and shade.", title: "The Orchard", h: 2, text: `[placeholder: you rest in the orchard and eat fruit]`, fx: [{ k: "hp", n: 8 }, { k: "lust", n: 3 }] });

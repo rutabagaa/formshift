@@ -15,6 +15,30 @@ function cleanse(n) { state.player.corruption = clamp(state.player.corruption - 
 function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); if (b < 100 && c.lust >= 100 && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
+// ---- afflictions you have felt: a curse (or kink) is listed only once it has done something at least once. c.felt travels with the body (curses do).
+function feel(c, id) { if (!c || !id) return; c.felt = c.felt || {}; c.felt[id] = true; }
+const felt = (c, id) => !!(c.felt && c.felt[id]);
+function feelStat(c, s) { (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) feel(c, id); }); }
+// ---- climaxes: the one hook every climax goes through (relief, a lust loss in a fight, a sex scene that spends your Lust, or fx { k: "climax" }).
+// One per moment: a lust loss and the loss scene right after it count once.
+function onClimax(c, why) {
+  if (c !== state.player) return; const key = state.clock + ":" + state.turnCount; if (state.lastClimax === key) return; state.lastClimax = key;
+  hexSpread(c);
+}
+// ---- levels and XP (both belong to the body: a swap trades them). Placeholder curve: XP_BASE at level 1, XP_STEP more per level.
+const xpNeed = lv => XP_BASE + XP_STEP * ((lv || 1) - 1);
+function gainXp(c, n, why) {
+  c = c || state.player; if (!(n > 0)) return; c.level = c.level || 1; c.xp = (c.xp || 0) + n;
+  if (c === state.player) log(`*${US.xpGain(n)}*`);
+  while (c.xp >= xpNeed(c.level) && c.level < LEVEL_MAX) {
+    c.xp -= xpNeed(c.level); c.level++;
+    const st = LEVEL_STATS[(c.level - 2) % LEVEL_STATS.length]; c.lvStats = Object.assign({}, c.lvStats); c.lvStats[st] = (c.lvStats[st] || 0) + 1;
+    c.hp = Math.min(derive(c).maxHp, c.hp + LEVEL_HP);
+    if (c === state.player) log(`*${US.levelUp(c.level, LEVEL_HP, STAT_NAMES[st])}*`);
+  }
+}
+// one-time XP (a choice's or outcome's xp field): paid once per key for the whole run
+function gainXpOnce(key, n) { state.xpGot = state.xpGot || {}; if (!n || state.xpGot[key]) return; state.xpGot[key] = true; gainXp(state.player, n, key); }
 const proLabel = id => { const P = PRONOUNS[id] || PRONOUNS.they; return P.he + "/" + P.him; };   // "he/him": how pronouns show anywhere in the UI
 // a pronoun change from a TF or curse. why: the line to log (null logs nothing); the new pronouns are always named in it
 function setPro(c, pro, why) {
@@ -47,8 +71,10 @@ function advance(h) {
   if (state.mode === "combat" || !h) return;
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
-  { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
-  (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
+  { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H
+  if (dayNow() !== day0) (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.dayLibido) { feel(p, id); addLibido(k.dayLibido * (dayNow() - day0)); } });   // curses that wear your Libido up with the days (the pig hex)
+  // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
+  (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; feel(p, id); } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
   // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
   const add = (p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h;
@@ -59,6 +85,7 @@ function advance(h) {
 function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
   c = c || state.player; let v = (c.stats || {})[s] || 0;
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
+  v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
   if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
   return Math.max(0, v);
 }
@@ -69,7 +96,7 @@ function addStat(s, n) {
   if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
 }
 function checkChance(stat, dc) { return clamp((11 - (dc - statOf(state.player, stat))) / 10, 0, 1); }   // d10 + stat >= dc
-function rollCheck(stat, dc) { const roll = randInt(10) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
+function rollCheck(stat, dc) { feelStat(state.player, stat); const roll = randInt(10) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
 // ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
 function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
   if (!sex) return null;

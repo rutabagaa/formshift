@@ -1,6 +1,6 @@
 // Placeholder event, and the worked example of fit / prejudice branching (see content/README.md, "Fit and prejudice").
 // The "Ask for a private tour" choice is hidden without a cock, greyed (with a reason) when you are too big for the porter, and then branches: a wary porter (prejudice) first, then the porter's favourite size, else the plain scene.
-FS.event("t_porters", { r: "fixed", at: "tsuzumi", area: "pier", hours: { from: 7, to: 17 }, npc: "tanuki_porter", title: "Tanuki Porters", h: 1, text: `[placeholder: tanuki porters carry guests' bags up from the pier]
+FS.event("t_porters", { r: "fixed", at: "tsuzumi", area: "pier", hours: { from: 7, to: 17 }, npc: "tanuki_porter", blurb: "Tanuki porters carry bags up from the pier.", title: "Tanuki Porters", h: 1, text: `[placeholder: tanuki porters carry guests' bags up from the pier]
 [if prej]*(placeholder: the porter's eyes stop on your [prejtag] parts, and the smile goes professional. Reaction: [prejreaction].)*[/if]`,
     choices: [{ text: "Carry a bag", fx: [{ k: "coin", n: 4 }] },
       { text: "Ask for a private tour", gates: [{ cond: { tag: "cock" }, ifUnmet: "hide" }, { cond: { fit: ["small", "ok"] }, why: "Too big for the porter." }],

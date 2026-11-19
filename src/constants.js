@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 17;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 18;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -24,8 +24,7 @@ const SETTINGS_KEY = "formshift_settings_v1";
 const PRONOUNS = {
   he:   { he: "he",   him: "him",  his: "his",   hers: "his",    himself: "himself" },
   she:  { he: "she",  him: "her",  his: "her",   hers: "hers",   himself: "herself" },
-  they: { he: "they", him: "them", his: "their", hers: "theirs", himself: "themself" },
-  it:   { he: "it",   him: "it",   his: "its",   hers: "its",    himself: "itself" }   // only ever set by a curse (the pig hex's last stage), never offered at start
+  they: { he: "they", him: "them", his: "their", hers: "theirs", himself: "themself" }
 };
 
 // Slots in fixed description / transformation-priority order.
@@ -41,6 +40,12 @@ const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"]
 const ANAL_LIMITS = [1, 5];
 const ANAL_RECOVER_H = 48;
 const ANAL_WORDS = ["", "tight", "snug", "relaxed", "loose", "gaping"];
+// Levels (placeholder, gentle): XP to the next level is XP_BASE + XP_STEP per level above 1. Each level: +LEVEL_HP max HP and +1 to the next stat in LEVEL_STATS.
+const XP_BASE = 30, XP_STEP = 15, LEVEL_MAX = 20, LEVEL_HP = 4;
+const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"];
+const XP_WIN = 6, XP_PER_FOE_LEVEL = 4;   // a won fight (beaten, overcome or broken): XP_WIN + XP_PER_FOE_LEVEL x the foe's level
+const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with someone
+const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
 const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
 // (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").

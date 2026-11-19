@@ -1,6 +1,6 @@
 // A stranger's drink: one entry from the weighted pool below is rolled each time (w = weight; the player cannot see which). Add a drink by adding an entry.
 // Risky drinks have low weights. Odds and the result show in the log in dev mode only.
-FS.event("c_drink", { r: "common", title: "A Stranger's Drink", h: 1, text: `A stranger slides a cup across to you and nods at it. The drink is cloudy and a little green, and it smells of fruit and tar.`,
+FS.event("c_drink", { r: "common", blurb: "A stranger offers you a cloudy drink.", title: "A Stranger's Drink", h: 1, text: `A stranger slides a cup across to you and nods at it. The drink is cloudy and a little green, and it smells of fruit and tar.`,
     choices: [
       { text: "Drink it", roll: [
         { id: "grog", w: 30, text: `It's grog, rough and strong. It burns all the way down and leaves your face hot.`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }] },

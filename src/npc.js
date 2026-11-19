@@ -81,7 +81,8 @@ const tagsMatch = (o, c) => Object.keys(o || {}).filter(t => hasTag(c || state.p
 function npcChange(id, track, n) {
   if (!id || !npcDef(id)) return; const r = npcRec(id), cfg = trackCfg(id, track), d = npcDef(id);
   if (track === "affection" && n > 0) n = Math.max(0, n + tagsMatch(d.likes).reduce((s, t) => s + d.likes[t], 0) + tagsMatch(d.dislikes).reduce((s, t) => s + d.dislikes[t], 0));
-  r[track] = clamp(r[track] + n, cfg.min, cfg.max); stageOf(id, track);
+  const seen0 = Object.keys(r.sticky || {}).length; r[track] = clamp(r[track] + n, cfg.min, cfg.max); stageOf(id, track);
+  if (Object.keys(r.sticky || {}).length > seen0 && n > 0) gainXp(state.player, XP_NPC_STAGE, "npc:" + id);   // a new relationship stage reached
 }
 // Pronouns: an fx-set override, else the NPC's `pro`; pro: "auto" (or no pro but a body) reads the body's presentation (src/swap.js)
 const NPC_BODY = {};   // built once per load from the NPC's `body` spec (not saved)

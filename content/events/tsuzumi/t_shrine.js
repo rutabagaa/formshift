@@ -1,2 +1,2 @@
-FS.event("t_shrine", { r: "local", at: "tsuzumi", area: "path", title: "A Small Shrine", h: 1, text: `[placeholder: a small shrine stands beside the path]`,
+FS.event("t_shrine", { r: "local", at: "tsuzumi", area: "path", blurb: "A small shrine beside the path.", title: "A Small Shrine", h: 1, text: `[placeholder: a small shrine stands beside the path]`,
     choices: [{ text: "Ask to be cleansed", cond: { hasCurse: true }, why: "The shrine is quiet. There is nothing on you for it to take.", fx: [{ k: "uncurse", id: "any" }, { k: "mental", n: -2 }] }, { text: "Leave an offering and rest", fx: [{ k: "mental", n: 3 }] }, { text: "Walk on" }] });

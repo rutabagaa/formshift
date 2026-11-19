@@ -53,18 +53,20 @@ function chooseScene(i) {
   try { return chooseScene0(i); } finally { if (state.mode !== "scene") SCOPE = null; }
 }
 function chooseScene0(i) {
-  const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
+  const sid = state.scene.id, s = sceneDef(sid, state.scene.v), ch = allChoices(s)[i];
   if (!ch || !choiceGate(ch).ok) return false;
   state.scene = null; state.mode = "explore";
   if (ch.h) advance(ch.h);
   if (ch.check) {
     const r = rollCheck(ch.check.stat, ch.check.dc), br = r.pass ? ch.pass : ch.fail;
     log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}): rolled ${r.roll} + ${statOf(state.player, ch.check.stat)} = ${r.total}. ${r.pass ? "Success" : "Failure"}.*`);
+    if (r.pass && (br && br.xp || ch.xp)) gainXpOnce(sid + ":" + i + ":pass", (br && br.xp) || ch.xp);   // xp on a check: paid on success, once
     if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
     return true;
   }
   const cn = nextScene(ch.next);   // branch lists are decided as you choose, before the fx change anything
   applyFx(ch.fx || [], "choice");
+  if (ch.xp) gainXpOnce(sid + ":" + i, ch.xp);   // xp: N on a choice: one-time XP for the run
   if (ch.roll && state.mode !== "end") rollOutcome(ch.roll);
   if (cn && state.mode !== "combat" && state.mode !== "end") runScene(cn, null, true);
   return true;
@@ -81,6 +83,7 @@ function rollOutcome(list) {
   const pn = nextScene(pick.next);
   if (pick.text) log(prose(pick.text));
   applyFx(pick.fx || [], "choice");
+  if (pick.xp) gainXpOnce("roll:" + pick.id, pick.xp);   // xp: N on an outcome: one-time XP
   if (pn && state.mode !== "combat" && state.mode !== "end") runScene(pn, null, true);
 }
 function applyFx(list, src) {
@@ -94,7 +97,7 @@ function applyFx(list, src) {
       case "cleanse": cleanse(f.n); break;
       case "mental": addMental(f.n); break;
       case "lust": if (f.npc) { npcChange(npcOf(f.npc), "lust", f.n); break; }   // npc: true (the scene's NPC) or an id: that NPC's lust track
-        addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); break;   // lib:true = CoC "base + lib/10"
+        addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); if (f.n <= -CLIMAX_SCENE_DROP && src !== "curse") onClimax(p, "scene"); break;   // lib:true = CoC "base + lib/10"; a big drop is a climax
       case "affection": npcChange(npcOf(f.npc), "affection", f.n); break;
       case "npcFlag": { const n = npcOf(f.npc); if (n && npcDef(n)) { if (f.off) delete npcRec(n).flags[f.f]; else npcRec(n).flags[f.f] = true; } break; }
       case "npcPro": { const n = npcOf(f.npc); if (n && npcDef(n)) npcRec(n).pro = f.pro || null; break; }   // pro: null goes back to the default / the body
@@ -128,6 +131,9 @@ function applyFx(list, src) {
       case "learn": if (learnCard(p, f.card)) log(`*New card: ${f.card}.*`); break;   // a card written into your deck for good (keepOnSwap cards stay with you in a swap)
       case "deckRoll": deckRoll(p, f.chance == null ? MUT_TICK : f.chance); break;   // an event's mutation roll: each mutable card rolls `chance`
       case "cleanseCard": cleanseCard(p, f.u); break;
+      case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
+      case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
+      case "xp": gainXp(p, f.n, "fx"); break;   // XP straight away (quests: the hook for later)
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;

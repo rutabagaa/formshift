@@ -81,6 +81,7 @@ function endTalk() {
 function playerLine(ch) {
   const alt = (ch.alt || []).find(a => checkCond(a.cond)); if (alt) return prose(alt.text);
   const raw = prose(ch.text), f = ch.filter === false ? null : SPEECH_FILTERS.find(x => checkCond(x.cond)); if (!f) return raw;
+  if (f.cond && f.cond.curse) feel(state.player, f.cond.curse);   // a curse that changes how you talk has been felt
   const out = speechRule(f.rule, raw); return out === raw ? raw : "~~" + raw + "~~ " + out;
 }
 const lineRand = (s, k) => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; };   // stable per line: filters do not flicker on re-render

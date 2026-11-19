@@ -3,7 +3,7 @@
 // reason: "contagious" marks an outcome that changes your body (the existing TF reason rule). The cursed outcome is unique: it can fire once per game.
 // Dev: #dev=event:p_gloryhole&roll:cursed&choose:0   (roll ids: normal normal_coin size_thief canine_oral canine_ride equine_oral equine_ride cursed)
 // canine_oral / equine_oral: the unseen partner goes down on you and you end up with that species' PUSSY. canine_ride / equine_ride: you end up with that species' COCK set (setGenitals sex "f" / "m").
-FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underdock", cond: { tag: "cock" }, cooldown: 8, title: "A Gloryhole", h: 1,
+FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underdock", cond: { tag: "cock" }, cooldown: 8, blurb: "A hole in a wall under the bridge.", warn: "tf", title: "A Gloryhole", h: 1,
     text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.[if tiny]
 (Writer: the hole is at hip height for an average person. At [height] and as [race], you would need a crate to reach it. No outcome.)[/if]`,
     choices: [
@@ -28,7 +28,7 @@ He doesn't look back.`,
           text: `[x]You push your cock through the hole. Hands pull it deeper, and someone sinks down on it from the other side, hot and wet. They ride you hard, slapping against the planks, until you come.[|]Someone on the other side takes care of you.[/x] Your crotch goes heavy partway through and stays heavy. When you step back, the other side is empty. You look down. A thick horse sheath hangs between your legs now, with a mottled, flat-headed horsecock in it and a pair of heavy balls under it. On your way up the planks, you glance back. A Clydesdale ducks out from behind the wall, stooping under the bridge, tugging his trousers back up. He catches your eye and winks.`, fx: [{ k: "setGenitals", set: "equine", sex: "m" }] },
         { id: "cursed", w: 8, unique: true, reason: "contagious", cond: { notCurse: "Hair Trigger" },
           text: `You push up to the hole and wait. Nobody comes. Water slaps the pilings. Somewhere above you, a cart rolls over the bridge.\nThen a faint green light comes through the hole, and a smell with it: old sweat, pork fat and cheap rum, warm, like someone just climbed out of a hammock he never washes. Heat settles between your legs and keeps getting heavier.\nYou step back and look down. Whatever you had there is gone. In its place hangs a stranger's: a stubby, circumcised chode, 4 inches long and very thick, with a little steel ring through the tip. Under it sag two fat balls, already slick with sweat. They smell the way the light did.\nYou reach down to check it's real. One touch and it jumps, and you have to grab the wall to keep from coming on the spot.\nOn your way out, a sailor passes you on the planks. You catch yourself staring at the front of his trousers, and you keep staring until he's gone.`,
-          fx: [{ k: "hexGenitals", id: "pig", part: "pigpirate_m", curse: "Hair Trigger", kink: "gay", cockLen: 4, ballMult: 2.2 }] }
+          fx: [{ k: "hexGenitals", id: "pig", part: "pigpirate_m", curse: ["Hair Trigger", "Hog-Hungry"], orient: "men", cockLen: 4, ballMult: 2.2 }] }
       ] },
       { text: "Decline", decline: true }
     ] });

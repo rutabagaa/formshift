@@ -162,3 +162,6 @@
 .theme-pc98 .card .tx { padding: 7px 9px; font-size: 12px; line-height: 1.25; }
 .theme-pc98 .decklist .card.mini { max-width: 138px; }
 @media (max-width: 1000px) { .theme-pc98 #hand { height: 228px; min-height: 228px; } .theme-pc98 .card { width: 122px; height: 220px; font-size: 12px; } .theme-pc98 .card .nm { font-size: 15px; } }
+/* heavy-content event cards: the warn frame and corner symbol, pixel style */
+.theme-pc98 .ecard.warn { border-color: #c0306e; box-shadow: none; }
+.theme-pc98 .ecard .ewarn { border-radius: 0; font-family: var(--font-ui); }

@@ -57,7 +57,7 @@ Then put it somewhere it can appear: add `{ enemy: "crab_matron", w: 2 }` to an 
 
 ```js
 // content/events/perryn/p_lost_cat.js
-FS.event("p_lost_cat", { r: "local", at: "perryn", area: "docks", title: "A Lost Cat", h: 1,
+FS.event("p_lost_cat", { blurb: "A cat is crying somewhere.", r: "local", at: "perryn", area: "docks", title: "A Lost Cat", h: 1,
     text: `[placeholder: a cat is stuck on a mooring post]`,
     choices: [
       { text: "Help it down", fx: [{ k: "coin", n: 2 }] },
@@ -69,7 +69,7 @@ FS.event("p_lost_cat", { r: "local", at: "perryn", area: "docks", title: "A Lost
 How cards turn up ashore (docs/FORMATS.md, part d): each area keeps its own cards. Every in-game hour it rolls its `drawChance` (default 0.25) to add one random card, up to its `cap` (default 3); a card stays 6 hours (`lasts: N` on the event overrides) or until you pick it. A **fixed** card (`r: "fixed"`, `hours: { from: 18, to: 24 }`, optional `days: ["fri", "sat"]` and `cond`) is always there in that window, every day; picking it hides it until the next day's window. Use fixed cards for markets, shop hours and people who are always somewhere at a set time.
 
 ```js
-FS.event("p_market", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 18, to: 24 }, title: "Lantern Market", h: 2, text: `[placeholder]`, choices: [ ... ] });
+FS.event("p_market", { blurb: "Lantern stalls open along the docks.", r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 18, to: 24 }, title: "Lantern Market", h: 2, text: `[placeholder]`, choices: [ ... ] });
 ```
 
 Optional event fields: `cooldown: N` (hours; an area will not draw it again within N hours of drawing it), `lasts: N` (hours a random card stays) and, on a choice, `decline: true` (marks the "walk away" choice: Drunk never auto-picks it).
@@ -110,7 +110,7 @@ FS.curse("Clumsy", { removeCost: 15, stats: { grace: -2 }, text: "Grace -2." });
 
 Optional `compelLust: 50` compels sexual cards at that much Lust. Optional `onLustGain: { chance, needs: "attracted", text }` (Hair Trigger: a Lust gain in a fight may put you straight to 100) and `dispel: { coin, item, why }` (the curse can only be removed by the healer's dispel: that much coin plus one of that item, never by a normal lift; see `curses/hair_trigger.js`). Reference it from a scene with `{ k: "curse", pool: ["Clumsy"] }` or from an enemy's `lossCurse`.
 
-Optional `spread: { chance, stages: [{ text, fx }] }` (the pig hex on Hair Trigger): while the hex genitals are yours, each relief has `chance` to apply the next stage. Stage fx are scene fx; parts it gives stay when the hex breaks. Fx `{ k: "pro", pro, text }` changes pronouns (logged); `it` exists only for curses.
+Optional `spread: { chance, stages: [{ text, fx }] }` (the pig hex on Hair Trigger): while the hex genitals are yours, each climax (relief, a lust loss, a scene that drops Lust by CLIMAX_SCENE_DROP+, or fx `climax`) has `chance` to apply the next stage. Stage fx are scene fx; parts it gives stay when the hex breaks. Fx `{ k: "pro", pro, text }` changes pronouns (logged). Fx `{ k: "deckFrom", enemy, n }` turns n deck cards into that enemy's stored-deck cards. Optional `dayLibido: n` adds Libido each day. Optional `brief`: the short, vague line the afflictions panel shows (full `text` is Debug view only). A curse is listed only once it has had an effect (c.felt).
 
 Fx `{ k: "stretch", n, unless: "pussy" }`: a sex scene stretches the rear hole (body.analLoose 1 to 5; it closes a step every ANAL_RECOVER_H hours). Clothing is an item with `equip: { wear: "description line" }`: no card, one worn at a time, shown in the body description (nothing worn reads as naked).
 

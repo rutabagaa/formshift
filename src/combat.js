@@ -96,6 +96,7 @@ function syncDeck(F) {
 // all of it lives in combat piles only, so it ends with the fight. At level 6 everything you draw is a takeover card.
 function takeoverLevel(c) {   // a curse can shift the level up (only once Lust is 5+, so a calm fight stays calm)
   const shift = c.lust >= 5 ? (c.curses || []).reduce((s, id) => s + ((CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) || 0), 0) : 0;
+  if (shift && Math.floor(c.lust / TAKEOVER_STEP) + shift > 0) (c.curses || []).forEach(id => { if (CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) feel(c, id); });
   return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP) + shift);
 }
 function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && !k.kink && (!k.needTag || hasTag(c, k.needTag)) && (!k.needAny || k.needAny.some(t => hasTag(c, t))) && (!k.notTag || !hasTag(c, k.notTag)); }
@@ -120,6 +121,7 @@ function kinkLine(kinkId, def, body) {   // the line for this kink against this 
 const kinksVs = (c, enemyId, body) => (c.kinks || []).filter(k => kinkLine(k, ENEMIES[enemyId], body));   // the kinks this foe actually triggers
 function cardFlavor(id) {   // the generated line for a kink card against the current foe ("" for any other card or out of combat)
   const k = CARDS[id] && CARDS[id].kink, cb = state.combat; if (!k || !cb) return "";
+  feel(state.player, "kink:" + k);   // a kink shows in the afflictions once its card has turned up
   return kinkLine(k, ENEMIES[cb.enemyId], cb.body);
 }
 function addKink(id) {
@@ -161,26 +163,28 @@ function setGenitalsSet(set, sex) {
 function hexGenitals(f) {
   const p = state.player, b = p.body; if (p.hex) return;
   const replaced = p.kinks.filter(k => KINKS[k] && KINKS[k].orient && k !== f.kink);
-  p.hex = { id: f.id || "hex", part: f.part, spread: 0, prev: { genitals: p.parts.genitals, cockLen: b.cockLen, vagDepth: b.vagDepth, vagLoose: b.vagLoose, ballMult: b.ballMult }, replaced, kinkLocked: null };
+  p.hex = { id: f.id || "hex", part: f.part, spread: 0, prev: { genitals: p.parts.genitals, cockLen: b.cockLen, vagDepth: b.vagDepth, vagLoose: b.vagLoose, ballMult: b.ballMult, orient: p.orient }, replaced: [], kinkLocked: null, curses: [] };
   p.parts.genitals = f.part; if (f.cockLen) b.cockLen = f.cockLen; if (f.ballMult) b.ballMult = f.ballMult;
-  if (f.curse && CURSES[f.curse] && !p.curses.includes(f.curse)) p.curses.push(f.curse);
-  if (f.kink) { p.kinks = p.kinks.filter(k => !(KINKS[k] && KINKS[k].orient)); if (!p.kinks.includes(f.kink)) { p.kinks.push(f.kink); p.hex.kinkLocked = f.kink; } }
+  [].concat(f.curse || []).forEach(k => { if (CURSES[k] && !p.curses.includes(k)) { p.curses.push(k); p.hex.curses.push(k); } });   // the hex's curses go when it breaks
+  if (f.orient && ORIENTATIONS[f.orient]) { p.orient = f.orient; p.hex.orientSet = f.orient; }   // an orientation change, not a kink: it is part of who the hex makes you (restored when it breaks)
   state.flags.pig_hexed = true; syncChest(p);
-  log(`*Curse gained: ${f.curse}. Your genitals are now ${PARTS.genitals[f.part].name}, and they will not change back until the hex is broken.*`);
+  log(`*Your genitals are now ${PARTS.genitals[f.part].name}, and they will not change back until the hex is broken.${f.orient ? " " + US.orientNow(ORIENTATIONS[f.orient]) : ""}*`);
 }
-// The hex spreading (curse field spread: { chance, stages: [{ text, fx }] }): each relief while the hexed genitals are yours may push it one
+// The hex spreading (curse field spread: { chance, stages: [{ text, fx }] }): each climax (onClimax, src/player.js) while the hexed genitals are yours may push it one
 // stage further. Stage parts are real TFs and stay when the hex breaks; only the genitals go back. Returns true if it spread.
 function hexSpread(p) {
   const h = p.hex; if (!h || p.parts.genitals !== h.part) return false;
   const id = (p.curses || []).find(k => CURSES[k] && CURSES[k].spread), S = id && CURSES[id].spread;
   if (!S || (h.spread || 0) >= S.stages.length || rand() >= S.chance) return false;
-  const st = S.stages[h.spread || 0]; h.spread = (h.spread || 0) + 1;
+  const st = S.stages[h.spread || 0]; h.spread = (h.spread || 0) + 1; feel(p, id);
   log("*" + prose(st.text, { c: p }) + "*"); applyFx(st.fx || [], "curse");
   return true;
 }
 function dispelHex(curse) {
   const p = state.player, h = p.hex, b = p.body; if (curse) removeCurse(curse, true);
   if (!h) return;
+  (h.curses || []).forEach(k => { if (k !== curse && p.curses.includes(k)) removeCurse(k, true); });
+  if (h.orientSet && p.orient === h.orientSet && h.prev.orient) p.orient = h.prev.orient;
   p.parts.genitals = h.prev.genitals; b.cockLen = h.prev.cockLen; b.vagDepth = h.prev.vagDepth; b.vagLoose = h.prev.vagLoose; if (h.prev.ballMult == null) delete b.ballMult; else b.ballMult = h.prev.ballMult;
   if (h.kinkLocked) p.kinks = p.kinks.filter(k => k !== h.kinkLocked);
   (h.replaced || []).forEach(k => { if (!p.kinks.includes(k)) p.kinks.push(k); });
@@ -194,10 +198,10 @@ function lustGainHook(n) {
   (p.curses || []).forEach(id => {
     const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= 100) return;
     if (T.needs === "attracted" && attractedTo(p, fs) !== true) return;
-    if (rand() < T.chance) { p.lust = 100; log(`*${T.text}*`); }
+    if (rand() < T.chance) { p.lust = 100; feel(p, id); log(`*${T.text}*`); }
   });
 }
-function randomKink() { const own = state.player.kinks, pool = Object.keys(KINKS).filter(k => !own.includes(k)); return pool.length ? pool[randInt(pool.length)] : null; }
+function randomKink() { const own = state.player.kinks, pool = Object.keys(KINKS).filter(k => !own.includes(k) && !KINKS[k].orient); return pool.length ? pool[randInt(pool.length)] : null; }
 function kinkShare(c, nSlots, nk) {   // how many of your cards turn into kink cards: scales with Lust and with how many of your kinks this foe triggers
   nk = nk == null ? (c.kinks || []).length : nk; return nk ? Math.round(nSlots * Math.min(0.4, (c.lust / 100) * 0.25 * nk)) : 0;
 }
@@ -241,7 +245,7 @@ function revertTakeover(n) {
   return done;
 }
 // sexual cards are compelled at very low Mental, or by a curse (Rut) while Lust is high enough
-function compelOn(c) { return mentalOf(c) < 15 || (c.curses || []).some(id => CURSES[id] && CURSES[id].compelLust != null && c.lust >= CURSES[id].compelLust); }
+function compelOn(c) { if (mentalOf(c) < 15) return true; const id = (c.curses || []).find(k => CURSES[k] && CURSES[k].compelLust != null && c.lust >= CURSES[k].compelLust); if (id) feel(c, id); return !!id; }
 const isCompelled = id => compelOn(state.player) && isSexual(id);
 
 // ---------------------------------------------------------------- foes
@@ -256,7 +260,7 @@ function enemyLustMult(e, c) {
 // { id, label, desc, parts, numbers, kinkTags }: one is rolled (or chosen with variantId) and stored on the body as c.variant, so Look shows it and a body swap uses it.
 function makeFoeBody(id, variantId) {   // a real creature in the same part model as the player
   const def = ENEMIES[id]; if (!def.body) return null;
-  const spec = Object.assign({}, def.body, { name: def.name }), vs = def.variants || [];
+  const spec = Object.assign({}, def.body, { name: def.name, level: def.level || 1 }), vs = def.variants || [];
   const v = vs.length ? (variantId ? vs.find(x => x.id === variantId) : vs[randInt(vs.length)]) : null;
   if (variantId && vs.length && !v) throw new Error(`${id} has no variant "${variantId}" (${vs.map(x => x.id).join(", ")})`);
   if (v && v.numbers) spec.numbers = Object.assign({}, spec.numbers, v.numbers);
@@ -328,7 +332,7 @@ function startCombat(enemyId, opts) {
   const open = getMods(p).openLust || 0; if (open) { addLust(p, Math.max(0, Math.min(open, 99 - p.lust))); log(`*Your curse acts up: you start this fight with ${Math.round(p.lust)} lust.*`); }
   log(prose(e.desc, { c: body }) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
   const sub = (p.curses || []).find(id => CURSES[id] && CURSES[id].autoLoseVs && hasTag(body, CURSES[id].autoLoseVs));   // Bull-Broken and its kind: no fight at all
-  if (sub) { log(`*${CURSES[sub].submitText || "You submit."}*`); endCombat("lose", "submit"); return; }
+  if (sub) { feel(p, sub); log(`*${CURSES[sub].submitText || "You submit."}*`); endCombat("lose", "submit"); return; }
   const mo = getMods(p).openBlock || 0, fo = getMods(body).openBlock || 0; cb.me.block += mo; cb.enemy.block += fo;
   drawCards(cb.enemy, handSize(body));
   updateTakeover();
@@ -400,8 +404,10 @@ function lustInto(A, T, base, tags) {   // tags: the card's tags (lustTakenTag_<
   if (T.lustMax <= 0) return 0;
   let mult = (1 + (mA.lustDealtPct || 0) / 100) * orientMult(p, def);
   if (!T.me) mult *= enemyLustMult(def, p);
-  else { let pct = mT.lustTakenPct || 0; Object.keys(mT).forEach(k => { const m = /^lustTakenVs_(\w+)$/.exec(k), t = /^lustTakenTag_(\w+)$/.exec(k);
-    if (m && hasTag(bodyOf(A), m[1])) pct += mT[k]; if (t && tags.includes(t[1])) pct += mT[k]; }); mult *= (1 + pct / 100) * (p.lust >= 70 ? 0.75 : 1); }
+  else { let pct = mT.lustTakenPct || 0; const fs = sexOf(bodyOf(A)); Object.keys(mT).forEach(k => { const m = /^lustTakenVs_(\w+)$/.exec(k), t = /^lustTakenTag_(\w+)$/.exec(k), x = /^lustTakenSex_(\w+)$/.exec(k);
+    if (m && hasTag(bodyOf(A), m[1])) pct += mT[k]; if (t && tags.includes(t[1])) pct += mT[k]; if (x && fs === x[1]) pct += mT[k]; }); mult *= (1 + pct / 100) * (p.lust >= 70 ? 0.75 : 1);
+    (p.curses || []).forEach(id => { const M = CURSES[id] && CURSES[id].mods; if (!M) return;   // a curse that just changed the lust you took is felt
+      if (M.lustTakenPct || Object.keys(M).some(k => (/^lustTakenVs_(\w+)$/.exec(k) || [])[1] && hasTag(bodyOf(A), k.split("_")[1]) || (k.startsWith("lustTakenTag_") && tags.includes(k.split("_")[1])) || (k === "lustTakenSex_" + fs))) feel(p, id); }); }
   if (mult <= 0) return 0;
   let n = Math.max(1, Math.round(base * mult)); if (T.me) n = Math.min(LUST_PER_TURN_CAP, n); return n;
 }
@@ -413,6 +419,7 @@ function applyCard(A, id) {
   const tags = cardTags(id), bA = bodyOf(A), bT = bodyOf(T);
   // the card's first number gets the tag bonuses: cardBonus_<Tag> mods (Demon's Brand), and tag riders (Cow scaling, Potion splash, Hypnosis on a weak mind)
   let tagBonus = tags.reduce((s, t) => s + (mA["cardBonus_" + t] || 0), 0); let bonusUsed = false;
+  if (A.me) (bA.curses || []).forEach(id => { const M = CURSES[id] && CURSES[id].mods; if (M && tags.some(t => M["cardBonus_" + t])) feel(bA, id); });
   tags.forEach(t => { const R = TAGS[t];
     if (R.scaleSp) tagBonus += Math.min(R.cap || 3, Math.floor((derive(bA).species[R.scaleSp] || 0) / (R.per || 1)));
     if (R.plusNoBlock && T.block <= 0) tagBonus += R.plusNoBlock;
@@ -522,6 +529,7 @@ function endCombat(result, cause) {
   state.lastEnd = cause; state.foe = { id, body }; state.combat = null; state.mode = "explore"; state.hand = null;
   state.banner = { win: result === "win", cause };
   if (result === "win") {
+    gainXp(state.player, XP_WIN + XP_PER_FOE_LEVEL * (body.level || def.level || 1), "win:" + id);   // beating, overcoming or breaking a foe all count
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a Mental victory.*` : `*${def.name} is beaten.*`);
     runScene(hunt ? "win_hunt" : "win_" + id);      // victories NEVER grant corruption; only a player's choice inside can
   } else {
@@ -530,7 +538,8 @@ function endCombat(result, cause) {
     p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : cause === "mental" ? " (your mind gives out)" : cause === "submit" ? " (you submit)" : ""}.*`);
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
-    if (cause === "lust" || cause === "mental") deckBreak(p, cause);   // the threshold roll: every mutable card rolls MUT_BREAK
+    if (cause === "lust" || cause === "mental") deckBreak(p, cause);
+    if (cause === "lust") onClimax(p, "loss");   // the threshold roll: every mutable card rolls MUT_BREAK
     if (cause === "mental") { const lost = Math.min(MENTAL_BREAK_COST, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); if (lost) addMental(-lost); }
     runScene(hunt ? "lose_hunt" : "lose_" + id, "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
@@ -561,11 +570,11 @@ function statusIcons(F) {
   if (!F.me && F.seen) out.push({ g: "\u2316", t: US.stWeakSpot(US.trackName[F.seen]), tip: US.stWeakSpotTip });
   if (F.mental < F.mentalStart) out.push({ g: "\u2735", t: US.stEroded(F.mentalStart - F.mental), tip: F.me ? US.stErodedTip : US.stErodedFoeTip, cls: "warn" });
   if (F.me) {
-    (p.curses || []).forEach(id => { const C = CURSES[id]; if (!C) return; let t = C.brief || id;
-      if (C.onLustGain) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? sexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
+    (p.curses || []).forEach(id => { const C = CURSES[id]; if (!C || !(felt(p, id) || dbgView())) return; let t = C.brief || id;
+      if (C.onLustGain && dbgView()) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? sexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
       if (C.compelLust != null) t += p.lust >= C.compelLust ? " (" + US.stOn + ")" : "";
-      out.push({ g: C.icon || "\u2620", t: id + ": " + t, tip: C.text, curse: id, cls: "curse" }); });
-    if (cb) kinksVs(p, cb.enemyId, cb.body).forEach(k => out.push({ g: "\u2665", t: KINKS[k].name, tip: KINKS[k].text, cls: "kink" }));
+      out.push({ g: C.icon || "\u2620", t: id + ": " + t, tip: dbgView() ? C.text : C.brief || id, curse: id, cls: "curse" }); });
+    if (cb) kinksVs(p, cb.enemyId, cb.body).filter(k => !KINKS[k].orient).forEach(k => out.push({ g: "\u2665", t: KINKS[k].name, tip: dbgView() ? KINKS[k].text : kinkBrief(k), cls: "kink" }));
   }
   return out;
 }

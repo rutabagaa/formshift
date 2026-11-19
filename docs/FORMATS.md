@@ -212,3 +212,29 @@ Mark any prose or UI text with `{{Name}}`, or `{{Name|shown words}}`. It renders
 **Species names** are sex-aware: a species may set `labelF` (bull: minotaur / cow-girl; stag: stag / doe, and doe-taur), used by the sidebar, the summary and a foe's Look line (`speciesLabel(k, body)`).
 
 **An empty table.** When an area has no event cards left (or none available), the hand shows one bare placeholder card, "Nothing stirs" (`US.emptyTitle` / `US.emptyText`). The wait (zzz) / rest button still works.
+
+## Event cards: blurb and warn
+
+An event's card shows its title, its hours and one line: `blurb`, a short sentence that says what is there ("Some otter sailors are playing dice."). The detail belongs in the scene `text`, which the card no longer shows. Lint warns when a blurb is missing or longer than 60 characters. The rarity has no text label on the card (its colour and symbol show it), and content tags such as Transformation or Corruption are shown in the Debug view only.
+
+`warn: "tf" | "badend" | "kink"` marks heavy content: forced or very obvious transformation, a bad-end risk, or an uncommon kink. The card gets the warn colour and a corner symbol for the kind (◈ tf, ☠ badend, ♥ kink), with the words on hover. Leave it off for ordinary events; most events should have none.
+
+```js
+FS.event("p_dice", { blurb: "Some otter sailors are playing dice.", r: "local", at: "perryn", area: "southern_docks", title: "Otter Dice Game", h: 1, text: `...` });
+FS.event("p_gloryhole", { blurb: "A hole in a wall under the bridge.", warn: "tf", ... });
+```
+
+## XP
+
+Levels and XP belong to the body: a swap trades them, and every foe body has a level (enemy field `level`, default 1). XP comes from:
+
+- winning a fight (beaten, overcome or broken): `XP_WIN + XP_PER_FOE_LEVEL` times the foe's level;
+- reaching a new, higher relationship stage with an NPC: `XP_NPC_STAGE`;
+- one-time successes: `xp: N` on a choice, on a check's `pass` branch, or on a roll outcome. It is paid once per run for that choice or outcome (a check pays only on success);
+- quests, later: fx `{ k: "xp", n }` pays straight away.
+
+Each level costs `XP_BASE + XP_STEP` per level above 1 (placeholder, gentle) and gives `LEVEL_HP` max HP plus +1 to the next stat in `LEVEL_STATS`. The numbers are in `src/constants.js`.
+
+```js
+choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { xp: 15, text: `...`, fx: [...] }, fail: { text: `...` } }]
+```

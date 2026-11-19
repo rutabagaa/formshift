@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -107,6 +107,24 @@ const MIGRATIONS = [
         if (g && !p.gear.some(x => x.on && ITEMS[x.id] && ITEMS[x.id].equip && ITEMS[x.id].equip.wear)) g.on = true;
         if (p.hex && p.hex.spread == null) p.hex.spread = 0; }
     } finally { state = prev; }
+    return s; } },
+  { from: 17, note: "v0.11: levels and XP on every body (level 1); afflictions you already carry count as felt; the pig hex sets an orientation (and Hog-Hungry) instead of the Gay kink, and its parts are the pig pirate's own", run: s => {
+    const bodies = [s.player].concat(Object.keys(s.thieves || {}).map(k => s.thieves[k].rec), s.foe ? [s.foe.body] : []).filter(Boolean);
+    bodies.forEach(c => { c.level = c.level || 1; c.xp = c.xp || 0; c.felt = c.felt || {}; (c.curses || []).forEach(id => { c.felt[id] = true; }); (c.kinks || []).forEach(k => { c.felt["kink:" + k] = true; });
+      Object.keys(c.parts || {}).forEach(sl => { if (c.parts[sl] === "pig") c.parts[sl] = "pigpirate"; });
+      if (c.pro === "it") c.pro = "he"; });
+    const p = s.player;
+    if (p) {
+      const sex = p.parts && String(p.parts.genitals).endsWith("_f") ? "f" : "m", own = sex === "m" ? "men" : "women", other = sex === "m" ? "women" : "men";
+      const h = p.hex;
+      if (h) { h.curses = h.curses || []; h.prev = h.prev || {};
+        if (h.kinkLocked === "gay" || h.kinkLocked === "straight") { h.prev.orient = h.prev.orient || p.orient; p.orient = h.kinkLocked === "gay" ? own : other; h.orientSet = p.orient; h.kinkLocked = null; }
+        if (h.id === "pig") { ["Hair Trigger", "Hog-Hungry"].forEach(k => { if (!(p.curses || []).includes(k)) p.curses.push(k); if (!h.curses.includes(k)) h.curses.push(k); p.felt[k] = true; }); }
+        h.replaced = []; }
+      (p.kinks || []).forEach(k => { if (k === "gay") p.orient = own; if (k === "straight") p.orient = other; });   // an imposed orientation kink becomes the orientation itself
+      p.kinks = (p.kinks || []).filter(k => k !== "gay" && k !== "straight");
+    }
+    s.xpGot = s.xpGot || {};
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
@@ -121,7 +139,8 @@ function migrate(s) {
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
-    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; syncChest(c);
+    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
+    c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   s.thieves = s.thieves || {}; s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
   Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });

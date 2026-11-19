@@ -192,7 +192,7 @@ function seaOptions() {
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 // A curse with noLeave: "<island>" (Herd-Bound) keeps you from sailing away from that island.
-function leaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
+function leaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
 function sail(dest) {
   if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock()) return false;
   const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
@@ -221,7 +221,8 @@ function eventBadges(id) {   // what a card promises, read off its data (shown o
   const e = EVENTS[id], out = [], s = JSON.stringify([e.choices || [], e.fx || []]);
   const checks = []; (e.choices || []).forEach(c => { if (c.check && checks.indexOf(c.check.stat) < 0) checks.push(c.check.stat); });
   checks.forEach(st => out.push(STAT_NAMES[st] + " check"));
-  if (/"k":"combat"/.test(s)) out.push("Fight"); if (/"k":"(tf|pressure)"/.test(s)) out.push("Transformation"); if (/"k":"corr"/.test(s)) out.push("Corruption");
+  if (/"k":"combat"/.test(s)) out.push("Fight");
+  if (dbgView()) { if (/"k":"(tf|pressure)"/.test(s)) out.push("Transformation"); if (/"k":"corr"/.test(s)) out.push("Corruption"); }   // content tags: Debug view only (heavy content shows as the warn colour)
   return out;
 }
 
@@ -255,7 +256,7 @@ function doRelieve() {
   addMental(2);
   state.turnCount++; advance(1); state.hand = null;
   log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);
-  hexSpread(p);
+  onClimax(p, "relief");
   if (p.corruption !== corr) throw new Error("relieve must never change corruption");
   return true;
 }

@@ -67,7 +67,7 @@ function deckRoll(c, chance, entries) {
   entries = (entries || poolEntries()).filter(usable); if (!entries.length) return 0;
   let n = 0;
   c.deck.forEach(inst => {
-    if (!mutable(c, inst) || rand() >= chance) return;
+    if (!mutable(c, inst) || (inst.mut || "").startsWith("body:") || rand() >= chance) return;   // a card a body took over (deckFrom) is held by it
     const fresh = e => e.card !== inst.id && copies(e.card) < MUT_COPY_MAX;
     const special = Object.keys(POOLS).map(pid => POOLS[pid]).filter(P => P.becomes && P.becomes[inst.id] && checkCond(P.need, c))
       .map(P => poolEntries().find(e => e.card === P.becomes[inst.id] && usable(e))).filter(e => e && fresh(e));
@@ -91,9 +91,9 @@ function deckSync(c) {
   const held = c.curses || [];
   c.deck.forEach(inst => { if (inst.mut && inst.mut.startsWith("curse:") && !held.includes(inst.mut.split(":")[1])) revertInst(inst); });
   held.forEach(k => { const C = CURSES[k]; if (!C) return;
-    (C.cards || []).forEach(id => { if (c.deck.some(i => i.mut === "curse:" + k && i.id === id)) return; const inst = slotFor(c, id); if (inst) mutateInst(c, inst, id, { key: "curse:" + k, form: null }); });
+    (C.cards || []).forEach(id => { if (c.deck.some(i => i.mut === "curse:" + k && i.id === id)) return; const inst = slotFor(c, id); if (inst) { mutateInst(c, inst, id, { key: "curse:" + k, form: null }); feel(c, k); } });
     if (C.mutate && !(c.deckGiven || {})[k]) { c.deckGiven = Object.assign({}, c.deckGiven, { [k]: true });
-      [].concat(C.mutate).forEach(id => { const e = poolEntries().find(x => x.card === id && entryOk(x, c)) || poolEntries().find(x => x.card === id); const inst = slotFor(c, id); if (inst) mutateInst(c, inst, id, e); }); } });
+      feel(c, k); [].concat(C.mutate).forEach(id => { const e = poolEntries().find(x => x.card === id && entryOk(x, c)) || poolEntries().find(x => x.card === id); const inst = slotFor(c, id); if (inst) mutateInst(c, inst, id, e); }); } });
   Object.keys(c.deckGiven || {}).forEach(k => { if (!held.includes(k)) delete c.deckGiven[k]; });
   c.deck.forEach(inst => { if (!inst.mut || inst.mut.startsWith("curse:")) return; const e = entryByKey(inst.mut); if (e && e.revert && !entryOk(e, c)) revertInst(inst); });
 }
@@ -102,6 +102,21 @@ function slotFor(c, id) {
   const ok = i => mutable(c, i) && !i.item, base = i => ok(i) && !i.from && i.src === "Baseline";
   for (const t of [].concat(CARDS[id].replaces || [])) { const i = c.deck.find(x => base(x) && x.id === t); if (i) return i; }
   return c.deck.find(x => base(x) && x.id === "Strike") || c.deck.find(x => base(x) && x.id === "Guard") || pickFrom(c.deck.filter(ok));
+}
+// A body taking over yours, card by card (the pig hex): n of your deck cards become cards from that enemy's stored deck (def.deck), until yours matches his.
+// Item cards stay; protected cards stay. The new cards remember what they were (from), so the healer can cleanse them like any mutation.
+function deckFrom(c, enemyId, n) {
+  const def = ENEMIES[enemyId]; if (!def || !def.deck || !c.deck) return 0; let done = 0;
+  const count = (list, id) => list.filter(x => x === id).length;
+  for (let k = 0; k < (n || 1); k++) {
+    const have = c.deck.map(i => i.id), want = def.deck.filter((id, i, a) => a.indexOf(id) === i && count(have, id) < count(def.deck, id));
+    if (!want.length) break;
+    const id = want[randInt(want.length)], extra = i => count(have, i.id) > count(def.deck, i.id);   // a card he has fewer of than you (or none) is the one to go
+    const inst = pickFrom(c.deck.filter(i => mutable(c, i) && !i.item && extra(i)));
+    if (!inst || !mutateInst(c, inst, id, { key: "body:" + enemyId, form: null })) break; done++;
+  }
+  if (done && c === state.player) c.deckSeen = c.deckSeen || deckIds(c);
+  return done;
 }
 function learnCard(c, id) {
   if (!CARDS[id] || c.deck.some(i => i.id === id && i.src === "Learned")) return false;
@@ -112,7 +127,7 @@ function learnCard(c, id) {
 const cleansable = c => (c.deck || []).filter(i => i.from && !(i.mut || "").startsWith("curse:"));
 function cleanseCard(c, u) {
   const inst = (c.deck || []).find(i => i.u === u); if (!inst || !inst.from) return false;
-  const lk = lockedBy(c, inst); if (lk) { log(`*The ${lk} holds it. It won't come loose.*`); return false; }
+  const lk = lockedBy(c, inst); if (lk) { feel(c, lk); log(`*The ${lk} holds it. It won't come loose.*`); return false; }
   const was = inst.id; revertInst(inst); if (c === state.player) c.deckSeen = deckIds(c); log(`*Your ${was} is ${inst.id} again.*`); return true;
 }
 // ---- gear (item instances)

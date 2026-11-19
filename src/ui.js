@@ -36,12 +36,22 @@ function statusHtml() {
   const on = Object.keys(STATUSES).filter(hasStatus); if (!on.length) return "";
   return `<h3 style="margin-top:12px">${US.status}</h3>` + on.map(id => `<div class="small curse" title="${esc(STATUSES[id].text)}"><b>${esc(STATUSES[id].name)}</b>: ${esc(STATUSES[id].text)} (${US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock)))})</div>`).join("");
 }
+// Afflictions: a curse or kink is listed only once it has done something (felt, src/player.js); the line is its short brief, the full text is Debug view only.
+// Orientation kinks (straight / gay) are not afflictions: orientation shows on its own line.
+const shownCurses = p => (p.curses || []).filter(id => CURSES[id] && (dbgView() || felt(p, id)));
+const shownKinks = p => (p.kinks || []).filter(k => KINKS[k] && !KINKS[k].orient && (dbgView() || felt(p, "kink:" + k)));
+const curseBrief = id => CURSES[id].brief || CURSES[id].text;
+const kinkBrief = k => KINKS[k].brief || String(KINKS[k].text).split(/(?<=\.)\s/)[0];
 function cursesHtml(p) {
-  return p.curses.length ? `<h3 style="margin-top:12px">${US.curses}</h3>` + p.curses.map(id => `<div class="small curse" data-tip="curse:${esc(id)}"><b>${esc(id)}</b>: ${fmt(CURSES[id].text)}${(CURSES[id].tags || []).length ? ` <span class="ctags">[${esc(CURSES[id].tags.join(", "))}]</span>` : ""}</div>`).join("") : "";
+  const cs = shownCurses(p);
+  return cs.length ? `<h3 style="margin-top:12px">${US.curses}</h3>` + cs.map(id => `<div class="small curse" data-tip="curse:${esc(id)}"><b>${esc(id)}</b>: ${esc(curseBrief(id))}${dbgView() && (CURSES[id].tags || []).length ? ` <span class="ctags">[${esc(CURSES[id].tags.join(", "))}]</span>` : ""}</div>`).join("") : "";
 }
 function kinksHtml(p) {
-  return (p.kinks || []).length ? `<h3 style="margin-top:12px">${US.kinks}</h3>` + p.kinks.map(id => `<div class="small curse" title="${esc(KINKS[id].text)}"><b>${esc(KINKS[id].name)}</b>: ${esc(KINKS[id].text)}</div>`).join("") : "";
+  const ks = shownKinks(p);
+  return ks.length ? `<h3 style="margin-top:12px">${US.kinks}</h3>` + ks.map(id => `<div class="small curse" title="${esc(dbgView() ? KINKS[id].text : kinkBrief(id))}"><b>${esc(KINKS[id].name)}</b>: ${esc(kinkBrief(id))}</div>`).join("") : "";
 }
+// level and XP (they belong to the body)
+const levelHtml = c => `${bar(US.levelBar(c.level || 1), c.xp || 0, xpNeed(c.level || 1), "f-xp")}`;
 function whereHtml() {
   if (state.voyage) return `<b>${US.atSea}</b><br>${esc(prose(SEA.desc))}`;
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
@@ -58,7 +68,8 @@ function renderSheet() {
   $("sheet").innerHTML = `<h3>${esc(p.name || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
-    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))}</div>
+    ${levelHtml(p)}
+    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
     ${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
@@ -139,7 +150,7 @@ function tipHtml(el) {
   if (kind === "card" && CARDS[id]) { const c = CARDS[id], T = cardTip(id), kf = c.kink ? cardFlavor(id) : "";
     return `<b>${esc(id)}</b> <span class="small">${esc(TYPE_LABEL[cardType(id)])}${c.cd ? " · " + esc(US.cdTag(c.cd)) : ""}</span><div>${fmt(c.text)}</div>${kf ? `<div class="small"><i>${esc(kf)}</i></div>` : ""}${x ? `<div class="small">${esc(x)}</div>` : ""}
       ${tagsHtml(T.tags)}${T.stat.length ? `<div class="tipstat"><b>${US.tipStats}</b>${T.stat.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<div class="small">${US.tipFrom}: ${corr(esc(cardSource(id)))}</div>`; }
-  if (kind === "curse" && CURSES[id]) return `<b>${esc(id)}</b><div>${fmt(CURSES[id].text)}</div>${tagsHtml((CURSES[id].tags || []).map(t => ({ t, text: TAGS[t].text })))}`;
+  if (kind === "curse" && CURSES[id]) return dbgView() ? `<b>${esc(id)}</b><div>${fmt(CURSES[id].text)}</div>${tagsHtml((CURSES[id].tags || []).map(t => ({ t, text: TAGS[t].text })))}` : `<b>${esc(id)}</b><div>${esc(curseBrief(id))}</div>`;
   if (kind === "text") return fmt(id);
   return "";
 }
@@ -229,12 +240,14 @@ const RARITY_GLYPH = { common: "\u25C7", local: "\u2302", timed: "\u25F7", uniqu
 const clip = s => (s.length > 120 ? s.slice(0, 118).replace(/\s+\S*$/, "") + "..." : s);
 // Event card titles: up to two lines; longer titles step down a size so every title in the data fits the field (see .ecard .et in the CSS)
 const titleFit = t => (String(t || "").length > 22 ? " xlong" : String(t || "").length > 14 ? " long" : "");
+// Heavy content (event field warn): its own colour (.ecard.warn) and a corner symbol per kind; the word for it is on hover only
+const WARN_GLYPH = { tf: "\u25C8", badend: "\u2620", kink: "\u2665" };
 function eventCardEl(opts) {
   const d = document.createElement("div");
-  d.className = "ecard " + opts.cls + (opts.disabled ? " cant" : "");
-  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div><div class="eband">${esc(opts.label)}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart">${RARITY_GLYPH[opts.cls] || ""}</div>
+  d.className = "ecard " + opts.cls + (opts.warn ? " warn" : "") + (opts.disabled ? " cant" : "");
+  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div>${opts.warn ? `<div class="ewarn" title="${esc(US.warnTip[opts.warn] || "")}">${WARN_GLYPH[opts.warn] || "!"}</div>` : ""}<div class="eband">${esc(opts.label)}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart">${RARITY_GLYPH[opts.cls] || ""}</div>
     <div class="etx">${esc(opts.text)}</div><div class="ebad">${(opts.badges || []).map(b => `<span class="${/Corruption/.test(b) ? "corr" : ""}">${esc(b)}</span>`).join("")}</div><div class="esrc">${esc(opts.src)}</div>`;
-  d.title = opts.h == null ? opts.title : opts.title + " (" + opts.label + ", " + opts.h + " hours)";
+  d.title = opts.h == null ? opts.title : opts.title + " (" + (opts.label ? opts.label + ", " : "") + opts.h + " hours)" + (opts.warn ? " " + (US.warnTip[opts.warn] || "") : "");
   d.onclick = opts.onclick; return d;
 }
 function showFoeLook(id, body) {   // "Look at" a foe: third person, the same part model as you
@@ -267,7 +280,7 @@ function renderEvents() {
     $("eventExtra").innerHTML = "";   // no "Look at" on the Trouble card (it is in the fight's foe panel)
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
-      box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(unlore(e.text).replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
+      box.appendChild(eventCardEl({ cls: e.r, label: dbgView() ? RARITY_LABEL[e.r] : "", warn: e.warn, title: e.title, h: e.h || 1, text: e.blurb ? unlore(e.blurb) : clip(unlore(e.text).replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
         src: e.r === "common" ? (sea ? US.atSea : US.anywhere) : sea ? US.onRoute : I.areas[e.area || state.area].name + (e.area ? "" : US.island), onclick: () => { pickEvent(i); render(); } })); });
     if (!h.cards.length) box.appendChild(eventCardEl({ cls: "empty", label: "", title: US.emptyTitle, h: null, text: US.emptyText, badges: [], src: srcName, disabled: true, onclick: () => {} }));   // nothing left here: the wait / rest button below still works
     if (isPc98()) {   // PC-98: a small corner button that lets an hour pass (REST stays in the COMMAND strip)
@@ -404,7 +417,7 @@ function lookContent(tab) {
 function showLook(tab) {
   if (!state) return;
   lookTab = LOOK_TABS.some(x => x[0] === tab) ? tab : (LOOK_TABS.some(x => x[0] === lookTab) ? lookTab : "body");
-  overlay(`<h2>${esc(US.lookTitle(state.player.name || US.you))}</h2>${RUBRIC}
+  overlay(`<h2>${esc(US.lookTitle(state.player.name || US.you))}</h2>${RUBRIC}<div class="small look-level">${levelHtml(state.player)}</div>
     <div class="looktabs">${LOOK_TABS.map(([id, label]) => `<button class="lookbtn${id === lookTab ? " on" : ""}" data-tab="${id}">${label}</button>`).join("")}</div>
     <div id="lookBody">${lookContent(lookTab)}</div><button id="ovClose" style="margin-top:10px">${US.close}</button>`, () => {
     $("ovClose").onclick = closeOverlay;

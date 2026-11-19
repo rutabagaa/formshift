@@ -1,2 +1,2 @@
-FS.event("sea_boat", { r: "common", at: "sea", title: "A Trader's Boat", h: 1, text: `[placeholder: a small trading boat hails you]`,
+FS.event("sea_boat", { r: "common", at: "sea", blurb: "A small trading boat hails you.", title: "A Trader's Boat", h: 1, text: `[placeholder: a small trading boat hails you]`,
     choices: [{ text: "Haggle", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: you sell something for a fair price]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they get the better of you]`, fx: [{ k: "coin", n: -4 }] } }, { text: "Sail past" }] });
