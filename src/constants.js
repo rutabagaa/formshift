@@ -103,6 +103,7 @@ const DECK_SIZE = 10;
 // Mutation chances, rolled per mutable deck card: on gaining a part (its species' and its own cards), once a day, and at max Lust or 0 Mental (any eligible card).
 // An unlucky break can rewrite most of a deck. Events can roll too: fx { k: "deckRoll", chance }.
 const MUT_GAIN = 0.12, MUT_TICK = 0.04, MUT_BREAK = 0.35;
+const MUT_COPY_MAX = 1;   // a mutation never adds a card the deck already holds this many of
 const CARD_CLEANSE_COST = 15;   // the healer, per mutated card (a lock accessory's cards can't be cleansed while it is worn)
 const GEAR_SKILL_COST = 20;     // the Port Perryn gunsmith: change which card from its pool an item gives
 // Temporary combat flips from Mental (never stored; they end with the fight): the card takes `over`, else a baseline Strike / Guard.

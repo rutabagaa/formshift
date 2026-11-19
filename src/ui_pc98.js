@@ -108,7 +108,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(p.name || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
       ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
       <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${statsHtml(p)}`) +
-    pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(p.pro)}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
+    pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(proLabel(p.pro))}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +
     pcSec("passives", US.passives, `<div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : US.none}</div>`);
   pcWireFold($("sheet"));

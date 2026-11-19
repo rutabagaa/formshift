@@ -66,7 +66,7 @@ function handSize(c) {
 function deckPairs(old, now) { const out = []; now.forEach((id, i) => { if (old[i] && old[i] !== id) out.push({ from: old[i], to: id }); }); return out; }
 function announcePairs(pairs, whose) {
   if (!pairs.length) return;
-  if (pairs.length > 3) log(`*${whose === "Your" ? "Your whole moveset changes" : whose + " moveset changes"}: ${pairs.map(x => x.to).join(", ")}.*`);
+  if (pairs.length > 3) log(`*${whose} moveset shifts: ${pairs.map(x => x.from + " becomes " + x.to).join(", ")}.*`);
   else pairs.forEach(x => log(`*${whose} ${x.from} becomes ${x.to}.*`));
 }
 function noteDeckChanges() {   // out of combat (and on load): compare your deck with the one you last saw

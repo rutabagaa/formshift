@@ -15,6 +15,7 @@ function cleanse(n) { state.player.corruption = clamp(state.player.corruption - 
 function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); if (b < 100 && c.lust >= 100 && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
+const proLabel = id => { const P = PRONOUNS[id] || PRONOUNS.they; return P.he + "/" + P.him; };   // "he/him": how pronouns show anywhere in the UI
 function addMental(n) { const b = state.player.mental; state.player.mental = clamp(state.player.mental + n, 0, 100); if (b > 0 && state.player.mental <= 0) deckBreak(state.player, "mental"); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
@@ -82,7 +83,7 @@ function recordLines() {
   const id = state.identity, o = id.orig, p = state.player;
   const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
   const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
-    `Name: ${p.name || "(none)"}. Pronouns: ${p.pro}. Attracted to: ${ORIENTATIONS[p.orient]}.`];
+    `Name: ${p.name || "(none)"}. Pronouns: ${proLabel(p.pro)}. Attracted to: ${ORIENTATIONS[p.orient]}.`];
   const now = [`You are ${artOf(raceLabel(p))}, ${heightText(p)} tall. It is ${timeText()}.`];
   return { record: rec, now };
 }

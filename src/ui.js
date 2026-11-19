@@ -58,7 +58,7 @@ function renderSheet() {
   $("sheet").innerHTML = `<h3>${esc(p.name || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
-    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${p.pro}</div>
+    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))}</div>
     ${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
@@ -227,10 +227,12 @@ function renderCombat() {
 // ---- event hand: its own container and classes (never shares #hand / .card with combat)
 const RARITY_GLYPH = { common: "\u25C7", local: "\u2302", timed: "\u25F7", unique: "\u2605", fixed: "\u263C", ambush: "\u2694" };
 const clip = s => (s.length > 120 ? s.slice(0, 118).replace(/\s+\S*$/, "") + "..." : s);
+// Event card titles: up to two lines; longer titles step down a size so every title in the data fits the field (see .ecard .et in the CSS)
+const titleFit = t => (String(t || "").length > 22 ? " xlong" : String(t || "").length > 14 ? " long" : "");
 function eventCardEl(opts) {
   const d = document.createElement("div");
   d.className = "ecard " + opts.cls + (opts.disabled ? " cant" : "");
-  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div><div class="eband">${esc(opts.label)}</div><div class="et">${esc(opts.title)}</div><div class="eart">${RARITY_GLYPH[opts.cls] || ""}</div>
+  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div><div class="eband">${esc(opts.label)}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart">${RARITY_GLYPH[opts.cls] || ""}</div>
     <div class="etx">${esc(opts.text)}</div><div class="ebad">${(opts.badges || []).map(b => `<span class="${/Corruption/.test(b) ? "corr" : ""}">${esc(b)}</span>`).join("")}</div><div class="esrc">${esc(opts.src)}</div>`;
   d.title = opts.h == null ? opts.title : opts.title + " (" + opts.label + ", " + opts.h + " hours)";
   d.onclick = opts.onclick; return d;

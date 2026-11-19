@@ -103,6 +103,7 @@
   .theme-pc98 .card .cost { border-radius: 0; background: var(--pc-gold); font-family: var(--font-ui); font-size: 15px; font-weight: normal; }
   .theme-pc98 .card:hover { box-shadow: none; border-color: var(--pc-cyan); }
   .theme-pc98 .ecard .et { font-family: var(--font-card-title); font-size: 20px; line-height: .95; }
+  .theme-pc98 .ecard .et.long { font-size: 17px; line-height: 1; } .theme-pc98 .ecard .et.xlong { font-size: 15px; line-height: 1; }
   .theme-pc98 .card.takeover:hover { border-color: var(--c-cardtakeover-border); }
   .theme-pc98 #energyOrb { width: 40px; height: 40px; background: var(--pc-gold); border-radius: 0; }
   .theme-pc98 #endTurn { box-shadow: none; padding: 6px 18px; }

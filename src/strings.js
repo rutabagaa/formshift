@@ -38,7 +38,7 @@ const UI_STRINGS = {
   // scene choices, event hand
   choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "Start a new run", endHint: "The choice is in the cards under the text.",
   checkBadge: (label, dc, pct) => `${label} check, DC ${dc}, ${pct}%`, troubleFinds: "Trouble finds you.", ship: "Ship", notBuilt: "Not built yet", fight: "Fight", fightFoe: name => `Fight: ${name}`, escape: "Escape",
-  escapeText: "[placeholder: get away without a fight]", emptyTitle: "Nothing stirs", emptyText: "[placeholder: the table is bare. Give it time.]", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
+  escapeText: "[placeholder: get away without a fight]", emptyTitle: "Nothing stirs", emptyText: "Wait, or travel elsewhere.", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
   // side actions
   seaHint: "You are between ports. Something is happening on the water: pick a card.", yourself: "Yourself", masturbate: n => `Masturbate: relieve lust (now ${n}, 1h)`,
   sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `Sail to ${name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
@@ -56,6 +56,6 @@ const UI_STRINGS = {
   gateTitle: "Formshift", gateText: "This is an adult game.", gateOk: "I confirm I am 18+",
   whoTitle: "Who are you?", name: "Name", proLabel: "Pronouns", attractedTo: "Attracted to", attractedNote: "(nudges lust dealt and taken against enemies you are, or are not, attracted to)", origin: "Origin", bodyLabel: "Body",
   sexF: "female (pussy, breasts)", sexM: "male (cock, flat chest)", originNote: "Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.", begin: "Begin",
-  proOpts: [["he", "he / him"], ["she", "she / her"], ["they", "they / them"]]
+  proOpts: [["he", "he/him"], ["she", "she/her"], ["they", "they/them"]]
 };
 const US = UI_STRINGS;

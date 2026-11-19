@@ -207,7 +207,8 @@
   .ecard:hover { box-shadow: 0 0 12px var(--ec); }
   .ecard .eband { height: 18px; line-height: 18px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; text-align: center; color: var(--c-ecard-eband-fg); background: var(--ec); font-weight: 700; padding-left: 26px; }
   .ecard .eh { position: absolute; top: 2px; left: 3px; min-width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: var(--radius-11px); background: var(--c-tkmeter-pips-i-bg); border: 1px solid var(--ec); color: var(--ec); font-weight: 800; font-size: 11px; z-index: 1; }
-  .ecard .et { font-weight: 700; color: var(--c-card-nm-fg); font-size: 14px; padding: 6px 8px 0; height: 40px; overflow: hidden; line-height: 1.15; }
+  .ecard .et { font-weight: 700; color: var(--c-card-nm-fg); font-size: 14px; padding: 4px 8px 0; height: 40px; overflow: hidden; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .ecard .et.long { font-size: 12.5px; } .ecard .et.xlong { font-size: 11.5px; }
   .ecard .eart { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--ec); background: var(--c-card-art-bg); }
   .ecard .etx { flex: 1; padding: 6px 8px; font-size: 11.5px; line-height: 1.3; color: var(--text); overflow: hidden; }
   .ecard .ebad { padding: 0 6px 4px; display: flex; flex-wrap: wrap; gap: 3px; min-height: 20px; } .ecard .ebad span { font-size: 10px; background: var(--c-tkmeter-pips-i-bg); border: 1px solid var(--line); border-radius: var(--radius-8px); padding: 0 6px; color: var(--muted); }
@@ -280,9 +281,9 @@
   .sti.warn { border-color: var(--lust); color: var(--text); } .sti.warn i { color: var(--lust); }
   .sti.curse i, .sti.kink i { color: var(--lust); }
   .intent.big { color: var(--lust); }
-  .decklist { display: flex; flex-wrap: wrap; gap: 6px; }
+  .decklist { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }   /* 10 cards: 5 x 2; cards shrink to fit the row */
   .card.mini { cursor: default; } .card.mini .was { position: absolute; bottom: -14px; left: 0; right: 0; font-size: 9px; text-align: center; color: var(--muted); }
-  .decklist .card.mini { margin-bottom: 14px; }
+  .decklist .card.mini { margin-bottom: 14px; width: 100%; max-width: 136px; min-width: 0; }
   /* v0.9.3: banner backing panel, tooltips, hover lore */
   #fsBanner .bp { display: inline-block; padding: 14px 52px 18px; border: 2px solid var(--brass); box-shadow: 0 0 0 3px #000, 8px 8px 0 rgba(0,0,0,.6);
     background: repeating-conic-gradient(rgba(0,0,0,.55) 0 25%, transparent 0 50%) 0 0 / 4px 4px, rgba(18,12,22,.94); }
@@ -469,6 +470,7 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 .card .cost { border-radius: 0; background: var(--pc-gold); font-family: var(--font-ui); font-size: 15px; font-weight: normal; }
   .theme-pc98 .card:hover { box-shadow: none; border-color: var(--pc-cyan); }
   .theme-pc98 .ecard .et { font-family: var(--font-card-title); font-size: 20px; line-height: .95; }
+  .theme-pc98 .ecard .et.long { font-size: 17px; line-height: 1; } .theme-pc98 .ecard .et.xlong { font-size: 15px; line-height: 1; }
   .theme-pc98 .card.takeover:hover { border-color: var(--c-cardtakeover-border); }
   .theme-pc98 #energyOrb { width: 40px; height: 40px; background: var(--pc-gold); border-radius: 0; }
   .theme-pc98 #endTurn { box-shadow: none; padding: 6px 18px; }
@@ -763,6 +765,7 @@ const DECK_SIZE = 10;
 // Mutation chances, rolled per mutable deck card: on gaining a part (its species' and its own cards), once a day, and at max Lust or 0 Mental (any eligible card).
 // An unlucky break can rewrite most of a deck. Events can roll too: fx { k: "deckRoll", chance }.
 const MUT_GAIN = 0.12, MUT_TICK = 0.04, MUT_BREAK = 0.35;
+const MUT_COPY_MAX = 1;   // a mutation never adds a card the deck already holds this many of
 const CARD_CLEANSE_COST = 15;   // the healer, per mutated card (a lock accessory's cards can't be cleansed while it is worn)
 const GEAR_SKILL_COST = 20;     // the Port Perryn gunsmith: change which card from its pool an item gives
 // Temporary combat flips from Mental (never stored; they end with the fight): the card takes `over`, else a baseline Strike / Guard.
@@ -1324,7 +1327,7 @@ FS.part("covering", "orc", { name: "green skin", noun: "skin", color: "green", s
 
 FS.part("arms", "human", { name: "human arms", noun: "hands", species: "human", tags: ["human"],
       desc: `Your arms and hands are human: five fingers, short nails, and an opposable thumb that has always made you feel employable.`,
-      tf: `Your arms narrow and your hands reshape into plain five-fingered ones. Opposable thumbs: welcome back.`, passives: [{ id: "practised", text: "Practised hands: your attacks deal +1 damage.", mods: { attackBonus: 1 } }], cards: ["Perfect Shot"] });
+      tf: `Your arms narrow and your hands reshape into plain five-fingered ones. Opposable thumbs: welcome back.`, passives: [{ id: "practised", text: "Practised hands: your attacks deal +1 damage.", mods: { attackBonus: 1 } }], cards: [] });
 
 FS.part("lowerBody", "human", { name: "human legs", noun: "legs", species: "human", tags: ["human", "biped"], heightMod: 0,
       desc: `You stand on two sturdy human legs, plantigrade and unremarkable, which is more than can be said for what's between them.`,
@@ -3015,6 +3018,7 @@ function cleanse(n) { state.player.corruption = clamp(state.player.corruption - 
 function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); if (b < 100 && c.lust >= 100 && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
+const proLabel = id => { const P = PRONOUNS[id] || PRONOUNS.they; return P.he + "/" + P.him; };   // "he/him": how pronouns show anywhere in the UI
 function addMental(n) { const b = state.player.mental; state.player.mental = clamp(state.player.mental + n, 0, 100); if (b > 0 && state.player.mental <= 0) deckBreak(state.player, "mental"); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
@@ -3082,7 +3086,7 @@ function recordLines() {
   const id = state.identity, o = id.orig, p = state.player;
   const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
   const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
-    `Name: ${p.name || "(none)"}. Pronouns: ${p.pro}. Attracted to: ${ORIENTATIONS[p.orient]}.`];
+    `Name: ${p.name || "(none)"}. Pronouns: ${proLabel(p.pro)}. Attracted to: ${ORIENTATIONS[p.orient]}.`];
   const now = [`You are ${artOf(raceLabel(p))}, ${heightText(p)} tall. It is ${timeText()}.`];
   return { record: rec, now };
 }
@@ -3499,7 +3503,7 @@ function handSize(c) {
 function deckPairs(old, now) { const out = []; now.forEach((id, i) => { if (old[i] && old[i] !== id) out.push({ from: old[i], to: id }); }); return out; }
 function announcePairs(pairs, whose) {
   if (!pairs.length) return;
-  if (pairs.length > 3) log(`*${whose === "Your" ? "Your whole moveset changes" : whose + " moveset changes"}: ${pairs.map(x => x.to).join(", ")}.*`);
+  if (pairs.length > 3) log(`*${whose} moveset shifts: ${pairs.map(x => x.from + " becomes " + x.to).join(", ")}.*`);
   else pairs.forEach(x => log(`*${whose} ${x.from} becomes ${x.to}.*`));
 }
 function noteDeckChanges() {   // out of combat (and on load): compare your deck with the one you last saw
@@ -4055,13 +4059,17 @@ function revertInst(inst) { if (!inst.from) return false; inst.id = inst.from; d
 // One trigger: every mutable deck card rolls `chance`; a hit turns it into a card from `entries` (a hand-written `becomes` for that card wins when its pool applies).
 function deckRoll(c, chance, entries) {
   if (!c || !c.deck) return 0;
-  entries = (entries || poolEntries()).filter(e => entryOk(e, c)); if (!entries.length) return 0;
+  // Human parts' cards (Analyze, ...) are the baseline body, not a form: they never come in by mutation. A mutation never adds a card the deck already
+  // holds MUT_COPY_MAX of, so a deck can't fill up with copies of one card.
+  const usable = e => e.form !== "human" && entryOk(e, c), copies = id => c.deck.filter(i => i.id === id).length;
+  entries = (entries || poolEntries()).filter(usable); if (!entries.length) return 0;
   let n = 0;
   c.deck.forEach(inst => {
     if (!mutable(c, inst) || rand() >= chance) return;
+    const fresh = e => e.card !== inst.id && copies(e.card) < MUT_COPY_MAX;
     const special = Object.keys(POOLS).map(pid => POOLS[pid]).filter(P => P.becomes && P.becomes[inst.id] && checkCond(P.need, c))
-      .map(P => poolEntries().find(e => e.card === P.becomes[inst.id] && entryOk(e, c))).filter(Boolean);
-    const e = special[0] || pickFrom(entries.filter(x => x.card !== inst.id));
+      .map(P => poolEntries().find(e => e.card === P.becomes[inst.id] && usable(e))).filter(e => e && fresh(e));
+    const e = special[0] || pickFrom(entries.filter(fresh));
     if (e && mutateInst(c, inst, e.card, e)) n++;
   });
   return n;
@@ -4703,7 +4711,7 @@ const UI_STRINGS = {
   // scene choices, event hand
   choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "Start a new run", endHint: "The choice is in the cards under the text.",
   checkBadge: (label, dc, pct) => `${label} check, DC ${dc}, ${pct}%`, troubleFinds: "Trouble finds you.", ship: "Ship", notBuilt: "Not built yet", fight: "Fight", fightFoe: name => `Fight: ${name}`, escape: "Escape",
-  escapeText: "[placeholder: get away without a fight]", emptyTitle: "Nothing stirs", emptyText: "[placeholder: the table is bare. Give it time.]", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
+  escapeText: "[placeholder: get away without a fight]", emptyTitle: "Nothing stirs", emptyText: "Wait, or travel elsewhere.", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
   // side actions
   seaHint: "You are between ports. Something is happening on the water: pick a card.", yourself: "Yourself", masturbate: n => `Masturbate: relieve lust (now ${n}, 1h)`,
   sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `Sail to ${name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
@@ -4721,7 +4729,7 @@ const UI_STRINGS = {
   gateTitle: "Formshift", gateText: "This is an adult game.", gateOk: "I confirm I am 18+",
   whoTitle: "Who are you?", name: "Name", proLabel: "Pronouns", attractedTo: "Attracted to", attractedNote: "(nudges lust dealt and taken against enemies you are, or are not, attracted to)", origin: "Origin", bodyLabel: "Body",
   sexF: "female (pussy, breasts)", sexM: "male (cock, flat chest)", originNote: "Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.", begin: "Begin",
-  proOpts: [["he", "he / him"], ["she", "she / her"], ["they", "they / them"]]
+  proOpts: [["he", "he/him"], ["she", "she/her"], ["they", "they/them"]]
 };
 const US = UI_STRINGS;
 
@@ -4784,7 +4792,7 @@ function renderSheet() {
   $("sheet").innerHTML = `<h3>${esc(p.name || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
-    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${p.pro}</div>
+    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))}</div>
     ${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
@@ -4953,10 +4961,12 @@ function renderCombat() {
 // ---- event hand: its own container and classes (never shares #hand / .card with combat)
 const RARITY_GLYPH = { common: "\u25C7", local: "\u2302", timed: "\u25F7", unique: "\u2605", fixed: "\u263C", ambush: "\u2694" };
 const clip = s => (s.length > 120 ? s.slice(0, 118).replace(/\s+\S*$/, "") + "..." : s);
+// Event card titles: up to two lines; longer titles step down a size so every title in the data fits the field (see .ecard .et in the CSS)
+const titleFit = t => (String(t || "").length > 22 ? " xlong" : String(t || "").length > 14 ? " long" : "");
 function eventCardEl(opts) {
   const d = document.createElement("div");
   d.className = "ecard " + opts.cls + (opts.disabled ? " cant" : "");
-  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div><div class="eband">${esc(opts.label)}</div><div class="et">${esc(opts.title)}</div><div class="eart">${RARITY_GLYPH[opts.cls] || ""}</div>
+  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div><div class="eband">${esc(opts.label)}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart">${RARITY_GLYPH[opts.cls] || ""}</div>
     <div class="etx">${esc(opts.text)}</div><div class="ebad">${(opts.badges || []).map(b => `<span class="${/Corruption/.test(b) ? "corr" : ""}">${esc(b)}</span>`).join("")}</div><div class="esrc">${esc(opts.src)}</div>`;
   d.title = opts.h == null ? opts.title : opts.title + " (" + opts.label + ", " + opts.h + " hours)";
   d.onclick = opts.onclick; return d;
@@ -5316,7 +5326,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(p.name || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
       ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
       <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${statsHtml(p)}`) +
-    pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(p.pro)}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
+    pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(proLabel(p.pro))}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +
     pcSec("passives", US.passives, `<div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : US.none}</div>`);
   pcWireFold($("sheet"));

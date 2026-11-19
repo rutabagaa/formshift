@@ -61,13 +61,17 @@ function revertInst(inst) { if (!inst.from) return false; inst.id = inst.from; d
 // One trigger: every mutable deck card rolls `chance`; a hit turns it into a card from `entries` (a hand-written `becomes` for that card wins when its pool applies).
 function deckRoll(c, chance, entries) {
   if (!c || !c.deck) return 0;
-  entries = (entries || poolEntries()).filter(e => entryOk(e, c)); if (!entries.length) return 0;
+  // Human parts' cards (Analyze, ...) are the baseline body, not a form: they never come in by mutation. A mutation never adds a card the deck already
+  // holds MUT_COPY_MAX of, so a deck can't fill up with copies of one card.
+  const usable = e => e.form !== "human" && entryOk(e, c), copies = id => c.deck.filter(i => i.id === id).length;
+  entries = (entries || poolEntries()).filter(usable); if (!entries.length) return 0;
   let n = 0;
   c.deck.forEach(inst => {
     if (!mutable(c, inst) || rand() >= chance) return;
+    const fresh = e => e.card !== inst.id && copies(e.card) < MUT_COPY_MAX;
     const special = Object.keys(POOLS).map(pid => POOLS[pid]).filter(P => P.becomes && P.becomes[inst.id] && checkCond(P.need, c))
-      .map(P => poolEntries().find(e => e.card === P.becomes[inst.id] && entryOk(e, c))).filter(Boolean);
-    const e = special[0] || pickFrom(entries.filter(x => x.card !== inst.id));
+      .map(P => poolEntries().find(e => e.card === P.becomes[inst.id] && usable(e))).filter(e => e && fresh(e));
+    const e = special[0] || pickFrom(entries.filter(fresh));
     if (e && mutateInst(c, inst, e.card, e)) n++;
   });
   return n;
