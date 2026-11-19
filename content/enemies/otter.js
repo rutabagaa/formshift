@@ -1,9 +1,12 @@
-FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sailor", sex: "m", hp: 76, reason: "none",
+FS.card("Boarding Axe", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Belly Flop", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust", n: 8 }], text: "Deal 12 damage. Apply 8 lust. Wound up a turn ahead. Cooldown 3." });
+FS.card("Wink and Grin", { replaces: "Flirt", fx: [{ k: "lust", n: 9 }, { k: "mind", n: 2 }], text: "Apply 9 lust. 2 Mind damage." });
+FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sailor", sex: "m", hp: 36, reason: "none",
     body: { form: "otter", sex: "m", pro: "he", height: 176, coin: 16 },
     tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
-    lust: { max: 75, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
+    lust: { max: 40, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
     desc: `A sleek brown otter in a [pick]salt-stained[|]faded[/pick] sailor's vest and not much else, with a boarding axe slung easy over one shoulder. He smells of brine and [pick]old sweat[|]a long week at sea[/pick], and he's grinning at you like this is the best part of his day. His tail sways behind him, thick and heavy; his feet are bare and webbed, planted wide on the boards like he's never lost his footing in his life.`,
-    pattern: [{ name: "Boarding Axe", dmg: 18 }, { name: "Roll With It", block: 8 }, { name: "Wink and Grin", lust: 12, mental: 2 }] });
+    mind: 26, weak: "lust", goal: "lust", moves: ["Boarding Axe", "Belly Flop", "Wink and Grin"] });
 
 FS.scene("win_otter", { text: `The otter goes down on his rump with a grunt and a laugh, and his axe skitters off out of reach. He doesn't go for it. He just leans back on his elbows, vest fallen open, and looks you over. "Alright, you got me," he says. "Purse is on my belt. Or..." He lets his legs fall open a little, sheath fattening in the fur between them, and wiggles his toes at you. "You could take something else. Up to you, mate."`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what he was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 

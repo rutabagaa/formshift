@@ -4,7 +4,7 @@
 // ======================================================================
 const UI_STRINGS = {
   // top bar (src/head.html ids; set at boot)
-  btnLook: "Look at yourself", btnSave: "Save", btnLoad: "Load", btnNew: "New Run", btnSettings: "Settings", btnDebug: "Debug", endTurn: "End Turn",
+  btnLook: "Look at yourself", btnSave: "Save", btnLoad: "Load", btnNew: "New Run", btnSettings: "Settings", btnDebug: "Debug", endTurn: "Pass",
   version: v => `v${v} prototype · adults only`,
   // PC-98 skin (src/ui_pc98.js): panel titles, the COMMAND strip, the scene window, narrow-screen tabs, Settings
   statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
@@ -25,7 +25,14 @@ const UI_STRINGS = {
   attracted: x => `You are attracted to this enemy: lust dealt and taken x${x}.`, notAttracted: x => `You are not attracted to this enemy: lust dealt and taken x${x}.`,
   guard: n => `(guard ${n})`, next: "Next", lookAt: name => `Look at ${name}`, combatLog: "Combat log", block: "block", takeover: "Lust takeover", takeoverSwapped: (a, b) => `${a}/${b} cards in hand + draw swapped`,
   draw: "draw", discard: "discard", exhaust: "exhaust", turn: "turn",
-  combat: "Combat", combatHelp: "Play cards, then press End Turn. Lust victory: fill their lust bar. Lust loss: your Lust reaches 100. Neither changes Corruption.", combatHelp2: "As your Lust climbs, ordinary cards turn into lust cards.",
+  combat: "Combat", combatHelp: "Play ONE card a turn (click it or press 1-9), or Pass. Win by HP to 0, their lust bar full, or their Mind to 0; the same three can beat you. None of them changes Corruption.", combatHelp2: "As your Lust climbs, ordinary cards turn into lust cards. Big foe moves are wound up a turn ahead.",
+  mindBar: "Mind", foeMindBar: "Mind (0 = they break)", mindLbl: "mind", pass: "Pass", passTip: "Play no card and brace for a little block", ready: n => `ready in ${n}`, cdTag: n => `cooldown ${n}`,
+  foePass: "nothing (no card it can play)", foeWindup: (id, tx) => `winding up ${id}, lands NEXT turn (${tx})`, foeFire: id => `${id}!`,
+  trackName: { hp: "HP", lust: "Lust", mind: "Mind" }, stCharge: id => `Winding up ${id}`, stDazed: "Dazed", stDazedTip: "Loses the next move.", stWeak: "Blinded", stWeakTip: "The next attack deals half.",
+  stExposed: t => `Exposed: ${t}`, stExposedTip: "The next hit on this lands x1.5.", stWeakSpot: t => `Weak spot: ${t}`, stWeakSpotTip: "Found with Analyze.", stOdds: n => `${n}% a lust gain makes you climax`, stOn: "on",
+  victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mind: "by breaking their will" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mind: "your will gave out" },
+  deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
+  revealH: "Your moveset changes", handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
   flee: n => `Flee (your Grace + Luck ${n} against theirs; failing loses the turn)`, noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender (take the loss scene)",
   // scene choices, event hand
   choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "Start a new run", endHint: "The choice is in the cards under the text.",
@@ -40,7 +47,7 @@ const UI_STRINGS = {
   // dialogue transcript: speaker separator ("NAME - line"), your echo name, the person view's back line (prose tags; [npchim] is that NPC)
   youName: "YOU", sep: " \u2013 ", leaveNpc: "Leave [npchim] be.", npcIntroMissing: n => `[placeholder: a short intro for the ${n}]`,
   // overlays
-  lookTitle: "You, looked at closely", tabs: { body: "Appearance", measure: "Measurements", records: "Records", pack: "Pack" }, close: "Close", done: "Done",
+  lookTitle: "You, looked at closely", tabs: { body: "Appearance", measure: "Measurements", deck: "Deck", records: "Records", pack: "Pack" }, close: "Close", done: "Done",
   packEmpty: "Your pack is empty.", use: "Use", notNow: "Not while something is happening", goBy: "You go by", tags: "Tags", flags: "Flags", noFlags: "No flags.", reason: "Reason",
   settingsTitle: "Content settings", settingsNote: "Stored in this browser only. They apply immediately.",
   setHide: "Hide explicit text (scenes fade to black; appearance is reduced to a summary)", setTheft: "Disable body swaps (the Imp does not offer the Deal)",

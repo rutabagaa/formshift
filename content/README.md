@@ -34,13 +34,16 @@ The file name must equal the id (the lint checks). Ids are lower case with under
 
 ```js
 // content/enemies/crab_matron.js
-FS.enemy("crab_matron", { name: "Crab Matron", species: "human", archetype: "pinching bruiser", sex: "f", hp: 90, reason: "none",
+FS.enemy("crab_matron", { name: "Crab Matron", species: "human", archetype: "pinching bruiser", sex: "f", hp: 40, reason: "none",
     body: { form: "human", origin: "orc", sex: "f", pro: "she", height: 180, torso: "stocky", coin: 8, numbers: {} },
     tags: ["crab", "big"], kinkTags: ["big"],            // kinkTags decide which kink cards this foe can raise
     corruptionOnLoss: 0, lossCurse: null, lossTf: null,   // only a foe with a reason may set these
     lust: { max: 60, resist: 0.1, likes: ["small"], dislikes: ["monstrous"], note: "[placeholder] Hard shell, soft spot." },
     desc: `[placeholder: describe the crab matron]`,
-    pattern: [{ name: "Pinch", dmg: 14 }, { name: "Shell Up", block: 10 }, { name: "Squeeze", dmg: 8, mental: 3 }] });
+    mind: 26, weak: "lust", goal: "hp",                  // Mind bar; the track Analyze reveals; what its AI goes for (hp, lust, mind)
+    moves: ["Pinch", "Crush"] });                     // signature cards: they replace slots in its body's deck (and are yours if you wear the body)
+FS.card("Pinch", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Crush", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
 
 FS.scene("win_crab_matron", { text: `[placeholder: win scene]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
 FS.scene("lose_crab_matron", { text: `[placeholder: loss scene]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -2 }] });
@@ -126,10 +129,10 @@ A new island also needs a travel time in `content/ship.js` (`FS.seaHours({ "perr
 ### Card
 
 ```js
-FS.card("Jab", { cost: 0, fx: [{ k: "dmg", n: 4 }], text: "Deal 4 damage." });
+FS.card("Jab", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "draw", n: 1 }], text: "Deal 8 damage. Draw 1." });
 ```
 
-Card effect kinds: `dmg block draw heal lust selfLust selfDmg pressure energy handMinus`. Give a card to a part with `cards: ["Jab"]` in its `FS.part`.
+One card is played per turn. A card never just adds itself: it takes the slot of a card in `replaces` (else a spare Throb). Give one to a part with `cards: ["Jab"]` in its `FS.part`, to a curse with `cards`, to an item with `card`, or to a foe body with `moves`. Fields and effect kinds: docs/FORMATS.md "Cards and movesets".
 
 A part may carry its own `shape: { girth, ball, flare, flareName }` (ratios of cock length) instead of its species one (see `parts/pig_pirate.js`). Genitals parts named `<set>_m` / `<set>_f` can be applied with `{ k: "setGenitals", set: "<set>" }` (see `canine_*` in `parts/fennec.js`, `equine_*` in `parts/stag.js`).
 
@@ -143,13 +146,12 @@ Timed statuses are a table, `STATUSES` in `src/constants.js` (`drunk`: hours, st
 FS.item("rope", { name: "Rope", text: "[placeholder item]" });   // a plain item: shown in the Pack, no effect
 FS.item("grog_bottle", { name: "Grog Bottle", text: "[placeholder item] A bottle of rough grog.",
     use:  [{ k: "status", id: "drunk" }],                                                      // optional: effects (any scene fx) when used from the Pack, outside combat only
-    card: { cost: 0, fx: [{ k: "selfLust", n: 3 }, { k: "draw", n: 1 }], text: "Gain 3 lust. Draw 1." },   // optional: the in-combat effect, written like a card's fx
-    cardChance: 0.5 });                                                                         // optional: 0 to 1, default ITEM_CARD_CHANCE (0.5)
+    card: { replaces: "Focus", fx: [{ k: "selfMind", n: 10 }, { k: "draw", n: 1 }], text: "Recover 10 Mind. Draw 1." } });   // optional: one copy sits in your deck while you carry it
 FS.badEnd("drowned", { title: "Drowned", text: `[placeholder: bad end]` });
 FS.scene("my_scene", { text: `[placeholder]`, fx: [], choices: [{ text: "On", next: "other_scene" }] });
 ```
 
-Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fight; no pack use mid-fight). Items with `card` can turn up in a fight: when it starts, each unit you carry (up to `ITEM_CARD_MAX` = 2 per item, in `src/constants.js`) rolls `cardChance` to be shuffled into the deck as a card named after the item. Playing the card uses one up and exhausts the card; a card you never draw leaves the item in your pack. Give items with `{ k: "item", id, n }` (n: -1 uses one up). Dev: `#dev=item:grog_bottle:2&itemcards&fight:orc` puts every carried item card in the opening hand; `#dev=look:pack` opens the Pack.
+Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fight; no pack use mid-fight). Items with `card` put one copy of that card in your deck while you carry one (it takes the `replaces` slot, else a spare Throb); playing it uses one up.
 
 ### Effects you can use in scenes and choices
 
@@ -160,7 +162,7 @@ Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fi
 - **Choices are cards.** Scene choices (events, the intro, fight aftermath, Continue, a new run after a bad end) show as a row of pseudo-cards under the main text; they wrap on narrow screens. The side menu keeps travel, locations, the ship and Look at yourself. A choice may carry `show: <cond>` (not listed at all unless the cond holds; `cond` still only greys it out and shows `why`).
 - **Call out the player's form.** Reminding the player of their form, size, limits and curses is a core tenet: events and scenes should look for chances to do it (`[height]`, `[race]`, `[if tiny]`, `[if cock]`, `{ curse: ... }` conds). Example: the Gloryhole needs a cock, and under 4'0" (the `tiny` tag, `TINY_CM` in constants) you cannot reach it. Cond keys `heightLtIn` / `heightGteIn` (inches) also exist.
 - **Fx added:** `{ k: "rollFlag", f, chance }` sets the flag with that chance and otherwise clears it (roll an offer when a scene opens). Card fx `{ k: "foeLust", n, chance, text }` raises the foe's lust with a chance and logs `text` (Beg: `BEG_FOE_CHANCE`, `BEG_FOE_LUST`). `{ k: "swap", by, named: true }` makes the swap a named one (below).
-- **Body swaps replace the deck.** `swapBodies` swaps `c.deck` along with the body: the foe's pattern becomes player cards (named "<move> (<foe>)", built by `buildEnemyDecks`), your own deck is stored on the other body (`null` = built from your parts as usual), and a swap back restores it. Every swap path goes through `swapBodies`.
+- **Body swaps replace the deck.** The deck is built from the body (parts, species sets, curses, items, Corruption, and the body's own `moves`), so a swap hands over the whole moveset. Learned cards (`{ k: "learn", card }`) ride on the body too, unless the card has `keepOnSwap: true`.
 - **The Imp's Deal** is a chance, not a given: after losing to an imp it is offered with `IMP_DEAL_CHANCE` (35%, rolled when `lose_imp` opens), every time, until you sign it (flag `imp_deal_signed`, set on signing). Signing swaps you into that imp's body and deck. That imp gets a name from `IMP_NAMES` (placeholders); you take it and he takes yours: the thief record `state.thieves.imp` (see Thieves below). Look at yourself and the sheet show your current name, `state.identity.orig.name` keeps the true one, and the Hunt fight is against him wearing your name and body.
 
 ## Discovery, flee, masturbation, balls (v0.9.2)

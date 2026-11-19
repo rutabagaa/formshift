@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 13;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 14;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -63,7 +63,7 @@ const ORIGINS = {
 // ---------------------------------------------------------------- OVERWORLD STATS (names are placeholders; see docs/LORE.md section 10)
 const STATS = ["might", "grace", "wit", "will", "charm", "luck"];
 const STAT_NAMES = { might: "Might", grace: "Grace", wit: "Wit", will: "Will", charm: "Charm", luck: "Luck" };
-const STAT_USE = { might: "force, lifting, intimidation", grace: "climbing, sneaking, balance", wit: "reading, spotting tells, haggling", will: "resisting pushes and deals", charm: "persuasion, seduction, bargaining", luck: "chance events" };
+const STAT_USE = { might: "force, lifting, intimidation", grace: "climbing, sneaking, balance", wit: "reading, spotting tells, haggling; your hand size in a fight", will: "resisting pushes and deals; your Mind bar in a fight", charm: "persuasion, seduction, bargaining", luck: "chance events" };
 const STAT_MAX = 10;
 const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neither: "nobody in particular" };
 // ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
@@ -93,25 +93,28 @@ const OVERWRITE_CORR = 80;       // Corruption at or above this overwrites the o
 const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not attracted: x0.8
 
 
-// Base deck + stat-derived additions (in priority order; the last ones are dropped first when the
-// sexual-card cap is hit -- see buildDeck).
-const BASE_DECK = ["Strike", "Strike", "Defend", "Defend", "Focus", "Flirt"];
-const STAT_CARDS = [
-  { card: "Tease",  cond: { anyOf: [{ lustGte: 20 }, { corrGte: 10 }] } },
-  { card: "Touch",  cond: { lustGte: 40 } },
-  { card: "Lustful Strike", cond: { corrGte: 15 } },
-  { card: "Seduce", cond: { corrGte: 30 } },
-  { card: "Drain",  cond: { corrGte: 50 } },
-  { card: "Cold Logic", cond: { mentalGte: 70 } },
+// ---------------------------------------------------------------- COMBAT (v0.9: one card a turn, decks from the body; see docs/FORMATS.md "Cards and movesets")
+// Every deck (yours and every foe's) starts as these 8 baseline slots. Signature cards from the body REPLACE slots (card.replaces, then a spare Throb);
+// a card with no slot left is dropped, never added. Sources in order: the body's own moves (c.moves), learned cards, parts, DECK_RULES, curses, items.
+const BASE_DECK = ["Strike", "Strike", "Strike", "Guard", "Flirt", "Focus", "Throb", "Throb"];
+const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, Corruption, Mental)
+  { card: "Swipe", cond: { tag: "clawed" } }, { card: "Stomp", cond: { tag: "hooved" } },
   { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
   { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } },
   { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } },
   { card: "Rat Surge", cond: { spGte: ["rat", 4] } }, { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
   { card: "Stag Surge", cond: { spGte: ["stag", 4] } }, { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
-  { card: "Focus",  cond: { lustGte: 60 } },
-  { card: "Intrusive Thought", cond: { mentalLt: 30 } },
-  { card: "Intrusive Thought", cond: { mentalLt: 15 } }
+  { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } },
+  { card: "Cold Logic", cond: { mentalGte: 70 } },
+  { card: "Intrusive Thought", cond: { mentalLt: 30 } }, { card: "Intrusive Thought", cond: { mentalLt: 15 } }
 ];
+// Hand size from Wit: 3 + Wit/3 (Wit 3 = 4 cards), held to 3..5 before modifiers (mods.handSize), at least 2. Mental under 15: one fewer.
+const HAND_BASE = 3, HAND_WIT_DIV = 3, HAND_MIN = 3, HAND_MAX = 5;
+// Mind (composure, a combat-only bar for both sides): 20 + 3 x Will (+ mods.mind). You start a fight with a share of it set by Mental (Mental 70+ = full).
+const MIND_BASE = 20, MIND_PER_WILL = 3;
+const PASS_BLOCK = 3;          // passing your turn (no card) braces you for this much block
+const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a full-blooded foe is not 7 stronger)
+const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the foe's weak track lands x1.5
 const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
 const MAX_CURSES = 4;             // persistent curses carried at once (only 4 exist for now)
@@ -120,12 +123,11 @@ const MAX_CURSES = 4;             // persistent curses carried at once (only 4 e
 const TF_CURSES = [
   { id: "needy", when: { spGte: ["demon", 3] }, pool: ["Needy"] }
 ];
-const SEX_CARD_CAP = 0.4;      // sexual cards may be at most 40% of the deck
-const LUST_PER_TURN_CAP = 14;  // incoming lust per enemy action
+const LUST_PER_TURN_CAP = 24;  // incoming lust per foe card
 const TAKEOVER_STEP = 15;           // Lust per takeover level (levels 0-6; level 6 = lust 90+)
 const TAKEOVER_MAX = 6;
-const COMBAT_MENTAL_FLOOR = 10;   // enemy Mental drain cannot push you below this during a fight (no mid-fight Hollow end)
-const LUST_DIMINISH = 0.25;    // each further sexual card in one turn is 25% weaker
+const COMBAT_MENTAL_FLOOR = 10;   // a Mind defeat costs some Mental, but never below this (no Hollow end straight out of a fight)
+const MIND_LOSS_MENTAL = 4;       // Mental lost when your Mind breaks in a fight
 
 
 // ---------------------------------------------------------------- KINKS (v0.7)
@@ -222,9 +224,7 @@ const IMP_NAMES = ["Snik", "Grubbit", "Pellick", "Vexle", "Murk", "Tibbet", "Zib
 // Beg (lust takeover card): chance that it also raises the foe's lust, and by how much (a basic lust card, Flirt, is 4).
 const BEG_FOE_CHANCE = 0.5, BEG_FOE_LUST = 5;
 
-// Item cards: when a fight starts, each unit of a carried item that has a `card` (at most ITEM_CARD_MAX per item) is shuffled into the deck with
-// the item's own cardChance (default ITEM_CARD_CHANCE). Playing the card uses the item up; a card never drawn leaves the item in your pack.
-const ITEM_CARD_CHANCE = 0.5, ITEM_CARD_MAX = 2;
+// Item cards: an item you carry that has a `card` puts ONE copy in your deck (it replaces card.replaces, else a spare Throb). Playing it uses one up.
 
 // Timed statuses (applied with the fx { k: "status", id }). hours: how long it lasts. stats: stat modifiers while it lasts.
 // autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).

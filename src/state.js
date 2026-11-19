@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "deck"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -35,7 +35,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, areaCards: {}, fixedTaken: {}, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
@@ -71,7 +71,15 @@ const MIGRATIONS = [
     Object.keys(s.seenText || {}).forEach(k => { const m = /^area:perryn:(docks|underbridge)$/.exec(k); if (m) s.seenText["area:perryn:" + PERRYN[m[1]]] = true; });
     return s; } },
   { from: 12, note: "ashore event cards persist per area (areaCards) and fixed daily cards (fixedTaken); the old one-shot island hand is dropped", run: s => {
-    s.areaCards = {}; s.fixedTaken = {}; if (s.hand && s.hand.kind === "events" && !s.voyage) s.hand = null; return s; } }
+    s.areaCards = {}; s.fixedTaken = {}; if (s.hand && s.hand.kind === "events" && !s.voyage) s.hand = null; return s; } },
+  { from: 13, note: "v0.9 combat: decks are built from the body; a foe's moveset rides on its body (c.moves) instead of a stored deck; a fight in progress is dropped", run: s => {
+    const movesOf = by => ((ENEMIES[by] || {}).moves || []).slice();
+    Object.keys(s.thieves || {}).forEach(k => { const t = s.thieves[k]; if (t.rec) { t.rec.moves = Array.isArray(t.rec.deck) && t.rec.deck.length ? movesOf(t.by) : []; delete t.rec.deck; } });
+    const cur = s.thieves && s.thieves[s.thiefKey];
+    if (s.player) { s.player.moves = Array.isArray(s.player.deck) && s.player.deck.length && cur ? movesOf(cur.by) : (s.player.moves || []); delete s.player.deck; delete s.player.deckSeen; }
+    if (s.foe && s.foe.body) { s.foe.body.moves = movesOf(s.foe.id); delete s.foe.body.deck; }
+    if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
+    s.reveal = []; return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -84,7 +92,7 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]);
+  const fixBody = c => { Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   s.thieves = s.thieves || {}; s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
@@ -94,7 +102,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
   s.seenText = s.seenText || {}; s.npcs = s.npcs || {}; s.visited = s.visited || {}; s.areaCards = s.areaCards || {}; s.fixedTaken = s.fixedTaken || {};
   if (s.talk && !(DIALOGUE[s.talk.npc] && DIALOGUE[s.talk.npc][s.talk.conv])) s.talk = null; if (s.mode === "talk" && !s.talk) s.mode = "explore"; if (s.mode !== "talk") s.talk = null;
-  s.status = s.status || {}; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
+  s.status = s.status || {}; s.reveal = s.reveal || []; s.banner = null; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
   if (s.voyage) s.loc = null;
   if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];

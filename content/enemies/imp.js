@@ -1,4 +1,8 @@
-FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", sex: "m", hp: 80, reason: "converter",
+// The imp's moveset (it goes with his body: sign the Deal and these are yours). Lust magic with a Corruption kickback, a telegraphed Hellfire, contract tricks.
+FS.card("Brimstone Kiss", { replaces: "Flirt", fx: [{ k: "lust", n: 12 }, { k: "corr", n: 1 }], text: "Apply 12 lust. The caster gains 1 Corruption." });
+FS.card("Hellfire", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Fine Print", { replaces: "Guard", fx: [{ k: "block", n: 6 }, { k: "mind", n: 7 }], text: "Gain 6 block. 7 Mind damage." });
+FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", sex: "m", hp: 40, reason: "converter",
     body: { form: "demon", sex: "m", pro: "he", corruption: 35, coin: 25 },
     heightRange: [61, 91],   // 2'0" to 3'0", rolled per imp
     // Each imp rolls one variant when it is drawn. It is kept on the body (so Look shows it) and the Deal swaps you into that exact body.
@@ -10,9 +14,9 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
         parts: { head: "imp", horns: "imp_horns", covering: "imp_skin", arms: "imp", lowerBody: "imp_clawed", tail: "imp", wings: "imp" }, numbers: { cockLen: 2, ballMult: 0.8 }, kinkTags: ["feet"] }
     ],
     tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
-    lust: { max: 90, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
+    lust: { max: 50, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
     desc: `[placeholder: describe the imp. A small horned devil, 2 to 3 feet tall, holding out a pen and a very long contract]`,
-    pattern: [{ name: "Fine Print", block: 10 }, { name: "Hellfire Claw", dmg: 20 }, { name: "Silken Offer", lust: 14, mental: 4 }, { name: "Hellfire Claw", dmg: 24 }] });
+    mind: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print"] });
 
 FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse (10 coin)", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
 

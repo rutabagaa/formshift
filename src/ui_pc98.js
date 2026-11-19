@@ -133,6 +133,7 @@ function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in 
   if (more && (e.key === "1" || ((e.key === " " || e.key === "Enter") && !/BUTTON|INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || ""))) && $("overlay").classList.contains("hidden")) { e.preventDefault(); more.click(); return; }
   if (!state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("overlay").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
+  if (state.mode === "combat" && state.combat) { e.preventDefault(); if (state.combat.me.hand[+e.key - 1]) { playCard(+e.key - 1); render(); } return; }   // 1-9 play the card in that hand position
   const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;
   const b = (inl.length ? inl : [...$("choiceCards").querySelectorAll("button")])[+e.key - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
 }

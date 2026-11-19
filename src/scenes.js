@@ -115,6 +115,7 @@ function applyFx(list, src) {
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;
       case "curse": addCurse(f.pool || f.id); break;
+      case "learn": if (CARDS[f.card] && !(p.learned || []).includes(f.card)) { p.learned = (p.learned || []).concat(f.card); log(`*New card: ${f.card}.*`); } break;   // a card the body carries from now on (see docs/FORMATS.md)
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;

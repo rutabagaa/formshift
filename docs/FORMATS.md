@@ -122,3 +122,42 @@ Cards no longer come as a fresh hand after every action. Each area (or sub-area)
 - At sea nothing changed: a voyage still deals one hand.
 
 Converted to fixed: Lantern Market (Southern Docks, 18:00 to 24:00, the daily market), Nets at Dawn (Southern Docks, 05:00 to 09:00), Dawn Milking (Farmlands, 05:00 to 08:00), Barn Dance (Farmlands, 19:00 to 23:00, Friday and Saturday), Evening Show (Veranda, 19:00 to 23:00), the Gaming Floor (Veranda, opens 18:00 to 04:00) and Tanuki Porters (Pier, 07:00 to 17:00, their working hours).
+
+## (e) Cards and movesets (combat v0.9)
+
+**Turn.** You play ONE card (click it or press 1-9) or Pass (+3 block). Then the foe plays one. Each side draws a fresh hand every turn. There is no energy.
+**Win or lose** (both sides): HP to 0, Lust full, or Mind to 0. `state.lastEnd` is `hp`, `lust` or `mind` (tags `byHp`, `byLust`, `byMind`). Every cause uses the same `lose_<id>` / `win_<id>` scene. A Mind loss also costs `MIND_LOSS_MENTAL` Mental.
+**Sheet** (yours and every foe's): HP, Lust, Mind (20 + 3 x Will, or the foe's `mind`), block, and a deck. Hand size = 3 + Wit/3 (3 to 5) + `mods.handSize`. The lust flood still swaps hand slots for pink cards.
+
+**Deck from the body.** Every deck starts as `BASE_DECK`: Strike x3, Guard, Flirt, Focus, Throb x2. Sources then replace slots, in this order:
+1. the body's `moves` (a foe's signature cards; they ride on its body);
+2. learned cards (`{ k: "learn", card }`);
+3. part `cards`;
+4. `DECK_RULES` (tags like `clawed` → Swipe, species sets at 2 and 4 parts, Corruption 15 / 30 / 50, Mental);
+5. curse `cards`;
+6. item `card`s.
+
+Each card takes the first slot named in its `replaces`, else a spare Throb, else it is dropped. A card is never simply added. SELF > Deck lists the slots.
+
+**Card fields.**
+
+| Field | What it does |
+|---|---|
+| `text`, `fx` | Required. |
+| `replaces` | A card id or a list. |
+| `cd` | Turns before it can be played again. |
+| `tele` | A foe winds it up a turn ahead (shown in its Next line). |
+| `keepOnSwap` | A learned card that stays with you when bodies swap. |
+| `exhaust`, `unplayable`, `trig`, `clear` | Clear = head-clear against the flood. |
+| `sp` | The species it belongs to, for curse `cardBonus_<sp>`. |
+| `filler` | Throb only. |
+
+**Effect kinds.**
+- On the target: `dmg` (with `pierce`), `lust`, `mind`, `skip` (they lose the next move), `weaken` (their next attack is halved), `expose` (Analyze: the next hit on their weak track lands x1.5), `tf {form, n}`, `tfPart {slot, id}`, `grow {what: cock | bust | auto, n}`, `foeLust`.
+- On yourself: `block`, `heal`, `selfLust`, `selfMind`, `selfDmg`, `draw`, `pressure`, `corr` (the caster gains Corruption).
+
+Any effect may add `chance`, `if` (a cond on the caster) or `vs` (on the target: `noBlock`, `hpBelow`, `lustAbove`, as fractions). `scale {sp, n}` adds n per part of that species, capped at +4.
+
+**Enemy fields.** `hp`, `lust.max`, `mind`, `weak` (hp, lust or mind), `goal` (what its AI favours), `moves`. The old `pattern` is gone.
+**Curses** may carry `cards`, `icon` and `brief` (the status chip in a fight). New mods: `lustTakenVs_<tag>` and `cardBonus_<sp>`.
+**Deck changes are events.** When a TF changes a slot, in or out of a fight, it logs "Your X becomes Y" and shows a dither dissolve: on the card if it is in your hand, else in the small reveal box.

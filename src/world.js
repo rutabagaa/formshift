@@ -258,4 +258,3 @@ function doRelieve() {
 }
 
 // engine init: runs once, after every engine file has loaded (world.js is the last one in the build)
-buildEnemyDecks();

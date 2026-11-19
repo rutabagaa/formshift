@@ -20,7 +20,7 @@ function makeCreature(o) {
   const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
     stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
     parts, body, height: o.height || (useOrigin ? og.height : f.height),
-    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, curses: [], libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [] };
+    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, curses: [], libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
@@ -122,6 +122,7 @@ function derive(c) {
 function hasTag(c, t) {
   if (t === "byLust") return state && state.lastEnd === "lust";
   if (t === "byHp") return state && state.lastEnd === "hp";
+  if (t === "byMind") return state && state.lastEnd === "mind";
   if (t.indexOf(":") > 0) { const [s, id] = t.split(":"); return c.parts[s] === id; }
   return derive(c).tags.has(t);
 }
@@ -184,7 +185,7 @@ function checkCond(k, c) {
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
   if (k.flag && !(state.flags || {})[k.flag]) return false;
   if (k.notFlag && (state.flags || {})[k.notFlag]) return false;
-  if (k.enemyLustGte != null && !(state.combat && state.combat.enemy.lust >= k.enemyLustGte)) return false;
+  if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
   if (k.anyOf && !k.anyOf.some(x => checkCond(x, c))) return false;
   if (k.allOf && !k.allOf.every(x => checkCond(x, c))) return false;
   return true;

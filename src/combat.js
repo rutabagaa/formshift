@@ -1,92 +1,87 @@
-// ---------------------------------------------------------------- src/combat.js: decks, lust takeover, kink cards, body-changing fx, combat
+// ---------------------------------------------------------------- src/combat.js: decks from the body, lust takeover, kink cards, body-changing fx, combat
+// v0.9 combat: ONE card a turn, no energy. Both sides are "fighters" on one sheet (HP, Lust, Mind, block, a deck built from the body) and play the same card data.
+// Three ways to win or lose, for both sides: HP to 0, Lust full, Mind to 0. Foes pick from their own hand; big moves (tele) are wound up a turn ahead.
 
-// ---------------------------------------------------------------- deck
-// Item cards (see ITEM_CARD_CHANCE): the cards to shuffle into the deck for the items you carry. #dev=itemcards forces every roll.
-function itemCards(c) {
-  const out = [];
-  Object.keys(c.items || {}).forEach(id => {
-    const it = ITEMS[id]; if (!it || !it.card) return;
-    for (let k = 0; k < Math.min(c.items[id], ITEM_CARD_MAX); k++) if (state.devItemCards || rand() < (it.cardChance == null ? ITEM_CARD_CHANCE : it.cardChance)) out.push(it.cardId);
-  });
-  return out;
-}
-// Using an item from the pack (outside combat only): applies its `use` effects and uses one up.
+// ---------------------------------------------------------------- decks: 8 baseline slots, signature cards replace them
 const itemUsable = id => !!(ITEMS[id] && ITEMS[id].use);
-function useItem(id) {
+function useItem(id) {   // from the pack, outside combat only: applies its `use` effects and uses one up
   const p = state.player, it = ITEMS[id];
   if (state.mode !== "explore" || !itemUsable(id) || !(p.items[id] > 0)) return false;
   p.items[id]--; log(`*You use the ${it.name}.*`); applyFx(it.use, "choice"); return true;
 }
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
-// ---- card presentation data (UI reads these; tests cover them)
-function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.item ? "item" : c.junk ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : "skill"; }
-const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Junk", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill" };
-const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8" };
+// ---- card presentation data (UI reads these)
+function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.item ? "item" : c.junk || c.filler ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : c.fx.some(f => f.k === "mind" || f.k === "skip") ? "mind" : "skill"; }
+const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Filler", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mind: "Mind" };
+const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8", mind: "\u2735" };
 function condLabel(k) {
   if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
   if (k.lustGte != null) return "Lust " + k.lustGte + "+"; if (k.corrGte != null) return "Corruption " + k.corrGte + "+";
   if (k.mentalGte != null) return "Mental " + k.mentalGte + "+"; if (k.mentalLt != null) return "Mental under " + k.mentalLt;
-  if (k.spGte) return k.spGte[0] + " parts " + k.spGte[1] + "+"; return "body";
+  if (k.spGte) return SPECIES_LABEL[k.spGte[0]] + " parts " + k.spGte[1] + "+"; if (k.tag) return [].concat(k.tag).join(", "); return "body";
 }
+// The sources, in order. Each gives { id, src }. c.moves: the body's own signature moves (a foe's moveset; they travel with the body in a swap).
+// c.learned: cards picked up some other way ({ k: "learn" }); they travel with the body too, except cards with keepOnSwap.
+function deckSources(c) {
+  const out = [], push = (id, src) => { if (CARDS[id]) out.push({ id, src }); };
+  (c.moves || []).forEach(id => push(id, "Signature"));
+  (c.learned || []).forEach(id => push(id, "Learned"));
+  Object.keys(c.parts).forEach(sl => { const pt = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (pt) (pt.cards || []).forEach(id => push(id, pt.name)); });
+  DECK_RULES.forEach(r => { if (checkCond(r.cond, c)) push(r.card, condLabel(r.cond)); });
+  (c.curses || []).forEach(k => ((CURSES[k] && CURSES[k].cards) || []).forEach(id => push(id, "Curse: " + k)));
+  Object.keys(c.items || {}).forEach(k => { const it = ITEMS[k]; if (it && it.cardId && c.items[k] > 0) push(it.cardId, "Item"); });
+  return out;
+}
+// The slot list: BASE_DECK, then every source takes the first slot holding one of its card.replaces ids, else a spare Throb, else it is dropped.
+function deckSlots(c) {
+  const slots = BASE_DECK.map(id => ({ id, src: "Baseline" })), dropped = [];
+  deckSources(c).forEach(s => {
+    const targets = [].concat(CARDS[s.id].replaces || []).concat("Throb");
+    for (const t of targets) { const i = slots.findIndex(x => x.id === t); if (i >= 0) { slots[i] = { id: s.id, src: s.src, was: t }; return; } }
+    dropped.push(s.id);
+  });
+  slots.dropped = dropped; return slots;
+}
+const buildDeck = c => deckSlots(c).map(s => s.id);
 function cardSource(id, c) {
   c = c || (state && state.player); const card = CARDS[id];
   if (card.kink) return "Kink: " + KINKS[card.kink].name;
   if (card.takeover) return "Lust takeover";
-  if (card.item) return "Item";
-  if (card.foeMove) return "Taken from " + ENEMIES[card.foeMove].name;
-  if (BASE_DECK.indexOf(id) >= 0) return "Base deck";
-  const hit = [];
-  if (c) Object.keys(c.parts).forEach(sl => { const pt = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (pt && (pt.cards || []).indexOf(id) >= 0) hit.push(pt.name); });
-  if (hit.length) return hit[0];
-  const st = STAT_CARDS.find(s => s.card === id); if (st) return condLabel(st.cond);
-  return "Special";
-}
-// ---- enemy decks as player cards (body swaps): each move of the foe's pattern becomes a card (dmg, block, lust; a move with none of those blocks 5).
-// Built once at load. The card is named "<move> (<foe>)"; same-named moves with different numbers get a 2, 3...
-const ENEMY_DECKS = {};
-function buildEnemyDecks() {
-  Object.keys(ENEMIES).forEach(eid => { const def = ENEMIES[eid];
-    ENEMY_DECKS[eid] = (def.pattern || []).map(mv => {
-      const fx = [], tx = []; if (mv.dmg) { fx.push({ k: "dmg", n: mv.dmg }); tx.push(`Deal ${mv.dmg} damage.`); } if (mv.block) { fx.push({ k: "block", n: mv.block }); tx.push(`Gain ${mv.block} block.`); }
-      if (mv.lust) { fx.push({ k: "lust", n: mv.lust }); tx.push(`Apply ${mv.lust} lust.`); } if (!fx.length) { fx.push({ k: "block", n: 5 }); tx.push("Gain 5 block."); }
-      const text = tx.join(" "), same = id => CARDS[id] && CARDS[id].text === text;
-      let id = mv.name + " (" + def.name + ")"; for (let k = 2; CARDS[id] && !same(id); k++) id = mv.name + " (" + def.name + " " + k + ")";
-      if (!CARDS[id]) Object.defineProperty(CARDS, id, { value: { cost: 1, fx, text, foeMove: eid }, enumerable: false, writable: true, configurable: true }); return id; }); });   // not enumerable: these are not part of the content card list
-}
-const enemyDeck = eid => (ENEMY_DECKS[eid] || []).slice();
-function buildDeck(c) {
-  if (c.deck && c.deck.length) return c.deck.slice();   // a swapped-in body brings its own deck (see swapBodies)
-  const list = BASE_DECK.slice();
-  derive(c).cards.forEach(id => { if (list.indexOf(id) < 0) list.push(id); });
-  STAT_CARDS.forEach(s => { if (checkCond(s.cond, c)) list.push(s.card); });
-  // guard against lust-lock / all-sexual decks: sexual cards capped at SEX_CARD_CAP of the deck (latest-added dropped first)
-  const sexCount = () => list.filter(isSexual).length;
-  while (sexCount() / list.length > SEX_CARD_CAP) {
-    let k = -1; for (let i = list.length - 1; i >= 0; i--) if (isSexual(list[i])) { k = i; break; }
-    list.splice(k, 1);
-  }
-  return list;
+  const s = c ? deckSlots(c).find(x => x.id === id) : null; return s ? s.src : "Special";
 }
 function handSize(c) {
-  const m = getMods(c); let n = 6 + (m.handSize || 0);
-  if (c.mental < 15) n -= 2; else if (c.mental < 30) n -= 1;
+  const m = getMods(c); let n = clamp(HAND_BASE + Math.floor(statOf(c, "wit") / HAND_WIT_DIV), HAND_MIN, HAND_MAX) + (m.handSize || 0);
+  if (c.mental < 15) n -= 1;
   return Math.max(2, n);
 }
-function drawCards(n) {
-  const cb = state.combat;
-  while (n-- > 0) {
-    if (!cb.draw.length) { if (!cb.discard.length) return; cb.draw = shuffle(cb.discard); cb.discard = []; updateTakeover(); }
-    const id = cb.draw.pop(); cb.hand.push(id); runTrig(id, "onDraw");
-  }
+const mindMax = c => MIND_BASE + MIND_PER_WILL * statOf(c, "will") + (getMods(c).mind || 0);
+// ---- deck changes are events: a TF (in or out of a fight) that changes a slot logs it and queues a dissolve (state.reveal, read by the UI)
+function deckPairs(old, now) { const out = []; now.forEach((id, i) => { if (old[i] && old[i] !== id) out.push({ from: old[i], to: id }); }); return out; }
+function announcePairs(pairs, whose) {
+  if (!pairs.length) return;
+  if (pairs.length > 3) log(`*${whose === "Your" ? "Your whole moveset changes" : whose + " moveset changes"}: ${pairs.map(x => x.to).join(", ")}.*`);
+  else pairs.forEach(x => log(`*${whose} ${x.from} becomes ${x.to}.*`));
 }
-function runTrig(id, when) {
-  const cb = state.combat, p = state.player;
-  (CARDS[id].trig || []).forEach(t => {
-    if (t.when !== when) return;
-    if (t.k === "selfLust") { addLust(p, t.n); log(CARDS[id].kink ? `*${id}: ${cardFlavor(id)} +${t.n} lust.*` : `*${id}: +${t.n} lust.*`); if (when !== "onDraw") lustGainHook(t.n); }
-    else if (t.k === "energy") { cb.energy = Math.max(0, cb.energy + t.n); log(`*${id}: ${t.n} energy.*`); }
+function noteDeckChanges() {   // out of combat (and on load): compare your deck with the one you last saw
+  if (!state || !state.player) return; const p = state.player, now = buildDeck(p);
+  if (state.combat) return syncDeck(state.combat.me);
+  if (!Array.isArray(p.deckSeen) || p.deckSeen.length !== now.length) { p.deckSeen = now; return; }
+  const pairs = deckPairs(p.deckSeen, now); p.deckSeen = now; if (!pairs.length) return;
+  announcePairs(pairs, "Your"); state.reveal = (state.reveal || []).concat(pairs.map(x => Object.assign({ why: "" }, x)));
+}
+// In a fight: swap the changed cards wherever they are (hand first), and record the dissolve so the UI can show it on the card
+function syncDeck(F) {
+  const cb = state.combat; if (!cb || !F) return; const body = bodyOf(F), now = buildDeck(body);
+  const pairs = deckPairs(F.slots || now, now); F.slots = now; if (F.me) state.player.deckSeen = now.slice();
+  if (!pairs.length) return;
+  pairs.forEach(x => {
+    let done = false;
+    for (const pile of ["hand", "draw", "discard"]) { const i = F[pile].indexOf(x.from); if (i >= 0) { F[pile][i] = x.to; done = true; if (pile === "hand") (cb.dissolve = cb.dissolve || []).push({ side: F.me ? "me" : "foe", i, from: x.from, to: x.to }); else if (F.me) state.reveal = (state.reveal || []).concat([x]); break; } }
+    if (!done && F.me) { const sw = (cb.swaps || []).find(s => s.orig === x.from); if (sw) sw.orig = x.to; state.reveal = (state.reveal || []).concat([x]); }
   });
+  announcePairs(pairs, F.me ? "Your" : F.name + "'s");
 }
+
 // ---------------------------------------------------------------- LUST TAKEOVER (the deck reflects your state)
 // Level = floor(Lust / TAKEOVER_STEP), 0..6. During a fight, level/6 of the ordinary cards in hand + draw pile are swapped
 // for takeover cards (body-aware, mostly harmful or dead). Swaps are recorded so Focus-style "clear your head" can undo some;
@@ -103,8 +98,8 @@ function takeoverPick(level, c) {
   return pool[pool.length - 1];
 }
 function takeoverStats(cb) {
-  const ids = cb.hand.concat(cb.draw).filter(id => !CARDS[id].junk);
-  return { total: ids.length, swapped: ids.filter(id => CARDS[id].takeover && !CARDS[id].kink).length, hand: cb.hand.filter(id => CARDS[id].takeover && !CARDS[id].kink).length, kink: ids.filter(id => CARDS[id].kink).length };
+  const ids = cb.me.hand.concat(cb.me.draw).filter(id => !CARDS[id].junk);
+  return { total: ids.length, swapped: ids.filter(id => CARDS[id].takeover && !CARDS[id].kink).length, hand: cb.me.hand.filter(id => CARDS[id].takeover && !CARDS[id].kink).length, kink: ids.filter(id => CARDS[id].kink).length };
 }
 // ---------------------------------------------------------------- KINK cards (v0.7)
 // Kinks are imposed conditions. "Fantasize" blocked cards of each kind you carry enter your hand and draw pile more often as Lust climbs.
@@ -190,7 +185,7 @@ function kinkShare(c, nSlots, nk) {   // how many of your cards turn into kink c
 }
 function updateTakeover() {
   const cb = state.combat; if (!cb) return; const p = state.player, level = takeoverLevel(p); cb.takeLevel = level; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
-  const slots = []; cb.hand.forEach((id, i) => slots.push({ a: cb.hand, i, hand: true })); cb.draw.forEach((id, i) => slots.push({ a: cb.draw, i }));
+  const slots = []; cb.me.hand.forEach((id, i) => slots.push({ a: cb.me.hand, i, hand: true })); cb.me.draw.forEach((id, i) => slots.push({ a: cb.me.draw, i }));
   const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.junk; });
   const isKink = s => !!CARDS[s.a[s.i]].kink, isTake = s => CARDS[s.a[s.i]].takeover && !isKink(s);
   let n = 0, nk = 0;
@@ -220,9 +215,9 @@ function revertTakeover(n) {
   const cb = state.combat; let done = 0; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
   for (let k = cb.swaps.length - 1; k >= 0 && done < n; k--) {
     const sw = cb.swaps[k]; let pile = null, at = -1;
-    for (const a of [cb.hand, cb.draw, cb.discard]) { const i = a.indexOf(sw.repl); if (i >= 0) { pile = a; at = i; break; } }
+    for (const a of [cb.me.hand, cb.me.draw, cb.me.discard]) { const i = a.indexOf(sw.repl); if (i >= 0) { pile = a; at = i; break; } }
     if (!pile) continue;
-    pile[at] = sw.orig; cb.swaps.splice(k, 1); done++; if (pile === cb.hand) cb.flash.push(at);
+    pile[at] = sw.orig; cb.swaps.splice(k, 1); done++; if (pile === cb.me.hand) cb.flash.push(at);
   }
   if (done) log(`*Your head clears a little: ${done} card${done > 1 ? "s" : ""} turn back into what they were.*`);
   return done;
@@ -231,14 +226,7 @@ function revertTakeover(n) {
 function compelOn(c) { return c.mental < 15 || (c.curses || []).some(id => CURSES[id] && CURSES[id].compelLust != null && c.lust >= CURSES[id].compelLust); }
 const isCompelled = id => compelOn(state.player) && isSexual(id);
 
-// ---------------------------------------------------------------- combat
-function intentOf(cb) { const e = ENEMIES[cb.enemyId]; return e.pattern[cb.enemy.idx % e.pattern.length]; }
-function intentText(it) {
-  const t = [];
-  if (it.dmg) t.push("Attack " + it.dmg); if (it.block) t.push("Guard " + it.block);
-  if (it.lust) t.push("Lust " + it.lust); if (it.mental) t.push("Mental -" + it.mental);
-    return it.name + ": " + t.join(", ");
-}
+// ---------------------------------------------------------------- foes
 function enemyLustMult(e, c) {
   const L = e.lust; if (L.max <= 0) return 0;
   let m = 1 - L.resist;
@@ -257,6 +245,7 @@ function makeFoeBody(id, variantId) {   // a real creature in the same part mode
   const c = makeCreature(spec);
   if (v) { Object.assign(c.parts, v.parts || {}); c.variant = v.id; }
   if (def.heightRange) { const r = def.heightRange; c.height = r[0] + randInt(r[1] - r[0] + 1); c.height -= derive(c).heightCm - c.height; }   // final height, part modifiers included
+  c.moves = (def.moves || []).slice();   // the foe's signature moves live on its body, so a swap hands them over
   c.hp = derive(c).maxHp; return c;
 }
 const kinkTagsOf = (def, body) => { const v = body && body.variant && ((def && def.variants) || []).find(x => x.id === body.variant); return ((def && def.kinkTags) || []).concat(v && v.kinkTags || []); };
@@ -273,127 +262,238 @@ function foeLook(id, body) {
     paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${heightText(c)} tall, about ${weightLb(c)} lb.`.replace(/^./, m => m.toUpperCase())].concat(vr ? [prose(vr.desc, { c })] : []),
     parts: partRows, rows, flags, tags: Array.from(d.tags) };
 }
+
+// ---------------------------------------------------------------- fighters
+// cb.me (you) and cb.enemy (the foe) share one sheet: { me, name, maxHp, lustMax, mind, mindMax, block, hand, draw, discard, exhaust, cd, skip, weak, expose, charge, plan, slots, goal }.
+// Your HP and Lust live on state.player (they persist); the foe's live on its fighter. Mind is combat-only for both.
+const bodyOf = F => (F.me ? state.player : state.combat.body);
+const sheet = F => (F.me ? state.player : F);   // where hp and lust live
+const maxHpOf = F => (F.me ? derive(state.player).maxHp : F.maxHp);
+const otherOf = F => (F.me ? state.combat.enemy : state.combat.me);
+const cdLeft = (F, id) => Math.max(0, (F.cd && F.cd[id]) || 0);
+function makeFighter(me, c, def) {
+  const mm = me ? mindMax(c) : (def.mind || MIND_BASE + MIND_PER_WILL * statOf(c, "will"));
+  const share = me ? clamp((c.mental + 30) / 100, 0.3, 1) : 1;
+  const F = { me, name: me ? (c.name || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mindMax: mm, mind: Math.round(mm * share),
+    block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: buildDeck(c), goal: me ? null : def.goal || "hp" };
+  if (!me) { F.hp = def.hp; F.lust = 0; }
+  F.draw = shuffle(F.slots.slice()); return F;
+}
+function drawCards(F, n) {
+  if (typeof F === "number") { n = F; F = state.combat.me; }
+  while (n-- > 0) {
+    if (!F.draw.length) { if (!F.discard.length) return; F.draw = shuffle(F.discard); F.discard = []; if (F.me) updateTakeover(); }
+    const id = F.draw.pop(); F.hand.push(id); if (F.me) runTrig(id, "onDraw");
+  }
+}
+function runTrig(id, when) {
+  const p = state.player;
+  (CARDS[id].trig || []).forEach(t => {
+    if (t.when !== when) return;
+    if (t.k === "selfLust") { addLust(p, t.n); log(CARDS[id].kink ? `*${id}: ${cardFlavor(id)} +${t.n} lust.*` : `*${id}: +${t.n} lust.*`); if (when !== "onDraw") lustGainHook(t.n); }
+  });
+}
 function startCombat(enemyId, opts) {
   opts = opts || {}; const e = ENEMIES[enemyId], p = state.player;
+  noteDeckChanges();
   const hunted = opts.hunt ? state.thieves[opts.thiefKey || state.thiefKey] : null, body = hunted ? hunted.rec : (opts.body || makeFoeBody(enemyId));
   if (hunted) { state.thiefKey = hunted.scenario; hunted.met++; }
-  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, thiefKey: hunted ? hunted.scenario : null, body,
-    enemy: { name: hunted ? (hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)") : e.name, hp: e.hp, maxHp: e.hp, block: 0, lust: 0, lustMax: e.lust.max, idx: 0 },
-    draw: shuffle(buildDeck(p).concat(itemCards(p))), hand: [], discard: [], exhaust: [], block: 0, energy: 0, turn: 0, sexThisTurn: 0, clearHead: false, handPenalty: 0, takeLevel: 0, swaps: [], flash: [], log: [] };
-  if (state.devItemCards) state.combat.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top, so they are in the opening hand
+  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, thiefKey: hunted ? hunted.scenario : null, body, turn: 0, clearHead: false, takeLevel: 0, swaps: [], flash: [], dissolve: [], log: [] };
+  const cb = state.combat;
+  cb.me = makeFighter(true, p, null); cb.enemy = makeFighter(false, body, e);
+  if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)";
+  p.deckSeen = cb.me.slots.slice();
+  if (state.devItemCards) cb.me.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top
   state.mode = "combat"; state.scene = null; state.hand = null;
-  // entering a fight flushes the text log so the fight reads on a clean page, but the lead-in (the event that started it) is kept
-  state.log = opts.lead && state.leadFrom != null ? state.log.slice(state.leadFrom) : []; state.leadFrom = null;
+  state.log = opts.lead && state.leadFrom != null ? state.log.slice(state.leadFrom) : []; state.leadFrom = null;   // a fight reads on a clean page (the lead-in is kept)
   const open = getMods(p).openLust || 0; if (open) { addLust(p, Math.max(0, Math.min(open, 99 - p.lust))); log(`*Your curse acts up: you start this fight with ${Math.round(p.lust)} lust.*`); }
   log(prose(e.desc, { c: body }) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  const mo = getMods(p).openBlock || 0, fo = getMods(body).openBlock || 0; cb.me.block += mo; cb.enemy.block += fo;
+  drawCards(cb.enemy, handSize(body));
   updateTakeover();
-  playerTurnStart(true);
+  roundStart(true);
 }
-function playerTurnStart(first) {
-  const cb = state.combat, p = state.player, m = getMods(p);
-  cb.turn++; cb.block = Math.max(0, (first ? (m.openBlock || 0) : 0) + (m.startBlock || 0));
-  cb.energy = 3 + (m.energy || 0); cb.sexThisTurn = 0; cb.clearHead = false;
-  if (m.hpRegen && p.hp > 0) healPlayer(m.hpRegen);
-  const n = Math.max(first ? 1 : 0, handSize(p) - cb.handPenalty - cb.hand.length); cb.handPenalty = 0;
+// A round: you start (block resets, cooldowns tick, draw up to your hand size), the foe has already shown its plan; you play one card (or pass); then the foe acts.
+function turnTick(F, first) {
+  const m = getMods(bodyOf(F)); F.block = (first ? F.block : 0) + Math.max(0, m.startBlock || 0);
+  Object.keys(F.cd).forEach(id => { F.cd[id]--; if (F.cd[id] <= 0) delete F.cd[id]; });
+  if (m.hpRegen && sheet(F).hp > 0) { if (F.me) healPlayer(m.hpRegen); else F.hp = Math.min(F.maxHp, F.hp + m.hpRegen); }
+}
+function roundStart(first) {
+  const cb = state.combat, me = cb.me, p = state.player; if (!cb) return;
+  cb.turn++; cb.clearHead = false;
+  turnTick(me, first);
   updateTakeover();
-  drawCards(n);
+  drawCards(me, Math.max(1, handSize(p) - me.hand.length));
+  cb.enemy.plan = aiPlan(cb.enemy);
   if (compelOn(p)) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
+  if (me.skip) { me.skip = 0; log("*You're dazed and lose your move.*"); finishMyTurn(); }
 }
-function applyCardFx(card, id) {
-  const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), def = ENEMIES[cb.enemyId];
-  const sexual = isSexual(id); let sexMult = 1;
-  if (sexual) { cb.sexThisTurn++; sexMult = Math.max(0.25, 1 - LUST_DIMINISH * (cb.sexThisTurn - 1)); }
-  const msg = [], extra = []; let gained = 0;
-  card.fx.forEach(f => {
-    if (f.if && !checkCond(f.if, p)) return;
-    switch (f.k) {
-      case "selfDmg": p.hp -= f.n; msg.push(`lose ${f.n} HP`); break;
-      case "dmg": {
-        const n = f.n + (f.if ? 0 : (m.attackBonus || 0)) + (f.scale ? f.scale.n * (derive(p).species[f.scale.sp] || 0) : 0);
-        const soak = Math.min(e.block, n); e.block -= soak; e.hp -= n - soak; msg.push(`${n} damage`); break; }
-      case "block": cb.block += f.n; msg.push(`${f.n} block`); break;
-      case "heal": healPlayer(f.n); msg.push(`heal ${f.n}`); break;
-      case "pressure": applyPressure(f.form, f.n * ((derive(p).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); break;
-      case "draw": drawCards(f.n); msg.push(`draw ${f.n}`); break;
-      case "selfLust": addLust(p, f.n); gained += Math.max(0, f.n); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break;
-      case "foeLust": if (rand() < f.chance) {   // a chance to also raise the foe's lust (Beg); logs its own line
-        const mult = enemyLustMult(def, p) * orientMult(p, def), n = mult > 0 && e.lustMax > 0 ? Math.max(1, Math.round(f.n * mult)) : 0;
-        if (n) { e.lust = Math.min(e.lustMax, e.lust + n); msg.push(`${n} lust to ${e.name}`); extra.push("*" + f.text + "*"); } } break;
-      case "lust": {
-        const mult = enemyLustMult(def, p) * sexMult * (1 + (m.lustDealtPct || 0) / 100) * orientMult(p, def);
-        const base = f.n + (f.scale ? f.scale.n * (derive(p).species[f.scale.sp] || 0) : 0);
-        const n = mult > 0 ? Math.max(1, Math.round(base * mult)) : 0;
-        if (e.lustMax > 0) e.lust = Math.min(e.lustMax, e.lust + n);
-        msg.push(n ? `${n} lust${sexMult < 1 ? " (diminished)" : ""}` : `no lust (${e.name} is unmoved)`); break; }
-    }
+// ---- the foe's choice: its charged move if it wound one up, else the best card in its hand (by its goal), with a little noise
+function aiScore(F, id) {
+  const c = CARDS[id], T = otherOf(F), S = sheet(F), ST = sheet(T); let s = 0;
+  c.fx.forEach(f => { const n = f.n || 0, w = k => (F.goal === k ? 1.35 : 1);
+    if (f.k === "dmg") s += n * w("hp") * (ST.hp <= n ? 3 : 1);
+    else if (f.k === "lust") s += n * w("lust") * (T.lustMax > 0 ? 1 : 0) * (ST.lust + n >= T.lustMax ? 3 : 1);
+    else if (f.k === "mind") s += n * w("mind") * (T.mind <= n ? 3 : 1);
+    else if (f.k === "block") s += n * (S.hp < maxHpOf(F) * 0.5 ? 0.9 : 0.45);
+    else if (f.k === "heal") s += S.hp < maxHpOf(F) * 0.6 ? n : n * 0.2;
+    else if (f.k === "selfLust") s -= n * (n > 0 ? 0.6 : (S.lust > F.lustMax * 0.4 ? 0.8 : 0.2));
+    else if (f.k === "selfMind") s += n * (F.mind < F.mindMax * 0.5 ? 0.8 : 0.2);
+    else if (f.k === "selfDmg") s -= n * 0.6;
+    else if (f.k === "skip") s += 9; else if (f.k === "weaken" || f.k === "expose") s += 4;
+    else if (["tf", "tfPart", "grow"].includes(f.k)) s += 4; else if (f.k === "draw") s += 1.5 * (f.n || 1);
   });
-  if (card.clear) { cb.clearHead = true; msg.push("clear head"); }
-  log(`You play ${id}: ${msg.join(", ")}.`); extra.forEach(log); lustGainHook(gained);
-  if (card.clear) revertTakeover(2);
-  updateTakeover();
+  return s * (0.85 + rand() * 0.3);
 }
-function playCard(index) {
-  const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
-  const id = cb.hand[index], card = CARDS[id];
-  if (!card) return false;
-  if (card.unplayable) { log(`*${id} can't be played. It has to be removed outside combat.*`); return false; }
-  if (cb.energy < card.cost) { log("*Not enough energy.*"); return false; }
-  cb.energy -= card.cost; cb.hand.splice(index, 1);
-  (card.exhaust ? cb.exhaust : cb.discard).push(id);
-  applyCardFx(card, id);
-  if (card.item && state.player.items[card.item] > 0) { state.player.items[card.item]--; log(`*${ITEMS[card.item].name} used up.*`); }
-  checkCombatEnd();
+const playable = (F, id) => !!CARDS[id] && !CARDS[id].unplayable && !cdLeft(F, id);
+function aiPlan(F) {
+  if (F.charge) return { id: F.charge, fire: true };
+  let best = null, bs = 0; F.hand.forEach(id => { if (!playable(F, id)) return; const s = aiScore(F, id); if (s > bs) { bs = s; best = id; } });
+  if (!best) return { pass: true };
+  return CARDS[best].tele ? { id: best, windup: true } : { id: best };
+}
+function planText(F) {
+  const pl = F.plan; if (!pl) return ""; if (pl.pass) return US.foePass;
+  if (pl.windup) return US.foeWindup(pl.id, CARDS[pl.id].text);
+  return (pl.fire ? US.foeFire(pl.id) : pl.id) + ": " + CARDS[pl.id].text;
+}
+// ---- one card, either side
+function vsOk(v, T) {
+  if (!v) return true; const S = sheet(T);
+  if (v.noBlock && T.block > 0) return false;
+  if (v.hpBelow != null && !(S.hp < maxHpOf(T) * v.hpBelow)) return false;
+  if (v.lustAbove != null && !(T.lustMax > 0 && S.lust > T.lustMax * v.lustAbove)) return false;
   return true;
 }
-function compelledBlocking() {
-  const cb = state.combat; if (cb.clearHead) return null;
-  return cb.hand.find(id => isCompelled(id) && CARDS[id].cost <= cb.energy) || null;
+function weakTrack(T) {   // a foe's def.weak; for you, whichever bar is closest to breaking
+  if (!T.me) return ENEMIES[state.combat.enemyId].weak || "hp";
+  const p = state.player, r = { hp: p.hp / maxHpOf(T), lust: 1 - p.lust / 100, mind: T.mind / T.mindMax };
+  return Object.keys(r).sort((a, b) => r[a] - r[b])[0];
 }
-function endTurn() {
+function lustInto(A, T, base) {   // the real lust a card lands: the target's resistances, attraction, mods
+  const cb = state.combat, def = ENEMIES[cb.enemyId], p = state.player, mA = getMods(bodyOf(A)), mT = getMods(bodyOf(T));
+  if (T.lustMax <= 0) return 0;
+  let mult = (1 + (mA.lustDealtPct || 0) / 100) * orientMult(p, def);
+  if (!T.me) mult *= enemyLustMult(def, p);
+  else { let pct = mT.lustTakenPct || 0; Object.keys(mT).forEach(k => { const m = /^lustTakenVs_(\w+)$/.exec(k); if (m && hasTag(bodyOf(A), m[1])) pct += mT[k]; }); mult *= (1 + pct / 100) * (p.lust >= 70 ? 0.75 : 1); }
+  if (mult <= 0) return 0;
+  let n = Math.max(1, Math.round(base * mult)); if (T.me) n = Math.min(LUST_PER_TURN_CAP, n); return n;
+}
+function lustOnto(T, n) { const S = sheet(T); if (T.me) addLust(S, n); else S.lust = clamp(S.lust + n, 0, T.lustMax); }
+function exposeHit(T, track, n) { if (T.expose === track && n > 0) { T.expose = null; return Math.round(n * EXPOSE_MULT); } return n; }
+function applyCard(A, id) {
+  const cb = state.combat, T = otherOf(A), card = CARDS[id], mA = getMods(bodyOf(A)), SA = sheet(A), ST = sheet(T), msg = [], extra = [];
+  let gained = 0, tfDone = false;
+  const spBonus = card.sp ? (mA["cardBonus_" + card.sp] || 0) : 0; let bonusUsed = false;
+  const first = n => { if (bonusUsed || !spBonus) return n; bonusUsed = true; return n + spBonus; };
+  card.fx.forEach(f => {
+    if (f.chance != null && f.k !== "foeLust" && rand() >= f.chance) return;
+    if (f.if && !checkCond(f.if, bodyOf(A))) return;
+    if (f.vs && !vsOk(f.vs, T)) return;
+    const scale = f.scale ? Math.min(SCALE_CAP, f.scale.n * (derive(bodyOf(A)).species[f.scale.sp] || 0)) : 0;
+    switch (f.k) {
+      case "dmg": {
+        let n = first(f.n + (f.if || f.vs ? 0 : (mA.attackBonus || 0)) + scale); if (A.weak) n = Math.ceil(n / 2);
+        n = exposeHit(T, "hp", n); const soak = f.pierce ? 0 : Math.min(T.block, n); T.block -= soak; ST.hp -= n - soak;
+        msg.push(soak ? `${n - soak} damage (${soak} blocked)` : `${n} damage`); break; }
+      case "block": A.block += f.n; msg.push(`${f.n} block`); break;
+      case "heal": if (A.me) healPlayer(f.n); else A.hp = Math.min(A.maxHp, A.hp + f.n); msg.push(`heal ${f.n}`); break;
+      case "selfDmg": SA.hp -= f.n; msg.push(`lose ${f.n} HP`); break;
+      case "lust": case "foeLust": {
+        if (f.k === "foeLust" && rand() >= f.chance) break;
+        const n = exposeHit(T, "lust", lustInto(A, T, first(f.n + scale)));
+        if (n) { lustOnto(T, n); if (T.me) gained += n; msg.push(`${n} lust`); if (f.text) extra.push("*" + f.text + "*"); } else msg.push(`no lust (${T.name} is unmoved)`); break; }
+      case "selfLust": { const before = SA.lust; lustOnto(A, f.n); if (A.me) gained += Math.max(0, SA.lust - before); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break; }
+      case "mind": { const n = exposeHit(T, "mind", first(f.n + scale)); T.mind = Math.max(0, T.mind - n); msg.push(`${n} Mind damage`); break; }
+      case "selfMind": A.mind = clamp(A.mind + f.n, 0, A.mindMax); msg.push(f.n >= 0 ? `+${f.n} Mind` : `${f.n} Mind`); break;
+      case "draw": drawCards(A, f.n); msg.push(`draw ${f.n}`); break;
+      case "skip": T.skip = 1; msg.push(`${T.me ? "you lose" : T.name + " loses"} the next move`); break;
+      case "weaken": T.weak = 1; msg.push(`${T.me ? "your" : T.name + "'s"} next attack is halved`); break;
+      case "expose": { const tr = weakTrack(T); T.expose = tr; if (!T.me) cb.enemy.seen = tr; msg.push(`weak spot: ${US.trackName[tr]}`); break; }
+      case "pressure": if (A.me) { applyPressure(f.form, f.n * ((derive(state.player).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); tfDone = true; } break;
+      case "corr": if (A.me) gainCorruption(f.n, "choice:" + id); else cb.body.corruption = clamp((cb.body.corruption || 0) + f.n, 0, 100); msg.push(`+${f.n} Corruption to ${A.me ? "you" : A.name}`); break;
+      case "tf": { const ch = transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
+      case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }
+      case "grow": { const b = bodyOf(T), what = f.what === "auto" ? (derive(b).tags.has("cock") ? "cock" : "bust") : f.what; if (T.me) growBody(b, what, f.n); else growBody(b, what, f.n, true); tfDone = true; break; }
+    }
+  });
+  if (A.weak && card.fx.some(f => f.k === "dmg")) A.weak = 0;
+  if (card.clear && A.me) { cb.clearHead = true; msg.push("clear head"); }
+  if (card.cd) A.cd[id] = card.cd + 1;
+  log(`${A.me ? "You play" : A.name + " uses"} ${id}: ${msg.join(", ") || "nothing happens"}.`); extra.forEach(log);
+  if (A.me && card.clear) revertTakeover(2);
+  if (tfDone) { syncDeck(cb.me); syncDeck(cb.enemy); }
+  if (gained) lustGainHook(gained);
+  updateTakeover();
+}
+function compelledIn(F) { const cb = state.combat; if (cb.clearHead) return null; return F.hand.find(id => isCompelled(id) && playable(F, id)) || null; }
+function playCard(index) {
   const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
-  const blocker = compelledBlocking();
-  if (blocker) { log(`*You can't think past it. Play ${blocker} first (or clear your head with Focus).*`); return false; }
-  cb.hand.forEach(id => runTrig(id, "handEnd"));
-  const keep = cb.hand.filter(id => CARDS[id].retain); cb.discard.push(...cb.hand.filter(id => !CARDS[id].retain)); cb.hand = keep;
+  const me = cb.me, id = me.hand[index], card = CARDS[id];
+  if (!card) return false;
+  if (card.unplayable) { log(`*${id} can't be played.*`); return false; }
+  if (cdLeft(me, id)) { log(`*${id} is not ready yet (${cdLeft(me, id)} more turn${cdLeft(me, id) > 1 ? "s" : ""}).*`); return false; }
+  const comp = compelledIn(me); if (comp && !isCompelled(id) && !card.clear) { log(`*You can't think past it. Play ${comp} (or clear your head with Focus).*`); return false; }
+  me.hand.splice(index, 1); (card.exhaust ? me.exhaust : me.discard).push(id);
+  applyCard(me, id);
+  if (card.item && state.player.items[card.item] > 0) { state.player.items[card.item]--; log(`*${ITEMS[card.item].name} used up.*`); }
   checkCombatEnd(); if (!state.combat) return true;
-  enemyAct(); if (!state.combat) return true;
-  playerTurnStart(false); return true;
+  finishMyTurn(); return true;
+}
+function endTurn() {   // pass: no card, brace for a little block
+  const cb = state.combat; if (state.mode !== "combat" || !cb) return false;
+  const comp = compelledIn(cb.me); if (comp) { log(`*You can't think past it. Play ${comp} first (or clear your head with Focus).*`); return false; }
+  cb.me.block += PASS_BLOCK; log(`*You hold back and brace (${PASS_BLOCK} block).*`);
+  finishMyTurn(); return true;
+}
+function finishMyTurn() {
+  const cb = state.combat, me = cb.me;
+  me.hand.forEach(id => runTrig(id, "handEnd"));
+  me.discard.push(...me.hand); me.hand = [];   // a fresh hand every turn (the flood's dead cards go too, after their end-of-turn effect)
+  checkCombatEnd(); if (!state.combat) return;
+  enemyAct(); if (!state.combat) return;
+  roundStart(false);
 }
 function enemyAct() {
-  const cb = state.combat, e = cb.enemy, p = state.player, m = getMods(p), it = intentOf(cb);
-  e.block = 0; const msg = []; let lustIn = 0;
-  if (it.block) { e.block += it.block; msg.push(`guards (${it.block})`); }
-  if (it.dmg) { const soak = Math.min(cb.block, it.dmg); cb.block -= soak; p.hp -= it.dmg - soak; msg.push(`${it.dmg} damage (${soak} blocked)`); }
-  if (it.lust) {
-    let n = Math.min(LUST_PER_TURN_CAP, it.lust) * (1 + (m.lustTakenPct || 0) / 100) * (p.lust >= 70 ? 0.75 : 1) * orientMult(p, ENEMIES[cb.enemyId]);
-    n = Math.max(1, Math.round(n)); addLust(p, n); lustIn = n; msg.push(`${n} lust`);
+  const cb = state.combat, F = cb.enemy; turnTick(F, false);
+  const pl = F.plan || aiPlan(F); F.plan = null;
+  if (F.skip) { F.skip = 0; log(`${F.name} is dazed and loses the move.`); }
+  else if (pl.pass) log(`${F.name} hesitates.`);
+  else if (pl.windup) { F.charge = pl.id; log(`*${F.name} winds up ${pl.id}. It lands next turn.*`); }
+  else {
+    if (pl.fire) F.charge = null; else { const i = F.hand.indexOf(pl.id); if (i >= 0) F.hand.splice(i, 1); F.discard.push(pl.id); }   // a charged move already left the hand when it was wound up
+    applyCard(F, pl.id);
   }
-  if (it.mental) { const lost = Math.min(it.mental, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); addMental(-lost); msg.push(lost < it.mental ? `Mental -${lost} (you hold on)` : `Mental -${lost}`); }
-  log(`${e.name} uses ${it.name}: ${msg.join(", ")}.`); lustGainHook(lustIn);
-  e.idx++;
-  updateTakeover();
-  checkCombatEnd();
+  F.discard.push(...F.hand); F.hand = []; drawCards(F, handSize(cb.body));   // the foe redraws too
+  updateTakeover(); checkCombatEnd();
 }
 function checkCombatEnd() {
   const cb = state.combat; if (!cb || state.mode === "end") return;
-  const e = cb.enemy, p = state.player;
+  const e = cb.enemy, me = cb.me, p = state.player;
   if (e.hp <= 0) return endCombat("win", "hp");
   if (e.lustMax > 0 && e.lust >= e.lustMax) return endCombat("win", "lust");
+  if (e.mind <= 0) return endCombat("win", "mind");
   if (p.hp <= 0) return endCombat("lose", "hp");
   if (p.lust >= 100) return endCombat("lose", "lust");
+  if (me.mind <= 0) return endCombat("lose", "mind");
 }
+// Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mind"; tags byHp / byLust / byMind).
 function endCombat(result, cause) {
-  const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt;
-  state.lastEnd = cause; state.foe = { id, body: cb.body }; state.combat = null; state.mode = "explore"; state.hand = null;
+  const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body;
+  body.hp = derive(body).maxHp; body.lust = 0;   // the foe's body is kept tidy (Look, swaps)
+  state.lastEnd = cause; state.foe = { id, body }; state.combat = null; state.mode = "explore"; state.hand = null;
+  state.banner = { win: result === "win", cause };
   if (result === "win") {
-    log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : `*${def.name} is beaten.*`);
+    log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mind" ? `*${def.name} breaks and gives up: a Mind victory.*` : `*${def.name} is beaten.*`);
     runScene(hunt ? "win_hunt" : "win_" + id);      // victories NEVER grant corruption; only a player's choice inside can
   } else {
     state.losses[id] = (state.losses[id] || 0) + 1;
     const p = state.player;
     p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
-    log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : ""}.*`);
+    log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : cause === "mind" ? " (your will gives out)" : ""}.*`);
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
+    if (cause === "mind") { const lost = Math.min(MIND_LOSS_MENTAL, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); if (lost) addMental(-lost); }
     runScene(hunt ? "lose_hunt" : "lose_" + id, "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
@@ -409,7 +509,24 @@ function flee() {
   const cb = state.combat, e = ENEMIES[cb.enemyId], p = state.player, fs = k => (e[k] == null ? FLEE_FOE_STAT : e[k]);
   const mine = randInt(10) + 1 + statOf(p, "grace") + statOf(p, "luck"), theirs = randInt(10) + 1 + fs("grace") + fs("luck");
   log(`*(placeholder: you try to get away. You ${mine}, ${e.name} ${theirs}.)*`);
-  if (mine > theirs) { log("*(placeholder: you get clear of the fight)*"); state.lastEnd = "flee"; state.combat = null; state.mode = "explore"; state.hand = null; state.noAmbush = true; advance(1); return true; }
-  log("*(placeholder: they cut you off, and you lose the turn)*"); endTurn(); return false;
+  if (mine > theirs) { log("*(placeholder: you get clear of the fight)*"); cb.body.hp = derive(cb.body).maxHp; state.lastEnd = "flee"; state.combat = null; state.mode = "explore"; state.hand = null; state.noAmbush = true; advance(1); return true; }
+  log("*(placeholder: they cut you off, and you lose the turn)*"); finishMyTurn(); return false;
 }
 function surrender() { if (state.mode === "combat") endCombat("lose", "hp"); }
+// ---- status icons (UI): what is acting on a fighter right now. { g: glyph, t: short label, tip }
+function statusIcons(F) {
+  const cb = state.combat, out = [], p = state.player;
+  if (F.charge) out.push({ g: "\u26A0", t: US.stCharge(F.charge), tip: CARDS[F.charge].text, cls: "warn" });
+  if (F.skip) out.push({ g: "\u263E", t: US.stDazed, tip: US.stDazedTip });
+  if (F.weak) out.push({ g: "\u2736", t: US.stWeak, tip: US.stWeakTip });
+  if (F.expose) out.push({ g: "\u25CE", t: US.stExposed(US.trackName[F.expose]), tip: US.stExposedTip });
+  if (!F.me && F.seen) out.push({ g: "\u2316", t: US.stWeakSpot(US.trackName[F.seen]), tip: US.stWeakSpotTip });
+  if (F.me) {
+    (p.curses || []).forEach(id => { const C = CURSES[id]; if (!C) return; let t = C.brief || id;
+      if (C.onLustGain) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? sexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
+      if (C.compelLust != null) t += p.lust >= C.compelLust ? " (" + US.stOn + ")" : "";
+      out.push({ g: C.icon || "\u2620", t: id + ": " + t, tip: C.text, cls: "curse" }); });
+    if (cb) kinksVs(p, cb.enemyId, cb.body).forEach(k => out.push({ g: "\u2665", t: KINKS[k].name, tip: KINKS[k].text, cls: "kink" }));
+  }
+  return out;
+}

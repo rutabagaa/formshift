@@ -1,1 +1,1 @@
-FS.curse("Demon's Brand", { removeCost: 35, mods: { openLust: 10 }, stats: { will: -2 }, text: "You start every fight with +10 lust. Will -2." });
+FS.curse("Demon's Brand", { removeCost: 35, icon: "\u26E7", brief: "Demons +25% lust on you; your demon cards +3", mods: { lustTakenVs_demon: 25, cardBonus_demon: 3 }, stats: { will: -2 }, text: "Demons inflict 25% more lust on you, but your demon cards hit 3 harder. Will -2." });

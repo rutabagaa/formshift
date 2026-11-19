@@ -1,34 +1,47 @@
-// Ordinary cards (the base deck, stat cards and part cards). Card text is what the player reads; fx is what it does.
+// Ordinary cards: the 8-slot baseline (Strike, Guard, Flirt, Focus, Throb) and the part / rule signature cards that replace slots in it.
+// One card is played per turn, so each card is worth a whole turn. Fields: text, fx, replaces (card id or list: the slot it takes; a spare Throb if none is left),
+// cd (turns before it can be played again), tele (a foe winds it up one turn ahead), keepOnSwap, exhaust, unplayable, trig, clear. See docs/FORMATS.md.
 
-FS.card("Strike", { cost: 1, fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." });
-FS.card("Light Strike", { cost: 0, fx: [{ k: "dmg", n: 2 }], text: "Deal 2 damage." });
-FS.card("Quick Strike", { cost: 0, fx: [{ k: "dmg", n: 3 }], text: "Deal 3 damage." });
-FS.card("Hard Strike", { cost: 1, fx: [{ k: "dmg", n: 8 }], text: "Deal 8 damage." });
-FS.card("Heavy Strike", { cost: 2, retain: true, fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage. Retain." });
-FS.card("Wild Strike", { cost: 0, exhaust: true, fx: [{ k: "dmg", n: 7 }, { k: "selfDmg", n: 3 }], text: "Deal 7 damage. Lose 3 HP. Exhaust." });
-FS.card("Reckless Strike", { cost: 1, retain: true, fx: [{ k: "dmg", n: 11 }, { k: "selfDmg", n: 5 }], text: "Deal 11 damage. Lose 5 HP. Retain." });
-FS.card("Charge", { cost: 2, retain: true, fx: [{ k: "dmg", n: 8 }, { k: "dmg", n: 6, if: { tag: "taur" } }], text: "Deal 8 damage. If taur, +6 damage. Retain." });
-FS.card("Finisher", { cost: 2, retain: true, exhaust: true, fx: [{ k: "dmg", n: 12 }], text: "Deal 12 damage. Exhaust. Retain." });
-FS.card("Defend", { cost: 1, fx: [{ k: "block", n: 5 }], text: "Gain 5 block." });
-FS.card("Focus", { cost: 1, fx: [{ k: "selfLust", n: -8 }, { k: "block", n: 2 }], clear: true, text: "Lose 8 lust. Gain 2 block. Clear your head: 2 swapped cards turn back." });
-FS.card("Analyze", { cost: 0, fx: [{ k: "draw", n: 1 }, { k: "block", n: 2 }], text: "Draw 1 card. Gain 2 block." });
-FS.card("Cold Logic", { cost: 1, fx: [{ k: "block", n: 6 }, { k: "selfLust", n: -6 }], text: "Gain 6 block. Lose 6 lust." });
-FS.card("Sidestep", { cost: 1, fx: [{ k: "block", n: 4 }, { k: "draw", n: 1 }], text: "Gain 4 block. Draw 1 card." });
-FS.card("Gamble", { cost: 0, fx: [{ k: "draw", n: 2 }, { k: "selfLust", n: 4 }], text: "Draw 2 cards. Gain 4 lust." });
-FS.card("Drain", { cost: 1, fx: [{ k: "dmg", n: 5 }, { k: "heal", n: 5 }], text: "Deal 5 damage. Heal 5 HP." });
-FS.card("Feint", { cost: 1, fx: [{ k: "dmg", n: 3 }, { k: "block", n: 3 }], text: "Deal 3 damage. Gain 3 block." });
-FS.card("Guarded Strike", { cost: 1, fx: [{ k: "dmg", n: 2 }, { k: "block", n: 4 }], text: "Deal 2 damage. Gain 4 block." });
-FS.card("Press On", { cost: 2, fx: [{ k: "dmg", n: 5 }, { k: "block", n: 3 }], text: "Deal 5 damage. Gain 3 block." });
-FS.card("Kick", { cost: 1, fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." });
-FS.card("Flirt", { cost: 1, fx: [{ k: "lust", n: 4 }], text: "Apply 4 lust." });
-FS.card("Wink", { cost: 0, fx: [{ k: "lust", n: 2 }], text: "Apply 2 lust." });
-FS.card("Tease", { cost: 1, fx: [{ k: "lust", n: 5 }, { k: "lust", n: 3, if: { enemyLustGte: 30 } }], text: "Apply 5 lust. If the enemy has 30+ lust, +3 lust." });
-FS.card("Tempt", { cost: 1, fx: [{ k: "lust", n: 4 }, { k: "draw", n: 1 }], text: "Apply 4 lust. Draw 1 card." });
-FS.card("Charm", { cost: 1, fx: [{ k: "lust", n: 4 }, { k: "block", n: 3 }], text: "Apply 4 lust. Gain 3 block." });
-FS.card("Touch", { cost: 1, fx: [{ k: "lust", n: 6 }, { k: "selfLust", n: 2 }], text: "Apply 6 lust. Gain 2 lust." });
-FS.card("Show Off", { cost: 1, fx: [{ k: "lust", n: 6 }, { k: "lust", n: 3, if: { tag: "taur" } }], text: "Apply 6 lust. If taur, +3 lust." });
-FS.card("Lustful Strike", { cost: 1, fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 4 }], text: "Deal 4 damage. Apply 4 lust." });
-FS.card("Combo", { cost: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 4 }], text: "Deal 6 damage. Apply 4 lust." });
-FS.card("Seduce", { cost: 2, retain: true, fx: [{ k: "lust", n: 10 }, { k: "draw", n: 1 }], text: "Apply 10 lust. Draw 1 card. Retain." });
-FS.card("Full Tease", { cost: 2, exhaust: true, fx: [{ k: "lust", n: 16 }, { k: "selfLust", n: 4 }], text: "Apply 16 lust. Gain 4 lust. Exhaust." });
-FS.card("Intrusive Thought", { cost: 0, fx: [{ k: "selfLust", n: 5 }], exhaust: true, junk: true, text: "Gain 5 lust. Exhaust." });
+// ---- baseline (everyone has these until signature cards replace them)
+FS.card("Strike", { fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
+FS.card("Guard", { fx: [{ k: "block", n: 8 }], text: "Gain 8 block." });
+FS.card("Flirt", { fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
+FS.card("Focus", { fx: [{ k: "selfLust", n: -12 }, { k: "selfMind", n: 8 }], clear: true, text: "Lose 12 lust. Recover 8 Mind. Clear your head: 2 swapped cards turn back." });
+FS.card("Throb", { filler: true, fx: [{ k: "selfLust", n: 4 }], text: "Gain 4 lust. (A spare slot: signature cards take it.)" });
+
+// ---- generic part cards (DECK_RULES in src/constants.js: any body with the tag)
+FS.card("Swipe", { replaces: "Strike", fx: [{ k: "dmg", n: 10 }, { k: "dmg", n: 4, vs: { noBlock: true } }], text: "Deal 10 damage. +4 if the target has no block." });
+FS.card("Stomp", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "mind", n: 3 }], text: "Deal 8 damage. 3 Mind damage." });
+
+// ---- human baseline
+FS.card("Analyze", { replaces: "Throb", cd: 2, fx: [{ k: "expose" }, { k: "block", n: 4 }], text: "Find the target's weak spot (HP, Lust or Mind): your next hit on it lands x1.5. Gain 4 block. Cooldown 2." });
+FS.card("Perfect Shot", { replaces: "Strike", fx: [{ k: "dmg", n: 11, pierce: true }], text: "Deal 11 damage. Ignores block." });
+
+// ---- part cards (the part lists them; see content/parts/)
+FS.card("Light Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "draw", n: 1 }], text: "Deal 7 damage. Draw 1." });
+FS.card("Quick Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "block", n: 3 }], text: "Deal 7 damage. Gain 3 block." });
+FS.card("Hard Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 12 }], text: "Deal 12 damage." });
+FS.card("Heavy Strike", { replaces: ["Strike", "Throb"], cd: 2, fx: [{ k: "dmg", n: 16 }], text: "Deal 16 damage. Cooldown 2." });
+FS.card("Wild Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 14 }, { k: "selfDmg", n: 4 }], text: "Deal 14 damage. Lose 4 HP." });
+FS.card("Reckless Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 15 }, { k: "selfDmg", n: 5 }], text: "Deal 15 damage. Lose 5 HP." });
+FS.card("Charge", { replaces: "Throb", cd: 2, fx: [{ k: "dmg", n: 12 }, { k: "dmg", n: 6, if: { tag: "taur" } }], text: "Deal 12 damage. If taur, +6. Cooldown 2." });
+FS.card("Finisher", { replaces: "Throb", cd: 3, fx: [{ k: "dmg", n: 8 }, { k: "dmg", n: 12, vs: { hpBelow: 0.5 } }], text: "Deal 8 damage. +12 if the target is under half HP. Cooldown 3." });
+FS.card("Kick", { replaces: "Strike", fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage." });
+FS.card("Press On", { replaces: "Guard", fx: [{ k: "dmg", n: 7 }, { k: "block", n: 5 }], text: "Deal 7 damage. Gain 5 block." });
+FS.card("Guarded Strike", { replaces: "Guard", fx: [{ k: "dmg", n: 6 }, { k: "block", n: 6 }], text: "Deal 6 damage. Gain 6 block." });
+FS.card("Feint", { replaces: "Guard", fx: [{ k: "dmg", n: 5 }, { k: "block", n: 5 }, { k: "mind", n: 2 }], text: "Deal 5 damage. Gain 5 block. 2 Mind damage." });
+FS.card("Sidestep", { replaces: "Guard", fx: [{ k: "block", n: 7 }, { k: "draw", n: 1 }], text: "Gain 7 block. Draw 1." });
+FS.card("Gamble", { replaces: "Throb", fx: [{ k: "draw", n: 2 }, { k: "selfLust", n: 5 }], text: "Draw 2. Gain 5 lust." });
+FS.card("Cold Logic", { replaces: ["Focus", "Throb"], clear: true, fx: [{ k: "block", n: 8 }, { k: "selfLust", n: -8 }, { k: "selfMind", n: 4 }], text: "Gain 8 block. Lose 8 lust. Recover 4 Mind. Clear your head." });
+FS.card("Drain", { replaces: "Guard", fx: [{ k: "dmg", n: 8 }, { k: "heal", n: 8 }], text: "Deal 8 damage. Heal 8 HP." });
+FS.card("Wink", { replaces: "Throb", fx: [{ k: "lust", n: 5 }, { k: "draw", n: 1 }], text: "Apply 5 lust. Draw 1." });
+FS.card("Tease", { replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "lust", n: 4, vs: { lustAbove: 0.5 } }], text: "Apply 8 lust. +4 if the target is over half lust." });
+FS.card("Tempt", { replaces: "Throb", fx: [{ k: "lust", n: 6 }, { k: "draw", n: 1 }], text: "Apply 6 lust. Draw 1." });
+FS.card("Charm", { replaces: "Flirt", fx: [{ k: "lust", n: 7 }, { k: "block", n: 4 }], text: "Apply 7 lust. Gain 4 block." });
+FS.card("Touch", { replaces: "Flirt", fx: [{ k: "lust", n: 10 }, { k: "selfLust", n: 3 }], text: "Apply 10 lust. Gain 3 lust." });
+FS.card("Show Off", { replaces: "Throb", fx: [{ k: "lust", n: 10 }, { k: "lust", n: 4, if: { tagAny: ["bigcock", "bigbust", "taur"] } }], text: "Apply 10 lust. +4 if you are big where it counts." });
+FS.card("Lustful Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 5 }], text: "Deal 7 damage. Apply 5 lust." });
+FS.card("Combo", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "lust", n: 6 }], text: "Deal 8 damage. Apply 6 lust." });
+FS.card("Seduce", { replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 15 }, { k: "draw", n: 1 }], text: "Apply 15 lust. Draw 1. Cooldown 2." });
+FS.card("Full Tease", { replaces: "Throb", cd: 3, fx: [{ k: "lust", n: 20 }, { k: "selfLust", n: 6 }], text: "Apply 20 lust. Gain 6 lust. Cooldown 3." });
+FS.card("Intrusive Thought", { replaces: ["Focus", "Throb"], junk: true, fx: [{ k: "selfLust", n: 5 }, { k: "selfMind", n: -3 }], text: "Gain 5 lust. Lose 3 Mind." });

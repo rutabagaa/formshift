@@ -19,9 +19,9 @@ function reg(kind, table, id, def) {
 }
 FS.card = (id, def) => reg("card", CARDS, id, def);
 FS.curse = (id, def) => reg("curse", CURSES, id, def);
-FS.item = (id, def) => {   // an item with a `card` also makes its item card (named like the item), which can be shuffled into the deck when a fight starts
+FS.item = (id, def) => {   // an item with a `card` also makes its item card (named like the item): one copy sits in your deck while you carry the item
   reg("item", ITEMS, id, def);
-  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, cost: def.card.cost || 0, exhaust: true, fx: def.card.fx, text: def.card.text + " Exhaust. Uses up the item." }); }
+  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, replaces: def.card.replaces || "Throb", cd: def.card.cd, exhaust: true, fx: def.card.fx, text: def.card.text + " Uses up the item." }); }
   return def;
 };
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
@@ -47,7 +47,7 @@ FS.form = (id, def) => reg("form", FORMS, id, def);
 FS.event = (id, def) => { reg("event", EVENTS, id, def); reg("scene", SCENES, "ev_" + id, def); return def; };   // events are scenes too
 FS.kink = (id, def) => {   // a kink also makes its blocked "Fantasize" / "Fixate" card
   reg("kink", KINKS, id, def);
-  reg("card", CARDS, def.card, { takeover: true, kink: id, level: 1, cost: 0, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: KINK_CARD_LUST }],
+  reg("card", CARDS, def.card, { takeover: true, kink: id, level: 1, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: KINK_CARD_LUST }],
     text: `Unplayable. At end of turn, if in hand: Gain ${KINK_CARD_LUST} lust.` });
   return def;
 };

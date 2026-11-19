@@ -1,1 +1,1 @@
-FS.curse("Needy", { removeCost: 20, hourLust: 1, hourLustCap: 50, mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier (once Lust is 5+)." });
+FS.curse("Needy", { removeCost: 20, hourLust: 1, hourLustCap: 50, icon: "\u2766", brief: "The lust flood starts a level early", mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier (once Lust is 5+)." });

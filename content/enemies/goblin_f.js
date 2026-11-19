@@ -1,10 +1,15 @@
+// Female goblins fight a little (goblin arms and head) but mainly throw potions. Some potions change the target mid-fight (minor TF).
+FS.card("Lust Draught", { replaces: "Flirt", fx: [{ k: "lust", n: 12 }], text: "Throw a potion: apply 12 lust." });
+FS.card("Swelling Draught", { replaces: "Strike", cd: 2, fx: [{ k: "lust", n: 7 }, { k: "grow", what: "auto", n: 1 }], text: "Throw a potion: apply 7 lust, and the target's cock or chest swells. Cooldown 2." });
+FS.card("Green Tonic", { replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 6 }, { k: "tfPart", slot: "arms", id: "goblin", chance: 0.5 }], text: "Throw a potion: apply 6 lust. Half the time the target's arms turn goblin. Cooldown 3." });
+FS.card("Big Jug", { replaces: "Throb", tele: true, cd: 3, fx: [{ k: "lust", n: 22 }], text: "Throw a big jug: apply 22 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, prejudice: { orc: "hostile" },   // placeholder fit (cock area, inches) and prejudice
-    name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 74, reason: "none",
+    name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 34, reason: "none",
     body: { form: "goblin", sex: "f", pro: "she", height: 144, coin: 14, numbers: { breasts: 8, ass: 8 } },
     tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
-    lust: { max: 85, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },
+    lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },
     desc: `[placeholder: describe the goblin pirate. Busty, green, half-dressed, and entirely focused on getting you under her]`,
-    pattern: [{ name: "Grab", dmg: 12, lust: 6 }, { name: "Rub Up", lust: 14, mental: 3 }, { name: "Cutlass Slash", dmg: 17 }, { name: "Dodge", block: 7 }] });
+    mind: 26, weak: "mind", goal: "lust", moves: ["Lust Draught", "Swelling Draught", "Green Tonic", "Big Jug"] });
 
 FS.scene("win_goblin_f", { text: `[placeholder: win scene, Goblin Pirate (F)]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 

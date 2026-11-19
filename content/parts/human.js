@@ -4,13 +4,13 @@
 FS.part("head", "human", { name: "human head", noun: "face", species: "human", tags: ["human"],
       desc: `Your face is human and unremarkable: [if female]fine-boned, with a mouth that has never once kept a secret[else]strong-browed, with a jaw that keeps a day's stubble and a stubborn dimple[/if], and eyes that track a room. Nobody would look twice at it.`,
       tf: `Your face rearranges itself with a wet, creaking ache and a rude little *pop*, until it's human again: flat, soft, and weirdly naked without the extra features.`,
-      passives: [{ id: "cogent", text: "Cogent: +1 energy each turn while Corruption is under 20.", mods: { energy: 1 }, cond: { corrLt: 20 } }],
+      passives: [{ id: "cogent", text: "Cogent: +4 Mind in a fight.", mods: { mind: 4 } }],
       cards: ["Analyze"] });
 
 FS.part("head", "elf", { name: "elf head", noun: "face", species: "human", tags: ["human", "elf"],
       desc: `Your face is fine-boned and angular, with long pointed ears that sit high on your skull and move a little when you're listening.`,
       tf: `Your ears draw out into long points and your face narrows. You are an elf again.`,
-      passives: [{ id: "cogent", text: "Cogent: +1 energy each turn while Corruption is under 20.", mods: { energy: 1 }, cond: { corrLt: 20 } }],
+      passives: [{ id: "cogent", text: "Cogent: +4 Mind in a fight.", mods: { mind: 4 } }],
       cards: ["Analyze"] });
 
 FS.part("head", "orc", { name: "orc head", noun: "face", species: "human", tags: ["human", "orc"],
@@ -29,7 +29,7 @@ FS.part("covering", "orc", { name: "green skin", noun: "skin", color: "green", s
 
 FS.part("arms", "human", { name: "human arms", noun: "hands", species: "human", tags: ["human"],
       desc: `Your arms and hands are human: five fingers, short nails, and an opposable thumb that has always made you feel employable.`,
-      tf: `Your arms narrow and your hands reshape into plain five-fingered ones. Opposable thumbs: welcome back.`, passives: [{ id: "practised", text: "Practised hands: your attacks deal +1 damage.", mods: { attackBonus: 1 } }], cards: [] });
+      tf: `Your arms narrow and your hands reshape into plain five-fingered ones. Opposable thumbs: welcome back.`, passives: [{ id: "practised", text: "Practised hands: your attacks deal +1 damage.", mods: { attackBonus: 1 } }], cards: ["Perfect Shot"] });
 
 FS.part("lowerBody", "human", { name: "human legs", noun: "legs", species: "human", tags: ["human", "biped"], heightMod: 0,
       desc: `You stand on two sturdy human legs, plantigrade and unremarkable, which is more than can be said for what's between them.`,

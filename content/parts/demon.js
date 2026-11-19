@@ -12,9 +12,9 @@ FS.part("covering", "demon", { name: "ember fur", noun: "fur", color: "ember red
       tf: `Soot-black fur spreads over you, warm as a stove, and faint orange light pulses along your ribs every time you think a thought you'd rather not announce.`,
       passives: [{ id: "hot", text: "Hot-blooded: you take 15% more lust, but deal 10% more.", mods: { lustTakenPct: 15, lustDealtPct: 10 } }], cards: [] });
 
-FS.part("arms", "demon", { name: "clawed arms", noun: "claws", species: "demon", tags: ["demon"],
+FS.part("arms", "demon", { name: "clawed arms", noun: "claws", species: "demon", tags: ["demon", "clawed"],
       desc: `Your forearms are corded and fur-backed, ending in long-fingered hands with black, retractable claws you can't help flexing when you're pleased, which is often when other people are about to be hurt.`,
-      tf: `Your hands elongate into dark-furred, long-fingered claws; with a flick, black talons spring from the tips. You pose, for no reason, dramatically.`, passives: [], cards: ["Hard Strike", "Gamble"] });
+      tf: `Your hands elongate into dark-furred, long-fingered claws; with a flick, black talons spring from the tips. You pose, for no reason, dramatically.`, passives: [], cards: ["Gamble"] });
 
 FS.part("lowerBody", "demon", { name: "demon legs", noun: "legs", species: "demon", tags: ["demon", "biped"], heightMod: 0,
       desc: `You walk on digitigrade, fur-covered legs that end in padded, clawed feet, with the silent, rolling gait of a cat that is absolutely about to do something to you.`,

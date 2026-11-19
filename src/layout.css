@@ -138,3 +138,26 @@
   #overlay label { display: block; margin: 8px 0; font-size: 14px; }
   .debugbox { border-color: var(--c-debugbox-border); }
   @media (max-width: 1000px) { #app { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; height: auto; } #sheet, #center, #right { grid-column: 1; grid-row: auto; } #log { max-height: 50vh; } }
+  /* ---- v0.9 combat: card dissolve, reveal box, Victory / Defeat banner, status icons, Mind, the Deck tab */
+  .card { position: relative; }
+  .card.mind .band { background: var(--c-intent-fg); }
+  .card.dis { position: absolute; inset: 0; width: auto; height: auto; margin: 0 !important; z-index: 2; pointer-events: none; image-rendering: pixelated; }
+  #reveal { position: fixed; right: 16px; bottom: 16px; z-index: 60; padding: 8px 10px; background: var(--panel); border: 2px solid var(--brass); display: none; cursor: pointer; }
+  #reveal.show { display: block; }
+  #reveal .rvh { font-size: 12px; color: var(--brass); margin-bottom: 6px; }
+  #reveal .rvrow { display: flex; gap: 6px; }
+  #fsBanner { position: fixed; left: 0; right: 0; top: 34%; z-index: 70; text-align: center; pointer-events: none; opacity: 0; transition: opacity .5s; }
+  #fsBanner.show { opacity: 1; animation: bannerIn .5s ease-out; }
+  #fsBanner b { display: block; font-family: "FS Black", serif; font-weight: normal; font-size: 96px; line-height: 1; color: var(--brass); text-shadow: 4px 4px 0 #000; }
+  #fsBanner.lose b { color: var(--lust); }
+  #fsBanner small { display: block; font-size: 18px; color: var(--text); text-shadow: 2px 2px 0 #000; margin-top: 6px; }
+  @keyframes bannerIn { from { transform: scale(1.25); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .sticons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .sti { font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); background: var(--c-tkmeter-pips-i-bg); color: var(--muted); white-space: nowrap; }
+  .sti i { font-style: normal; margin-right: 4px; color: var(--brass); }
+  .sti.warn { border-color: var(--lust); color: var(--text); } .sti.warn i { color: var(--lust); }
+  .sti.curse i, .sti.kink i { color: var(--lust); }
+  .intent.big { color: var(--lust); }
+  .decklist { display: flex; flex-wrap: wrap; gap: 6px; }
+  .card.mini { cursor: default; } .card.mini .was { position: absolute; bottom: -14px; left: 0; right: 0; font-size: 9px; text-align: center; color: var(--muted); }
+  .decklist .card.mini { margin-bottom: 14px; }

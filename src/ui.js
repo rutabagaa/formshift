@@ -106,45 +106,80 @@ function inlineChoices() {   // talk choices, or (PC-98) the person view: opener
   if (isPc98() && (state.mode === "scene" || state.mode === "end")) return sceneInline();   // PC-98: scene and event choices are inline too
   return typeof personChoices === "function" ? personChoices() : null;
 }
-function cardEl(id, i, cb) {
-  const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id);
-  const cant = cb.energy < c.cost || !!c.unplayable;
-  const d = document.createElement("div");
-  d.className = "card " + type + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (cb.energy < c.cost ? " cant" : "") + (comp ? " compelled" : "");
-  const tx = corr(esc(c.text)).replace(/\b(Retain|Exhaust|Unplayable|Clear your head)\b/g, '<span class="kw">$1</span>');
-  d.title = id + " (" + TYPE_LABEL[type] + ", cost " + c.cost + "): " + c.text + (c.flavor ? "\n" + c.flavor : "") + (comp ? " Compelled: you must play this." : "");
+function cardFace(id, F, i) {   // the card's inner HTML (also used for the dissolve's old card and the Deck tab)
+  const c = CARDS[id], type = cardType(id), cd = F ? cdLeft(F, id) : 0;
+  const tx = corr(esc(c.text)).replace(/\b(Exhaust|Unplayable|Clear your head|Ignores block|Cooldown \d+|Wound up a turn ahead)\b/g, '<span class="kw">$1</span>');
   const kf = c.kink ? cardFlavor(id) : "";
-  if (kf) d.title += "\n" + kf;
-  d.innerHTML = `<div class="cost">${c.cost}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${comp ? " · compelled" : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
+  return `<div class="cost">${i == null ? (c.cd || "") : i + 1}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${cd ? " · " + US.ready(cd) : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
+}
+function cardEl(id, i, cb) {
+  const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id), cd = cdLeft(cb.me, id);
+  const d = document.createElement("div");
+  d.className = "card " + type + (c.unplayable ? " unplayable" : "") + (sexual ? " sexual" : "") + (cd ? " cant" : "") + (comp ? " compelled" : "");
+  d.title = id + " (" + TYPE_LABEL[type] + (c.cd ? ", " + US.cdTag(c.cd) : "") + "): " + c.text + (c.flavor ? "\n" + c.flavor : "") + (comp ? " Compelled: you must play this." : "");
+  const kf = c.kink ? cardFlavor(id) : ""; if (kf) d.title += "\n" + kf;
+  d.innerHTML = cardFace(id, cb.me, i);
   if (cb.flash && cb.flash.indexOf(i) >= 0) d.classList.add("fresh");
   d.onclick = () => { playCard(i); render(); };
   return d;
 }
+// ---- the pixel-dither dissolve: the old card is masked away through a 4x4 Bayer pattern, cell by cell, showing the new card under it
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const ditherMask = k => { let r = ""; BAYER4.forEach((v, j) => { if (v >= k) r += `<rect x="${j % 4}" y="${j >> 2}" width="1" height="1"/>`; });
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'>${r}</svg>`)}")`; };
+function dissolveEl(el, delay) {
+  let k = 0; const step = () => { k++; const m = ditherMask(k); el.style.webkitMaskImage = m; el.style.maskImage = m; el.style.webkitMaskSize = el.style.maskSize = "8px 8px";
+    if (k >= 16) el.remove(); else setTimeout(step, 55); };
+  setTimeout(step, delay || 350);
+}
+function overlayOld(host, fromId, type) { const o = document.createElement("div"); o.className = "card dis " + cardType(fromId) + (type ? " " + type : ""); o.innerHTML = cardFace(fromId); host.appendChild(o); dissolveEl(o); }
+// Deck changes outside a fight (or off-hand ones in a fight) show in a small reveal box: old card dissolving into the new one
+function showReveal() {
+  const q = (state.reveal || []).splice(0, 4); if (!q.length) return;
+  let box = $("reveal"); if (!box) { box = document.createElement("div"); box.id = "reveal"; document.body.appendChild(box); }
+  box.innerHTML = `<div class="rvh">${esc(US.revealH)}</div><div class="rvrow"></div>`; box.className = "show";
+  const row = box.querySelector(".rvrow");
+  q.forEach(x => { const w = document.createElement("div"); w.className = "card rv " + cardType(x.to); w.innerHTML = cardFace(x.to); row.appendChild(w); overlayOld(w, x.from); });
+  box.onclick = () => { box.className = ""; };
+  clearTimeout(showReveal.t); showReveal.t = setTimeout(() => { box.className = ""; if ((state.reveal || []).length) showReveal(); }, 3200);
+}
+function showBanner() {
+  const b = state.banner; if (!b) return; state.banner = null;
+  let el = $("fsBanner"); if (!el) { el = document.createElement("div"); el.id = "fsBanner"; document.body.appendChild(el); }
+  el.className = ""; void el.offsetWidth; el.className = (b.win ? "win" : "lose") + " show";
+  el.innerHTML = `<b>${esc(b.win ? US.victory : US.defeat)}</b><small>${esc(b.win ? US.byCause[b.cause] || "" : US.lostCause[b.cause] || "")}</small>`;
+  clearTimeout(showBanner.t); showBanner.t = setTimeout(() => { el.className = b.win ? "win" : "lose"; }, 2200);
+}
+const iconsHtml = list => list.length ? `<div class="sticons">${list.map(x => `<span class="sti ${x.cls || ""}" title="${esc(x.tip || "")}"><i>${x.g}</i>${esc(x.t)}</span>`).join("")}</div>` : "";
 function renderCombat() {
   const cb = state.combat, show = state.mode === "combat" && cb;
   ["combatPanel", "combatLog", "handbar"].forEach(id => $(id).classList.toggle("hidden", !show));
   if (!show) return;
-  const e = cb.enemy, def = ENEMIES[cb.enemyId], it = intentOf(cb), L = def.lust;
+  const e = cb.enemy, me = cb.me, def = ENEMIES[cb.enemyId], L = def.lust;
   const lustInfo = L.max <= 0 ? `<div class="small">${US.foeLustImmune}${dbgView() ? " " + esc(L.note) : ""}</div>`   // trait notes and the attraction line: Debug view only
-    : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + (!dbgView() ? "" : `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${dbgView() && L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${dbgView() && L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`);
+    : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + (!dbgView() ? "" : `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`);
   const att = attractedTo(state.player, def.sex), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
-  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${orientInfo}<div class="intent">${US.next}: ${esc(intentText(it))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
+  const pl = e.plan, big = pl && (pl.windup || pl.fire);
+  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${bar(US.foeMindBar, e.mind, e.mindMax, "f-mental")}${orientInfo}${iconsHtml(statusIcons(e))}<div class="intent${big ? " big" : ""}">${US.next}: ${esc(planText(e))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
   const lines = (cb.log || []).slice(-40), CL = $("combatLog"), top = CL.scrollTop;
   CL.innerHTML = `<h3>${US.combatLog}</h3>` + lines.map(m => `<p class="${/^You play /.test(m) ? "me" : ""}">${fmt(m)}</p>`).join("");
   keepOrSnap(CL, (cb.log || []).length + "|" + (lines[lines.length - 1] || ""), top);
-  $("energyOrb").textContent = cb.energy; $("blockTxt").textContent = US.block + " " + cb.block;
+  $("energyOrb").textContent = Math.round(me.mind); $("orbLbl").textContent = US.mindLbl + " /" + me.mindMax; $("blockTxt").textContent = US.block + " " + me.block;
+  $("energy").title = US.mindBar + " " + Math.round(me.mind) + "/" + me.mindMax;
   const ts = takeoverStats(cb), lvl = cb.takeLevel || 0;
-  $("tkMeter").innerHTML = `${US.takeover} <b>${lvl}/${TAKEOVER_MAX}</b> &middot; ${US.takeoverSwapped(ts.swapped, ts.total)}<div class="pips">${Array.from({ length: TAKEOVER_MAX }, (_, i) => `<i class="${i < lvl ? "on" : ""}"></i>`).join("")}</div>`;
-  $("pileTxt").innerHTML = `<span>${US.draw} ${cb.draw.length}</span><span>${US.discard} ${cb.discard.length}</span><span>${US.exhaust} ${cb.exhaust.length}</span><span>${US.turn} ${cb.turn}</span>`;
+  $("tkMeter").innerHTML = `${US.takeover} <b>${lvl}/${TAKEOVER_MAX}</b> &middot; ${US.takeoverSwapped(ts.swapped, ts.total)}<div class="pips">${Array.from({ length: TAKEOVER_MAX }, (_, i) => `<i class="${i < lvl ? "on" : ""}"></i>`).join("")}</div>${iconsHtml(statusIcons(me))}`;
+  $("pileTxt").innerHTML = `<span>${US.draw} ${me.draw.length}</span><span>${US.discard} ${me.discard.length}</span><span>${US.exhaust} ${me.exhaust.length}</span><span>${US.turn} ${cb.turn}</span>`;
   const hand = $("hand"); hand.innerHTML = "";
-  cb.hand.forEach((id, i) => hand.appendChild(cardEl(id, i, cb)));
-  cb.flash = [];
-  const avail = hand.clientWidth, n = cb.hand.length, cardW = isPc98() ? PC98_CARD_W() : 100, gap = 6;
+  me.hand.forEach((id, i) => hand.appendChild(cardEl(id, i, cb)));
+  (cb.dissolve || []).forEach(x => { if (x.side === "me" && hand.children[x.i] && me.hand[x.i] === x.to) overlayOld(hand.children[x.i], x.from); });
+  cb.flash = []; cb.dissolve = [];
+  const avail = hand.clientWidth, n = me.hand.length, cardW = isPc98() ? PC98_CARD_W() : 100, gap = 6;
   if (avail > 0 && n > 1 && n * cardW + (n - 1) * gap > avail) {   // more cards than fit: overlap them, never scroll
     const over = Math.ceil((n * cardW + (n - 1) * gap - avail) / (n - 1));
     [...hand.children].forEach((c, i) => { c.style.marginLeft = i ? "-" + over + "px" : "0"; });
   }
+  $("endTurn").textContent = US.pass; $("endTurn").title = US.passTip;
   $("endTurn").onclick = () => { endTurn(); render(); };
 }
 // ---- event hand: its own container and classes (never shares #hand / .card with combat)
@@ -269,8 +304,10 @@ function onAction(id) {
 function render() {
   if (!state) return;
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
+  noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
   renderSheet(); renderLog(); renderCombat(); renderChoices(); renderEvents(); renderActions();
   if (isPc98()) renderPc98();
+  showBanner(); if ((state.reveal || []).length && !($("reveal") && $("reveal").className === "show")) showReveal();
   $("btnDebug").classList.toggle("hidden", !devMode());
   $('hdrVer').textContent = US.version(GAME_VERSION.replace(/\.0$/, ''));
 }
@@ -279,19 +316,25 @@ function render() {
 function overlay(html, wire) { $("overlayBox").innerHTML = html; $("overlay").classList.remove("hidden"); if (wire) wire(); }
 function closeOverlay() { $("overlay").classList.add("hidden"); }
 // "Look at yourself": a menu with sub-buttons (tabs): Appearance, Measurements, Records. Everything read-only.
-const LOOK_TABS = ["body", "measure", "records", "pack"].map(id => [id, US.tabs[id]]);
+const LOOK_TABS = ["body", "measure", "deck", "records", "pack"].map(id => [id, US.tabs[id]]);
 function packHtml() {
   const p = state.player, have = Object.keys(p.items).filter(id => p.items[id] > 0 && ITEMS[id]);
   if (!have.length) return `<p class="small" style="font-family:var(--font-inline)" id="pack">${US.packEmpty}</p>`;
-  return `<div id="pack" style="font-family:var(--font-inline)">${have.map(id => { const it = ITEMS[id], ch = it.card ? Math.round((it.cardChance == null ? ITEM_CARD_CHANCE : it.cardChance) * 100) : 0;
-    return `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1"><b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}${it.card ? ` <i>In a fight it may turn up as a card (${ch}% each): ${esc(it.card.text)}</i>` : ""}</div></div>
+  return `<div id="pack" style="font-family:var(--font-inline)">${have.map(id => { const it = ITEMS[id];
+    return `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1"><b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}${it.card ? ` <i>${esc(US.inYourDeck)}: ${esc(it.card.text)}</i>` : ""}</div></div>
       ${itemUsable(id) ? `<button data-use="${id}"${state.mode === "explore" ? "" : " disabled"} title="${state.mode === "explore" ? "" : US.notNow}">${US.use}</button>` : ""}</div>`; }).join("")}</div>`;
+}
+function deckHtml() {   // SELF > Deck: the current deck, slot by slot, with where each card comes from
+  const p = state.player, sl = deckSlots(p);
+  return `<div id="deckList" style="font-family:var(--font-inline)"><p class="small">${esc(US.deckNote)} ${esc(US.handSizeIs(handSize(p)))}</p><div class="decklist">${sl.map(s => `<div class="card mini ${cardType(s.id)}" title="${esc(s.id + ": " + CARDS[s.id].text)}">${cardFace(s.id)}<div class="was">${s.was ? esc(US.deckWas(s.was)) : ""}</div></div>`).join("")}</div>${
+    sl.dropped.length ? `<p class="small">${esc(US.deckDropped)}: ${esc(sl.dropped.join(", "))}</p>` : ""}</div>`;
 }
 let lookTab = "body";
 function lookContent(tab) {
   const d = derive(state.player);
   if (tab === "measure") return `<div class="small look-measure" id="measure" style="font-family:var(--font-inline)">${measurements().map(r => `<div class="mrow"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>`;
   if (tab === "pack") return packHtml();
+  if (tab === "deck") return deckHtml();
   if (tab === "records") return `<div style="font-family:var(--font-inline)" id="lookRecords">${recordsHtml()}</div>`;
   return `${state.player.name ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(state.player.name)}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
 }
@@ -379,8 +422,8 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemCards, itemUsable, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
-    saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, intentOf, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, STAT_CARDS, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFxFn: applyCardFx, endTurnFn: endTurn, playCardFn: playCard }));
+    useItem, itemUsable, deckSlots, noteDeckChanges, statusIcons, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
+    saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, planText, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
+    DATA: { SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
 }

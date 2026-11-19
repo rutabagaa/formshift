@@ -1,8 +1,11 @@
 // ---------------------------------------------------------------- src/swap.js: body swaps, thieves, presentation
-// The deck goes with the body: c.deck is null for your own (built from your parts as usual) or a list of card ids (the foe's deck, as player cards).
-// Swapping stores each side's deck on the other, so a swap back restores yours. opts.names: the names swap too (the imp's Deal).
+// The deck goes with the body: it is built from the parts, curses, items and the body's own moves (c.moves) and learned cards, all of which swap.
+// Exception: learned cards with keepOnSwap stay with the mind. opts.names: the names swap too (the imp's Deal).
 function swapBodies(a, b, opts) {
+  const keepA = (a.learned || []).filter(id => CARDS[id] && CARDS[id].keepOnSwap), keepB = (b.learned || []).filter(id => CARDS[id] && CARDS[id].keepOnSwap);
   SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
+  const fix = (c, gone, kept) => { c.learned = (c.learned || []).filter(id => !gone.includes(id)).concat(kept); };
+  fix(a, keepB, keepA); fix(b, keepA, keepB);
   if (opts && opts.names) { const t = a.name; a.name = b.name; b.name = t; }
   if (opts && opts.kinks) { const t = a.kinks; a.kinks = b.kinks || []; b.kinks = t || []; }
   a.hp = clamp(a.hp, 1, derive(a).maxHp); b.hp = clamp(b.hp, 1, derive(b).maxHp);
@@ -30,7 +33,7 @@ function doSwap(by, opts) {
   state.thieves = state.thieves || {};
   if (!state.thieves[key]) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
     const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by);
-    rec.deck = enemyDeck(by);   // their deck becomes yours (converted to player cards); yours is stored on their body for the swap back
+    rec.moves = rec.moves || (def && def.moves || []).slice();   // their moveset rides on their body, so it becomes yours
     const npc = { scenario: key, by, name: null, wearsName: state.player.name, originalName: state.player.name, variant: rec.variant || null, rec, loc: pickThiefLoc(), kinks: !!opts.kinks, named: false, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
     if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; }   // the imp's name is now yours; he goes by your old one
     state.thieves[key] = npc;
