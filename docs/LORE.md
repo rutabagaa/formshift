@@ -62,8 +62,8 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 ### 5.4 St. Angus [canon]
 - [canon] Fertile island of idyllic farmland.
 - [canon] Borrows New Texas: its own culture, The Treatment, and a hetero-restrictive social order.
-- [canon] Huge, doting cowgirls who want to feed a scrawny newcomer until they fit the herd (Huge in every way). Built: the Cowgirl foe and feeding events, a cow TF that grows breasts, ass and height.
-- [canon] A jealous Herd Bull guards the cows. He is harmless until you beat a cowgirl, then very hard. Each loss to him rolls one effect: more cow, a lock accessory (cowbell, ear tag, nipple rings, nose ring) that holds cow parts and wears down Mental and memory, a cow name, Bull-Broken (submit to bulls), or Herd-Bound (can't leave). With both of the last two, a loss can end the run.
+- [canon] Huge, doting cowgirls who want to feed a scrawny newcomer until they fit the herd (Huge in every way). Built: the Cowgirl foe and feeding events, a progressive cowgirl TF (cow parts, female sex, soft build, Huge breasts, hips, ass and height).
+- [canon] A jealous Herd Bull guards the cows. He is harmless until you beat a cowgirl, then very hard. Each loss to him rolls one effect: more cowgirl TF, a lock accessory (cowbell, ear tag, nipple rings, nose ring) that holds cow parts and wears down Mental and memory, a cow name, Bull-Broken (submit to bulls), or Herd-Bound (can't leave). With both of the last two, a loss can end the run.
 - [canon] The farm faction is named after its owner. [placeholder name] Hollis Farm, run by Ma Hollis.
 - [canon] The Temperance Flock (sheep and rams) also live here. They are a separate faction and keep the chapel.
 - [TBD] How The Treatment works in game, if at all.

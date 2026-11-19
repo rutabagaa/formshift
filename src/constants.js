@@ -125,7 +125,8 @@ const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the fo
 const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
 const MAX_CURSES = 8;             // persistent curses carried at once (the St. Angus herd can stack several)
-const HEIGHT_STEP = 8, HEIGHT_MAX = 260;   // grow { what: "height" }: cm per step, and the cap
+const HEIGHT_STEP = 8, HEIGHT_MAX = 260;
+const COWGIRL_BUST = 14;   // cowgirl TF grows breasts 2 cups a step until this cup index, then 1   // grow { what: "height" }: cm per step, and the cap
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.
 const TF_CURSES = [

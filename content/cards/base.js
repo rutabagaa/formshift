@@ -9,7 +9,7 @@ FS.card("Flirt", { fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
 FS.card("Focus", { fx: [{ k: "selfLust", n: -12 }, { k: "selfMental", n: 8 }], clear: true, text: "Lose 12 lust. Win back up to 8 Mental lost this fight. Clear your head: 2 swapped cards turn back." });
 // ---- unwanted cards (only curses and TF put these in: see Needy, the herd's lock accessories)
 FS.card("Throb", { junk: true, replaces: "Guard", fx: [{ k: "selfLust", n: 4 }], text: "Gain 4 lust. That's all it does." });
-FS.card("Moo", { junk: true, replaces: "Focus", tags: ["Bovine", "Herd"], fx: [{ k: "selfLust", n: 3 }, { k: "selfMental", n: -2 }], text: "You moo. Gain 3 lust. Lose 2 Mental." });
+FS.card("Moo", { junk: true, replaces: "Focus", tags: ["Cow", "Herd"], fx: [{ k: "selfLust", n: 3 }, { k: "selfMental", n: -2 }], text: "You moo. Gain 3 lust. Lose 2 Mental." });
 
 // ---- generic part cards (DECK_RULES in src/constants.js: any body with the tag)
 FS.card("Swipe", { replaces: "Strike", fx: [{ k: "dmg", n: 10 }, { k: "dmg", n: 4, vs: { noBlock: true } }], text: "Deal 10 damage. +4 if the target has no block." });

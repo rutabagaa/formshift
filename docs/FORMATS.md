@@ -145,7 +145,7 @@ Each card takes the first slot named in its `replaces`. Otherwise it takes a spa
 | Field | What it does |
 |---|---|
 | `text`, `fx` | Required. |
-| `tags` | Keywords from the tag table (below). Most tags are read off the fx, so only add the ones that aren't, like Hex, Potion, Demon, Bovine or Hypnosis. |
+| `tags` | Keywords from the tag table (below). Most tags are read off the fx, so only add the ones that aren't, like Hex, Potion, Demon, Cow or Hypnosis. |
 | `replaces` | A card id or a list. |
 | `cd` | Turns before it can be played again. |
 | `tele` | A foe winds it up a turn ahead (shown in its Next line). |
@@ -155,7 +155,7 @@ Each card takes the first slot named in its `replaces`. Otherwise it takes a spa
 | `junk` | An unwanted card (Throb, Moo). |
 
 **Effect kinds.**
-- On the target: `dmg` (with `pierce`), `lust`, `mental` (erode), `skip` (they lose the next move), `weaken` (their next attack is halved), `expose` (Analyze: the next hit on their weak track lands x1.5), `tf {form, n}`, `tfPart {slot, id}`, `grow {what: cock | bust | ass | height | auto, n}`, `foeLust`.
+- On the target: `cowgirl {n}` (n progressive steps toward a Huge cowgirl: one part turns cow or the sex turns female, the build softens, and breasts, ass, hips and height grow; also a scene fx), `dmg` (with `pierce`), `lust`, `mental` (erode), `skip` (they lose the next move), `weaken` (their next attack is halved), `expose` (Analyze: the next hit on their weak track lands x1.5), `tf {form, n}`, `tfPart {slot, id}`, `grow {what: cock | bust | ass | height | auto, n}`, `foeLust`.
 - On yourself: `block`, `heal`, `selfLust`, `selfMental` (only wins back what this fight took; a negative n erodes you), `selfDmg`, `draw`, `pressure`, `corr` (the caster gains Corruption).
 
 Any effect may add `chance`, `if` (a cond on the caster) or `vs` (on the target: `noBlock`, `hpBelow`, `lustAbove`, as fractions). `scale {sp, n}` adds n per part of that species, capped at +4.
@@ -172,7 +172,7 @@ A few tag fields change numbers:
 - `boosts` + `stat`: +1 per `STAT_CARD_DIV` (4) points of the stat on that effect kind. Physical uses Might, Lust uses Charm, Mental uses Wit, Defence uses Grace. Hex uses Will instead, and Potion uses no stat (`overrides`).
 - `resist`: the target's stat takes 1 off per 4. Hex and Mental use Will. `mods.mentalResist` takes more off Mental.
 - `plusNoBlock`: the Potion splash. `plusMentalBelow`: Hypnosis.
-- `scaleSp` / `per` / `cap`: Bovine.
+- `scaleSp` / `per` / `cap`: Cow.
 
 The tooltip shows what your stats add right now. Tag mods for curses and parts:
 - `lustTakenVs_<body tag>`: more lust from foes with that tag.

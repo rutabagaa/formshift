@@ -1,9 +1,9 @@
 // The minotaur's musk is contagious: Rut Musk can start a bull change mid-fight.
-FS.card("Gore", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Bull Rush", { tags: ["Bovine"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
-FS.card("Snort", { tags: ["Bovine", "Musk"], replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 6 }], text: "Apply 8 lust. Gain 6 block." });
-FS.card("Rut Musk", { tags: ["Bovine", "Musk"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 10 }, { k: "tf", form: "bull", n: 1, chance: 0.25 }], text: "Apply 10 lust. A 1 in 4 chance the target changes a part toward bull. Cooldown 3." });
-FS.card("Pin Down", { tags: ["Bovine"], replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
+FS.card("Gore", { tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Bull Rush", { tags: ["Cow"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Snort", { tags: ["Cow", "Musk"], replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 6 }], text: "Apply 8 lust. Gain 6 block." });
+FS.card("Rut Musk", { tags: ["Cow", "Musk"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 10 }, { k: "tf", form: "bull", n: 1, chance: 0.25 }], text: "Apply 10 lust. A 1 in 4 chance the target changes a part toward bull. Cooldown 3." });
+FS.card("Pin Down", { tags: ["Cow"], replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
 FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 44, reason: "contagious",
     body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },

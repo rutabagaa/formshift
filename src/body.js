@@ -250,6 +250,21 @@ function applyPressure(formId, n) {
   if (state.tfPressure[formId] >= TF_PRESSURE_THRESHOLD) { state.tfPressure[formId] = 0; log(`*The ${formId} pressure breaks, and the change takes hold.*`); transformToward(p, formId, 1); }
   else log(`*${formId} pressure ${state.tfPressure[formId]}/${TF_PRESSURE_THRESHOLD}.*`);
 }
+// Cowgirl TF (fx { k: "cowgirl", n }): n progressive steps toward a Huge cowgirl. Each step changes ONE part (a cow part via the bull TF priority, or the
+// genitals to a cow pussy once two cow parts are in or nothing else is left) and grows the body: breasts (+2 while under COWGIRL_BUST, else +1), ass +1, height +1;
+// the first step also softens the build. Locks (hex, herd accessories) are respected. Returns how many parts changed.
+function cowgirlTf(c, n, quiet) {
+  let changed = 0; const me = c === state.player, say = m => { if (!quiet && me) log("*" + m + "*"); };
+  for (let k = 0; k < (n || 1); k++) {
+    const slots = differingSlots(c, "bull").filter(s => s !== "genitals"), cowParts = derive(c).species.bull || 0;
+    const fem = c.parts.genitals !== "bull_f" && !slotLocked(c, "genitals") && (cowParts >= 2 || !slots.length);
+    if (fem) { transformPart(c, "genitals", "bull_f", me && !quiet); changed++; }
+    else if (slots.length) { const sl = slots[randInt(Math.min(3, slots.length))]; transformPart(c, sl, formTarget(c, "bull", sl), me && !quiet); changed++; }
+    if (c.parts.torso !== "soft") { c.parts.torso = "soft"; say("Your frame softens and widens at the hips: a heavier, more womanly build."); }
+    growBody(c, "bust", c.body.breasts < COWGIRL_BUST ? 2 : 1, quiet); growBody(c, "ass", 1, quiet); growBody(c, "height", 1, quiet);
+  }
+  return changed;
+}
 // Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
 function transformToward(c, formId, n) {
   const changed = [];

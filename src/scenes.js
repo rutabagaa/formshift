@@ -123,6 +123,7 @@ function applyFx(list, src) {
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
       case "tf": transformToward(p, f.form, f.n); break;
+      case "cowgirl": cowgirlTf(p, f.n || 1); break;   // progressive cowgirl TF (src/body.js)
       case "tfPart": transformPart(p, f.slot, f.id); break;
       case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
       case "swapBack": doSwapBack(f.scenario); break;

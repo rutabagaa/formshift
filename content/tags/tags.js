@@ -29,7 +29,7 @@ FS.tag("Demon", { text: "Demonic. Demon's Brand makes these hit you harder, and 
 FS.tag("Rat", { text: "Rat-kind. Quick and dirty." });
 FS.tag("Stag", { text: "Stag-kind. Antlers and pride." });
 FS.tag("Corvid", { text: "Corvid-kind. Clever and grabby." });
-FS.tag("Bovine", { scaleSp: "bull", per: 2, cap: 2, text: "Of the herd. +1 per 2 bovine parts the user has (up to +2)." });
+FS.tag("Cow", { scaleSp: "bull", per: 2, cap: 2, text: "Of the herd. +1 per 2 cow parts the user has (up to +2)." });
 FS.tag("Musk", { text: "A scent. Lust that hangs in the air." });
 FS.tag("Milk", { text: "Fresh from the herd. Fattening, in every sense." });
 FS.tag("Conditioning", { text: "Herd training. It wears down who you were." });

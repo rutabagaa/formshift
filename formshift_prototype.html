@@ -770,7 +770,8 @@ const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the fo
 const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
 const MAX_CURSES = 8;             // persistent curses carried at once (the St. Angus herd can stack several)
-const HEIGHT_STEP = 8, HEIGHT_MAX = 260;   // grow { what: "height" }: cm per step, and the cap
+const HEIGHT_STEP = 8, HEIGHT_MAX = 260;
+const COWGIRL_BUST = 14;   // cowgirl TF grows breasts 2 cups a step until this cup index, then 1   // grow { what: "height" }: cm per step, and the cap
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.
 const TF_CURSES = [
@@ -930,7 +931,7 @@ FS.tag("Demon", { text: "Demonic. Demon's Brand makes these hit you harder, and 
 FS.tag("Rat", { text: "Rat-kind. Quick and dirty." });
 FS.tag("Stag", { text: "Stag-kind. Antlers and pride." });
 FS.tag("Corvid", { text: "Corvid-kind. Clever and grabby." });
-FS.tag("Bovine", { scaleSp: "bull", per: 2, cap: 2, text: "Of the herd. +1 per 2 bovine parts the user has (up to +2)." });
+FS.tag("Cow", { scaleSp: "bull", per: 2, cap: 2, text: "Of the herd. +1 per 2 cow parts the user has (up to +2)." });
 FS.tag("Musk", { text: "A scent. Lust that hangs in the air." });
 FS.tag("Milk", { text: "Fresh from the herd. Fattening, in every sense." });
 FS.tag("Conditioning", { text: "Herd training. It wears down who you were." });
@@ -1500,7 +1501,7 @@ FS.card("Flirt", { fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
 FS.card("Focus", { fx: [{ k: "selfLust", n: -12 }, { k: "selfMental", n: 8 }], clear: true, text: "Lose 12 lust. Win back up to 8 Mental lost this fight. Clear your head: 2 swapped cards turn back." });
 // ---- unwanted cards (only curses and TF put these in: see Needy, the herd's lock accessories)
 FS.card("Throb", { junk: true, replaces: "Guard", fx: [{ k: "selfLust", n: 4 }], text: "Gain 4 lust. That's all it does." });
-FS.card("Moo", { junk: true, replaces: "Focus", tags: ["Bovine", "Herd"], fx: [{ k: "selfLust", n: 3 }, { k: "selfMental", n: -2 }], text: "You moo. Gain 3 lust. Lose 2 Mental." });
+FS.card("Moo", { junk: true, replaces: "Focus", tags: ["Cow", "Herd"], fx: [{ k: "selfLust", n: 3 }, { k: "selfMental", n: -2 }], text: "You moo. Gain 3 lust. Lose 2 Mental." });
 
 // ---- generic part cards (DECK_RULES in src/constants.js: any body with the tag)
 FS.card("Swipe", { replaces: "Strike", fx: [{ k: "dmg", n: 10 }, { k: "dmg", n: 4, vs: { noBlock: true } }], text: "Deal 10 damage. +4 if the target has no block." });
@@ -1538,11 +1539,11 @@ FS.card("Combo", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "lust", n: 
 FS.card("Seduce", { tags: ["Hex", "Demon"], replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 15 }, { k: "draw", n: 1 }], text: "Apply 15 lust. Draw 1. Cooldown 2." });
 FS.card("Full Tease", { cd: 3, fx: [{ k: "lust", n: 20 }, { k: "selfLust", n: 6 }], text: "Apply 20 lust. Gain 6 lust. Cooldown 3." });
 FS.card("Intrusive Thought", { replaces: "Focus", junk: true, fx: [{ k: "selfLust", n: 5 }, { k: "selfMental", n: -3 }], text: "Gain 5 lust. Lose 3 Mental." });
-CUR_FILE = "content/cards/bovine.js";
-// Bovine body cards (DECK_RULES in src/constants.js: 2+ bull parts, 4+ bull parts, and a big chest on a cow body). The herd's own moves live in content/enemies/cowgirl.js and herd_bull.js.
-FS.card("Hoof Stamp", { tags: ["Bovine"], replaces: "Guard", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 4 }], text: "Deal 8 damage. Gain 4 block." });
-FS.card("Titty Squeeze", { tags: ["Bovine", "Milk"], replaces: ["Perfect Shot", "Flirt"], fx: [{ k: "lust", n: 12 }, { k: "selfLust", n: 3 }, { k: "heal", n: 4 }], text: "Apply 12 lust. Gain 3 lust. Heal 4." });
-FS.card("Herd Call", { tags: ["Bovine", "Conditioning"], replaces: "Focus", cd: 2, fx: [{ k: "mental", n: 7 }, { k: "lust", n: 5 }], text: "Erode 7 Mental. Apply 5 lust. Cooldown 2." });
+CUR_FILE = "content/cards/cow.js";
+// Cow body cards (DECK_RULES in src/constants.js: 2+ bull parts, 4+ bull parts, and a big chest on a cow body). The herd's own moves live in content/enemies/cowgirl.js and herd_bull.js.
+FS.card("Hoof Stamp", { tags: ["Cow"], replaces: "Guard", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 4 }], text: "Deal 8 damage. Gain 4 block." });
+FS.card("Titty Squeeze", { tags: ["Cow", "Milk"], replaces: ["Perfect Shot", "Flirt"], fx: [{ k: "lust", n: 12 }, { k: "selfLust", n: 3 }, { k: "heal", n: 4 }], text: "Apply 12 lust. Gain 3 lust. Heal 4." });
+FS.card("Herd Call", { tags: ["Cow", "Conditioning"], replaces: "Focus", cd: 2, fx: [{ k: "mental", n: 7 }, { k: "lust", n: 5 }], text: "Erode 7 Mental. Apply 5 lust. Cooldown 2." });
 CUR_FILE = "content/cards/form_tf.js";
 // Species-set cards (DECK_RULES: 2 parts of a species, Surges at 4): effect + TF pressure on that form. 3 pressure converts one more part.
 // sp: the species these belong to (curse mods like cardBonus_demon add to their first number).
@@ -1818,27 +1819,27 @@ FS.dialogue("otter_deckhand", {
 });
 FS.scene("otter_bar_end", { text: `[placeholder: the end hook's scene: you step out of the bar]` });
 CUR_FILE = "content/enemies/cowgirl.js";
-// Cowgirl: a huge, doting farmgirl of Hollis Farm who wants to feed you until you're one of the herd (a converter: her milk changes you, mid-fight and on a loss).
+// Cowgirl: a huge, doting farmgirl of Hollis Farm who wants to feed you until you're one of the herd (a converter: her milk turns you into a cowgirl, mid-fight and on a loss).
 // Beating one sets the flag beat_cowgirl, and from then on the Herd Bull (herd_bull.js) treats you as a threat.
-FS.card("Udder Smother", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 8 }], text: "Deal 6 damage. Apply 8 lust." });
-FS.card("Hip Check", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
-FS.card("Fresh Milk", { tags: ["Bovine", "Milk"], replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 6 }, { k: "grow", what: "bust", n: 1 }, { k: "tf", form: "bull", n: 1, chance: 0.5 }],
-  text: "Feed the target: apply 6 lust, their chest swells, and half the time a part turns bovine. Cooldown 2." });
-FS.card("Herd Lullaby", { tags: ["Bovine", "Conditioning"], replaces: "Focus", fx: [{ k: "mental", n: 8 }], text: "Erode 8 Mental." });
-FS.card("Big Hug", { tags: ["Bovine"], replaces: "Guard", tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }], text: "Deal 10 damage. Apply 12 lust. Wound up a turn ahead. Cooldown 3." });
+FS.card("Udder Smother", { tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 8 }], text: "Deal 6 damage. Apply 8 lust." });
+FS.card("Hip Check", { tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
+FS.card("Fresh Milk", { tags: ["Cow", "Milk"], replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 6 }, { k: "cowgirl", n: 1 }],
+  text: "Feed the target: apply 6 lust. One step toward a cowgirl: a part turns cow (or female), and the chest, ass and height grow. Cooldown 2." });
+FS.card("Herd Lullaby", { tags: ["Cow", "Conditioning"], replaces: "Focus", fx: [{ k: "mental", n: 8 }], text: "Erode 8 Mental." });
+FS.card("Big Hug", { tags: ["Cow"], replaces: "Guard", tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }], text: "Deal 10 damage. Apply 12 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("cowgirl", { name: "Cowgirl", species: "bull", archetype: "doting milkmaid", sex: "f", hp: 44, reason: "converter", heightRange: [198, 214],
     body: { form: "bull", sex: "f", pro: "she", height: 200, torso: "soft", coin: 6, numbers: { breasts: 16, ass: 9 } },
-    tags: ["bull", "cow", "big"], kinkTags: ["huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: { form: "bull", n: 1 },
+    tags: ["bull", "cow", "big"], kinkTags: ["huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 55, resist: 0, likes: ["small", "tiny"], dislikes: [], note: "[placeholder] Wants to mother you, then milk you." },
     desc: `[placeholder: a cowgirl of {{Hollis Farm}} towers over you, seven feet and then some, with an udder-heavy chest straining a gingham dress. She looks you up and down and tuts. "Oh, you poor scrawny thing. Let's get some milk in you."]`,
     mental: 30, weak: "lust", goal: "lust", moves: ["Udder Smother", "Hip Check", "Fresh Milk", "Herd Lullaby", "Big Hug"] });
 
 FS.scene("win_cowgirl", { text: `[placeholder: the cowgirl sits down hard in the grass, flushed and pouting. "Well! You didn't have to be so rough." Across the field, a very large bull has stopped grazing to watch you.]`,
     fx: [{ k: "flag", f: "beat_cowgirl" }],
-    choices: [{ text: "Take her coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Let her feed you anyway", fx: [{ k: "tf", form: "bull", n: 1 }, { k: "grow", what: "bust", n: 1 }, { k: "lust", n: 6 }, { k: "hp", n: 10 }] }, { text: "Walk away" }] });
+    choices: [{ text: "Take her coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Let her feed you anyway (cowgirl change)", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 6 }, { k: "hp", n: 10 }] }, { text: "Walk away" }] });
 
 FS.scene("lose_cowgirl", { text: `[placeholder: the cowgirl scoops you up like a calf and settles you in her lap with your face against her chest. She doesn't let you up until you've drunk your fill, and then some. "There. Isn't that better? You'll fill out lovely."]`,
-    fx: [{ k: "grow", what: "bust", n: 2 }, { k: "grow", what: "ass", n: 1 }, { k: "grow", what: "height", n: 1 }, { k: "mental", n: -2 }] });
+    fx: [{ k: "cowgirl", n: 2 }, { k: "mental", n: -2 }] });
 CUR_FILE = "content/enemies/fennec.js";
 // The fennec's moveset (swapped into her body, you get these): hypnosis that erodes Mental, and cunning tricks.
 FS.card("Hypnotise", { tags: ["Hypnosis"], replaces: "Focus", cd: 3, fx: [{ k: "mental", n: 8 }, { k: "skip" }], text: "Erode 8 Mental. The target skips their next move. Cooldown 3." });
@@ -1896,13 +1897,13 @@ FS.scene("win_goblin_m", { text: `[placeholder: win scene, Goblin Pirate (M)]`, 
 FS.scene("lose_goblin_m", { text: `[placeholder: loss scene, Goblin Pirate (M). He takes coin]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
 CUR_FILE = "content/enemies/herd_bull.js";
 // The Herd Bull guards Hollis Farm's cows. He ignores you until you beat a cowgirl (flag beat_cowgirl); then he is very hard and very aggressive, and can't be fled.
-// Each loss rolls ONE effect from the pool below (more cow, a lock accessory, a cow name, Bull-Broken, Herd-Bound). With both Bull-Broken and Herd-Bound, a loss can end the run.
-FS.card("Horn Hook", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Trample", { tags: ["Bovine"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22, pierce: true }], text: "Deal 22 damage. Ignores block. Wound up a turn ahead. Cooldown 3." });
-FS.card("Bellow", { tags: ["Bovine", "Conditioning"], replaces: "Flirt", fx: [{ k: "mental", n: 10 }, { k: "weaken" }], text: "Erode 10 Mental. The target's next attack deals half." });
-FS.card("Claim", { tags: ["Bovine", "Musk"], replaces: "Focus", cd: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 14 }, { k: "tf", form: "bull", n: 1, chance: 0.3 }], text: "Deal 6 damage. Apply 14 lust. A 3 in 10 chance a part turns bovine. Cooldown 2." });
-FS.card("Stamp and Snort", { tags: ["Bovine"], replaces: "Guard", fx: [{ k: "block", n: 10 }, { k: "dmg", n: 6 }], text: "Gain 10 block. Deal 6 damage." });
-FS.card("Frenzy", { tags: ["Bovine"], replaces: "Strike", cd: 2, fx: [{ k: "dmg", n: 9 }, { k: "dmg", n: 7, vs: { hpBelow: 0.5 } }], text: "Deal 9 damage. +7 if the target is under half HP. Cooldown 2." });
+// Each loss rolls ONE effect from the pool below (more cowgirl, a lock accessory, a cow name, Bull-Broken, Herd-Bound). With both Bull-Broken and Herd-Bound, a loss can end the run.
+FS.card("Horn Hook", { tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Trample", { tags: ["Cow"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22, pierce: true }], text: "Deal 22 damage. Ignores block. Wound up a turn ahead. Cooldown 3." });
+FS.card("Bellow", { tags: ["Cow", "Conditioning"], replaces: "Flirt", fx: [{ k: "mental", n: 10 }, { k: "weaken" }], text: "Erode 10 Mental. The target's next attack deals half." });
+FS.card("Claim", { tags: ["Cow", "Musk"], replaces: "Focus", cd: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 14 }, { k: "tf", form: "bull", n: 1, chance: 0.3 }], text: "Deal 6 damage. Apply 14 lust. A 3 in 10 chance a part turns bovine. Cooldown 2." });
+FS.card("Stamp and Snort", { tags: ["Cow"], replaces: "Guard", fx: [{ k: "block", n: 10 }, { k: "dmg", n: 6 }], text: "Gain 10 block. Deal 6 damage." });
+FS.card("Frenzy", { tags: ["Cow"], replaces: "Strike", cd: 2, fx: [{ k: "dmg", n: 9 }, { k: "dmg", n: 7, vs: { hpBelow: 0.5 } }], text: "Deal 9 damage. +7 if the target is under half HP. Cooldown 2." });
 FS.enemy("herd_bull", { name: "Herd Bull", species: "bull", archetype: "jealous herd guard", sex: "m", hp: 54, reason: "converter", heightRange: [230, 245], unfleeable: true,
     body: { form: "bull", sex: "m", pro: "he", height: 236, torso: "stocky", coin: 12, numbers: { cockLen: 20 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
@@ -1921,7 +1922,7 @@ const HERD_LOCK = (id, what) => ({ id: "lock_" + id.toLowerCase().replace(/\W+/g
 FS.scene("lose_herd_bull", { text: `[placeholder: the Herd Bull pins you in the mud and takes his time making clear whose farm this is.]`,
     fx: [{ k: "roll", list: [
       { id: "more_cow", w: 4, text: `[placeholder: afterwards the cows take turns feeding you, and you grow into it.]`,
-        fx: [{ k: "tf", form: "bull", n: 2 }, { k: "grow", what: "bust", n: 2 }, { k: "grow", what: "ass", n: 1 }, { k: "grow", what: "height", n: 1 }, { k: "mental", n: -3 }] },
+        fx: [{ k: "cowgirl", n: 2 }, { k: "mental", n: -3 }] },
       HERD_LOCK("Cowbell", "a cowbell on a collar"), HERD_LOCK("Ear Tag", "an ear tag"), HERD_LOCK("Nipple Rings", "a pair of nipple rings"), HERD_LOCK("Nose Ring", "a nose ring"),
       { id: "cow_name", w: 2, fx: [{ k: "rename", names: HERD_COW_NAMES, text: "[placeholder: the farmhands call you [newname] now. After a while, so do you.]" }, { k: "mental", n: -3 }] },
       { id: "bull_broken", w: 1, cond: { notCurse: "Bull-Broken" }, text: `[placeholder: something in you gives way for good.]`, fx: [{ k: "curse", pool: ["Bull-Broken"] }] },
@@ -1964,11 +1965,11 @@ FS.scene("imp_suck", { text: `[placeholder: you do it, and it is thorough. He le
 FS.scene("imp_deal", { text: `[placeholder: you sign. The imp walks off wearing your old body, and you are left in his]` });
 CUR_FILE = "content/enemies/minotaur.js";
 // The minotaur's musk is contagious: Rut Musk can start a bull change mid-fight.
-FS.card("Gore", { tags: ["Bovine"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Bull Rush", { tags: ["Bovine"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
-FS.card("Snort", { tags: ["Bovine", "Musk"], replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 6 }], text: "Apply 8 lust. Gain 6 block." });
-FS.card("Rut Musk", { tags: ["Bovine", "Musk"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 10 }, { k: "tf", form: "bull", n: 1, chance: 0.25 }], text: "Apply 10 lust. A 1 in 4 chance the target changes a part toward bull. Cooldown 3." });
-FS.card("Pin Down", { tags: ["Bovine"], replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
+FS.card("Gore", { tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Bull Rush", { tags: ["Cow"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Snort", { tags: ["Cow", "Musk"], replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 6 }], text: "Apply 8 lust. Gain 6 block." });
+FS.card("Rut Musk", { tags: ["Cow", "Musk"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 10 }, { k: "tf", form: "bull", n: 1, chance: 0.25 }], text: "Apply 10 lust. A 1 in 4 chance the target changes a part toward bull. Cooldown 3." });
+FS.card("Pin Down", { tags: ["Cow"], replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
 FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", sex: "m", hp: 44, reason: "contagious",
     body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
@@ -2346,14 +2347,14 @@ CUR_FILE = "content/events/stangus/s_cowgirl_feed.js";
 FS.event("s_cowgirl_feed", { r: "local", w: 4, at: "stangus", area: "farmlands", title: "A Doting Cowgirl", h: 1,
     text: `[placeholder: a huge cowgirl leans over the fence and coos at you. You're [height], and she has to bend a long way down. "Look at you, all skin and bone! Come here and let Mama fix that."]`,
     choices: [
-      { text: "Let her feed you (cow change)", fx: [{ k: "tf", form: "bull", n: 1 }, { k: "grow", what: "bust", n: 2 }, { k: "grow", what: "ass", n: 1 }, { k: "grow", what: "height", n: 1 }, { k: "lust", n: 8 }, { k: "mental", n: -2 }, { k: "hp", n: 10 }] },
+      { text: "Let her feed you (cowgirl change)", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 8 }, { k: "mental", n: -2 }, { k: "hp", n: 10 }] },
       { text: "Fight her off", fx: [{ k: "combat", enemy: "cowgirl" }] },
       { text: "Slip away", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you duck under her arm and away]` }, fail: { text: `[placeholder: she catches you by the collar, laughing]`, fx: [{ k: "combat", enemy: "cowgirl" }] } }
     ] });
 CUR_FILE = "content/events/stangus/s_dairy.js";
 FS.event("s_dairy", { r: "local", at: "stangus", area: "farmlands", title: "A Cup at the Dairy", h: 1,
     text: `[placeholder: a cowgirl at the {{Hollis Farm}} dairy door pushes a warm cup of milk into your hands before you can say no. "On the house, sweetpea. You look like you need it."]`,
-    choices: [{ text: "Drink it (cow change)", fx: [{ k: "tf", form: "bull", n: 1 }, { k: "grow", what: "bust", n: 1 }, { k: "lust", n: 5 }, { k: "mental", n: -1 }] }, { text: "Decline" }] });
+    choices: [{ text: "Drink it (cowgirl change)", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 5 }, { k: "mental", n: -1 }] }, { text: "Decline" }] });
 CUR_FILE = "content/events/stangus/s_dance.js";
 FS.event("s_dance", { r: "fixed", at: "stangus", area: "farmlands", hours: { from: 19, to: 23 }, days: ["fri", "sat"], title: "Barn Dance", h: 3, text: `[placeholder: the farms hold a dance in the big barn]`,
     choices: [{ text: "Dance", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you dance well]`, fx: [{ k: "lust", n: 8 }, { k: "coin", n: 4 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you dance badly]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Sit it out" }] });
@@ -2371,8 +2372,8 @@ CUR_FILE = "content/events/stangus/s_herd_breakfast.js";
 FS.event("s_herd_breakfast", { r: "fixed", at: "stangus", area: "farmlands", hours: { from: 5, to: 9 }, title: "Breakfast with the Herd", h: 2,
     text: `[placeholder: the cowgirls of {{Hollis Farm}} sit you down at the long table and keep filling your cup. Every one of them has an opinion on how much you need to grow.]`,
     choices: [
-      { text: "Eat everything they give you (big cow change)", fx: [{ k: "tf", form: "bull", n: 2 }, { k: "grow", what: "bust", n: 2 }, { k: "grow", what: "ass", n: 1 }, { k: "grow", what: "height", n: 1 }, { k: "mental", n: -3 }, { k: "healFull" }] },
-      { text: "Just a glass", fx: [{ k: "grow", what: "bust", n: 1 }, { k: "lust", n: 4 }, { k: "hp", n: 8 }] },
+      { text: "Eat everything they give you (big cowgirl change)", fx: [{ k: "cowgirl", n: 2 }, { k: "mental", n: -3 }, { k: "healFull" }] },
+      { text: "Just a glass (a little cowgirl change)", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 4 }, { k: "hp", n: 8 }] },
       { text: "Leave them to it" }
     ] });
 CUR_FILE = "content/events/stangus/s_night_lights.js";
@@ -2865,6 +2866,21 @@ function applyPressure(formId, n) {
   if (state.tfPressure[formId] >= TF_PRESSURE_THRESHOLD) { state.tfPressure[formId] = 0; log(`*The ${formId} pressure breaks, and the change takes hold.*`); transformToward(p, formId, 1); }
   else log(`*${formId} pressure ${state.tfPressure[formId]}/${TF_PRESSURE_THRESHOLD}.*`);
 }
+// Cowgirl TF (fx { k: "cowgirl", n }): n progressive steps toward a Huge cowgirl. Each step changes ONE part (a cow part via the bull TF priority, or the
+// genitals to a cow pussy once two cow parts are in or nothing else is left) and grows the body: breasts (+2 while under COWGIRL_BUST, else +1), ass +1, height +1;
+// the first step also softens the build. Locks (hex, herd accessories) are respected. Returns how many parts changed.
+function cowgirlTf(c, n, quiet) {
+  let changed = 0; const me = c === state.player, say = m => { if (!quiet && me) log("*" + m + "*"); };
+  for (let k = 0; k < (n || 1); k++) {
+    const slots = differingSlots(c, "bull").filter(s => s !== "genitals"), cowParts = derive(c).species.bull || 0;
+    const fem = c.parts.genitals !== "bull_f" && !slotLocked(c, "genitals") && (cowParts >= 2 || !slots.length);
+    if (fem) { transformPart(c, "genitals", "bull_f", me && !quiet); changed++; }
+    else if (slots.length) { const sl = slots[randInt(Math.min(3, slots.length))]; transformPart(c, sl, formTarget(c, "bull", sl), me && !quiet); changed++; }
+    if (c.parts.torso !== "soft") { c.parts.torso = "soft"; say("Your frame softens and widens at the hips: a heavier, more womanly build."); }
+    growBody(c, "bust", c.body.breasts < COWGIRL_BUST ? 2 : 1, quiet); growBody(c, "ass", 1, quiet); growBody(c, "height", 1, quiet);
+  }
+  return changed;
+}
 // Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
 function transformToward(c, formId, n) {
   const changed = [];
@@ -3317,7 +3333,7 @@ function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.
 const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Unwanted", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mental: "Mental" };
 const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8", mental: "\u2735" };
 // ---- card tags (keywords): the card's own `tags`, then tags read off what it does. Each has a rules line in TAGS (content/tags/); a few change numbers (tagRiders).
-const SP_TAG = { demon: "Demon", rat: "Rat", stag: "Stag", corvid: "Corvid", bull: "Bovine", human: "Human" };
+const SP_TAG = { demon: "Demon", rat: "Rat", stag: "Stag", corvid: "Corvid", bull: "Cow", human: "Human" };
 function cardTags(id) {
   const c = CARDS[id], t = (c.tags || []).slice(), has = k => c.fx.some(f => f.k === k), add = x => { if (TAGS[x] && !t.includes(x)) t.push(x); };
   if (c.sp && SP_TAG[c.sp]) add(SP_TAG[c.sp]);
@@ -3723,7 +3739,7 @@ function applyCard(A, id) {
   const cb = state.combat, T = otherOf(A), card = CARDS[id], mA = getMods(bodyOf(A)), SA = sheet(A), ST = sheet(T), msg = [], extra = [];
   let gained = 0, tfDone = false, mentalHit = false;
   const tags = cardTags(id), bA = bodyOf(A), bT = bodyOf(T);
-  // the card's first number gets the tag bonuses: cardBonus_<Tag> mods (Demon's Brand), and tag riders (Bovine scaling, Potion splash, Hypnosis on a weak mind)
+  // the card's first number gets the tag bonuses: cardBonus_<Tag> mods (Demon's Brand), and tag riders (Cow scaling, Potion splash, Hypnosis on a weak mind)
   let tagBonus = tags.reduce((s, t) => s + (mA["cardBonus_" + t] || 0), 0); let bonusUsed = false;
   tags.forEach(t => { const R = TAGS[t];
     if (R.scaleSp) tagBonus += Math.min(R.cap || 3, Math.floor((derive(bA).species[R.scaleSp] || 0) / (R.per || 1)));
@@ -3763,6 +3779,7 @@ function applyCard(A, id) {
       case "corr": if (A.me) gainCorruption(f.n, "choice:" + id); else cb.body.corruption = clamp((cb.body.corruption || 0) + f.n, 0, 100); msg.push(`+${f.n} Corruption to ${A.me ? "you" : A.name}`); break;
       case "tf": { const ch = transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
       case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }
+      case "cowgirl": { const b = bodyOf(T); cowgirlTf(b, f.n || 1, !T.me); tfDone = true; msg.push(`${T.me ? "you" : T.name} fill out, more cow`); break; }
       case "grow": { const b = bodyOf(T), what = f.what === "auto" ? (derive(b).tags.has("cock") ? "cock" : "bust") : f.what; if (T.me) growBody(b, what, f.n); else growBody(b, what, f.n, true); tfDone = true; break; }
     }
   });
@@ -4004,6 +4021,7 @@ function applyFx(list, src) {
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
       case "tf": transformToward(p, f.form, f.n); break;
+      case "cowgirl": cowgirlTf(p, f.n || 1); break;   // progressive cowgirl TF (src/body.js)
       case "tfPart": transformPart(p, f.slot, f.id); break;
       case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
       case "swapBack": doSwapBack(f.scenario); break;
