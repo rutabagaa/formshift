@@ -8,10 +8,10 @@ FS.ship({
 
 FS.sea({ name: "At sea", desc: `Open water; [if night]the stars are out in their strange new places, and the wake glows faintly green behind you[else]the boat rises and falls on a long, lazy swell, and the sea is so clear you can see [pick]fish[|]a turtle[|]the shadow of something very big[/pick] far below[/if]. There is nothing else on the horizon in any direction.`,
   ambush: { chance: 0.3, list: [
-    { enemy: "goblin_m", w: 2, escape: { text: "Outrun them (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-    { enemy: "goblin_f", w: 1, escape: { text: "Outrun them (Grace 6+)", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-    { enemy: "otter", w: 2, escape: { text: "Bluff them off (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
-    { enemy: "fennec", w: 1, escape: { text: "Out-sail her (Wit 6+)", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
+    { enemy: "goblin_m", w: 2, escape: { text: "Outrun them", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
+    { enemy: "goblin_f", w: 1, escape: { text: "Outrun them", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
+    { enemy: "otter", w: 2, escape: { text: "Bluff them off", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+    { enemy: "fennec", w: 1, escape: { text: "Out-sail her", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
   ] } });
 
 FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9, "perryn-jungle": 14, "stangus-jungle": 12, "tsuzumi-jungle": 12, "scalefall-jungle": 10 });

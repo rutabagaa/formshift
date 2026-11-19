@@ -45,7 +45,7 @@ FS.part("genitals", "equine_f", { color: "dark", name: "equine pussy", noun: "pu
   tf: `[placeholder: your pussy is an equine one now, dark-lipped and wide]` });
 
 FS.species("stag", {
-  label: "stag",
+  label: "stag", labelF: "doe",
   endow: {"cockLen":11,"vagDepth":9,"vagLoose":3},
   shape: {"girth":0.2,"ball":0.24,"flare":1.4,"flareName":"flare"},
   tfPriority: ["lowerBody","head","horns","covering","tail","arms","genitals"],

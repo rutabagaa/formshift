@@ -102,7 +102,11 @@ FS.dialogue("otter_deckhand", {
 - Shown in the main text area: narration, then `NAME: line`, then numbered clickable lines. Your pick is echoed as `YOU: line`.
 - Checks: d10 + stat + mods against the DC. The button shows the net chance and the mods from your form. White by default: after a fail it locks until a new day, or until affection or the affection stage changes. `red: true` is one chance only.
 - `mods` keys are body or species tags (`otter`, `furred`, `corrupt`, ...). The lint warns on unknown tags.
-- `once: true` greys the choice after use; `once: "hide"` removes it. `show: cond` hides a choice instead of greying it. `cond` plus `why` greys it with a reason.
+- `once: true` greys the choice after use; `once: "hide"` removes it.
+- **Choice gates** (dialogue, scene and event choices alike): `cond` plus `ifUnmet` says what a failing cond does.
+  - `ifUnmet: "show"` (the default): the choice is listed greyed out and locked, with its `why` on it (else "Not available."). Use it when seeing the option is the hint.
+  - `ifUnmet: "hide"`: the choice is not listed at all until the cond holds. Use it for options that would spoil a secret or make no sense for this body.
+  - Both at once: `gates: [{ cond, ifUnmet, why }, ...]`. Any failing hide gate hides the choice; else the first failing show gate greys it with its `why`. Example: `gates: [{ cond: { tag: "cock" }, ifUnmet: "hide" }, { cond: { fit: ["small", "ok"] }, why: "Too big for the porter." }]`.
 - `[if seen:node]`, `[if seen:conv.node]`, `[if seen:npc:node]`, cond `{ seen: "node" }`.
 - A node with no choices gets a plain Leave line. `"end"` or a missing node ends the talk.
 - Speech filters (`SPEECH_FILTERS`): stammer (curse Hair Trigger), drunk (status drunk), bimbo (flag `bimbo`, no curse sets it yet), feral (tag `monstrous`, stronger the more non-human your visible parts are). Your line shows as ~~original~~ then the filtered version. `alt: [{ cond, text }]` on a choice is a hand-written line that wins over the filter. `filter: false` turns it off for that choice.
@@ -130,7 +134,7 @@ Converted to fixed: Lantern Market (Southern Docks, 18:00 to 24:00, the daily ma
 **Mental in a fight** is a working copy: yours starts at your Mental, and the loss comes back when the fight ends. Hitting 0 loses the fight and costs `MENTAL_BREAK_COST` Mental for real. Mental conds (Cold Logic, Intrusive Thought, compulsion under 15, hand size) follow the erosion. A foe's Mental is its `mental`. Its bar only shows if you have Mental cards.
 **Sheet** (yours and every foe's): HP, Lust, Mental, block, and a deck. Hand size = 3 + Wit/3 (3 to 5) + `mods.handSize`. The lust flood still swaps hand slots for pink cards.
 
-**Deck from the body.** Every deck starts as `BASE_DECK`: Strike x4, Guard x2, Flirt, Focus. Sources then replace slots, in this order:
+**Deck from the body.** Every deck, yours and every foe's, is 10 cards and starts as `BASE_DECK`: Strike x5, Guard x3, Flirt, Focus. Sources then replace slots, in this order:
 1. the body's `moves` (a foe's signature cards; they ride on its body);
 2. learned cards (`{ k: "learn", card }`);
 3. part `cards`;
@@ -198,3 +202,13 @@ Demon's Brand = `lustTakenVs_demon` + `lustTakenTag_Hex` + `cardBonus_Demon`.
 ## (f) Hover lore
 
 Mark any prose or UI text with `{{Name}}`, or `{{Name|shown words}}`. It renders dotted and coloured. Hovering it, or tapping it on a phone, shows the glossary text. Entries are data: `FS.lore("Name", { text, aka: ["other spelling"] })` in `content/lore/lore.js`. The lint fails on a mark that names no entry. Placeholders so far: St. Angus, Hollis Farm, Temperance Flock, Crown Maritime Company, Corruption, Pencreak.
+
+## Pace and copy
+
+**Pace.** One TF application (an item, a service, a foe card, a loss scene, a cowgirl step, an imp's deal) changes **1-3 elements**: a body area (one part, the sex, the build) or one size step (a cup, an inch, a height step). Never a batch. The engine holds `tf` and `cowgirl` to `TF_STEP_MAX` (3) per application, and the lint warns on any `tf` / `cowgirl` / `grow` with `n` above 2. A cowgirl step is one element: the steps take turns (body area, then breasts, then ass, then height; tracked on `body.cowStep`). Deck changes follow the body, so they come slowly too. A body swap is the one exception: it exchanges whole bodies.
+
+**Copy.** The game is learned by playing. Choice and service text names the thing, not the mechanic: "Ask to be cleansed", "A warming tonic (10 coin)", not "+10 Libido". Prices stay; stat thresholds, TF amounts and loot amounts do not. Small faded explainer lines are Debug view only (`dbgNote` in src/ui.js). Card tooltips are the exception: cards are a card game, and their rules text is exact.
+
+**Species names** are sex-aware: a species may set `labelF` (bull: minotaur / cow-girl; stag: stag / doe, and doe-taur), used by the sidebar, the summary and a foe's Look line (`speciesLabel(k, body)`).
+
+**An empty table.** When an area has no event cards left (or none available), the hand shows one bare placeholder card, "Nothing stirs" (`US.emptyTitle` / `US.emptyText`). The wait (zzz) / rest button still works.

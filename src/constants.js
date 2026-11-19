@@ -97,7 +97,7 @@ const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not at
 // Every deck (yours and every foe's) starts as these 8 baseline slots. Signature cards from the body REPLACE slots (card.replaces, else a spare
 // baseline Strike or Guard while two or more are left: BASE_SPARE); a card with no slot left is dropped, never added. Unwanted cards (Throb, Moo)
 // only come from curses and TF. Sources in order: the body's own moves (c.moves), learned cards, parts, DECK_RULES, curses, items.
-const BASE_DECK = ["Strike", "Strike", "Strike", "Strike", "Guard", "Guard", "Flirt", "Focus"];
+const BASE_DECK = ["Strike", "Strike", "Strike", "Strike", "Strike", "Guard", "Guard", "Guard", "Flirt", "Focus"];   // 10 cards, players and foes alike
 const BASE_SPARE = ["Strike", "Guard"];
 const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, Corruption, Mental)
   { card: "Swipe", cond: { tag: "clawed" } }, { card: "Stomp", cond: { tag: "hooved" } },
@@ -126,6 +126,7 @@ const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
 const MAX_CURSES = 8;             // persistent curses carried at once (the St. Angus herd can stack several)
 const HEIGHT_STEP = 8, HEIGHT_MAX = 260;
+const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2
 const COWGIRL_BUST = 14;   // cowgirl TF grows breasts 2 cups a step until this cup index, then 1   // grow { what: "height" }: cm per step, and the cap
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.

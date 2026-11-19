@@ -44,10 +44,10 @@ function checkState(t, ch, i) {   // null | "pass" | "locked" (a red check faile
 }
 function talkChoices() {
   const t = state.talk; if (!t) return [];
-  return nodeChoices().map((ch, i) => ({ ch, i })).filter(({ ch, i }) => !(ch.show && !checkCond(ch.show)) && !(ch.once === "hide" && npcRec(t.npc).used[choiceKey(t, ch, i)])).map(({ ch, i }) => {
+  return nodeChoices().map((ch, i) => ({ ch, i })).filter(({ ch, i }) => !choiceGate(ch).hidden && !(ch.once === "hide" && npcRec(t.npc).used[choiceKey(t, ch, i)])).map(({ ch, i }) => {
     const used = ch.once && npcRec(t.npc).used[choiceKey(t, ch, i)], cs = ch.check ? checkState(t, ch, i) : null;
-    const ok = checkCond(ch.cond) && !used && cs !== "locked";
-    const why = !checkCond(ch.cond) ? ch.why || "Not available." : used ? "Already said." : cs === "locked" ? (ch.check.red ? "Failed. This chance is gone." : "Failed. Try again later.") : null;
+    const gate = choiceGate(ch), ok = gate.ok && !used && cs !== "locked";
+    const why = !gate.ok ? gate.why : used ? "Already said." : cs === "locked" ? (ch.check.red ? "Failed. This chance is gone." : "Failed. Try again later.") : null;
     return { i, text: playerLine(ch), ok, why, voice: !!ch.voice,
       check: ch.check ? { label: STAT_NAMES[ch.check.stat], dc: ch.check.dc, pct: Math.round(checkPct(ch) * 100), mods: checkMods(ch), red: !!ch.check.red, passed: cs === "pass" } : null };
   });

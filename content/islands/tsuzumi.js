@@ -8,12 +8,12 @@ FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
       springs: { name: "Hot Springs", desc: `[placeholder: describe the hot springs]` },
       path: { name: "Lantern Path", desc: `[placeholder: describe the lantern path]`,
         ambush: { chance: 0.4, list: [
-          { enemy: "orc", w: 3, escape: { text: "Show you are a guest (Charm 6+)", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
-          { enemy: "fennec", w: 1, escape: { text: "Out-think her (Wit 6+)", cond: { statGte: { wit: 6 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
+          { enemy: "orc", w: 3, escape: { text: "Show you are a guest", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
+          { enemy: "fennec", w: 1, escape: { text: "Out-think her", cond: { statGte: { wit: 6 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
         ] } }
     },
     services: [
-      { text: "Book a room (10 coin, sleep 8 hours)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
+      { text: "Book a room (10 coin)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
     ] });
 
 FS.note("nuki_guest", { at: "tsuzumi", text: "[placeholder] Nuki has written your name in his guest book." });

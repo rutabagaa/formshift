@@ -51,7 +51,7 @@ function renderSide() {
   const b = (txt, why, id, extra) => `<button class="plink" data-id="${id}"${why ? " disabled" : ""}>${txt}${extra || ""}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
   let places = "";
   if (pcPerson && (!pcAshore() || npcsHere().indexOf(pcPerson) < 0)) pcPerson = null;
-  if (state.voyage || !state.loc) places = `<div class="small">${US.seaHint}</div>`;
+  if (state.voyage || !state.loc) places = `<div class="small"></div>`;
   else if (state.aboard) places = `<div class="here">${US.yourShip}</div>` + seaOptions().map(t => b(esc(t.name), off || t.why, "t" + t.dest, ` <span class="h">${t.h}h</span>`)).join("") +
     b(esc(US.goAshore(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name)), off, "disembark");
   else { const A = ISLANDS[state.loc].areas[state.area], ar = areaOptions();
@@ -77,7 +77,7 @@ function renderCmd() {
     ["ship", state.aboard ? US.vAshore : US.vShip, free && (state.aboard || (ashore && state.area === I.dock)) ? null : US.pcNotNow],
   ];
   $("cmdstrip").innerHTML = `<span class="cmdlbl">${US.commandH}</span>` + V.map(([id, txt, why, cls]) => `<button class="verb ${cls || ""}" data-v="${id}" title="${esc(why || "")}"${why ? " disabled" : ""}>${esc(txt)}</button>`).join("") +
-    (state.mode === "talk" ? `<span class="hint">${US.talkHint}</span>` : state.mode === "scene" ? `<span class="hint">${US.chooseHintPc}</span>` : "");
+     "";
   $("cmdstrip").querySelectorAll("[data-v]").forEach(x => { x.onclick = () => pcVerb(x.getAttribute("data-v")); });
   const C = $("combatCmds");
   if (state.mode === "combat") { C.innerHTML = (canFlee() ? `<button data-id="flee">${esc(US.flee(statOf(p, "grace") + statOf(p, "luck")))}</button>` : "") + `<button data-id="surrender">${US.surrender}</button>`;

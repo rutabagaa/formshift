@@ -13,7 +13,7 @@ const COND_KEYS = ["tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", 
   "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "fit", "fitVag", "fitAss", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf"];
 const ENEMY_KEYS = ["name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mental", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice"];
 const EVENT_KEYS = ["r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique"];
-const CHOICE_KEYS = ["text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show"];
+const CHOICE_KEYS = ["text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show", "ifUnmet", "gates"];
 const BODY_FX = ["sizeThief", "setGenitals", "hexGenitals"];   // effects that change your body in a way a foe would need a TF reason for: a roll outcome using one must say reason: "contagious" or "converter"
 const PART_KEYS = ["name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color"];
 const slug = s => s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -95,6 +95,7 @@ function check(ctx) {
       if (f.k === "setGenitals" && f.sex != null && f.sex !== "m" && f.sex !== "f") E(kind, id, `${w}: setGenitals sex must be "m" or "f"`);
       if (f.k === "setGenitals" && !["m", "f"].every(sx => has(T.PARTS.genitals, f.set + "_" + sx))) E(kind, id, `${w}: setGenitals "${f.set}" needs parts ${f.set}_m and ${f.set}_f`);
       if (f.k === "hexGenitals") { if (!has(T.PARTS.genitals, f.part)) E(kind, id, `${w}: hexGenitals part "${f.part}" does not exist`); if (f.curse && !has(T.CURSES, f.curse)) E(kind, id, `${w}: hexGenitals curse "${f.curse}" does not exist`); if (f.kink && !has(T.KINKS, f.kink)) E(kind, id, `${w}: hexGenitals kink "${f.kink}" does not exist`); }
+      if (["tf", "cowgirl", "grow"].includes(f.k) && typeof f.n === "number" && Math.abs(f.n) > 2) W(kind, id, `${w}: ${f.k} n ${f.n}: the pace is 1-2 elements per change (the engine holds tf / cowgirl to TF_STEP_MAX)`);
       if (f.k === "badEnd" && !has(T.BAD_ENDS, f.id)) E(kind, id, `${w}: badEnd "${f.id}" does not exist`);
       if (f.k === "rename" && !(Array.isArray(f.names) && f.names.length && f.names.every(n => typeof n === "string"))) E(kind, id, `${w}: rename needs names: [a list of names]`);
       if (f.k === "roll") { if (!Array.isArray(f.list) || !f.list.length) E(kind, id, `${w}: roll needs a list of outcomes`); else f.list.forEach((o, j) => { const ow = `${w} outcome ${j + 1} ("${o.id}")`;
@@ -119,7 +120,12 @@ function check(ctx) {
       const w = `${where} choice ${i + 1}`;
       if (!isObj(ch) || typeof ch.text !== "string" || !ch.text) { E(kind, id, `${w}: needs a text`); return; }
       unknownKeys(kind, id, ch, CHOICE_KEYS);
-      if (ch.cond) walkCond(kind, id, ch.cond, w); if (ch.show) walkCond(kind, id, ch.show, w + " show"); if (ch.fx) walkFx(kind, id, ch.fx, w);
+      if (ch.cond) walkCond(kind, id, ch.cond, w);
+      if (ch.show) E(kind, id, `${w}: \`show\` is retired: use cond + ifUnmet: "hide"`);
+      if (ch.ifUnmet && !["show", "hide"].includes(ch.ifUnmet)) E(kind, id, `${w}: ifUnmet must be "show" or "hide"`);
+      if (ch.ifUnmet && !ch.cond) W(kind, id, `${w}: ifUnmet without a cond`);
+      (ch.gates || []).forEach((g, gi) => { if (!g.cond) E(kind, id, `${w} gate ${gi}: no cond`); else walkCond(kind, id, g.cond, w + " gate " + gi);
+        if (g.ifUnmet && !["show", "hide"].includes(g.ifUnmet)) E(kind, id, `${w} gate ${gi}: ifUnmet must be "show" or "hide"`); }); if (ch.fx) walkFx(kind, id, ch.fx, w);
       if (ch.next && !nextOk(ch.next, kind, id, w)) E(kind, id, `${w} ("${ch.text.slice(0, 30)}"): next scene "${JSON.stringify(ch.next)}" does not exist`);
       if (ch.roll) {
         if (!Array.isArray(ch.roll) || !ch.roll.length) E(kind, id, `${w}: roll must be a list of outcomes`);
@@ -339,7 +345,7 @@ function check(ctx) {
   });
   Object.keys(T.EVENTS).forEach(id => { const ev = T.EVENTS[id]; if (ev.area && ev.at && T.ISLANDS[ev.at] && !T.ISLANDS[ev.at].areas[ev.area]) E("event", id, `area "${ev.area}" is not an area of ${ev.at}`); });
   // ---- dialogue (FS.dialogue: content/dialogue/<npc>.js)
-  const NODE_KEYS = ["narr", "say", "again", "alt", "choices", "fx", "interject"], DCH_KEYS = ["id", "text", "alt", "cond", "show", "why", "once", "check", "pass", "fail", "next", "back", "fx", "filter"];
+  const NODE_KEYS = ["narr", "say", "again", "alt", "choices", "fx", "interject"], DCH_KEYS = ["id", "text", "alt", "cond", "ifUnmet", "gates", "why", "once", "check", "pass", "fail", "next", "back", "fx", "filter"];
   Object.keys(T.DIALOGUE).forEach(npc => { const D = T.DIALOGUE[npc], e = m => E("dialogue", npc, m);
     if (!npcOk(npc)) e("is not an npc (FS.npc) or enemy id");
     if (path.basename(file("dialogue", npc), ".js") !== npc) e(`file name must be "${npc}.js" (found ${file("dialogue", npc)})`);
@@ -360,7 +366,8 @@ function check(ctx) {
         chs.forEach(({ ch, w: cw }) => {
           Object.keys(ch).forEach(k => { if (!DCH_KEYS.includes(k)) e(`${cw}: unknown field "${k}" (allowed: ${DCH_KEYS.join(", ")})`); });
           if (typeof ch.text !== "string" || !ch.text) e(`${cw}: needs a text`);
-          ["cond", "show"].forEach(k => { if (ch[k]) walkCond("dialogue", npc, ch[k], cw); }); if (ch.fx) walkFx("dialogue", npc, ch.fx, cw);
+          if (ch.cond) walkCond("dialogue", npc, ch.cond, cw); (ch.gates || []).forEach(g => g.cond && walkCond("dialogue", npc, g.cond, cw));
+          if (ch.ifUnmet && !["show", "hide"].includes(ch.ifUnmet)) E("dialogue", npc, `${cw}: ifUnmet must be "show" or "hide"`); if (ch.fx) walkFx("dialogue", npc, ch.fx, cw);
           (ch.alt || []).forEach((a, i) => { if (!a.cond || typeof a.text !== "string") e(`${cw}: alt ${i + 1} needs { cond, text }`); else walkCond("dialogue", npc, a.cond, cw); });
           if (ch.check) { const k = ch.check; if (!T.STATS.includes(k.stat) || typeof k.dc !== "number") e(`${cw}: check needs { stat, dc }`); Object.keys(k).forEach(x => { if (!["stat", "dc", "mods", "red"].includes(x)) e(`${cw}: check has unknown field "${x}"`); });
             Object.keys(k.mods || {}).forEach(tg => { if (typeof k.mods[tg] !== "number") e(`${cw}: mods "${tg}" needs a number`); if (!knownTags.has(tg)) W("dialogue", npc, `${cw}: mods tag "${tg}" is not a known body or species tag`); });

@@ -21,7 +21,7 @@ const UI_STRINGS = {
   hoursLeft: n => `${n}h left`, tfProgress: "Transformation progress", dev: "(dev)",
   atSea: "At sea", yourShip: "Your ship", dockedAt: "docked at",
   // combat
-  foeLustImmune: "Lust: immune.", foeLustBar: "Enemy lust (full = lust victory)", resistsLust: "Resists lust", weakToLust: "Weak to lust", normalLust: "Normal lust", likes: "likes", dislikes: "dislikes",
+  foeLustImmune: "Lust: immune.", foeLustBar: "Lust", resistsLust: "Resists lust", weakToLust: "Weak to lust", normalLust: "Normal lust", likes: "likes", dislikes: "dislikes",
   attracted: x => `You are attracted to this enemy: lust dealt and taken x${x}.`, notAttracted: x => `You are not attracted to this enemy: lust dealt and taken x${x}.`,
   guard: n => `(guard ${n})`, next: "Next", lookAt: name => `Look at ${name}`, combatLog: "Combat log", block: "block", takeover: "Lust takeover", takeoverSwapped: (a, b) => `${a}/${b} cards in hand + draw swapped`,
   draw: "draw", discard: "discard", exhaust: "exhaust", turn: "turn",
@@ -34,11 +34,11 @@ const UI_STRINGS = {
   tipTags: "Tags", tipStats: "Your stats", tipFrom: "From",
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
   revealH: "Your moveset changes", handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
-  flee: n => `Flee (your Grace + Luck ${n} against theirs; failing loses the turn)`, noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender (take the loss scene)",
+  flee: n => "Flee", noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender",
   // scene choices, event hand
   choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "Start a new run", endHint: "The choice is in the cards under the text.",
   checkBadge: (label, dc, pct) => `${label} check, DC ${dc}, ${pct}%`, troubleFinds: "Trouble finds you.", ship: "Ship", notBuilt: "Not built yet", fight: "Fight", fightFoe: name => `Fight: ${name}`, escape: "Escape",
-  escapeText: "[placeholder: get away without a fight]", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
+  escapeText: "[placeholder: get away without a fight]", emptyTitle: "Nothing stirs", emptyText: "[placeholder: the table is bare. Give it time.]", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
   // side actions
   seaHint: "You are between ports. Something is happening on the water: pick a card.", yourself: "Yourself", masturbate: n => `Masturbate: relieve lust (now ${n}, 1h)`,
   sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `Sail to ${name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
@@ -48,7 +48,7 @@ const UI_STRINGS = {
   // dialogue transcript: speaker separator ("NAME - line"), your echo name, the person view's back line (prose tags; [npchim] is that NPC)
   youName: "YOU", sep: " \u2013 ", leaveNpc: "Leave [npchim] be.", npcIntroMissing: n => `[placeholder: a short intro for the ${n}]`,
   // overlays
-  lookTitle: "You, looked at closely", tabs: { body: "Appearance", measure: "Measurements", deck: "Deck", records: "Records", pack: "Pack" }, close: "Close", done: "Done",
+  lookTitle: name => `Character Sheet \u2013 ${name}`, tabs: { body: "Appearance", measure: "Measurements", deck: "Deck", records: "Records", pack: "Pack" }, close: "Close", done: "Done",
   packEmpty: "Your pack is empty.", use: "Use", notNow: "Not while something is happening", goBy: "You go by", tags: "Tags", flags: "Flags", noFlags: "No flags.", reason: "Reason",
   settingsTitle: "Content settings", settingsNote: "Stored in this browser only. They apply immediately.",
   setHide: "Hide explicit text (scenes fade to black; appearance is reduced to a summary)", setTheft: "Disable body swaps (the Imp does not offer the Deal)",

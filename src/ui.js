@@ -230,9 +230,9 @@ const clip = s => (s.length > 120 ? s.slice(0, 118).replace(/\s+\S*$/, "") + "..
 function eventCardEl(opts) {
   const d = document.createElement("div");
   d.className = "ecard " + opts.cls + (opts.disabled ? " cant" : "");
-  d.innerHTML = `<div class="eh">${opts.h}h</div><div class="eband">${esc(opts.label)}</div><div class="et">${esc(opts.title)}</div><div class="eart">${RARITY_GLYPH[opts.cls]}</div>
+  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div><div class="eband">${esc(opts.label)}</div><div class="et">${esc(opts.title)}</div><div class="eart">${RARITY_GLYPH[opts.cls] || ""}</div>
     <div class="etx">${esc(opts.text)}</div><div class="ebad">${(opts.badges || []).map(b => `<span class="${/Corruption/.test(b) ? "corr" : ""}">${esc(b)}</span>`).join("")}</div><div class="esrc">${esc(opts.src)}</div>`;
-  d.title = opts.title + " (" + opts.label + ", " + opts.h + " hours)";
+  d.title = opts.h == null ? opts.title : opts.title + " (" + opts.label + ", " + opts.h + " hours)";
   d.onclick = opts.onclick; return d;
 }
 function showFoeLook(id, body) {   // "Look at" a foe: third person, the same part model as you
@@ -261,12 +261,13 @@ function renderEvents() {
   } else if (h.kind === "ambush") {
     const def = ENEMIES[h.enemy];
     box.appendChild(eventCardEl({ cls: "ambush", label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(unlore(def.desc)), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
-    if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: US.escape, title: h.escape.text.replace(/ \(.*\)$/, ""), h: h.escape.h || 1, text: US.escapeText, badges: [h.escape.text.replace(/^[^(]*\(/, "").replace(/\)$/, "")], src: "Only offered because you qualify", onclick: () => { escapeAmbush(); render(); } }));
+    if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: US.escape, title: h.escape.text, h: h.escape.h || 1, text: US.escapeText, badges: [], src: srcName, onclick: () => { escapeAmbush(); render(); } }));
     $("eventExtra").innerHTML = "";   // no "Look at" on the Trouble card (it is in the fight's foe panel)
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
       box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(unlore(e.text).replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
         src: e.r === "common" ? (sea ? US.atSea : US.anywhere) : sea ? US.onRoute : I.areas[e.area || state.area].name + (e.area ? "" : US.island), onclick: () => { pickEvent(i); render(); } })); });
+    if (!h.cards.length) box.appendChild(eventCardEl({ cls: "empty", label: "", title: US.emptyTitle, h: null, text: US.emptyText, badges: [], src: srcName, disabled: true, onclick: () => {} }));   // nothing left here: the wait / rest button below still works
     if (isPc98()) {   // PC-98: a small corner button that lets an hour pass (REST stays in the COMMAND strip)
       $("eventExtra").innerHTML = sea ? "" : `<button id="btnWait" class="waitbtn" title="${esc(US.waitTip)}" aria-label="${esc(US.waitTip)}">${esc(US.waitIcon)}</button>`;
       if (!sea) $("btnWait").onclick = () => { pcPerson = null; waitHour(); render(); };
@@ -291,19 +292,19 @@ function renderActions() {
   const btn = (txt, why, id, cls, corrN) => `<button class="abtn ${cls || ""}" data-id="${id}" ${why ? "disabled" : ""}>${esc(txt)}${corrN ? ` <span class="corr">[+${corrN} Corruption]</span>` : ""}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
   if (state.mode === "end") {
     const e = BAD_ENDS[state.endId];
-    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p><p class="small">${US.endHint}</p>`;
+    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p>`;
   } else if (state.mode === "combat") {
-    A.innerHTML = `<h3>${US.combat}</h3><p class="small">${corr(US.combatHelp)} ${US.combatHelp2}</p>${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${US.surrender}</button>`;
+    A.innerHTML = `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${US.surrender}</button>`;
   } else if (state.mode === "talk") {
-    A.innerHTML = `<h3>${US.talking}</h3><p class="small">${US.talkHint}</p>`;
+    A.innerHTML = `<h3>${US.talking}</h3>`;
   } else if (state.mode === "scene") {
-    A.innerHTML = `<h3>${US.choose}</h3><p class="small">${US.chooseHint}</p>`;
+    A.innerHTML = `<h3>${US.choose}</h3>`;
   } else if (inAmbush()) {
-    A.innerHTML = `<h3>${US.trouble}</h3><p class="small">${US.troubleHint}</p>`;   // an ambush offers only the fight and, if you qualify, the escape (both are cards)
+    A.innerHTML = `<h3>${US.trouble}</h3>`;   // an ambush offers only the fight and, if you qualify, the escape (both are cards)
   } else if (isPc98()) {
     A.innerHTML = "";   // PC-98: walking, services, the ship and yourself live in PLACES / PEOPLE / HERE and the COMMAND strip (src/ui_pc98.js)
   } else if (state.voyage) {
-    A.innerHTML = `<h3>${US.atSea}</h3><p class="small">${US.seaHint}</p>` + `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
+    A.innerHTML = `<h3>${US.atSea}</h3>` + `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
   } else if (state.aboard) {
     const sea = seaOptions();
     A.innerHTML = `<h3>${US.yourShip}</h3>` + btn(US.sleepBunk(SHIP.sleepHours), null, "shipsleep") + btn(US.lookSelf, null, "lookself") +
@@ -317,7 +318,7 @@ function renderActions() {
       (ISLANDS[state.loc].subAreas ? btn(US.lookAround, null, "lookaround") : "") +
       `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
   }
-  if (isPc98() && state.mode === "combat") A.innerHTML = `<h3>${US.combat}</h3><p class="small">${corr(US.combatHelp)} ${US.combatHelp2}</p>`;   // flee and surrender sit by End Turn
+  if (isPc98() && state.mode === "combat") A.innerHTML = dbgView() ? `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}` : "";   // flee and surrender sit by End Turn
   if (debugOn && devMode()) A.innerHTML += debugHtml();
   A.classList.toggle("hidden", isPc98() && !A.innerHTML);
   A.querySelectorAll("button[data-id]").forEach(b => { b.onclick = () => onAction(b.getAttribute("data-id")); });
@@ -366,10 +367,12 @@ function packHtml() {
     return `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1"><b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}${it.card ? ` <i>${esc(US.inYourDeck)}: ${esc(it.card.text)}</i>` : ""}</div></div>
       ${itemUsable(id) ? `<button data-use="${id}"${state.mode === "explore" ? "" : " disabled"} title="${state.mode === "explore" ? "" : US.notNow}">${US.use}</button>` : ""}</div>`; }).join("")}</div>`;
 }
+// A small faded explainer line: Debug view only (the game is learned by playing; see docs/FORMATS.md)
+const dbgNote = s => (dbgView() ? `<p class="small">${s}</p>` : "");
 function deckHtml() {   // SELF > Deck: the current deck, slot by slot, with where each card comes from
   const p = state.player, sl = deckSlots(p);
-  return `<div id="deckList" style="font-family:var(--font-inline)"><p class="small">${esc(US.deckNote)} ${esc(US.handSizeIs(handSize(p)))}</p><div class="decklist">${sl.map(s => `<div class="card mini ${cardType(s.id)}" data-tip="card:${esc(s.id)}">${cardFace(s.id)}<div class="was">${s.was ? esc(US.deckWas(s.was)) : ""}</div></div>`).join("")}</div>${
-    sl.dropped.length ? `<p class="small">${esc(US.deckDropped)}: ${esc(sl.dropped.join(", "))}</p>` : ""}</div>`;
+  return `<div id="deckList" style="font-family:var(--font-inline)">${dbgNote(esc(US.handSizeIs(handSize(p))))}<div class="decklist">${sl.map(s => `<div class="card mini ${cardType(s.id)}" data-tip="card:${esc(s.id)}">${cardFace(s.id)}<div class="was">${s.was ? esc(US.deckWas(s.was)) : ""}</div></div>`).join("")}</div>${
+    sl.dropped.length ? dbgNote(esc(US.deckDropped) + ": " + esc(sl.dropped.join(", "))) : ""}</div>`;
 }
 let lookTab = "body";
 function lookContent(tab) {
@@ -383,7 +386,7 @@ function lookContent(tab) {
 function showLook(tab) {
   if (!state) return;
   lookTab = LOOK_TABS.some(x => x[0] === tab) ? tab : (LOOK_TABS.some(x => x[0] === lookTab) ? lookTab : "body");
-  overlay(`<h2>${US.lookTitle}</h2>
+  overlay(`<h2>${esc(US.lookTitle(state.player.name || US.you))}</h2>
     <div class="looktabs">${LOOK_TABS.map(([id, label]) => `<button class="lookbtn${id === lookTab ? " on" : ""}" data-tab="${id}">${label}</button>`).join("")}</div>
     <div id="lookBody">${lookContent(lookTab)}</div><button id="ovClose" style="margin-top:10px">${US.close}</button>`, () => {
     $("ovClose").onclick = closeOverlay;
@@ -402,7 +405,7 @@ function settingsHtml() {
 }
 function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; settings.dev = $("sDev").checked; settings.theme = $("sTheme").value; settings.proseFont = $("sProse").value; saveSettings(); applyTheme(); }
 function showSettings() {
-  overlay(`<h2>${US.settingsTitle}</h2>${settingsHtml()}<p class="small">${US.settingsNote}</p><button id="ovClose">${US.done}</button>`,
+  overlay(`<h2>${US.settingsTitle}</h2>${settingsHtml()}<button id="ovClose">${US.done}</button>`,
     () => { $("ovClose").onclick = () => { readSettings(); closeOverlay(); render(); }; });
 }
 function showGate() {   // v0.6: just the age confirmation; content settings live in the Settings menu
@@ -416,13 +419,12 @@ const ORIENT_OPTS = Object.keys(ORIENTATIONS).map(k => [k, ORIENTATIONS[k]]);
 function originStats(o) { return STATS.map(s => STAT_NAMES[s] + " " + ORIGINS[o].stats[s]).join(", "); }
 function showCreation() {
   overlay(`<h2>${US.whoTitle}</h2>
-    <p class="small" style="font-family:var(--font-inline)">[placeholder: your people have chosen you as a tribute.] Everything here can be changed later in the game, and your original record is kept.</p>
+    <p class="small" style="font-family:var(--font-inline)">[placeholder: your people have chosen you as a tribute.]</p>
     <label>${US.name} <input type="text" id="cName" maxlength="24" value="" placeholder="Name"></label>
     <label>${US.proLabel} ${sel("cPro", PRO_OPTS, "she")}</label>
-    <label>${US.attractedTo} ${sel("cOrient", ORIENT_OPTS, "both")} <span class="small">${US.attractedNote}</span></label>
+    <label>${US.attractedTo} ${sel("cOrient", ORIENT_OPTS, "both")}</label>
     <label>${US.origin} ${sel("cOrigin", Object.keys(ORIGINS).map(k => [k, ORIGINS[k].label]), "human")} <span class="small" id="cOriginStats"></span></label>
     <label>${US.bodyLabel} ${sel("cSex", [["f", US.sexF], ["m", US.sexM]], "f")}</label>
-    <p class="small" style="font-family:var(--font-inline)">${US.originNote}</p>
     <button id="ovBegin">${US.begin}</button>`, () => {
     const upd = () => { $("cOriginStats").textContent = originStats($("cOrigin").value); }; $("cOrigin").onchange = upd; upd();
     $("cSex").onchange = () => { if (!$("cName").dataset.touchedPro) $("cPro").value = $("cSex").value === "f" ? "she" : "he"; };

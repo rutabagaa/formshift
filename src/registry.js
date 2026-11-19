@@ -9,7 +9,7 @@ const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
 const TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
-const SPECIES_LABEL = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
+const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {};
 function reg(kind, table, id, def) {
   if (typeof id !== "string" || !id) throw new Error(`content: ${kind} needs a string id (${CUR_FILE})`);
@@ -72,10 +72,12 @@ FS.genitals = (sp, spec) => {
   });
 };
 // A species: label, body-number baselines, genital shape, TF slot priority, the matching Form preset and its out-of-combat relief text.
+//   label, labelF (female name, optional), labelTaurF / labelTaur (taur names, optional)
 //   relieve: { cock: [prose, ...], pussy: [prose, ...], climaxCock: prose, climaxPussy: prose }
 FS.species = (id, def) => {
   CUR_SPECIES.push(id); SRC["species:" + id] = CUR_FILE;
   if (def.label) SPECIES_LABEL[id] = def.label;
+  if (def.labelF) SPECIES_LABEL_F[id] = def.labelF;   // the name for a female body of this species (minotaur / cow-girl); else label
   if (def.endow) ENDOW_BASE[id] = def.endow;
   if (def.shape) GENITAL_SHAPE[id] = def.shape;
   if (def.tfPriority) TF_PRIORITY[id] = def.tfPriority;

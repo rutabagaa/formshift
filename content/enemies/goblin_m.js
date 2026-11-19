@@ -10,6 +10,6 @@ FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: 
     mental: 22, weak: "lust", goal: "hp", moves: ["Cutlass Slash", "Lunge", "Jeer"] });
 
 // A loss may change you only if the foe has a reason (ENEMIES[*].reason: contagious or converter). See docs/COMBAT_AUDIT.md.
-FS.scene("win_goblin_m", { text: `[placeholder: win scene, Goblin Pirate (M)]`, choices: [{ text: "Take his purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
+FS.scene("win_goblin_m", { text: `[placeholder: win scene, Goblin Pirate (M)]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
 
 FS.scene("lose_goblin_m", { text: `[placeholder: loss scene, Goblin Pirate (M). He takes coin]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });

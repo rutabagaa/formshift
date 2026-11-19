@@ -287,7 +287,7 @@ function foeLook(id, body) {
     .filter(r => P(r[1]).species !== null || r[1] === "genitals").map(r => [r[0], P(r[1]).name]);
   const rows = measurements(c).filter(r => !settings.hideExplicit || ["Height", "Weight", "Build"].includes(r[0]));
   const flags = kinkTagsOf(def, c).slice(), vr = c.variant && (def.variants || []).find(x => x.id === c.variant);
-  return { id, name: def.name, species: SPECIES_LABEL[def.species] || def.species, archetype: def.archetype, sex: sexOf(c) === "f" ? "female" : "male", reason: def.reason,
+  return { id, name: def.name, species: speciesLabel(def.species, c), archetype: def.archetype, sex: sexOf(c) === "f" ? "female" : "male", reason: def.reason,
     paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${heightText(c)} tall, about ${weightLb(c)} lb.`.replace(/^./, m => m.toUpperCase())].concat(vr ? [prose(vr.desc, { c })] : []),
     parts: partRows, rows, flags, tags: Array.from(d.tags) };
 }

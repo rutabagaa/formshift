@@ -3,7 +3,7 @@
 FS.card("Udder Smother", { tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 8 }], text: "Deal 6 damage. Apply 8 lust." });
 FS.card("Hip Check", { tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
 FS.card("Fresh Milk", { tags: ["Cow", "Milk"], replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 6 }, { k: "cowgirl", n: 1 }],
-  text: "Feed the target: apply 6 lust. One step toward a cowgirl: a part turns cow (or female), and the chest, ass and height grow. Cooldown 2." });
+  text: "Feed the target: apply 6 lust. Her milk changes you, a little at a time. Cooldown 2." });
 FS.card("Herd Lullaby", { tags: ["Cow", "Conditioning"], replaces: "Focus", fx: [{ k: "mental", n: 8 }], text: "Erode 8 Mental." });
 FS.card("Big Hug", { tags: ["Cow"], replaces: "Guard", tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }], text: "Deal 10 damage. Apply 12 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("cowgirl", { name: "Cowgirl", species: "bull", archetype: "doting milkmaid", sex: "f", hp: 44, reason: "converter", heightRange: [198, 214],
@@ -15,7 +15,7 @@ FS.enemy("cowgirl", { name: "Cowgirl", species: "bull", archetype: "doting milkm
 
 FS.scene("win_cowgirl", { text: `[placeholder: the cowgirl sits down hard in the grass, flushed and pouting. "Well! You didn't have to be so rough." Across the field, a very large bull has stopped grazing to watch you.]`,
     fx: [{ k: "flag", f: "beat_cowgirl" }],
-    choices: [{ text: "Take her coin (6 coin)", fx: [{ k: "coin", n: 6 }] }, { text: "Let her feed you anyway (cowgirl change)", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 6 }, { k: "hp", n: 10 }] }, { text: "Walk away" }] });
+    choices: [{ text: "Take her coin", fx: [{ k: "coin", n: 6 }] }, { text: "Let her feed you anyway", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 6 }, { k: "hp", n: 10 }] }, { text: "Walk away" }] });
 
 FS.scene("lose_cowgirl", { text: `[placeholder: the cowgirl scoops you up like a calf and settles you in her lap with your face against her chest. She doesn't let you up until you've drunk your fill, and then some. "There. Isn't that better? You'll fill out lovely."]`,
     fx: [{ k: "cowgirl", n: 2 }, { k: "mental", n: -2 }] });

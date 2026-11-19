@@ -23,15 +23,15 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
 const isDecline = ch => ch.decline || /^(Decline|Leave|Walk on|Walk away|Ignore|Refuse|Look away)\b/i.test(ch.text);
 function drunkAutoChoice() {
   if (!hasStatus("drunk") || state.mode !== "scene" || rand() >= STATUSES.drunk.autoChoice) return;
-  const all = allChoices(sceneDef(state.scene.id, state.scene.v)), ok = all.map((c, i) => ({ c, i })).filter(x => !isDecline(x.c) && choiceShown(x.c) && checkCond(x.c.cond));
+  const all = allChoices(sceneDef(state.scene.id, state.scene.v)), ok = all.map((c, i) => ({ c, i })).filter(x => !isDecline(x.c) && choiceGate(x.c).ok);
   if (!ok.length) return;
   const pick = ok[randInt(ok.length)]; log(`*You are drunk, and the choice makes itself: "${pick.c.text}".*`); chooseScene(pick.i);
 }
-const choiceShown = c => !c.show || checkCond(c.show);   // choice key `show`: a cond that decides whether the choice is listed at all (cond only greys it out)
+const choiceShown = c => !choiceGate(c).hidden;   // see choiceGate (body.js): cond + ifUnmet "show" | "hide"
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: c.text, ok: checkCond(c.cond), why: c.why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
+  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: c.text, ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
     check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
@@ -50,7 +50,7 @@ function chooseScene(i) {
 }
 function chooseScene0(i) {
   const s = sceneDef(state.scene.id, state.scene.v), ch = allChoices(s)[i];
-  if (!ch || !choiceShown(ch) || !checkCond(ch.cond)) return false;
+  if (!ch || !choiceGate(ch).ok) return false;
   state.scene = null; state.mode = "explore";
   if (ch.h) advance(ch.h);
   if (ch.check) {

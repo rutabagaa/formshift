@@ -5,7 +5,7 @@ FS.island("perryn", { name: "Port Perryn", short: "Perryn",
     services: [
       { text: "Visit the healer [placeholder NPC]", scene: "svc_healer", h: 1 },
       { text: "Browse the tonic stall [placeholder NPC]", scene: "svc_tonics", h: 1 },
-      { text: "Rent a bunk (5 coin, sleep 8 hours)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] }
+      { text: "Rent a bunk (5 coin)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] }
     ] });
 
 FS.note("perryn_wall_read", { at: "perryn", text: "[placeholder] Your name is scratched into the wall of tributes." });

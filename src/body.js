@@ -140,6 +140,15 @@ function getMods(c) {
   (c.curses || []).forEach(id => { if (CURSES[id]) add(CURSES[id].mods); });   // curses are persistent conditions with real effects
   return m;
 }
+// Choice gates (scene, event and dialogue choices). A choice's `cond` is a gate; its `ifUnmet` says what happens while the cond fails:
+//   "show" (the default): listed greyed out, with the choice's `why` (or "Not available.")
+//   "hide": not listed at all until the cond holds
+// A choice that needs both kinds lists them in `gates: [{ cond, ifUnmet, why }]` (checked with `cond` first, in order; any failing hide gate hides it).
+function choiceGate(ch) {
+  const gates = (ch.cond ? [{ cond: ch.cond, ifUnmet: ch.ifUnmet, why: ch.why }] : []).concat(ch.gates || []); let why = null;
+  for (const g of gates) if (!checkCond(g.cond)) { if (g.ifUnmet === "hide") return { hidden: true, ok: false, why: null }; if (why === null) why = g.why || ch.why || "Not available."; }
+  return { hidden: false, ok: why === null, why };
+}
 function checkCond(k, c) {
   if (!k) return true; c = c || state.player;
   const arr = v => (Array.isArray(v) ? v : [v]);
@@ -250,25 +259,27 @@ function applyPressure(formId, n) {
   if (state.tfPressure[formId] >= TF_PRESSURE_THRESHOLD) { state.tfPressure[formId] = 0; log(`*The ${formId} pressure breaks, and the change takes hold.*`); transformToward(p, formId, 1); }
   else log(`*${formId} pressure ${state.tfPressure[formId]}/${TF_PRESSURE_THRESHOLD}.*`);
 }
-// Cowgirl TF (fx { k: "cowgirl", n }): n progressive steps toward a Huge cowgirl. Each step changes ONE part (a cow part via the bull TF priority, or the
-// genitals to a cow pussy once two cow parts are in or nothing else is left) and grows the body: breasts (+2 while under COWGIRL_BUST, else +1), ass +1, height +1;
-// the first step also softens the build. Locks (hex, herd accessories) are respected. Returns how many parts changed.
+// Cowgirl TF (fx { k: "cowgirl", n }): n steps toward a Huge cowgirl, ONE element per step (n is held to TF_STEP_MAX). The steps take turns, tracked on
+// c.body.cowStep: a body area (a cow part via the bull TF priority, the sex to a cow pussy once two cow parts are in, or a soft build), then breasts
+// (+2 cups while under COWGIRL_BUST, else +1), then ass and hips, then height. A step with nothing left to do passes to the next kind. Locks are respected.
 function cowgirlTf(c, n, quiet) {
-  let changed = 0; const me = c === state.player, say = m => { if (!quiet && me) log("*" + m + "*"); };
-  for (let k = 0; k < (n || 1); k++) {
-    const slots = differingSlots(c, "bull").filter(s => s !== "genitals"), cowParts = derive(c).species.bull || 0;
-    const fem = c.parts.genitals !== "bull_f" && !slotLocked(c, "genitals") && (cowParts >= 2 || !slots.length);
-    if (fem) { transformPart(c, "genitals", "bull_f", me && !quiet); changed++; }
-    else if (slots.length) { const sl = slots[randInt(Math.min(3, slots.length))]; transformPart(c, sl, formTarget(c, "bull", sl), me && !quiet); changed++; }
-    if (c.parts.torso !== "soft") { c.parts.torso = "soft"; say("Your frame softens and widens at the hips: a heavier, more womanly build."); }
-    growBody(c, "bust", c.body.breasts < COWGIRL_BUST ? 2 : 1, quiet); growBody(c, "ass", 1, quiet); growBody(c, "height", 1, quiet);
+  const me = c === state.player; let changed = 0;
+  const area = () => {
+    const slots = differingSlots(c, "bull").filter(s => s !== "genitals"), cow = derive(c).species.bull || 0;
+    if (c.parts.genitals !== "bull_f" && !slotLocked(c, "genitals") && (cow >= 2 || !slots.length)) { transformPart(c, "genitals", "bull_f", me && !quiet); return true; }
+    if (slots.length) { const sl = slots[randInt(Math.min(3, slots.length))]; transformPart(c, sl, formTarget(c, "bull", sl), me && !quiet); return true; }
+    if (c.parts.torso !== "soft") { c.parts.torso = "soft"; if (me && !quiet) log("*Your frame softens and widens at the hips: a heavier, more womanly build.*"); return true; }
+    return false; };
+  const kinds = [area, () => !!growBody(c, "bust", c.body.breasts < COWGIRL_BUST ? 2 : 1, quiet), () => !!growBody(c, "ass", 1, quiet), () => !!growBody(c, "height", 1, quiet)];
+  for (let k = 0; k < Math.min(n || 1, TF_STEP_MAX); k++) {
+    for (let tries = 0; tries < kinds.length; tries++) { const at = (c.body.cowStep || 0) % kinds.length; c.body.cowStep = at + 1; if (kinds[at]()) { changed++; break; } }
   }
   return changed;
 }
 // Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
-function transformToward(c, formId, n) {
+function transformToward(c, formId, n) {   // n is held to TF_STEP_MAX: no single change remakes a whole body (a body swap is the exception)
   const changed = [];
-  for (let step = 0; step < n; step++) {
+  for (let step = 0; step < Math.min(n, TF_STEP_MAX); step++) {
     const cand = differingSlots(c, formId);
     if (!cand.length) break;
     const slot = cand[randInt(Math.min(3, cand.length))];

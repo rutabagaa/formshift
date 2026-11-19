@@ -225,10 +225,10 @@ FS.npc("otter_deckhand", { name: "Otter Deckhand",
 
 **Prejudice** reads your form (tags and species). Prose: `[if prej]` any match, `[if prej:wary]` that reaction, `[if prej:<npc>:<reaction or any>]`; `[prejtag]` is what triggered it (`monstrous`), `[prejreaction]` the reaction word; both are empty with no match, and `[prejtag:<npc>]` names an NPC. Cond objects: `{ prej: true }` (any), `{ prej: "wary" }` or a list, `{ notPrej: true }`. First reactions pair with `[if first]`: `[if first][if prej]...[/if][/if]`. No affection hook yet: `rel` on thieves is still just a placeholder.
 
-**Branching.** A choice greys with its `why`; `show` hides it. `next` (on a choice, a pass / fail branch or a roll outcome) can be a branch list: the first entry whose cond holds wins, and the last must be a plain fallback. The branch is decided when you choose, before the fx run.
+**Branching.** A choice's `cond` gates it, and `ifUnmet` picks what a failing cond does: `"show"` (default) lists it greyed with its `why`, `"hide"` leaves it out until the cond holds. A choice that needs both lists them in `gates: [{ cond, ifUnmet, why }]`. `next` (on a choice, a pass / fail branch or a roll outcome) can be a branch list: the first entry whose cond holds wins, and the last must be a plain fallback. The branch is decided when you choose, before the fx run.
 
 ```js
-{ text: "Ask for a private tour", show: { tag: "cock" }, cond: { fit: ["small", "ok"] }, why: "Too big for the porter.",
+{ text: "Ask for a private tour", gates: [{ cond: { tag: "cock" }, ifUnmet: "hide" }, { cond: { fit: ["small", "ok"] }, why: "Too big for the porter." }],
   next: [{ cond: { prej: true }, scene: "t_porter_wary" }, { cond: { fit: "prefer" }, scene: "t_porter_prefer" }, "t_porter_ok"] }
 ```
 A worked example is `content/events/tsuzumi/t_porters.js` (placeholder NPC data: `otter_deckhand`, `tanuki_porter`, `nuki`, and the `goblin_f` enemy).

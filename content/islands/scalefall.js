@@ -6,13 +6,13 @@ FS.island("scalefall", { name: "Scalefall", short: "Scalefall", dock: "beach",
       beach: { name: "Black Beach", desc: `[placeholder: describe the black beach where your ship is pulled up]` },
       flats: { name: "Ash Flats", desc: `[placeholder: describe the ash flats]`,
         ambush: { chance: 0.45, list: [
-          { enemy: "imp", w: 3, escape: { text: "Refuse the offer (Will 7+)", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } },
-          { enemy: "orc", w: 1, escape: { text: "Face him down (Will 7+)", cond: { statGte: { will: 7 } }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
+          { enemy: "imp", w: 3, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } },
+          { enemy: "orc", w: 1, escape: { text: "Face him down", cond: { statGte: { will: 7 } }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
         ] } },
       roost: { name: "Roost", desc: `[placeholder: describe the dragon roost]` }
     },
     services: [
-      { text: "Sleep in the warm stone (sleep 8 hours)", scene: "svc_warm", h: 8 }
+      { text: "Sleep in the warm stone", scene: "svc_warm", h: 8 }
     ] });
 
 FS.note("hoard_open", { at: "scalefall", text: "[placeholder] The sealed door in the roost stands open." });

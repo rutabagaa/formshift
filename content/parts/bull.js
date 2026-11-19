@@ -34,7 +34,7 @@ FS.genitals("bull", {
 });
 
 FS.species("bull", {
-  label: "minotaur",
+  label: "minotaur", labelF: "cow-girl",
   endow: {"cockLen":12,"vagDepth":9,"vagLoose":3},
   shape: {"girth":0.22,"ball":0.3,"flare":1,"flareName":""},
   tfPriority: ["lowerBody","head","horns","tail","covering","arms","wings","genitals"],

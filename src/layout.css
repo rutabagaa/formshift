@@ -173,3 +173,6 @@
   #fsTip .tipstat { margin-top: 6px; border-top: 1px dotted var(--line); padding-top: 4px; }
   .lore { border-bottom: 1px dotted currentColor; color: var(--c-lore, #9fc7e8); cursor: help; }
   .ctags { color: var(--muted); }
+
+/* an empty event table: one bare placeholder card (the wait / rest button still works) */
+.ecard.empty { opacity: .55; border-style: dashed; cursor: default; }

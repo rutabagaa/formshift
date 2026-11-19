@@ -1,11 +1,17 @@
 // ---------------------------------------------------------------- src/prose.js: the prose tag language and Look-at-yourself text
 
 // ---------------------------------------------------------------- prose parser (tiny tag language)
+// A species' name for this body: sex-aware (labelF for a female body: a female minotaur is a cow-girl) and taur-aware (stag-taur / doe-taur).
+function speciesLabel(k, c) {
+  const f = c && c.parts && sexOf(c) === "f", taur = c && derive(c).tags.has("taur");
+  if (k === "stag" && taur) return f ? "doe-taur" : "stag-taur";
+  return (f && SPECIES_LABEL_F[k]) || SPECIES_LABEL[k] || k;
+}
 function raceLabel(c) {
   const d = derive(c), keys = Object.keys(d.species);
   if (!d.nonhuman) return d.tags.has("elf") && !d.tags.has("orc") ? "elf" : d.tags.has("orc") && !d.tags.has("elf") ? "orc" : "human";
   if (!keys.length) return "human";
-  const lab = k => (k === "stag" && d.tags.has("taur") ? "stag-taur" : SPECIES_LABEL[k]);
+  const lab = k => speciesLabel(k, c);
   if (keys.length === 1) return lab(keys[0]);
   keys.sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1));
   return lab(keys[0]) + " with " + keys.slice(1).map(lab).join(" and ") + " traits";
@@ -124,7 +130,7 @@ function describeBody(c) {
   paras.push(r(P("chest").desc));
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   const g = settings.hideExplicit
-    ? `Below the waist you are [if male]male[else]female[/if]-bodied, ${SPECIES_LABEL[P("genitals").species]} in shape, and you will leave the details to yourself.`
+    ? `Below the waist you are [if male]male[else]female[/if]-bodied, ${speciesLabel(P("genitals").species, c)} in shape, and you will leave the details to yourself.`
     : P("genitals").desc + TAUR_GENITAL_NOTE;
   paras.push(r(g));
   const mood = [];

@@ -1,5 +1,5 @@
 // The Herd Bull guards Hollis Farm's cows. He ignores you until you beat a cowgirl (flag beat_cowgirl); then he is very hard and very aggressive, and can't be fled.
-// Each loss rolls ONE effect from the pool below (more cowgirl, a lock accessory, a cow name, Bull-Broken, Herd-Bound). With both Bull-Broken and Herd-Bound, a loss can end the run.
+// Each loss is one cowgirl TF step, then rolls ONE effect from the pool below (more cowgirl, a lock accessory, a cow name, Bull-Broken, Herd-Bound). With both Bull-Broken and Herd-Bound, a loss can end the run.
 FS.card("Horn Hook", { tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
 FS.card("Trample", { tags: ["Cow"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22, pierce: true }], text: "Deal 22 damage. Ignores block. Wound up a turn ahead. Cooldown 3." });
 FS.card("Bellow", { tags: ["Cow", "Conditioning"], replaces: "Flirt", fx: [{ k: "mental", n: 10 }, { k: "weaken" }], text: "Erode 10 Mental. The target's next attack deals half." });
@@ -14,7 +14,7 @@ FS.enemy("herd_bull", { name: "Herd Bull", species: "bull", archetype: "jealous 
     mental: 40, weak: "lust", goal: "hp", moves: ["Horn Hook", "Trample", "Bellow", "Claim", "Stamp and Snort", "Frenzy"] });
 
 FS.scene("win_herd_bull", { text: `[placeholder: the Herd Bull goes down on his knees, blowing hard. The cows at the fence have gone very quiet.]`,
-    choices: [{ text: "Take his coin (12 coin)", fx: [{ k: "coin", n: 12 }] }, { text: "Walk away" }] });
+    choices: [{ text: "Take his coin", fx: [{ k: "coin", n: 12 }] }, { text: "Walk away" }] });
 
 // The loss pool. Conds keep an effect from repeating; weights are placeholders. The prose is placeholder throughout.
 const HERD_COW_NAMES = ["Daisy", "Buttercup", "Clover", "Bessie", "Honey", "Maple", "Peaches", "Dolly", "Nellie", "Rosie"];
@@ -22,7 +22,7 @@ const HERD_LOCK = (id, what) => ({ id: "lock_" + id.toLowerCase().replace(/\W+/g
   text: `[placeholder: while you're still dazed, the farmhands fit you with ${what}. Something about home slips out of reach as they do.]`,
   fx: [{ k: "curse", pool: [id] }, { k: "mental", n: -5 }, { k: "record", art: "a cow of Hollis Farm" }] });
 FS.scene("lose_herd_bull", { text: `[placeholder: the Herd Bull pins you in the mud and takes his time making clear whose farm this is.]`,
-    fx: [{ k: "roll", list: [
+    fx: [{ k: "cowgirl", n: 1 }, { k: "roll", list: [
       { id: "more_cow", w: 4, text: `[placeholder: afterwards the cows take turns feeding you, and you grow into it.]`,
         fx: [{ k: "cowgirl", n: 2 }, { k: "mental", n: -3 }] },
       HERD_LOCK("Cowbell", "a cowbell on a collar"), HERD_LOCK("Ear Tag", "an ear tag"), HERD_LOCK("Nipple Rings", "a pair of nipple rings"), HERD_LOCK("Nose Ring", "a nose ring"),

@@ -1,4 +1,4 @@
-// Ordinary cards: the 8-slot baseline (Strike x4, Guard x2, Flirt, Focus) and the part / rule signature cards that replace slots in it.
+// Ordinary cards: the 10-slot baseline (Strike x5, Guard x3, Flirt, Focus) and the part / rule signature cards that replace slots in it.
 // One card is played per turn, so each card is worth a whole turn. Fields: text, fx, replaces (card id or list: the slot it takes; else a spare Strike or Guard),
 // tags (keywords, content/tags/; most are read off the fx), cd, tele (a foe winds it up one turn ahead), keepOnSwap, exhaust, unplayable, trig, clear. See docs/FORMATS.md.
 
