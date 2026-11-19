@@ -10,7 +10,7 @@ const UI_STRINGS = {
   statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
   openHours: (a, b) => `${String(a).padStart(2, "0")}:00-${String(b % 24).padStart(2, "0")}:00`, leavesIn: n => `${n}h left`,
-  waitTip: "Wait an hour", waitIcon: "zzz",
+  continueTip: "Continue (Space, Enter or 1)", waitTip: "Wait an hour", waitIcon: "zzz",
   pcNotNow: "Not now.", chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
   tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",

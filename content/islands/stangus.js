@@ -4,7 +4,7 @@ FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
     arrive: `[placeholder: you arrive at St. Angus]`,
     areas: {
       landing: { name: "Landing", desc: `[placeholder: describe the landing stage where the ferries and cattle barges come in]` },
-      farmlands: { name: "Farmlands", drawChance: 0.45, desc: `[placeholder: describe the farmlands]`,
+      farmlands: { name: "Farmlands", drawChance: 0.33, desc: `[placeholder: describe the farmlands]`,
         ambush: { chance: 0.25, list: [
           { enemy: "minotaur", w: 1, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
         ] } },

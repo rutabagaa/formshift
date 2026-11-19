@@ -36,7 +36,8 @@
   .theme-pc98 #log { font-family: var(--font-prose); font-size: var(--font-prose-size); line-height: 1.3; }
   .theme-pc98 #log p { margin: 0 0 12px 0; }
   .theme-pc98 #log p.sys { font-family: var(--font-ui-small); font-size: 13px; color: var(--pc-muted); }
-  .theme-pc98 #log p.last::after, .theme-pc98 #combatLog p:last-child::after { content: " \25BC"; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 13px; animation: pcblink 1s steps(1) infinite; }
+  .theme-pc98 .morebtn { border: none; background: none; padding: 0 4px; margin-left: 4px; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 14px; cursor: pointer; animation: pcblink 1s steps(1) infinite; }
+  .theme-pc98 .morebtn:hover, .theme-pc98 .morebtn:focus-visible { background: var(--pc-cursor) !important; color: var(--pc-ground) !important; animation: none; }
   @keyframes pcblink { 50% { opacity: 0; } }
   /* Disco-style transcript: NAME in caps and colour, then the line; your picks echo as YOU; choices are plain inline lines */
   .theme-pc98 #log .tl .who { font-family: var(--font-prose); font-weight: normal; letter-spacing: 1px; color: var(--pc-cyan); }

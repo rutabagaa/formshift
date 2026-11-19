@@ -358,7 +358,8 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 #log { font-family: var(--font-prose); font-size: var(--font-prose-size); line-height: 1.3; }
   .theme-pc98 #log p { margin: 0 0 12px 0; }
   .theme-pc98 #log p.sys { font-family: var(--font-ui-small); font-size: 13px; color: var(--pc-muted); }
-  .theme-pc98 #log p.last::after, .theme-pc98 #combatLog p:last-child::after { content: " \25BC"; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 13px; animation: pcblink 1s steps(1) infinite; }
+  .theme-pc98 .morebtn { border: none; background: none; padding: 0 4px; margin-left: 4px; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 14px; cursor: pointer; animation: pcblink 1s steps(1) infinite; }
+  .theme-pc98 .morebtn:hover, .theme-pc98 .morebtn:focus-visible { background: var(--pc-cursor) !important; color: var(--pc-ground) !important; animation: none; }
   @keyframes pcblink { 50% { opacity: 0; } }
   /* Disco-style transcript: NAME in caps and colour, then the line; your picks echo as YOU; choices are plain inline lines */
   .theme-pc98 #log .tl .who { font-family: var(--font-prose); font-weight: normal; letter-spacing: 1px; color: var(--pc-cyan); }
@@ -672,7 +673,7 @@ const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neithe
 // ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
 // Ashore event cards (src/world.js): hourly draw chance per area (an area's drawChance overrides), max random cards per area (cap overrides),
 // hours a random card stays (an event's lasts overrides), and the most hours an area rolls when you come back after a long time.
-const DRAW_CHANCE = 0.35, CARD_CAP = 3, EVENT_LASTS = 6, CARD_CATCHUP = 24;
+const DRAW_CHANCE = 0.25, CARD_CAP = 3, EVENT_LASTS = 6, CARD_CATCHUP = 24;
 // Weekdays for fixed cards' days: day 1 (4 March) is a Wednesday.
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], START_WEEKDAY = 2;
 const START_HOUR = 8;            // day 1 begins at 08:00
@@ -1831,7 +1832,7 @@ FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
     arrive: `[placeholder: you arrive at St. Angus]`,
     areas: {
       landing: { name: "Landing", desc: `[placeholder: describe the landing stage where the ferries and cattle barges come in]` },
-      farmlands: { name: "Farmlands", drawChance: 0.45, desc: `[placeholder: describe the farmlands]`,
+      farmlands: { name: "Farmlands", drawChance: 0.33, desc: `[placeholder: describe the farmlands]`,
         ambush: { chance: 0.25, list: [
           { enemy: "minotaur", w: 1, escape: { text: "Stay downwind and slip past (Grace 7+)", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
         ] } },
@@ -1856,7 +1857,7 @@ FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
     arrive: `[placeholder: you arrive at Tsuzumi Isle]`,
     areas: {
       pier: { name: "Pier", desc: `[placeholder: describe the resort pier and its lanterns]` },
-      veranda: { name: "Veranda", drawChance: 0.5, cap: 4, desc: `[placeholder: describe the veranda and the casino floor]` },
+      veranda: { name: "Veranda", drawChance: 0.38, cap: 4, desc: `[placeholder: describe the veranda and the casino floor]` },
       springs: { name: "Hot Springs", desc: `[placeholder: describe the hot springs]` },
       path: { name: "Lantern Path", desc: `[placeholder: describe the lantern path]`,
         ambush: { chance: 0.4, list: [
@@ -1877,11 +1878,11 @@ CUR_FILE = "content/areas/perryn.js";
 // Port Perryn as sub-areas (docs/FORMATS.md, sub-areas). Southern Docks and Underdock are the old Docks and Underbridge (same text, events and encounters).
 // Market Street and Fishery are new, with placeholder text. Events keep their own area: (southern_docks / underdock).
 FS.areas("perryn", {
-  southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.5,   // busy: more cards turn up
+  southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.38,   // busy: more cards turn up
     desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otters and seals haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
     brief: `[placeholder: brief line for the Southern Docks on a revisit]`,
     links: { market_street: true, underdock: true, fishery: true } },
-  market_street: { name: "Market Street", danger: "safe", drawChance: 0.5,
+  market_street: { name: "Market Street", danger: "safe", drawChance: 0.38,
     desc: `[placeholder: Market Street. Stalls on lashed rafts, awnings, the tonic seller and the healer's sign][if firstvisit] [placeholder: a first-visit line][/if]`,
     brief: `[placeholder: brief line for Market Street on a revisit]`,
     links: { underdock: true } },
@@ -3916,7 +3917,7 @@ const UI_STRINGS = {
   statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
   openHours: (a, b) => `${String(a).padStart(2, "0")}:00-${String(b % 24).padStart(2, "0")}:00`, leavesIn: n => `${n}h left`,
-  waitTip: "Wait an hour", waitIcon: "zzz",
+  continueTip: "Continue (Space, Enter or 1)", waitTip: "Wait an hour", waitIcon: "zzz",
   pcNotNow: "Not now.", chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
   tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",
@@ -4049,9 +4050,11 @@ function keepOrSnap(el, sig, prevTop) { if (sig !== el.dataset.sig) { el.dataset
 function renderLog() {
   const L = $("log"), ch = inlineChoices(), n = state.log.length, top = L.scrollTop;
   let cut = -1; if (ch && ch.dim) for (let i = n - 1; i >= 0; i--) if (state.log[i].indexOf(US.youName + ": ") === 0) { cut = i; break; }
-  const html = state.log.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === n - 1 ? " last" : ""))).join("") + (ch ? `<div class="ichoices">${ch.html}</div>` : "");
+  let html = state.log.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === n - 1 ? " last" : ""))).join("");
+  if (ch && ch.more) html = html.replace(/<\/p>$/, ` <button class="morebtn" data-id="${ch.more}" title="${esc(US.continueTip)}" aria-label="${esc(US.continueTip)}">\u25BC</button></p>`);   // only "Continue": the blinking arrow is the prompt
+  else if (ch) html += `<div class="ichoices">${ch.html}</div>`;
   L.innerHTML = html;
-  if (ch) L.querySelectorAll(".ichoices button[data-id]").forEach(b => { b.onclick = () => ch.pick(b.getAttribute("data-id")); });
+  if (ch) L.querySelectorAll(".ichoices button[data-id], .morebtn").forEach(b => { b.onclick = () => ch.pick(b.getAttribute("data-id")); });
   keepOrSnap(L, n + "|" + (state.log[n - 1] || "") + "|" + (ch ? ch.html.length : 0), top);
 }
 function choiceLine(c, n, id) {   // one numbered inline choice: text, check odds, the reason it is greyed
@@ -4082,9 +4085,9 @@ function renderCombat() {
   ["combatPanel", "combatLog", "handbar"].forEach(id => $(id).classList.toggle("hidden", !show));
   if (!show) return;
   const e = cb.enemy, def = ENEMIES[cb.enemyId], it = intentOf(cb), L = def.lust;
-  const lustInfo = L.max <= 0 ? `<div class="small">${US.foeLustImmune} ${esc(L.note)}</div>`
-    : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${dbgView() && L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${dbgView() && L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`;
-  const att = attractedTo(state.player, def.sex), orientInfo = att === null ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
+  const lustInfo = L.max <= 0 ? `<div class="small">${US.foeLustImmune}${dbgView() ? " " + esc(L.note) : ""}</div>`   // trait notes and the attraction line: Debug view only
+    : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + (!dbgView() ? "" : `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${dbgView() && L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${dbgView() && L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`);
+  const att = attractedTo(state.player, def.sex), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
   $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${orientInfo}<div class="intent">${US.next}: ${esc(intentText(it))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
   const lines = (cb.log || []).slice(-40), CL = $("combatLog"), top = CL.scrollTop;
@@ -4142,7 +4145,7 @@ function renderEvents() {
     const def = ENEMIES[h.enemy];
     box.appendChild(eventCardEl({ cls: "ambush", label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(def.desc), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
     if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: US.escape, title: h.escape.text.replace(/ \(.*\)$/, ""), h: h.escape.h || 1, text: US.escapeText, badges: [h.escape.text.replace(/^[^(]*\(/, "").replace(/\)$/, "")], src: "Only offered because you qualify", onclick: () => { escapeAmbush(); render(); } }));
-    $("eventExtra").innerHTML = `<button id="btnLookAmb">${esc(US.lookAt(def.name))}</button>`; $("btnLookAmb").onclick = () => showFoeLook(h.enemy, h.body);
+    $("eventExtra").innerHTML = "";   // no "Look at" on the Trouble card (it is in the fight's foe panel)
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
       box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(e.text.replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
@@ -4461,7 +4464,8 @@ function sceneInline() {   // PC-98: scene choices (or a new run after a bad end
   const items = end ? [{ id: "new", text: US.newRun, ok: true }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
   const html = items.map((c, n) => `<button class="dchoice${c.ok ? "" : " off"}" data-id="${c.id}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${esc(c.text)}${(c.badges || []).length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`).join("");
-  return { html, pick: id => onAction(id) };
+  const only = !end && items.length === 1 && items[0].ok && items[0].text === "Continue";   // nothing to choose: the blinking arrow is the prompt
+  return { html, more: only ? items[0].id : null, pick: id => onAction(id) };
 }
 function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's on its panel)
   const now = { me: state.player.hp, foe: state.combat && state.combat.enemy ? state.combat.enemy.hp : null };
@@ -4471,6 +4475,8 @@ function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's
 function pcFlash(id) { const el = $(id); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 320); }
 function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in both looks; scene lines in PC-98); Esc closes a menu
   if (e.key === "Escape" && !$("overlay").classList.contains("hidden")) { const c = $("ovClose"); if (c) { e.preventDefault(); c.click(); } return; }
+  const more = $("log").querySelector(".morebtn");
+  if (more && (e.key === "1" || ((e.key === " " || e.key === "Enter") && !/BUTTON|INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || ""))) && $("overlay").classList.contains("hidden")) { e.preventDefault(); more.click(); return; }
   if (!state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("overlay").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
   const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;

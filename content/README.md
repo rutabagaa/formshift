@@ -61,7 +61,7 @@ FS.event("p_lost_cat", { r: "local", at: "perryn", area: "docks", title: "A Lost
     ] });
 ```
 
-How cards turn up ashore (docs/FORMATS.md, part d): each area keeps its own cards. Every in-game hour it rolls its `drawChance` (default 0.35) to add one random card, up to its `cap` (default 3); a card stays 6 hours (`lasts: N` on the event overrides) or until you pick it. A **fixed** card (`r: "fixed"`, `hours: { from: 18, to: 24 }`, optional `days: ["fri", "sat"]` and `cond`) is always there in that window, every day; picking it hides it until the next day's window. Use fixed cards for markets, shop hours and people who are always somewhere at a set time.
+How cards turn up ashore (docs/FORMATS.md, part d): each area keeps its own cards. Every in-game hour it rolls its `drawChance` (default 0.25) to add one random card, up to its `cap` (default 3); a card stays 6 hours (`lasts: N` on the event overrides) or until you pick it. A **fixed** card (`r: "fixed"`, `hours: { from: 18, to: 24 }`, optional `days: ["fri", "sat"]` and `cond`) is always there in that window, every day; picking it hides it until the next day's window. Use fixed cards for markets, shop hours and people who are always somewhere at a set time.
 
 ```js
 FS.event("p_market", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 18, to: 24 }, title: "Lantern Market", h: 2, text: `[placeholder]`, choices: [ ... ] });
@@ -119,7 +119,7 @@ FS.island("coral_key", { name: "Coral Key", short: "Coral", dock: "pier", desc: 
 FS.relieveWhere("coral_key", "[placeholder: where you go to take care of it on Coral Key]");
 ```
 
-Any area (old or sub-area) may set `drawChance` (0 to 1, the hourly chance of a new card; busy places 0.45 to 0.5) and `cap` (most random cards at once). For walking times, danger levels and first-visit text, put the areas in `content/areas/<island>.js` instead (docs/FORMATS.md, part b); Port Perryn does. The two ways can sit side by side.
+Any area (old or sub-area) may set `drawChance` (0 to 1, the hourly chance of a new card; busy places about 0.33 to 0.38) and `cap` (most random cards at once). For walking times, danger levels and first-visit text, put the areas in `content/areas/<island>.js` instead (docs/FORMATS.md, part b); Port Perryn does. The two ways can sit side by side.
 
 A new island also needs a travel time in `content/ship.js` (`FS.seaHours({ "perryn-coral_key": 20 })`). The dock area never ambushes.
 

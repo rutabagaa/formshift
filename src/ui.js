@@ -90,9 +90,11 @@ function keepOrSnap(el, sig, prevTop) { if (sig !== el.dataset.sig) { el.dataset
 function renderLog() {
   const L = $("log"), ch = inlineChoices(), n = state.log.length, top = L.scrollTop;
   let cut = -1; if (ch && ch.dim) for (let i = n - 1; i >= 0; i--) if (state.log[i].indexOf(US.youName + ": ") === 0) { cut = i; break; }
-  const html = state.log.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === n - 1 ? " last" : ""))).join("") + (ch ? `<div class="ichoices">${ch.html}</div>` : "");
+  let html = state.log.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === n - 1 ? " last" : ""))).join("");
+  if (ch && ch.more) html = html.replace(/<\/p>$/, ` <button class="morebtn" data-id="${ch.more}" title="${esc(US.continueTip)}" aria-label="${esc(US.continueTip)}">\u25BC</button></p>`);   // only "Continue": the blinking arrow is the prompt
+  else if (ch) html += `<div class="ichoices">${ch.html}</div>`;
   L.innerHTML = html;
-  if (ch) L.querySelectorAll(".ichoices button[data-id]").forEach(b => { b.onclick = () => ch.pick(b.getAttribute("data-id")); });
+  if (ch) L.querySelectorAll(".ichoices button[data-id], .morebtn").forEach(b => { b.onclick = () => ch.pick(b.getAttribute("data-id")); });
   keepOrSnap(L, n + "|" + (state.log[n - 1] || "") + "|" + (ch ? ch.html.length : 0), top);
 }
 function choiceLine(c, n, id) {   // one numbered inline choice: text, check odds, the reason it is greyed
@@ -123,9 +125,9 @@ function renderCombat() {
   ["combatPanel", "combatLog", "handbar"].forEach(id => $(id).classList.toggle("hidden", !show));
   if (!show) return;
   const e = cb.enemy, def = ENEMIES[cb.enemyId], it = intentOf(cb), L = def.lust;
-  const lustInfo = L.max <= 0 ? `<div class="small">${US.foeLustImmune} ${esc(L.note)}</div>`
-    : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${dbgView() && L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${dbgView() && L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`;
-  const att = attractedTo(state.player, def.sex), orientInfo = att === null ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
+  const lustInfo = L.max <= 0 ? `<div class="small">${US.foeLustImmune}${dbgView() ? " " + esc(L.note) : ""}</div>`   // trait notes and the attraction line: Debug view only
+    : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + (!dbgView() ? "" : `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${dbgView() && L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${dbgView() && L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`);
+  const att = attractedTo(state.player, def.sex), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
   $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${orientInfo}<div class="intent">${US.next}: ${esc(intentText(it))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
   const lines = (cb.log || []).slice(-40), CL = $("combatLog"), top = CL.scrollTop;
@@ -183,7 +185,7 @@ function renderEvents() {
     const def = ENEMIES[h.enemy];
     box.appendChild(eventCardEl({ cls: "ambush", label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(def.desc), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
     if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: US.escape, title: h.escape.text.replace(/ \(.*\)$/, ""), h: h.escape.h || 1, text: US.escapeText, badges: [h.escape.text.replace(/^[^(]*\(/, "").replace(/\)$/, "")], src: "Only offered because you qualify", onclick: () => { escapeAmbush(); render(); } }));
-    $("eventExtra").innerHTML = `<button id="btnLookAmb">${esc(US.lookAt(def.name))}</button>`; $("btnLookAmb").onclick = () => showFoeLook(h.enemy, h.body);
+    $("eventExtra").innerHTML = "";   // no "Look at" on the Trouble card (it is in the fight's foe panel)
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
       box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(e.text.replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),

@@ -69,7 +69,7 @@ const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neithe
 // ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
 // Ashore event cards (src/world.js): hourly draw chance per area (an area's drawChance overrides), max random cards per area (cap overrides),
 // hours a random card stays (an event's lasts overrides), and the most hours an area rolls when you come back after a long time.
-const DRAW_CHANCE = 0.35, CARD_CAP = 3, EVENT_LASTS = 6, CARD_CATCHUP = 24;
+const DRAW_CHANCE = 0.25, CARD_CAP = 3, EVENT_LASTS = 6, CARD_CATCHUP = 24;
 // Weekdays for fixed cards' days: day 1 (4 March) is a Wednesday.
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], START_WEEKDAY = 2;
 const START_HOUR = 8;            // day 1 begins at 08:00

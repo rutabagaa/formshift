@@ -118,7 +118,8 @@ function sceneInline() {   // PC-98: scene choices (or a new run after a bad end
   const items = end ? [{ id: "new", text: US.newRun, ok: true }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
   const html = items.map((c, n) => `<button class="dchoice${c.ok ? "" : " off"}" data-id="${c.id}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${esc(c.text)}${(c.badges || []).length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`).join("");
-  return { html, pick: id => onAction(id) };
+  const only = !end && items.length === 1 && items[0].ok && items[0].text === "Continue";   // nothing to choose: the blinking arrow is the prompt
+  return { html, more: only ? items[0].id : null, pick: id => onAction(id) };
 }
 function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's on its panel)
   const now = { me: state.player.hp, foe: state.combat && state.combat.enemy ? state.combat.enemy.hp : null };
@@ -128,6 +129,8 @@ function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's
 function pcFlash(id) { const el = $(id); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 320); }
 function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in both looks; scene lines in PC-98); Esc closes a menu
   if (e.key === "Escape" && !$("overlay").classList.contains("hidden")) { const c = $("ovClose"); if (c) { e.preventDefault(); c.click(); } return; }
+  const more = $("log").querySelector(".morebtn");
+  if (more && (e.key === "1" || ((e.key === " " || e.key === "Enter") && !/BUTTON|INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || ""))) && $("overlay").classList.contains("hidden")) { e.preventDefault(); more.click(); return; }
   if (!state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("overlay").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
   const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;

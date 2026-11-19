@@ -117,7 +117,7 @@ Cards no longer come as a fresh hand after every action. Each area (or sub-area)
 - **Random cards** (`r: common | local | timed | unique`): every in-game hour each area rolls its `drawChance` and, on a hit, adds one eligible card it does not already have, up to its `cap`. When several hours pass at once (rest, travel, a long scene), it rolls once per hour. Areas you are not in catch up when you next look (at most 24 hours back).
 - A random card stays `EVENT_LASTS` (6) hours. `lasts: N` on the event overrides it. Picking a card removes it. A card whose `cond` or `time` stops holding is hidden until it holds again or it leaves.
 - **Fixed cards** (`r: "fixed"`): `hours: { from, to }` (whole hours, `to` below `from` runs past midnight), optional `days: ["mon", ..., "sun"]` (day 1 is a Wednesday) and `cond`. They are on the table for that window every day, and picking one hides it until the next day's window (`unique: true`: once only). They do not count toward the cap, and the card shows its hours.
-- Area settings, on any area: `drawChance` (default `DRAW_CHANCE` 0.35; the busy Southern Docks, Market Street and Tsuzumi Veranda use 0.5, St. Angus Farmlands 0.45) and `cap` (default `CARD_CAP` 3; the Veranda has 4). All defaults are in `src/constants.js`.
+- Area settings, on any area: `drawChance` (default `DRAW_CHANCE` 0.25; the busy Southern Docks, Market Street and Tsuzumi Veranda use 0.38, St. Angus Farmlands 0.33) and `cap` (default `CARD_CAP` 3; the Veranda has 4). All defaults are in `src/constants.js`.
 - Ambushes are unchanged: in a place with an ambush list, each action can still turn the table into one Trouble card. The random cards wait underneath and are there again afterwards.
 - At sea nothing changed: a voyage still deals one hand.
 

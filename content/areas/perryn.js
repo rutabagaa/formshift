@@ -1,11 +1,11 @@
 // Port Perryn as sub-areas (docs/FORMATS.md, sub-areas). Southern Docks and Underdock are the old Docks and Underbridge (same text, events and encounters).
 // Market Street and Fishery are new, with placeholder text. Events keep their own area: (southern_docks / underdock).
 FS.areas("perryn", {
-  southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.5,   // busy: more cards turn up
+  southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.38,   // busy: more cards turn up
     desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otters and seals haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
     brief: `[placeholder: brief line for the Southern Docks on a revisit]`,
     links: { market_street: true, underdock: true, fishery: true } },
-  market_street: { name: "Market Street", danger: "safe", drawChance: 0.5,
+  market_street: { name: "Market Street", danger: "safe", drawChance: 0.38,
     desc: `[placeholder: Market Street. Stalls on lashed rafts, awnings, the tonic seller and the healer's sign][if firstvisit] [placeholder: a first-visit line][/if]`,
     brief: `[placeholder: brief line for Market Street on a revisit]`,
     links: { underdock: true } },
