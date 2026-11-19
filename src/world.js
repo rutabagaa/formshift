@@ -122,11 +122,15 @@ function rest() {   // wait: costs hours and heals a little; the hours roll new 
   state.hand = null; state.turnCount++; advance(REST_HOURS); runScene("rest"); return true;
 }
 const REST_HOURS = 2;
+function waitHour() {   // the card view's corner button: let an hour pass (new cards may turn up); no healing, no scene
+  if (!ashore()) return false;
+  state.hand = null; state.turnCount++; advance(1); log("*You wait an hour.*"); return true;
+}
 function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
   const opt = areaOptions().find(o => o.id === id); if (!opt || opt.why) return false;
-  state.area = id; state.hand = null; state.turnCount++; advance(opt.h);
+  state.area = id; state.hand = null; state.turnCount++; if (opt.h) advance(opt.h);
   const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
   log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
   if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
@@ -135,17 +139,19 @@ function goArea(id) {
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
 function areaOptions() {
   const I = ISLANDS[state.loc];
-  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 }));
+  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
   const L = I.areas[state.area].links || {};
-  return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: L[a], why: areaLock(a), danger: dangerText(I.areas[a]) }));
+  return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]) }));
 }
+// Local moves cost nothing unless the link sets hours; a "slow" body (heavy taur, or a part tagged slow) takes the link's hours or 1.
+const moveHours = set => (set != null ? set : hasTag(state.player, "slow") ? 1 : 0);
 const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; return L && !checkCond(L.cond) ? prose(L.why || "You cannot go there yet.") : null; };
 // Only places where random encounters can actually happen are marked (an ambush list with a chance above 0); safe and rough get no label.
 const hasEncounters = A => !!(A && A.ambush && A.ambush.chance > 0 && (A.ambush.list || []).length);
 const dangerText = A => (hasEncounters(A) ? prose(A.dangerLabel || DANGER.dangerous.label) : "");
 const convName = cv => { const s = String(cv).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };   // a conversation with no label shows its key
-function lookAround() {   // sub-areas only: the full desc again, no time
-  if (!ashore() || !ISLANDS[state.loc].subAreas) return false;
+function lookAround() {   // the area's full desc again, no time (any island)
+  if (!ashore()) return false;
   log(prose(ISLANDS[state.loc].areas[state.area].desc)); return true;
 }
 const curServices = () => { const I = ISLANDS[state.loc], A = I && I.areas[state.area]; return (A && A.services) || (I ? I.services : []); };   // a sub-area's own services, else the island's

@@ -60,6 +60,7 @@
   /* buttons: square, inverse on hover */
   .theme-pc98 button, .theme-pc98 .btn { border: 1px solid var(--pc-gold-dim); background: var(--pc-panel); color: var(--pc-cream); font-family: var(--font-ui); font-size: 13px; padding: 5px 10px; }
   .theme-pc98 button:hover:not(:disabled) { background: var(--pc-cyan); border-color: var(--pc-cyan); color: var(--pc-ground); }
+  .theme-pc98 button:focus-visible { outline: 2px solid var(--pc-cyan); outline-offset: 1px; }
   .theme-pc98 button:hover:not(:disabled) .corr, .theme-pc98 button:hover:not(:disabled) .why { color: var(--pc-ground); }
   /* status panel */
   .theme-pc98 #sheet .pcname { color: var(--pc-cyan); font-size: 16px; letter-spacing: 1px; }
@@ -130,3 +131,21 @@
     .theme-pc98 #log { max-height: none; }
     .theme-pc98 #hand { height: 200px; min-height: 200px; } .theme-pc98 .card { width: 118px; height: 194px; font-size: 12px; }
   }
+  /* card view: the place and clock live in the top bar; waiting is a small corner button */
+  .theme-pc98 #eventbar { position: relative; gap: 4px; }
+  .theme-pc98 #eventExtra { min-height: 0; text-align: left; }
+  .theme-pc98 #eventExtra:empty { display: none; }
+  .theme-pc98 .waitbtn { position: absolute; top: 4px; right: 4px; z-index: 2; padding: 2px 7px; font-size: 12px; letter-spacing: 1px; color: var(--pc-cyan); border-color: var(--pc-cyan-dim); }
+  /* blocky scrollbars: square gold thumb on a dark dithered track, step arrows (WebKit/Blink); Firefox gets colour and width */
+  .theme-pc98 ::-webkit-scrollbar { width: 14px; height: 14px; }
+  .theme-pc98 ::-webkit-scrollbar-track { background: repeating-conic-gradient(var(--pc-line) 0 25%, var(--pc-ground) 0 50%) 0 0 / 2px 2px; border-left: 1px solid var(--pc-gold-dim); }
+  .theme-pc98 ::-webkit-scrollbar-thumb { background: var(--pc-gold-dim); border: 1px solid var(--pc-gold); box-shadow: inset 1px 1px 0 var(--pc-bevel-hi), inset -1px -1px 0 var(--pc-bevel-lo); border-radius: 0; }
+  .theme-pc98 ::-webkit-scrollbar-thumb:hover { background: var(--pc-cyan-dim); border-color: var(--pc-cyan); }
+  .theme-pc98 ::-webkit-scrollbar-corner { background: var(--pc-ground); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button { display: block; width: 14px; height: 14px; background-color: var(--pc-gold-dim); border: 1px solid var(--pc-gold); background-repeat: no-repeat; background-position: center; }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:hover { background-color: var(--pc-cyan-dim); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='7,4 11,9 3,9' fill='%23efe2c2'/%3E%3C/svg%3E"); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='3,5 11,5 7,10' fill='%23efe2c2'/%3E%3C/svg%3E"); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='4,7 9,3 9,11' fill='%23efe2c2'/%3E%3C/svg%3E"); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='5,3 10,7 5,11' fill='%23efe2c2'/%3E%3C/svg%3E"); }
+  @supports (-moz-appearance: none) { .theme-pc98 * { scrollbar-color: var(--pc-gold) var(--pc-ground); scrollbar-width: auto; } }   /* Firefox only: in Chrome these would switch the styled bars above off */

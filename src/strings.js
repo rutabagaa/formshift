@@ -10,6 +10,7 @@ const UI_STRINGS = {
   statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
   openHours: (a, b) => `${String(a).padStart(2, "0")}:00-${String(b % 24).padStart(2, "0")}:00`, leavesIn: n => `${n}h left`,
+  waitTip: "Wait an hour", waitIcon: "zzz",
   pcNotNow: "Not now.", chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
   tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",
@@ -33,7 +34,7 @@ const UI_STRINGS = {
   // side actions
   seaHint: "You are between ports. Something is happening on the water: pick a card.", yourself: "Yourself", masturbate: n => `Masturbate: relieve lust (now ${n}, 1h)`,
   sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `Sail to ${name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
-  services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name} (${h}h)`, lookAround: "Look around",
+  services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name}${h ? ` (${h}h)` : ""}`, lookAround: "Look around",
   talking: "Talking", talkLeave: "(Leave.)", talkHint: "Pick a numbered line under the text.",
   talkCheck: c => `${c.label} ${c.dc} \u2013 ${c.passed ? "passed" : Math.round(c.pct) + "%"}${c.red ? ", red" : ""}${c.mods ? `, ${c.mods > 0 ? "+" : ""}${Math.round(c.mods)} form` : ""}`,
   // dialogue transcript: speaker separator ("NAME - line"), your echo name, the person view's back line (prose tags; [npchim] is that NPC)

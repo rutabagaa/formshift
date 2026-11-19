@@ -50,7 +50,7 @@ Prose tags: `[npcname]`, `[npche]` `[npchim]` `[npchis]` `[npchers]` `[npchimsel
 FS.areas("perryn", {
   southern_docks: { name: "Southern Docks", dock: true, danger: "safe",
     desc: `[placeholder: first visit and Look around]`, brief: `[placeholder: revisits]`,
-    links: { market_street: true, underdock: 1, fishery: { h: 2, oneway: true } },
+    links: { market_street: true, underdock: true, fishery: { h: 2, oneway: true } },   // true: no set time; a number or h: set hours
     services: [ ... ] },             // optional; falls back to the island's services
   underdock: { name: "Underdock", danger: "dangerous", desc: `...`,
     encounters: { list: [{ enemy: "rat_thug", w: 2 }] },   // chance defaults from DANGER (rough 0.25, dangerous 0.45)
@@ -59,11 +59,11 @@ FS.areas("perryn", {
 });
 ```
 
-- Exactly one `dock: true`. Links are hours: `true` is 1. A link is two-way unless `oneway`.
+- Exactly one `dock: true`. Local moves cost no time by default: `true` means 0 hours. Give a number (or `{ h }`) only when the writing asks for a walk that takes time; that cost applies to everyone. A player whose body has the `slow` tag (a heavy taur body: stocky or 210 cm and up; any part can also carry `slow` in its tags) pays the link's hours, or 1 where none is set. A link is two-way unless `oneway`.
 - `danger`: `safe` | `rough` | `dangerous` sets the default encounter chance (`DANGER`). Only a sub-area that can actually ambush you (an `encounters` list with a chance above 0) is marked, with "Dangerous" (`dangerLabel` overrides, prose tags work). Safe and rough show no label.
 - `desc` shows on the first visit and on Look around; `brief` on later visits (no `brief`: `desc` every time). `[if firstvisit]` is true on the first visit.
 - `lock.hidden: true` hides the link until open.
-- An island with a `content/areas/` file uses this system. Other islands keep `areas` inside `FS.island` and work as before (1 hour between any two areas).
+- An island with a `content/areas/` file uses this system. Other islands keep `areas` inside `FS.island` and work as before, except moving between their areas is also free (1 hour when `slow`). Their areas are marked Dangerous the same way.
 
 Port Perryn now: Southern Docks (dock, safe, the old docks text), Market Street (safe, new placeholder), Underdock (dangerous, the old Underbridge text and its ambush at 0.4), Fishery (rough, placeholder, no encounters yet). Old saves move `docks` to `southern_docks` and `underbridge` to `underdock`.
 

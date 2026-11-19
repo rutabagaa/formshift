@@ -34,7 +34,7 @@ function pcWireFold(root) { root.querySelectorAll("[data-fold]").forEach(x => { 
 let pcPerson = null;
 const scopeNpc = (s, id) => String(s).replace(/\[((?:npc|Npc)\w*|liketag|disliketag)\]/g, `[$1:${id}]`);   // unscoped NPC tags point at this NPC
 function pcOpenPerson(id) {
-  pcPerson = id; const d = NPCS[id];
+  pcPerson = id; pcTab = "story"; const d = NPCS[id];
   log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(d.name.toLowerCase()), id)) + "*"); render();
 }
 function personChoices() {
@@ -55,7 +55,7 @@ function renderSide() {
   else if (state.aboard) places = `<div class="here">${US.yourShip}</div>` + seaOptions().map(t => b(esc(t.name), off || t.why, "t" + t.dest, ` <span class="h">${t.h}h</span>`)).join("") +
     b(esc(US.goAshore(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name)), off, "disembark");
   else { const A = ISLANDS[state.loc].areas[state.area], ar = areaOptions();
-    places = `<div class="here">${esc(A.name)}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, ` <span class="h">${a.h}h</span>`)).join("") : `<div class="small">${US.noPlaces}</div>`); }
+    const dgHere = dangerText(A); places = `<div class="here">${esc(A.name)}${dgHere ? ` <span class="danger">${esc(dgHere)}</span>` : ""}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("") : `<div class="small">${US.noPlaces}</div>`); }
   let people = "";
   if (pcAshore()) { const ids = npcsHere();
     people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(NPCS[n].name)}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
@@ -69,7 +69,7 @@ function renderCmd() {
   const p = state.player, free = pcFree(), ashore = pcAshore(), h = free ? curHand() : null, I = state.loc ? ISLANDS[state.loc] : null;
   const restOk = free && (state.aboard || (ashore && h && h.kind !== "ship" && h.kind !== "ambush"));
   const V = [
-    ["look", US.vLook, ashore && I.subAreas ? null : US.pcNotNow],
+    ["look", US.vLook, ashore ? null : US.pcNotNow],
     ["move", US.vMove, free && !state.voyage ? null : US.pcNotNow],
     ["rest", state.aboard ? US.vSleep : US.vRest, restOk ? null : US.pcNotNow],
     ["items", US.vItems, null], ["self", US.vSelf, null],
@@ -86,6 +86,7 @@ function renderCmd() {
 }
 function pcPing(id) { const el = $(id); el.classList.remove("ping"); void el.offsetWidth; el.classList.add("ping"); setTimeout(() => el.classList.remove("ping"), 600); }
 function pcVerb(v) {
+  if (v !== "items" && v !== "self") pcPerson = null;   // any verb that acts closes the person view
   if (v === "items") return showLook("pack");
   if (v === "self") return showLook("body");
   if (v === "move") { pcTab = "places"; if ((settings.collapsed || {}).places) { delete settings.collapsed.places; saveSettings(); } render(); pcPing("side"); return; }
@@ -112,13 +113,12 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
     pcSec("passives", US.passives, `<div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : US.none}</div>`);
   pcWireFold($("sheet"));
 }
-function choicesPc98(end) {   // scene choices as numbered lines; number keys 1-9 pick them
-  const box = $("choiceCards");
-  const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [] }]
+function sceneInline() {   // PC-98: scene choices (or a new run after a bad end) as numbered transcript lines; Continue becomes "1. Continue"
+  const end = state.mode === "end";
+  const items = end ? [{ id: "new", text: US.newRun, ok: true }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
-  items.forEach((c, n) => { const b = document.createElement("button"); b.className = "dchoice" + (c.ok ? "" : " off"); b.setAttribute("data-id", c.id); if (!c.ok) b.disabled = true;
-    b.innerHTML = `<span class="dnum">${n + 1}.</span> ${esc(c.text)}${c.badges.length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}`;
-    b.onclick = () => onAction(c.id); box.appendChild(b); });
+  const html = items.map((c, n) => `<button class="dchoice${c.ok ? "" : " off"}" data-id="${c.id}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${esc(c.text)}${(c.badges || []).length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`).join("");
+  return { html, pick: id => onAction(id) };
 }
 function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's on its panel)
   const now = { me: state.player.hp, foe: state.combat && state.combat.enemy ? state.combat.enemy.hp : null };
@@ -126,7 +126,8 @@ function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's
   pcLast = now;
 }
 function pcFlash(id) { const el = $(id); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 320); }
-function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in both looks; scene lines in PC-98)
+function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in both looks; scene lines in PC-98); Esc closes a menu
+  if (e.key === "Escape" && !$("overlay").classList.contains("hidden")) { const c = $("ovClose"); if (c) { e.preventDefault(); c.click(); } return; }
   if (!state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("overlay").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
   const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;

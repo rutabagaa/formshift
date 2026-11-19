@@ -104,6 +104,7 @@ function derive(c) {
   const height = c.height + heightMod;
   if (tags.has("taur") || height >= 195) tags.add("large");
   if (height < 155) tags.add("small");
+  if (tags.has("taur") && (c.parts.torso === "stocky" || height >= 210)) tags.add("slow");   // a heavy taur body: local moves take time (a part may also carry the "slow" tag)
   if (height < TINY_CM) tags.add("tiny");   // under 4'0": cannot reach things set at hip height for an average person (the Gloryhole)
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {};

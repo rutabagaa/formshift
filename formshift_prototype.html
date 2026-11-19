@@ -382,6 +382,7 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   /* buttons: square, inverse on hover */
   .theme-pc98 button, .theme-pc98 .btn { border: 1px solid var(--pc-gold-dim); background: var(--pc-panel); color: var(--pc-cream); font-family: var(--font-ui); font-size: 13px; padding: 5px 10px; }
   .theme-pc98 button:hover:not(:disabled) { background: var(--pc-cyan); border-color: var(--pc-cyan); color: var(--pc-ground); }
+  .theme-pc98 button:focus-visible { outline: 2px solid var(--pc-cyan); outline-offset: 1px; }
   .theme-pc98 button:hover:not(:disabled) .corr, .theme-pc98 button:hover:not(:disabled) .why { color: var(--pc-ground); }
   /* status panel */
   .theme-pc98 #sheet .pcname { color: var(--pc-cyan); font-size: 16px; letter-spacing: 1px; }
@@ -452,6 +453,24 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
     .theme-pc98 #log { max-height: none; }
     .theme-pc98 #hand { height: 200px; min-height: 200px; } .theme-pc98 .card { width: 118px; height: 194px; font-size: 12px; }
   }
+  /* card view: the place and clock live in the top bar; waiting is a small corner button */
+  .theme-pc98 #eventbar { position: relative; gap: 4px; }
+  .theme-pc98 #eventExtra { min-height: 0; text-align: left; }
+  .theme-pc98 #eventExtra:empty { display: none; }
+  .theme-pc98 .waitbtn { position: absolute; top: 4px; right: 4px; z-index: 2; padding: 2px 7px; font-size: 12px; letter-spacing: 1px; color: var(--pc-cyan); border-color: var(--pc-cyan-dim); }
+  /* blocky scrollbars: square gold thumb on a dark dithered track, step arrows (WebKit/Blink); Firefox gets colour and width */
+  .theme-pc98 ::-webkit-scrollbar { width: 14px; height: 14px; }
+  .theme-pc98 ::-webkit-scrollbar-track { background: repeating-conic-gradient(var(--pc-line) 0 25%, var(--pc-ground) 0 50%) 0 0 / 2px 2px; border-left: 1px solid var(--pc-gold-dim); }
+  .theme-pc98 ::-webkit-scrollbar-thumb { background: var(--pc-gold-dim); border: 1px solid var(--pc-gold); box-shadow: inset 1px 1px 0 var(--pc-bevel-hi), inset -1px -1px 0 var(--pc-bevel-lo); border-radius: 0; }
+  .theme-pc98 ::-webkit-scrollbar-thumb:hover { background: var(--pc-cyan-dim); border-color: var(--pc-cyan); }
+  .theme-pc98 ::-webkit-scrollbar-corner { background: var(--pc-ground); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button { display: block; width: 14px; height: 14px; background-color: var(--pc-gold-dim); border: 1px solid var(--pc-gold); background-repeat: no-repeat; background-position: center; }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:hover { background-color: var(--pc-cyan-dim); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='7,4 11,9 3,9' fill='%23efe2c2'/%3E%3C/svg%3E"); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='3,5 11,5 7,10' fill='%23efe2c2'/%3E%3C/svg%3E"); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='4,7 9,3 9,11' fill='%23efe2c2'/%3E%3C/svg%3E"); }
+  .theme-pc98 ::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='5,3 10,7 5,11' fill='%23efe2c2'/%3E%3C/svg%3E"); }
+  @supports (-moz-appearance: none) { .theme-pc98 * { scrollbar-color: var(--pc-gold) var(--pc-ground); scrollbar-width: auto; } }   /* Firefox only: in Chrome these would switch the styled bars above off */
 </style>
 </head>
 <body>
@@ -528,15 +547,15 @@ FS.npc = (id, def) => reg("npc", NPCS, id, def);
 // FS.dialogue("<npc id>", { <conversation id>: { start, nodes, cond, label, h, end }, ..., shared: { <node id>: node } }): one file per NPC (content/dialogue/<npc>.js). See docs/FORMATS.md.
 FS.dialogue = (npcId, def) => reg("dialogue", DIALOGUE, npcId, def);
 // FS.areas("<island id>", { <area id>: { name, desc, brief, danger, dangerLabel, links, encounters, services, events, dock, lock }, ... }): the island's sub-areas (content/areas/<island>.js).
-// They REPLACE the island's own `areas` block. links: { other: 1 | true (1h) | { h, oneway } }, two-way unless oneway. encounters: today's ambush list; its chance defaults by danger.
+// They REPLACE the island's own `areas` block. links: { other: true (no set time) | hours | { h, oneway } }; a move costs its set hours, else 0 (1 with the "slow" tag), two-way unless oneway. encounters: today's ambush list; its chance defaults by danger.
 FS.areas = (islandId, def) => {
   const I = ISLANDS[islandId]; if (!I) throw new Error(`content: FS.areas("${islandId}") names an island that is not registered (${CUR_FILE})`);
   reg("areas", AREA_SETS, islandId, def); I.areas = {}; I.subAreas = true;
   Object.keys(def).forEach(a => { const A = Object.assign({}, def[a], { links: {} });
     if (A.encounters) { A.ambush = Object.assign({ chance: (DANGER[A.danger] || DANGER.safe).chance }, A.encounters); delete A.encounters; }
     if (A.dock) I.dock = a; I.areas[a] = A; });
-  Object.keys(def).forEach(a => Object.keys(def[a].links || {}).forEach(b => { const L = def[a].links[b], h = L === true ? 1 : typeof L === "number" ? L : (L && L.h) || 1;
-    I.areas[a].links[b] = h; if (!(L && L.oneway) && I.areas[b]) { if (I.areas[b].links[a] == null) I.areas[b].links[a] = h; } }));
+  Object.keys(def).forEach(a => Object.keys(def[a].links || {}).forEach(b => { const L = def[a].links[b], h = typeof L === "number" ? L : L && typeof L.h === "number" ? L.h : null;
+    I.areas[a].links[b] = h; if (!(L && L.oneway) && I.areas[b]) { if (!(a in I.areas[b].links)) I.areas[b].links[a] = h; } }));
 };   // a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice (see content/README.md). Enemies can carry the same fields.
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, def);
@@ -1861,7 +1880,7 @@ FS.areas("perryn", {
   southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.5,   // busy: more cards turn up
     desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otters and seals haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
     brief: `[placeholder: brief line for the Southern Docks on a revisit]`,
-    links: { market_street: true, underdock: 1, fishery: true } },
+    links: { market_street: true, underdock: true, fishery: true } },
   market_street: { name: "Market Street", danger: "safe", drawChance: 0.5,
     desc: `[placeholder: Market Street. Stalls on lashed rafts, awnings, the tonic seller and the healer's sign][if firstvisit] [placeholder: a first-visit line][/if]`,
     brief: `[placeholder: brief line for Market Street on a revisit]`,
@@ -2411,6 +2430,7 @@ function derive(c) {
   const height = c.height + heightMod;
   if (tags.has("taur") || height >= 195) tags.add("large");
   if (height < 155) tags.add("small");
+  if (tags.has("taur") && (c.parts.torso === "stocky" || height >= 210)) tags.add("slow");   // a heavy taur body: local moves take time (a part may also carry the "slow" tag)
   if (height < TINY_CM) tags.add("tiny");   // under 4'0": cannot reach things set at hip height for an average person (the Gloryhole)
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {};
@@ -3747,11 +3767,15 @@ function rest() {   // wait: costs hours and heals a little; the hours roll new 
   state.hand = null; state.turnCount++; advance(REST_HOURS); runScene("rest"); return true;
 }
 const REST_HOURS = 2;
+function waitHour() {   // the card view's corner button: let an hour pass (new cards may turn up); no healing, no scene
+  if (!ashore()) return false;
+  state.hand = null; state.turnCount++; advance(1); log("*You wait an hour.*"); return true;
+}
 function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
   const opt = areaOptions().find(o => o.id === id); if (!opt || opt.why) return false;
-  state.area = id; state.hand = null; state.turnCount++; advance(opt.h);
+  state.area = id; state.hand = null; state.turnCount++; if (opt.h) advance(opt.h);
   const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
   log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
   if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
@@ -3760,17 +3784,19 @@ function goArea(id) {
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
 function areaOptions() {
   const I = ISLANDS[state.loc];
-  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: 1 }));
+  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
   const L = I.areas[state.area].links || {};
-  return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: L[a], why: areaLock(a), danger: dangerText(I.areas[a]) }));
+  return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]) }));
 }
+// Local moves cost nothing unless the link sets hours; a "slow" body (heavy taur, or a part tagged slow) takes the link's hours or 1.
+const moveHours = set => (set != null ? set : hasTag(state.player, "slow") ? 1 : 0);
 const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; return L && !checkCond(L.cond) ? prose(L.why || "You cannot go there yet.") : null; };
 // Only places where random encounters can actually happen are marked (an ambush list with a chance above 0); safe and rough get no label.
 const hasEncounters = A => !!(A && A.ambush && A.ambush.chance > 0 && (A.ambush.list || []).length);
 const dangerText = A => (hasEncounters(A) ? prose(A.dangerLabel || DANGER.dangerous.label) : "");
 const convName = cv => { const s = String(cv).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };   // a conversation with no label shows its key
-function lookAround() {   // sub-areas only: the full desc again, no time
-  if (!ashore() || !ISLANDS[state.loc].subAreas) return false;
+function lookAround() {   // the area's full desc again, no time (any island)
+  if (!ashore()) return false;
   log(prose(ISLANDS[state.loc].areas[state.area].desc)); return true;
 }
 const curServices = () => { const I = ISLANDS[state.loc], A = I && I.areas[state.area]; return (A && A.services) || (I ? I.services : []); };   // a sub-area's own services, else the island's
@@ -3890,6 +3916,7 @@ const UI_STRINGS = {
   statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
   openHours: (a, b) => `${String(a).padStart(2, "0")}:00-${String(b % 24).padStart(2, "0")}:00`, leavesIn: n => `${n}h left`,
+  waitTip: "Wait an hour", waitIcon: "zzz",
   pcNotNow: "Not now.", chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
   tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",
@@ -3913,7 +3940,7 @@ const UI_STRINGS = {
   // side actions
   seaHint: "You are between ports. Something is happening on the water: pick a card.", yourself: "Yourself", masturbate: n => `Masturbate: relieve lust (now ${n}, 1h)`,
   sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `Sail to ${name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
-  services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name} (${h}h)`, lookAround: "Look around",
+  services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name}${h ? ` (${h}h)` : ""}`, lookAround: "Look around",
   talking: "Talking", talkLeave: "(Leave.)", talkHint: "Pick a numbered line under the text.",
   talkCheck: c => `${c.label} ${c.dc} \u2013 ${c.passed ? "passed" : Math.round(c.pct) + "%"}${c.red ? ", red" : ""}${c.mods ? `, ${c.mods > 0 ? "+" : ""}${Math.round(c.mods)} form` : ""}`,
   // dialogue transcript: speaker separator ("NAME - line"), your echo name, the person view's back line (prose tags; [npchim] is that NPC)
@@ -4016,19 +4043,24 @@ function logLine(m, cls) {
   if (k) return `<p class="tl voice${cls}"><span class="who">${esc(k[1])}</span>${esc(US.sep)}<em>${fmt(k[2])}</em></p>`;
   return `<p class="${m.charAt(0) === "*" && m.length < 90 ? "sys" : ""}${cls}">${fmt(m)}</p>`;
 }
+// Auto-scroll: any new text (or a new set of choices) snaps the view to the bottom; a re-render with nothing new keeps where you scrolled to.
+let logSig = "";
+function keepOrSnap(el, sig, prevTop) { if (sig !== el.dataset.sig) { el.dataset.sig = sig; el.scrollTop = el.scrollHeight; requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; }); } else el.scrollTop = prevTop; }
 function renderLog() {
-  const L = $("log"), ch = inlineChoices(), n = state.log.length;
-  let cut = -1; if (ch) for (let i = n - 1; i >= 0; i--) if (state.log[i].indexOf(US.youName + ": ") === 0) { cut = i; break; }
-  L.innerHTML = state.log.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === n - 1 ? " last" : ""))).join("") + (ch ? `<div class="ichoices">${ch.html}</div>` : "");
+  const L = $("log"), ch = inlineChoices(), n = state.log.length, top = L.scrollTop;
+  let cut = -1; if (ch && ch.dim) for (let i = n - 1; i >= 0; i--) if (state.log[i].indexOf(US.youName + ": ") === 0) { cut = i; break; }
+  const html = state.log.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === n - 1 ? " last" : ""))).join("") + (ch ? `<div class="ichoices">${ch.html}</div>` : "");
+  L.innerHTML = html;
   if (ch) L.querySelectorAll(".ichoices button[data-id]").forEach(b => { b.onclick = () => ch.pick(b.getAttribute("data-id")); });
-  L.scrollTop = L.scrollHeight;
+  keepOrSnap(L, n + "|" + (state.log[n - 1] || "") + "|" + (ch ? ch.html.length : 0), top);
 }
 function choiceLine(c, n, id) {   // one numbered inline choice: text, check odds, the reason it is greyed
   const ck = c.check ? ` <span class="dcheck${c.check.red ? " red" : ""}">[${esc(US.talkCheck(c.check))}]</span>` : c.h ? ` <span class="dcheck">[${c.h}h]</span>` : "";
   return `<button class="dchoice${c.voice ? " voice" : ""}${c.ok ? "" : " off"}" data-id="${esc(id)}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`;
 }
 function inlineChoices() {   // talk choices, or (PC-98) the person view: openers plus "Leave them be"
-  if (state.mode === "talk") return { html: talkChoices().map((c, n) => choiceLine(c, n, "d" + c.i)).join(""), pick: id => onAction(id) };
+  if (state.mode === "talk") return { dim: true, html: talkChoices().map((c, n) => choiceLine(c, n, "d" + c.i)).join(""), pick: id => onAction(id) };
+  if (isPc98() && (state.mode === "scene" || state.mode === "end")) return sceneInline();   // PC-98: scene and event choices are inline too
   return typeof personChoices === "function" ? personChoices() : null;
 }
 function cardEl(id, i, cb) {
@@ -4055,9 +4087,9 @@ function renderCombat() {
   const att = attractedTo(state.player, def.sex), orientInfo = att === null ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
   $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${orientInfo}<div class="intent">${US.next}: ${esc(intentText(it))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
-  const lines = (cb.log || []).slice(-40);
-  $("combatLog").innerHTML = `<h3>${US.combatLog}</h3>` + lines.map(m => `<p class="${/^You play /.test(m) ? "me" : ""}">${fmt(m)}</p>`).join("");
-  $("combatLog").scrollTop = $("combatLog").scrollHeight;
+  const lines = (cb.log || []).slice(-40), CL = $("combatLog"), top = CL.scrollTop;
+  CL.innerHTML = `<h3>${US.combatLog}</h3>` + lines.map(m => `<p class="${/^You play /.test(m) ? "me" : ""}">${fmt(m)}</p>`).join("");
+  keepOrSnap(CL, (cb.log || []).length + "|" + (lines[lines.length - 1] || ""), top);
   $("energyOrb").textContent = cb.energy; $("blockTxt").textContent = US.block + " " + cb.block;
   const ts = takeoverStats(cb), lvl = cb.takeLevel || 0;
   $("tkMeter").innerHTML = `${US.takeover} <b>${lvl}/${TAKEOVER_MAX}</b> &middot; ${US.takeoverSwapped(ts.swapped, ts.total)}<div class="pips">${Array.from({ length: TAKEOVER_MAX }, (_, i) => `<i class="${i < lvl ? "on" : ""}"></i>`).join("")}</div>`;
@@ -4098,7 +4130,9 @@ function renderEvents() {
   if (!h) return;
   const sea = !!state.voyage, I = state.loc ? ISLANDS[state.loc] : null, A = sea ? SEA : (I ? I.areas[state.area] : SEA);
   const place = sea ? `<b>${US.atSea}</b> &middot; ${esc(ISLANDS[state.voyage.from].short)} to ${esc(ISLANDS[state.voyage.dest].short)}` : h.kind === "ship" ? `<b>${US.yourShip}</b> &middot; ${US.dockedAt} ${esc(I.name)}` : `<b>${esc(I.name)}</b> &middot; ${esc(A.name)}`;
-  $("eventStrip").innerHTML = `${place} &nbsp;|&nbsp; ${esc(timeText())}` + (h.kind === "ambush" ? ` <span class="trouble">${US.troubleFinds}</span>` : "");
+  $("eventStrip").innerHTML = isPc98() ? (h.kind === "ambush" ? `<span class="trouble">${US.troubleFinds}</span>` : "")   // PC-98: the top bar already shows place and time
+    : `${place} &nbsp;|&nbsp; ${esc(timeText())}` + (h.kind === "ambush" ? ` <span class="trouble">${US.troubleFinds}</span>` : "");
+  $("eventStrip").classList.toggle("hidden", isPc98() && h.kind !== "ambush");
   const box = $("eventHand"); box.innerHTML = "";
   const srcName = sea ? US.atSea : I.name + " · " + A.name;
   if (h.kind === "ship") {
@@ -4113,15 +4147,18 @@ function renderEvents() {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
       box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(e.text.replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
         src: e.r === "common" ? (sea ? US.atSea : US.anywhere) : sea ? US.onRoute : I.areas[e.area || state.area].name + (e.area ? "" : US.island), onclick: () => { pickEvent(i); render(); } })); });
-    $("eventExtra").innerHTML = sea ? "" : `<button id="btnRest">${US.rest(REST_HOURS)}</button>`; if (!sea) $("btnRest").onclick = () => { rest(); render(); };
+    if (isPc98()) {   // PC-98: a small corner button that lets an hour pass (REST stays in the COMMAND strip)
+      $("eventExtra").innerHTML = sea ? "" : `<button id="btnWait" class="waitbtn" title="${esc(US.waitTip)}" aria-label="${esc(US.waitTip)}">${esc(US.waitIcon)}</button>`;
+      if (!sea) $("btnWait").onclick = () => { pcPerson = null; waitHour(); render(); };
+    } else { $("eventExtra").innerHTML = sea ? "" : `<button id="btnRest">${US.rest(REST_HOURS)}</button>`; if (!sea) $("btnRest").onclick = () => { rest(); render(); }; }
   }
 }
 // Scene progression as a row of pseudo-cards under the main text (events, intro, combat aftermath, Continue, a new run after a bad end).
 // The side menu keeps travel, locations, the ship and Look at yourself.
 function renderChoices() {
   const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", talk = state.mode === "talk";
-  bar.classList.toggle("hidden", !(scene || end)); box.innerHTML = ""; if (!(scene || end)) return;   // talk choices are inline in the transcript (renderLog)
-  if (isPc98()) return choicesPc98(end);
+  const show = (scene || end) && !isPc98();   // talk choices (and in PC-98, scene choices too) are inline in the transcript (renderLog)
+  bar.classList.toggle("hidden", !show); box.innerHTML = ""; if (!show) return;
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [], cls: "cont" }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
@@ -4167,6 +4204,7 @@ function renderActions() {
   if (debugOn && devMode()) wireDebug();
 }
 function onAction(id) {
+  if (typeof pcTab !== "undefined" && isPc98()) pcTab = "story";   // narrow screens: after any action, show the text
   if (id === "new") return startNew();
   if (id === "surrender") surrender();
   else if (id === "flee") flee();
@@ -4339,7 +4377,7 @@ function pcWireFold(root) { root.querySelectorAll("[data-fold]").forEach(x => { 
 let pcPerson = null;
 const scopeNpc = (s, id) => String(s).replace(/\[((?:npc|Npc)\w*|liketag|disliketag)\]/g, `[$1:${id}]`);   // unscoped NPC tags point at this NPC
 function pcOpenPerson(id) {
-  pcPerson = id; const d = NPCS[id];
+  pcPerson = id; pcTab = "story"; const d = NPCS[id];
   log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(d.name.toLowerCase()), id)) + "*"); render();
 }
 function personChoices() {
@@ -4360,7 +4398,7 @@ function renderSide() {
   else if (state.aboard) places = `<div class="here">${US.yourShip}</div>` + seaOptions().map(t => b(esc(t.name), off || t.why, "t" + t.dest, ` <span class="h">${t.h}h</span>`)).join("") +
     b(esc(US.goAshore(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name)), off, "disembark");
   else { const A = ISLANDS[state.loc].areas[state.area], ar = areaOptions();
-    places = `<div class="here">${esc(A.name)}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, ` <span class="h">${a.h}h</span>`)).join("") : `<div class="small">${US.noPlaces}</div>`); }
+    const dgHere = dangerText(A); places = `<div class="here">${esc(A.name)}${dgHere ? ` <span class="danger">${esc(dgHere)}</span>` : ""}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("") : `<div class="small">${US.noPlaces}</div>`); }
   let people = "";
   if (pcAshore()) { const ids = npcsHere();
     people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(NPCS[n].name)}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
@@ -4374,7 +4412,7 @@ function renderCmd() {
   const p = state.player, free = pcFree(), ashore = pcAshore(), h = free ? curHand() : null, I = state.loc ? ISLANDS[state.loc] : null;
   const restOk = free && (state.aboard || (ashore && h && h.kind !== "ship" && h.kind !== "ambush"));
   const V = [
-    ["look", US.vLook, ashore && I.subAreas ? null : US.pcNotNow],
+    ["look", US.vLook, ashore ? null : US.pcNotNow],
     ["move", US.vMove, free && !state.voyage ? null : US.pcNotNow],
     ["rest", state.aboard ? US.vSleep : US.vRest, restOk ? null : US.pcNotNow],
     ["items", US.vItems, null], ["self", US.vSelf, null],
@@ -4391,6 +4429,7 @@ function renderCmd() {
 }
 function pcPing(id) { const el = $(id); el.classList.remove("ping"); void el.offsetWidth; el.classList.add("ping"); setTimeout(() => el.classList.remove("ping"), 600); }
 function pcVerb(v) {
+  if (v !== "items" && v !== "self") pcPerson = null;   // any verb that acts closes the person view
   if (v === "items") return showLook("pack");
   if (v === "self") return showLook("body");
   if (v === "move") { pcTab = "places"; if ((settings.collapsed || {}).places) { delete settings.collapsed.places; saveSettings(); } render(); pcPing("side"); return; }
@@ -4417,13 +4456,12 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
     pcSec("passives", US.passives, `<div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : US.none}</div>`);
   pcWireFold($("sheet"));
 }
-function choicesPc98(end) {   // scene choices as numbered lines; number keys 1-9 pick them
-  const box = $("choiceCards");
-  const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [] }]
+function sceneInline() {   // PC-98: scene choices (or a new run after a bad end) as numbered transcript lines; Continue becomes "1. Continue"
+  const end = state.mode === "end";
+  const items = end ? [{ id: "new", text: US.newRun, ok: true }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
-  items.forEach((c, n) => { const b = document.createElement("button"); b.className = "dchoice" + (c.ok ? "" : " off"); b.setAttribute("data-id", c.id); if (!c.ok) b.disabled = true;
-    b.innerHTML = `<span class="dnum">${n + 1}.</span> ${esc(c.text)}${c.badges.length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}`;
-    b.onclick = () => onAction(c.id); box.appendChild(b); });
+  const html = items.map((c, n) => `<button class="dchoice${c.ok ? "" : " off"}" data-id="${c.id}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${esc(c.text)}${(c.badges || []).length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`).join("");
+  return { html, pick: id => onAction(id) };
 }
 function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's on its panel)
   const now = { me: state.player.hp, foe: state.combat && state.combat.enemy ? state.combat.enemy.hp : null };
@@ -4431,7 +4469,8 @@ function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's
   pcLast = now;
 }
 function pcFlash(id) { const el = $(id); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 320); }
-function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in both looks; scene lines in PC-98)
+function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in both looks; scene lines in PC-98); Esc closes a menu
+  if (e.key === "Escape" && !$("overlay").classList.contains("hidden")) { const c = $("ovClose"); if (c) { e.preventDefault(); c.click(); } return; }
   if (!state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("overlay").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
   const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;

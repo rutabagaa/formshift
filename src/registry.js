@@ -29,15 +29,15 @@ FS.npc = (id, def) => reg("npc", NPCS, id, def);
 // FS.dialogue("<npc id>", { <conversation id>: { start, nodes, cond, label, h, end }, ..., shared: { <node id>: node } }): one file per NPC (content/dialogue/<npc>.js). See docs/FORMATS.md.
 FS.dialogue = (npcId, def) => reg("dialogue", DIALOGUE, npcId, def);
 // FS.areas("<island id>", { <area id>: { name, desc, brief, danger, dangerLabel, links, encounters, services, events, dock, lock }, ... }): the island's sub-areas (content/areas/<island>.js).
-// They REPLACE the island's own `areas` block. links: { other: 1 | true (1h) | { h, oneway } }, two-way unless oneway. encounters: today's ambush list; its chance defaults by danger.
+// They REPLACE the island's own `areas` block. links: { other: true (no set time) | hours | { h, oneway } }; a move costs its set hours, else 0 (1 with the "slow" tag), two-way unless oneway. encounters: today's ambush list; its chance defaults by danger.
 FS.areas = (islandId, def) => {
   const I = ISLANDS[islandId]; if (!I) throw new Error(`content: FS.areas("${islandId}") names an island that is not registered (${CUR_FILE})`);
   reg("areas", AREA_SETS, islandId, def); I.areas = {}; I.subAreas = true;
   Object.keys(def).forEach(a => { const A = Object.assign({}, def[a], { links: {} });
     if (A.encounters) { A.ambush = Object.assign({ chance: (DANGER[A.danger] || DANGER.safe).chance }, A.encounters); delete A.encounters; }
     if (A.dock) I.dock = a; I.areas[a] = A; });
-  Object.keys(def).forEach(a => Object.keys(def[a].links || {}).forEach(b => { const L = def[a].links[b], h = L === true ? 1 : typeof L === "number" ? L : (L && L.h) || 1;
-    I.areas[a].links[b] = h; if (!(L && L.oneway) && I.areas[b]) { if (I.areas[b].links[a] == null) I.areas[b].links[a] = h; } }));
+  Object.keys(def).forEach(a => Object.keys(def[a].links || {}).forEach(b => { const L = def[a].links[b], h = typeof L === "number" ? L : L && typeof L.h === "number" ? L.h : null;
+    I.areas[a].links[b] = h; if (!(L && L.oneway) && I.areas[b]) { if (!(a in I.areas[b].links)) I.areas[b].links[a] = h; } }));
 };   // a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice (see content/README.md). Enemies can carry the same fields.
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, def);
