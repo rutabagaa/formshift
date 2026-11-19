@@ -1,2 +1,2 @@
-FS.event("s_dance", { r: "timed", at: "stangus", area: "farmlands", time: ["evening"], title: "Barn Dance", h: 3, text: `[placeholder: the farms hold a dance in the big barn]`,
+FS.event("s_dance", { r: "fixed", at: "stangus", area: "farmlands", hours: { from: 19, to: 23 }, days: ["fri", "sat"], title: "Barn Dance", h: 3, text: `[placeholder: the farms hold a dance in the big barn]`,
     choices: [{ text: "Dance", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you dance well]`, fx: [{ k: "lust", n: 8 }, { k: "coin", n: 4 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you dance badly]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Sit it out" }] });

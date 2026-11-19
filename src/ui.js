@@ -141,7 +141,7 @@ function renderCombat() {
   $("endTurn").onclick = () => { endTurn(); render(); };
 }
 // ---- event hand: its own container and classes (never shares #hand / .card with combat)
-const RARITY_GLYPH = { common: "\u25C7", local: "\u2302", timed: "\u25F7", unique: "\u2605", ambush: "\u2694" };
+const RARITY_GLYPH = { common: "\u25C7", local: "\u2302", timed: "\u25F7", unique: "\u2605", fixed: "\u263C", ambush: "\u2694" };
 const clip = s => (s.length > 120 ? s.slice(0, 118).replace(/\s+\S*$/, "") + "..." : s);
 function eventCardEl(opts) {
   const d = document.createElement("div");
@@ -179,7 +179,7 @@ function renderEvents() {
     $("eventExtra").innerHTML = `<button id="btnLookAmb">${esc(US.lookAt(def.name))}</button>`; $("btnLookAmb").onclick = () => showFoeLook(h.enemy, h.body);
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
-      box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(e.text.replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.time ? [e.time.join("/") + US.only] : []).concat(eventBadges(id)),
+      box.appendChild(eventCardEl({ cls: e.r, label: RARITY_LABEL[e.r], title: e.title, h: e.h || 1, text: clip(e.text.replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
         src: e.r === "common" ? (sea ? US.atSea : US.anywhere) : sea ? US.onRoute : I.areas[e.area || state.area].name + (e.area ? "" : US.island), onclick: () => { pickEvent(i); render(); } })); });
     $("eventExtra").innerHTML = sea ? "" : `<button id="btnRest">${US.rest(REST_HOURS)}</button>`; if (!sea) $("btnRest").onclick = () => { rest(); render(); };
   }

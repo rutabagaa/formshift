@@ -4,14 +4,14 @@
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
 const TABLES = ["CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
-  "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "STAT_CARDS", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "DIALOGUE", "AREA_SETS", "DANGER", "SPEECH_FILTERS"];
-const RARITIES = ["common", "local", "timed", "unique"], REASONS = ["none", "contagious", "converter"];
+  "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "STAT_CARDS", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "WEEKDAYS", "DIALOGUE", "AREA_SETS", "DANGER", "SPEECH_FILTERS"];
+const RARITIES = ["common", "local", "timed", "unique", "fixed"], REASONS = ["none", "contagious", "converter"];
 const SCENE_FX = ["lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk"];
 const CARD_FX = ["foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "energy", "handMinus"];
 const COND_KEYS = ["tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
   "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "fit", "fitVag", "fitAss", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf"];
 const ENEMY_KEYS = ["name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "pattern", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice"];
-const EVENT_KEYS = ["r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario"];
+const EVENT_KEYS = ["r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique"];
 const CHOICE_KEYS = ["text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show"];
 const BODY_FX = ["sizeThief", "setGenitals", "hexGenitals"];   // effects that change your body in a way a foe would need a TF reason for: a roll outcome using one must say reason: "contagious" or "converter"
 const PART_KEYS = ["name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color"];
@@ -256,6 +256,12 @@ function check(ctx) {
     if (ev.r !== "common" && !ev.at) e('a non-common event needs "at" (an island id, or "sea")');
     if (ev.at && ev.at !== "sea" && ev.area && !(T.ISLANDS[ev.at] && T.ISLANDS[ev.at].areas[ev.area])) e(`area "${ev.area}" is not an area of ${ev.at}`);
     if (ev.r === "timed") { const tods = T.TOD.map(x => x[0]); if (!Array.isArray(ev.time) || !ev.time.length) e("a timed event needs a time list"); else ev.time.forEach(t => { if (!tods.includes(t)) e(`time "${t}" is not one of ${[...new Set(tods)].join(", ")}`); }); }
+    if (ev.lasts != null && !(ev.lasts > 0)) e("lasts must be a number of hours above 0");
+    if (ev.r === "fixed") { const H = ev.hours || {};
+      if (!(Number.isInteger(H.from) && Number.isInteger(H.to) && H.from >= 0 && H.from < 24 && H.to >= 0 && H.to <= 24 && H.from !== H.to)) e("a fixed event needs hours: { from, to } (whole hours 0-24; to below from runs past midnight)");
+      if (!ev.at || ev.at === "sea") e("a fixed event needs at (an island id)"); if (ev.time) e("a fixed event uses hours, not time");
+      if (ev.days && !(Array.isArray(ev.days) && ev.days.every(d => T.WEEKDAYS.includes(d)))) e(`days must be a list of ${T.WEEKDAYS.join(", ")}`); if (ev.lasts != null) e("lasts is for random cards; a fixed card stays for its hours"); }
+    else if (ev.hours || ev.days) e('hours and days are only for r: "fixed" events');
     if (ev.route) ev.route.forEach(r => { if (!has(T.ISLANDS, r)) e(`route island "${r}" does not exist`); });
     walkScene("event", id, ev);
     const f = file("event", id), base = path.basename(f, ".js"); if (base !== id) e(`file name must match the id (found ${f})`);
@@ -283,8 +289,11 @@ function check(ctx) {
   const simple = [["kink", Object.keys(T.KINKS), id => id], ["item", Object.keys(T.ITEMS), id => id], ["bad end", Object.keys(T.BAD_ENDS), id => id], ["curse", Object.keys(T.CURSES), slug]];
   simple.forEach(([kind, ids, fn]) => ids.forEach(id => { const f = file(kind, id); if (path.basename(f, ".js") !== fn(id)) E(kind, id, `file name must be "${fn(id)}.js" (found ${f})`); }));
   species.forEach(sp => { const f = T.SRC["species:" + sp]; if (f && path.basename(f, ".js") !== sp) errors.push(`${f}: species "${sp}" must live in content/parts/${sp}.js`); });
+  Object.keys(T.ISLANDS).forEach(isl => Object.keys(T.ISLANDS[isl].areas).forEach(a => { const A = T.ISLANDS[isl].areas[a];   // card draw settings (any island)
+    if (A.drawChance != null && !(A.drawChance >= 0 && A.drawChance <= 1)) E("island", isl, `area "${a}": drawChance must be between 0 and 1`);
+    if (A.cap != null && !(Number.isInteger(A.cap) && A.cap >= 0)) E("island", isl, `area "${a}": cap must be a whole number`); }));
   // ---- sub-areas (FS.areas: content/areas/<island>.js)
-  const AREA_KEYS = ["name", "desc", "brief", "danger", "dangerLabel", "links", "encounters", "services", "events", "dock", "lock"];
+  const AREA_KEYS = ["name", "desc", "brief", "danger", "dangerLabel", "links", "encounters", "services", "events", "dock", "lock", "drawChance", "cap"];
   Object.keys(T.AREA_SETS).forEach(isl => { const set = T.AREA_SETS[isl], e = m => E("areas", isl, m);
     if (!has(T.ISLANDS, isl)) { e("is not an island"); return; }
     if (path.basename(file("areas", isl), ".js") !== isl) e(`file name must be "${isl}.js" (found ${file("areas", isl)})`);

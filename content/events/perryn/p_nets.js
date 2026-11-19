@@ -1,2 +1,2 @@
-FS.event("p_nets", { r: "timed", at: "perryn", area: "southern_docks", time: ["morning"], title: "Nets at Dawn", h: 2, text: `[placeholder: crews haul in the nets]`,
+FS.event("p_nets", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 5, to: 9 }, title: "Nets at Dawn", h: 2, text: `[placeholder: crews haul in the nets]`,
     choices: [{ text: "Lend a hand", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: they pay you in coin]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: you only get in the way]` } }, { text: "Leave them to it" }] });

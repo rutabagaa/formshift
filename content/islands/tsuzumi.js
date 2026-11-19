@@ -4,7 +4,7 @@ FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
     arrive: `[placeholder: you arrive at Tsuzumi Isle]`,
     areas: {
       pier: { name: "Pier", desc: `[placeholder: describe the resort pier and its lanterns]` },
-      veranda: { name: "Veranda", desc: `[placeholder: describe the veranda and the casino floor]` },
+      veranda: { name: "Veranda", drawChance: 0.5, cap: 4, desc: `[placeholder: describe the veranda and the casino floor]` },
       springs: { name: "Hot Springs", desc: `[placeholder: describe the hot springs]` },
       path: { name: "Lantern Path", desc: `[placeholder: describe the lantern path]`,
         ambush: { chance: 0.4, list: [

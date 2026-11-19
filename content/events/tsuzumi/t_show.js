@@ -1,1 +1,1 @@
-FS.event("t_show", { r: "timed", at: "tsuzumi", area: "veranda", time: ["evening", "night"], title: "Evening Show", h: 2, text: `[placeholder: the tanuki staff put on a show on the veranda]`, fx: [{ k: "lust", n: 6 }, { k: "mental", n: 2 }] });
+FS.event("t_show", { r: "fixed", at: "tsuzumi", area: "veranda", hours: { from: 19, to: 23 }, title: "Evening Show", h: 2, text: `[placeholder: the tanuki staff put on a show on the veranda]`, fx: [{ k: "lust", n: 6 }, { k: "mental", n: 2 }] });

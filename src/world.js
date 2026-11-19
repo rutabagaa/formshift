@@ -4,7 +4,7 @@
 function checkReqs(reqs) { for (const r of (reqs || [])) if (!checkCond(r.cond)) return r.why; return null; }
 function islandLock(id) { const L = ISLANDS[id].lock; return L && !checkCond(L.cond) ? L.why : null; }
 const RARITY_W = { common: 2, local: 3, timed: 4, unique: 3 };
-const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique: "Unique", ambush: "Trouble" };
+const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique: "Unique", fixed: "Daily", ambush: "Trouble" };
 const EVENT_HAND_SIZE = 3;
 function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea";
@@ -15,6 +15,50 @@ function eventEligible(id) {
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   if (e.cooldown && state.dealt[id] != null && state.clock - state.dealt[id] < e.cooldown) return false;   // cooldown N: not dealt again within N hours of being dealt
   return checkCond(e.cond);
+}
+// ---- ashore cards persist. Each area keeps its own random cards (state.areaCards["island:area"] = { cards: [{ id, until }], rolled }).
+// Every in-game hour each area rolls its drawChance to add one card, up to its cap; a card stays EVENT_LASTS hours (event.lasts overrides).
+// Areas roll lazily: when you look at one, the hours since its last roll are rolled one by one (at most CARD_CATCHUP of them).
+// Fixed cards (r: "fixed", hours: { from, to }, optional days and cond) are simply there in that window every day; picking one hides it until the next day's window.
+function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) ashore card at this place and hour; roll: also respect cooldowns
+  const e = EVENTS[id]; if (e.at === "sea" || e.r === "fixed") return false;
+  if (e.r === "unique" && state.flags["done_" + id]) return false;
+  if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
+  if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
+  if (roll && e.cooldown && state.dealt[id] != null && hr - state.dealt[id] < e.cooldown) return false;
+  return checkCond(e.cond);
+}
+const areaCfg = (loc, area) => { const A = ISLANDS[loc].areas[area] || {}; return { chance: A.drawChance == null ? DRAW_CHANCE : A.drawChance, cap: A.cap == null ? CARD_CAP : A.cap }; };
+function rollArea(loc, area) {
+  const key = loc + ":" + area, cfg = areaCfg(loc, area);
+  const rec = state.areaCards[key] || (state.areaCards[key] = { cards: [], rolled: state.clock - EVENT_LASTS });   // a new place starts as if it had been rolling for a while
+  for (let hr = Math.max(rec.rolled + 1, state.clock - CARD_CATCHUP + 1); hr <= state.clock; hr++) {
+    rec.cards = rec.cards.filter(c => c.until > hr);
+    if (rec.cards.length >= cfg.cap || !(rand() < cfg.chance)) continue;
+    const pool = Object.keys(EVENTS).filter(id => !rec.cards.some(c => c.id === id) && eventEligibleAt(id, loc, area, hr, true)).map(id => ({ id, w: EVENTS[id].w || RARITY_W[EVENTS[id].r] }));
+    if (!pool.length) continue;
+    const x = weightedPick(pool); rec.cards.push({ id: x.id, until: hr + (EVENTS[x.id].lasts || EVENT_LASTS) }); if (EVENTS[x.id].cooldown) state.dealt[x.id] = hr;
+  }
+  rec.rolled = Math.max(rec.rolled, state.clock); rec.cards = rec.cards.filter(c => c.until > state.clock);
+  return rec;
+}
+const weekdayOf = day => WEEKDAYS[(START_WEEKDAY + day - 1) % 7];
+function fixedWindowDay(e) {   // the day whose window is open now (a window past midnight belongs to the day it opened), or null
+  const h = hourNow(), { from, to } = e.hours, wrap = to <= from;
+  const open = wrap ? (h >= from || h < to) : (h >= from && h < to); if (!open) return null;
+  return wrap && h < to ? dayNow() - 1 : dayNow();
+}
+function fixedCards(loc, area) {
+  return Object.keys(EVENTS).filter(id => { const e = EVENTS[id]; if (e.r !== "fixed" || e.at !== loc || (e.area && e.area !== area)) return false;
+    const d = fixedWindowDay(e); if (d == null || state.fixedTaken[id] === d) return false;
+    if (e.days && e.days.indexOf(weekdayOf(d)) < 0) return false;
+    if (e.unique && state.flags["done_" + id]) return false;
+    return checkCond(e.cond); });
+}
+function liveHand() {   // what is on the table here now: fixed cards first, then the area's random cards still eligible
+  const rec = rollArea(state.loc, state.area), fx = fixedCards(state.loc, state.area);
+  const rnd = rec.cards.filter(c => eventEligibleAt(c.id, state.loc, state.area, state.clock, false));
+  return { kind: "events", live: true, cards: fx.concat(rnd.map(c => c.id)), left: fx.map(id => null).concat(rnd.map(c => c.until - state.clock)) };
 }
 function makeAmbushBody(enemy, variantId) { return makeFoeBody(enemy, variantId); }
 // draw: in an ambush spot the roll may replace the WHOLE hand with one red Fight card (plus an escape card only if you qualify)
@@ -31,6 +75,7 @@ function drawHand() {
     }
   }
   state.noAmbush = false;
+  if (!state.voyage) return (state.hand = { kind: "events", live: true });   // ashore: the cards themselves live in state.areaCards (liveHand)
   const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: EVENTS[id].w || RARITY_W[EVENTS[id].r] })), cards = [];
   while (cards.length < EVENT_HAND_SIZE && pool.length) { const x = weightedPick(pool); cards.push(x.id); pool.splice(pool.indexOf(x), 1); }
   if (cards.length < EVENT_HAND_SIZE) {   // thin deck: repeatable cards may appear twice in one hand (uniques never do)
@@ -49,16 +94,18 @@ function curHand() {
   }
   if (!state.loc) return null;
   if (state.aboard) return { kind: "ship" };
-  if (!state.hand) drawHand(); return state.hand;
+  if (!state.hand) drawHand(); return state.hand.live ? liveHand() : state.hand;
 }
 const inAmbush = () => { const h = curHand(); return !!h && h.kind === "ambush"; };
 const ashore = () => { const h = curHand(); return h && h.kind === "events" && !state.voyage ? h : null; };
 function pickEvent(i) {
   const h = curHand(); if (!h || h.kind !== "events") return false;
   const id = h.cards[i]; if (!id) return false;
+  if (h.live) { if (EVENTS[id].r === "fixed") state.fixedTaken[id] = fixedWindowDay(EVENTS[id]);   // picking removes the card (a fixed one until tomorrow)
+    else { const rec = state.areaCards[state.loc + ":" + state.area]; rec.cards.splice(rec.cards.findIndex(c => c.id === id), 1); } }
   state.hand = null; state.turnCount++; advance(EVENTS[id].h || 1);
   if (state.voyage) state.voyage.stage = 1;
-  if (EVENTS[id].r === "unique") state.flags["done_" + id] = true;
+  if (EVENTS[id].r === "unique" || EVENTS[id].unique) state.flags["done_" + id] = true;
   runScene("ev_" + id); return true;
 }
 function fightAmbush() {
@@ -70,7 +117,7 @@ function escapeAmbush() {
   const esc = h.escape; state.hand = null; state.noAmbush = true; state.turnCount++; advance(esc.h || 1); if (state.voyage) state.voyage.stage = 1;
   runScene("escape"); applyFx(esc.fx || [], "choice"); return true;
 }
-function rest() {   // wait: costs hours, heals a little, redraws the hand (not at sea, not aboard)
+function rest() {   // wait: costs hours and heals a little; the hours roll new cards like any others (not at sea, not aboard)
   if (!ashore()) return false;
   state.hand = null; state.turnCount++; advance(REST_HOURS); runScene("rest"); return true;
 }

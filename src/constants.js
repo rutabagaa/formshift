@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 12;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 13;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -67,6 +67,11 @@ const STAT_USE = { might: "force, lifting, intimidation", grace: "climbing, snea
 const STAT_MAX = 10;
 const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neither: "nobody in particular" };
 // ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
+// Ashore event cards (src/world.js): hourly draw chance per area (an area's drawChance overrides), max random cards per area (cap overrides),
+// hours a random card stays (an event's lasts overrides), and the most hours an area rolls when you come back after a long time.
+const DRAW_CHANCE = 0.35, CARD_CAP = 3, EVENT_LASTS = 6, CARD_CATCHUP = 24;
+// Weekdays for fixed cards' days: day 1 (4 March) is a Wednesday.
+const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], START_WEEKDAY = 2;
 const START_HOUR = 8;            // day 1 begins at 08:00
 const TOD = [["night", 0, 5], ["morning", 5, 12], ["afternoon", 12, 18], ["evening", 18, 22], ["night", 22, 24]];
 const START_DATE = { month: 2, day: 4 };   // 4 March; placeholder calendar (real month names)

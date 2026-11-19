@@ -61,7 +61,13 @@ FS.event("p_lost_cat", { r: "local", at: "perryn", area: "docks", title: "A Lost
     ] });
 ```
 
-Optional event fields: `cooldown: N` (hours; the hand dealer will not deal it again within N hours of dealing it) and, on a choice, `decline: true` (marks the "walk away" choice: Drunk never auto-picks it).
+How cards turn up ashore (docs/FORMATS.md, part d): each area keeps its own cards. Every in-game hour it rolls its `drawChance` (default 0.35) to add one random card, up to its `cap` (default 3); a card stays 6 hours (`lasts: N` on the event overrides) or until you pick it. A **fixed** card (`r: "fixed"`, `hours: { from: 18, to: 24 }`, optional `days: ["fri", "sat"]` and `cond`) is always there in that window, every day; picking it hides it until the next day's window. Use fixed cards for markets, shop hours and people who are always somewhere at a set time.
+
+```js
+FS.event("p_market", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 18, to: 24 }, title: "Lantern Market", h: 2, text: `[placeholder]`, choices: [ ... ] });
+```
+
+Optional event fields: `cooldown: N` (hours; an area will not draw it again within N hours of drawing it), `lasts: N` (hours a random card stays) and, on a choice, `decline: true` (marks the "walk away" choice: Drunk never auto-picks it).
 
 A choice may carry a hidden weighted **`roll`** (seeded RNG; the odds and result are logged in dev mode only):
 
@@ -73,7 +79,7 @@ A choice may carry a hidden weighted **`roll`** (seeded RNG; the odds and result
 ```
 An outcome whose `cond` fails is skipped and the others renormalise. `unique: true` lets it fire once per game. An outcome that changes your body (`sizeThief`, `setGenitals`, `hexGenitals`) must say `reason: "contagious"` (or `"converter"`); the lint checks it. See `events/common/c_drink.js` and `events/perryn/p_gloryhole.js`. Dev: `#dev=event:p_gloryhole&roll:cursed&choose:0`.
 
-`r` is `common` (anywhere, no `at`), `local` (needs `at`, optional `area`), `timed` (also needs `time: ["evening", "night"]`) or `unique` (once, set a flag with `{ k: "flag", f: "..." }`). `cond` gates it. A choice may `next` a scene id for a longer chain.
+`r` is `common` (anywhere, no `at`), `local` (needs `at`, optional `area`), `timed` (also needs `time: ["evening", "night"]`; it only turns up, and only stays on the table, in those times), `fixed` (needs `at`, `area` and `hours`; see above; `unique: true` makes it once only) or `unique` (once, set a flag with `{ k: "flag", f: "..." }`). `cond` gates it. A choice may `next` a scene id for a longer chain.
 
 ### Sea event
 
@@ -113,7 +119,7 @@ FS.island("coral_key", { name: "Coral Key", short: "Coral", dock: "pier", desc: 
 FS.relieveWhere("coral_key", "[placeholder: where you go to take care of it on Coral Key]");
 ```
 
-For walking times, danger levels and first-visit text, put the areas in `content/areas/<island>.js` instead (docs/FORMATS.md, part b); Port Perryn does. The two ways can sit side by side.
+Any area (old or sub-area) may set `drawChance` (0 to 1, the hourly chance of a new card; busy places 0.45 to 0.5) and `cap` (most random cards at once). For walking times, danger levels and first-visit text, put the areas in `content/areas/<island>.js` instead (docs/FORMATS.md, part b); Port Perryn does. The two ways can sit side by side.
 
 A new island also needs a travel time in `content/ship.js` (`FS.seaHours({ "perryn-coral_key": 20 })`). The dock area never ambushes.
 
