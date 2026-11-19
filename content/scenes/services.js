@@ -1,7 +1,7 @@
 FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
     choices: [
       { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "svc_purge" },
-      { text: "Ask to be cleansed", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
+      { text: "Ask to be cleansed", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }, { mutCard: true }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
       { text: "Ask about the itch that won't leave you", cond: { curse: "Hair Trigger" }, next: "svc_salt" },
       { text: "Leave" }
     ] });
@@ -43,5 +43,14 @@ FS.scene("svc_warm", { text: `You find a ledge where the rock is warm to the tou
 FS.scene("svc_salt", { text: `[placeholder: the healer knows the hex on sight. She sells binding salt for 60 coin a pinch, and says the dispel itself is 120 coin more]`,
     choices: [
       { text: "Buy a pinch of binding salt (60 coin)", cond: { coinGte: 60 }, why: "You need 60 coin.", fx: [{ k: "coin", n: -60 }, { k: "item", id: "binding_salt" }] },
+      { text: "Leave" }
+    ] });
+
+// The Port Perryn gunsmith (placeholder NPC): sells gear and, for a fee, changes which card from its pool an item gives (gen "gearSkills").
+FS.scene("svc_gunsmith", { text: `[placeholder: a cramped shop of oiled steel and brass fittings. The gunsmith looks at what you carry before she looks at you. NPC name TBD]`, gen: "gearSkills",
+    choices: [
+      { text: "Buy a smith's hammer (25 coin)", cond: { coinGte: 25 }, why: "You need 25 coin.", fx: [{ k: "coin", n: -25 }, { k: "item", id: "hammer" }] },
+      { text: "Buy a pistol (40 coin)", cond: { coinGte: 40 }, why: "You need 40 coin.", fx: [{ k: "coin", n: -40 }, { k: "item", id: "pistol" }] },
+      { text: "Buy a warding charm (30 coin)", cond: { coinGte: 30 }, why: "You need 30 coin.", fx: [{ k: "coin", n: -30 }, { k: "item", id: "ward_charm" }] },
       { text: "Leave" }
     ] });

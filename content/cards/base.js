@@ -17,7 +17,7 @@ FS.card("Stomp", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "block", n:
 
 // ---- human baseline
 FS.card("Analyze", { tags: ["Human"], cd: 2, fx: [{ k: "expose" }, { k: "block", n: 4 }], text: "Find the target's weak spot (HP, Lust, or Mental if you have Mental cards): your next hit on it lands x1.5. Gain 4 block. Cooldown 2." });
-FS.card("Perfect Shot", { tags: ["Human"], replaces: "Strike", fx: [{ k: "dmg", n: 11, pierce: true }], text: "Deal 11 damage. Ignores block." });
+
 
 // ---- part cards (the part lists them; see content/parts/)
 FS.card("Light Strike", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "draw", n: 1 }], text: "Deal 7 damage. Draw 1." });

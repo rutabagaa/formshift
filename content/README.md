@@ -146,6 +146,7 @@ Timed statuses are a table, `STATUSES` in `src/constants.js` (`drunk`: hours, st
 
 ```js
 FS.item("rope", { name: "Rope", text: "[placeholder item]" });   // a plain item: shown in the Pack, no effect
+FS.item("pistol", { name: "Pistol", text: "[placeholder item]", equip: { pool: ["Perfect Shot", "Lucky Shot"], skill: "Perfect Shot" } });   // gear: an instance that owns its card (docs/FORMATS.md)
 FS.item("grog_bottle", { name: "Grog Bottle", text: "[placeholder item] A bottle of rough grog.",
     use:  [{ k: "status", id: "drunk" }],                                                      // optional: effects (any scene fx) when used from the Pack, outside combat only
     card: { replaces: "Focus", tags: ["Potion"], fx: [{ k: "selfMental", n: 10 }, { k: "draw", n: 1 }], text: "Win back up to 10 Mental. Draw 1." } });   // optional: one copy sits in your deck while you carry it
@@ -164,7 +165,7 @@ Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fi
 - **Choices are cards.** Scene choices (events, the intro, fight aftermath, Continue, a new run after a bad end) show as a row of pseudo-cards under the main text; they wrap on narrow screens. The side menu keeps travel, locations, the ship and Look at yourself. A choice may carry `show: <cond>` (not listed at all unless the cond holds; `cond` still only greys it out and shows `why`).
 - **Call out the player's form.** Reminding the player of their form, size, limits and curses is a core tenet: events and scenes should look for chances to do it (`[height]`, `[race]`, `[if tiny]`, `[if cock]`, `{ curse: ... }` conds). Example: the Gloryhole needs a cock, and under 4'0" (the `tiny` tag, `TINY_CM` in constants) you cannot reach it. Cond keys `heightLtIn` / `heightGteIn` (inches) also exist.
 - **Fx added:** `{ k: "rollFlag", f, chance }` sets the flag with that chance and otherwise clears it (roll an offer when a scene opens). Card fx `{ k: "foeLust", n, chance, text }` raises the foe's lust with a chance and logs `text` (Beg: `BEG_FOE_CHANCE`, `BEG_FOE_LUST`). `{ k: "swap", by, named: true }` makes the swap a named one (below).
-- **Body swaps replace the deck.** The deck is built from the body (parts, species sets, curses, items, Corruption, and the body's own `moves`), so a swap hands over the whole moveset. Learned cards (`{ k: "learn", card }`) ride on the body too, unless the card has `keepOnSwap: true`.
+- **Body swaps replace the deck.** Each body stores its own 10-card deck (and its gear), and a swap hands the whole list over. A card with `keepOnSwap` stays with the mind. See docs/FORMATS.md "Persistent decks".
 - **The Imp's Deal** is a chance, not a given: after losing to an imp it is offered with `IMP_DEAL_CHANCE` (35%, rolled when `lose_imp` opens), every time, until you sign it (flag `imp_deal_signed`, set on signing). Signing swaps you into that imp's body and deck. That imp gets a name from `IMP_NAMES` (placeholders); you take it and he takes yours: the thief record `state.thieves.imp` (see Thieves below). Look at yourself and the sheet show your current name, `state.identity.orig.name` keeps the true one, and the Hunt fight is against him wearing your name and body.
 
 ## Discovery, flee, masturbation, balls (v0.9.2)

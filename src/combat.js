@@ -2,7 +2,7 @@
 // v0.9 combat: ONE card a turn, no energy. Both sides are "fighters" on one sheet (HP, Lust, Mental, block, a deck built from the body) and play the same card data.
 // Three ways to win or lose, for both sides: HP to 0, Lust full, Mental to 0 (only where Mental cards exist: hypnosis, herd conditioning, some demons). Foes pick from their own hand; big moves (tele) are wound up a turn ahead.
 
-// ---------------------------------------------------------------- decks: 8 baseline slots, signature cards replace them
+// ---------------------------------------------------------------- items and card presentation (the deck itself: src/deck.js)
 const itemUsable = id => !!(ITEMS[id] && ITEMS[id].use);
 function useItem(id) {   // from the pack, outside combat only: applies its `use` effects and uses one up
   const p = state.player, it = ITEMS[id];
@@ -27,7 +27,7 @@ function cardTags(id) {
   if (c.tf || has("tf") || has("tfPart") || has("grow") || has("pressure")) add("Transformation");
   if (c.fx.some(f => f.pierce)) add("Pierce");
   if (c.tele) add("Telegraph"); if (c.cd) add("Cooldown"); if (c.clear) add("Clear"); if (c.exhaust) add("Exhaust"); if (c.unplayable) add("Unplayable");
-  if (c.junk || c.filler) add("Unwanted"); if (c.item) add("Item"); if (c.kink) add("Kink"); else if (c.takeover) add("Takeover");
+  if (c.junk || c.filler) add("Unwanted"); if (c.item) add("Item"); if (Object.keys(ITEMS).some(k => ((ITEMS[k].equip || {}).pool || []).includes(id))) add("Gear"); if (c.kink) add("Kink"); else if (c.takeover) add("Takeover");
   return t;
 }
 // The stat that feeds a number: the first tag (overriding tags first: Hex, Potion) whose `boosts` lists the effect kind. +1 per STAT_CARD_DIV points.
@@ -49,35 +49,13 @@ function condLabel(k) {
   if (k.mentalGte != null) return "Mental " + k.mentalGte + "+"; if (k.mentalLt != null) return "Mental under " + k.mentalLt;
   if (k.spGte) return SPECIES_LABEL[k.spGte[0]] + " parts " + k.spGte[1] + "+"; if (k.tag) return [].concat(k.tag).join(", "); return "body";
 }
-// The sources, in order. Each gives { id, src }. c.moves: the body's own signature moves (a foe's moveset; they travel with the body in a swap).
-// c.learned: cards picked up some other way ({ k: "learn" }); they travel with the body too, except cards with keepOnSwap.
-function deckSources(c) {
-  const out = [], push = (id, src) => { if (CARDS[id]) out.push({ id, src }); };
-  (c.moves || []).forEach(id => push(id, "Signature"));
-  (c.learned || []).forEach(id => push(id, "Learned"));
-  Object.keys(c.parts).forEach(sl => { const pt = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (pt) (pt.cards || []).forEach(id => push(id, pt.name)); });
-  DECK_RULES.forEach(r => { if (checkCond(r.cond, c)) push(r.card, condLabel(r.cond)); });
-  (c.curses || []).forEach(k => ((CURSES[k] && CURSES[k].cards) || []).forEach(id => push(id, "Curse: " + k)));
-  Object.keys(c.items || {}).forEach(k => { const it = ITEMS[k]; if (it && it.cardId && c.items[k] > 0) push(it.cardId, "Item"); });
-  return out;
-}
-// The slot list: BASE_DECK, then every source takes the first slot holding one of its card.replaces ids, else a spare baseline card
-// (BASE_SPARE: a Strike, then a Guard, only while two or more of it are still baseline), else it is dropped.
-function deckSlots(c) {
-  const slots = BASE_DECK.map(id => ({ id, src: "Baseline" })), dropped = [];
-  deckSources(c).forEach(s => {
-    for (const t of [].concat(CARDS[s.id].replaces || [])) { const i = slots.findIndex(x => x.id === t); if (i >= 0) { slots[i] = { id: s.id, src: s.src, was: t }; return; } }
-    for (const t of BASE_SPARE) { const base = slots.filter(x => x.id === t && x.src === "Baseline"); if (base.length >= 2) { const i = slots.lastIndexOf(base[base.length - 1]); slots[i] = { id: s.id, src: s.src, was: t }; return; } }
-    dropped.push(s.id);
-  });
-  slots.dropped = dropped; return slots;
-}
-const buildDeck = c => deckSlots(c).map(s => s.id);
 function cardSource(id, c) {
   c = c || (state && state.player); const card = CARDS[id];
   if (card.kink) return "Kink: " + KINKS[card.kink].name;
   if (card.takeover) return "Lust takeover";
-  const s = c ? deckSlots(c).find(x => x.id === id) : null; return s ? s.src : "Special";
+  if (card.item) return US.packSrc;
+  const inst = c && (c.deck || []).find(x => x.id === id); if (!inst) return MENTAL_FLIPS.some(f => f.card === id) ? "Mental" : "Special";
+  return inst.item && gearOf(c, inst.item) ? ITEMS[gearOf(c, inst.item).id].name : inst.src;
 }
 function handSize(c) {
   const m = getMods(c); let n = clamp(HAND_BASE + Math.floor(statOf(c, "wit") / HAND_WIT_DIV), HAND_MIN, HAND_MAX) + (m.handSize || 0);
@@ -92,16 +70,17 @@ function announcePairs(pairs, whose) {
   else pairs.forEach(x => log(`*${whose} ${x.from} becomes ${x.to}.*`));
 }
 function noteDeckChanges() {   // out of combat (and on load): compare your deck with the one you last saw
-  if (!state || !state.player) return; const p = state.player, now = buildDeck(p);
+  if (!state || !state.player) return; const p = state.player;
   if (state.combat) return syncDeck(state.combat.me);
+  deckSync(p); const now = deckIds(p);
   if (!Array.isArray(p.deckSeen) || p.deckSeen.length !== now.length) { p.deckSeen = now; return; }
   const pairs = deckPairs(p.deckSeen, now); p.deckSeen = now; if (!pairs.length) return;
   announcePairs(pairs, "Your"); state.reveal = (state.reveal || []).concat(pairs.map(x => Object.assign({ why: "" }, x)));
 }
 // In a fight: swap the changed cards wherever they are (hand first), and record the dissolve so the UI can show it on the card
 function syncDeck(F) {
-  const cb = state.combat; if (!cb || !F) return; const body = bodyOf(F), now = buildDeck(body);
-  const pairs = deckPairs(F.slots || now, now); F.slots = now; if (F.me) state.player.deckSeen = now.slice();
+  const cb = state.combat; if (!cb || !F) return; const body = bodyOf(F); deckSync(body); const now = combatIds(body, F.me);
+  const n = (body.deck || []).length, pairs = deckPairs((F.slots || now).slice(0, n), now.slice(0, n)); F.slots = now; if (F.me) state.player.deckSeen = deckIds(body);   // the Pack cards past the deck never pair
   if (!pairs.length) return;
   pairs.forEach(x => {
     let done = false;
@@ -274,7 +253,8 @@ function makeFoeBody(id, variantId) {   // a real creature in the same part mode
   const c = makeCreature(spec);
   if (v) { Object.assign(c.parts, v.parts || {}); c.variant = v.id; }
   if (def.heightRange) { const r = def.heightRange; c.height = r[0] + randInt(r[1] - r[0] + 1); c.height -= derive(c).heightCm - c.height; }   // final height, part modifiers included
-  c.moves = (def.moves || []).slice();   // the foe's signature moves live on its body, so a swap hands them over
+  c.moves = (def.moves || []).slice();   // the foe's signature moves (kept for reference; the stored deck is what plays)
+  c.deck = foeDeck(def, c);               // a real stored 10-card deck: a swap hands it over whole
   c.hp = derive(c).maxHp; return c;
 }
 const kinkTagsOf = (def, body) => { const v = body && body.variant && ((def && def.variants) || []).find(x => x.id === body.variant); return ((def && def.kinkTags) || []).concat(v && v.kinkTags || []); };
@@ -304,7 +284,7 @@ const cdLeft = (F, id) => Math.max(0, (F.cd && F.cd[id]) || 0);
 function makeFighter(me, c, def) {
   const m0 = me ? c.mental : def.mental;
   const F = { me, name: me ? (c.name || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mental: m0, mentalStart: m0,
-    block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: buildDeck(c), goal: me ? null : def.goal || "hp" };
+    block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: combatIds(c, me), goal: me ? null : def.goal || "hp" };
   if (!me) { F.hp = def.hp; F.lust = 0; }
   F.draw = shuffle(F.slots.slice()); return F;
 }
@@ -331,7 +311,7 @@ function startCombat(enemyId, opts) {
   const cb = state.combat;
   cb.me = makeFighter(true, p, null); cb.enemy = makeFighter(false, body, e);
   if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)";
-  p.deckSeen = cb.me.slots.slice();
+  p.deckSeen = deckIds(p);
   if (state.devItemCards) cb.me.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top
   state.mode = "combat"; state.scene = null; state.hand = null;
   state.log = opts.lead && state.leadFrom != null ? state.log.slice(state.leadFrom) : []; state.leadFrom = null;   // a fight reads on a clean page (the lead-in is kept)
@@ -470,7 +450,7 @@ function applyCard(A, id) {
   if (card.cd) A.cd[id] = card.cd + 1;
   log(`${A.me ? "You play" : A.name + " uses"} ${id}: ${msg.join(", ") || "nothing happens"}.`); extra.forEach(log);
   if (A.me && card.clear) revertTakeover(2);
-  if (tfDone || mentalHit) { syncDeck(cb.me); syncDeck(cb.enemy); }   // Mental conds (Cold Logic, Intrusive Thought) follow the erosion too
+  syncDeck(cb.me); syncDeck(cb.enemy);   // TF mutations and the Mental flips (Cold Logic, Intrusive Thought) show at once
   if (gained) lustGainHook(gained);
   updateTakeover();
 }
@@ -540,6 +520,7 @@ function endCombat(result, cause) {
     p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : cause === "mental" ? " (your mind gives out)" : cause === "submit" ? " (you submit)" : ""}.*`);
     if (cause === "lust" && cb.takeLevel >= TAKEOVER_MAX - 1) log(prose(TAKEOVER_LOSS[randInt(TAKEOVER_LOSS.length)]));
+    if (cause === "lust" || cause === "mental") deckBreak(p, cause);   // the threshold roll: every mutable card rolls MUT_BREAK
     if (cause === "mental") { const lost = Math.min(MENTAL_BREAK_COST, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); if (lost) addMental(-lost); }
     runScene(hunt ? "lose_hunt" : "lose_" + id, "loss");
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);

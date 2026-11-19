@@ -41,6 +41,10 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     else out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
   if (s.gen === "curseRemoval") state.player.kinks.filter(id => !(state.player.hex && state.player.hex.kinkLocked === id)).forEach(id => { const cost = KINK_REMOVE_COST;
     out.push({ text: `Lift ${KINKS[id].name} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "unkink", id }] }); });
+  if (s.gen === "curseRemoval") cleansable(state.player).forEach(inst => { const lk = lockedBy(state.player, inst), cost = CARD_CLEANSE_COST;
+    out.push({ text: `Cleanse ${inst.id} (${cost} coin)`, cond: lk ? { anyOf: [] } : { coinGte: cost }, why: lk ? `The ${lk} holds it.` : `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "cleanseCard", u: inst.u }] }); });
+  if (s.gen === "gearSkills") (state.player.gear || []).forEach(g => { const P = ITEMS[g.id].equip.pool || [], cost = GEAR_SKILL_COST;
+    P.filter(sk => sk !== g.skill).forEach(sk => out.push({ text: `${ITEMS[g.id].name}: ${sk} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "gearSkill", u: g.u, skill: sk }] })); });
   return out.concat(s.choices || []);
 }
 function chooseScene(i) {
@@ -106,7 +110,11 @@ function applyFx(list, src) {
       case "stat": addStat(f.s, f.n); break;
       case "time": advance(f.n); break;
       case "pressure": applyPressure(f.form, f.n); break;
-      case "item": { const n = f.n == null ? 1 : f.n; p.items[f.id] = Math.max(0, (p.items[f.id] || 0) + n); log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Used: ${ITEMS[f.id].name}.*`); break; }
+      case "item": if (ITEMS[f.id].equip) { const n = f.n == null ? 1 : f.n;   // gear: each copy is its own instance with a fresh card; losing one drops an unequipped copy (it keeps its state wherever it goes)
+          for (let k = 0; k < n; k++) addGear(p, f.id);
+          for (let k = 0; k < -n; k++) { const i = (p.gear || []).findIndex(g => g.id === f.id && !g.on); if (i >= 0) p.gear.splice(i, 1); }
+          log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Gave up: ${ITEMS[f.id].name}.*`); break; }
+        { const n = f.n == null ? 1 : f.n; p.items[f.id] = Math.max(0, (p.items[f.id] || 0) + n); log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Used: ${ITEMS[f.id].name}.*`); break; }
       case "status": addStatus(f.id); break;
       case "sizeThief": sizeThief(); break;
       case "returnInches": returnInches(); break;
@@ -115,7 +123,10 @@ function applyFx(list, src) {
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;
       case "curse": addCurse(f.pool || f.id); break;
-      case "learn": if (CARDS[f.card] && !(p.learned || []).includes(f.card)) { p.learned = (p.learned || []).concat(f.card); log(`*New card: ${f.card}.*`); } break;   // a card the body carries from now on (see docs/FORMATS.md)
+      case "learn": if (learnCard(p, f.card)) log(`*New card: ${f.card}.*`); break;   // a card written into your deck for good (keepOnSwap cards stay with you in a swap)
+      case "deckRoll": deckRoll(p, f.chance == null ? MUT_TICK : f.chance); break;   // an event's mutation roll: each mutable card rolls `chance`
+      case "cleanseCard": cleanseCard(p, f.u); break;
+      case "gearSkill": setGearSkill(p, f.u, f.skill); break;
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
       case "flag": state.flags[f.f] = true; break;

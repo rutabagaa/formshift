@@ -9,11 +9,13 @@ FS.tag("Lust", { boosts: ["lust"], stat: "charm", text: "Teasing. +1 lust per 4 
 FS.tag("Defence", { boosts: ["block"], stat: "grace", text: "Block lasts until your next turn. +1 block per 4 Grace." });
 FS.tag("Mental", { boosts: ["mental"], stat: "wit", resist: "will", text: "Erodes Mental, which ignores block. +1 per 4 Wit; the target's Will takes 1 off per 4. The loss comes back after the fight, unless it hits 0." });
 FS.tag("Hex", { boosts: ["dmg", "lust"], stat: "will", overrides: true, resist: "will", text: "Lust magic. Uses Will instead of Might or Charm (+1 per 4); the target's Will takes 1 off per 4. Brands and wards key off Hexes." });
+FS.tag("Ranged", { boosts: ["dmg"], stat: "luck", overrides: true, text: "A shot from range. +1 damage per 4 Luck instead of Might." });
 FS.tag("Potion", { boosts: ["dmg", "lust"], stat: null, overrides: true, plusNoBlock: 2, text: "Thrown or drunk. No stat bonus. Splash: +2 against a target with no block." });
 FS.tag("Hypnosis", { plusMentalBelow: [30, 2], text: "A trance trick. +2 against a target whose Mental is under 30." });
-FS.tag("Transformation", { text: "Changes a body. Your deck follows your body, so cards may change too." });
+FS.tag("Transformation", { text: "Changes a body. A changed body may change your cards." });
 FS.tag("Unwanted", { text: "You didn't pick this card. It took a slot, and it is not doing you any favours." });
-FS.tag("Item", { text: "One copy sits in your deck while you carry the item. Playing it uses one up." });
+FS.tag("Item", { text: "From your pack. Playing it uses one up." });
+FS.tag("Gear", { text: "This card belongs to an item. Put the item away and the card goes with it, just as it is." });
 FS.tag("Takeover", { text: "Lust put this in your head. Focus can clear some of it." });
 FS.tag("Kink", { text: "A fantasy this foe sets off. It can't be played." });
 // ---- keywords
@@ -31,11 +33,12 @@ FS.tag("Stag", { text: "Stag-kind. Antlers and pride." });
 FS.tag("Corvid", { text: "Corvid-kind. Clever and grabby." });
 FS.tag("Cow", { scaleSp: "bull", per: 2, cap: 2, text: "Of the herd. +1 per 2 cow parts the user has (up to +2)." });
 FS.tag("Musk", { text: "A scent. Lust that hangs in the air." });
+FS.tag("Bimbo", { text: "Empty-headed and pleased about it." });
 FS.tag("Milk", { text: "Fresh from the herd. Fattening, in every sense." });
 FS.tag("Conditioning", { text: "Herd training. It wears down who you were." });
 // ---- curse and status tags
 FS.tag("Curse", { text: "A lasting condition. A healer can lift most of them." });
 FS.tag("Brand", { text: "A mark burned into you by something that wants you back." });
-FS.tag("Lock", { text: "Holds parts of the matching species as they are: no change, drift or growth undoes them. Other parts can still change." });
+FS.tag("Lock", { text: "Holds parts of the matching species as they are, and the cards they changed: no cleansing those while it is worn." });
 FS.tag("Herd", { text: "Part of belonging to the herd. The bulls notice." });
 FS.tag("Instinct", { text: "A body urge. It wins arguments with you." });

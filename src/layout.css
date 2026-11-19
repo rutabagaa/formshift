@@ -176,3 +176,9 @@
 
 /* an empty event table: one bare placeholder card (the wait / rest button still works) */
 .ecard.empty { opacity: .55; border-style: dashed; cursor: default; }
+
+/* the Deck tab: chips on each stored card (its item, what it was, protected, locked) and the charm's Ward button */
+.decklist .chip { display: inline-block; font-size: 10px; padding: 0 4px; margin: 1px; border: 1px solid var(--brass); border-radius: 3px; }
+.decklist .chip.prot { border-color: #6fa8dc; color: #6fa8dc; }
+.decklist .chip.lock { border-color: #c27ba0; color: #c27ba0; }
+.decklist .wardbtn { font-size: 10px; padding: 0 4px; margin-top: 2px; }

@@ -1,0 +1,161 @@
+// ---------------------------------------------------------------- src/deck.js: the persistent deck (v0.10)
+// Every combatant carries c.deck: a stored list of DECK_SIZE card INSTANCES { u, id, src, item?, was?, from?, mut?, form? }. Nothing re-derives it: events change it.
+//   u: instance id. src: where it came from (Baseline, Signature, Learned, Item, Curse: X). item: the gear instance it belongs to (an equipped item's card).
+//   was: the baseline card an item card pushed out (it comes back on unequip). from: the card it was before it mutated (cleansing or reverting restores it).
+//   mut: the pool entry that mutated it. form: the species that entry needs (a cow card is form "bull").
+// c.gear: item INSTANCES { u, id, skill, card, on, protect }: each owns its card (card: the instance while unequipped, null while it sits in the deck).
+// Pool entries (form-gated cards a mutation can turn a card into): FS.pool content, every part's `cards`, and DECK_RULES (minus the Mental flips).
+// Mutations are CHANCE rolls per deck card (see MUT_* in constants.js): on gaining a part, once a day, on an event's deckRoll, and at max Lust / 0 Mental.
+// Temporary combat flips (Cold Logic / Intrusive Thought from Mental, and the Lust takeover) never touch c.deck; they end with the fight.
+let ENTRIES_CACHE = null;
+function poolEntries() {
+  if (ENTRIES_CACHE) return ENTRIES_CACHE;
+  const out = [], formOf = k => !k ? null : k.spGte ? k.spGte[0] : k.allOf ? k.allOf.map(formOf).find(Boolean) || null : null;
+  Object.keys(POOLS).forEach(pid => { const P = POOLS[pid];
+    P.cards.forEach(x => { const e = typeof x === "string" ? { card: x } : x;
+      out.push({ key: "pool:" + pid + ":" + e.card, card: e.card, need: e.need ? { allOf: [P.need || {}, e.need] } : P.need || {}, form: P.form || null, revert: P.revert !== false, pool: pid }); }); });
+  SLOT_IDS.forEach(sl => Object.keys(PARTS[sl]).forEach(id => (PARTS[sl][id].cards || []).forEach(card => {
+    out.push({ key: "part:" + sl + ":" + id + ":" + card, card, need: { part: [sl, id] }, form: PARTS[sl][id].species || null, revert: true, part: [sl, id] }); })));
+  DECK_RULES.forEach((r, i) => { if (MENTAL_FLIPS.some(f => f.card === r.card)) return; const form = formOf(r.cond);
+    out.push({ key: "rule:" + i + ":" + r.card, card: r.card, need: r.cond, form, revert: !!form || !!r.cond.tag, rule: true }); });
+  return (ENTRIES_CACHE = out);
+}
+const entryOk = (e, c) => !!CARDS[e.card] && checkCond(e.need, c);
+const entryByKey = k => poolEntries().find(e => e.key === k);
+const newUid = () => "k" + Math.random().toString(36).slice(2, 9);
+const mkInst = (id, src, extra) => Object.assign({ u: newUid(), id, src: src || "Baseline" }, extra || {});
+const deckIds = c => (c.deck || []).map(i => i.id);
+const gearOf = (c, u) => (c.gear || []).find(g => g.u === u);
+// ---- protected / locked: both last only while their source holds
+function protectedInst(c, inst) { return (c.gear || []).some(g => g.on && g.protect === inst.u && ITEMS[g.id] && ITEMS[g.id].equip && ITEMS[g.id].equip.protect); }
+function lockedBy(c, inst) { if (!inst.from || !inst.form) return null; return (c.curses || []).find(id => CURSES[id] && CURSES[id].lockForm === inst.form) || null; }
+const mutable = (c, inst) => !protectedInst(c, inst);
+// ---- the old derivation, kept for two jobs only: a foe's starting deck (unless its def lists `deck`) and snapshotting saves from before v16
+function deriveDeck(c) {
+  const slots = BASE_DECK.map(id => mkInst(id, "Baseline"));
+  const src = [];
+  (c.moves || []).forEach(id => src.push({ id, src: "Signature" }));
+  (c.learned || []).forEach(id => src.push({ id, src: "Learned" }));
+  poolEntries().forEach(e => { if ((e.part || e.rule) && entryOk(e, c)) src.push({ id: e.card, src: e.part ? PARTS[e.part[0]][e.part[1]].name : "Body", e }); });
+  (c.curses || []).forEach(k => ((CURSES[k] && CURSES[k].cards) || []).forEach(id => src.push({ id, src: "Curse: " + k, curse: k })));
+  src.forEach(s => {
+    if (!CARDS[s.id]) return;
+    const put = i => { const was = slots[i].id; slots[i] = mkInst(s.id, s.src); if (s.e) Object.assign(slots[i], { from: was, mut: s.e.key, form: s.e.form }); if (s.curse) Object.assign(slots[i], { from: was, mut: "curse:" + s.curse }); };
+    for (const t of [].concat(CARDS[s.id].replaces || [])) { const i = slots.findIndex(x => x.id === t && x.src === "Baseline"); if (i >= 0) return put(i); }
+    for (const t of BASE_SPARE) { const base = slots.filter(x => x.id === t && x.src === "Baseline"); if (base.length >= 2) return put(slots.lastIndexOf(base[base.length - 1])); }
+  });
+  return slots;
+}
+const baselineDeck = () => BASE_DECK.map(id => mkInst(id, "Baseline"));
+function foeDeck(def, c) { return def.deck ? def.deck.map(id => mkInst(id, "Signature")) : deriveDeck(c); }
+// ---- mutation
+function pickFrom(list) { return list.length ? list[randInt(list.length)] : null; }
+function mutateInst(c, inst, toId, e) {
+  if (!CARDS[toId] || inst.id === toId) return false;
+  if (!inst.from) inst.from = inst.id;
+  inst.id = toId; inst.mut = e ? e.key : null; inst.form = e ? e.form : null;
+  if (inst.from === inst.id) { delete inst.from; delete inst.mut; delete inst.form; }
+  return true;
+}
+function revertInst(inst) { if (!inst.from) return false; inst.id = inst.from; delete inst.from; delete inst.mut; delete inst.form; return true; }
+// One trigger: every mutable deck card rolls `chance`; a hit turns it into a card from `entries` (a hand-written `becomes` for that card wins when its pool applies).
+function deckRoll(c, chance, entries) {
+  if (!c || !c.deck) return 0;
+  entries = (entries || poolEntries()).filter(e => entryOk(e, c)); if (!entries.length) return 0;
+  let n = 0;
+  c.deck.forEach(inst => {
+    if (!mutable(c, inst) || rand() >= chance) return;
+    const special = Object.keys(POOLS).map(pid => POOLS[pid]).filter(P => P.becomes && P.becomes[inst.id] && checkCond(P.need, c))
+      .map(P => poolEntries().find(e => e.card === P.becomes[inst.id] && entryOk(e, c))).filter(Boolean);
+    const e = special[0] || pickFrom(entries.filter(x => x.card !== inst.id));
+    if (e && mutateInst(c, inst, e.card, e)) n++;
+  });
+  return n;
+}
+// on gaining a part: the entries that part (or its species) opens
+function deckOnGain(c, slot, id) {
+  const pt = PARTS[slot][id]; if (!pt || !c.deck) return;
+  const es = poolEntries().filter(e => (e.part && e.part[0] === slot && e.part[1] === id) || (pt.species && e.form === pt.species));
+  deckRoll(c, MUT_GAIN, es);
+}
+function deckDaily(c) { deckRoll(c, MUT_TICK); }
+function deckBreak(c, why) { const n = deckRoll(c, MUT_BREAK); if (n && c === state.player) log(`*${why === "mental" ? "Your mind slips" : "The lust breaks over you"}, and your moveset shifts with it.*`); return n; }
+// Keep the deck honest after anything changes: curse cards come and go with their curse, a lock accessory's `mutate` card arrives once,
+// and a form card whose need no longer holds (the part was changed back) turns back into what it was.
+function deckSync(c) {
+  if (!c || !c.deck) return;
+  const held = c.curses || [];
+  c.deck.forEach(inst => { if (inst.mut && inst.mut.startsWith("curse:") && !held.includes(inst.mut.split(":")[1])) revertInst(inst); });
+  held.forEach(k => { const C = CURSES[k]; if (!C) return;
+    (C.cards || []).forEach(id => { if (c.deck.some(i => i.mut === "curse:" + k && i.id === id)) return; const inst = slotFor(c, id); if (inst) mutateInst(c, inst, id, { key: "curse:" + k, form: null }); });
+    if (C.mutate && !(c.deckGiven || {})[k]) { c.deckGiven = Object.assign({}, c.deckGiven, { [k]: true });
+      [].concat(C.mutate).forEach(id => { const e = poolEntries().find(x => x.card === id && entryOk(x, c)) || poolEntries().find(x => x.card === id); const inst = slotFor(c, id); if (inst) mutateInst(c, inst, id, e); }); } });
+  Object.keys(c.deckGiven || {}).forEach(k => { if (!held.includes(k)) delete c.deckGiven[k]; });
+  c.deck.forEach(inst => { if (!inst.mut || inst.mut.startsWith("curse:")) return; const e = entryByKey(inst.mut); if (e && e.revert && !entryOk(e, c)) revertInst(inst); });
+}
+// where a forced card goes: its `replaces` slot if that card is there and mutable, else a baseline Strike / Guard, else any mutable non-item card
+function slotFor(c, id) {
+  const ok = i => mutable(c, i) && !i.item, base = i => ok(i) && !i.from && i.src === "Baseline";
+  for (const t of [].concat(CARDS[id].replaces || [])) { const i = c.deck.find(x => base(x) && x.id === t); if (i) return i; }
+  return c.deck.find(x => base(x) && x.id === "Strike") || c.deck.find(x => base(x) && x.id === "Guard") || pickFrom(c.deck.filter(ok));
+}
+function learnCard(c, id) {
+  if (!CARDS[id] || c.deck.some(i => i.id === id && i.src === "Learned")) return false;
+  const inst = slotFor(c, id); if (!inst) return false;
+  Object.assign(inst, { id, src: "Learned" }); delete inst.from; delete inst.mut; delete inst.form; return true;
+}
+// ---- cleansing (the healer's per-card option)
+const cleansable = c => (c.deck || []).filter(i => i.from && !(i.mut || "").startsWith("curse:"));
+function cleanseCard(c, u) {
+  const inst = (c.deck || []).find(i => i.u === u); if (!inst || !inst.from) return false;
+  const lk = lockedBy(c, inst); if (lk) { log(`*The ${lk} holds it. It won't come loose.*`); return false; }
+  const was = inst.id; revertInst(inst); if (c === state.player) c.deckSeen = deckIds(c); log(`*Your ${was} is ${inst.id} again.*`); return true;
+}
+// ---- gear (item instances)
+function addGear(c, id) {
+  const it = ITEMS[id]; if (!it || !it.equip) return null;
+  const g = { u: newUid(), id, skill: it.equip.pool ? it.equip.skill || it.equip.pool[0] : null, card: null, on: false, protect: null };
+  if (g.skill) g.card = mkInst(g.skill, "Item", { item: g.u });
+  (c.gear = c.gear || []).push(g); return g;
+}
+function equipWhy(c, g) {
+  if (state.mode === "combat") return US.notNow;
+  if (g.on || !g.card) return null;
+  return c.deck.some(x => !x.item && !x.from && x.src === "Baseline" && (x.id === "Strike" || x.id === "Guard")) ? null : US.noFreeSlot;
+}
+function equipGear(c, u, quiet) {
+  const g = gearOf(c, u); if (!g || g.on || equipWhy(c, g)) return false;
+  if (g.card) {
+    const free = x => !x.item && !x.from && x.src === "Baseline";
+    const i = c.deck.findIndex(x => free(x) && x.id === "Strike") >= 0 ? c.deck.findIndex(x => free(x) && x.id === "Strike") : c.deck.findIndex(x => free(x) && x.id === "Guard");
+    g.card.was = c.deck[i].id; g.card.item = g.u; c.deck[i] = g.card; g.card = null;
+  }
+  g.on = true; if (c === state.player) { c.deckSeen = deckIds(c); if (!quiet) log(`*You take up the ${ITEMS[g.id].name}.*`); }
+  return true;
+}
+function unequipGear(c, u) {
+  const g = gearOf(c, u); if (!g || !g.on || state.mode === "combat") return false;
+  const i = c.deck.findIndex(x => x.item === g.u);
+  if (i >= 0) { g.card = c.deck[i]; c.deck[i] = mkInst(g.card.was || "Strike", "Baseline"); }
+  g.on = false; g.protect = null; if (c === state.player) { c.deckSeen = deckIds(c); log(`*You put the ${ITEMS[g.id].name} away.*`); }
+  return true;
+}
+function setGearSkill(c, u, skill) {   // the gunsmith / trainer: the item gives a different card from its pool (a fresh one)
+  const g = gearOf(c, u), it = g && ITEMS[g.id]; if (!g || !it.equip.pool || !it.equip.pool.includes(skill) || g.skill === skill) return false;
+  g.skill = skill; const inst = g.on ? c.deck.find(x => x.item === g.u) : g.card;
+  const fresh = mkInst(skill, "Item", { item: g.u, was: inst && inst.was });
+  if (g.on) { const i = c.deck.indexOf(inst); c.deck[i] = fresh; if (c === state.player) c.deckSeen = deckIds(c); } else g.card = fresh;
+  log(`*The ${it.name} now gives ${skill}.*`); return true;
+}
+function setProtect(c, gu, cardU) { const g = gearOf(c, gu); if (!g || !g.on) return false; g.protect = g.protect === cardU ? null : cardU; return true; }
+const gearCount = (c, id) => (c.gear || []).filter(g => g.id === id).length;
+// ---- what a fight plays with: the stored deck, the temporary Mental flips, and one card per consumable you carry (the Pack)
+function mentalFlips(c, ids) {
+  ids = ids.slice(); const m = mentalOf(c);
+  MENTAL_FLIPS.forEach(f => { if (!checkCond(f.cond, c)) return;
+    let i = ids.findIndex((x, j) => x === f.over && !(c.deck[j] || {}).item); if (i < 0) i = ids.findIndex((x, j) => (x === "Strike" || x === "Guard") && !(c.deck[j] || {}).item);
+    if (i >= 0) ids[i] = f.card; });
+  return ids;
+}
+const packCards = c => Object.keys(c.items || {}).filter(k => ITEMS[k] && ITEMS[k].cardId && c.items[k] > 0).map(k => ITEMS[k].cardId);
+function combatIds(c, me) { return mentalFlips(c, deckIds(c)).concat(me ? packCards(c) : []); }

@@ -12,10 +12,10 @@ function gainCorruption(n, src) {
   checkEnds();
 }
 function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
-function addLust(c, n) { c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); }   // lust never touches anything but lust
+function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); if (b < 100 && c.lust >= 100 && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
-function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
+function addMental(n) { const b = state.player.mental; state.player.mental = clamp(state.player.mental + n, 0, 100); if (b > 0 && state.player.mental <= 0) deckBreak(state.player, "mental"); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
 // ---------------------------------------------------------------- time (it only moves forward; nothing is ever penalised for it)
@@ -31,14 +31,16 @@ function dateText(day) {   // placeholder calendar: real month names, no year
   return d + " " + MONTHS[m][0];
 }
 function advance(h) {
-  h = Math.max(0, h || 0); state.clock += h;
+  h = Math.max(0, h || 0); const day0 = dayNow(); state.clock += h;
   if (state.mode === "combat" || !h) return;
-  const p = state.player; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
+  if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
+  const p = state.player, lust0 = p.lust; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
   // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
   const add = (p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h;
   p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, 100);
+  if (lust0 < 100 && p.lust >= 100) deckBreak(p, "lust");
 }
 // ---------------------------------------------------------------- overworld stats
 function statOf(c, s) {   // base stat plus curse modifiers (never below 0)

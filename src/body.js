@@ -20,7 +20,7 @@ function makeCreature(o) {
   const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
     stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
     parts, body, height: o.height || (useOrigin ? og.height : f.height),
-    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, curses: [], libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
+    hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
@@ -160,12 +160,14 @@ function checkCond(k, c) {
   if (k.mentalGte != null && mentalOf(c) < k.mentalGte) return false;
   if (k.mentalLt != null && mentalOf(c) >= k.mentalLt) return false;
   if (k.lustGte != null && c.lust < k.lustGte) return false;
+  if (k.part && c.parts[k.part[0]] !== k.part[1]) return false;   // { part: [slot, id] }
+  if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
   if (k.spGte && !((derive(c).species[k.spGte[0]] || 0) >= k.spGte[1])) return false;
   if (k.hasCurse && !((c.curses || []).length > 0)) return false;
-  if (k.item && !(c.items[k.item] > 0)) return false;
-  if (k.notItem && c.items[k.notItem] > 0) return false;
+  if (k.item && !(c.items[k.item] > 0) && !gearCount(c, k.item)) return false;
+  if (k.notItem && (c.items[k.notItem] > 0 || gearCount(c, k.notItem))) return false;
   if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
   if (k.hasKink && !((c.kinks || []).length > 0)) return false;
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
@@ -219,7 +221,8 @@ function setPart(c, slot, id) {
     const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
     if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
   }
-  c.parts[slot] = id;
+  const before = c.parts[slot]; c.parts[slot] = id;
+  if (before !== id && c.deck && typeof deckOnGain === "function") deckOnGain(c, slot, id);   // a chance per deck card to mutate toward the new part's pool
   if (slot === "lowerBody") c.parts.ass = PARTS.lowerBody[id].tags.indexOf("taur") >= 0 ? "taur" : "biped";
   c.hp = Math.min(c.hp, derive(c).maxHp);
 }

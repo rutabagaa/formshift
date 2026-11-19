@@ -1,0 +1,7 @@
+// Gear cards: each item's skill pool (content/items/). Ranged uses Luck for damage; the hammer's are Physical (Might).
+FS.card("Perfect Shot", { tags: ["Ranged"], fx: [{ k: "dmg", n: 10, pierce: true }], text: "Deal 10 damage. Ignores block." });
+FS.card("Lucky Shot", { tags: ["Ranged"], fx: [{ k: "dmg", n: 6 }, { k: "draw", n: 1 }], text: "Deal 6 damage. Draw 1." });
+FS.card("Pistol-Whip", { tags: ["Physical"], fx: [{ k: "dmg", n: 7 }, { k: "block", n: 3 }], text: "Deal 7 damage. Gain 3 block." });
+FS.card("Hammer Blow", { tags: ["Physical"], fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Crushing Swing", { tags: ["Physical"], cd: 2, fx: [{ k: "dmg", n: 17 }], text: "Deal 17 damage. Cooldown 2." });
+FS.card("Anvil Stance", { tags: ["Physical"], fx: [{ k: "block", n: 8 }, { k: "dmg", n: 4 }], text: "Gain 8 block. Deal 4 damage." });

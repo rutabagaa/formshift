@@ -361,18 +361,25 @@ function closeOverlay() { $("overlay").classList.add("hidden"); }
 // "Look at yourself": a menu with sub-buttons (tabs): Appearance, Measurements, Records. Everything read-only.
 const LOOK_TABS = ["body", "measure", "deck", "records", "pack"].map(id => [id, US.tabs[id]]);
 function packHtml() {
-  const p = state.player, have = Object.keys(p.items).filter(id => p.items[id] > 0 && ITEMS[id]);
-  if (!have.length) return `<p class="small" style="font-family:var(--font-inline)" id="pack">${US.packEmpty}</p>`;
-  return `<div id="pack" style="font-family:var(--font-inline)">${have.map(id => { const it = ITEMS[id];
-    return `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1"><b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}${it.card ? ` <i>${esc(US.inYourDeck)}: ${esc(it.card.text)}</i>` : ""}</div></div>
-      ${itemUsable(id) ? `<button data-use="${id}"${state.mode === "explore" ? "" : " disabled"} title="${state.mode === "explore" ? "" : US.notNow}">${US.use}</button>` : ""}</div>`; }).join("")}</div>`;
+  const p = state.player, have = Object.keys(p.items).filter(id => p.items[id] > 0 && ITEMS[id]), gear = p.gear || [];
+  if (!have.length && !gear.length) return `<p class="small" style="font-family:var(--font-inline)" id="pack">${US.packEmpty}</p>`;
+  const row = (inner, btn) => `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1">${inner}</div>${btn}</div>`;
+  const gearRows = gear.map(g => { const it = ITEMS[g.id], card = g.on ? p.deck.find(x => x.item === g.u) : g.card, why = g.on ? (state.mode === "combat" ? US.notNow : null) : equipWhy(p, g);
+    return row(`<b>${esc(it.name)}</b>${card ? ` <span class="small">${esc(US.gives(card.id))}</span>` : ""}<div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
+      `<button data-gear="${g.u}"${why ? ` disabled title="${esc(why)}"` : ""}>${g.on ? US.unequip : US.equip}</button>`); });
+  return `<div id="pack" style="font-family:var(--font-inline)">${gearRows.join("")}${have.map(id => { const it = ITEMS[id];
+    return row(`<b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
+      itemUsable(id) ? `<button data-use="${id}"${state.mode === "explore" ? "" : " disabled"} title="${state.mode === "explore" ? "" : US.notNow}">${US.use}</button>` : ""); }).join("")}</div>`;
 }
 // A small faded explainer line: Debug view only (the game is learned by playing; see docs/FORMATS.md)
 const dbgNote = s => (dbgView() ? `<p class="small">${s}</p>` : "");
-function deckHtml() {   // SELF > Deck: the current deck, slot by slot, with where each card comes from
-  const p = state.player, sl = deckSlots(p);
-  return `<div id="deckList" style="font-family:var(--font-inline)">${dbgNote(esc(US.handSizeIs(handSize(p))))}<div class="decklist">${sl.map(s => `<div class="card mini ${cardType(s.id)}" data-tip="card:${esc(s.id)}">${cardFace(s.id)}<div class="was">${s.was ? esc(US.deckWas(s.was)) : ""}</div></div>`).join("")}</div>${
-    sl.dropped.length ? dbgNote(esc(US.deckDropped) + ": " + esc(sl.dropped.join(", "))) : ""}</div>`;
+function deckHtml() {   // SELF > Deck: the stored card instances, with their item, and protected / locked chips
+  const p = state.player, charm = (p.gear || []).find(g => g.on && ITEMS[g.id].equip.protect);
+  return `<div id="deckList" style="font-family:var(--font-inline)">${dbgNote(esc(US.handSizeIs(handSize(p))))}<div class="decklist">${(p.deck || []).map(inst => {
+    const g = inst.item && gearOf(p, inst.item), lk = lockedBy(p, inst), prot = protectedInst(p, inst);
+    const chips = [g ? `<span class="chip">${esc(ITEMS[g.id].name)}</span>` : "", inst.from ? `<span class="chip">${esc(US.chipWas(inst.from))}</span>` : "",
+      prot ? `<span class="chip prot">${US.chipProt}</span>` : "", lk ? `<span class="chip lock" data-tip="curse:${esc(lk)}">${US.chipLock}</span>` : ""].join("");
+    return `<div class="card mini ${cardType(inst.id)}" data-tip="card:${esc(inst.id)}">${cardFace(inst.id)}<div class="was">${chips}${charm && !prot ? `<button class="wardbtn" data-ward="${charm.u}:${inst.u}">${US.ward}</button>` : ""}</div></div>`; }).join("")}</div></div>`;
 }
 let lookTab = "body";
 function lookContent(tab) {
@@ -392,6 +399,8 @@ function showLook(tab) {
     $("ovClose").onclick = closeOverlay;
     $("overlayBox").querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => showLook(b.getAttribute("data-tab")); });
     $("overlayBox").querySelectorAll("[data-use]").forEach(b => { b.onclick = () => { useItem(b.getAttribute("data-use")); render(); showLook("pack"); }; });
+    $("overlayBox").querySelectorAll("[data-gear]").forEach(b => { b.onclick = () => { const u = b.getAttribute("data-gear"), g = gearOf(state.player, u); if (g.on) unequipGear(state.player, u); else equipGear(state.player, u); render(); showLook("pack"); }; });
+    $("overlayBox").querySelectorAll("[data-ward]").forEach(b => { b.onclick = e => { e.stopPropagation(); const [gu, cu] = b.getAttribute("data-ward").split(":"); setProtect(state.player, gu, cu); showLook("deck"); }; });
   });
 }
 const showAppearance = () => showLook("body");
@@ -465,9 +474,9 @@ function wireDebug() {
 if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
-    runScene, applyFx, describeBody, prose, derive, getMods, buildDeck, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemUsable, deckSlots, noteDeckChanges, statusIcons, cardTags, cardTip, statBonus, mentalOf, leaveLock, slotLocked, lore, tipHtml, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
+    runScene, applyFx, describeBody, prose, derive, getMods, deckIds, deriveDeck, deckRoll, deckBreak, deckSync, addGear, equipGear, unequipGear, setGearSkill, setProtect, cleanseCard, poolEntries, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
+    useItem, itemUsable, noteDeckChanges, statusIcons, cardTags, cardTip, statBonus, mentalOf, leaveLock, slotLocked, lore, tipHtml, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, planText, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { TAGS, LORE, LORE_AKA, BASE_SPARE, SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
+    DATA: { POOLS, TAGS, LORE, LORE_AKA, BASE_SPARE, SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_LIMITS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
 }

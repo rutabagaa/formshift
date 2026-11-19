@@ -1,11 +1,13 @@
 // ---------------------------------------------------------------- src/swap.js: body swaps, thieves, presentation
-// The deck goes with the body: it is built from the parts, curses, items and the body's own moves (c.moves) and learned cards, all of which swap.
-// Exception: learned cards with keepOnSwap stay with the mind. opts.names: the names swap too (the imp's Deal).
+// The deck goes with the body: the whole stored instance list (c.deck) and the gear swap. Exception: a card with keepOnSwap stays with the mind:
+// it trades places with a baseline Strike / Guard in the other deck. opts.names: the names swap too (the imp's Deal).
 function swapBodies(a, b, opts) {
-  const keepA = (a.learned || []).filter(id => CARDS[id] && CARDS[id].keepOnSwap), keepB = (b.learned || []).filter(id => CARDS[id] && CARDS[id].keepOnSwap);
+  const keep = c => (c.deck || []).filter(i => !i.item && CARDS[i.id] && CARDS[i.id].keepOnSwap), keepA = keep(a), keepB = keep(b);
   SWAP_KEYS.forEach(k => { const t = a[k]; a[k] = b[k]; b[k] = t; });
-  const fix = (c, gone, kept) => { c.learned = (c.learned || []).filter(id => !gone.includes(id)).concat(kept); };
-  fix(a, keepB, keepA); fix(b, keepA, keepB);
+  const back = (owner, cards) => cards.forEach(inst => {   // inst now sits in the other body's deck; bring it home
+    const other = owner === a ? b : a, i = other.deck.indexOf(inst), j = owner.deck.findIndex(x => !x.item && !x.from && x.src === "Baseline" && (x.id === "Strike" || x.id === "Guard"));
+    if (i >= 0 && j >= 0) { other.deck[i] = owner.deck[j]; owner.deck[j] = inst; } });
+  back(a, keepA); back(b, keepB);
   if (opts && opts.names) { const t = a.name; a.name = b.name; b.name = t; }
   if (opts && opts.kinks) { const t = a.kinks; a.kinks = b.kinks || []; b.kinks = t || []; }
   a.hp = clamp(a.hp, 1, derive(a).maxHp); b.hp = clamp(b.hp, 1, derive(b).maxHp);

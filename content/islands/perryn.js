@@ -5,6 +5,7 @@ FS.island("perryn", { name: "Port Perryn", short: "Perryn",
     services: [
       { text: "Visit the healer [placeholder NPC]", scene: "svc_healer", h: 1 },
       { text: "Browse the tonic stall [placeholder NPC]", scene: "svc_tonics", h: 1 },
+      { text: "Visit the gunsmith [placeholder NPC]", scene: "svc_gunsmith", h: 1 },
       { text: "Rent a bunk (5 coin)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] }
     ] });
 

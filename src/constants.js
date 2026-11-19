@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 15;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 16;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -93,12 +93,20 @@ const OVERWRITE_CORR = 80;       // Corruption at or above this overwrites the o
 const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not attracted: x0.8
 
 
-// ---------------------------------------------------------------- COMBAT (v0.9: one card a turn, decks from the body; see docs/FORMATS.md "Cards and movesets")
-// Every deck (yours and every foe's) starts as these 8 baseline slots. Signature cards from the body REPLACE slots (card.replaces, else a spare
-// baseline Strike or Guard while two or more are left: BASE_SPARE); a card with no slot left is dropped, never added. Unwanted cards (Throb, Moo)
-// only come from curses and TF. Sources in order: the body's own moves (c.moves), learned cards, parts, DECK_RULES, curses, items.
+// ---------------------------------------------------------------- COMBAT (one card a turn; v0.10 persistent decks, see src/deck.js and docs/FORMATS.md "Cards and movesets")
+// Every deck is a stored list of DECK_SIZE card instances. A new run starts from BASE_DECK plus your equipped item cards (the Pistol takes a Strike).
+// Foes start from their def.deck, else the old derivation (BASE_DECK, then moves, part cards, DECK_RULES; BASE_SPARE is the fallback slot).
+// DECK_RULES and part `cards` are now pool entries: the cards a mutation can turn a card into while their cond holds.
 const BASE_DECK = ["Strike", "Strike", "Strike", "Strike", "Strike", "Guard", "Guard", "Guard", "Flirt", "Focus"];   // 10 cards, players and foes alike
 const BASE_SPARE = ["Strike", "Guard"];
+const DECK_SIZE = 10;
+// Mutation chances, rolled per mutable deck card: on gaining a part (its species' and its own cards), once a day, and at max Lust or 0 Mental (any eligible card).
+// An unlucky break can rewrite most of a deck. Events can roll too: fx { k: "deckRoll", chance }.
+const MUT_GAIN = 0.12, MUT_TICK = 0.04, MUT_BREAK = 0.35;
+const CARD_CLEANSE_COST = 15;   // the healer, per mutated card (a lock accessory's cards can't be cleansed while it is worn)
+const GEAR_SKILL_COST = 20;     // the Port Perryn gunsmith: change which card from its pool an item gives
+// Temporary combat flips from Mental (never stored; they end with the fight): the card takes `over`, else a baseline Strike / Guard.
+const MENTAL_FLIPS = [{ card: "Cold Logic", cond: { mentalGte: 70 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 30 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 15 }, over: "Focus" }];
 const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, Corruption, Mental)
   { card: "Swipe", cond: { tag: "clawed" } }, { card: "Stomp", cond: { tag: "hooved" } },
   { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
@@ -108,9 +116,7 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Stag Surge", cond: { spGte: ["stag", 4] } }, { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
   { card: "Herd Call", cond: { spGte: ["bull", 4] } },
-  { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } },
-  { card: "Cold Logic", cond: { mentalGte: 70 } },
-  { card: "Intrusive Thought", cond: { mentalLt: 30 } }, { card: "Intrusive Thought", cond: { mentalLt: 15 } }
+  { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }
 ];
 // Hand size from Wit: 3 + Wit/3 (Wit 3 = 4 cards), held to 3..5 before modifiers (mods.handSize), at least 2. Mental under 15: one fewer.
 const HAND_BASE = 3, HAND_WIT_DIV = 3, HAND_MIN = 3, HAND_MAX = 5;
@@ -160,6 +166,7 @@ const KINK_CARD_LUST = 3;
 // placeholder slots for later content, like a camp or a ship's deck). Sailing is a voyage in two legs with a sea event hand between them.
 const TRAVEL = { eventChance: 0.85 };   // most voyages deal a sea hand (tests set it to 0 or 1)
 const START_ISLAND = "perryn";
+const START_GEAR = ["pistol"];   // gear a new run starts with, equipped
 const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
 
 

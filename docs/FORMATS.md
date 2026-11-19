@@ -127,22 +127,22 @@ Cards no longer come as a fresh hand after every action. Each area (or sub-area)
 
 Converted to fixed: Lantern Market (Southern Docks, 18:00 to 24:00, the daily market), Nets at Dawn (Southern Docks, 05:00 to 09:00), Dawn Milking (Farmlands, 05:00 to 08:00), Barn Dance (Farmlands, 19:00 to 23:00, Friday and Saturday), Evening Show (Veranda, 19:00 to 23:00), the Gaming Floor (Veranda, opens 18:00 to 04:00) and Tanuki Porters (Pier, 07:00 to 17:00, their working hours).
 
-## (e) Cards and movesets (combat v0.9)
+## (e) Cards and movesets (combat v0.9, persistent decks v0.10)
 
 **Turn.** You play ONE card (click it or press 1-9) or Pass (+3 block). Then the foe plays one. Each side draws a fresh hand every turn. There is no energy.
 **Win or lose** (both sides): HP to 0 or Lust full. Mental to 0 also counts, but only Mental cards erode it, so this only happens where they exist (hypnosis, herd conditioning, some demons). `state.lastEnd` is `hp`, `lust`, `mental` or `submit` (tags `byHp`, `byLust`, `byMental`, `bySubmit`). Every cause uses the same `lose_<id>` / `win_<id>` scene.
 **Mental in a fight** is a working copy: yours starts at your Mental, and the loss comes back when the fight ends. Hitting 0 loses the fight and costs `MENTAL_BREAK_COST` Mental for real. Mental conds (Cold Logic, Intrusive Thought, compulsion under 15, hand size) follow the erosion. A foe's Mental is its `mental`. Its bar only shows if you have Mental cards.
 **Sheet** (yours and every foe's): HP, Lust, Mental, block, and a deck. Hand size = 3 + Wit/3 (3 to 5) + `mods.handSize`. The lust flood still swaps hand slots for pink cards.
 
-**Deck from the body.** Every deck, yours and every foe's, is 10 cards and starts as `BASE_DECK`: Strike x5, Guard x3, Flirt, Focus. Sources then replace slots, in this order:
-1. the body's `moves` (a foe's signature cards; they ride on its body);
-2. learned cards (`{ k: "learn", card }`);
-3. part `cards`;
-4. `DECK_RULES` (tags like `clawed` → Swipe, species sets at 2 and 4 parts, Corruption 15 / 30 / 50, Mental, a big chest on a cow body → Titty Squeeze);
-5. curse `cards` (unwanted ones like Throb and Moo only come in this way);
-6. item `card`s.
-
-Each card takes the first slot named in its `replaces`. Otherwise it takes a spare baseline Strike, then a spare Guard (`BASE_SPARE`; only while two of that card are left), else it is dropped. A card is never simply added. SELF > Deck lists the slots.
+**Persistent decks (v0.10, `src/deck.js`).** Every combatant stores its deck: `c.deck`, `DECK_SIZE` (10) card instances `{ u, id, src, item, was, from, mut, form }`. Nothing re-derives it; events change it, and a body swap hands the whole list over (a `keepOnSwap` card trades back to its mind).
+- **Start:** `BASE_DECK` (Strike x5, Guard x3, Flirt, Focus) plus your equipped item cards (`START_GEAR`: the Pistol, which takes a Strike). A foe starts from its `deck` (10 card ids; the imp's is mostly lewd Hexes), else from the old derivation (`moves`, part `cards`, `DECK_RULES` over `BASE_DECK`).
+- **Pools:** the cards a mutation can turn a card into. `FS.pool(id, { need, form, cards: ["X", { card, need }], becomes: { From: "To" }, revert })` in `content/pools/` (cow, bimbo, demon, lust), plus every part's `cards` (needs that part) and `DECK_RULES` (their cond). `form` is the species the entry needs.
+- **Mutations are chance rolls, per mutable deck card:** on gaining a part (`MUT_GAIN`, that part's and its species' entries), once a day (`MUT_TICK`), on an event's `{ k: "deckRoll", chance }`, and at max Lust or 0 Mental (`MUT_BREAK`, any eligible entry; an unlucky break can rewrite most of a deck). A hit turns the card into a random eligible entry; a pool's `becomes` for that card wins when the pool applies. The card keeps `from` (what it was).
+- **Reverting:** a form card whose need fails (the part was changed back) turns back on its own. Sticky pools (`revert: false`: lust, bimbo) and Corruption cards stay until cleansed. The healer's "Ask to be cleansed" lists each mutated card (`CARD_CLEANSE_COST`).
+- **Curses:** `cards` come in when the curse arrives and leave with it. A lock accessory's `mutate` card arrives once and stays (it is a cow card, not a curse card); `lockForm: <species>` keeps that species' mutated cards from being cleansed while worn. Taking the lock off reverts nothing.
+- **Gear:** an item with `equip` is an instance in `c.gear` `{ u, id, skill, card, on, protect }`. `equip.pool` / `equip.skill`: the cards it can give and the default (stats don't pick it; the Port Perryn gunsmith changes it for `GEAR_SKILL_COST`, giving a fresh card). Equipping puts the item's own card instance in a baseline Strike / Guard slot; putting it away takes it back, mutations and all, so re-equipping returns the same card. A second copy is a separate instance with a fresh card. `equip.protect`: a charm; while worn, the card you Ward in SELF > Deck can't mutate.
+- **Consumables** (`card`, no `equip`): not in the stored deck. In a fight, one card per kind you carry joins the draw pile (the Pack).
+- **Temporary flips** never touch `c.deck`: `MENTAL_FLIPS` (Cold Logic at Mental 70+, Intrusive Thought under 30 / 15) and the lust flood end with the fight.
 
 **Card fields.**
 
@@ -192,7 +192,7 @@ Demon's Brand = `lustTakenVs_demon` + `lustTakenTag_Hex` + `cardBonus_Demon`.
 - `autoLoseVs: <body tag>` + `submitText`: the fight is lost before it starts.
 - `noLeave: <island>` + `noLeaveWhy`: you can't sail away.
 
-**Deck changes are events.** When a TF changes a slot, in or out of a fight, it logs "Your X becomes Y" and shows a dither dissolve: on the card if it is in your hand, else in the small reveal box.
+**Deck changes are events.** When a card mutates or reverts, in or out of a fight, it logs "Your X becomes Y" and shows a dither dissolve: on the card if it is in your hand, else in the small reveal box.
 
 **Scene fx for random outcomes.**
 - `{ k: "roll", list: [{ id, w, cond, text, fx }] }`: one weighted outcome. This is the choice `roll` format, used inside fx (the Herd Bull's loss pool).
