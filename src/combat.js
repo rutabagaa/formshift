@@ -161,12 +161,22 @@ function setGenitalsSet(set, sex) {
 function hexGenitals(f) {
   const p = state.player, b = p.body; if (p.hex) return;
   const replaced = p.kinks.filter(k => KINKS[k] && KINKS[k].orient && k !== f.kink);
-  p.hex = { id: f.id || "hex", part: f.part, prev: { genitals: p.parts.genitals, cockLen: b.cockLen, vagDepth: b.vagDepth, vagLoose: b.vagLoose, ballMult: b.ballMult }, replaced, kinkLocked: null };
+  p.hex = { id: f.id || "hex", part: f.part, spread: 0, prev: { genitals: p.parts.genitals, cockLen: b.cockLen, vagDepth: b.vagDepth, vagLoose: b.vagLoose, ballMult: b.ballMult }, replaced, kinkLocked: null };
   p.parts.genitals = f.part; if (f.cockLen) b.cockLen = f.cockLen; if (f.ballMult) b.ballMult = f.ballMult;
   if (f.curse && CURSES[f.curse] && !p.curses.includes(f.curse)) p.curses.push(f.curse);
   if (f.kink) { p.kinks = p.kinks.filter(k => !(KINKS[k] && KINKS[k].orient)); if (!p.kinks.includes(f.kink)) { p.kinks.push(f.kink); p.hex.kinkLocked = f.kink; } }
   state.flags.pig_hexed = true; syncChest(p);
   log(`*Curse gained: ${f.curse}. Your genitals are now ${PARTS.genitals[f.part].name}, and they will not change back until the hex is broken.*`);
+}
+// The hex spreading (curse field spread: { chance, stages: [{ text, fx }] }): each relief while the hexed genitals are yours may push it one
+// stage further. Stage parts are real TFs and stay when the hex breaks; only the genitals go back. Returns true if it spread.
+function hexSpread(p) {
+  const h = p.hex; if (!h || p.parts.genitals !== h.part) return false;
+  const id = (p.curses || []).find(k => CURSES[k] && CURSES[k].spread), S = id && CURSES[id].spread;
+  if (!S || (h.spread || 0) >= S.stages.length || rand() >= S.chance) return false;
+  const st = S.stages[h.spread || 0]; h.spread = (h.spread || 0) + 1;
+  log("*" + prose(st.text, { c: p }) + "*"); applyFx(st.fx || [], "curse");
+  return true;
 }
 function dispelHex(curse) {
   const p = state.player, h = p.hex, b = p.body; if (curse) removeCurse(curse, true);

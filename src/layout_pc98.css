@@ -151,3 +151,14 @@
   .theme-pc98 ::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='4,7 9,3 9,11' fill='%23efe2c2'/%3E%3C/svg%3E"); }
   .theme-pc98 ::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='5,3 10,7 5,11' fill='%23efe2c2'/%3E%3C/svg%3E"); }
   @supports (-moz-appearance: none) { .theme-pc98 * { scrollbar-color: var(--pc-gold) var(--pc-ground); scrollbar-width: auto; } }   /* Firefox only: in Chrome these would switch the styled bars above off */
+
+/* v0.10.1 card breathing room, PC-98 look (see the matching block in layout.css) */
+.theme-pc98 .card { width: 138px; height: 240px; }
+.theme-pc98 #hand { height: 250px; min-height: 250px; }
+.theme-pc98 .card .nm { font-size: 17px; line-height: 1; height: 38px; padding: 4px 8px 0; }
+.theme-pc98 .card .nm.long { font-size: 15px; } .theme-pc98 .card .nm.xlong { font-size: 13.5px; }
+.theme-pc98 .card .art { height: 32px; }
+.theme-pc98 .card .cost { width: 20px; height: 20px; line-height: 20px; font-size: 13px; }
+.theme-pc98 .card .tx { padding: 7px 9px; font-size: 12px; line-height: 1.25; }
+.theme-pc98 .decklist .card.mini { max-width: 138px; }
+@media (max-width: 1000px) { .theme-pc98 #hand { height: 228px; min-height: 228px; } .theme-pc98 .card { width: 122px; height: 220px; font-size: 12px; } .theme-pc98 .card .nm { font-size: 15px; } }

@@ -96,7 +96,18 @@ const MIGRATIONS = [
       snap(s.player); Object.keys(s.thieves || {}).forEach(k => snap(s.thieves[k].rec)); if (s.foe) snap(s.foe.body);
       if (s.player && !s.player.gear.length) START_GEAR.forEach(id => addGear(s.player, id));
     } finally { state = prev; }
-    s.reveal = []; s.banner = null; return s; } }
+    s.reveal = []; s.banner = null; return s; } },
+  { from: 16, note: "v0.10.2: clothing (you are wearing the starting Traveller's Clothes), a rear-looseness stat on every body (starts tight), and the pig hex's spread stage (starts at none)", run: s => {
+    const prev = typeof state === "undefined" ? null : state; state = s;
+    try {
+      const fix = c => { if (c && c.body && c.body.analLoose == null) c.body.analLoose = 1; };
+      fix(s.player); Object.keys(s.thieves || {}).forEach(k => fix(s.thieves[k].rec)); if (s.foe) fix(s.foe.body);
+      const p = s.player;
+      if (p) { p.gear = Array.isArray(p.gear) ? p.gear : []; let g = p.gear.find(x => x.id === "travel_clothes"); if (!g) g = addGear(p, "travel_clothes");
+        if (g && !p.gear.some(x => x.on && ITEMS[x.id] && ITEMS[x.id].equip && ITEMS[x.id].equip.wear)) g.on = true;
+        if (p.hex && p.hex.spread == null) p.hex.spread = 0; }
+    } finally { state = prev; }
+    return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -110,7 +121,7 @@ function migrate(s) {
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
-    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
+    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   s.thieves = s.thieves || {}; s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
   Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });

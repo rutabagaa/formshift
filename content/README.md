@@ -110,6 +110,10 @@ FS.curse("Clumsy", { removeCost: 15, stats: { grace: -2 }, text: "Grace -2." });
 
 Optional `compelLust: 50` compels sexual cards at that much Lust. Optional `onLustGain: { chance, needs: "attracted", text }` (Hair Trigger: a Lust gain in a fight may put you straight to 100) and `dispel: { coin, item, why }` (the curse can only be removed by the healer's dispel: that much coin plus one of that item, never by a normal lift; see `curses/hair_trigger.js`). Reference it from a scene with `{ k: "curse", pool: ["Clumsy"] }` or from an enemy's `lossCurse`.
 
+Optional `spread: { chance, stages: [{ text, fx }] }` (the pig hex on Hair Trigger): while the hex genitals are yours, each relief has `chance` to apply the next stage. Stage fx are scene fx; parts it gives stay when the hex breaks. Fx `{ k: "pro", pro, text }` changes pronouns (logged); `it` exists only for curses.
+
+Fx `{ k: "stretch", n, unless: "pussy" }`: a sex scene stretches the rear hole (body.analLoose 1 to 5; it closes a step every ANAL_RECOVER_H hours). Clothing is an item with `equip: { wear: "description line" }`: no card, one worn at a time, shown in the body description (nothing worn reads as naked).
+
 ### Species (parts, genitals, form, relief text)
 
 One file per species, `content/parts/<species>.js`. Copy `otter.js` and rename. It holds: `FS.part(slot, id, {...})` for head, covering, arms, lowerBody, tail, wings (and torso/chest/ass if needed); `FS.genitals(species, { m: [...], f: [...] })`; `FS.species(species, { label, endow, shape, tfPriority, form, relieve })`. The lint checks that every part of the form exists, both genital sexes exist, and relief text is present.

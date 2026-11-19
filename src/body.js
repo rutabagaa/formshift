@@ -15,7 +15,7 @@ function makeCreature(o) {
     torso: o.torso || (useOrigin ? og.torso : f.torso), chest: "flat",
     genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
-  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose,
+  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
   const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
     stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
@@ -90,6 +90,7 @@ function measurements(c) {
   }
   if (d.tags.has("pussy")) rows.push(["Pussy", `${fmtNum(b.vagDepth)}" deep, ${LOOSE_WORDS[b.vagLoose]}`]);
   rows.push(["Ass", `${adjFor("ass", b.ass)} (${b.ass}/10)`]);
+  rows.push(["Rear", ANAL_WORDS[b.analLoose || 1]]);
   return rows;
 }
 function derive(c) {
@@ -277,6 +278,8 @@ function cowgirlTf(c, n, quiet) {
   for (let k = 0; k < Math.min(n || 1, TF_STEP_MAX); k++) {
     for (let tries = 0; tries < kinds.length; tries++) { const at = (c.body.cowStep || 0) % kinds.length; c.body.cowStep = at + 1; if (kinds[at]()) { changed++; break; } }
   }
+  // far enough along (female, COW_PRO_PARTS cow parts), the herd's idea of you wins: she/her, once per body
+  if (!c.body.cowPro && sexOf(c) === "f" && (derive(c).species.bull || 0) >= COW_PRO_PARTS) { c.body.cowPro = true; setPro(c, "she", quiet || !me ? null : US.proCow); }
   return changed;
 }
 // Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.

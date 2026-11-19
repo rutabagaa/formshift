@@ -255,6 +255,7 @@ function doRelieve() {
   addMental(2);
   state.turnCount++; advance(1); state.hand = null;
   log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);
+  hexSpread(p);
   if (p.corruption !== corr) throw new Error("relieve must never change corruption");
   return true;
 }

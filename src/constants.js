@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 16;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 17;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -24,7 +24,8 @@ const SETTINGS_KEY = "formshift_settings_v1";
 const PRONOUNS = {
   he:   { he: "he",   him: "him",  his: "his",   hers: "his",    himself: "himself" },
   she:  { he: "she",  him: "her",  his: "her",   hers: "hers",   himself: "herself" },
-  they: { he: "they", him: "them", his: "their", hers: "theirs", himself: "themself" }
+  they: { he: "they", him: "them", his: "their", hers: "theirs", himself: "themself" },
+  it:   { he: "it",   him: "it",   his: "its",   hers: "its",    himself: "itself" }   // only ever set by a curse (the pig hex's last stage), never offered at start
 };
 
 // Slots in fixed description / transformation-priority order.
@@ -36,6 +37,11 @@ const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], br
 const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
 const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
 const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
+// The rear hole: body.analLoose 1 (tight) to 5. Sex scenes raise it (fx { k: "stretch", n }); it closes back up one step every ANAL_RECOVER_H hours, down to 1.
+const ANAL_LIMITS = [1, 5];
+const ANAL_RECOVER_H = 48;
+const ANAL_WORDS = ["", "tight", "snug", "relaxed", "loose", "gaping"];
+const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
 // (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").
 // [max diameter in inches, objects]: the first row whose max exceeds the size wins. Writer: change the words freely.
@@ -167,7 +173,7 @@ const KINK_CARD_LUST = 3;
 // placeholder slots for later content, like a camp or a ship's deck). Sailing is a voyage in two legs with a sea event hand between them.
 const TRAVEL = { eventChance: 0.85 };   // most voyages deal a sea hand (tests set it to 0 or 1)
 const START_ISLAND = "perryn";
-const START_GEAR = ["pistol"];   // gear a new run starts with, equipped
+const START_GEAR = ["pistol", "travel_clothes"];   // gear a new run starts with, equipped
 const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
 
 
@@ -222,7 +228,7 @@ const MASTURBATE_MIN_PCT = 0.3, LUST_MAX = 100;
 const FLEE_FOE_STAT = 3;
 // Colours for [cockcolor] [skincolor] [furcolor]. A genitals / covering part may carry its own `color`; otherwise the species default here; otherwise DEFAULT_COLORS.
 // A character may override with c.colors = { cock, skin, fur }.
-const GENITAL_COLORS = { human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
+const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
 const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown" };
 // Presentation: what a body reads as, from its visible parts: masculine, feminine or neutral. score = the sum of tag weights over the body's derived tags
 // plus number rows ([max exclusive, weight], first row the value is under); score >= threshold: masculine (he), <= -threshold: feminine (she), else neutral (they).

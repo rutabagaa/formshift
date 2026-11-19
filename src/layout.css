@@ -161,7 +161,7 @@
   .intent.big { color: var(--lust); }
   .decklist { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }   /* 10 cards: 5 x 2; cards shrink to fit the row */
   .card.mini { cursor: default; } .card.mini .was { position: absolute; bottom: -14px; left: 0; right: 0; font-size: 9px; text-align: center; color: var(--muted); }
-  .decklist .card.mini { margin-bottom: 14px; width: 100%; max-width: 136px; min-width: 0; }
+  
   /* v0.9.3: banner backing panel, tooltips, hover lore */
   #fsBanner .bp { display: inline-block; padding: 14px 52px 18px; border: 2px solid var(--brass); box-shadow: 0 0 0 3px #000, 8px 8px 0 rgba(0,0,0,.6);
     background: repeating-conic-gradient(rgba(0,0,0,.55) 0 25%, transparent 0 50%) 0 0 / 4px 4px, rgba(18,12,22,.94); }
@@ -183,3 +183,27 @@
 .decklist .chip.prot { border-color: #6fa8dc; color: #6fa8dc; }
 .decklist .chip.lock { border-color: #c27ba0; color: #c27ba0; }
 .decklist .wardbtn { font-size: 10px; padding: 0 4px; margin-top: 2px; }
+
+/* ---- v0.10.1 card breathing room (every card view: hand, deck, reveal, dissolve). The cost / cooldown pip sits on the art panel's corner, so the
+   title gets the full width (two lines at most, a size down for long names); taller cards, padded body and an inset footer. */
+.card { width: 108px; height: 214px; }
+#hand { height: 224px; min-height: 224px; }
+.card .nm { height: 32px; padding: 3px 6px 0; justify-content: center; text-align: center; font-size: 11.5px; line-height: 1.1; }
+.card .nm span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.card .nm.long { font-size: 10.5px; } .card .nm.xlong { font-size: 9.5px; }
+.card .band { height: 15px; line-height: 15px; font-size: 9px; letter-spacing: .5px; }
+.card .art { position: relative; height: 34px; }
+.card .cost { top: 4px; left: 4px; width: 18px; height: 18px; line-height: 18px; font-size: 11px; }
+.card .cost:empty { display: none; }
+.card .tx { padding: 6px 8px; font-size: 11px; line-height: 1.3; }
+.card .src { margin: 0 4px 4px; border-radius: 3px; height: 15px; line-height: 15px; padding: 0 6px; }
+/* the Deck tab: 5 x 2, each card with its chips underneath (not clipped inside the frame) */
+.decklist .dslot { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.decklist .card.mini { width: 100%; max-width: 128px; }
+.decklist .dchips { min-height: 16px; margin-top: 3px; text-align: center; line-height: 1.2; }
+#overlay .box { max-width: 800px; }
+
+/* the character sheet's manuscript rule: a doubled gold line (with a rubric-red hairline between) either side of a pixel ornament */
+.rubric { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; image-rendering: pixelated; }
+.rubric .rl { flex: 1; height: 5px; background: linear-gradient(#a8893a 0 1px, transparent 1px 2px, #8b2a1f 2px 3px, transparent 3px 4px, #6b5a2a 4px 5px); }
+.rubric svg { flex: 0 0 auto; }

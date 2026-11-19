@@ -116,7 +116,7 @@ function cardFace(id, F, i) {   // the card's inner HTML (also used for the diss
   const c = CARDS[id], type = cardType(id), cd = F ? cdLeft(F, id) : 0;
   const tx = corr(lore(esc(c.text))).replace(/\b(Exhaust|Unplayable|Clear your head|Ignores block|Cooldown \d+|Wound up a turn ahead)\b/g, '<span class="kw">$1</span>');
   const kf = c.kink ? cardFlavor(id) : "";
-  return `<div class="cost">${i == null ? (c.cd || "") : i + 1}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${cd ? " · " + US.ready(cd) : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
+  return `<div class="nm${id.length > 13 ? " xlong" : id.length > 9 ? " long" : ""}"><span>${esc(id)}</span></div><div class="band">${TYPE_LABEL[type]}${cd ? " · " + US.ready(cd) : ""}</div><div class="art"><div class="cost">${i == null ? (c.cd || "") : i + 1}</div>${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
 }
 function cardEl(id, i, cb) {
   const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id), cd = cdLeft(cb.me, id);
@@ -368,7 +368,7 @@ function packHtml() {
   const row = (inner, btn) => `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1">${inner}</div>${btn}</div>`;
   const gearRows = gear.map(g => { const it = ITEMS[g.id], card = g.on ? p.deck.find(x => x.item === g.u) : g.card, why = g.on ? (state.mode === "combat" ? US.notNow : null) : equipWhy(p, g);
     return row(`<b>${esc(it.name)}</b>${card ? ` <span class="small">${esc(US.gives(card.id))}</span>` : ""}<div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
-      `<button data-gear="${g.u}"${why ? ` disabled title="${esc(why)}"` : ""}>${g.on ? US.unequip : US.equip}</button>`); });
+      `<button data-gear="${g.u}"${why ? ` disabled title="${esc(why)}"` : ""}>${it.equip.wear ? (g.on ? US.unwear : US.wear) : (g.on ? US.unequip : US.equip)}</button>`); });
   return `<div id="pack" style="font-family:var(--font-inline)">${gearRows.join("")}${have.map(id => { const it = ITEMS[id];
     return row(`<b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
       itemUsable(id) ? `<button data-use="${id}"${state.mode === "explore" ? "" : " disabled"} title="${state.mode === "explore" ? "" : US.notNow}">${US.use}</button>` : ""); }).join("")}</div>`;
@@ -381,8 +381,17 @@ function deckHtml() {   // SELF > Deck: the stored card instances, with their it
     const g = inst.item && gearOf(p, inst.item), lk = lockedBy(p, inst), prot = protectedInst(p, inst);
     const chips = [g ? `<span class="chip">${esc(ITEMS[g.id].name)}</span>` : "", inst.from ? `<span class="chip">${esc(US.chipWas(inst.from))}</span>` : "",
       prot ? `<span class="chip prot">${US.chipProt}</span>` : "", lk ? `<span class="chip lock" data-tip="curse:${esc(lk)}">${US.chipLock}</span>` : ""].join("");
-    return `<div class="card mini ${cardType(inst.id)}" data-tip="card:${esc(inst.id)}">${cardFace(inst.id)}<div class="was">${chips}${charm && !prot ? `<button class="wardbtn" data-ward="${charm.u}:${inst.u}">${US.ward}</button>` : ""}</div></div>`; }).join("")}</div></div>`;
+    return `<div class="dslot"><div class="card mini ${cardType(inst.id)}" data-tip="card:${esc(inst.id)}">${cardFace(inst.id)}</div><div class="dchips">${chips}${charm && !prot ? `<button class="wardbtn" data-ward="${charm.u}:${inst.u}">${US.ward}</button>` : ""}</div></div>`; }).join("")}</div></div>`;
 }
+// The character sheet's rule under the name: a manuscript-style rubricated line with a small pixel ornament in tarnished gold (crisp pixels, no smoothing)
+const RUBRIC = `<div class="rubric" aria-hidden="true"><span class="rl"></span><svg width="45" height="11" viewBox="0 0 15 11" shape-rendering="crispEdges">
+  <rect x="7" y="0" width="1" height="1" fill="#a8893a"/><rect x="6" y="1" width="3" height="1" fill="#a8893a"/><rect x="5" y="2" width="5" height="1" fill="#a8893a"/>
+  <rect x="4" y="3" width="2" height="1" fill="#a8893a"/><rect x="7" y="3" width="1" height="1" fill="#8b2a1f"/><rect x="9" y="3" width="2" height="1" fill="#a8893a"/>
+  <rect x="2" y="4" width="3" height="1" fill="#6b5a2a"/><rect x="6" y="4" width="3" height="1" fill="#8b2a1f"/><rect x="10" y="4" width="3" height="1" fill="#6b5a2a"/>
+  <rect x="0" y="5" width="3" height="1" fill="#a8893a"/><rect x="5" y="5" width="5" height="1" fill="#8b2a1f"/><rect x="12" y="5" width="3" height="1" fill="#a8893a"/>
+  <rect x="2" y="6" width="3" height="1" fill="#6b5a2a"/><rect x="6" y="6" width="3" height="1" fill="#8b2a1f"/><rect x="10" y="6" width="3" height="1" fill="#6b5a2a"/>
+  <rect x="4" y="7" width="2" height="1" fill="#a8893a"/><rect x="7" y="7" width="1" height="1" fill="#8b2a1f"/><rect x="9" y="7" width="2" height="1" fill="#a8893a"/>
+  <rect x="5" y="8" width="5" height="1" fill="#a8893a"/><rect x="6" y="9" width="3" height="1" fill="#a8893a"/><rect x="7" y="10" width="1" height="1" fill="#a8893a"/></svg><span class="rl"></span></div>`;
 let lookTab = "body";
 function lookContent(tab) {
   const d = derive(state.player);
@@ -395,7 +404,7 @@ function lookContent(tab) {
 function showLook(tab) {
   if (!state) return;
   lookTab = LOOK_TABS.some(x => x[0] === tab) ? tab : (LOOK_TABS.some(x => x[0] === lookTab) ? lookTab : "body");
-  overlay(`<h2>${esc(US.lookTitle(state.player.name || US.you))}</h2>
+  overlay(`<h2>${esc(US.lookTitle(state.player.name || US.you))}</h2>${RUBRIC}
     <div class="looktabs">${LOOK_TABS.map(([id, label]) => `<button class="lookbtn${id === lookTab ? " on" : ""}" data-tab="${id}">${label}</button>`).join("")}</div>
     <div id="lookBody">${lookContent(lookTab)}</div><button id="ovClose" style="margin-top:10px">${US.close}</button>`, () => {
     $("ovClose").onclick = closeOverlay;

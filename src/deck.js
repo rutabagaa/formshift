@@ -134,14 +134,15 @@ function equipGear(c, u, quiet) {
     const i = c.deck.findIndex(x => free(x) && x.id === "Strike") >= 0 ? c.deck.findIndex(x => free(x) && x.id === "Strike") : c.deck.findIndex(x => free(x) && x.id === "Guard");
     g.card.was = c.deck[i].id; g.card.item = g.u; c.deck[i] = g.card; g.card = null;
   }
-  g.on = true; if (c === state.player) { c.deckSeen = deckIds(c); if (!quiet) log(`*You take up the ${ITEMS[g.id].name}.*`); }
+  const wear = ITEMS[g.id].equip.wear; if (wear) (c.gear || []).forEach(x => { if (x !== g && x.on && ITEMS[x.id].equip.wear) x.on = false; });   // one outfit at a time
+  g.on = true; if (c === state.player) { c.deckSeen = deckIds(c); if (!quiet) log(wear ? `*You put on the ${ITEMS[g.id].name}.*` : `*You take up the ${ITEMS[g.id].name}.*`); }
   return true;
 }
 function unequipGear(c, u) {
   const g = gearOf(c, u); if (!g || !g.on || state.mode === "combat") return false;
   const i = c.deck.findIndex(x => x.item === g.u);
   if (i >= 0) { g.card = c.deck[i]; c.deck[i] = mkInst(g.card.was || "Strike", "Baseline"); }
-  g.on = false; g.protect = null; if (c === state.player) { c.deckSeen = deckIds(c); log(`*You put the ${ITEMS[g.id].name} away.*`); }
+  g.on = false; g.protect = null; if (c === state.player) { c.deckSeen = deckIds(c); log(ITEMS[g.id].equip.wear ? `*You take off the ${ITEMS[g.id].name}.*` : `*You put the ${ITEMS[g.id].name} away.*`); }
   return true;
 }
 function setGearSkill(c, u, skill) {   // the gunsmith / trainer: the item gives a different card from its pool (a fresh one)

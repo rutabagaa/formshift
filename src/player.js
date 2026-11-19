@@ -16,6 +16,17 @@ function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
 const proLabel = id => { const P = PRONOUNS[id] || PRONOUNS.they; return P.he + "/" + P.him; };   // "he/him": how pronouns show anywhere in the UI
+// a pronoun change from a TF or curse. why: the line to log (null logs nothing); the new pronouns are always named in it
+function setPro(c, pro, why) {
+  if (!PRONOUNS[pro] || c.pro === pro) return false;
+  c.pro = pro; if (c === state.player && why != null) log(`*${why} Your pronouns are now ${proLabel(pro)}.*`);
+  return true;
+}
+// the rear hole: a sex scene stretches it (n steps), and it closes back up over time (ANAL_RECOVER_H per step, see advance)
+function stretchRear(c, n) {
+  const b = c.body, was = b.analLoose || 1; b.analLoose = clamp(was + (n || 1), ANAL_LIMITS[0], ANAL_LIMITS[1]); b.analT = state.clock;
+  if (c === state.player && b.analLoose !== was) log(`*${US.rearStretch(ANAL_WORDS[b.analLoose])}*`);
+}
 function addMental(n) { const b = state.player.mental; state.player.mental = clamp(state.player.mental + n, 0, 100); if (b > 0 && state.player.mental <= 0) deckBreak(state.player, "mental"); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
@@ -35,7 +46,8 @@ function advance(h) {
   h = Math.max(0, h || 0); const day0 = dayNow(); state.clock += h;
   if (state.mode === "combat" || !h) return;
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
-  const p = state.player, lust0 = p.lust; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
+  const p = state.player, lust0 = p.lust; let gain = 0;
+  { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
   // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.

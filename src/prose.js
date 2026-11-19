@@ -133,6 +133,12 @@ function describeBody(c) {
     ? `Below the waist you are [if male]male[else]female[/if]-bodied, ${speciesLabel(P("genitals").species, c)} in shape, and you will leave the details to yourself.`
     : P("genitals").desc + TAUR_GENITAL_NOTE;
   paras.push(r(g));
+  if (!settings.hideExplicit) {   // the rear hole: how it looks follows its looseness (body.analLoose, stretched by sex scenes, recovering with time)
+    const al = c.body.analLoose || 1, w = ANAL_WORDS[al];
+    paras.push(r(`(placeholder) ${d.tags.has("tailed") ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${al >= 4 ? " that no longer quite closes, pink and puffy at the rim" : al >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`));
+  }
+  const worn = (c.gear || []).find(g => g.on && ITEMS[g.id] && ITEMS[g.id].equip && ITEMS[g.id].equip.wear);   // clothing: one worn outfit, or nothing
+  paras.push(r(worn ? ITEMS[worn.id].equip.wear : US.naked));
   const mood = [];
   if (c.lust >= 60) mood.push("You are flushed and acutely aware of every brush of air on your skin.");
   if (c.corruption >= 40) mood.push("{c}There is a heat under you that was never there before, patient and pleased with itself.{/c}");

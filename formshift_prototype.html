@@ -283,7 +283,7 @@
   .intent.big { color: var(--lust); }
   .decklist { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }   /* 10 cards: 5 x 2; cards shrink to fit the row */
   .card.mini { cursor: default; } .card.mini .was { position: absolute; bottom: -14px; left: 0; right: 0; font-size: 9px; text-align: center; color: var(--muted); }
-  .decklist .card.mini { margin-bottom: 14px; width: 100%; max-width: 136px; min-width: 0; }
+  
   /* v0.9.3: banner backing panel, tooltips, hover lore */
   #fsBanner .bp { display: inline-block; padding: 14px 52px 18px; border: 2px solid var(--brass); box-shadow: 0 0 0 3px #000, 8px 8px 0 rgba(0,0,0,.6);
     background: repeating-conic-gradient(rgba(0,0,0,.55) 0 25%, transparent 0 50%) 0 0 / 4px 4px, rgba(18,12,22,.94); }
@@ -305,6 +305,30 @@
 .decklist .chip.prot { border-color: #6fa8dc; color: #6fa8dc; }
 .decklist .chip.lock { border-color: #c27ba0; color: #c27ba0; }
 .decklist .wardbtn { font-size: 10px; padding: 0 4px; margin-top: 2px; }
+
+/* ---- v0.10.1 card breathing room (every card view: hand, deck, reveal, dissolve). The cost / cooldown pip sits on the art panel's corner, so the
+   title gets the full width (two lines at most, a size down for long names); taller cards, padded body and an inset footer. */
+.card { width: 108px; height: 214px; }
+#hand { height: 224px; min-height: 224px; }
+.card .nm { height: 32px; padding: 3px 6px 0; justify-content: center; text-align: center; font-size: 11.5px; line-height: 1.1; }
+.card .nm span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.card .nm.long { font-size: 10.5px; } .card .nm.xlong { font-size: 9.5px; }
+.card .band { height: 15px; line-height: 15px; font-size: 9px; letter-spacing: .5px; }
+.card .art { position: relative; height: 34px; }
+.card .cost { top: 4px; left: 4px; width: 18px; height: 18px; line-height: 18px; font-size: 11px; }
+.card .cost:empty { display: none; }
+.card .tx { padding: 6px 8px; font-size: 11px; line-height: 1.3; }
+.card .src { margin: 0 4px 4px; border-radius: 3px; height: 15px; line-height: 15px; padding: 0 6px; }
+/* the Deck tab: 5 x 2, each card with its chips underneath (not clipped inside the frame) */
+.decklist .dslot { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.decklist .card.mini { width: 100%; max-width: 128px; }
+.decklist .dchips { min-height: 16px; margin-top: 3px; text-align: center; line-height: 1.2; }
+#overlay .box { max-width: 800px; }
+
+/* the character sheet's manuscript rule: a doubled gold line (with a rubric-red hairline between) either side of a pixel ornament */
+.rubric { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; image-rendering: pixelated; }
+.rubric .rl { flex: 1; height: 5px; background: linear-gradient(#a8893a 0 1px, transparent 1px 2px, #8b2a1f 2px 3px, transparent 3px 4px, #6b5a2a 4px 5px); }
+.rubric svg { flex: 0 0 auto; }
 /* THEME (PC-98): colours and fonts for the default skin. Only variables, scoped to html.theme-pc98; src/layout_pc98.css uses them.
    The Classic skin is src/theme.css. Pink lust and takeover card colours are deliberately NOT overridden (the lust flood looks the same in both). */
 html.theme-pc98 {
@@ -518,6 +542,17 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 ::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='4,7 9,3 9,11' fill='%23efe2c2'/%3E%3C/svg%3E"); }
   .theme-pc98 ::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpolygon points='5,3 10,7 5,11' fill='%23efe2c2'/%3E%3C/svg%3E"); }
   @supports (-moz-appearance: none) { .theme-pc98 * { scrollbar-color: var(--pc-gold) var(--pc-ground); scrollbar-width: auto; } }   /* Firefox only: in Chrome these would switch the styled bars above off */
+
+/* v0.10.1 card breathing room, PC-98 look (see the matching block in layout.css) */
+.theme-pc98 .card { width: 138px; height: 240px; }
+.theme-pc98 #hand { height: 250px; min-height: 250px; }
+.theme-pc98 .card .nm { font-size: 17px; line-height: 1; height: 38px; padding: 4px 8px 0; }
+.theme-pc98 .card .nm.long { font-size: 15px; } .theme-pc98 .card .nm.xlong { font-size: 13.5px; }
+.theme-pc98 .card .art { height: 32px; }
+.theme-pc98 .card .cost { width: 20px; height: 20px; line-height: 20px; font-size: 13px; }
+.theme-pc98 .card .tx { padding: 7px 9px; font-size: 12px; line-height: 1.25; }
+.theme-pc98 .decklist .card.mini { max-width: 138px; }
+@media (max-width: 1000px) { .theme-pc98 #hand { height: 228px; min-height: 228px; } .theme-pc98 .card { width: 122px; height: 220px; font-size: 12px; } .theme-pc98 .card .nm { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -678,7 +713,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 16;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 17;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -686,7 +721,8 @@ const SETTINGS_KEY = "formshift_settings_v1";
 const PRONOUNS = {
   he:   { he: "he",   him: "him",  his: "his",   hers: "his",    himself: "himself" },
   she:  { he: "she",  him: "her",  his: "her",   hers: "hers",   himself: "herself" },
-  they: { he: "they", him: "them", his: "their", hers: "theirs", himself: "themself" }
+  they: { he: "they", him: "them", his: "their", hers: "theirs", himself: "themself" },
+  it:   { he: "it",   him: "it",   his: "its",   hers: "its",    himself: "itself" }   // only ever set by a curse (the pig hex's last stage), never offered at start
 };
 
 // Slots in fixed description / transformation-priority order.
@@ -698,6 +734,11 @@ const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], br
 const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
 const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
 const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
+// The rear hole: body.analLoose 1 (tight) to 5. Sex scenes raise it (fx { k: "stretch", n }); it closes back up one step every ANAL_RECOVER_H hours, down to 1.
+const ANAL_LIMITS = [1, 5];
+const ANAL_RECOVER_H = 48;
+const ANAL_WORDS = ["", "tight", "snug", "relaxed", "loose", "gaping"];
+const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
 // (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").
 // [max diameter in inches, objects]: the first row whose max exceeds the size wins. Writer: change the words freely.
@@ -829,7 +870,7 @@ const KINK_CARD_LUST = 3;
 // placeholder slots for later content, like a camp or a ship's deck). Sailing is a voyage in two legs with a sea event hand between them.
 const TRAVEL = { eventChance: 0.85 };   // most voyages deal a sea hand (tests set it to 0 or 1)
 const START_ISLAND = "perryn";
-const START_GEAR = ["pistol"];   // gear a new run starts with, equipped
+const START_GEAR = ["pistol", "travel_clothes"];   // gear a new run starts with, equipped
 const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
 
 
@@ -884,7 +925,7 @@ const MASTURBATE_MIN_PCT = 0.3, LUST_MAX = 100;
 const FLEE_FOE_STAT = 3;
 // Colours for [cockcolor] [skincolor] [furcolor]. A genitals / covering part may carry its own `color`; otherwise the species default here; otherwise DEFAULT_COLORS.
 // A character may override with c.colors = { cock, skin, fur }.
-const GENITAL_COLORS = { human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
+const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
 const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown" };
 // Presentation: what a body reads as, from its visible parts: masculine, feminine or neutral. score = the sum of tag weights over the body's derived tags
 // plus number rows ([max exclusive, weight], first row the value is under); score >= threshold: masculine (he), <= -threshold: feminine (she), else neutral (they).
@@ -1400,6 +1441,52 @@ FS.species("otter", {
     climaxPussy: "[x]You come with a chirp, thighs shaking, soaking the fur.[|]You finish with a long breath out.[/x]"
   }
 });
+CUR_FILE = "content/parts/pig.js";
+// The pig species: its label, body numbers, parts, genitals, form preset and relief text. For now its only road in is the pig pirate's hex spreading
+// (the Hair Trigger curse's `spread`, see content/curses/hair_trigger.js), so every text here is a placeholder.
+// Template and notes: content/README.md
+
+FS.part("head", "pig", { name: "pig snout", noun: "snout", species: "pig", tags: ["pig"], cards: ["Wild Strike"],
+      desc: `[placeholder] Your face pushes forward into a broad, flat pig's snout with a wet pink nose that never stops snuffling. Floppy ears hang either side of it.`,
+      tf: `[placeholder] Your nose flattens and pushes out into a wet pink snout, and your ears flop down. You snort without meaning to.` });
+
+FS.part("covering", "pig", { name: "pig hide", noun: "skin", color: "pink", species: "pig", tags: ["pig"],
+      desc: `[placeholder] Your skin is thick, pink and sparsely bristled, and it flushes darker whenever you are warm or worked up.`,
+      tf: `[placeholder] Your skin thickens and turns a blotchy pink, and coarse little bristles prickle up all over it.` });
+
+FS.part("arms", "pig", { name: "pig hands", noun: "hands", species: "pig", tags: ["pig"],
+      desc: `[placeholder] Your hands are thick and stubby, the fingers short and blunt, the nails dark and hard like little hooves.`,
+      tf: `[placeholder] Your fingers shorten and thicken, and your nails darken into hard, blunt hoof-tips.` });
+
+FS.part("lowerBody", "pig", { name: "pig legs", noun: "legs", species: "pig", tags: ["pig", "biped", "hooved"],
+      desc: `[placeholder] You stand on stout pink legs that end in small cloven trotters. They clack on hard floors.`,
+      tf: `[placeholder] Your feet fold and harden into small cloven trotters, and your legs thicken above them.` });
+
+FS.part("tail", "pig", { name: "curly tail", noun: "tail", species: "pig", tags: ["pig", "tailed"],
+      desc: `[placeholder] A short pink corkscrew tail sits above your ass. It wiggles when you are pleased.`,
+      tf: `[placeholder] Something itches above your ass, then twists out into a little pink corkscrew tail.` });
+
+FS.genitals("pig", {
+  m: ["pig cock", "cock", ["cock", "male", "pig"], `[placeholder] Your cock is a pink, corkscrewed pig's cock, [cocklen] inches long, with a heavy pair of balls the size of [ballobj] under it.`],
+  f: ["pig pussy", "pussy", ["pussy", "female", "pig"], `[placeholder] Your pig pussy is pink and puffy, [vdepth] inches deep and [vloose].`],
+  cards: ["Tempt"]
+});
+
+FS.species("pig", {
+  label: "pig-morph",
+  endow: {"cockLen":6,"vagDepth":6,"vagLoose":2},
+  shape: {"girth":0.2,"ball":0.32,"flare":1,"flareName":""},
+  tfPriority: ["tail","head","covering","arms","lowerBody","horns","genitals"],
+  form: { name: "Pig-morph", species: "pig", height: 170, torso: "soft",
+            parts: { head: "pig", covering: "pig", arms: "pig", lowerBody: "pig", tail: "pig", wings: "none" },
+            desc: "Pink, heavy and always hungry." },
+  relieve: {
+    cock: ["[x][placeholder] You grab your pig cock and pump it, grunting through your snout.[|]You take the edge off, grunting.[/x]"],
+    pussy: ["[x][placeholder] You rub your puffy pig pussy, grunting through your snout.[|]You take the edge off, grunting.[/x]"],
+    climaxCock: "[x][placeholder] You come with a long squeal.[|]You finish with a grunt.[/x]",
+    climaxPussy: "[x][placeholder] You come with a long squeal, soaking your hand.[|]You finish with a grunt.[/x]"
+  }
+});
 CUR_FILE = "content/parts/pig_pirate.js";
 // The pig pirate's equipment, for the Gloryhole's cursed outcome (see content/events/perryn/p_gloryhole.js). Only worn through the hex: the slot is pinned until the hex is dispelled.
 // It carries its own shape (a very thick chode) instead of a species one: PART.shape = { girth, ball, flare, flareName } as ratios of cock length.
@@ -1655,6 +1742,20 @@ CUR_FILE = "content/curses/hair_trigger.js";
 // onLustGain.chance is the chance per Lust gain. dispel: this curse can only be removed by the dispel (healer: coin plus the item), never by a normal lift.
 FS.curse("Hair Trigger", { removeCost: 120, tags: ["Curse", "Hex"], icon: "\u26A1",
   onLustGain: { chance: 0.2, needs: "attracted", text: "One touch too many. Your fat little cock jerks, you come in your trousers mid-fight, and your knees go." },
+  // the hex spreading: each relief while the pig pirate's cock is yours may push it one stage further (src/combat.js hexSpread). Stage parts are
+  // real TFs and stay when the hex breaks; the last stage takes your pronouns. Placeholder prose throughout.
+  spread: { chance: 0.5, stages: [
+    { text: "(placeholder) As you finish, the heat in your cock runs back up your spine and settles at the base of it. Something there curls.",
+      fx: [{ k: "tfPart", slot: "tail", id: "pig" }, { k: "mental", n: -3 }, { k: "flag", f: "pig_urges" }] },
+    { text: "(placeholder) You grunt as you come, and the grunt does not stop in your throat. It goes up into your face.",
+      fx: [{ k: "tfPart", slot: "head", id: "pig" }, { k: "mental", n: -4 }, { k: "kink", id: "musk" }] },
+    { text: "(placeholder) Afterwards you lie in the smell of yourself and like it. Your skin prickles all over.",
+      fx: [{ k: "tfPart", slot: "covering", id: "pig" }, { k: "mental", n: -4 }, { k: "libido", n: 3 }] },
+    { text: "(placeholder) Your hands are clumsy on yourself now, and they get clumsier while you watch.",
+      fx: [{ k: "tfPart", slot: "arms", id: "pig" }, { k: "mental", n: -5 }, { k: "flag", f: "pig_mind" }] },
+    { text: "(placeholder) When you try to stand, you stand on trotters. You stop wondering who you used to be. The hex has a word for you, and the word is not a name.",
+      fx: [{ k: "tfPart", slot: "lowerBody", id: "pig" }, { k: "mental", n: -6 }, { k: "pro", pro: "it", text: "(placeholder) The pirate's hex has finished with you." }] }
+  ] },
   dispel: { coin: 120, item: "binding_salt", why: "[placeholder: the healer says breaking a hex like this one takes 120 coin and a pinch of binding salt]" },
   text: "Against foes you are attracted to, any Lust you gain has a 20% chance to make you climax at once and lose. It can only be dispelled: 120 coin and a pinch of binding salt." });
 CUR_FILE = "content/curses/herd_bound.js";
@@ -1704,6 +1805,10 @@ FS.item("pistol", { name: "Pistol", text: "[placeholder item] A short flintlock 
     equip: { pool: ["Perfect Shot", "Lucky Shot", "Pistol-Whip"], skill: "Perfect Shot" } });
 CUR_FILE = "content/items/sea_charm.js";
 FS.item("sea_charm", { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." });
+CUR_FILE = "content/items/travel_clothes.js";
+// The starting outfit (START_GEAR). Clothing is gear with equip.wear: no card; one outfit is worn at a time, and equip.wear is the line the body description shows.
+FS.item("travel_clothes", { name: "Traveller's Clothes", text: "[placeholder item] A linen shirt, wool trousers and a long coat, all salt-stained from the crossing.",
+    equip: { wear: "(placeholder) You are wearing a linen shirt, wool trousers and a long, salt-stained coat[if taur], the trousers cut and tied around your animal half as best you could[/if][if tailed], with a slit cut for your tail[/if]." } });
 CUR_FILE = "content/items/ward_charm.js";
 // A warding charm: while worn, it protects one card you pick in SELF > Deck from mutation.
 FS.item("ward_charm", { name: "Warding Charm", text: "[placeholder item] A knot of red thread around a chip of bone. It hums when you hold a card in mind.",
@@ -1944,7 +2049,7 @@ CUR_FILE = "content/enemies/goblin_f.js";
 // Female goblins fight a little (goblin arms and head) but mainly throw potions. Some potions change the target mid-fight (minor TF).
 FS.card("Lust Draught", { tags: ["Potion"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }], text: "Throw a potion: apply 12 lust." });
 FS.card("Swelling Draught", { tags: ["Potion"], replaces: "Strike", cd: 2, fx: [{ k: "lust", n: 7 }, { k: "grow", what: "auto", n: 1 }], text: "Throw a potion: apply 7 lust, and the target's cock or chest swells. Cooldown 2." });
-FS.card("Green Tonic", { tags: ["Potion"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 6 }, { k: "tfPart", slot: "arms", id: "goblin", chance: 0.5 }], text: "Throw a potion: apply 6 lust. Half the time the target's arms turn goblin. Cooldown 3." });
+FS.card("Green Tonic", { tags: ["Potion"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 9 }], text: "Throw a potion: apply 9 lust. Cooldown 3." });
 FS.card("Big Jug", { tags: ["Potion"], tele: true, cd: 3, fx: [{ k: "lust", n: 22 }], text: "Throw a big jug: apply 22 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, prejudice: { orc: "hostile" },   // placeholder fit (cock area, inches) and prejudice
     name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 34, reason: "none",
@@ -2066,7 +2171,7 @@ He doesn't get up. He watches you and lets his thighs fall a little wider.`, cho
 FS.scene("lose_minotaur", { text: `You hit the dirt and stay there. The minotaur's hand closes over the back of your neck and rolls you onto your front, easy as turning a sack of feed. He drops his weight on you. His musk is everywhere now, in your nose and your mouth, so thick you can taste it.
 [x]He spits in his palm, slicks his cock and lines up. [if pussy]He finds your pussy and shoves in, 15 inches of hot bull stretching you open until his balls slap against you.[else]He pushes against your ass until it gives, then works himself in an inch at a time, grunting, until his balls press against you.[/if] Then he ruts. No rhythm, no care, only long hard strokes that shove you forward through the grass. He snorts hot breath on your neck. When he comes he bellows and holds himself deep, and you feel it pump into you, more and more, until it leaks out around him and runs down your thighs.
 He pulls out with a wet sound and pats your rump. "Good," he says, and walks off.[|]He grinds against you, slow and heavy, until he bellows and soaks your back. Then he pats your rump and walks off.[/x]
-You lie there a long while. Your skin is hot all over. When you sniff your wrist, the musk is coming off you too.`, fx: [{ k: "mental", n: -4 }] });
+You lie there a long while. Your skin is hot all over. When you sniff your wrist, the musk is coming off you too.`, fx: [{ k: "mental", n: -4 }, { k: "stretch", n: 2, unless: "pussy" }] });
 CUR_FILE = "content/enemies/orc.js";
 FS.card("Heavy Swing", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
 FS.card("Haymaker", { tele: true, cd: 3, fx: [{ k: "dmg", n: 20 }], text: "Deal 20 damage. Wound up a turn ahead. Cooldown 3." });
@@ -2667,7 +2772,18 @@ const MIGRATIONS = [
       snap(s.player); Object.keys(s.thieves || {}).forEach(k => snap(s.thieves[k].rec)); if (s.foe) snap(s.foe.body);
       if (s.player && !s.player.gear.length) START_GEAR.forEach(id => addGear(s.player, id));
     } finally { state = prev; }
-    s.reveal = []; s.banner = null; return s; } }
+    s.reveal = []; s.banner = null; return s; } },
+  { from: 16, note: "v0.10.2: clothing (you are wearing the starting Traveller's Clothes), a rear-looseness stat on every body (starts tight), and the pig hex's spread stage (starts at none)", run: s => {
+    const prev = typeof state === "undefined" ? null : state; state = s;
+    try {
+      const fix = c => { if (c && c.body && c.body.analLoose == null) c.body.analLoose = 1; };
+      fix(s.player); Object.keys(s.thieves || {}).forEach(k => fix(s.thieves[k].rec)); if (s.foe) fix(s.foe.body);
+      const p = s.player;
+      if (p) { p.gear = Array.isArray(p.gear) ? p.gear : []; let g = p.gear.find(x => x.id === "travel_clothes"); if (!g) g = addGear(p, "travel_clothes");
+        if (g && !p.gear.some(x => x.on && ITEMS[x.id] && ITEMS[x.id].equip && ITEMS[x.id].equip.wear)) g.on = true;
+        if (p.hex && p.hex.spread == null) p.hex.spread = 0; }
+    } finally { state = prev; }
+    return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -2681,7 +2797,7 @@ function migrate(s) {
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
-    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, breasts: 0, ass: 3 }, c.body || {}); delete c.body.cockGirth; delete c.body.ball; syncChest(c);
+    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   s.thieves = s.thieves || {}; s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
   Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
@@ -2725,7 +2841,7 @@ function makeCreature(o) {
     torso: o.torso || (useOrigin ? og.torso : f.torso), chest: "flat",
     genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
-  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose,
+  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
   const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
     stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
@@ -2800,6 +2916,7 @@ function measurements(c) {
   }
   if (d.tags.has("pussy")) rows.push(["Pussy", `${fmtNum(b.vagDepth)}" deep, ${LOOSE_WORDS[b.vagLoose]}`]);
   rows.push(["Ass", `${adjFor("ass", b.ass)} (${b.ass}/10)`]);
+  rows.push(["Rear", ANAL_WORDS[b.analLoose || 1]]);
   return rows;
 }
 function derive(c) {
@@ -2987,6 +3104,8 @@ function cowgirlTf(c, n, quiet) {
   for (let k = 0; k < Math.min(n || 1, TF_STEP_MAX); k++) {
     for (let tries = 0; tries < kinds.length; tries++) { const at = (c.body.cowStep || 0) % kinds.length; c.body.cowStep = at + 1; if (kinds[at]()) { changed++; break; } }
   }
+  // far enough along (female, COW_PRO_PARTS cow parts), the herd's idea of you wins: she/her, once per body
+  if (!c.body.cowPro && sexOf(c) === "f" && (derive(c).species.bull || 0) >= COW_PRO_PARTS) { c.body.cowPro = true; setPro(c, "she", quiet || !me ? null : US.proCow); }
   return changed;
 }
 // Partial TF: converts up to n differing slots toward a form; order is priority-weighted with a seeded roll.
@@ -3019,6 +3138,17 @@ function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
 const proLabel = id => { const P = PRONOUNS[id] || PRONOUNS.they; return P.he + "/" + P.him; };   // "he/him": how pronouns show anywhere in the UI
+// a pronoun change from a TF or curse. why: the line to log (null logs nothing); the new pronouns are always named in it
+function setPro(c, pro, why) {
+  if (!PRONOUNS[pro] || c.pro === pro) return false;
+  c.pro = pro; if (c === state.player && why != null) log(`*${why} Your pronouns are now ${proLabel(pro)}.*`);
+  return true;
+}
+// the rear hole: a sex scene stretches it (n steps), and it closes back up over time (ANAL_RECOVER_H per step, see advance)
+function stretchRear(c, n) {
+  const b = c.body, was = b.analLoose || 1; b.analLoose = clamp(was + (n || 1), ANAL_LIMITS[0], ANAL_LIMITS[1]); b.analT = state.clock;
+  if (c === state.player && b.analLoose !== was) log(`*${US.rearStretch(ANAL_WORDS[b.analLoose])}*`);
+}
 function addMental(n) { const b = state.player.mental; state.player.mental = clamp(state.player.mental + n, 0, 100); if (b > 0 && state.player.mental <= 0) deckBreak(state.player, "mental"); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
@@ -3038,7 +3168,8 @@ function advance(h) {
   h = Math.max(0, h || 0); const day0 = dayNow(); state.clock += h;
   if (state.mode === "combat" || !h) return;
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
-  const p = state.player, lust0 = p.lust; let gain = 0;   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
+  const p = state.player, lust0 = p.lust; let gain = 0;
+  { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
   // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
@@ -3368,6 +3499,12 @@ function describeBody(c) {
     ? `Below the waist you are [if male]male[else]female[/if]-bodied, ${speciesLabel(P("genitals").species, c)} in shape, and you will leave the details to yourself.`
     : P("genitals").desc + TAUR_GENITAL_NOTE;
   paras.push(r(g));
+  if (!settings.hideExplicit) {   // the rear hole: how it looks follows its looseness (body.analLoose, stretched by sex scenes, recovering with time)
+    const al = c.body.analLoose || 1, w = ANAL_WORDS[al];
+    paras.push(r(`(placeholder) ${d.tags.has("tailed") ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${al >= 4 ? " that no longer quite closes, pink and puffy at the rim" : al >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`));
+  }
+  const worn = (c.gear || []).find(g => g.on && ITEMS[g.id] && ITEMS[g.id].equip && ITEMS[g.id].equip.wear);   // clothing: one worn outfit, or nothing
+  paras.push(r(worn ? ITEMS[worn.id].equip.wear : US.naked));
   const mood = [];
   if (c.lust >= 60) mood.push("You are flushed and acutely aware of every brush of air on your skin.");
   if (c.corruption >= 40) mood.push("{c}There is a heat under you that was never there before, patient and pleased with itself.{/c}");
@@ -3598,12 +3735,22 @@ function setGenitalsSet(set, sex) {
 function hexGenitals(f) {
   const p = state.player, b = p.body; if (p.hex) return;
   const replaced = p.kinks.filter(k => KINKS[k] && KINKS[k].orient && k !== f.kink);
-  p.hex = { id: f.id || "hex", part: f.part, prev: { genitals: p.parts.genitals, cockLen: b.cockLen, vagDepth: b.vagDepth, vagLoose: b.vagLoose, ballMult: b.ballMult }, replaced, kinkLocked: null };
+  p.hex = { id: f.id || "hex", part: f.part, spread: 0, prev: { genitals: p.parts.genitals, cockLen: b.cockLen, vagDepth: b.vagDepth, vagLoose: b.vagLoose, ballMult: b.ballMult }, replaced, kinkLocked: null };
   p.parts.genitals = f.part; if (f.cockLen) b.cockLen = f.cockLen; if (f.ballMult) b.ballMult = f.ballMult;
   if (f.curse && CURSES[f.curse] && !p.curses.includes(f.curse)) p.curses.push(f.curse);
   if (f.kink) { p.kinks = p.kinks.filter(k => !(KINKS[k] && KINKS[k].orient)); if (!p.kinks.includes(f.kink)) { p.kinks.push(f.kink); p.hex.kinkLocked = f.kink; } }
   state.flags.pig_hexed = true; syncChest(p);
   log(`*Curse gained: ${f.curse}. Your genitals are now ${PARTS.genitals[f.part].name}, and they will not change back until the hex is broken.*`);
+}
+// The hex spreading (curse field spread: { chance, stages: [{ text, fx }] }): each relief while the hexed genitals are yours may push it one
+// stage further. Stage parts are real TFs and stay when the hex breaks; only the genitals go back. Returns true if it spread.
+function hexSpread(p) {
+  const h = p.hex; if (!h || p.parts.genitals !== h.part) return false;
+  const id = (p.curses || []).find(k => CURSES[k] && CURSES[k].spread), S = id && CURSES[id].spread;
+  if (!S || (h.spread || 0) >= S.stages.length || rand() >= S.chance) return false;
+  const st = S.stages[h.spread || 0]; h.spread = (h.spread || 0) + 1;
+  log("*" + prose(st.text, { c: p }) + "*"); applyFx(st.fx || [], "curse");
+  return true;
 }
 function dispelHex(curse) {
   const p = state.player, h = p.hex, b = p.body; if (curse) removeCurse(curse, true);
@@ -4132,14 +4279,15 @@ function equipGear(c, u, quiet) {
     const i = c.deck.findIndex(x => free(x) && x.id === "Strike") >= 0 ? c.deck.findIndex(x => free(x) && x.id === "Strike") : c.deck.findIndex(x => free(x) && x.id === "Guard");
     g.card.was = c.deck[i].id; g.card.item = g.u; c.deck[i] = g.card; g.card = null;
   }
-  g.on = true; if (c === state.player) { c.deckSeen = deckIds(c); if (!quiet) log(`*You take up the ${ITEMS[g.id].name}.*`); }
+  const wear = ITEMS[g.id].equip.wear; if (wear) (c.gear || []).forEach(x => { if (x !== g && x.on && ITEMS[x.id].equip.wear) x.on = false; });   // one outfit at a time
+  g.on = true; if (c === state.player) { c.deckSeen = deckIds(c); if (!quiet) log(wear ? `*You put on the ${ITEMS[g.id].name}.*` : `*You take up the ${ITEMS[g.id].name}.*`); }
   return true;
 }
 function unequipGear(c, u) {
   const g = gearOf(c, u); if (!g || !g.on || state.mode === "combat") return false;
   const i = c.deck.findIndex(x => x.item === g.u);
   if (i >= 0) { g.card = c.deck[i]; c.deck[i] = mkInst(g.card.was || "Strike", "Baseline"); }
-  g.on = false; g.protect = null; if (c === state.player) { c.deckSeen = deckIds(c); log(`*You put the ${ITEMS[g.id].name} away.*`); }
+  g.on = false; g.protect = null; if (c === state.player) { c.deckSeen = deckIds(c); log(ITEMS[g.id].equip.wear ? `*You take off the ${ITEMS[g.id].name}.*` : `*You put the ${ITEMS[g.id].name} away.*`); }
   return true;
 }
 function setGearSkill(c, u, skill) {   // the gunsmith / trainer: the item gives a different card from its pool (a fresh one)
@@ -4279,6 +4427,8 @@ function applyFx(list, src) {
           log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Gave up: ${ITEMS[f.id].name}.*`); break; }
         { const n = f.n == null ? 1 : f.n; p.items[f.id] = Math.max(0, (p.items[f.id] || 0) + n); log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Used: ${ITEMS[f.id].name}.*`); break; }
       case "status": addStatus(f.id); break;
+      case "stretch": if (!f.unless || !derive(p).tags.has(f.unless)) stretchRear(p, f.n || 1); break;   // a sex scene that stretches your rear: looseness +n steps (it recovers with time); unless: a tag that means the scene used something else
+      case "pro": setPro(p, f.pro, f.text ? prose(f.text) : ""); break;   // a TF or curse that changes your pronouns (logged)
       case "sizeThief": sizeThief(); break;
       case "returnInches": returnInches(); break;
       case "setGenitals": setGenitalsSet(f.set, f.sex); break;
@@ -4666,6 +4816,7 @@ function doRelieve() {
   addMental(2);
   state.turnCount++; advance(1); state.hand = null;
   log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);
+  hexSpread(p);
   if (p.corruption !== corr) throw new Error("relieve must never change corruption");
   return true;
 }
@@ -4706,7 +4857,11 @@ const UI_STRINGS = {
   victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mental: "by breaking their mind" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mental: "your mind gave out", submit: "you submitted" },
   tipTags: "Tags", tipStats: "Your stats", tipFrom: "From",
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
-  revealH: "Your moveset changes", packSrc: "Pack", noFreeSlot: "No Strike or Guard left for it.", equip: "Equip", unequip: "Put away", ward: "Ward", chipProt: "Protected", chipLock: "Locked", chipWas: w => `was ${w}`, gives: s => `gives ${s}`, handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
+  revealH: "Your moveset changes", packSrc: "Pack", noFreeSlot: "No Strike or Guard left for it.", equip: "Equip", unequip: "Put away", wear: "Wear", unwear: "Take off",
+  proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
+  rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,
+  naked: "You are not wearing a stitch. (placeholder)",
+ ward: "Ward", chipProt: "Protected", chipLock: "Locked", chipWas: w => `was ${w}`, gives: s => `gives ${s}`, handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
   flee: n => "Flee", noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender",
   // scene choices, event hand
   choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "Start a new run", endHint: "The choice is in the cards under the text.",
@@ -4850,7 +5005,7 @@ function cardFace(id, F, i) {   // the card's inner HTML (also used for the diss
   const c = CARDS[id], type = cardType(id), cd = F ? cdLeft(F, id) : 0;
   const tx = corr(lore(esc(c.text))).replace(/\b(Exhaust|Unplayable|Clear your head|Ignores block|Cooldown \d+|Wound up a turn ahead)\b/g, '<span class="kw">$1</span>');
   const kf = c.kink ? cardFlavor(id) : "";
-  return `<div class="cost">${i == null ? (c.cd || "") : i + 1}</div><div class="nm">${esc(id)}</div><div class="band">${TYPE_LABEL[type]}${cd ? " · " + US.ready(cd) : ""}</div><div class="art">${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
+  return `<div class="nm${id.length > 13 ? " xlong" : id.length > 9 ? " long" : ""}"><span>${esc(id)}</span></div><div class="band">${TYPE_LABEL[type]}${cd ? " · " + US.ready(cd) : ""}</div><div class="art"><div class="cost">${i == null ? (c.cd || "") : i + 1}</div>${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
 }
 function cardEl(id, i, cb) {
   const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id), cd = cdLeft(cb.me, id);
@@ -5102,7 +5257,7 @@ function packHtml() {
   const row = (inner, btn) => `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1">${inner}</div>${btn}</div>`;
   const gearRows = gear.map(g => { const it = ITEMS[g.id], card = g.on ? p.deck.find(x => x.item === g.u) : g.card, why = g.on ? (state.mode === "combat" ? US.notNow : null) : equipWhy(p, g);
     return row(`<b>${esc(it.name)}</b>${card ? ` <span class="small">${esc(US.gives(card.id))}</span>` : ""}<div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
-      `<button data-gear="${g.u}"${why ? ` disabled title="${esc(why)}"` : ""}>${g.on ? US.unequip : US.equip}</button>`); });
+      `<button data-gear="${g.u}"${why ? ` disabled title="${esc(why)}"` : ""}>${it.equip.wear ? (g.on ? US.unwear : US.wear) : (g.on ? US.unequip : US.equip)}</button>`); });
   return `<div id="pack" style="font-family:var(--font-inline)">${gearRows.join("")}${have.map(id => { const it = ITEMS[id];
     return row(`<b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
       itemUsable(id) ? `<button data-use="${id}"${state.mode === "explore" ? "" : " disabled"} title="${state.mode === "explore" ? "" : US.notNow}">${US.use}</button>` : ""); }).join("")}</div>`;
@@ -5115,8 +5270,17 @@ function deckHtml() {   // SELF > Deck: the stored card instances, with their it
     const g = inst.item && gearOf(p, inst.item), lk = lockedBy(p, inst), prot = protectedInst(p, inst);
     const chips = [g ? `<span class="chip">${esc(ITEMS[g.id].name)}</span>` : "", inst.from ? `<span class="chip">${esc(US.chipWas(inst.from))}</span>` : "",
       prot ? `<span class="chip prot">${US.chipProt}</span>` : "", lk ? `<span class="chip lock" data-tip="curse:${esc(lk)}">${US.chipLock}</span>` : ""].join("");
-    return `<div class="card mini ${cardType(inst.id)}" data-tip="card:${esc(inst.id)}">${cardFace(inst.id)}<div class="was">${chips}${charm && !prot ? `<button class="wardbtn" data-ward="${charm.u}:${inst.u}">${US.ward}</button>` : ""}</div></div>`; }).join("")}</div></div>`;
+    return `<div class="dslot"><div class="card mini ${cardType(inst.id)}" data-tip="card:${esc(inst.id)}">${cardFace(inst.id)}</div><div class="dchips">${chips}${charm && !prot ? `<button class="wardbtn" data-ward="${charm.u}:${inst.u}">${US.ward}</button>` : ""}</div></div>`; }).join("")}</div></div>`;
 }
+// The character sheet's rule under the name: a manuscript-style rubricated line with a small pixel ornament in tarnished gold (crisp pixels, no smoothing)
+const RUBRIC = `<div class="rubric" aria-hidden="true"><span class="rl"></span><svg width="45" height="11" viewBox="0 0 15 11" shape-rendering="crispEdges">
+  <rect x="7" y="0" width="1" height="1" fill="#a8893a"/><rect x="6" y="1" width="3" height="1" fill="#a8893a"/><rect x="5" y="2" width="5" height="1" fill="#a8893a"/>
+  <rect x="4" y="3" width="2" height="1" fill="#a8893a"/><rect x="7" y="3" width="1" height="1" fill="#8b2a1f"/><rect x="9" y="3" width="2" height="1" fill="#a8893a"/>
+  <rect x="2" y="4" width="3" height="1" fill="#6b5a2a"/><rect x="6" y="4" width="3" height="1" fill="#8b2a1f"/><rect x="10" y="4" width="3" height="1" fill="#6b5a2a"/>
+  <rect x="0" y="5" width="3" height="1" fill="#a8893a"/><rect x="5" y="5" width="5" height="1" fill="#8b2a1f"/><rect x="12" y="5" width="3" height="1" fill="#a8893a"/>
+  <rect x="2" y="6" width="3" height="1" fill="#6b5a2a"/><rect x="6" y="6" width="3" height="1" fill="#8b2a1f"/><rect x="10" y="6" width="3" height="1" fill="#6b5a2a"/>
+  <rect x="4" y="7" width="2" height="1" fill="#a8893a"/><rect x="7" y="7" width="1" height="1" fill="#8b2a1f"/><rect x="9" y="7" width="2" height="1" fill="#a8893a"/>
+  <rect x="5" y="8" width="5" height="1" fill="#a8893a"/><rect x="6" y="9" width="3" height="1" fill="#a8893a"/><rect x="7" y="10" width="1" height="1" fill="#a8893a"/></svg><span class="rl"></span></div>`;
 let lookTab = "body";
 function lookContent(tab) {
   const d = derive(state.player);
@@ -5129,7 +5293,7 @@ function lookContent(tab) {
 function showLook(tab) {
   if (!state) return;
   lookTab = LOOK_TABS.some(x => x[0] === tab) ? tab : (LOOK_TABS.some(x => x[0] === lookTab) ? lookTab : "body");
-  overlay(`<h2>${esc(US.lookTitle(state.player.name || US.you))}</h2>
+  overlay(`<h2>${esc(US.lookTitle(state.player.name || US.you))}</h2>${RUBRIC}
     <div class="looktabs">${LOOK_TABS.map(([id, label]) => `<button class="lookbtn${id === lookTab ? " on" : ""}" data-tab="${id}">${label}</button>`).join("")}</div>
     <div id="lookBody">${lookContent(lookTab)}</div><button id="ovClose" style="margin-top:10px">${US.close}</button>`, () => {
     $("ovClose").onclick = closeOverlay;
