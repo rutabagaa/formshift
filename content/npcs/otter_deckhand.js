@@ -1,6 +1,7 @@
 // The otter deckhand of p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { name: "Otter Deckhand", pro: "he", note: "[placeholder] Easygoing, takes a lot, likes a lot.",
+FS.npc("otter_deckhand", { name: "Otter Deckhand", pro: "he",
+  intro: `[placeholder: a short intro. The otter deckhand is mending a net and looks up as you come over]`, note: "[placeholder] Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
     prejudice: { monstrous: "wary", demon: "wary" },
     affection: { start: 0 }, lust: { start: 10 },

@@ -12,7 +12,7 @@ function gainCorruption(n, src) {
   checkEnds();
 }
 function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
-function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
+function addLust(c, n) { c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); }   // lust never touches anything but lust
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
 function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }

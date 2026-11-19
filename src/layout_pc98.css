@@ -36,8 +36,16 @@
   .theme-pc98 #log { font-family: var(--font-prose); font-size: var(--font-prose-size); line-height: 1.3; }
   .theme-pc98 #log p { margin: 0 0 12px 0; }
   .theme-pc98 #log p.sys { font-family: var(--font-ui-small); font-size: 13px; color: var(--pc-muted); }
-  .theme-pc98 #log p:last-child::after, .theme-pc98 #combatLog p:last-child::after { content: " \25BC"; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 13px; animation: pcblink 1s steps(1) infinite; }
+  .theme-pc98 #log p.last::after, .theme-pc98 #combatLog p:last-child::after { content: " \25BC"; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 13px; animation: pcblink 1s steps(1) infinite; }
   @keyframes pcblink { 50% { opacity: 0; } }
+  /* Disco-style transcript: NAME in caps and colour, then the line; your picks echo as YOU; choices are plain inline lines */
+  .theme-pc98 #log .tl .who { font-family: var(--font-prose); font-weight: normal; letter-spacing: 1px; color: var(--pc-cyan); }
+  .theme-pc98 #log .tl.you { color: var(--pc-muted); } .theme-pc98 #log .tl.you .who { color: var(--pc-amber); }
+  .theme-pc98 #log .tl.voice, .theme-pc98 #log .tl.voice .who { color: var(--pc-pink); }
+  .theme-pc98 #log .old { opacity: .5; }
+  .theme-pc98 #log .ichoices .dchoice { border: none; background: none; padding: 1px 6px; margin: 0; }
+  .theme-pc98 #log .ichoices .dchoice:hover:not(:disabled) { background: var(--pc-cyan); color: var(--pc-ground); }
+  .theme-pc98 #log .ichoices .dchoice.off { opacity: .45; }
   .theme-pc98 #choicebar { padding: 6px 8px; }
   .theme-pc98 #choiceCards { flex-direction: column; align-items: stretch; gap: 2px; }
   .theme-pc98 .dchoice { font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 2px); color: var(--pc-cyan); border-left: none; padding: 2px 8px; line-height: 1.25; }
@@ -66,7 +74,8 @@
   .theme-pc98 .plink { display: block; width: 100%; text-align: left; margin: 0 0 4px; }
   .theme-pc98 .plink .h { color: var(--pc-muted); float: right; } .theme-pc98 .plink:hover:not(:disabled) .h { color: var(--pc-ground); }
   .theme-pc98 .plink .why { display: block; font-size: 11px; color: var(--pc-amber); }
-  .theme-pc98 .person { margin: 0 0 6px; } .theme-pc98 .person .pn { color: var(--pc-pink); }
+  .theme-pc98 .person .pn { color: var(--pc-pink); } .theme-pc98 .person.on { border-color: var(--pc-pink); }
+  .theme-pc98 .person:hover:not(:disabled) .pn { color: var(--pc-ground); }
   .theme-pc98 .danger { border-radius: 0; border-color: currentColor; color: var(--pc-red); font-family: var(--font-ui); font-size: 11px; vertical-align: middle; }
   .theme-pc98 #actions { flex: none; max-height: 45%; min-height: 0; }
   /* command strip (verb box) */

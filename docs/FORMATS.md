@@ -7,6 +7,7 @@ These three formats are built and linted. The pilot is `content/npcs/otter_deckh
 ```js
 FS.npc("otter_deckhand", {
   name: "otter deckhand",
+  intro: `[placeholder: shown when you click their name under PEOPLE]`,   // optional, prose tags
   pro: "he",                 // "he" | "she" | "they" | "auto" (from body via the presentation score). fx npcPro changes it in play
   body: { form: "otter" },   // optional; used by pro:"auto"
   fit: "...", prefer: "...", prejudice: { ... },      // unchanged (see content/README.md, Fit and prejudice)
@@ -106,4 +107,5 @@ FS.dialogue("otter_deckhand", {
 - A node with no choices gets a plain Leave line. `"end"` or a missing node ends the talk.
 - Speech filters (`SPEECH_FILTERS`): stammer (curse Hair Trigger), drunk (status drunk), bimbo (flag `bimbo`, no curse sets it yet), feral (tag `monstrous`, stronger the more non-human your visible parts are). Your line shows as ~~original~~ then the filtered version. `alt: [{ cond, text }]` on a choice is a hand-written line that wins over the filter. `filter: false` turns it off for that choice.
 - `interject` (body voices) is Writer's proposal and still waits for the user's okay. It is optional; leave it out and nothing changes.
-- Talking: there is no generic Talk button. Each NPC present (per their schedule) is listed under PEOPLE by name, with one opener per available conversation under it. The same openers are numbered lines under the sub-area text. The opener text is the conversation's optional `label` (prose tags work); with no label it is the key, made readable (`bar` shows as "Bar", `net_loft` as "Net loft"). In the Classic look the openers are buttons under Services. Fx `talk` starts a conversation from a scene or event without the schedule check.
+- Talking: there is no generic Talk button. PEOPLE lists the NPCs present (per their schedule) by name only. Clicking a name logs the NPC's `intro` (an optional NPC field, prose tags work, `[npche]` etc. mean that NPC; a placeholder shows if it is missing), then puts the openers inline under the text: one per available conversation, using its optional `label` (with no label, the key made readable: `bar` shows as "Bar"), then a last line "Leave [npchim] be." (`UI_STRINGS.leaveNpc`) that goes back to the sub-area. NPCs are not listed in the sub-area's numbered lines; mention them in the area text if you want them noticed. In the Classic look the openers are buttons under Services. Fx `talk` starts a conversation from a scene or event without the schedule check.
+- The conversation is one transcript in the main text: `NAME – line` (name in caps and colour), your pick echoed as `YOU – line`, body voices as their own coloured lines, and the numbered choices as plain lines straight under the last line. Earlier exchanges stay above, dimmed. Number keys 1 to 9 pick.

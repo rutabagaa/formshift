@@ -219,6 +219,11 @@
   /* scene choices as pseudo-cards under the text (simpler than hand cards); they wrap, never scroll sideways */
   #choicebar { flex: none; padding: 8px; }
   #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  /* dialogue transcript (both looks): speaker names in caps and colour, inline numbered choices, older exchanges dimmed */
+  #log .tl .who { font-weight: 700; letter-spacing: 1px; color: var(--brass); } #log .tl.you .who { color: var(--c-intent-fg); } #log .tl.voice .who { color: var(--c-tkmeter-b-fg); }
+  #log .tl.voice { color: var(--c-tkmeter-b-fg); } #log .old { opacity: .55; }
+  #log .ichoices { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 2px 0 6px; }
+  #log .ichoices .dchoice { display: block; width: 100%; font-size: inherit; }
   #choiceCards:has(.dchoice) { flex-direction: column; align-items: stretch; gap: 4px; }
   .dchoice { text-align: left; background: none; border: none; border-left: 2px solid transparent; padding: 4px 10px; color: var(--brass); cursor: pointer; font: inherit; }
   .dchoice:hover:not(:disabled) { border-left-color: var(--brass); color: var(--text); }
@@ -352,8 +357,16 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 #log { font-family: var(--font-prose); font-size: var(--font-prose-size); line-height: 1.3; }
   .theme-pc98 #log p { margin: 0 0 12px 0; }
   .theme-pc98 #log p.sys { font-family: var(--font-ui-small); font-size: 13px; color: var(--pc-muted); }
-  .theme-pc98 #log p:last-child::after, .theme-pc98 #combatLog p:last-child::after { content: " \25BC"; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 13px; animation: pcblink 1s steps(1) infinite; }
+  .theme-pc98 #log p.last::after, .theme-pc98 #combatLog p:last-child::after { content: " \25BC"; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 13px; animation: pcblink 1s steps(1) infinite; }
   @keyframes pcblink { 50% { opacity: 0; } }
+  /* Disco-style transcript: NAME in caps and colour, then the line; your picks echo as YOU; choices are plain inline lines */
+  .theme-pc98 #log .tl .who { font-family: var(--font-prose); font-weight: normal; letter-spacing: 1px; color: var(--pc-cyan); }
+  .theme-pc98 #log .tl.you { color: var(--pc-muted); } .theme-pc98 #log .tl.you .who { color: var(--pc-amber); }
+  .theme-pc98 #log .tl.voice, .theme-pc98 #log .tl.voice .who { color: var(--pc-pink); }
+  .theme-pc98 #log .old { opacity: .5; }
+  .theme-pc98 #log .ichoices .dchoice { border: none; background: none; padding: 1px 6px; margin: 0; }
+  .theme-pc98 #log .ichoices .dchoice:hover:not(:disabled) { background: var(--pc-cyan); color: var(--pc-ground); }
+  .theme-pc98 #log .ichoices .dchoice.off { opacity: .45; }
   .theme-pc98 #choicebar { padding: 6px 8px; }
   .theme-pc98 #choiceCards { flex-direction: column; align-items: stretch; gap: 2px; }
   .theme-pc98 .dchoice { font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 2px); color: var(--pc-cyan); border-left: none; padding: 2px 8px; line-height: 1.25; }
@@ -382,7 +395,8 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 .plink { display: block; width: 100%; text-align: left; margin: 0 0 4px; }
   .theme-pc98 .plink .h { color: var(--pc-muted); float: right; } .theme-pc98 .plink:hover:not(:disabled) .h { color: var(--pc-ground); }
   .theme-pc98 .plink .why { display: block; font-size: 11px; color: var(--pc-amber); }
-  .theme-pc98 .person { margin: 0 0 6px; } .theme-pc98 .person .pn { color: var(--pc-pink); }
+  .theme-pc98 .person .pn { color: var(--pc-pink); } .theme-pc98 .person.on { border-color: var(--pc-pink); }
+  .theme-pc98 .person:hover:not(:disabled) .pn { color: var(--pc-ground); }
   .theme-pc98 .danger { border-radius: 0; border-color: currentColor; color: var(--pc-red); font-family: var(--font-ui); font-size: 11px; vertical-align: middle; }
   .theme-pc98 #actions { flex: none; max-height: 45%; min-height: 0; }
   /* command strip (verb box) */
@@ -1575,7 +1589,8 @@ FS.npc("nuki", { name: "Nuki", note: "[placeholder] A shopkeeper's eye for stock
 CUR_FILE = "content/npcs/otter_deckhand.js";
 // The otter deckhand of p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { name: "Otter Deckhand", pro: "he", note: "[placeholder] Easygoing, takes a lot, likes a lot.",
+FS.npc("otter_deckhand", { name: "Otter Deckhand", pro: "he",
+  intro: `[placeholder: a short intro. The otter deckhand is mending a net and looks up as you come over]`, note: "[placeholder] Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
     prejudice: { monstrous: "wary", demon: "wary" },
     affection: { start: 0 }, lust: { start: 10 },
@@ -2549,7 +2564,7 @@ function gainCorruption(n, src) {
   checkEnds();
 }
 function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
-function addLust(c, n) { c.lust = clamp(c.lust + n, 0, 100); }   // lust never touches anything but lust
+function addLust(c, n) { c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); }   // lust never touches anything but lust
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
 function addMental(n) { state.player.mental = clamp(state.player.mental + n, 0, 100); checkEnds(); }
@@ -3844,7 +3859,9 @@ const UI_STRINGS = {
   sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `Sail to ${name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
   services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name} (${h}h)`, lookAround: "Look around",
   talking: "Talking", talkLeave: "(Leave.)", talkHint: "Pick a numbered line under the text.",
-  talkCheck: c => `${c.label} ${c.dc}${c.red ? ", red" : ""}: ${c.passed ? "passed" : c.pct + "%"}${c.mods ? ` (${c.mods > 0 ? "+" : ""}${c.mods} from your form)` : ""}`,
+  talkCheck: c => `${c.label} ${c.dc} \u2013 ${c.passed ? "passed" : Math.round(c.pct) + "%"}${c.red ? ", red" : ""}${c.mods ? `, ${c.mods > 0 ? "+" : ""}${Math.round(c.mods)} form` : ""}`,
+  // dialogue transcript: speaker separator ("NAME - line"), your echo name, the person view's back line (prose tags; [npchim] is that NPC)
+  youName: "YOU", sep: " \u2013 ", leaveNpc: "Leave [npchim] be.", npcIntroMissing: n => `[placeholder: a short intro for the ${n}]`,
   // overlays
   lookTitle: "You, looked at closely", tabs: { body: "Appearance", measure: "Measurements", records: "Records", pack: "Pack" }, close: "Close", done: "Done",
   packEmpty: "Your pack is empty.", use: "Use", notNow: "Not while something is happening", goBy: "You go by", tags: "Tags", flags: "Flags", noFlags: "No flags.", reason: "Reason",
@@ -3875,7 +3892,7 @@ const devMode = () => !!(settings.dev || urlDev);
 const dbgView = () => debugOn && devMode();   // internal tags and ids are shown only with the Debug view on
 
 function bar(label, v, max, cls) {
-  return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${v}/${max}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
+  return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${Math.round(v)}/${Math.round(max)}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
 }
 function statsHtml(p) {   // effective stats: base plus curse modifiers (a modified stat is outlined and explained on hover)
   return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0);
@@ -3911,7 +3928,7 @@ function renderSheet() {
   $("sheet").innerHTML = `<h3>${esc(p.name || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(US.corruption, p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
-    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip((p.libido * LIB_HOURLY).toFixed(1))}">${US.libido}: <b>${p.libido}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${p.pro}</div>
+    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${p.pro}</div>
     ${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
@@ -3929,14 +3946,34 @@ function tfProgressHtml(p, d) {
     const total = Object.keys(FORMS[f].parts).filter(sl => PARTS[sl][FORMS[f].parts[sl]].species === f).length;
     if (!have && !press) return "";
     const pips = Array.from({ length: total }, (_, i) => `<i class="${i < have ? "on" : ""}"></i>`).join("");
-    return `<div class="tfrow" data-form="${f}"><span class="tfname">${esc(SPECIES_LABEL[f])}</span><span class="pips">${pips}</span><span class="small">${have}/${total} parts &middot; pressure ${press}/${TF_PRESSURE_THRESHOLD}${have >= ATTUNE_PARTS ? " &middot; <b>attuned</b>" : ""}</span></div>`;
+    return `<div class="tfrow" data-form="${f}"><span class="tfname">${esc(SPECIES_LABEL[f])}</span><span class="pips">${pips}</span><span class="small">${have}/${total} parts &middot; pressure ${Math.round(press)}/${TF_PRESSURE_THRESHOLD}${have >= ATTUNE_PARTS ? " &middot; <b>attuned</b>" : ""}</span></div>`;
   }).join("");
   return rows ? `<h3 style="margin-top:12px">${US.tfProgress} <span class="small">${US.dev}</span></h3>${rows}` : "";
 }
+// The log is one continuous transcript. Dialogue (Disco style): "NAME: line" shows the name in caps and colour, "*WHO: line*" is a body voice,
+// "YOU: line" is your echoed pick. While talking, the numbered choices are plain lines at the end of the text, and older exchanges are dimmed.
+const SPEAKER = /^([A-Z][A-Z0-9 '.-]{1,40}): ([\s\S]*)$/, VOICE = /^\*([A-Z][A-Z0-9 '.-]{1,40}): ([\s\S]*)\*$/;
+function logLine(m, cls) {
+  let k = SPEAKER.exec(m);
+  if (k) return `<p class="tl ${k[1] === US.youName ? "you" : "npc"}${cls}"><span class="who">${esc(k[1])}</span>${esc(US.sep)}${fmt(k[2])}</p>`;
+  k = VOICE.exec(m);
+  if (k) return `<p class="tl voice${cls}"><span class="who">${esc(k[1])}</span>${esc(US.sep)}<em>${fmt(k[2])}</em></p>`;
+  return `<p class="${m.charAt(0) === "*" && m.length < 90 ? "sys" : ""}${cls}">${fmt(m)}</p>`;
+}
 function renderLog() {
-  const L = $("log");
-  L.innerHTML = state.log.map(m => `<p class="${m.charAt(0) === "*" && m.length < 90 ? "sys" : ""}">${fmt(m)}</p>`).join("");
+  const L = $("log"), ch = inlineChoices(), n = state.log.length;
+  let cut = -1; if (ch) for (let i = n - 1; i >= 0; i--) if (state.log[i].indexOf(US.youName + ": ") === 0) { cut = i; break; }
+  L.innerHTML = state.log.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === n - 1 ? " last" : ""))).join("") + (ch ? `<div class="ichoices">${ch.html}</div>` : "");
+  if (ch) L.querySelectorAll(".ichoices button[data-id]").forEach(b => { b.onclick = () => ch.pick(b.getAttribute("data-id")); });
   L.scrollTop = L.scrollHeight;
+}
+function choiceLine(c, n, id) {   // one numbered inline choice: text, check odds, the reason it is greyed
+  const ck = c.check ? ` <span class="dcheck${c.check.red ? " red" : ""}">[${esc(US.talkCheck(c.check))}]</span>` : c.h ? ` <span class="dcheck">[${c.h}h]</span>` : "";
+  return `<button class="dchoice${c.voice ? " voice" : ""}${c.ok ? "" : " off"}" data-id="${esc(id)}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`;
+}
+function inlineChoices() {   // talk choices, or (PC-98) the person view: openers plus "Leave them be"
+  if (state.mode === "talk") return { html: talkChoices().map((c, n) => choiceLine(c, n, "d" + c.i)).join(""), pick: id => onAction(id) };
+  return typeof personChoices === "function" ? personChoices() : null;
 }
 function cardEl(id, i, cb) {
   const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id);
@@ -4027,16 +4064,8 @@ function renderEvents() {
 // The side menu keeps travel, locations, the ship and Look at yourself.
 function renderChoices() {
   const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", talk = state.mode === "talk";
-  const open = isPc98() && !scene && !end && !talk ? pcOpeners() : [];   // PC-98: conversation openers as numbered lines under the sub-area text
-  bar.classList.toggle("hidden", !(scene || end || talk || open.length)); box.innerHTML = ""; if (!(scene || end || talk || open.length)) return;
-  if (talk) {   // Disco style: numbered lines under the text; the chosen one is echoed into the log
-    talkChoices().forEach((c, n) => { const b = document.createElement("button"); b.className = "dchoice" + (c.voice ? " voice" : "") + (c.ok ? "" : " off"); if (!c.ok) b.disabled = true;
-      const ck = c.check ? ` <span class="dcheck${c.check.red ? " red" : ""}">[${esc(US.talkCheck(c.check))}]</span>` : "";
-      b.innerHTML = `<span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}`;
-      b.onclick = () => onAction("d" + c.i); box.appendChild(b); });
-    return;
-  }
-  if (isPc98()) return choicesPc98(end, open);
+  bar.classList.toggle("hidden", !(scene || end)); box.innerHTML = ""; if (!(scene || end)) return;   // talk choices are inline in the transcript (renderLog)
+  if (isPc98()) return choicesPc98(end);
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [], cls: "cont" }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
@@ -4249,12 +4278,28 @@ function renderTop() {
 // Collapsible sections: a gold title bar that folds its body; the closed keys are kept in settings.collapsed.
 const pcSec = (key, title, body) => `<div class="sec${(settings.collapsed || {})[key] ? " closed" : ""}" data-sec="${key}"><h3 class="sech" data-fold="${key}">${title}</h3>${body}</div>`;
 function pcWireFold(root) { root.querySelectorAll("[data-fold]").forEach(x => { x.onclick = () => { const k = x.getAttribute("data-fold"); settings.collapsed = Object.assign({}, settings.collapsed); settings.collapsed[k] = !settings.collapsed[k]; if (!settings.collapsed[k]) delete settings.collapsed[k]; saveSettings(); render(); }; }); }
-// What you can say to the people here: each conversation's own opener (its label), for PEOPLE and the numbered lines under the text.
-function pcOpeners() { return pcAshore() ? serviceActions().filter(a => a.kind === "talk") : []; }
+// People: PEOPLE lists names only. Clicking one logs their intro and puts their openers (conversation labels) plus a "Leave them be" line
+// inline under the text. pcPerson is UI state only (not saved); it clears when they leave, you move, or anything else starts.
+let pcPerson = null;
+const scopeNpc = (s, id) => String(s).replace(/\[((?:npc|Npc)\w*|liketag|disliketag)\]/g, `[$1:${id}]`);   // unscoped NPC tags point at this NPC
+function pcOpenPerson(id) {
+  pcPerson = id; const d = NPCS[id];
+  log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(d.name.toLowerCase()), id)) + "*"); render();
+}
+function personChoices() {
+  if (!pcPerson) return null; const id = pcPerson;
+  const open = serviceActions().filter(a => a.kind === "talk" && a.npc === id).map(a => ({ text: a.text, ok: !a.why, why: a.why, h: a.h, id: "talk:" + a.npc + ":" + a.conv }));
+  open.push({ text: prose(scopeNpc(US.leaveNpc, id)), ok: true, id: "leave" });
+  return { html: open.map((c, n) => choiceLine(c, n, c.id)).join(""), pick: x => {
+    const c = open.find(o => o.id === x); pcPerson = null;
+    if (x === "leave") { render(); return; }
+    log(US.youName + ": " + plain(c.text)); onAction(x); } };
+}
 function renderSide() {
   const S = $("side"), free = pcFree(), off = free ? null : US.pcNotNow, sv = pcAshore() ? serviceActions() : [];
   const b = (txt, why, id, extra) => `<button class="plink" data-id="${id}"${why ? " disabled" : ""}>${txt}${extra || ""}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
   let places = "";
+  if (pcPerson && (!pcAshore() || npcsHere().indexOf(pcPerson) < 0)) pcPerson = null;
   if (state.voyage || !state.loc) places = `<div class="small">${US.seaHint}</div>`;
   else if (state.aboard) places = `<div class="here">${US.yourShip}</div>` + seaOptions().map(t => b(esc(t.name), off || t.why, "t" + t.dest, ` <span class="h">${t.h}h</span>`)).join("") +
     b(esc(US.goAshore(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name)), off, "disembark");
@@ -4262,11 +4307,12 @@ function renderSide() {
     places = `<div class="here">${esc(A.name)}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, ` <span class="h">${a.h}h</span>`)).join("") : `<div class="small">${US.noPlaces}</div>`); }
   let people = "";
   if (pcAshore()) { const ids = npcsHere();
-    people = ids.length ? ids.map(n => `<div class="person"><div class="pn">${esc(NPCS[n].name)}</div>${sv.filter(a => a.kind === "talk" && a.npc === n).map(a => b(esc(a.text), off || a.why, "talk:" + a.npc + ":" + a.conv, ` <span class="h">${a.h}h</span>`)).join("")}</div>`).join("") : `<div class="small">${US.nobody}</div>`; }
+    people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(NPCS[n].name)}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
   else people = `<div class="small">${US.nobody}</div>`;
   const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
   S.innerHTML = pcSec("places", US.placesH, places) + pcSec("people", US.peopleH, people) + (here ? pcSec("here", US.hereH, here) : "");
-  S.querySelectorAll("button[data-id]").forEach(x => { x.onclick = () => onAction(x.getAttribute("data-id")); }); pcWireFold(S);
+  S.querySelectorAll("button[data-id]").forEach(x => { x.onclick = () => { pcPerson = null; onAction(x.getAttribute("data-id")); }; });
+  S.querySelectorAll("button[data-person]").forEach(x => { x.onclick = () => pcOpenPerson(x.getAttribute("data-person")); }); pcWireFold(S);
 }
 function renderCmd() {
   const p = state.player, free = pcFree(), ashore = pcAshore(), h = free ? curHand() : null, I = state.loc ? ISLANDS[state.loc] : null;
@@ -4309,16 +4355,15 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
     .concat(p.curses.map(id => li(id, CURSES[id].text)), (p.kinks || []).map(id => li(KINKS[id].name, KINKS[id].text))).join("");
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(p.name || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
       ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(US.corruption, p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
-      <div class="small"><span title="${US.libidoTip((p.libido * LIB_HOURLY).toFixed(1))}">${US.libido}: <b>${p.libido}</b></span> &nbsp; ${US.coin}: <b>${p.coin}</b></div>${statsHtml(p)}`) +
+      <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${statsHtml(p)}`) +
     pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(p.pro)}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +
     pcSec("passives", US.passives, `<div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : US.none}</div>`);
   pcWireFold($("sheet"));
 }
-function choicesPc98(end, open) {   // scene choices (or, while exploring, the conversation openers here) as numbered lines; number keys 1-9 pick them
+function choicesPc98(end) {   // scene choices as numbered lines; number keys 1-9 pick them
   const box = $("choiceCards");
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [] }]
-    : (open || []).length ? open.map(a => ({ id: "talk:" + a.npc + ":" + a.conv, text: a.text, ok: !a.why, why: a.why, badges: a.h ? [`${a.h}h`] : [] }))
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
   items.forEach((c, n) => { const b = document.createElement("button"); b.className = "dchoice" + (c.ok ? "" : " off"); b.setAttribute("data-id", c.id); if (!c.ok) b.disabled = true;
     b.innerHTML = `<span class="dnum">${n + 1}.</span> ${esc(c.text)}${c.badges.length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}`;
@@ -4330,10 +4375,11 @@ function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's
   pcLast = now;
 }
 function pcFlash(id) { const el = $(id); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 320); }
-function pcKeys(e) {   // 1-9 pick the numbered lines under the text
-  if (!isPc98() || !state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in both looks; scene lines in PC-98)
+  if (!state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("overlay").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
-  const b = [...$("choiceCards").querySelectorAll("button")][+e.key - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
+  const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;
+  const b = (inl.length ? inl : [...$("choiceCards").querySelectorAll("button")])[+e.key - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
 }
 // ======================================================================
 // DEV TOOLS: the dev launcher panel and the #dev=... URL hooks. Only functions and FS.dev live here (the boot block is in boot.js).
@@ -4505,7 +4551,7 @@ function devLauncher() {
     <fieldset><legend>FIGHT</legend><select id="dv_enemy">${opts(Object.keys(ENEMIES).map(e => [e, `${ENEMIES[e].name} (${e})`]))}</select> <button data-dv="fight">Fight</button> <button data-dv="ambush">Ambush hand</button> <button data-dv="lookenemy">Look at foe</button></fieldset>
     <fieldset><legend>TRANSFORM</legend><select id="dv_form">${opts(Object.keys(FORMS).map(f => [f, FORMS[f].name]))}</select> <button data-dv="form">Whole body</button><br>
       <select id="dv_slot">${opts(Object.keys(PARTS).map(s => [s, s]))}</select> <select id="dv_part"></select> <button data-dv="part">Apply part</button></fieldset>
-    <fieldset><legend>NUMBERS</legend>${field("lust", "Lust", p.lust, 0, 100)}${field("libido", "Libido", p.libido, 0, 100)}${field("corr", "Corruption", p.corruption, 0, 100)}${field("mental", "Mental", p.mental, 1, 100)}${field("hp", "HP", p.hp, 1, 999)}${field("coin", "Coin", p.coin, 0, 99999)}<br>
+    <fieldset><legend>NUMBERS</legend>${field("lust", "Lust", Math.round(p.lust), 0, 100)}${field("libido", "Libido", Math.round(p.libido), 0, 100)}${field("corr", "Corruption", Math.round(p.corruption), 0, 100)}${field("mental", "Mental", Math.round(p.mental), 1, 100)}${field("hp", "HP", Math.round(p.hp), 1, 999)}${field("coin", "Coin", p.coin, 0, 99999)}<br>
       ${STATS.map(s => field("st_" + s, STAT_NAMES[s], p.stats[s], 1, STAT_MAX)).join("")}<br>${field("day", "Day", dayNow(), 1, 999)}${field("hour", "Hour", hourNow(), 0, 23)} <button data-dv="set">Apply numbers</button> <button data-dv="adv6">+6h</button> <button data-dv="adv1">+1h</button></fieldset>
     <fieldset><legend>KINKS</legend>${Object.keys(KINKS).map(k => `<label class="dvc"><input type="checkbox" data-dvk="${k}"${p.kinks.includes(k) ? " checked" : ""}> ${esc(KINKS[k].name)}</label>`).join("")}</fieldset>
     <fieldset><legend>CURSES</legend>${Object.keys(CURSES).map(c => `<label class="dvc"><input type="checkbox" data-dvc="${esc(c)}"${p.curses.includes(c) ? " checked" : ""}> ${esc(c)}</label>`).join("")}</fieldset>

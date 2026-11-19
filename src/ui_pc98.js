@@ -29,12 +29,28 @@ function renderTop() {
 // Collapsible sections: a gold title bar that folds its body; the closed keys are kept in settings.collapsed.
 const pcSec = (key, title, body) => `<div class="sec${(settings.collapsed || {})[key] ? " closed" : ""}" data-sec="${key}"><h3 class="sech" data-fold="${key}">${title}</h3>${body}</div>`;
 function pcWireFold(root) { root.querySelectorAll("[data-fold]").forEach(x => { x.onclick = () => { const k = x.getAttribute("data-fold"); settings.collapsed = Object.assign({}, settings.collapsed); settings.collapsed[k] = !settings.collapsed[k]; if (!settings.collapsed[k]) delete settings.collapsed[k]; saveSettings(); render(); }; }); }
-// What you can say to the people here: each conversation's own opener (its label), for PEOPLE and the numbered lines under the text.
-function pcOpeners() { return pcAshore() ? serviceActions().filter(a => a.kind === "talk") : []; }
+// People: PEOPLE lists names only. Clicking one logs their intro and puts their openers (conversation labels) plus a "Leave them be" line
+// inline under the text. pcPerson is UI state only (not saved); it clears when they leave, you move, or anything else starts.
+let pcPerson = null;
+const scopeNpc = (s, id) => String(s).replace(/\[((?:npc|Npc)\w*|liketag|disliketag)\]/g, `[$1:${id}]`);   // unscoped NPC tags point at this NPC
+function pcOpenPerson(id) {
+  pcPerson = id; const d = NPCS[id];
+  log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(d.name.toLowerCase()), id)) + "*"); render();
+}
+function personChoices() {
+  if (!pcPerson) return null; const id = pcPerson;
+  const open = serviceActions().filter(a => a.kind === "talk" && a.npc === id).map(a => ({ text: a.text, ok: !a.why, why: a.why, h: a.h, id: "talk:" + a.npc + ":" + a.conv }));
+  open.push({ text: prose(scopeNpc(US.leaveNpc, id)), ok: true, id: "leave" });
+  return { html: open.map((c, n) => choiceLine(c, n, c.id)).join(""), pick: x => {
+    const c = open.find(o => o.id === x); pcPerson = null;
+    if (x === "leave") { render(); return; }
+    log(US.youName + ": " + plain(c.text)); onAction(x); } };
+}
 function renderSide() {
   const S = $("side"), free = pcFree(), off = free ? null : US.pcNotNow, sv = pcAshore() ? serviceActions() : [];
   const b = (txt, why, id, extra) => `<button class="plink" data-id="${id}"${why ? " disabled" : ""}>${txt}${extra || ""}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
   let places = "";
+  if (pcPerson && (!pcAshore() || npcsHere().indexOf(pcPerson) < 0)) pcPerson = null;
   if (state.voyage || !state.loc) places = `<div class="small">${US.seaHint}</div>`;
   else if (state.aboard) places = `<div class="here">${US.yourShip}</div>` + seaOptions().map(t => b(esc(t.name), off || t.why, "t" + t.dest, ` <span class="h">${t.h}h</span>`)).join("") +
     b(esc(US.goAshore(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name)), off, "disembark");
@@ -42,11 +58,12 @@ function renderSide() {
     places = `<div class="here">${esc(A.name)}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, ` <span class="h">${a.h}h</span>`)).join("") : `<div class="small">${US.noPlaces}</div>`); }
   let people = "";
   if (pcAshore()) { const ids = npcsHere();
-    people = ids.length ? ids.map(n => `<div class="person"><div class="pn">${esc(NPCS[n].name)}</div>${sv.filter(a => a.kind === "talk" && a.npc === n).map(a => b(esc(a.text), off || a.why, "talk:" + a.npc + ":" + a.conv, ` <span class="h">${a.h}h</span>`)).join("")}</div>`).join("") : `<div class="small">${US.nobody}</div>`; }
+    people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(NPCS[n].name)}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
   else people = `<div class="small">${US.nobody}</div>`;
   const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
   S.innerHTML = pcSec("places", US.placesH, places) + pcSec("people", US.peopleH, people) + (here ? pcSec("here", US.hereH, here) : "");
-  S.querySelectorAll("button[data-id]").forEach(x => { x.onclick = () => onAction(x.getAttribute("data-id")); }); pcWireFold(S);
+  S.querySelectorAll("button[data-id]").forEach(x => { x.onclick = () => { pcPerson = null; onAction(x.getAttribute("data-id")); }; });
+  S.querySelectorAll("button[data-person]").forEach(x => { x.onclick = () => pcOpenPerson(x.getAttribute("data-person")); }); pcWireFold(S);
 }
 function renderCmd() {
   const p = state.player, free = pcFree(), ashore = pcAshore(), h = free ? curHand() : null, I = state.loc ? ISLANDS[state.loc] : null;
@@ -89,16 +106,15 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
     .concat(p.curses.map(id => li(id, CURSES[id].text)), (p.kinks || []).map(id => li(KINKS[id].name, KINKS[id].text))).join("");
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(p.name || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
       ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(US.corruption, p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
-      <div class="small"><span title="${US.libidoTip((p.libido * LIB_HOURLY).toFixed(1))}">${US.libido}: <b>${p.libido}</b></span> &nbsp; ${US.coin}: <b>${p.coin}</b></div>${statsHtml(p)}`) +
+      <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${statsHtml(p)}`) +
     pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(p.pro)}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +
     pcSec("passives", US.passives, `<div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : US.none}</div>`);
   pcWireFold($("sheet"));
 }
-function choicesPc98(end, open) {   // scene choices (or, while exploring, the conversation openers here) as numbered lines; number keys 1-9 pick them
+function choicesPc98(end) {   // scene choices as numbered lines; number keys 1-9 pick them
   const box = $("choiceCards");
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [] }]
-    : (open || []).length ? open.map(a => ({ id: "talk:" + a.npc + ":" + a.conv, text: a.text, ok: !a.why, why: a.why, badges: a.h ? [`${a.h}h`] : [] }))
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
   items.forEach((c, n) => { const b = document.createElement("button"); b.className = "dchoice" + (c.ok ? "" : " off"); b.setAttribute("data-id", c.id); if (!c.ok) b.disabled = true;
     b.innerHTML = `<span class="dnum">${n + 1}.</span> ${esc(c.text)}${c.badges.length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}`;
@@ -110,8 +126,9 @@ function pcHits() {   // a short flash when HP drops (yours on STATUS, the foe's
   pcLast = now;
 }
 function pcFlash(id) { const el = $(id); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 320); }
-function pcKeys(e) {   // 1-9 pick the numbered lines under the text
-  if (!isPc98() || !state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in both looks; scene lines in PC-98)
+  if (!state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("overlay").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
-  const b = [...$("choiceCards").querySelectorAll("button")][+e.key - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
+  const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;
+  const b = (inl.length ? inl : [...$("choiceCards").querySelectorAll("button")])[+e.key - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
 }

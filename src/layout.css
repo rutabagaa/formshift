@@ -98,6 +98,11 @@
   /* scene choices as pseudo-cards under the text (simpler than hand cards); they wrap, never scroll sideways */
   #choicebar { flex: none; padding: 8px; }
   #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  /* dialogue transcript (both looks): speaker names in caps and colour, inline numbered choices, older exchanges dimmed */
+  #log .tl .who { font-weight: 700; letter-spacing: 1px; color: var(--brass); } #log .tl.you .who { color: var(--c-intent-fg); } #log .tl.voice .who { color: var(--c-tkmeter-b-fg); }
+  #log .tl.voice { color: var(--c-tkmeter-b-fg); } #log .old { opacity: .55; }
+  #log .ichoices { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 2px 0 6px; }
+  #log .ichoices .dchoice { display: block; width: 100%; font-size: inherit; }
   #choiceCards:has(.dchoice) { flex-direction: column; align-items: stretch; gap: 4px; }
   .dchoice { text-align: left; background: none; border: none; border-left: 2px solid transparent; padding: 4px 10px; color: var(--brass); cursor: pointer; font: inherit; }
   .dchoice:hover:not(:disabled) { border-left-color: var(--brass); color: var(--text); }

@@ -16,7 +16,7 @@ const devMode = () => !!(settings.dev || urlDev);
 const dbgView = () => debugOn && devMode();   // internal tags and ids are shown only with the Debug view on
 
 function bar(label, v, max, cls) {
-  return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${v}/${max}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
+  return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${Math.round(v)}/${Math.round(max)}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
 }
 function statsHtml(p) {   // effective stats: base plus curse modifiers (a modified stat is outlined and explained on hover)
   return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0);
@@ -52,7 +52,7 @@ function renderSheet() {
   $("sheet").innerHTML = `<h3>${esc(p.name || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(US.corruption, p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
-    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip((p.libido * LIB_HOURLY).toFixed(1))}">${US.libido}: <b>${p.libido}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${p.pro}</div>
+    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${p.pro}</div>
     ${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
@@ -70,14 +70,34 @@ function tfProgressHtml(p, d) {
     const total = Object.keys(FORMS[f].parts).filter(sl => PARTS[sl][FORMS[f].parts[sl]].species === f).length;
     if (!have && !press) return "";
     const pips = Array.from({ length: total }, (_, i) => `<i class="${i < have ? "on" : ""}"></i>`).join("");
-    return `<div class="tfrow" data-form="${f}"><span class="tfname">${esc(SPECIES_LABEL[f])}</span><span class="pips">${pips}</span><span class="small">${have}/${total} parts &middot; pressure ${press}/${TF_PRESSURE_THRESHOLD}${have >= ATTUNE_PARTS ? " &middot; <b>attuned</b>" : ""}</span></div>`;
+    return `<div class="tfrow" data-form="${f}"><span class="tfname">${esc(SPECIES_LABEL[f])}</span><span class="pips">${pips}</span><span class="small">${have}/${total} parts &middot; pressure ${Math.round(press)}/${TF_PRESSURE_THRESHOLD}${have >= ATTUNE_PARTS ? " &middot; <b>attuned</b>" : ""}</span></div>`;
   }).join("");
   return rows ? `<h3 style="margin-top:12px">${US.tfProgress} <span class="small">${US.dev}</span></h3>${rows}` : "";
 }
+// The log is one continuous transcript. Dialogue (Disco style): "NAME: line" shows the name in caps and colour, "*WHO: line*" is a body voice,
+// "YOU: line" is your echoed pick. While talking, the numbered choices are plain lines at the end of the text, and older exchanges are dimmed.
+const SPEAKER = /^([A-Z][A-Z0-9 '.-]{1,40}): ([\s\S]*)$/, VOICE = /^\*([A-Z][A-Z0-9 '.-]{1,40}): ([\s\S]*)\*$/;
+function logLine(m, cls) {
+  let k = SPEAKER.exec(m);
+  if (k) return `<p class="tl ${k[1] === US.youName ? "you" : "npc"}${cls}"><span class="who">${esc(k[1])}</span>${esc(US.sep)}${fmt(k[2])}</p>`;
+  k = VOICE.exec(m);
+  if (k) return `<p class="tl voice${cls}"><span class="who">${esc(k[1])}</span>${esc(US.sep)}<em>${fmt(k[2])}</em></p>`;
+  return `<p class="${m.charAt(0) === "*" && m.length < 90 ? "sys" : ""}${cls}">${fmt(m)}</p>`;
+}
 function renderLog() {
-  const L = $("log");
-  L.innerHTML = state.log.map(m => `<p class="${m.charAt(0) === "*" && m.length < 90 ? "sys" : ""}">${fmt(m)}</p>`).join("");
+  const L = $("log"), ch = inlineChoices(), n = state.log.length;
+  let cut = -1; if (ch) for (let i = n - 1; i >= 0; i--) if (state.log[i].indexOf(US.youName + ": ") === 0) { cut = i; break; }
+  L.innerHTML = state.log.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === n - 1 ? " last" : ""))).join("") + (ch ? `<div class="ichoices">${ch.html}</div>` : "");
+  if (ch) L.querySelectorAll(".ichoices button[data-id]").forEach(b => { b.onclick = () => ch.pick(b.getAttribute("data-id")); });
   L.scrollTop = L.scrollHeight;
+}
+function choiceLine(c, n, id) {   // one numbered inline choice: text, check odds, the reason it is greyed
+  const ck = c.check ? ` <span class="dcheck${c.check.red ? " red" : ""}">[${esc(US.talkCheck(c.check))}]</span>` : c.h ? ` <span class="dcheck">[${c.h}h]</span>` : "";
+  return `<button class="dchoice${c.voice ? " voice" : ""}${c.ok ? "" : " off"}" data-id="${esc(id)}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`;
+}
+function inlineChoices() {   // talk choices, or (PC-98) the person view: openers plus "Leave them be"
+  if (state.mode === "talk") return { html: talkChoices().map((c, n) => choiceLine(c, n, "d" + c.i)).join(""), pick: id => onAction(id) };
+  return typeof personChoices === "function" ? personChoices() : null;
 }
 function cardEl(id, i, cb) {
   const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id);
@@ -168,16 +188,8 @@ function renderEvents() {
 // The side menu keeps travel, locations, the ship and Look at yourself.
 function renderChoices() {
   const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", talk = state.mode === "talk";
-  const open = isPc98() && !scene && !end && !talk ? pcOpeners() : [];   // PC-98: conversation openers as numbered lines under the sub-area text
-  bar.classList.toggle("hidden", !(scene || end || talk || open.length)); box.innerHTML = ""; if (!(scene || end || talk || open.length)) return;
-  if (talk) {   // Disco style: numbered lines under the text; the chosen one is echoed into the log
-    talkChoices().forEach((c, n) => { const b = document.createElement("button"); b.className = "dchoice" + (c.voice ? " voice" : "") + (c.ok ? "" : " off"); if (!c.ok) b.disabled = true;
-      const ck = c.check ? ` <span class="dcheck${c.check.red ? " red" : ""}">[${esc(US.talkCheck(c.check))}]</span>` : "";
-      b.innerHTML = `<span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}`;
-      b.onclick = () => onAction("d" + c.i); box.appendChild(b); });
-    return;
-  }
-  if (isPc98()) return choicesPc98(end, open);
+  bar.classList.toggle("hidden", !(scene || end)); box.innerHTML = ""; if (!(scene || end)) return;   // talk choices are inline in the transcript (renderLog)
+  if (isPc98()) return choicesPc98(end);
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [], cls: "cont" }]
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));

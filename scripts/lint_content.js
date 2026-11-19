@@ -232,7 +232,7 @@ function check(ctx) {
       else Object.keys(d.prejudice).forEach(tg => { if (!knownTags.has(tg)) e(`prejudice tag "${tg}" is not a known body or species tag`); if (typeof d.prejudice[tg] !== "string" || !d.prejudice[tg]) e(`prejudice "${tg}" needs a reaction word`); }); }
   };
   Object.keys(T.ENEMIES).forEach(id => fitCheck("enemy", id, T.ENEMIES[id]));
-  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "pro", "body", "affection", "lust", "stages", "lustStages", "likes", "dislikes", "schedule"]);
+  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "intro", "pro", "body", "affection", "lust", "stages", "lustStages", "likes", "dislikes", "schedule"]);
     if (n.pro != null && !["he", "she", "they", "auto"].includes(n.pro)) E("npc", id, 'pro must be "he", "she", "they" or "auto" (from the body)');
     if (n.body && !has(T.FORMS, n.body.form)) E("npc", id, `body.form "${n.body.form}" is not a form`);
     ["affection", "lust"].forEach(k => { if (n[k] != null && (!isObj(n[k]) || Object.keys(n[k]).some(x => !["start", "min", "max"].includes(x)))) E("npc", id, `${k} must be { start, min, max }`); });
