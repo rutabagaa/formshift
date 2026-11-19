@@ -1896,24 +1896,22 @@ FS.scene("thief_swapback", { text: `[placeholder: you take your body back]` });
 
 FS.scene("lose_hunt", { text: `[placeholder: loss scene, the thief in your old body. It takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -8 }] });
 CUR_FILE = "content/scenes/intro.js";
-FS.scene("intro_pencreak", { text: `Pencreak is a fishing town on a grey shore, and for three years the corruption has been creeping up the coast toward it. It started on the outlying farms. Livestock fell sick. Farmhands came home with horns, or didn't come home at all. Last spring a fisherman walked out of the marsh with a cock hanging to his knees and a purple shine in his eyes, and the town had to drive him back into the sea with boathooks.
+FS.scene("intro_pencreak", { text: `The town of Pencreak sits nestled amongst high, rocky cliffs on an isolated coast. Thatched and tile-roofed houses surround the bustling harbor, home to sailors and merchants alike; for your quiet corner of the world, it is as close to a metropolis as most will know. But every few years, strong winds rise from the south, and grave whispers circle amongst the elders. The waves grow tall, and within days, the town is consumed by an unending storm - the kind that threatens to destroy everything in its path.
 
-The elders still remember the old way of buying time. Every few years, someone goes out across the water as a tribute, in the hope that whatever is out there takes the offering and leaves Pencreak alone. Nobody has ever come back to say whether it works. This year, the lot fell on you.
+Many of the elders, the superstitious type, and the odd magically-adept folk who pass through say it is a curse, or a deliberate act by some distant power seeking to destroy this safe haven. Whatever the cause, though, your people have found only one solution - a tribute, desperately sent out into the violent tide, never to return. Kieran Rosen was the first; now, you will be the twenty-eighth.
 
-[if elf]The elves of the upper town agreed very quickly. You were always a little strange for them, and this way they never have to say so.[else][if orc]The council didn't pretend it was luck. An orc is strong enough to survive the crossing, they said, and nobody would miss one. Your mother punched one of them for that.[else]Your neighbours call it an honour. They don't look you in the eye when they say it.[/if][/if]
+[if elf]The elves of the upper town agreed very quickly. You always were a bit strange to them, and this way, nobody had to say so.[else][if orc]The council didn't pretend it was luck. Orcs are hardy and fit, they said, and nobody'd miss one.[else]Your neighbours called it an honour. They didn't look at you when they said it.[/if][/if]
 
-At dawn the whole town comes down to the harbour. They give you a small boat, a week of food, a purse of coin and a chart of the near waters with the far edge left blank. The elder squeezes your hand and says, "Pencreak thanks you, [name]." Then everyone steps back from the water.`,
-    choices: [{ text: "Board the boat", next: "intro_currents" }] });
+It was a quiet affair. An older man you barely knew hurried you onto a weathered mana-fueled skiff, rain flattening his damp hood to his head. They gave you some meagre supplies - a little coin pouch, a few days of food - and bid you on your way. As soon as you set out of the narrow harbor, the waves knocked you about every which way, and the current seemed intent on drawing you far from view of the land. You struggled to stay afloat.`,
+    choices: [{ text: "Hold on", next: "intro_currents" }] });
 
-FS.scene("intro_currents", { text: `The first day is easy. Pencreak shrinks behind you to a smudge of chimney smoke, and the coast matches the chart exactly.
+FS.scene("intro_currents", { text: `The storm swallows the cliffs of Pencreak within the hour, and then there is nothing but black water and rain coming in sideways. The skiff groans with every wave; its little mana-engine coughs, whines, and catches again, the propeller spinning uselessly whenever the stern lifts clear of the water, and the tiller is no use at all against a current this strong. You lash yourself to the bench and hold on, and for a long while, that is all you can do.
 
-On the second day the water changes colour. The boat starts moving faster than the wind is pushing it, and the tiller does nothing when you lean on it. The current has you. When you look back, there is no smoke and no coast, only flat sea in every direction.
+You don't know how long it lasts. A night, perhaps, or several - long enough that you stop expecting to see morning. Then, all at once, the wind drops away, and the roar of the sea goes quiet.
 
-By the third day the chart is useless. There are islands out here it doesn't show, and the stars are in the wrong places. You can still picture the harbour at home down to the last mooring post. It doesn't help.
+When you finally lift your head, the world has changed. The water is a clear, bright blue, so calm you can see shoals of glittering fish darting far below the hull, and the sun is warm on your soaked back. The clouds drift past fat and white, almost too perfect, the way a child might paint them. Something large and pale glides beneath the skiff, turns a curious eye up at you, and slips away into the deep. Your chart, what's left of it, shows nothing of the kind.
 
-You aren't the first. Tributes have gone out from Pencreak for longer than anyone has kept records, and the old songs talk about castaways from places nobody has heard of. Wherever this current goes, some of them must have got there too.
-
-On the fourth morning you wake to gulls and the smell of tar and frying fish. Ahead of you, a town of shacks on stilts and rope bridges sits on the water. A man on a jetty waves a lantern and shouts at you to throw him a rope.`,
+By evening, the smell of tar and frying fish drifts over the water. Ahead, a town of stilt houses and rope bridges rises out of a shallow lagoon, painted in every colour imaginable, and an otter-person on the nearest jetty waves a lantern over his head and shouts at you to throw him a rope.`,
     choices: [{ text: "Sail on", fx: [{ k: "time", n: 30 }, { k: "lust", n: -100 }, { k: "moveTo", loc: "perryn" }] }] });
 CUR_FILE = "content/scenes/services.js";
 FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
@@ -2513,7 +2511,9 @@ FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "southern_d
 CUR_FILE = "content/events/perryn/p_toll.js";
 FS.event("p_toll", { r: "local", at: "perryn", area: "underdock", cond: { flag: "bridge_fixed" }, blurb: "Someone left coin in the toll box.", title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] });
 CUR_FILE = "content/events/perryn/p_wall.js";
-FS.event("p_wall", { r: "unique", at: "perryn", area: "southern_docks", blurb: "Names are scratched into a wall.", title: "The Wall of Tributes", h: 1, text: `[placeholder: names of earlier tributes are scratched into a wall. You scratch your own]`, fx: [{ k: "flag", f: "perryn_wall_read" }, { k: "stat", s: "will", n: 1 }, { k: "mental", n: -2 }] });
+FS.event("p_wall", { r: "unique", at: "perryn", area: "southern_docks", blurb: "Names are scratched into a wall.", title: "The Wall of Tributes", h: 1, text: `Behind the harbourmaster's shack, the planks of an old sea wall are covered in names. Some are carved neatly, some are scratched with a nail or a fishhook, and a few are worn so smooth by salt and weather that you can only feel them with your fingers. A handful you recognise from the songs back home. Down near the waterline, older than all the rest, someone has gouged ROSEN into the wood in deep, jagged letters.
+
+There is a rusty nail lying on the ledge, as if it were left there for you. You add your own name to the wall, [name], beneath the others.`, fx: [{ k: "flag", f: "perryn_wall_read" }, { k: "stat", s: "will", n: 1 }, { k: "mental", n: -2 }] });
 CUR_FILE = "content/events/scalefall/f_ash.js";
 FS.event("f_ash", { r: "local", at: "scalefall", area: "flats", blurb: "Ash flats under a red sky.", title: "Walk the Ash", h: 3, text: `[placeholder: you walk the ash flats under a red sky]`,
     choices: [{ text: "Push on", check: { stat: "will", dc: 9 }, pass: { text: `[placeholder: you find coin in the ash]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "will", n: 1 }] }, fail: { text: `[placeholder: the heat wears you down]`, fx: [{ k: "hp", n: -6 }] } }, { text: "Turn back" }] });

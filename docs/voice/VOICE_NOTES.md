@@ -41,3 +41,23 @@ Split the voice in two.
 **System, rooms, travel, and combat messages** (Zork / NetHack / DF). Area header, then two or three sensory sentences, then what you can do. Combat and skill results are short and objective: "You hit the goblin pirate." "The minotaur's horn catches your shoulder." Save DF-style anatomy for wounds and inspection, not for every swing. Menu labels and card names stay plain and typal.
 
 Mark this draft up before it is folded into `STYLE.md`.
+
+## brandy's own voice (from brandy's Pencreak intro, 2026-11-19)
+Match this unless a scene should sound different.
+- Open on place. Geography and scale come first ("sits nestled amongst high, rocky cliffs on an isolated coast"), then who lives there, then what's wrong.
+- Earnest storybook register, lightly old-fashioned: "amongst", "bid you on your way", "the odd magically-adept folk", "every which way", "as close to a metropolis as most will know". It isn't jokey; any humour is dry and comes from people.
+- Long sentences joined by semicolons and commas. A spaced hyphen ( - ) adds an aside or an escalation ("an unending storm - the kind that threatens..."; "a tribute - ... never to return"; "meagre supplies - a little coin pouch, a few days of food").
+- Mild drama is fine ("grave whispers", "desperately sent out", "violent tide"). Avoid poetic abstraction like "the sky goes wrong" or "the storm waits". Things do concrete things.
+- Hedge with folksy connectors: "Whatever the cause, though,", "the superstitious type", "seemed intent on".
+- Leave causes open by listing competing theories from different people (a curse, a distant power...), not a narrator verdict.
+- Specific proper nouns and counts sell it: "Kieran Rosen was the first; now, you will be the twenty-eighth." "a weathered mana-fueled skiff".
+- Use small physical details on minor people ("rain flattening his damp hood to his head"), and keep minor people unnamed and vague ("an older man you barely knew").
+- Tense can drift: present for the standing world, past for recalled events. Keep the live action in present.
+- Spelling is mixed UK/US (harbor, neighbours, meagre). Don't "fix" it in brandy's own text.
+- Don't: punchy fragment beats ("Then the thunder just stops."), cute narrator asides, or over-polished similes.
+
+## Copy rules (brandy via Formshift Dev, 2026-11-19)
+- Event card descriptions are one plain, concrete line: "Some otter sailors are playing dice." Detail goes in the scene.
+- Choice and service text is vague and rewards exploring ("Ask to be cleansed."). No mechanics, stat numbers or "(cowgirl change)" notes.
+- Affliction descriptions are short and vague. No faded explainer text.
+- A TF moment covers 1-3 small changes (one size step or one body area), not a batch.

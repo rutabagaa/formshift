@@ -5,23 +5,23 @@ Draft to iterate slowly with the owner. Tone and voice are decided together, lin
 No dialogue and no voice lines in this file. The old long draft is in `docs/archive/LORE_v1_long.md` for reference only.
 
 ## 1. Premise
-- [canon] Your people send you off from Pencreak as a tribute to stop the spreading corruption, not expecting you to live, hoping it saves them.
-- [TBD] Or a desperate bid to find something that stops the spreading corruption at home. One, the other, or both.
-- [canon] Start as human, elf, or orc. [canon] These are soft defaults: you can be TF'd away from them.
-- [canon] Mysterious ocean currents cut you off. Home is lost behind you. Pale-like (Disco Elysium).
-- [canon] Castaways and tributes came before you. The intro says so up front. It is not a reveal.
+- [canon] Every few years an unending storm hits Pencreak, the home port. The only answer anyone has found is a tribute, sent out into the storm to end it. None have returned.
+- [canon] Kieran Rosen was the first tribute. You are the twenty-eighth.
+- [canon] You go in a weathered, mana-fuelled skiff with a little mana-engine.
+- [canon] Past the storm, the tribute arrives somewhere mystical and unreal: the setting. Home is lost behind you.
+- [canon] Tributes came before you. The intro says so up front. It is not a reveal.
+- [canon] Start as human, elf, or orc. These are soft defaults: you can be TF'd away from them.
 - [canon] Islands are found by exploration, freeform. Goals: relics, wealth. Maybe go home triumphant, or very changed.
-- [canon] Home port: Pencreak.
-- [canon] Intro scene written (content/scenes/intro.js: intro_pencreak, intro_currents) and follows the tribute premise, with an elf/orc origin branch.
-- [proposal] Intro details: a corrupted fisherman driven back into the sea; the elves are glad to see you go; an orc's mother punched a councillor.
+- [TBD] Whether Pencreak keeps any hint of corruption. It is not the reason for the tribute.
+- Intro: content/scenes/intro.js (intro_pencreak is the owner's text; intro_currents is Writer's, approved with owner edits).
 
 ## 2. Origins (human, elf, orc)
 - [proposal] Each gets a different reason for being sent, a stat lean, and one starting trait.
 - [TBD] Exact stat leans and traits.
 - [TBD: voice with user]
 
-## 3. The currents
-- [canon] Crossing them ends any return by the ordinary route.
+## 3. The storm passage
+- [canon] Passing through the storm ends any return by the ordinary route.
 - [canon] You remember home just fine, until you don't. Memory of home is lost through specific events, not a constant drain meter.
 - [TBD] How islands are revealed: by bearing, relic, form?
 
@@ -118,7 +118,7 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 
 ## 11. Endings
 - [canon] About three non-bad endings.
-  1. [canon] You stem the corruption and return to Pencreak triumphant, human or not.
+  1. [canon] You return to Pencreak triumphant, human or not. [TBD] Whether that ends the storm.
   2. [TBD: user writes later]
   3. [TBD: user writes later]
 - [canon] Many bad ends, tied to forms, locations and enemies. The principle: any form, island or enemy can have its own bad end.
