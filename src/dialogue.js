@@ -16,7 +16,7 @@ function startTalk(npc, conv, fromFx) {
   state.mode = "talk"; state.scene = null; state.talk = { npc, conv, node: null }; meetNpc(npc); { const r = npcRec(npc); r.talks = (r.talks || 0) + 1; }   // talks: [if firsttalk] state.leadFrom = state.log.length;
   showNode(C.start); return true;
 }
-const npcLabel = npc => (npcDef(npc) ? npcDef(npc).name : "Someone").toUpperCase();
+const npcLabel = npc => (npcDef(npc) ? npcName(npc) : "Someone").toUpperCase();
 function showNode(id, again) {
   const t = state.talk, n = t && dNode(t.npc, t.conv, id); if (!n) { endTalk(); return; }
   t.node = id; const r = npcRec(t.npc), key = t.conv + "." + id;

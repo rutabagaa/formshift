@@ -165,6 +165,16 @@ function checkCond(k, c) {
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
+  // bounty (on the body) and rep: bountyGte / bountyLt: N (Crown) or { faction: N }; wanted / notWanted: faction; bountyAfford: faction (you can pay it off); repGte: { faction: N }
+  { const fv = v => (typeof v === "object" ? Object.entries(v) : [["crown", v]]);
+    if (k.bountyGte != null && !fv(k.bountyGte).every(([f, n]) => bountyOf(f, c) >= n)) return false;
+    if (k.bountyLt != null && !fv(k.bountyLt).every(([f, n]) => bountyOf(f, c) < n)) return false;
+    if (k.wanted && !isWanted(k.wanted, c)) return false;
+    if (k.notWanted && isWanted(k.notWanted, c)) return false;
+    if (k.bountyAfford && !(bountyOf(k.bountyAfford, c) > 0 && c.coin >= bountyOf(k.bountyAfford, c))) return false;
+    if (k.repGte && !Object.entries(k.repGte).every(([f, n]) => ((state.rep || {})[f] || 0) >= n)) return false;
+    if (k.sentenced != null && !!state.sentence !== !!k.sentenced) return false;
+    if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false; }
   if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
   if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;
   // presentation and parts (NPC preferences use these): presents masc | fem | andro (presentationOf, src/swap.js); hasCock / hasPussy true or false

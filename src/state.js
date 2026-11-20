@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -35,7 +35,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -143,6 +143,15 @@ const MIGRATIONS = [
     s.flags = s.flags || {}; const F = s.flags, g = s.player && s.player.parts && s.player.parts.genitals || "";
     Object.values(s.npcs || {}).forEach(r => { if (r && r.talks == null && r.met) r.talks = r.met; });
     [["canine_", "retriever"], ["equine_", "clydesdale"]].forEach(([pre, n]) => { if (g.startsWith(pre) && !F["met_" + n]) { F["met_" + n] = true; F[n + "_gave"] = g.endsWith("_m") ? "cock" : "pussy"; } });
+    return s; } },
+  { from: 22, note: "v0.11.5: bounty lives on the body; sentences (prison, stocks); gloryhole met flags re-checked against every body you've had", run: s => {
+    s.flags = s.flags || {}; s.sentence = s.sentence || null; const F = s.flags;
+    if (s.player) { s.player.bounty = s.player.bounty || {}; s.player.wantedAs = s.player.wantedAs || {}; }
+    const gens = []; const add = b => { if (!b || !b.parts) return; gens.push(b.parts.genitals || ""); if (b.hex && b.hex.prev) gens.push(b.hex.prev.genitals || ""); };
+    add(s.player); Object.values(s.thieves || {}).forEach(t => add(t && t.rec));
+    [["canine_", "retriever"], ["equine_", "clydesdale"]].forEach(([pre, n]) => { const g = gens.find(x => x.startsWith(pre));
+      if (g) { F["met_" + n] = true; if (!F[n + "_gave"]) F[n + "_gave"] = g.endsWith("_m") ? "cock" : "pussy"; }
+      else if (!F[n + "_took"]) { delete F["met_" + n]; delete F[n + "_gave"]; } });   // no canine / equine body anywhere and nothing recorded: that outcome never fired
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first

@@ -38,6 +38,8 @@ const UI_STRINGS = {
   levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st) => `Level ${n}. Max HP +${hp}, ${st} +1.`,
   orientLbl: "Into", orientShort: o => `into ${o}`, orientNow: o => `(placeholder) You only want ${o} now.`,
   joinsCrew: n => `${n} joins your crew.`,
+  impounded: "(placeholder) The Crown has impounded your ship. The harbour office can tell you how to get it back.",
+  notorietyLbl: "Notoriety", notoriety: ["known", "wanted", "notorious", "infamous"], notorietyLine: (fac, word, n) => `${fac}: ${word} (${n} coin)`,
   tamGave: (n, f, g) => `(placeholder) You give Tam ${n} coin. His fund: ${f} of ${g}.`, incomePaid: (src, n) => `(placeholder) ${src} pays you ${n} coin.`,
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
   rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,

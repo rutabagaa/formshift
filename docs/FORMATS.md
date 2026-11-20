@@ -273,3 +273,21 @@ A named stream pays coin every day, with a log line, until it is stopped. State:
 NPCs in the Underdock (`retriever`, `clydesdale`, `rughar`), each there only once you've met him at the Gloryhole.
 - Flags: `met_retriever` / `met_clydesdale` / `met_size_orc`; `retriever_took` / `clydesdale_took` (the genitals part id he took); `retriever_gave` / `clydesdale_gave` (`cock` or `pussy`); `stolen_inches` (Rughar's haul, a number; cleared when you get them back).
 - Prose: `[retrievertook]`, `[clydesdaletook]` (part names), `[stoleninches]`, `[if flag:retriever_gave:pussy]`, `[if flag:stolen_inches]`.
+
+## Bounty
+
+Per faction, like rep, but it lives on the BODY (`c.bounty[faction]`, with the poster's form in `c.wantedAs[faction]`), so a swap moves it: their bounty becomes yours, and yours walks off with your old body. Constants: BOUNTY in `src/constants.js`.
+- Fx: `{ k: "bounty", f, n, x }` (add n, or multiply by x; every rise puts your current form on the poster), `{ k: "clearBounty", f }`, `{ k: "payBounty", f }`, `{ k: "prison" }`.
+- Conds: `bountyGte` / `bountyLt` (N for the Crown, or `{ faction: N }`), `wanted: faction` / `notWanted` (a bounty AND you still match the poster), `bountyAfford: faction`, `repGte: { faction: N }`.
+- Prose: `[bounty]`, `[bounty:<faction>]`, `[if wanted]`, `[if wanted:<faction>]`, `[if bounty]`, `[impoundfee]`. Flag `ship_impounded` blocks sailing.
+- Patrol: enemy `crown_patrol`, dealt by bounty (not by area lists); `lose_crown_patrol` sends you to prison.
+
+## Sentences (prison, the stocks)
+
+`state.sentence = { kind, until }`: no walking, services, talks or sailing. The hand is that kind's cards (events with `at: "sentence", sentence: "<kind>"`, in `content/events/sentence/`). When the time is up, scene `<kind>_release` runs.
+- Fx: `{ k: "sentence", kind, h, release }`, `{ k: "escapeSentence" }` (ends it and multiplies the bounty), `{ k: "stocksSwap" }`.
+- Conds: `sentenced: true|false`, `stocksPrisoner: <npc>`. Prose: `[sentenceleft]` (hours), `[stocksname]`, `[if stocks:<npc>]`.
+
+## NPC names
+
+NPC fields `trueName` + `knownFlag`: the NPC shows as `name` until the flag is set, then as `trueName` (Rughar: "Buff orc" until `rughar_named`). NPC field `enemy`: the enemy whose body and moves the NPC has (the convicts).

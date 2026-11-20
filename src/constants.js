@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 22;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 23;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -47,7 +47,16 @@ const XP_WIN = 6, XP_PER_FOE_LEVEL = 4;   // a won fight (beaten, overcome or br
 const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with someone
 const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
 // Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Placeholder: nothing reads it yet.
-const FACTIONS = { freeholders: "Perryn Freeholders" };
+const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Company" };
+// BOUNTY (per faction, rep's dark twin): coin on the head of a BODY (c.bounty[faction]; the poster's form in c.wantedAs[faction]), so it goes with the body in a swap.
+// You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
+// Crown patrols: in a Crown port or at sea, while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
+const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 20, per: 0.004, max: 0.35 };
+// Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
+// (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
+const PRISON_HOURS = 24, BOUNTY_IMPOUND = 50, IMPOUND_FEE = 60, PARDON_REP = 10;
+// The Crown stocks (Southern Docks): the convict's sentence is STOCKS_HOURS and their bounty STOCKS_BOUNTY (yours if you take their body); escaping multiplies a bounty by ESCAPE_BOUNTY_X.
+const STOCKS_HOURS = 12, STOCKS_BOUNTY = 40, ESCAPE_BOUNTY_X = 2;
 // Tam's fund (the coin you have given him toward his own ship or a mana-engine): npcRec("otter_deckhand").fund, capped at TAM_FUND_GOAL.
 // The loan outcome: Tam works his own ship and pays you TAM_LOAN_INCOME coin a day for good (an income stream, see INCOME in src/player.js).
 // Tam's crew route (instead of the fund): offered once his affection reaches TAM_CREW_AFFECTION. His attraction gate (masc only) makes it masc-only for now.

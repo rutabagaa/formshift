@@ -18,6 +18,8 @@ function curScope() {
   return SCOPE || {};
 }
 const npcDef = id => (id && (NPCS[id] || ENEMIES[id])) || null;
+// The name shown: npc fields trueName + knownFlag swap it in once the flag is set (Rughar is "Buff orc" until he names himself).
+const npcName = id => { const d = npcDef(id); return !d ? "someone" : d.trueName && d.knownFlag && state && state.flags[d.knownFlag] ? d.trueName : d.name; };
 function thiefFor(scenario) {   // explicit scenario: that slot only. Otherwise the scoped scenario's thief, else the current one (state.thiefKey)
   const T = (state && state.thieves) || {};
   if (scenario) return T[scenario] || null;
@@ -132,7 +134,7 @@ function npcWhere(id) {
 const npcsHere = () => (state.loc && !state.voyage ? Object.keys(NPCS).filter(id => npcWhere(id) === state.loc + ":" + state.area) : []);
 // prose token values for an NPC: [npcname] [npche] [npchim] [npchis] [npchers] [npchimself] [liketag] [disliketag]
 function npcVals(id) {
-  const d = npcDef(id), p = PRONOUNS[id && d ? npcPro(id) : "they"] || PRONOUNS.they, o = { npcname: d ? d.name : "someone" };
+  const d = npcDef(id), p = PRONOUNS[id && d ? npcPro(id) : "they"] || PRONOUNS.they, o = { npcname: npcName(id) };
   ["he", "him", "his", "hers", "himself"].forEach(k => { o["npc" + k] = p[k]; });
   o.liketag = d ? tagsMatch(d.likes)[0] || "" : ""; o.disliketag = d ? tagsMatch(d.dislikes)[0] || "" : "";
   return o;

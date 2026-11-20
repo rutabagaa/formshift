@@ -9,7 +9,7 @@ const EVENT_HAND_SIZE = 3;
 // an event tied to an NPC (event field npc) is not dealt while that NPC is away (npcWhere "away": a schedule away entry, or fx npcAway)
 const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
-  const e = EVENTS[id], sea = e.at === "sea";
+  const e = EVENTS[id], sea = e.at === "sea"; if (e.at === "sentence") return false;   // sentence cards are only dealt while you serve one (drawHand)
   if (sea !== !!state.voyage) return false;   // sea events (and only they) are dealt while you are sailing
   if (e.r === "unique" && state.flags["done_" + id]) return false;
   if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
@@ -65,6 +65,12 @@ function liveHand() {   // what is on the table here now: fixed cards first, the
 function makeAmbushBody(enemy, variantId) { return makeFoeBody(enemy, variantId); }
 // draw: in an ambush spot the roll may replace the WHOLE hand with one red Fight card (plus an escape card only if you qualify)
 function drawHand() {
+  if (state.sentence) {   // serving a sentence: the hand comes from that sentence's cards (events with at: "sentence", sentence: <kind>), never an ambush
+    const pool = Object.keys(EVENTS).filter(id => EVENTS[id].at === "sentence" && EVENTS[id].sentence === state.sentence.kind && checkCond(EVENTS[id].cond)), cards = [];
+    while (cards.length < EVENT_HAND_SIZE && pool.length) cards.push(pool.splice(randInt(pool.length), 1)[0]);
+    return (state.hand = { kind: "events", cards });
+  }
+  { const pc = patrolChance(); if (pc && rand() < pc) return (state.hand = { kind: "ambush", enemy: "crown_patrol", body: makeAmbushBody("crown_patrol"), escape: checkCond(PATROL_ESCAPE.cond) ? PATROL_ESCAPE : null }); }
   let area;
   if (state.voyage) area = SEA;
   else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
@@ -90,6 +96,7 @@ function drawHand() {
 // What you see: while sailing, a sea hand (or, once the event is over, you arrive); aboard at a dock, the ship screen; otherwise the island hand.
 function curHand() {
   if (!state || state.mode !== "explore") return null;
+  if (sentenceDone()) return curHand();
   if (state.voyage) {
     if (state.voyage.stage >= 1) { finishVoyage(); return curHand(); }
     if (!state.hand) drawHand(); return state.hand;
@@ -99,7 +106,7 @@ function curHand() {
   if (!state.hand) drawHand(); return state.hand.live ? liveHand() : state.hand;
 }
 const inAmbush = () => { const h = curHand(); return !!h && h.kind === "ambush"; };
-const ashore = () => { const h = curHand(); return h && h.kind === "events" && !state.voyage ? h : null; };
+const ashore = () => { const h = curHand(); return h && h.kind === "events" && !state.voyage && !state.sentence ? h : null; };   // serving a sentence: no walking, services, talks or boarding
 function pickEvent(i) {
   const h = curHand(); if (!h || h.kind !== "events") return false;
   const id = h.cards[i]; if (!id) return false;
@@ -125,7 +132,7 @@ function rest() {   // wait: costs hours and heals a little; the hours roll new 
 }
 const REST_HOURS = 2;
 function waitHour() {   // the card view's corner button: let an hour pass (new cards may turn up); no healing, no scene
-  if (!ashore()) return false;
+  const h0 = curHand(); if (!(h0 && h0.kind === "events" && !state.voyage)) return false;
   state.hand = null; state.turnCount++; advance(1); log("*You wait an hour.*"); return true;
 }
 function goArea(id) {
@@ -140,7 +147,7 @@ function goArea(id) {
 }
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
 function areaOptions() {
-  const I = ISLANDS[state.loc];
+  const I = ISLANDS[state.loc]; if (state.sentence) return [];
   if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
   const L = I.areas[state.area].links || {};
   return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]) }));
@@ -158,7 +165,7 @@ function lookAround() {   // the area's full desc again, no time (any island)
 }
 const curServices = () => { const I = ISLANDS[state.loc], A = I && I.areas[state.area]; return (A && A.services) || (I ? I.services : []); };   // a sub-area's own services, else the island's
 function serviceActions() {
-  if (!state.loc) return [];
+  if (!state.loc || state.sentence) return [];
   const I = ISLANDS[state.loc], out = [];
   curServices().forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : convName(cv), h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
@@ -194,7 +201,7 @@ function seaOptions() {
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 // A curse with noLeave: "<island>" (Herd-Bound) keeps you from sailing away from that island.
-function leaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
+function leaveLock() { if (state.flags.ship_impounded) return US.impounded; const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
 function sail(dest) {
   if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock()) return false;
   const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
@@ -264,3 +271,57 @@ function doRelieve() {
 }
 
 // engine init: runs once, after every engine file has loaded (world.js is the last one in the build)
+
+// ---------------------------------------------------------------- BOUNTY (constants.js BOUNTY): per faction, on the body (c.bounty / c.wantedAs travel with it in a swap)
+const bountyOf = (f, c) => (((c || state.player).bounty || {})[f || "crown"]) || 0;
+// n adds coin, x multiplies (an escape doubles it). Every rise puts your CURRENT form on the poster.
+function addBounty(f, n, x) {
+  const p = state.player; f = f || "crown"; p.bounty = p.bounty || {}; p.wantedAs = p.wantedAs || {};
+  const v = Math.max(0, Math.round(bountyOf(f) * (x || 1) + (n || 0)));
+  if (!v) return clearBounty(f);
+  if (v > bountyOf(f)) p.wantedAs[f] = raceLabel(p);
+  p.bounty[f] = v;
+}
+function clearBounty(f) { const p = state.player; p.bounty = p.bounty || {}; p.wantedAs = p.wantedAs || {}; (f ? [f] : Object.keys(p.bounty)).forEach(k => { delete p.bounty[k]; delete p.wantedAs[k]; }); }
+// Wanted: a bounty on this body, and you still look like the poster (a big enough TF and they walk right past you).
+const isWanted = (f, c) => { c = c || state.player; f = f || "crown"; return bountyOf(f, c) > 0 && !!c.wantedAs && c.wantedAs[f] === raceLabel(c); };
+const notorietyWord = n => (n >= 100 ? US.notoriety[3] : n >= 50 ? US.notoriety[2] : n >= 20 ? US.notoriety[1] : US.notoriety[0]);
+function patrolChance() {
+  if (state.sentence || state.aboard && !state.voyage || !isWanted("crown")) return 0;
+  if (!state.voyage && !CROWN_PORTS.includes(state.loc)) return 0;
+  const b = bountyOf("crown"); return b < BOUNTY_PATROL.from ? 0 : Math.min(BOUNTY_PATROL.max, b * BOUNTY_PATROL.per);
+}
+const PATROL_ESCAPE = { text: "[placeholder: keep your head down]", cond: { statGte: { grace: 7 } }, h: 1, fx: [] };
+// ---- sentences: a locked stretch of hours (prison, the Crown stocks). state.sentence = { kind, until, release, clear }: no walking, services, talks or sailing;
+// the hand is that kind's cards; when the clock passes `until` the release scene runs (scene <kind>_release unless set).
+function startSentence(kind, h, opts) {
+  state.sentence = Object.assign({ kind, until: state.clock + h }, opts || {}); state.hand = null; state.aboard = false;
+}
+function sentenceDone() {
+  const S = state.sentence; if (!S || state.clock < S.until || state.mode !== "explore") return false;
+  state.sentence = null; state.hand = null; runScene(S.release || S.kind + "_release"); return true;
+}
+function escapeSentence() {   // breaking out: the sentence ends now and the bounty on this body is multiplied
+  const S = state.sentence; if (!S) return; state.sentence = null; state.hand = null; addBounty("crown", 0, ESCAPE_BOUNTY_X);
+}
+// Prison: you are taken to the Crown's cells in Port Perryn (wherever you lost). A big bounty also impounds your ship.
+function goToPrison() {
+  if (bountyOf("crown") >= BOUNTY_IMPOUND) state.flags.ship_impounded = true;
+  state.voyage = null; state.loc = CROWN_PORTS[0]; state.area = ISLANDS[state.loc].dock; state.flags.been_in_prison = true;
+  startSentence("prison", PRISON_HOURS);
+}
+// ---- the Crown stocks: two named convicts take turns in them (a different one each day), unless one has already walked off in your body.
+const STOCKS_CONVICTS = ["convict_goblin", "convict_fennec"];
+function stocksPrisoner() {
+  const free = STOCKS_CONVICTS.filter(id => !state.flags["stocks_swapped_" + id]); if (!free.length) return null;
+  return free[dayNow() % free.length];
+}
+// Touch the sigil: a full body swap with the convict (scenario "stocks_<npc>"): you wear their body, carry their bounty and serve the rest of the sentence;
+// they walk off in your body (with your bounty) as a thief you can hunt later. Hook flags: stocks_swapped_<npc>, <npc>_has_your_body.
+function stocksSwap() {
+  const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
+  const key = "stocks_" + id; doSwap(D.enemy, { scenario: key }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
+  state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; state.flags[id + "_has_your_body"] = true;
+  const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) };
+  startSentence("stocks", STOCKS_HOURS, { convict: id }); return true;
+}

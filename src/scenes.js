@@ -143,6 +143,13 @@ function applyFx(list, src) {
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
+      case "bounty": addBounty(f.f, f.n, f.x); break;   // { f: faction (default crown), n: coin to add, x: multiply }
+      case "clearBounty": clearBounty(f.f); break;      // { f } one faction, or all
+      case "payBounty": { const n = bountyOf(f.f || "crown"); if (state.player.coin >= n) { state.player.coin -= n; clearBounty(f.f || "crown"); } break; }
+      case "sentence": startSentence(f.kind, f.h, { release: f.release }); break;   // { kind, h, release }
+      case "escapeSentence": escapeSentence(); break;
+      case "prison": goToPrison(); break;
+      case "stocksSwap": stocksSwap(); break;
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
       case "flagPart": state.flags[f.f] = state.player.parts[f.slot || "genitals"]; break;   // remember which part you have now (before a TF takes it)
       case "unlock": state.flags[f.f] = true; log(`*New destination: ${ISLANDS[f.island].name}.*`); break;   // discovering an island (its lock cond is this flag)
