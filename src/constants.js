@@ -50,7 +50,8 @@ const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much 
 const FACTIONS = { freeholders: "Perryn Freeholders" };
 // Tam's fund (the coin you have given him toward his own ship or a mana-engine): npcRec("otter_deckhand").fund, capped at TAM_FUND_GOAL.
 // The loan outcome: Tam works his own ship and pays you TAM_LOAN_INCOME coin a day for good (an income stream, see INCOME in src/player.js).
-const TAM_FUND_GOAL = 180, TAM_LOAN_INCOME = 5;
+// Tam's crew route (instead of the fund): offered once his affection reaches TAM_CREW_AFFECTION. His attraction gate (masc only) makes it masc-only for now.
+const TAM_FUND_GOAL = 180, TAM_LOAN_INCOME = 5, TAM_CREW_AFFECTION = 30;
 const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
 // (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").

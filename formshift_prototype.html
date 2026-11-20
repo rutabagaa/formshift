@@ -758,7 +758,8 @@ const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much 
 const FACTIONS = { freeholders: "Perryn Freeholders" };
 // Tam's fund (the coin you have given him toward his own ship or a mana-engine): npcRec("otter_deckhand").fund, capped at TAM_FUND_GOAL.
 // The loan outcome: Tam works his own ship and pays you TAM_LOAN_INCOME coin a day for good (an income stream, see INCOME in src/player.js).
-const TAM_FUND_GOAL = 180, TAM_LOAN_INCOME = 5;
+// Tam's crew route (instead of the fund): offered once his affection reaches TAM_CREW_AFFECTION. His attraction gate (masc only) makes it masc-only for now.
+const TAM_FUND_GOAL = 180, TAM_LOAN_INCOME = 5, TAM_CREW_AFFECTION = 30;
 const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
 // (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").
@@ -2085,9 +2086,10 @@ FS.dialogue("otter_deckhand", {
           { text: "[placeholder: dare him to a drinking contest]", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
           { text: "[placeholder: ask about the net loft]", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
           { text: "[placeholder: ask where the cattle barges go]", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
-          { text: "[placeholder: offer him a berth on your crew]", cond: { notFlag: "tam_crew" }, ifUnmet: "hide", fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
-          { text: "[placeholder: ask about the ship he is saving for]", cond: { notFlag: "tam_funded" }, ifUnmet: "hide", next: "fund" },
-          { text: "[placeholder: tell him what you want for the money]", cond: { flag: "tam_funded", notFlag: "tam_fund_settled" }, ifUnmet: "hide", next: "funded" },
+          // Two routes, one or the other: crew (needs TAM_CREW_AFFECTION; open until the fund is settled) or the fund (closes once he joins)
+          { text: "[placeholder: offer him a berth on your crew]", cond: { notFlag: ["tam_crew", "tam_fund_settled"], affectionGte: TAM_CREW_AFFECTION }, ifUnmet: "hide", fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
+          { text: "[placeholder: ask about the ship he is saving for]", cond: { notFlag: ["tam_funded", "tam_crew"] }, ifUnmet: "hide", next: "fund" },
+          { text: "[placeholder: tell him what you want for the money]", cond: { flag: "tam_funded", notFlag: ["tam_fund_settled", "tam_crew"] }, ifUnmet: "hide", next: "funded" },
           { text: "[placeholder: say goodbye]", next: "bye" } ] },
       angus: { say: `[placeholder: he tells you about St. Angus, the farm island the cattle barges sail to]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       // Tam's fund: [tamfund] of [tamgoal] coin given ([tamleft] to go). Chunks you can't afford are hidden.
@@ -2098,11 +2100,10 @@ FS.dialogue("otter_deckhand", {
           { text: "[placeholder: give him the rest ([tamleft] coin)]", cond: { tamFundAfford: true, tamFundLt: TAM_FUND_GOAL }, ifUnmet: "hide", fx: [{ k: "tamFund", n: "rest" }, { k: "affection", n: 3 }], next: "fund_after" },
           { text: "[placeholder: ask something else]", back: "hello" } ] },
       fund_after: { say: `[placeholder: he counts it: [tamfund] of [tamgoal]][if flag:tam_funded] (placeholder: that's all of it)[/if]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      // once the fund is full, three ways it can go: crew (he joins your boat), gift (he owes you), or loan (he works his own ship and pays you
+      // once the fund is full, two ways it can go: gift (he owes you), or loan (he works his own ship and pays you
       // TAM_LOAN_INCOME a day for good, through an income stream; he leaves play: flag tam_away hides him, his talk and his events; cond npcAway is the cameo hook)
       funded: { say: `[placeholder: he has the whole [tamgoal]. What is it to you?]`,
         choices: [
-          { text: "[placeholder: crew the boat with me]", fx: [{ k: "flag", f: "tam_fund_settled" }, { k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
           { text: "[placeholder: it's a gift]", fx: [{ k: "flag", f: "tam_gift" }, { k: "flag", f: "tam_owes_favour" }, { k: "flag", f: "tam_fund_settled" }, { k: "affection", n: 10 }], next: "gift" },
           { text: "[placeholder: it's a loan: I'll want a cut]", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_fund_settled" }, { k: "income", id: "tam_ship", perDay: TAM_LOAN_INCOME, src: "Tam's ship" }], next: "loan" } ] },
       gift: { say: `[placeholder: he swears he'll pay you back in some other way, someday]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
@@ -3231,7 +3232,7 @@ function checkCond(k, c) {
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
   if (k.flag && !(state.flags || {})[k.flag]) return false;
-  if (k.notFlag && (state.flags || {})[k.notFlag]) return false;
+  if (k.notFlag && arr(k.notFlag).some(f => (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
   if (k.anyOf && !k.anyOf.some(x => checkCond(x, c))) return false;
   if (k.allOf && !k.allOf.every(x => checkCond(x, c))) return false;

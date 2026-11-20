@@ -216,7 +216,7 @@ function checkCond(k, c) {
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
   if (k.flag && !(state.flags || {})[k.flag]) return false;
-  if (k.notFlag && (state.flags || {})[k.notFlag]) return false;
+  if (k.notFlag && arr(k.notFlag).some(f => (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
   if (k.anyOf && !k.anyOf.some(x => checkCond(x, c))) return false;
   if (k.allOf && !k.allOf.every(x => checkCond(x, c))) return false;

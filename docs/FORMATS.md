@@ -246,14 +246,14 @@ The coin you give Tam toward his own ship or a mana-engine. The goal is `TAM_FUN
 - Fx `{ k: "tamFund", n }` gives n coin, or `n: "rest"` for whatever is left. It never takes more than you have or the goal needs. Filling it sets flag `tam_funded`.
 - Conds: `tamFundGte: N`, `tamFundLt: N`, `tamFundAfford: true` (you can pay the rest now).
 - Prose: `[tamfund]` (given so far), `[tamgoal]`, `[tamleft]`. `[if flag:<flag>]` works for any flag.
-- Once funded, one of three (each sets `tam_fund_settled`): crew (`tam_crew`, he joins), gift (`tam_gift`, `tam_owes_favour`), or loan (`tam_loan`: income stream `tam_ship` at `TAM_LOAN_INCOME` a day for good, and `tam_away` takes him out of play).
+- Tam has two routes, one or the other. Crew: the hello choice, at affection `TAM_CREW_AFFECTION` (30), sets `tam_crew` and closes the fund; it stays offered until the fund is settled (masc-only for now, his `attracted`). Fund: once full, gift or loan (each sets `tam_fund_settled`, which closes crew): gift (`tam_gift`, `tam_owes_favour`), or loan (`tam_loan`: income stream `tam_ship` at `TAM_LOAN_INCOME` a day for good, and `tam_away` takes him out of play).
 
 ## Income streams
 
 A named stream pays coin every day, with a log line, until it is stopped. State: `state.income[id] = { perDay, src }`.
 
 - Fx `{ k: "income", id, perDay, src }` starts (or replaces) one; `src` is who pays, shown in the log. `{ k: "incomeSet", id, perDay }` changes the amount; `{ k: "incomeStop", id }` ends it.
-- Conds: `incomeActive: id`, `notIncome: id`.
+- Conds: `incomeActive: id`, `notIncome: id`. (`notFlag` takes one flag or a list.)
 - Use it for any choice that sets the world working for you: investments, cuts, rents, tithes.
 
 ## NPC away and preferences
