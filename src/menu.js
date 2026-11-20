@@ -19,8 +19,7 @@ function importSave(back) {
     rd.onload = () => { const err = loadSaveText(String(rd.result)); if (err) { alert(err); if (back) back(); } else afterLoad(); }; rd.readAsText(f); };
   inp.click();
 }
-// The screen: a full-window layer (#mainMenu) over everything. Items are "> " lines; arrows / W S move, Enter picks, Esc goes back.
-const MENU_ART = "\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2557   \u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\n\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u2588\u2588\u2554\u2550\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u255a\u2550\u2550\u2588\u2588\u2554\u2550\u2550\u255d\n\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255d\u2588\u2588\u2554\u2588\u2588\u2588\u2588\u2554\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2557     \u2588\u2588\u2551\n\u2588\u2588\u2554\u2550\u2550\u255d  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2551\u255a\u2588\u2588\u2554\u255d\u2588\u2588\u2551\u255a\u2550\u2550\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u255d     \u2588\u2588\u2551\n\u2588\u2588\u2551     \u255a\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255d\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551 \u255a\u2550\u255d \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2551        \u2588\u2588\u2551\n\u255a\u2550\u255d      \u255a\u2550\u2550\u2550\u2550\u2550\u255d \u255a\u2550\u255d  \u255a\u2550\u255d\u255a\u2550\u255d     \u255a\u2550\u255d\u255a\u2550\u2550\u2550\u2550\u2550\u2550\u255d\u255a\u2550\u255d  \u255a\u2550\u255d\u255a\u2550\u255d\u255a\u2550\u255d        \u255a\u2550\u255d";
+// The screen: a full-window layer (#mainMenu) over everything, styled like the game's own panels. Items are a framed list with a selection bar; arrows / W S move, Enter picks, Esc goes back.
 let menuItems = [], menuSel = 0, menuBack = null;
 function menuLayer() {
   let el = document.getElementById("mainMenu");
@@ -31,9 +30,9 @@ function closeMenu() { const el = document.getElementById("mainMenu"); if (el) e
 // items: [{ label, fn, off, small }]; body: extra html above the list
 function menuScreen(head, items, back, extra) {
   const el = menuLayer(); menuItems = items; menuBack = back || null; menuSel = Math.max(0, items.findIndex(x => !x.off));
-  el.innerHTML = `<div class="mm-crt"><div class="mm-inner">${head}${extra || ""}<ul class="mm-list">${items.map((x, i) =>
-    `<li><button class="mm-item${x.small ? " mm-small" : ""}" data-mm="${i}"${x.off ? " disabled" : ""}><span class="mm-caret">&gt;</span> ${x.label}</button></li>`).join("")}</ul>
-    <div class="mm-foot">${US.menuKeys}<span class="mm-cursor">_</span></div></div></div>`;
+  el.innerHTML = `<div class="mm-stage"><div class="mm-moon" aria-hidden="true"></div><div class="mm-inner">${head}${extra || ""}<div class="mm-panel"><ul class="mm-list">${items.map((x, i) =>
+    `<li><button class="mm-item${x.small ? " mm-small" : ""}" data-mm="${i}"${x.off ? " disabled" : ""}>${x.label}</button></li>`).join("")}</ul></div>
+    <div class="mm-foot">${US.menuKeys}</div></div></div>`;
   el.querySelectorAll("[data-mm]").forEach(b => { const i = +b.getAttribute("data-mm");
     b.onmouseenter = () => menuFocus(i); b.onclick = () => { const x = menuItems[i]; if (x && !x.off) x.fn(); }; });
   menuFocus(menuSel);
@@ -48,7 +47,7 @@ function menuKeys(e) {
   e.preventDefault(); e.stopImmediatePropagation();
 }
 if (typeof window !== "undefined") window.addEventListener("keydown", menuKeys, true);
-const menuTitle = sub => `<pre class="mm-art" aria-label="Formshift">${esc(MENU_ART)}</pre><h1 class="mm-plain">FORMSHIFT</h1><div class="mm-sub">${sub}</div>`;
+const menuTitle = sub => `<div class="mm-titlebox"><h1 class="mm-title">Formshift</h1>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}<div class="mm-sub">${sub}</div></div>`;
 function showMenu() {
   migrateOldSave(); const last = latestSlot(), live = !!state && state.mode !== "end";
   const items = [];
@@ -63,13 +62,13 @@ function showMenu() {
 function showSaves(back) {
   migrateOldSave(); const M = slotMetaAll(), canSave = !!state && state.mode !== "end", goBack = back || (() => { closeMenu(); render(); });
   const rows = slotIds().map(id => { const m = readSlot(id) ? M[id] || {} : null, label = id === "auto" ? US.slotAuto : US.slotN(id);
-    const btn = (k, t, on) => `<button class="mm-mini" data-s${k}="${id}"${on ? "" : " disabled"}>[${t}]</button>`;
+    const btn = (k, t, on) => `<button class="mm-mini" data-s${k}="${id}"${on ? "" : " disabled"}>${t}</button>`;
     return `<div class="mm-slot"><div class="mm-slotid">${label}</div><div class="mm-slotinfo">${slotLine(id, m)}</div>
       <div class="mm-slotbtns">${id === "auto" ? "" : btn("save", US.slotSave, canSave)}${btn("load", US.slotLoad, !!m)}${btn("exp", US.slotExport, !!m)}${btn("del", US.slotDelete, !!m)}</div></div>`; }).join("");
   const items = [];
   if (state) items.push({ label: US.exportCurrent, fn: () => exportSlot(null) });
   items.push({ label: US.menuImport, fn: () => importSave(() => showSaves(back)) }, { label: US.back, fn: goBack });
-  menuScreen(`<h2 class="mm-h2">${US.savesTitle}</h2>`, items, goBack, `<div class="mm-slots">${rows}</div>`);
+  menuScreen(`<div class="mm-titlebox mm-titlebox-s"><h2 class="mm-h2">${US.savesTitle}</h2>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}</div>`, items, goBack, `<div class="mm-panel mm-slots">${rows}</div>`);
   const on = (k, fn) => document.querySelectorAll(`#mainMenu [data-s${k}]`).forEach(b => { b.onclick = () => fn(b.getAttribute(`data-s${k}`)); });
   on("save", id => { if (readSlot(id) && !confirm(US.confirmOverwrite)) return; writeSlot(id); showSaves(back); });
   on("load", id => { if (state && state.mode !== "end" && !confirm(US.confirmLoad)) return; if (loadGame(id)) afterLoad(); });

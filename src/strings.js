@@ -68,7 +68,7 @@ const UI_STRINGS = {
   settingsTitle: "Content settings", settingsNote: "Stored in this browser only. They apply immediately.",
   setHide: "Hide explicit text (scenes fade to black; appearance is reduced to a summary)", setTheft: "Disable body swaps (the Imp does not offer the Deal)",
   setBad: "Disable bad ends (you are pulled back from the edge)", setDev: "Developer mode (shows transformation progress and the Debug button)",
-  menuSub: "ADULTS ONLY", menuKeys: "[UP/DOWN] move  [ENTER] select  [ESC] back", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
+  menuSub: "Adults only", menuKeys: "Arrows to move · Enter to choose · Esc to go back", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
   savesTitle: "Saves", slotAuto: "Autosave", slotN: n => "Slot " + n, slotEmpty: "Empty", slotWhen: (d, t, loc) => `Day ${d}, ${t}${loc ? " - " + loc : ""}`,
   slotSave: "Save", slotLoad: "Load", slotExport: "Export", slotDelete: "Delete", exportCurrent: "Export current game", back: "Back",
   confirmOverwrite: "Overwrite this slot?", confirmLoad: "Load this save? Unsaved progress is lost.", confirmDelete: "Delete this save?", confirmMenu: "Go to the main menu? Unsaved progress is lost.",

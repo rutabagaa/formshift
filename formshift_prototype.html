@@ -337,37 +337,41 @@
 /* XP bar (level belongs to the body) */
 .f-xp { background: #b8963e; }
 .look-level { margin: -4px 0 10px; font-family: var(--font-inline); }
-/* main menu + saves (src/menu.js): a full-window CRT screen over everything */
-#mainMenu { position: fixed; inset: 0; z-index: 40; background: #07060a; color: #e0b85a; overflow: auto; font-family: "FS Term", "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace; }
+/* main menu + saves (src/menu.js): a full-window title screen in the game's own palette, fonts and frames (PC-98 visual novel style) */
+#mainMenu { position: fixed; inset: 0; z-index: 40; overflow: auto; color: var(--text); font-family: var(--font-ui);
+  background: var(--pc-band-dusk, none) 0 0 / auto 100% repeat-x, repeating-conic-gradient(var(--pc-dither, rgba(201,162,74,.05)) 0 25%, transparent 0 50%) 0 0 / 4px 4px, var(--ink); }
 #mainMenu.hidden { display: none; }
 body.menu-open { overflow: hidden; }
-#mainMenu::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.28) 2px 3px); }
-#mainMenu::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(224,184,90,.07) 0%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
-.mm-crt { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
-.mm-inner { width: 100%; max-width: 900px; display: flex; flex-direction: column; align-items: center; text-shadow: 0 0 6px rgba(224,184,90,.55), 0 0 1px #e0b85a; }
-.mm-art { margin: 0; line-height: 1.02; white-space: pre; font-family: "DejaVu Sans Mono", Consolas, "Courier New", ui-monospace, monospace; font-size: min(15px, calc(94vw / 44)); color: #e8c46a; }
-.mm-plain { display: none; margin: 0; font-size: 34px; letter-spacing: 8px; color: #e8c46a; }
-@media (max-width: 340px) { .mm-art { display: none; } .mm-plain { display: block; } }
-.mm-sub { margin: 10px 0 22px; letter-spacing: 3px; color: #a3412f; text-shadow: 0 0 6px rgba(163,65,47,.6); }
-.mm-h2 { margin: 0 0 14px; letter-spacing: 6px; font-weight: normal; color: #e8c46a; }
-.mm-list { list-style: none; margin: 0; padding: 0; min-width: 260px; }
-#mainMenu button { background: none; border: none; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; padding: 3px 6px; box-shadow: none; }
-#mainMenu button:disabled { color: #5a4a2a; cursor: default; }
-.mm-item { display: block; width: 100%; text-align: left; font-size: 20px; }
-.mm-item .mm-caret { visibility: hidden; color: #a3412f; }
-.mm-item.sel, .mm-item:focus { outline: none; background: rgba(224,184,90,.12); }
-.mm-item.sel .mm-caret { visibility: visible; animation: mmBlink 1s steps(1) infinite; }
-.mm-item.mm-small { font-size: 14px; margin-top: 10px; }
-.mm-foot { margin-top: 22px; font-size: 13px; color: #8a7240; }
-.mm-cursor { animation: mmBlink 1s steps(1) infinite; margin-left: 2px; }
-@keyframes mmBlink { 50% { opacity: 0; } }
-.mm-slots { width: 100%; margin-bottom: 18px; border-top: 1px dashed #5a4a2a; }
-.mm-slot { display: flex; gap: 12px; align-items: center; padding: 6px 4px; border-bottom: 1px dashed #5a4a2a; flex-wrap: wrap; }
-.mm-slotid { width: 90px; color: #a3412f; }
-.mm-slotinfo { flex: 1; min-width: 180px; }
-.mm-slotinfo .small { font-size: 13px; color: #b89a58; }
-.mm-mini { font-size: 14px; }
-.mm-mini:hover:not(:disabled) { background: rgba(224,184,90,.12); }
+#mainMenu::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0,0,0,.12) 3px 4px); }
+.mm-stage { position: relative; min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
+/* backdrop: a pale moon behind a dithered ring, in game colours */
+.mm-moon { position: fixed; left: 50%; top: 46%; width: min(70vmin, 560px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(rgba(201,162,74,.10) 0 25%, transparent 0 50%) 0 0 / 4px 4px; border: 3px double var(--brass-dim); opacity: .6; }
+.mm-moon::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; border: 1px solid var(--line); }
+.mm-inner { position: relative; width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.mm-titlebox { width: 100%; text-align: center; background: var(--panel); border: 3px double var(--brass-dim); padding: 14px 16px 10px; box-sizing: border-box; }
+.mm-titlebox .rubric { margin: 6px auto 4px; max-width: 80%; }
+.mm-title { margin: 0; font-family: var(--font-fancy, var(--font-title)); font-weight: normal; color: var(--brass); line-height: 1; letter-spacing: 2px;
+  font-size: clamp(34px, 11vw, 76px); text-shadow: 3px 3px 0 var(--brass-dim), 6px 6px 0 var(--ink2, #0c0614); }
+.mm-sub { font-family: var(--font-inline); color: var(--muted); letter-spacing: 2px; font-size: 14px; }
+.mm-h2 { margin: 0; font-family: var(--font-fancy, var(--font-title)); font-weight: normal; color: var(--brass); font-size: 34px; text-shadow: 2px 2px 0 var(--brass-dim); }
+.mm-panel { width: 100%; max-width: 360px; background: var(--panel); border: 3px double var(--brass-dim); padding: 6px; box-sizing: border-box; }
+.mm-list { list-style: none; margin: 0; padding: 0; }
+#mainMenu button { background: none; border: 1px solid transparent; color: var(--text); font: inherit; cursor: pointer; padding: 4px 10px; box-shadow: none; border-radius: 0; text-transform: none; letter-spacing: 1px; }
+#mainMenu button:disabled { color: var(--muted); opacity: .5; cursor: default; }
+.mm-item { display: block; width: 100%; text-align: center; font-size: 18px; }
+.mm-item.sel, .mm-item:focus { outline: none; background: var(--brass); color: var(--ink) !important; border-color: var(--brass); }
+.mm-item.mm-small { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.mm-foot { font-family: var(--font-inline); font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); padding: 3px 10px; }
+.mm-slots { max-width: 640px; padding: 4px 10px; }
+.mm-slot { display: flex; gap: 12px; align-items: center; padding: 6px 2px; border-bottom: 1px solid var(--line); flex-wrap: wrap; font-family: var(--font-inline); }
+.mm-slot:last-child { border-bottom: none; }
+.mm-slotid { width: 84px; color: var(--brass); }
+.mm-slotinfo { flex: 1; min-width: 160px; }
+.mm-slotinfo .small { font-size: 13px; color: var(--muted); }
+#mainMenu .mm-mini { font-size: 13px; padding: 2px 6px; border-color: var(--brass-dim); }
+#mainMenu .mm-mini:hover:not(:disabled) { background: var(--brass); color: var(--ink); }
+@media (max-width: 420px) { .mm-moon { display: none; } .mm-slotid { width: auto; } .mm-title { letter-spacing: 0; } }
 /* THEME (PC-98): colours and fonts for the default skin. Only variables, scoped to html.theme-pc98; src/layout_pc98.css uses them.
    The Classic skin is src/theme.css. Pink lust and takeover card colours are deliberately NOT overridden (the lust flood looks the same in both). */
 html.theme-pc98 {
@@ -5947,7 +5951,7 @@ const UI_STRINGS = {
   settingsTitle: "Content settings", settingsNote: "Stored in this browser only. They apply immediately.",
   setHide: "Hide explicit text (scenes fade to black; appearance is reduced to a summary)", setTheft: "Disable body swaps (the Imp does not offer the Deal)",
   setBad: "Disable bad ends (you are pulled back from the edge)", setDev: "Developer mode (shows transformation progress and the Debug button)",
-  menuSub: "ADULTS ONLY", menuKeys: "[UP/DOWN] move  [ENTER] select  [ESC] back", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
+  menuSub: "Adults only", menuKeys: "Arrows to move · Enter to choose · Esc to go back", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
   savesTitle: "Saves", slotAuto: "Autosave", slotN: n => "Slot " + n, slotEmpty: "Empty", slotWhen: (d, t, loc) => `Day ${d}, ${t}${loc ? " - " + loc : ""}`,
   slotSave: "Save", slotLoad: "Load", slotExport: "Export", slotDelete: "Delete", exportCurrent: "Export current game", back: "Back",
   confirmOverwrite: "Overwrite this slot?", confirmLoad: "Load this save? Unsaved progress is lost.", confirmDelete: "Delete this save?", confirmMenu: "Go to the main menu? Unsaved progress is lost.",
@@ -6638,8 +6642,7 @@ function importSave(back) {
     rd.onload = () => { const err = loadSaveText(String(rd.result)); if (err) { alert(err); if (back) back(); } else afterLoad(); }; rd.readAsText(f); };
   inp.click();
 }
-// The screen: a full-window layer (#mainMenu) over everything. Items are "> " lines; arrows / W S move, Enter picks, Esc goes back.
-const MENU_ART = "\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2557   \u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\n\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u2588\u2588\u2554\u2550\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u255a\u2550\u2550\u2588\u2588\u2554\u2550\u2550\u255d\n\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255d\u2588\u2588\u2554\u2588\u2588\u2588\u2588\u2554\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2557     \u2588\u2588\u2551\n\u2588\u2588\u2554\u2550\u2550\u255d  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2551\u255a\u2588\u2588\u2554\u255d\u2588\u2588\u2551\u255a\u2550\u2550\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u255d     \u2588\u2588\u2551\n\u2588\u2588\u2551     \u255a\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255d\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551 \u255a\u2550\u255d \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2551        \u2588\u2588\u2551\n\u255a\u2550\u255d      \u255a\u2550\u2550\u2550\u2550\u2550\u255d \u255a\u2550\u255d  \u255a\u2550\u255d\u255a\u2550\u255d     \u255a\u2550\u255d\u255a\u2550\u2550\u2550\u2550\u2550\u2550\u255d\u255a\u2550\u255d  \u255a\u2550\u255d\u255a\u2550\u255d\u255a\u2550\u255d        \u255a\u2550\u255d";
+// The screen: a full-window layer (#mainMenu) over everything, styled like the game's own panels. Items are a framed list with a selection bar; arrows / W S move, Enter picks, Esc goes back.
 let menuItems = [], menuSel = 0, menuBack = null;
 function menuLayer() {
   let el = document.getElementById("mainMenu");
@@ -6650,9 +6653,9 @@ function closeMenu() { const el = document.getElementById("mainMenu"); if (el) e
 // items: [{ label, fn, off, small }]; body: extra html above the list
 function menuScreen(head, items, back, extra) {
   const el = menuLayer(); menuItems = items; menuBack = back || null; menuSel = Math.max(0, items.findIndex(x => !x.off));
-  el.innerHTML = `<div class="mm-crt"><div class="mm-inner">${head}${extra || ""}<ul class="mm-list">${items.map((x, i) =>
-    `<li><button class="mm-item${x.small ? " mm-small" : ""}" data-mm="${i}"${x.off ? " disabled" : ""}><span class="mm-caret">&gt;</span> ${x.label}</button></li>`).join("")}</ul>
-    <div class="mm-foot">${US.menuKeys}<span class="mm-cursor">_</span></div></div></div>`;
+  el.innerHTML = `<div class="mm-stage"><div class="mm-moon" aria-hidden="true"></div><div class="mm-inner">${head}${extra || ""}<div class="mm-panel"><ul class="mm-list">${items.map((x, i) =>
+    `<li><button class="mm-item${x.small ? " mm-small" : ""}" data-mm="${i}"${x.off ? " disabled" : ""}>${x.label}</button></li>`).join("")}</ul></div>
+    <div class="mm-foot">${US.menuKeys}</div></div></div>`;
   el.querySelectorAll("[data-mm]").forEach(b => { const i = +b.getAttribute("data-mm");
     b.onmouseenter = () => menuFocus(i); b.onclick = () => { const x = menuItems[i]; if (x && !x.off) x.fn(); }; });
   menuFocus(menuSel);
@@ -6667,7 +6670,7 @@ function menuKeys(e) {
   e.preventDefault(); e.stopImmediatePropagation();
 }
 if (typeof window !== "undefined") window.addEventListener("keydown", menuKeys, true);
-const menuTitle = sub => `<pre class="mm-art" aria-label="Formshift">${esc(MENU_ART)}</pre><h1 class="mm-plain">FORMSHIFT</h1><div class="mm-sub">${sub}</div>`;
+const menuTitle = sub => `<div class="mm-titlebox"><h1 class="mm-title">Formshift</h1>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}<div class="mm-sub">${sub}</div></div>`;
 function showMenu() {
   migrateOldSave(); const last = latestSlot(), live = !!state && state.mode !== "end";
   const items = [];
@@ -6682,13 +6685,13 @@ function showMenu() {
 function showSaves(back) {
   migrateOldSave(); const M = slotMetaAll(), canSave = !!state && state.mode !== "end", goBack = back || (() => { closeMenu(); render(); });
   const rows = slotIds().map(id => { const m = readSlot(id) ? M[id] || {} : null, label = id === "auto" ? US.slotAuto : US.slotN(id);
-    const btn = (k, t, on) => `<button class="mm-mini" data-s${k}="${id}"${on ? "" : " disabled"}>[${t}]</button>`;
+    const btn = (k, t, on) => `<button class="mm-mini" data-s${k}="${id}"${on ? "" : " disabled"}>${t}</button>`;
     return `<div class="mm-slot"><div class="mm-slotid">${label}</div><div class="mm-slotinfo">${slotLine(id, m)}</div>
       <div class="mm-slotbtns">${id === "auto" ? "" : btn("save", US.slotSave, canSave)}${btn("load", US.slotLoad, !!m)}${btn("exp", US.slotExport, !!m)}${btn("del", US.slotDelete, !!m)}</div></div>`; }).join("");
   const items = [];
   if (state) items.push({ label: US.exportCurrent, fn: () => exportSlot(null) });
   items.push({ label: US.menuImport, fn: () => importSave(() => showSaves(back)) }, { label: US.back, fn: goBack });
-  menuScreen(`<h2 class="mm-h2">${US.savesTitle}</h2>`, items, goBack, `<div class="mm-slots">${rows}</div>`);
+  menuScreen(`<div class="mm-titlebox mm-titlebox-s"><h2 class="mm-h2">${US.savesTitle}</h2>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}</div>`, items, goBack, `<div class="mm-panel mm-slots">${rows}</div>`);
   const on = (k, fn) => document.querySelectorAll(`#mainMenu [data-s${k}]`).forEach(b => { b.onclick = () => fn(b.getAttribute(`data-s${k}`)); });
   on("save", id => { if (readSlot(id) && !confirm(US.confirmOverwrite)) return; writeSlot(id); showSaves(back); });
   on("load", id => { if (state && state.mode !== "end" && !confirm(US.confirmLoad)) return; if (loadGame(id)) afterLoad(); });
