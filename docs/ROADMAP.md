@@ -35,9 +35,10 @@ North star: [DESIGN.md](DESIGN.md).
 - Playtest fixes (Brandy): stocks stints from day 5 (random, decline sticks); convict bodies with their own stats, decks and natures (Trixie breeder, Alyssa heat/paws, Mudge slob/Wit-for-Might); clothing slots; NPCs use the body's name and can be corrected; vague sidebar names until met.
 - Main menu, save slots (autosave + 6), load from file, export to file. Fix: stocks and prison cards no longer show up outside a sentence.
 - Convict bodies mutate toward their own cards, and the log says why. Retro full-window main menu. Ship theft by convicts; chartering passage.
-- Event-based NPC unlocks: meet events for Tam, Pell, Krayne, Marrow, Ned and the Crown officer. Fail some and that NPC is lost for the run. The harbour office stays open through a clerk.
+- Event-based NPC unlocks: meet events for Tam, Krayne, Marrow and Ned. Only Krayne can be lost (insult him at the first meeting); his clerk keeps the harbour office open. The Crown officer and Pell need no meeting.
 
 ## Deferred
+- (Pinned, Brandy) Pell: talkable, and sometimes she is the Goblin Pirate F you run into (not every goblin pirate is her). Reject her or beat her up 4+ times and she stops being an NPC you can interact with.
 - (Pinned, Brandy) NPCs who don't understand you when your speech is altered.
 - (Pinned, Brandy) High lust overriding your dialogue options.
 - Overland long-distance travel; full map.

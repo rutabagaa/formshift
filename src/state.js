@@ -189,6 +189,11 @@ const MIGRATIONS = [
   { from: 27, note: "v0.12: NPCs are unlocked by meeting events; anyone you already met counts as unlocked", run: s => {
     s.npcGate = s.npcGate || {};
     Object.keys(NPCS).forEach(id => { const r = (s.npcs || {})[id]; if (NPCS[id].unlock && r && ((r.met || 0) > 0 || (r.talks || 0) > 0)) s.npcGate[id] = "unlocked"; });
+    return s; } },
+  { from: 28, note: "v0.12.1: the Crown officer, Pell and Ned can't be lost (and need no meeting); anyone lost that way is back", run: s => {
+    s.npcGate = s.npcGate || {};
+    ["crown_officer", "lantern_fixer"].forEach(id => { delete s.npcGate[id]; });   // no gate at all now
+    if (s.npcGate.perryn_local === "lost") delete s.npcGate.perryn_local;   // can meet him again
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first

@@ -760,7 +760,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 28;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 29;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -2201,7 +2201,7 @@ FS.npc("convict_goblin", { name: "Trixie", pro: "she", species: "goblin", sex: "
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/crown_officer.js";
 // The Crown Maritime officer who keeps the stocks on the Southern Docks (p_stocks). Placeholder: Writer fills it in.
-FS.npc("crown_officer", { unlock: "meet_crown_officer", name: "Crown officer", pro: "he", species: "human", sex: "m",
+FS.npc("crown_officer", { name: "Crown officer", pro: "he", species: "human", sex: "m",
   intro: `A Crown officer in a white coat and polished brass buttons stands beside the stocks, a lion with a ledger tucked under one arm and a stub of chalk for the sentence board, watching the docks with the patience of somebody who is paid by the hour.`, note: "Crown Maritime Company officer. Keeps the stocks.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }] });
@@ -2213,7 +2213,7 @@ FS.npc("krayne", { unlock: "meet_krayne", name: "Elias Krayne", unknownName: "Ha
     schedule: [{ at: "perryn:southern_docks" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/lantern_fixer.js";
 // The Lantern Guild's fixer: a female goblin, she/her, in the Underdock (the Underbridge). The name is a PLACEHOLDER. Flagged as a future crew recruit (crew: "future").
-FS.npc("lantern_fixer", { unlock: "meet_pell", name: "Pell", unknownName: "Goblin fixer", stubbornName: true, pro: "she", attracted: { hasCock: true },   // only wants players with a cock
+FS.npc("lantern_fixer", { name: "Pell", unknownName: "Goblin fixer", stubbornName: true, pro: "she", attracted: { hasCock: true },   // only wants players with a cock
     species: "goblin", sex: "f", crew: "future",
   intro: `A goblin woman is leaning in a doorway under the bridge with her arms folded, beside a lantern on a hook whose glass has been painted over until only a thin slot of light gets out. She looks you up and down, slow, the way a fence prices a pocket watch[if wants], and takes a good while longer over the front of your trousers[/if], and doesn't say a word until she's done.`, note: "Lantern Guild fixer. Name is a placeholder. A future crew recruit.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "contact", at: 15 }],
@@ -2868,16 +2868,6 @@ FS.event("c_taur_squeeze", { r: "common", blurb: "The way ahead is narrow.", tit
     choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 8 }, pass: { text: `[placeholder: you make it]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you scrape yourself]`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] });
 CUR_FILE = "content/events/common/c_wing_loop.js";
 FS.event("c_wing_loop", { r: "common", blurb: "Open sky, and room to stretch your wings.", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `[placeholder: you stretch your wings and take a short flight]`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] });
-CUR_FILE = "content/events/perryn/meet_crown_officer.js";
-// Meeting the Crown officer at the stocks. Mouth off and he won't talk to you this run (the stocks still work).
-FS.event("meet_crown_officer", { r: "local", at: "perryn", area: "southern_docks", time: ["morning", "afternoon"], meets: "crown_officer", npc: "crown_officer", h: 1,
-    blurb: "A Crown officer asks your business.", title: "Papers, Please",
-    text: `(placeholder) A lion in a white Crown coat steps in front of you and asks your business in Port Perryn.`,
-    choices: [
-      { text: "Answer politely.", fx: [{ k: "unlockNpc", id: "crown_officer" }], next: "meet_crown_officer_ok" },
-      { text: "Tell him to mind his own.", fx: [{ k: "loseNpc", id: "crown_officer" }], next: "meet_crown_officer_lost" } ] });
-FS.scene("meet_crown_officer_ok", { text: `(placeholder) He nods and notes something down. "Keep out of trouble, citizen."` });
-FS.scene("meet_crown_officer_lost", { text: `(placeholder) His eyes narrow. He won't be passing the time of day with you again.` });
 CUR_FILE = "content/events/perryn/meet_krayne.js";
 // Meeting Krayne in person. Refuse and he won't see you personally; the harbour office (bounty, impound, stolen ship) stays open through his clerk (svc_harbour_office).
 FS.event("meet_krayne", { r: "local", at: "perryn", area: "southern_docks", meets: "krayne", npc: "krayne", h: 1,
@@ -2901,7 +2891,7 @@ FS.event("meet_marrow", { r: "local", at: "perryn", area: "fishery", meets: "mar
       { text: "Not today." } ] });
 FS.scene("meet_marrow_ok", { text: `(placeholder) The net comes in. She slaps your back hard enough to bruise and says there's work here if you want it.` });
 CUR_FILE = "content/events/perryn/meet_ned.js";
-// Meeting Ned Pike (perryn_local, skewer seller). Haggle badly and he won't serve you this run.
+// Meeting Ned Pike (perryn_local, skewer seller). He can't be lost: a failed haggle just doesn't unlock him, and the event comes back.
 FS.event("meet_ned", { r: "local", at: "perryn", area: "market_street", time: ["morning", "afternoon"], meets: "perryn_local", npc: "perryn_local", h: 1,
     blurb: "A skewer seller waves one under your nose.", title: "Something on a Stick",
     text: `(placeholder) A skewer seller waves something grilled and dripping under your nose. "Two coin. Best on the street."`,
@@ -2909,19 +2899,9 @@ FS.event("meet_ned", { r: "local", at: "perryn", area: "market_street", time: ["
       { text: "Buy one (2 coin).", cond: { coinGte: 2 }, fx: [{ k: "coin", n: -2 }, { k: "unlockNpc", id: "perryn_local" }], next: "meet_ned_ok" },
       { text: "Haggle.", check: { stat: "charm", dc: 8 },
         pass: { text: `(placeholder) He laughs and lets you have it for one. You'll be back, he says.`, fx: [{ k: "coin", n: -1 }, { k: "unlockNpc", id: "perryn_local" }] },
-        fail: { text: `(placeholder) He takes it badly. Very badly. You're not welcome at his stall.`, fx: [{ k: "loseNpc", id: "perryn_local" }] } },
+        fail: { text: `(placeholder) He snorts and turns to the next customer. Maybe another day.` } },
       { text: "Walk past." } ] });
 FS.scene("meet_ned_ok", { text: `(placeholder) It's good. He tells you his name, Ned, and that he's here most days.` });
-CUR_FILE = "content/events/perryn/meet_pell.js";
-// Meeting Pell (lantern_fixer). Fail the check and she won't deal with you this run.
-FS.event("meet_pell", { r: "local", at: "perryn", area: "underdock", time: ["evening", "night"], meets: "lantern_fixer", npc: "lantern_fixer", h: 1,
-    blurb: "A goblin is up a ladder, swearing at a lantern.", title: "The Lantern Ladder",
-    text: `(placeholder) A goblin woman is up a rickety ladder, elbow-deep in a broken lantern. The ladder wobbles.`,
-    choices: [
-      { text: "Steady the ladder.", check: { stat: "grace", dc: 8 },
-        pass: { text: `(placeholder) The ladder holds. She climbs down, looks you over, and says to come find her if you need anything fixed. Or fenced.`, fx: [{ k: "unlockNpc", id: "lantern_fixer" }] },
-        fail: { text: `(placeholder) The ladder goes. So does she, and the lantern. She blames you, loudly, and stomps off. She won't be dealing with you.`, fx: [{ k: "loseNpc", id: "lantern_fixer" }] } },
-      { text: "Leave her to it." } ] });
 CUR_FILE = "content/events/perryn/meet_tam.js";
 // Meeting Tam (otter_deckhand): unlocks him on the sidebar. No way to lose him here (he holds Tam's fund).
 FS.event("meet_tam", { r: "local", at: "perryn", area: "southern_docks", time: ["morning", "afternoon"], meets: "otter_deckhand", npc: "otter_deckhand", h: 1,
@@ -3504,6 +3484,11 @@ const MIGRATIONS = [
   { from: 27, note: "v0.12: NPCs are unlocked by meeting events; anyone you already met counts as unlocked", run: s => {
     s.npcGate = s.npcGate || {};
     Object.keys(NPCS).forEach(id => { const r = (s.npcs || {})[id]; if (NPCS[id].unlock && r && ((r.met || 0) > 0 || (r.talks || 0) > 0)) s.npcGate[id] = "unlocked"; });
+    return s; } },
+  { from: 28, note: "v0.12.1: the Crown officer, Pell and Ned can't be lost (and need no meeting); anyone lost that way is back", run: s => {
+    s.npcGate = s.npcGate || {};
+    ["crown_officer", "lantern_fixer"].forEach(id => { delete s.npcGate[id]; });   // no gate at all now
+    if (s.npcGate.perryn_local === "lost") delete s.npcGate.perryn_local;   // can meet him again
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
