@@ -299,3 +299,7 @@ NPC fields `trueName` + `knownFlag`: the NPC shows as `name` until the flag is s
 ## Stocks prose
 
 The convicts: `convict_goblin` Trixie, `convict_fennec` Alyssa, `convict_gnoll` Mudge (gnoll; indecency). They take turns. `[stocksname]`, `[stockshe]` `[stockshim]` `[stockshis]` `[stockshers]` `[stockshimself]` (capitalise for `[Stockshe]`), and `[if stocks:<npc>]` all mean the one whose time you are serving, else today's prisoner. Any NPC also works with `[npche:<npc>]`. `[wantedname]`: the name on your poster (the body's own, e.g. a convict's; else yours). Cond `stocksOpen`.
+
+## Names: perceived and true
+
+`[name]`: the name people call you, i.e. the name your current body is known by (`bodyName`: a convict's, or your own, stamped on your body when a thief takes it), else your own. Use it for NPC speech. `[truename]`: your own name, whatever body you're in. Use it for records (the Wall of Tributes, ledgers, the journal). The sheet shows "Trixie (truly Wren)" when they differ; Records keep the true name, plus "People here know you as Trixie."

@@ -1,7 +1,7 @@
 // ======================================================================
 // DATA  (content tables: edit these, not the engine)
 //   Prose tags (see ENGINE > prose()):  [he] [him] [his] [hers] [himself] [He]
-//   [name] [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
+//   [name] (perceived: the body's known name, else yours) [truename] (your own) [height] [build] [race]  part nouns: [face] [covering] [hands] [legs]
 //   [tail] [wings] [horns] [sex] [chest] [ass]   colours: [cockcolor] [skincolor] [furcolor] (part `color` field, then GENITAL_COLORS, then DEFAULT_COLORS; c.colors overrides)
 //   Scoped thief tags: [thief:<scenario>] [thiefhe:<scenario>] [Thiefhe:<scenario>] [thiefreal:<scenario>] (any thief tag takes :<scenario>), [if thief:<scenario>:<tag>]. Unscoped thief tags read the scene / fight / hunt's thief, else state.thiefKey
 //   Fit (your cock area = length x girth, inches vs the scene NPC's fit / prefer data): [if fit:small|big|ok|prefer]  [if fit:<npc>:big]  fitvag / fitass the same.  Prejudice: [if prej]  [if prej:<reaction>]  [if prej:<npc>:<reaction|any>]  [prejtag] [prejreaction] (also [prejtag:<npc>])

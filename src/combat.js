@@ -297,7 +297,7 @@ const otherOf = F => (F.me ? state.combat.enemy : state.combat.me);
 const cdLeft = (F, id) => Math.max(0, (F.cd && F.cd[id]) || 0);
 function makeFighter(me, c, def) {
   const m0 = me ? c.mental : def.mental;
-  const F = { me, name: me ? (c.name || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mental: m0, mentalStart: m0,
+  const F = { me, name: me ? (perceivedName(c) || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mental: m0, mentalStart: m0,
     block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: combatIds(c, me), goal: me ? null : def.goal || "hp" };
   if (!me) { F.hp = def.hp; F.lust = 0; }
   F.draw = shuffle(F.slots.slice()); return F;

@@ -37,10 +37,11 @@ function doSwap(by, opts) {
     const rec = opts.rec || (state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by));   // opts.rec: a body built by the caller (the stocks convicts)
     rec.moves = rec.moves || (def && def.moves || []).slice();   // their moveset rides on their body, so it becomes yours
     const npc = { scenario: key, by, name: null, wearsName: state.player.name, originalName: state.player.name, variant: rec.variant || null, rec, loc: pickThiefLoc(), kinks: !!opts.kinks, named: false, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
-    if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; }   // the imp's name is now yours; he goes by your old one
+    if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; rec.bodyName = npc.name; }   // the imp's name is now yours; he goes by your old one
     state.thieves[key] = npc;
   }
   const npc = state.thieves[key]; state.thiefKey = key;
+  if (!state.player.bodyName) state.player.bodyName = state.player.name;   // the body you leave keeps your name: people will call its new owner that (the thief's wearsName)
   const before = state.player.corruption;
   swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.named });
   npc.loc = pickThiefLoc(); state.swapCount++;

@@ -108,7 +108,7 @@ function prose(s, ctx) {
     num.retrievertook = pn(F.retriever_took); num.clydesdaletook = pn(F.clydesdale_took); }   // the genitals the gloryhole partners took off you
   if (state) { const cv = stocksCur(); num.bounty = String(bountyOf("crown")); num.stocksname = cv ? npcName(cv) : "";
     { const v = npcVals(cv); ["he", "him", "his", "hers", "himself"].forEach(k => { num["stocks" + k] = cv ? v["npc" + k] : ""; }); }   // [stockshe] [stockshim] [stockshis] [stockshers] [stockshimself] (capitalised: [Stockshe])
-    num.wantedname = state.player.bodyName || state.player.name || "";   // the name on your poster: the body's (a convict's), else yours
+    num.wantedname = perceivedName(state.player);   // the name on your poster: the same as [name]
     num.sentenceleft = state.sentence ? String(Math.max(0, Math.ceil(state.sentence.until - state.clock))) : "0"; num.impoundfee = String(IMPOUND_FEE); }   // bounty, the stocks, sentences
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
@@ -130,7 +130,8 @@ function prose(s, ctx) {
     else if (num[lower] !== undefined) v = num[lower];
     else if (t === "build") v = PARTS.torso[c.parts.torso].name.replace(" build", "");
     else if (t === "race") v = raceLabel(c);
-    else if (t === "name") v = c.name || "you";
+    else if (t === "name") v = perceivedName(c) || "you";   // perceived: the body's known name, else yours
+    else if (t === "truename") v = (c === state.player ? trueName() : c.name) || "you";   // your own name, whatever body you are in
     else return m;
     return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
   });
@@ -138,6 +139,12 @@ function prose(s, ctx) {
 }
 
 // ---------------------------------------------------------------- appearance ("Look at yourself"): stable paragraph order
+// Names. Perceived ([name]): what people call you, the name this BODY is known by (c.bodyName: a convict's, or yours stamped on your own body when it is stolen),
+// else your own. True ([truename]): your own name, the mind's (state.player.name). It lives on in records (journal, ledgers, the Wall) and is what people
+// call you again once you are back in your own body. Only a deliberate rename (a Mental break, the imp's Deal) changes it.
+const perceivedName = c => { c = c || state.player; return c.bodyName || c.name || ""; };
+const trueName = () => (state && state.player && state.player.name) || "";
+const nameNote = () => { const a = perceivedName(), b = trueName(); return a && b && a !== b ? US.trulyName(a, b) : a || b; };   // the sheet: "Trixie (truly Wren)"
 function describeBody(c) {
   c = c || state.player;
   const P = slot => PARTS[slot][c.parts[slot]], r = s => prose(s, { c }), d = derive(c);

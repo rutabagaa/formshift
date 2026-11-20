@@ -65,7 +65,7 @@ function renderSheet() {
   const tags = [...d.tags].filter(t => ["taur", "winged", "tailed", "passing", "mixed", "monstrous", "small", "large", "corrupt", "furred", "horned", "elf", "orc"].includes(t));
   const act = new Set(d.passives.filter(x => checkCond(x.cond, p)).map(x => x.id));
   const where = whereHtml();
-  $("sheet").innerHTML = `<h3>${esc(p.name || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
+  $("sheet").innerHTML = `<h3>${esc(nameNote() || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     ${levelHtml(p)}
@@ -412,12 +412,12 @@ function lookContent(tab) {
   if (tab === "pack") return packHtml();
   if (tab === "deck") return deckHtml();
   if (tab === "records") return `<div style="font-family:var(--font-inline)" id="lookRecords">${recordsHtml()}</div>`;
-  return `${state.player.name ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(state.player.name)}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
+  return `${nameNote() ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(nameNote())}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
 }
 function showLook(tab) {
   if (!state) return;
   lookTab = LOOK_TABS.some(x => x[0] === tab) ? tab : (LOOK_TABS.some(x => x[0] === lookTab) ? lookTab : "body");
-  overlay(`<h2>${esc(US.lookTitle(state.player.name || US.you))}</h2>${RUBRIC}<div class="small look-level">${levelHtml(state.player)}</div>
+  overlay(`<h2>${esc(US.lookTitle(nameNote() || US.you))}</h2>${RUBRIC}<div class="small look-level">${levelHtml(state.player)}</div>
     <div class="looktabs">${LOOK_TABS.map(([id, label]) => `<button class="lookbtn${id === lookTab ? " on" : ""}" data-tab="${id}">${label}</button>`).join("")}</div>
     <div id="lookBody">${lookContent(lookTab)}</div><button id="ovClose" style="margin-top:10px">${US.close}</button>`, () => {
     $("ovClose").onclick = closeOverlay;

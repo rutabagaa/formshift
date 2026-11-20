@@ -131,7 +131,7 @@ function recordLines() {
   const id = state.identity, o = id.orig, p = state.player;
   const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
   const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
-    `Name: ${p.name || "(none)"}. Pronouns: ${proLabel(p.pro)}. Attracted to: ${ORIENTATIONS[p.orient]}.`];
+    `Name: ${p.name || "(none)"}. Pronouns: ${proLabel(p.pro)}. Attracted to: ${ORIENTATIONS[p.orient]}.`].concat(perceivedName(p) !== (p.name || "") ? [US.knownAs(perceivedName(p))] : []);   // the record keeps your true name
   const now = [`You are ${artOf(raceLabel(p))}, ${heightText(p)} tall. It is ${timeText()}.`];
   return { record: rec, now };
 }
