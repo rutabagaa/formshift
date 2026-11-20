@@ -22,6 +22,9 @@
 - Always-on quest cards; NPC schedule cards.
 - Fenoxo-style character creation (add variables only as Writer uses them).
 - Items (after combat).
+- Crew: groundwork only (state.crew, fx `recruit`). Tam can join or get coin toward his own ship; the Lantern Guild fixer is a future recruit (`crew: "future"`). Nothing uses the crew yet.
+- Faction reputation: groundwork only (state.rep, fx `rep`, FACTIONS). Perryn Freeholders is the first; nothing reads it yet.
+- Tsuzumi: later hosts a dragon guest with kobold servants.
 
 ## Deferred
 - Overland long-distance travel; full map.

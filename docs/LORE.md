@@ -38,7 +38,7 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 - [canon] Nuki: powerful tanuki spirit. 4'4", portly, well-dressed, sharp grin, round tummy, generous balls, keen eye. Likes pear cider and sake.
 - [canon] Tanuki workers.
 - [canon] All the blatant yokai and spirit content lives here. Dragons, kitsune and other powerful guests visit for variety.
-- [canon] Guests include a huge dragon with his kobold caravan, and a snooty kitsune.
+- [canon] Guests include a huge dragon with his kobold caravan, and a snooty kitsune. Later: a dragon guest with kobold servants.
 - [canon] Nuki never visibly cheats.
 - [TBD] Gambling as a TF mechanic. Design later, keep it simple. No games, house rules or stakes defined yet.
 - [TBD: Nuki's voice, with user]
@@ -56,6 +56,8 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 - [canon] Where castaways and tributes gather.
 - [placeholder name] for the leader.
 - [TBD] Signature TF, relic, services (healer, supplies).
+- [canon] NPC stubs (placeholder text): Tam (otter deckhand, into guys), Elias Krayne (heron harbourmaster, Dickensian accountant), Marrow (seal forewoman of the Fishery), a human local (placeholder name), and a goblin fixer of the Lantern Guild in the Underbridge (placeholder name).
+- [canon] Islands are first heard of through Perryn NPCs (Krayne, Tam, the local) or the dock rumours.
 - [proposal] Cap'n Grunt: a pig pirate who works the Perryn docks. Unwashed, unlucky at cards and at sea, and completely sure he's the best-looking guy on the water. Pierced, circumcised chode, about 4 inches and very thick, over big sweaty balls.
 - [proposal] The Grunt hex: curses that turn people into copies of him have started turning up around Perryn. Who makes them is [TBD].
 

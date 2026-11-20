@@ -711,7 +711,7 @@ T("rarities: common / local / timed / unique; uniques are played once and leave 
   assert(st().flags.done_p_wall && st().flags.perryn_wall_read, "unique marks itself done and sets its island flag"); assert(!FS.eventEligible("p_wall"));
   for (let i = 0; i < 150; i++) { goto("perryn", "docks"); const h = FS.curHand(); assert(!h.cards.includes("p_wall"), "played unique came back"); }
   assert(FS.islandNotes().length === 0 || true); goto("perryn", "docks"); assert(FS.islandNotes().some(n => /wall of tributes/.test(n)), "persistent island change is shown");
-  let repeats = 0; for (let i = 0; i < 40; i++) { goto("perryn", "docks"); st().hand = { kind: "events", cards: ["c_quiet", "p_gossip", "p_dice"] }; FS.pickEvent(0); settle(mulberry(1)); assert(FS.eventEligible("c_quiet")); repeats++; } assert.strictEqual(repeats, 40);
+  let repeats = 0; for (let i = 0; i < 40; i++) { goto("perryn", "docks"); st().hand = { kind: "events", cards: ["c_quiet", "p_dice"] }; FS.pickEvent(0); settle(mulberry(1)); assert(FS.eventEligible("c_quiet")); repeats++; } assert.strictEqual(repeats, 40);
   assert(["common", "local", "timed", "unique"].every(r => Object.values(D.EVENTS).some(e => e.r === r)));
   // a unique that offers a transformation and one that changes the world both exist
   assert(Object.values(D.EVENTS).some(e => e.r === "unique" && /"k":"pressure"/.test(fxOf(e)))); assert(D.EVENTS.t_passage.r === "unique" && /scalefall_open/.test(fxOf(D.EVENTS.t_passage)));

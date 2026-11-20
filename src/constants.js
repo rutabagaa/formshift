@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 18;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 19;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -46,6 +46,8 @@ const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"];
 const XP_WIN = 6, XP_PER_FOE_LEVEL = 4;   // a won fight (beaten, overcome or broken): XP_WIN + XP_PER_FOE_LEVEL x the foe's level
 const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with someone
 const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
+// Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Placeholder: nothing reads it yet.
+const FACTIONS = { freeholders: "Perryn Freeholders" };
 const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
 // (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").

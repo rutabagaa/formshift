@@ -724,7 +724,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 18;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 19;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -754,6 +754,8 @@ const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"];
 const XP_WIN = 6, XP_PER_FOE_LEVEL = 4;   // a won fight (beaten, overcome or broken): XP_WIN + XP_PER_FOE_LEVEL x the foe's level
 const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with someone
 const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
+// Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Placeholder: nothing reads it yet.
+const FACTIONS = { freeholders: "Perryn Freeholders" };
 const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
 // (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").
@@ -1970,16 +1972,34 @@ FS.scene("svc_gunsmith", { text: `[placeholder: a cramped shop of oiled steel an
       { text: "Buy a warding charm (30 coin)", cond: { coinGte: 30 }, why: "You need 30 coin.", fx: [{ k: "coin", n: -30 }, { k: "item", id: "ward_charm" }] },
       { text: "Leave" }
     ] });
+CUR_FILE = "content/npcs/krayne.js";
+// Elias Krayne: heron, male, he/him. Port Perryn's harbourmaster, a Dickensian accountant who keeps the harbour ledgers. Harbour office, Southern Docks. Placeholder: Writer fills it in.
+FS.npc("krayne", { name: "Elias Krayne", pro: "he", species: "heron", sex: "m",
+  intro: `[placeholder: Elias Krayne, the heron harbourmaster, looks up from his ledger in the harbour office]`, note: "[placeholder] Harbourmaster. Counts everything, trusts nothing he hasn't counted.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
+    schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }] });
+CUR_FILE = "content/npcs/lantern_fixer.js";
+// The Lantern Guild's fixer: a female goblin, she/her, in the Underdock (the Underbridge). The name is a PLACEHOLDER. Flagged as a future crew recruit (crew: "future").
+FS.npc("lantern_fixer", { name: "Pell", pro: "she", species: "goblin", sex: "f", crew: "future",
+  intro: `[placeholder: a goblin woman, Pell (placeholder name), the Lantern Guild's fixer, sizes you up from a doorway]`, note: "[placeholder] Lantern Guild fixer. Name is a placeholder. A future crew recruit.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "contact", at: 15 }],
+    schedule: [{ at: "perryn:underdock", tod: ["evening", "night"] }] });
+CUR_FILE = "content/npcs/marrow.js";
+// Marrow: seal, female, she/her. Forewoman of the Fishery (the seal-woman in p_nets). Placeholder: Writer fills it in.
+FS.npc("marrow", { name: "Marrow", pro: "she", species: "seal", sex: "f",
+  intro: `[placeholder: Marrow, the seal forewoman, looks up from the gutting tables]`, note: "[placeholder] Forewoman of the Fishery. Blunt, hard-working.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 10 }],
+    schedule: [{ at: "perryn:fishery", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/nuki.js";
 // Nuki, the resort owner (t_greet, t_ledger). Placeholder numbers (cock AREA = length x girth in inches).
 FS.npc("nuki", { name: "Nuki", note: "[placeholder] A shopkeeper's eye for stock. Hard to impress, harder to put off.",
     fit: { min: 10 }, prefer: { min: 20, max: 60 },
     prejudice: { demon: "wary" } });
 CUR_FILE = "content/npcs/otter_deckhand.js";
-// The otter deckhand of p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
+// Tam, the otter deckhand (id kept as otter_deckhand so saves carry over): a lewd otter who is into guys. Male, he/him. Seen in p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { name: "Otter Deckhand", pro: "he",
-  intro: `[placeholder: a short intro. The otter deckhand is mending a net and looks up as you come over]`, note: "[placeholder] Easygoing, takes a lot, likes a lot.",
+FS.npc("otter_deckhand", { name: "Tam", pro: "he", species: "otter", sex: "m", crew: "now",
+  intro: `[placeholder: a short intro. The otter deckhand is mending a net and looks up as you come over]`, note: "[placeholder] Tam. A lewd otter deckhand, into guys. Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
     prejudice: { monstrous: "wary", demon: "wary" },
     affection: { start: 0 }, lust: { start: 10 },
@@ -1988,11 +2008,57 @@ FS.npc("otter_deckhand", { name: "Otter Deckhand", pro: "he",
     likes: { furred: 2, otter: 3 }, dislikes: { corrupt: -2 },
     // where he is: away while the flag is set, the Southern Docks by day, Market Street in the evening, nowhere at night
     schedule: [{ away: true, cond: { flag: "otter_deckhand_shipped_out" } }, { at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });
+CUR_FILE = "content/npcs/perryn_local.js";
+// A human Perryn local. The name is a PLACEHOLDER (Writer picks the real one). Human, male, he/him. Market Street by day.
+FS.npc("perryn_local", { name: "Ned Pike", pro: "he", species: "human", sex: "m",
+  intro: `[placeholder: a human local, Ned Pike (placeholder name), minding a stall on Market Street]`, note: "[placeholder] A Perryn local. Name is a placeholder.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "friendly", at: 15 }],
+    schedule: [{ at: "perryn:market_street", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/tanuki_porter.js";
 // The tanuki porter at Nuki's resort (svc_room, t_porters). Placeholder numbers (cock AREA = length x girth in inches).
 FS.npc("tanuki_porter", { name: "Tanuki Porter", note: "[placeholder] Small, plump and professional. Trusts nobody who looks like a monster.",
     fit: { max: 28 }, fitVag: { max: 28 }, fitAss: { min: 4, max: 20 }, prefer: { min: 5, max: 16 },
     prejudice: { monstrous: "disgust", taur: "wary" } });
+CUR_FILE = "content/dialogue/krayne.js";
+// Elias Krayne, the harbourmaster (placeholder text: Writer fills it in). His charts are one way to discover islands early.
+FS.dialogue("krayne", {
+  office: { label: "Call at the harbour office", start: "hello",
+    nodes: {
+      hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Something else?"]`,
+        choices: [
+          { text: "[placeholder: ask about the resort island to the east]", once: true, fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "flag", f: "heard_dragons" }], next: "tsuzumi" },
+          { text: "[placeholder: ask about the farm island the barges sail to]", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "[placeholder: ask where the dragons come from]", once: true, cond: { flag: "heard_dragons" }, ifUnmet: "hide", fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }], next: "scalefall" },
+          { text: "[placeholder: leave]", next: "end" } ] },
+      tsuzumi: { say: `[placeholder: he reads you the entry for Tsuzumi Isle, and mentions dragons among its guests]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      angus: { say: `[placeholder: he reads you the entry for St. Angus]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      scalefall: { say: `[placeholder: he finds an old bearing for Scalefall in the back of the ledger]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+    } }
+});
+CUR_FILE = "content/dialogue/lantern_fixer.js";
+// The Lantern Guild fixer (placeholder text and name: Writer fills it in).
+FS.dialogue("lantern_fixer", {
+  deal: { label: "Talk to the fixer", start: "hello",
+    nodes: {
+      hello: { say: `[placeholder: greeting]`, again: `[placeholder: "What else?"]`,
+        choices: [
+          { text: "[placeholder: ask what the Lantern Guild does]", once: true, fx: [{ k: "affection", n: 2 }], next: "guild" },
+          { text: "[placeholder: leave]", next: "end" } ] },
+      guild: { say: `[placeholder: she tells you as little as she can]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+    } }
+});
+CUR_FILE = "content/dialogue/marrow.js";
+// Marrow, the Fishery forewoman (placeholder text: Writer fills it in).
+FS.dialogue("marrow", {
+  talk: { label: "Talk to the forewoman", start: "hello",
+    nodes: {
+      hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Well?"]`,
+        choices: [
+          { text: "[placeholder: ask about the Fishery]", once: true, fx: [{ k: "affection", n: 2 }], next: "fishery" },
+          { text: "[placeholder: leave]", next: "end" } ] },
+      fishery: { say: `[placeholder: she tells you about the Fishery and its crews]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+    } }
+});
 CUR_FILE = "content/dialogue/otter_deckhand.js";
 // DIALOGUE PILOT (placeholder text throughout: Writer fills it in). Reached in play: Port Perryn, Southern Docks (morning / afternoon) or Market Street (evening),
 // Services: "Have a drink with the otter deckhand". It exercises: narr, say, again (via back), once, a check with mods (white: retry later), a red check,
@@ -2012,7 +2078,13 @@ FS.dialogue("otter_deckhand", {
           { text: "[placeholder: spin a story about yourself]", check: { stat: "charm", dc: 8, mods: { otter: 2, furred: 1, corrupt: -1 } }, pass: "story_ok", fail: "story_bad" },
           { text: "[placeholder: dare him to a drinking contest]", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
           { text: "[placeholder: ask about the net loft]", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
+          { text: "[placeholder: ask where the cattle barges go]", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "[placeholder: offer him a berth on your crew]", cond: { notFlag: "tam_settled" }, fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_settled" }], next: "crew_yes" },
+          { text: "[placeholder: give him coin toward a ship of his own (20 coin)]", cond: { notFlag: "tam_settled", coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "affection", n: 10 }, { k: "flag", f: "tam_settled" }, { k: "flag", f: "tam_own_ship" }], next: "own_ship" },
           { text: "[placeholder: say goodbye]", next: "bye" } ] },
+      angus: { say: `[placeholder: he tells you about St. Angus, the farm island the cattle barges sail to]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      crew_yes: { say: `[placeholder: he grins and says he'll bring his kit aboard]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      own_ship: { say: `[placeholder: he stares at the coin, then hugs you]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       ship: { say: `[placeholder: he talks about his ship]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       story_ok: { say: `[placeholder: he buys the story, and the next round]`, fx: [{ k: "affection", n: 5 }, { k: "lust", npc: true, n: 5 }], choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       story_bad: { say: `[placeholder: he grins; he does not buy a word of it]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
@@ -2027,6 +2099,18 @@ FS.dialogue("otter_deckhand", {
   }
 });
 FS.scene("otter_bar_end", { text: `[placeholder: the end hook's scene: you step out of the bar]` });
+CUR_FILE = "content/dialogue/perryn_local.js";
+// The human Perryn local (placeholder text and name: Writer fills it in).
+FS.dialogue("perryn_local", {
+  chat: { label: "Chat with the stallholder", start: "hello",
+    nodes: {
+      hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Anything else?"]`,
+        choices: [
+          { text: "[placeholder: ask where the good fruit comes from]", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "[placeholder: leave]", next: "end" } ] },
+      angus: { say: `[placeholder: he says it comes off the cattle barges from St. Angus]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+    } }
+});
 CUR_FILE = "content/enemies/cowgirl.js";
 // Cowgirl: a huge, doting farmgirl of Hollis Farm who wants to feed you until you're one of the herd (a converter: her milk turns you into a cowgirl, mid-fight and on a loss).
 // Beating one sets the flag beat_cowgirl, and from then on the Herd Bull (herd_bull.js) treats you as a threat.
@@ -2259,7 +2343,7 @@ CUR_FILE = "content/islands/perryn.js";
 // Port Perryn's areas are sub-areas: content/areas/perryn.js (FS.areas). The dock is the sub-area marked dock: true.
 FS.island("perryn", { name: "Port Perryn", short: "Perryn",
     desc: `Port Perryn floats on a bright, shallow lagoon, a town of stilt houses and moored rafts strung together by plank bridges at every height. The hulls and shutters are painted red, yellow, and sea-green, the bunting is always out, and [if night]lanterns are lit on every railing, so the whole town doubles itself in the water[else]somebody somewhere is always [pick]playing an accordion[|]singing badly[|]hammering something[/pick][/if]. Everyone ends up here sooner or later: sailors, traders, castaways, and anyone with a reason not to be found.`,
-    arrive: `You tie up at Port Perryn, and a [pick]seal[|]otter[/pick] on the next jetty looks up from his fishing line[if taur], then all the way along the rest of you[/if][if corrupt], and his whiskers go flat[/if]. Then he goes back to fishing.`,
+    arrive: `You tie up at Port Perryn, and [pick]a seal-person[|]an otter-person[/pick] on the next jetty looks up from his fishing line[if taur], then all the way along the rest of you[/if][if corrupt], and his whiskers go flat[/if]. Then he goes back to fishing.`,
     services: [
       { text: "Visit the healer [placeholder NPC]", scene: "svc_healer", h: 1 },
       { text: "Browse the tonic stall [placeholder NPC]", scene: "svc_tonics", h: 1 },
@@ -2351,16 +2435,16 @@ CUR_FILE = "content/areas/perryn.js";
 // Market Street and Fishery are new, with placeholder text. Events keep their own area: (southern_docks / underdock).
 FS.areas("perryn", {
   southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.38,   // busy: more cards turn up
-    desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otters and seals haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
-    brief: `[placeholder: brief line for the Southern Docks on a revisit]`,
+    desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otter- and seal-folk haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
+    brief: `The docks are [if night]quiet, save for the creak of rigging[else]as busy as ever, all crates and gulls and shouting[/if]; your skiff is still tied up at the end of the jetty.`,
     links: { market_street: true, underdock: true, fishery: true } },
   market_street: { name: "Market Street", danger: "safe", drawChance: 0.38,
-    desc: `[placeholder: Market Street. Stalls on lashed rafts, awnings, the tonic seller and the healer's sign][if firstvisit] [placeholder: a first-visit line][/if]`,
-    brief: `[placeholder: brief line for Market Street on a revisit]`,
+    desc: `Market Street isn't really a street at all - it's a long row of rafts lashed together under patched awnings, rising and falling gently with the lagoon. Stalls sell everything from dried fish and rope to [pick]charms of questionable use[|]bottled tonics in every colour[|]shells carved into very rude shapes[/pick], and the stallholders shout over each other to be heard[if large]; the raft dips under you with every step, and more than one of them eyes you nervously[/if]. [if night]Most of the awnings are rolled down for the night, though a few lantern-lit stalls stay open for anyone with coin and odd hours.[else]Somewhere in the crush, a tonic seller is hawking something that smells of burnt sugar, and a healer's sign hangs over an awning at the far end.[/if][if firstvisit] You learn quickly to watch your feet; the gaps between rafts are just wide enough to swallow one.[/if]`,
+    brief: `Market Street sways under your feet, [if night]mostly shuttered for the night[else]loud with stallholders calling out their prices[/if].`,
     links: { underdock: true } },
   underdock: { name: "Underdock", danger: "dangerous",
     desc: `Below the bridges, the colour drains out of Perryn. The walkways are narrow and slick, barely above the waterline, and [if night]the only light comes from doorways[else]the light comes down in stripes between the planks[/if]. The doors down here open onto rooms nobody rents twice[if corrupt], and something in the dark seems to know you[/if]. People pass close enough to touch you, and some of them do.`,
-    brief: `[placeholder: brief line for the Underdock on a revisit]`,
+    brief: `The Underdock is as dark and narrow as you remember, and [pick]somebody brushes past you a little too closely[|]a door creaks shut just as you glance at it[|]water drips steadily from the bridges overhead[/pick].`,
     encounters: { chance: 0.4, list: [
           { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
           { enemy: "goblin_f", w: 2, escape: { text: "Shove past her", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } },
@@ -2369,8 +2453,8 @@ FS.areas("perryn", {
           { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
         ] } },
   fishery: { name: "Fishery", danger: "rough",
-    desc: `[placeholder: the Fishery. Gutting tables, gulls, the smell, hard looks from the crews]`,
-    brief: `[placeholder: brief line for the Fishery on a revisit]` }
+    desc: `The Fishery sits on the far side of the lagoon, where the water turns cloudy and the gulls gather thickest. Long gutting tables run the length of the boardwalk, slick with scales, and crews of seal- and otter-folk work through the day's catch with short, quick knives. The smell reaches you long before any of it comes into view. [if night]At night the tables are scrubbed down and empty, and the crews drink in a loose huddle around a brazier, watching you without much warmth.[else]Nobody stops working when you pass, but they all look, and nobody seems especially pleased to have a visitor.[/if]`,
+    brief: `The Fishery stinks of fish guts, as always, and the crews [if night]huddle around their brazier[else]keep gutting[/if] without giving you more than a glance.` }
 });
 CUR_FILE = "content/events/common/c_curse_itch.js";
 FS.event("c_curse_itch", { r: "common", blurb: "Your curse stirs.", title: "Your Curse Acts Up", h: 1, cond: { hasCurse: true }, text: `[placeholder: your curse acts up]`,
@@ -2428,8 +2512,8 @@ CUR_FILE = "content/events/perryn/p_bridge.js";
 FS.event("p_bridge", { r: "unique", at: "perryn", area: "underdock", blurb: "A bridge is broken.", title: "A Broken Bridge", h: 3, text: `[placeholder: a bridge has broken and nobody has mended it]`,
     choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { xp: 15, text: `[placeholder: it holds]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: you do what you can]`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "hp", n: -4 }] } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/perryn/p_dice.js";
-FS.event("p_dice", { r: "local", at: "perryn", area: "southern_docks", blurb: "Some otter sailors are playing dice.", title: "Otter Dice Game", h: 1, cond: { coinGte: 5 }, text: `[placeholder: scruffy otter pirates run a dice game on an upturned barrel]`,
-    choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you win]`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
+FS.event("p_dice", { r: "local", at: "perryn", area: "southern_docks", blurb: "Some otter sailors are playing dice.", title: "Otter Dice Game", h: 1, cond: { coinGte: 5 }, text: `Down at the end of a jetty, a handful of otter-folk sailors have turned a barrel on its end and are rolling bone dice across the top, cheering and groaning by turns. Coins change hands faster than you can follow. One of them, a scruffy fellow with a notched ear, spots you watching and shoves a stool your way with his foot. "Five coin to sit in, [pick]mate[|]friend[|]sweetheart[/pick]. Unless you're scared."`,
+    choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `The dice tumble, wobble, and land your way. The table erupts; the notched-ear otter swears loudly, claps you on the back hard enough to hurt, and pushes a little pile of coin across the barrel to you.`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `The dice land badly - very badly, judging by the cheer that goes up. The notched-ear otter sweeps your coin off the barrel with a grin. "Better luck next tide."`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
 CUR_FILE = "content/events/perryn/p_gloryhole.js";
 // The Gloryhole: repeatable, Perryn underbridge. Using it relieves Lust (to 0) and rolls a hidden weighted outcome with the seeded RNG (odds shown in dev mode only).
 // Outcomes whose cond fails are skipped and the rest renormalise (so a player with no cock never rolls the size thief). Weights: normal 45 + 25, size thief 10, canine 3 oral + 3 ride, equine 3 oral + 3 ride, cursed 8. The event needs the cock tag, so the pussy and neither branches in the text are never reached.
@@ -2468,9 +2552,6 @@ He doesn't look back.`,
 CUR_FILE = "content/events/perryn/p_goblins.js";
 FS.event("p_goblins", { r: "local", at: "perryn", area: "underdock", blurb: "A goblin blocks the bridge.", title: "Goblins on the Bridge", h: 1, text: `[placeholder: a goblin pirate blocks the bridge with a rusty cutlass]`,
     choices: [{ text: "Fight him", fx: [{ k: "combat", enemy: "goblin_m" }] }, { text: "Back off" }] });
-CUR_FILE = "content/events/perryn/p_gossip.js";
-FS.event("p_gossip", { r: "local", at: "perryn", area: "southern_docks", blurb: "Sailors trade rumours on the docks.", title: "Sailors' Gossip", h: 2, text: `[placeholder: sailors trade rumours on the docks]`,
-    choices: [{ text: "Listen for something useful", check: { stat: "wit", dc: 8 }, pass: { text: `[placeholder: you pick out a useful rumour about dragons at Tsuzumi Isle]`, fx: [{ k: "stat", s: "wit", n: 1 }, { k: "flag", f: "heard_dragons" }] }, fail: { text: `[placeholder: it is all noise]` } }, { text: "Move on" }] });
 CUR_FILE = "content/events/perryn/p_grunt_reaction.js";
 // A local reacts to you wearing the pig pirate's parts: an otter deckhand hookup. Needs the hex flag AND the Hair Trigger curse, so it cannot fire after a dispel.
 // Fires once. The name is the PIG_PIRATE_NAME constant (src/constants.js).
@@ -2493,8 +2574,9 @@ FS.event("p_market", { r: "fixed", at: "perryn", area: "southern_docks", hours: 
       { text: "Browse", fx: [{ k: "mental", n: 1 }] }
     ] });
 CUR_FILE = "content/events/perryn/p_nets.js";
-FS.event("p_nets", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 5, to: 9 }, blurb: "Crews haul in the nets.", title: "Nets at Dawn", h: 2, text: `[placeholder: crews haul in the nets]`,
-    choices: [{ text: "Lend a hand", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: they pay you in coin]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: you only get in the way]` } }, { text: "Leave them to it" }] });
+// The seal-woman here is Marrow, forewoman of the Fishery (content/npcs/marrow.js).
+FS.event("p_nets", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 5, to: 9 }, blurb: "Crews haul in the nets.", title: "Nets at Dawn", h: 2, text: `In the grey light before sunrise, the fishing crews are hauling in their nets along the docks, hand over hand, heavy and dripping and glittering with the night's catch. A broad seal-woman at the end of the line spots you standing about and jerks her head at the rope. "You've got hands, haven't you?"`,
+    choices: [{ text: "Lend a hand", check: { stat: "might", dc: 8 }, pass: { text: `You grab hold and pull with the rest of them, and between you, the net comes up heaving with fish. Once it's all landed, the seal-woman presses a few damp coins into your palm. "Not bad, for a landlubber."`, fx: [{ k: "coin", n: 8 }, { k: "affection", npc: "marrow", n: 3 }, { k: "rep", f: "freeholders", n: 2 }] }, fail: { text: `You grab hold and pull, but mostly you end up in the way - stepping on the net, tangling your feet, and at one point nearly going in after the fish. The seal-woman sighs and takes the rope back off you. "Go on. Shoo."` } }, { text: "Leave them to it" }] });
 CUR_FILE = "content/events/perryn/p_ropes.js";
 FS.event("p_ropes", { r: "local", at: "perryn", area: "underdock", blurb: "Rope bridges sway between the houses.", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
     choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you find a purse tied to a post]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you fall]`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });
@@ -2506,7 +2588,7 @@ FS.event("p_rumour_angus", { r: "local", w: 8, at: "perryn", area: "southern_doc
 CUR_FILE = "content/events/perryn/p_rumour_tsuzumi.js";
 // Discovery: sailor gossip that unlocks Tsuzumi Isle. Repeatable until you know (it drops out once found_tsuzumi is set). w: draw weight (default for a local event is 3), so it comes up early.
 FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "southern_docks", cond: { notFlag: "found_tsuzumi" }, blurb: "Two sailors argue about an island.", title: "Sailors' Gossip", h: 1,
-    text: `[placeholder: two sailors on the docks argue about a resort island to the east, run by a spirit with a casino, where the lanterns never go out. One of them tells you which way to sail]`,
+    text: `A pair of sailors are lounging on the crates by the water, comparing notes on the best places to drink, and it isn't long before one of them brings up an island a few miles out east. "Casino, proper beds, food brought right to you - best hospitality you'll find out here," he says, then pulls a face. "Bit weird, mind. The folk there." His friend nods along like that settles it; when you ask, they point you the right way easily enough.`,
     fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }] });
 CUR_FILE = "content/events/perryn/p_toll.js";
 FS.event("p_toll", { r: "local", at: "perryn", area: "underdock", cond: { flag: "bridge_fixed" }, blurb: "Someone left coin in the toll box.", title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] });
@@ -2701,8 +2783,8 @@ CUR_FILE = "content/ship.js";
 // The player's ship (a hub stub for now), the open sea (its boarding ambush list), and sailing hours between islands.
 FS.ship({
   board: `You climb aboard your boat[if large], and it sits noticeably lower in the water[/if].`, leave: `You [pick]climb[|]hop[|]step[/pick] back down onto the dock.`,
-  cast: `You cast off from [from], let the sail fill, and point the bow toward [to].`, sleepHours: 8,
-  desc: `Your boat is small but sound: one mast, a bunk under a striped canvas awning, a brass lamp on a hook, and a locker that sticks in the damp. The tiller is worn smooth by hands from Pencreak.`,
+  cast: `You cast off from [from], [pick]give the mana-engine a thump until it catches[|]coax the mana-engine into a steady hum[|]wake the mana-engine with a cough and a rattle[/pick], and point the bow toward [to].`, sleepHours: 8,
+  desc: `Your skiff is small, weathered, and stubborn: a narrow wooden hull, a bunk under a striped canvas awning, and a locker that sticks in the damp. At the stern, the old mana-engine sits in its dented brass housing, humming to itself[if night] and glowing a soft blue through the vents[/if]; it rattles like it's about to fall apart any day now, but it hasn't yet. The tiller is worn smooth by hands from Pencreak.`,
   slots: [{ name: "Cargo hold", text: "[placeholder] Later: stored goods." }, { name: "Crew quarters", text: "[placeholder] Later: crew." }, { name: "Captain's cabin", text: "[placeholder] Later: your cabin, and whoever you bring to it." }]
 });
 
@@ -2754,7 +2836,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -2844,7 +2926,8 @@ const MIGRATIONS = [
       p.kinks = (p.kinks || []).filter(k => k !== "gay" && k !== "straight");
     }
     s.xpGot = s.xpGot || {};
-    return s; } }
+    return s; } },
+  { from: 18, note: "v0.11.1: faction reputation and a crew list (both start empty); the otter deckhand is now Tam (same id)", run: s => { s.rep = s.rep || {}; s.crew = s.crew || []; return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -2866,6 +2949,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
+  s.rep = s.rep || {}; s.crew = Array.isArray(s.crew) ? s.crew.filter(id => NPCS[id]) : [];
   s.seenText = s.seenText || {}; s.npcs = s.npcs || {}; s.visited = s.visited || {}; s.areaCards = s.areaCards || {}; s.fixedTaken = s.fixedTaken || {};
   if (s.talk && !(DIALOGUE[s.talk.npc] && DIALOGUE[s.talk.npc][s.talk.conv])) s.talk = null; if (s.mode === "talk" && !s.talk) s.mode = "explore"; if (s.mode !== "talk") s.talk = null;
   s.status = s.status || {}; s.reveal = s.reveal || []; s.banner = null; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
@@ -4560,7 +4644,9 @@ function applyFx(list, src) {
       case "cleanseCard": cleanseCard(p, f.u); break;
       case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
       case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
-      case "xp": gainXp(p, f.n, "fx"); break;   // XP straight away (quests: the hook for later)
+      case "xp": gainXp(p, f.n, "fx"); break;
+      case "rep": state.rep = state.rep || {}; state.rep[f.f] = (state.rep[f.f] || 0) + f.n; break;   // faction reputation (FACTIONS); quiet for now
+      case "recruit": state.crew = state.crew || []; if (NPCS[f.npc] && !state.crew.includes(f.npc)) { state.crew.push(f.npc); log(`*${US.joinsCrew(NPCS[f.npc].name)}*`); } break;   // crew groundwork: a list, nothing uses it yet   // XP straight away (quests: the hook for later)
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
@@ -4985,6 +5071,7 @@ const UI_STRINGS = {
   warnTip: { tf: "Heavy: transformation", badend: "Heavy: a bad end is possible", kink: "Heavy: an unusual kink" },
   levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st) => `Level ${n}. Max HP +${hp}, ${st} +1.`,
   orientLbl: "Into", orientShort: o => `into ${o}`, orientNow: o => `(placeholder) You only want ${o} now.`,
+  joinsCrew: n => `${n} joins your crew.`,
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
   rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,
   naked: "You are not wearing a stitch. (placeholder)",

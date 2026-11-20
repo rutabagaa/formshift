@@ -1,7 +1,7 @@
-// The otter deckhand of p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
+// Tam, the otter deckhand (id kept as otter_deckhand so saves carry over): a lewd otter who is into guys. Male, he/him. Seen in p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { name: "Otter Deckhand", pro: "he",
-  intro: `[placeholder: a short intro. The otter deckhand is mending a net and looks up as you come over]`, note: "[placeholder] Easygoing, takes a lot, likes a lot.",
+FS.npc("otter_deckhand", { name: "Tam", pro: "he", species: "otter", sex: "m", crew: "now",
+  intro: `[placeholder: a short intro. The otter deckhand is mending a net and looks up as you come over]`, note: "[placeholder] Tam. A lewd otter deckhand, into guys. Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
     prejudice: { monstrous: "wary", demon: "wary" },
     affection: { start: 0 }, lust: { start: 10 },
