@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "bodyName"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -156,6 +156,13 @@ const MIGRATIONS = [
   { from: 23, note: "v0.11.6: bounties are ten times bigger", run: s => {
     const x10 = b => { if (b && b.bounty) Object.keys(b.bounty).forEach(f => { b.bounty[f] = Math.round(b.bounty[f] * 10); }); };
     x10(s.player); Object.values(s.thieves || {}).forEach(t => x10(t && t.rec));
+    return s; } },
+  { from: 24, note: "v0.11.7: body traits; convicts are named (Trixie, Alyssa, Mudge) and their bodies carry their names for the posters", run: s => {
+    if (s.player) s.player.traits = s.player.traits || [];
+    const nm = { convict_goblin: "Trixie", convict_fennec: "Alyssa" }, sp = { convict_goblin: "goblin", convict_fennec: "fennec" };
+    Object.keys(nm).forEach(id => { const th = (s.thieves || {})["stocks_" + id]; if (!th) return;
+      if (s.player && String((s.player.parts || {}).head || "").startsWith(sp[id])) s.player.bodyName = nm[id];   // still in her body
+      else if (th.rec && String((th.rec.parts || {}).head || "").startsWith(sp[id])) th.rec.bodyName = nm[id]; });
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first

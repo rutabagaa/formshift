@@ -22,6 +22,7 @@ function makeCreature(o) {
     parts, body, height: o.height || (useOrigin ? og.height : f.height),
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
+  if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName;
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
@@ -104,6 +105,7 @@ function derive(c) {
     heightMod += def.heightMod || 0; hpMod += def.hpMod || 0;
     if (VISIBLE.includes(slot) && def.species) { species[def.species] = (species[def.species] || 0) + 1; if (def.species !== "human") nonhuman++; }
   });
+  (c.traits || []).forEach(t => { tags.add(t); ((TRAITS[t] || {}).tags || []).forEach(x => tags.add(x)); });   // body traits read as tags: [if stank], { tag: "stank" }
   if (nonhuman === 0) tags.add("passing"); else tags.add("supernatural");
   if (nonhuman >= 1 && nonhuman <= 2) tags.add("mixed");
   if (nonhuman >= 3) tags.add("monstrous");
@@ -174,7 +176,8 @@ function checkCond(k, c) {
     if (k.bountyAfford && !(bountyOf(k.bountyAfford, c) > 0 && c.coin >= bountyOf(k.bountyAfford, c))) return false;
     if (k.repGte && !Object.entries(k.repGte).every(([f, n]) => ((state.rep || {})[f] || 0) >= n)) return false;
     if (k.sentenced != null && !!state.sentence !== !!k.sentenced) return false;
-    if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false; }
+    if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false;
+    if (k.stocksOpen != null && !!stocksPrisoner() !== !!k.stocksOpen) return false; }   // stocksOpen: someone is still left to put in the stocks
   if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
   if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;
   // presentation and parts (NPC preferences use these): presents masc | fem | andro (presentationOf, src/swap.js); hasCock / hasPussy true or false

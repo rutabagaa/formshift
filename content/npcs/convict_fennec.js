@@ -1,5 +1,7 @@
-// A named, returning convict: the fennec pirate, who does time in the Crown stocks (p_stocks). Her body is the fennec enemy's; if you touch the sigil she walks off
-// in yours (thief scenario "stocks_convict_fennec", flags stocks_swapped_convict_fennec and convict_fennec_has_your_body). No schedule: she is met in the stocks. Placeholder: Writer fills it in.
-FS.npc("convict_fennec", { name: "[placeholder] Sable", pro: "she", species: "fennec", sex: "f", enemy: "fennec",
-  intro: `[placeholder: the fennec pirate locked in the stocks, head and wrists through the boards]`, note: "[placeholder] Convict in the Crown stocks. Named, returning.",
+// Alyssa: the fennec pirate, a named, returning convict who does time in the Crown stocks (p_stocks). A deliberately femme body: a hard one to be stuck in.
+// Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the fennec enemy's. Then Alyssa walks off in your body
+// (thief scenario "stocks_convict_fennec", flags stocks_swapped_convict_fennec, convict_fennec_has_your_body). No schedule: met in the stocks.
+FS.npc("convict_fennec", { name: "Alyssa", pro: "she", species: "fennec", sex: "f", enemy: "fennec",
+  body: { form: "fennec", sex: "f", pro: "she", height: 94, torso: "soft", numbers: { breasts: 10, ass: 9 } },
+  intro: `[placeholder: a tiny, curvy fennec vixen, locked in the stocks, head and wrists through the boards]`, note: "[placeholder] Convict in the Crown stocks. Named, returning.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });

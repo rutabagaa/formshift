@@ -621,7 +621,7 @@ const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "hor
 const POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
-const SHIP = {}, SEA = {};
+const SHIP = {}, SEA = {}, TRAITS = {};
 function reg(kind, table, id, def) {
   if (typeof id !== "string" || !id) throw new Error(`content: ${kind} needs a string id (${CUR_FILE})`);
   if (!def || typeof def !== "object") throw new Error(`content: ${kind} "${id}" needs an object (${CUR_FILE})`);
@@ -665,6 +665,7 @@ FS.island = (id, def) => reg("island", ISLANDS, id, def);
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
 FS.scene = (id, def) => reg("scene", SCENES, id, def);
 FS.form = (id, def) => reg("form", FORMS, id, def);
+FS.trait = (id, def) => reg("trait", TRAITS, id, def);   // body traits (content/parts/traits.js): c.traits on a body, carried by it in a swap
 FS.event = (id, def) => { reg("event", EVENTS, id, def); reg("scene", SCENES, "ev_" + id, def); return def; };   // events are scenes too
 FS.kink = (id, def) => {   // a kink also makes its blocked "Fantasize" / "Fixate" card
   reg("kink", KINKS, id, def);
@@ -724,7 +725,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 24;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 25;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -1067,6 +1068,7 @@ FS.part("torso", "stocky", { name: "stocky build", noun: "build", species: null,
 
 FS.part("torso", "soft", { name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
 
+FS.part("torso", "obese", { name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `(placeholder) You are fat: a huge, heavy gut, thick rolls at your sides and thighs that rub when you walk.` });
 FS.part("torso", "wiry", { name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles and a metabolism that treats dinner as a suggestion.` });
 
 FS.part("chest", "flat", { name: "flat chest", noun: "chest", species: null, tags: ["flat"],
@@ -1323,6 +1325,43 @@ FS.species("fennec", {
     pussy: ["[x]You rub your small fennec pussy and slip a finger in, then two.[|]You take the edge off with a few quick touches.[/x]"],
     climaxCock: "[x]You come with a yip, knot swollen, spurting in pulses.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a yip, clenching hard, ears flat.[|]You finish with a long breath out.[/x]"
+  }
+});
+CUR_FILE = "content/parts/gnoll.js";
+// The gnoll species (placeholder descs: Writer fills them in). Only Mudge (convict_gnoll) has this body for now; enemy "gnoll" carries his moves.
+FS.part("head", "gnoll", { name: "gnoll head", noun: "face", species: "gnoll", tags: ["gnoll", "furred"], cards: ["Wild Strike"],
+    desc: `(placeholder) Your face is a gnoll's: a blunt hyena muzzle, round ears and a mouth full of yellow teeth.`,
+    tf: `(placeholder) Your face pushes out into a blunt hyena muzzle.` });
+FS.part("covering", "gnoll", { name: "spotted fur", noun: "fur", color: "dun", species: "gnoll", tags: ["gnoll", "furred"],
+    desc: `(placeholder) Coarse dun fur covers you, dappled with dark spots.`,
+    tf: `(placeholder) Coarse, spotted fur bristles up all over you.` });
+FS.part("arms", "gnoll", { name: "gnoll arms", noun: "paws", species: "gnoll", tags: ["gnoll"], cards: ["Quick Strike"],
+    desc: `(placeholder) Your arms are long and heavy, ending in blunt-clawed paws.`,
+    tf: `(placeholder) Your arms lengthen and your hands thicken into blunt-clawed paws.` });
+FS.part("lowerBody", "gnoll", { name: "gnoll legs", noun: "legs", species: "gnoll", tags: ["gnoll", "biped"], heightMod: 0,
+    desc: `(placeholder) You stand on thick, digitigrade gnoll legs.`,
+    tf: `(placeholder) Your legs bend back into a gnoll's digitigrade stance.` });
+FS.part("tail", "gnoll", { name: "gnoll tail", noun: "tail", species: "gnoll", tags: ["gnoll", "tailed"],
+    desc: `(placeholder) A short, bushy gnoll tail hangs behind you.`,
+    tf: `(placeholder) A short, bushy tail sprouts above your rump.` });
+FS.genitals("gnoll", {
+  m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `(placeholder) You have a thick gnoll cock, [cocklen] inches long and [cockgirth] inches thick, with heavy balls the size of [ballobj].`],
+  f: ["gnoll pussy", "pussy", ["pussy", "female", "gnoll"], `(placeholder) Your gnoll pussy is dark and fur-lipped, [vdepth] inches deep and [vloose].`],
+  cards: ["Wink"]
+});
+FS.species("gnoll", {
+  label: "gnoll",
+  endow: {"cockLen":7,"vagDepth":7,"vagLoose":3},
+  shape: {"girth":0.3,"ball":0.35,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","arms","lowerBody","tail","wings","horns","genitals"],
+  form: { name: "Gnoll", species: "gnoll", height: 188, torso: "stocky",
+            parts: { head: "gnoll", covering: "gnoll", arms: "gnoll", lowerBody: "gnoll", tail: "gnoll", wings: "none" },
+            desc: "(placeholder) Big, spotted and loud." },
+  relieve: {
+    cock: ["(placeholder) You grab your gnoll cock and get to it."],
+    pussy: ["(placeholder) You rub your gnoll pussy until you're shaking."],
+    climaxCock: "(placeholder) You come with a cackling howl.",
+    climaxPussy: "(placeholder) You come with a cackling howl."
   }
 });
 CUR_FILE = "content/parts/goblin.js";
@@ -1637,6 +1676,12 @@ FS.species("stag", {
     climaxPussy: "[x]You come with a deep bugling groan, thighs shaking, soaking the ground under you.[|]You finish with a long, low breath.[/x]"
   }
 });
+CUR_FILE = "content/parts/traits.js";
+// Body traits: things a body simply has, that aren't a part (c.traits, a list of ids). They go with the body in a swap, read as tags ([if stank], { tag: "stank" }),
+// and their desc shows in Look at Yourself. Fx { k: "trait", id } / { k: "untrait", id }. Placeholder descs: Writer fills them in.
+FS.trait("stank", { name: "stank", desc: `(placeholder) You stink: a thick, sour, permanent musk that no amount of washing shifts.` });
+FS.trait("pithair", { name: "pit hair", desc: `(placeholder) Thick, matted tufts of hair sprout from your armpits.` });
+FS.trait("butthair", { name: "butt hair", desc: `(placeholder) Coarse hair grows thick between your cheeks.` });
 CUR_FILE = "content/cards/base.js";
 // Ordinary cards: the 10-slot baseline (Strike x5, Guard x3, Flirt, Focus) and the part / rule signature cards that replace slots in it.
 // One card is played per turn, so each card is worth a whole turn. Fields: text, fx, replaces (card id or list: the slot it takes; else a spare Strike or Guard),
@@ -1992,16 +2037,28 @@ FS.npc("clydesdale", { name: "The Clydesdale", pro: "he", species: "equine", sex
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["afternoon", "evening"], cond: { flag: "met_clydesdale" } }] });
 CUR_FILE = "content/npcs/convict_fennec.js";
-// A named, returning convict: the fennec pirate, who does time in the Crown stocks (p_stocks). Her body is the fennec enemy's; if you touch the sigil she walks off
-// in yours (thief scenario "stocks_convict_fennec", flags stocks_swapped_convict_fennec and convict_fennec_has_your_body). No schedule: she is met in the stocks. Placeholder: Writer fills it in.
-FS.npc("convict_fennec", { name: "[placeholder] Sable", pro: "she", species: "fennec", sex: "f", enemy: "fennec",
-  intro: `[placeholder: the fennec pirate locked in the stocks, head and wrists through the boards]`, note: "[placeholder] Convict in the Crown stocks. Named, returning.",
+// Alyssa: the fennec pirate, a named, returning convict who does time in the Crown stocks (p_stocks). A deliberately femme body: a hard one to be stuck in.
+// Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the fennec enemy's. Then Alyssa walks off in your body
+// (thief scenario "stocks_convict_fennec", flags stocks_swapped_convict_fennec, convict_fennec_has_your_body). No schedule: met in the stocks.
+FS.npc("convict_fennec", { name: "Alyssa", pro: "she", species: "fennec", sex: "f", enemy: "fennec",
+  body: { form: "fennec", sex: "f", pro: "she", height: 94, torso: "soft", numbers: { breasts: 10, ass: 9 } },
+  intro: `[placeholder: a tiny, curvy fennec vixen, locked in the stocks, head and wrists through the boards]`, note: "[placeholder] Convict in the Crown stocks. Named, returning.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }] });
+CUR_FILE = "content/npcs/convict_gnoll.js";
+// Mudge: a gnoll, a named, returning convict who does time in the Crown stocks (p_stocks). Locked up for indecency. Very fat, hairy (pits and butt) and permanently stanky: his body carries traits stank, pithair, butthair.
+// Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the gnoll enemy's. Then Mudge walks off in your body
+// (thief scenario "stocks_convict_gnoll", flags stocks_swapped_convict_gnoll, convict_gnoll_has_your_body). No schedule: met in the stocks.
+FS.npc("convict_gnoll", { name: "Mudge", pro: "he", species: "gnoll", sex: "m", enemy: "gnoll",
+  body: { form: "gnoll", sex: "m", pro: "he", height: 190, torso: "obese", traits: ["stank", "pithair", "butthair"] },
+  intro: `[placeholder: a huge, fat, spotted gnoll, and you can smell him from the jetty, locked in the stocks, head and wrists through the boards, for indecency]`, note: "[placeholder] Convict in the Crown stocks. Named, returning. Locked up for indecency.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/convict_goblin.js";
-// A named, returning convict: a goblin woman, who does time in the Crown stocks (p_stocks). Her body is the goblin_f enemy's; if you touch the sigil she walks off
-// in yours (thief scenario "stocks_convict_goblin", flags stocks_swapped_convict_goblin and convict_goblin_has_your_body). No schedule: she is met in the stocks. Placeholder: Writer fills it in.
-FS.npc("convict_goblin", { name: "[placeholder] Kett", pro: "she", species: "goblin", sex: "f", enemy: "goblin_f",
-  intro: `[placeholder: a goblin woman locked in the stocks, head and wrists through the boards]`, note: "[placeholder] Convict in the Crown stocks. Named, returning.",
+// Trixie: the goblin pirate, a named, returning convict who does time in the Crown stocks (p_stocks). A deliberately femme body: a hard one to be stuck in.
+// Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the goblin_f enemy's. Then Trixie walks off in your body
+// (thief scenario "stocks_convict_goblin", flags stocks_swapped_convict_goblin, convict_goblin_has_your_body). No schedule: met in the stocks.
+FS.npc("convict_goblin", { name: "Trixie", pro: "she", species: "goblin", sex: "f", enemy: "goblin_f",
+  body: { form: "goblin", sex: "f", pro: "she", height: 140, torso: "soft", numbers: { breasts: 13, ass: 10 } },
+  intro: `[placeholder: a buxom goblin woman, all curves, locked in the stocks, head and wrists through the boards]`, note: "[placeholder] Convict in the Crown stocks. Named, returning.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/crown_officer.js";
 // The Crown Maritime officer who keeps the stocks on the Southern Docks (p_stocks). Placeholder: Writer fills it in.
@@ -2309,6 +2366,16 @@ FS.scene("win_fennec", { text: `[placeholder: win scene, Fennec Pirate]`, choice
 // PINNED: the only source of a kink for now (a placeholder). Hypnosis plus pawplay: she dangles a charm, counts you down, and plants the paw fixation.
 FS.scene("lose_fennec", { text: `[placeholder: loss scene, Fennec Pirate. She takes coin, dangles a charm in front of your eyes and counts you down. When you wake, her bare paws are in your lap and you cannot look anywhere else]`,
     fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }, { k: "kink", id: "paws" }] });
+CUR_FILE = "content/enemies/gnoll.js";
+// The gnoll: Mudge's moves (convict_gnoll), and the foe you fight if you hunt him down in your old body. Not in any encounter table. Placeholder.
+FS.enemy("gnoll", { name: "Gnoll", species: "gnoll", archetype: "brute", sex: "m", hp: 42, reason: "none",
+    body: { form: "gnoll", sex: "m", pro: "he", torso: "obese", coin: 6, traits: ["stank", "pithair", "butthair"] },
+    tags: ["gnoll", "furred"], kinkTags: ["musky", "huge"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 40, resist: 0, likes: [], dislikes: [], note: "[placeholder] Loud, filthy and shameless." },
+    desc: `[placeholder: a huge, fat, spotted gnoll, and you can smell him from here]`,
+    mental: 28, weak: "mental", goal: "lust", moves: ["Belly Flop", "Wink and Grin", "Boarding Axe"] });
+FS.scene("win_gnoll", { text: `[placeholder: the gnoll goes down, cackling]` });
+FS.scene("lose_gnoll", { text: `[placeholder: the gnoll sits on you]` });
 CUR_FILE = "content/enemies/goblin_f.js";
 // Female goblins fight a little (goblin arms and head) but mainly throw potions. Some potions change the target mid-fight (minor TF).
 FS.card("Lust Draught", { tags: ["Potion"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }], text: "Throw a potion: apply 12 lust." });
@@ -2740,7 +2807,7 @@ CUR_FILE = "content/events/perryn/p_poster.js";
 // (c.wantedAs.crown). Change enough (a TF, a swap) and the poster stops being you. Placeholder: Writer fills it in.
 FS.event("p_poster", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 0, to: 24 }, cond: { wanted: "crown" },
     blurb: "[placeholder: a fresh Crown poster on the noticeboard.]", title: "Wanted", h: 0,
-    text: `[placeholder: a wanted poster: a [race] much like you, [bounty] coin, by order of the Crown Maritime Company]`,
+    text: `[placeholder: a wanted poster for [wantedname]: a [race] much like you, [bounty] coin, by order of the Crown Maritime Company]`,
     choices: [{ text: "[placeholder: tear it down]", fx: [{ k: "bounty", f: "crown", n: 50 }], next: "poster_torn" }, { text: "Leave" }] });
 FS.scene("poster_torn", { text: `[placeholder: you tear it down; someone saw]` });
 CUR_FILE = "content/events/perryn/p_ropes.js";
@@ -2757,21 +2824,20 @@ FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "southern_d
     text: `A pair of sailors are lounging on the crates by the water, comparing notes on the best places to drink, and it isn't long before one of them brings up an island a few miles out east. "Casino, proper beds, food brought right to you - best hospitality you'll find out here," he says, then pulls a face. "Bit weird, mind. The folk there." His friend nods along like that settles it; when you ask, they point you the right way easily enough.`,
     fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }] });
 CUR_FILE = "content/events/perryn/p_stocks.js";
-// The Crown stocks (homage to Dormaus Valley's Otterton rat stocks). A Crown officer keeps one of two named convicts (convict_goblin, convict_fennec; a different one each
+// The Crown stocks (homage to Dormaus Valley's Otterton rat stocks). A Crown officer keeps one of three named convicts (convict_goblin Trixie, convict_fennec Alyssa, convict_gnoll Mudge; a different one each
 // day, see stocksPrisoner) in two-hole stocks with a sentence board (STOCKS_HOURS). Touch the sigil: a full body swap (scenario stocks_<npc>), you serve the sentence in her
-// body with her bounty (STOCKS_BOUNTY) and she walks off in yours. Report her: Crown rep. Gone once both convicts have taken a body.
+// body with her bounty (STOCKS_BOUNTY) and she walks off in yours. Report her: Crown rep. Gone once all three have taken a body. Tags: [stocksname], [stockshe] [stockshim] [stockshis] (capitalised [Stockshe]), [if stocks:<npc>].
 FS.event("p_stocks", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 8, to: 20 }, warn: "tf", npc: "crown_officer",
-    cond: { anyOf: [{ notFlag: "stocks_swapped_convict_goblin" }, { notFlag: "stocks_swapped_convict_fennec" }] },
+    cond: { stocksOpen: true },
     blurb: "[placeholder: someone is locked in the Crown stocks.]", title: "The Crown Stocks", h: 1,
-    text: `[placeholder: a Crown officer stands by the stocks. [stocksname] is locked in them; the board says twelve hours. She begs you to touch the sigil on the boards]`,
+    text: `[placeholder: a Crown officer stands by the stocks. [stocksname] is locked in them; the board says twelve hours. [Stockshe] begs you to touch the sigil on the boards]`,
     choices: [
       { text: "[placeholder: touch the sigil]", fx: [{ k: "stocksSwap" }], next: "stocks_begin" },
-      { text: "[placeholder: report her to the officer]", cond: { stocksPrisoner: "convict_goblin" }, ifUnmet: "hide", fx: [{ k: "rep", f: "crown", n: 2 }, { k: "flag", f: "stocks_reported_convict_goblin" }], next: "stocks_reported" },
-      { text: "[placeholder: report her to the officer]", cond: { stocksPrisoner: "convict_fennec" }, ifUnmet: "hide", fx: [{ k: "rep", f: "crown", n: 2 }, { k: "flag", f: "stocks_reported_convict_fennec" }], next: "stocks_reported" },
+      { text: "[placeholder: report [stockshim] to the officer]", fx: [{ k: "rep", f: "crown", n: 2 }, { k: "stocksReport" }], next: "stocks_reported" },
       { text: "Leave" } ] });
-FS.scene("stocks_begin", { text: `[placeholder: the world turns over; you are in the stocks, in her body, and she walks off in yours. The board still reads [sentenceleft] hours]` });
-FS.scene("stocks_reported", { text: `[placeholder: the officer thanks you and adds a day to her board]` });
-FS.scene("stocks_release", { text: `[placeholder: the officer unlocks the boards; your time is served, and her bounty with it]`, fx: [{ k: "clearBounty", f: "crown" }] });
+FS.scene("stocks_begin", { text: `[placeholder: the world turns over; you are in the stocks, in [stockshis] body, and [stockshe] walks off in yours. The board still reads [sentenceleft] hours]` });
+FS.scene("stocks_reported", { text: `[placeholder: the officer thanks you and adds a day to [stockshis] board]` });
+FS.scene("stocks_release", { text: `[placeholder: the officer unlocks the boards; your time is served, and [stockshis] bounty with it]`, fx: [{ k: "clearBounty", f: "crown" }] });
 FS.scene("stocks_escape", { text: `[placeholder: the pegs give and you run; the Crown will want you twice as badly now]` });
 CUR_FILE = "content/events/perryn/p_toll.js";
 FS.event("p_toll", { r: "local", at: "perryn", area: "underdock", cond: { flag: "bridge_fixed" }, blurb: "Someone left coin in the toll box.", title: "Toll Box", h: 1, text: `[placeholder: the mended bridge has a toll box, and someone has left coin in it]`, fx: [{ k: "coin", n: 4 }] });
@@ -3027,7 +3093,7 @@ FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yours
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs"];   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "bodyName"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -3178,6 +3244,13 @@ const MIGRATIONS = [
   { from: 23, note: "v0.11.6: bounties are ten times bigger", run: s => {
     const x10 = b => { if (b && b.bounty) Object.keys(b.bounty).forEach(f => { b.bounty[f] = Math.round(b.bounty[f] * 10); }); };
     x10(s.player); Object.values(s.thieves || {}).forEach(t => x10(t && t.rec));
+    return s; } },
+  { from: 24, note: "v0.11.7: body traits; convicts are named (Trixie, Alyssa, Mudge) and their bodies carry their names for the posters", run: s => {
+    if (s.player) s.player.traits = s.player.traits || [];
+    const nm = { convict_goblin: "Trixie", convict_fennec: "Alyssa" }, sp = { convict_goblin: "goblin", convict_fennec: "fennec" };
+    Object.keys(nm).forEach(id => { const th = (s.thieves || {})["stocks_" + id]; if (!th) return;
+      if (s.player && String((s.player.parts || {}).head || "").startsWith(sp[id])) s.player.bodyName = nm[id];   // still in her body
+      else if (th.rec && String((th.rec.parts || {}).head || "").startsWith(sp[id])) th.rec.bodyName = nm[id]; });
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
@@ -3245,6 +3318,7 @@ function makeCreature(o) {
     parts, body, height: o.height || (useOrigin ? og.height : f.height),
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
+  if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName;
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
@@ -3327,6 +3401,7 @@ function derive(c) {
     heightMod += def.heightMod || 0; hpMod += def.hpMod || 0;
     if (VISIBLE.includes(slot) && def.species) { species[def.species] = (species[def.species] || 0) + 1; if (def.species !== "human") nonhuman++; }
   });
+  (c.traits || []).forEach(t => { tags.add(t); ((TRAITS[t] || {}).tags || []).forEach(x => tags.add(x)); });   // body traits read as tags: [if stank], { tag: "stank" }
   if (nonhuman === 0) tags.add("passing"); else tags.add("supernatural");
   if (nonhuman >= 1 && nonhuman <= 2) tags.add("mixed");
   if (nonhuman >= 3) tags.add("monstrous");
@@ -3397,7 +3472,8 @@ function checkCond(k, c) {
     if (k.bountyAfford && !(bountyOf(k.bountyAfford, c) > 0 && c.coin >= bountyOf(k.bountyAfford, c))) return false;
     if (k.repGte && !Object.entries(k.repGte).every(([f, n]) => ((state.rep || {})[f] || 0) >= n)) return false;
     if (k.sentenced != null && !!state.sentence !== !!k.sentenced) return false;
-    if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false; }
+    if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false;
+    if (k.stocksOpen != null && !!stocksPrisoner() !== !!k.stocksOpen) return false; }   // stocksOpen: someone is still left to put in the stocks
   if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
   if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;
   // presentation and parts (NPC preferences use these): presents masc | fem | andro (presentationOf, src/swap.js); hasCock / hasPussy true or false
@@ -3879,7 +3955,7 @@ function condTrue(name, c, first, th) {
     if (p[0] === "flag" && p.length >= 2) return !!(state && state.flags[last]);   // [if flag:<flag>] (e.g. tam_funded, tam_gift)
     if (p[0] === "wanted") return isWanted(p.length >= 2 ? last : "crown");   // [if wanted] / [if wanted:<faction>]: a bounty on this body, and you still match the poster
     if (p[0] === "bounty") return bountyOf(p.length >= 2 ? last : "crown") > 0;   // [if bounty]: a bounty on this body, poster or not
-    if (p[0] === "stocks" && p.length >= 2) return stocksPrisoner() === last;   // [if stocks:convict_goblin]: who is in the stocks today
+    if (p[0] === "stocks" && p.length >= 2) return stocksCur() === last;   // [if stocks:convict_gnoll]: who is in the stocks (yours while you serve)
     if (p[0] === "species" && p.length >= 2) return mainSpecies(c) === last;   // [if species:human] / [if species:otter]: the species most of your body is
     if (p[0] === "firsttalk") { const n = p.length >= 2 ? p[1] : curScope().npc; return !!(n && npcDef(n) && npcRec(n).talks === 1); }   // the first conversation ever opened with this NPC
     if (p[0] === "firstvisit" && state.mode === "talk" && state.talk) return npcRec(state.talk.npc).talks === 1;   // inside a talk, firstvisit = firsttalk
@@ -3946,7 +4022,9 @@ function prose(s, ctx) {
   if (state) { const F = state.flags || {}, G = PARTS.genitals, pn = id => (G[id] ? G[id].name : "");
     num.stoleninches = F.stolen_inches ? fmtNum(F.stolen_inches) : "0";   // Rughar's haul (the size thief)
     num.retrievertook = pn(F.retriever_took); num.clydesdaletook = pn(F.clydesdale_took); }   // the genitals the gloryhole partners took off you
-  if (state) { const cv = stocksPrisoner(); num.bounty = String(bountyOf("crown")); num.stocksname = cv ? npcName(cv) : "";
+  if (state) { const cv = stocksCur(); num.bounty = String(bountyOf("crown")); num.stocksname = cv ? npcName(cv) : "";
+    { const v = npcVals(cv); ["he", "him", "his", "hers", "himself"].forEach(k => { num["stocks" + k] = cv ? v["npc" + k] : ""; }); }   // [stockshe] [stockshim] [stockshis] [stockshers] [stockshimself] (capitalised: [Stockshe])
+    num.wantedname = state.player.bodyName || state.player.name || "";   // the name on your poster: the body's (a convict's), else yours
     num.sentenceleft = state.sentence ? String(Math.max(0, Math.ceil(state.sentence.until - state.clock))) : "0"; num.impoundfee = String(IMPOUND_FEE); }   // bounty, the stocks, sentences
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
@@ -3995,6 +4073,7 @@ function describeBody(c) {
     const al = c.body.analLoose || 1, w = ANAL_WORDS[al];
     paras.push(r(`(placeholder) ${d.tags.has("tailed") ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${al >= 4 ? " that no longer quite closes, pink and puffy at the rim" : al >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`));
   }
+  { const T = (c.traits || []).map(t => TRAITS[t] && TRAITS[t].desc).filter(Boolean); if (T.length) paras.push(r(T.join(" "))); }   // body traits (stank, body hair)
   const worn = (c.gear || []).find(g => g.on && ITEMS[g.id] && ITEMS[g.id].equip && ITEMS[g.id].equip.wear);   // clothing: one worn outfit, or nothing
   paras.push(r(worn ? ITEMS[worn.id].equip.wear : US.naked));
   const mood = [];
@@ -4040,7 +4119,7 @@ function doSwap(by, opts) {
   if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
   state.thieves = state.thieves || {};
   if (!state.thieves[key]) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
-    const rec = state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by);
+    const rec = opts.rec || (state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by));   // opts.rec: a body built by the caller (the stocks convicts)
     rec.moves = rec.moves || (def && def.moves || []).slice();   // their moveset rides on their body, so it becomes yours
     const npc = { scenario: key, by, name: null, wearsName: state.player.name, originalName: state.player.name, variant: rec.variant || null, rec, loc: pickThiefLoc(), kinks: !!opts.kinks, named: false, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
     if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; }   // the imp's name is now yours; he goes by your old one
@@ -4977,6 +5056,9 @@ function applyFx(list, src) {
       case "escapeSentence": escapeSentence(); break;
       case "prison": goToPrison(); break;
       case "stocksSwap": stocksSwap(); break;
+      case "stocksReport": { const cv = stocksPrisoner(); if (cv) state.flags["stocks_reported_" + cv] = true; break; }   // flag stocks_reported_<npc>
+      case "trait": { const p = state.player; p.traits = p.traits || []; if (!p.traits.includes(f.id)) p.traits.push(f.id); break; }
+      case "untrait": state.player.traits = (state.player.traits || []).filter(t => t !== f.id); break;
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
       case "flagPart": state.flags[f.f] = state.player.parts[f.slot || "genitals"]; break;   // remember which part you have now (before a TF takes it)
       case "unlock": state.flags[f.f] = true; log(`*New destination: ${ISLANDS[f.island].name}.*`); break;   // discovering an island (its lock cond is this flag)
@@ -5397,7 +5479,7 @@ function startSentence(kind, h, opts) {
 }
 function sentenceDone() {
   const S = state.sentence; if (!S || state.clock < S.until || state.mode !== "explore") return false;
-  state.sentence = null; state.hand = null; runScene(S.release || S.kind + "_release"); return true;
+  state.hand = null; runScene(S.release || S.kind + "_release"); state.sentence = null; return true;   // the release text still sees the sentence (its convict)
 }
 function escapeSentence() {   // breaking out: the sentence ends now and the bounty on this body is multiplied
   const S = state.sentence; if (!S) return; state.sentence = null; state.hand = null; addBounty("crown", 0, ESCAPE_BOUNTY_X);
@@ -5409,7 +5491,9 @@ function goToPrison() {
   startSentence("prison", PRISON_HOURS);
 }
 // ---- the Crown stocks: two named convicts take turns in them (a different one each day), unless one has already walked off in your body.
-const STOCKS_CONVICTS = ["convict_goblin", "convict_fennec"];
+const STOCKS_CONVICTS = ["convict_goblin", "convict_fennec", "convict_gnoll"];
+// The stocks prisoner prose talks about: the one whose time you are serving, else today's.
+const stocksCur = () => (state.sentence && state.sentence.convict) || stocksPrisoner();
 function stocksPrisoner() {
   const free = STOCKS_CONVICTS.filter(id => !state.flags["stocks_swapped_" + id]); if (!free.length) return null;
   return free[dayNow() % free.length];
@@ -5418,11 +5502,13 @@ function stocksPrisoner() {
 // they walk off in your body (with your bounty) as a thief you can hunt later. Hook flags: stocks_swapped_<npc>, <npc>_has_your_body.
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
-  const key = "stocks_" + id; doSwap(D.enemy, { scenario: key }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
+  // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
+  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = foeDeck(ENEMIES[D.enemy], rec); rec.hp = derive(rec).maxHp;
+  const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
   state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; state.flags[id + "_has_your_body"] = true;
-  const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) };
+  const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) }; p.bodyName = npcName(id);
   startSentence("stocks", STOCKS_HOURS, { convict: id }); return true;
 }
 // ======================================================================

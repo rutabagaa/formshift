@@ -291,3 +291,11 @@ Per faction, like rep, but it lives on the BODY (`c.bounty[faction]`, with the p
 ## NPC names
 
 NPC fields `trueName` + `knownFlag`: the NPC shows as `name` until the flag is set, then as `trueName` (Rughar: "Buff orc" until `rughar_named`). NPC field `enemy`: the enemy whose body and moves the NPC has (the convicts).
+
+## Body traits
+
+`FS.trait(id, { name, desc })` (content/parts/traits.js). A body's `traits` list goes with it in a swap, reads as tags (`[if stank]`, `{ tag: "stank" }`), and the desc shows in Look at Yourself. Fx `{ k: "trait", id }` / `{ k: "untrait", id }`; a creature or NPC body spec may list `traits`. Traits: `stank`, `pithair`, `butthair`. Torso `obese` (tag `fat`).
+
+## Stocks prose
+
+The convicts: `convict_goblin` Trixie, `convict_fennec` Alyssa, `convict_gnoll` Mudge (gnoll; indecency). They take turns. `[stocksname]`, `[stockshe]` `[stockshim]` `[stockshis]` `[stockshers]` `[stockshimself]` (capitalise for `[Stockshe]`), and `[if stocks:<npc>]` all mean the one whose time you are serving, else today's prisoner. Any NPC also works with `[npche:<npc>]`. `[wantedname]`: the name on your poster (the body's own, e.g. a convict's; else yours). Cond `stocksOpen`.

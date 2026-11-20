@@ -299,7 +299,7 @@ function startSentence(kind, h, opts) {
 }
 function sentenceDone() {
   const S = state.sentence; if (!S || state.clock < S.until || state.mode !== "explore") return false;
-  state.sentence = null; state.hand = null; runScene(S.release || S.kind + "_release"); return true;
+  state.hand = null; runScene(S.release || S.kind + "_release"); state.sentence = null; return true;   // the release text still sees the sentence (its convict)
 }
 function escapeSentence() {   // breaking out: the sentence ends now and the bounty on this body is multiplied
   const S = state.sentence; if (!S) return; state.sentence = null; state.hand = null; addBounty("crown", 0, ESCAPE_BOUNTY_X);
@@ -311,7 +311,9 @@ function goToPrison() {
   startSentence("prison", PRISON_HOURS);
 }
 // ---- the Crown stocks: two named convicts take turns in them (a different one each day), unless one has already walked off in your body.
-const STOCKS_CONVICTS = ["convict_goblin", "convict_fennec"];
+const STOCKS_CONVICTS = ["convict_goblin", "convict_fennec", "convict_gnoll"];
+// The stocks prisoner prose talks about: the one whose time you are serving, else today's.
+const stocksCur = () => (state.sentence && state.sentence.convict) || stocksPrisoner();
 function stocksPrisoner() {
   const free = STOCKS_CONVICTS.filter(id => !state.flags["stocks_swapped_" + id]); if (!free.length) return null;
   return free[dayNow() % free.length];
@@ -320,10 +322,12 @@ function stocksPrisoner() {
 // they walk off in your body (with your bounty) as a thief you can hunt later. Hook flags: stocks_swapped_<npc>, <npc>_has_your_body.
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
-  const key = "stocks_" + id; doSwap(D.enemy, { scenario: key }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
+  // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
+  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = foeDeck(ENEMIES[D.enemy], rec); rec.hp = derive(rec).maxHp;
+  const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
   state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; state.flags[id + "_has_your_body"] = true;
-  const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) };
+  const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) }; p.bodyName = npcName(id);
   startSentence("stocks", STOCKS_HOURS, { convict: id }); return true;
 }

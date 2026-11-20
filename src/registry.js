@@ -10,7 +10,7 @@ const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "hor
 const POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
-const SHIP = {}, SEA = {};
+const SHIP = {}, SEA = {}, TRAITS = {};
 function reg(kind, table, id, def) {
   if (typeof id !== "string" || !id) throw new Error(`content: ${kind} needs a string id (${CUR_FILE})`);
   if (!def || typeof def !== "object") throw new Error(`content: ${kind} "${id}" needs an object (${CUR_FILE})`);
@@ -54,6 +54,7 @@ FS.island = (id, def) => reg("island", ISLANDS, id, def);
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
 FS.scene = (id, def) => reg("scene", SCENES, id, def);
 FS.form = (id, def) => reg("form", FORMS, id, def);
+FS.trait = (id, def) => reg("trait", TRAITS, id, def);   // body traits (content/parts/traits.js): c.traits on a body, carried by it in a swap
 FS.event = (id, def) => { reg("event", EVENTS, id, def); reg("scene", SCENES, "ev_" + id, def); return def; };   // events are scenes too
 FS.kink = (id, def) => {   // a kink also makes its blocked "Fantasize" / "Fixate" card
   reg("kink", KINKS, id, def);
