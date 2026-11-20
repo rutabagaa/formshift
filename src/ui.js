@@ -365,6 +365,7 @@ function render() {
   noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
   renderSheet(); renderLog(); renderCombat(); renderChoices(); renderEvents(); renderActions();
   if (isPc98()) renderPc98();
+  if (typeof autosaveTick === "function") autosaveTick();
   showBanner(); if ((state.reveal || []).length && !($("reveal") && $("reveal").className === "show")) showReveal();
   $("btnDebug").classList.toggle("hidden", !devMode());
   $('hdrVer').textContent = US.version(GAME_VERSION.replace(/\.0$/, ''));
@@ -444,7 +445,7 @@ function showSettings() {
 }
 function showGate() {   // v0.6: just the age confirmation; content settings live in the Settings menu
   overlay(`<h2>${US.gateTitle}</h2><p>${US.gateText}</p><button id="ovEnter">${US.gateOk}</button>`, () => {
-    $("ovEnter").onclick = () => { settings.adultOk = true; saveSettings(); showCreation(); };
+    $("ovEnter").onclick = () => { settings.adultOk = true; saveSettings(); showMenu(); };
   });
 }
 const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;

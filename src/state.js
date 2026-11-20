@@ -211,12 +211,35 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
   return s;
 }
-function saveGame() {
-  if (state.mode === "end") { log("*You can't save a finished run.*"); return false; }
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); log("*Game saved.*"); return true; } catch (e) { log("*Save failed: " + e.message + "*"); return false; }
+// ---- save slots (localStorage): "auto" plus SAVE_SLOTS manual slots. Each slot is its own key (SLOT_PREFIX + id); SLOT_META_KEY holds the
+// list shown in the menu: { id: { name, truename, day, hour, loc, ts, v } }. The old single save (SAVE_KEY) moves into the autosave slot once.
+const SLOT_PREFIX = "formshift_slot_", SLOT_META_KEY = "formshift_slots", SAVE_SLOTS = 6;
+const slotIds = () => ["auto"].concat(Array.from({ length: SAVE_SLOTS }, (_, i) => String(i + 1)));
+function slotMetaAll() { try { return JSON.parse(localStorage.getItem(SLOT_META_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function metaOf(s) {   // from a raw save object (works for any save, not just the live one)
+  const p = (s && s.player) || {}, loc = s && s.voyage ? "At sea" : s && s.loc && ISLANDS[s.loc] ? ISLANDS[s.loc].name || s.loc : (s && s.loc) || "";
+  const clock = (s && s.clock) || 0;
+  return { name: p.bodyName || p.name || "", truename: p.name || "", day: Math.floor(clock / 24) + 1, hour: ((clock % 24) + 24) % 24, loc, ts: Date.now(), v: (s && s.saveVersion) || 0 };
 }
-function loadGame() {
-  let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
-  if (!raw) { log("*No save found.*"); return false; }
-  try { state = migrate(JSON.parse(raw)); log("*Game loaded.*"); return true; } catch (e) { log("*Could not load save: " + e.message + "*"); return false; }
+function migrateOldSave() {
+  try { const old = localStorage.getItem(SAVE_KEY), M = slotMetaAll(); if (!old || M.auto) return;
+    localStorage.setItem(SLOT_PREFIX + "auto", old); M.auto = Object.assign(metaOf(JSON.parse(old)), { ts: Date.now() }); localStorage.setItem(SLOT_META_KEY, JSON.stringify(M)); } catch (e) {}
 }
+function writeSlot(id, quiet) {
+  if (!state || state.mode === "end") { if (!quiet) log("*You can't save a finished run.*"); return false; }
+  try { localStorage.setItem(SLOT_PREFIX + id, JSON.stringify(state)); const M = slotMetaAll(); M[id] = metaOf(state); localStorage.setItem(SLOT_META_KEY, JSON.stringify(M));
+    if (!quiet) log("*Game saved.*"); return true; } catch (e) { if (!quiet) log("*Save failed: " + e.message + "*"); return false; }
+}
+const readSlot = id => { try { return localStorage.getItem(SLOT_PREFIX + id); } catch (e) { return null; } };
+function deleteSlot(id) { try { localStorage.removeItem(SLOT_PREFIX + id); const M = slotMetaAll(); delete M[id]; localStorage.setItem(SLOT_META_KEY, JSON.stringify(M)); } catch (e) {} }
+const latestSlot = () => { const M = slotMetaAll(); return slotIds().filter(id => M[id] && readSlot(id)).sort((a, b) => M[b].ts - M[a].ts)[0] || null; };
+// Load a save from text (a slot or an imported file): checks it looks like a Formshift save, then runs the save-version migrations.
+function loadSaveText(raw) {
+  let s; try { s = JSON.parse(raw); } catch (e) { return "That file isn't a save."; }
+  if (!s || typeof s !== "object" || !s.player || typeof s.player !== "object" || typeof s.saveVersion !== "number") return "That file isn't a Formshift save.";
+  if (s.saveVersion > SAVE_VERSION) return "That save is from a newer version.";
+  try { state = migrate(s); log("*Game loaded.*"); return null; } catch (e) { return "Could not load save: " + e.message; }
+}
+function saveGame(id) { return writeSlot(id || "auto"); }
+function loadGame(id) { id = id || latestSlot(); const raw = id && readSlot(id); if (!raw) { log("*No save found.*"); return false; } const err = loadSaveText(raw); if (err) log("*" + err + "*"); return !err; }
+const autosave = () => { if (state && state.mode === "explore") writeSlot("auto", true); };

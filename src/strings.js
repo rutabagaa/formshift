@@ -4,7 +4,7 @@
 // ======================================================================
 const UI_STRINGS = {
   // top bar (src/head.html ids; set at boot)
-  btnLook: "Look at yourself", btnSave: "Save", btnLoad: "Load", btnNew: "New Run", btnSettings: "Settings", btnDebug: "Debug", endTurn: "Pass",
+  btnLook: "Look at yourself", btnSave: "Save", btnLoad: "Load", btnNew: "Menu", btnSettings: "Settings", btnDebug: "Debug", endTurn: "Pass",
   version: v => `v${v} prototype · adults only`,
   // PC-98 skin (src/ui_pc98.js): panel titles, the COMMAND strip, the scene window, narrow-screen tabs, Settings
   statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
@@ -68,6 +68,10 @@ const UI_STRINGS = {
   settingsTitle: "Content settings", settingsNote: "Stored in this browser only. They apply immediately.",
   setHide: "Hide explicit text (scenes fade to black; appearance is reduced to a summary)", setTheft: "Disable body swaps (the Imp does not offer the Deal)",
   setBad: "Disable bad ends (you are pulled back from the edge)", setDev: "Developer mode (shows transformation progress and the Debug button)",
+  menuSub: "Adults only.", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
+  savesTitle: "Saves", slotAuto: "Autosave", slotN: n => "Slot " + n, slotEmpty: "Empty", slotWhen: (d, t, loc) => `Day ${d}, ${t}${loc ? " - " + loc : ""}`,
+  slotSave: "Save", slotLoad: "Load", slotExport: "Export", slotDelete: "Delete", exportCurrent: "Export current game", back: "Back",
+  confirmOverwrite: "Overwrite this slot?", confirmLoad: "Load this save? Unsaved progress is lost.", confirmDelete: "Delete this save?", confirmMenu: "Go to the main menu? Unsaved progress is lost.",
   gateTitle: "Formshift", gateText: "This is an adult game.", gateOk: "I confirm I am 18+",
   whoTitle: "Who are you?", name: "Name", proLabel: "Pronouns", attractedTo: "Attracted to", attractedNote: "(nudges lust dealt and taken against enemies you are, or are not, attracted to)", origin: "Origin", bodyLabel: "Body",
   sexF: "female (pussy, breasts)", sexM: "male (cock, flat chest)", originNote: "Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.", begin: "Begin",

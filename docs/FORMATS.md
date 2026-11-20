@@ -313,3 +313,8 @@ The convicts: `convict_goblin` Trixie, `convict_fennec` Alyssa, `convict_gnoll` 
 `[name]`: the name people call you, i.e. the name your current body is known by (`bodyName`: a convict's, or your own, stamped on your body when a thief takes it), else your own. Use it for NPC speech. `[truename]`: your own name, whatever body you're in. Use it for records (the Wall of Tributes, ledgers, the journal). The sheet shows only the perceived name; Records keep the true name, plus "People here know you as Trixie."
 NPCs call you by the body's name. On the first node of a talk, a "Correct them" choice appears (fx `correctName`). After that, `[name]` with that NPC is your true name, unless the NPC has `stubbornName: true`. Lines: NPC `nameFixedSay` / `nameStubbornSay`. Conds `misnamed`, `npcKnowsName`. Prose `[if misnamed]`, `[if knowsname]`, `[if knowsname:<npc>]`.
 NPC field `unknownName`: the sidebar name until you have talked to them once.
+
+## Saves
+
+Autosave plus 6 slots in localStorage (`formshift_slot_<id>`, list in `formshift_slots`). The old single save moves to the autosave slot. Autosave runs after each turn in explore mode. Import / export: plain `.json` (the state object); an import is checked and runs the normal save migrations. Main menu: src/menu.js.
+

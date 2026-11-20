@@ -39,7 +39,7 @@ if (require.main === module) {
   const fonts = "/* Embedded fonts (Latin subsets, woff2), SIL Open Font License 1.1: see assets/fonts/OFL-*.txt.\n   DotGothic16: Copyright 2020 The DotGothic16 Project Authors. VT323: Copyright 2011 The VT323 Project Authors. Jacquard 24: Copyright 2023 The Soft Type Project Authors. */\n" +
     font("FS Dot", "DotGothic16-latin.woff2") + font("FS Term", "VT323-latin.woff2") + font("FS Black", "Jacquard24-latin.woff2");
   const head = rd("src/head.html").replace("/*@FONTS*/\n", fonts).replace("/*@THEME*/\n", rd("src/theme.css")).replace("/*@LAYOUT*/\n", rd("src/layout.css")).replace("/*@PC98*/\n", rd("src/theme_pc98.css") + rd("src/layout_pc98.css"));   // CSS: fonts, classic theme and layout, then the PC-98 theme and layout (scoped to html.theme-pc98)   // CSS: theme (colours, fonts, radii) then layout
-  const html = [head, rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap), ...ENGINE_FILES.map(f => rd("src/" + f)), rd("src/strings.js"), rd("src/ui.js"), rd("src/ui_pc98.js"), rd("src/dev.js"), rd("src/boot.js"), rd("src/tail.html")].join("");
+  const html = [head, rd("src/registry.js"), rd("src/constants.js"), ...content.map(wrap), ...ENGINE_FILES.map(f => rd("src/" + f)), rd("src/strings.js"), rd("src/ui.js"), rd("src/ui_pc98.js"), rd("src/menu.js"), rd("src/dev.js"), rd("src/boot.js"), rd("src/tail.html")].join("");
   fs.writeFileSync(path.join(root, "formshift_prototype.html"), html);
   if (!quiet) console.log(`built ${html.split("\n").length} lines from ${content.length} content files`);
 }

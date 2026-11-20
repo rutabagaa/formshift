@@ -23,7 +23,7 @@ function eventEligible(id) {
 // Areas roll lazily: when you look at one, the hours since its last roll are rolled one by one (at most CARD_CATCHUP of them).
 // Fixed cards (r: "fixed", hours: { from, to }, optional days and cond) are simply there in that window every day; picking one hides it until the next day's window.
 function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) ashore card at this place and hour; roll: also respect cooldowns
-  const e = EVENTS[id]; if (e.at === "sea" || e.r === "fixed") return false;
+  const e = EVENTS[id]; if (e.at === "sea" || e.at === "sentence" || e.r === "fixed") return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
   if (e.r === "unique" && state.flags["done_" + id]) return false;
   if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;

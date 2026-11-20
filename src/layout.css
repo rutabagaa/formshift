@@ -215,3 +215,11 @@
 /* XP bar (level belongs to the body) */
 .f-xp { background: #b8963e; }
 .look-level { margin: -4px 0 10px; font-family: var(--font-inline); }
+/* main menu (src/menu.js) */
+.mainmenu { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 4px; }
+.mainmenu .rubric { width: 70%; margin: 0 0 6px; }
+.mm-title { font-family: var(--font-title); color: var(--brass); letter-spacing: 6px; text-transform: uppercase; font-size: 40px; margin: 0; }
+.theme-pc98 .mm-title { font-family: var(--font-fancy); color: var(--pc-gold); text-transform: none; letter-spacing: 2px; font-size: 52px; }
+.mm-sub { margin: 0 0 8px; font-family: var(--font-inline); }
+.mainmenu button { min-width: 220px; }
+.mainmenu button.mm-small { min-width: 0; font-size: 12px; padding: 2px 10px; }

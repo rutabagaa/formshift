@@ -337,6 +337,14 @@
 /* XP bar (level belongs to the body) */
 .f-xp { background: #b8963e; }
 .look-level { margin: -4px 0 10px; font-family: var(--font-inline); }
+/* main menu (src/menu.js) */
+.mainmenu { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 4px; }
+.mainmenu .rubric { width: 70%; margin: 0 0 6px; }
+.mm-title { font-family: var(--font-title); color: var(--brass); letter-spacing: 6px; text-transform: uppercase; font-size: 40px; margin: 0; }
+.theme-pc98 .mm-title { font-family: var(--font-fancy); color: var(--pc-gold); text-transform: none; letter-spacing: 2px; font-size: 52px; }
+.mm-sub { margin: 0 0 8px; font-family: var(--font-inline); }
+.mainmenu button { min-width: 220px; }
+.mainmenu button.mm-small { min-width: 0; font-size: 12px; padding: 2px 10px; }
 /* THEME (PC-98): colours and fonts for the default skin. Only variables, scoped to html.theme-pc98; src/layout_pc98.css uses them.
    The Classic skin is src/theme.css. Pink lust and takeover card colours are deliberately NOT overridden (the lust flood looks the same in both). */
 html.theme-pc98 {
@@ -3405,15 +3413,38 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
   return s;
 }
-function saveGame() {
-  if (state.mode === "end") { log("*You can't save a finished run.*"); return false; }
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); log("*Game saved.*"); return true; } catch (e) { log("*Save failed: " + e.message + "*"); return false; }
+// ---- save slots (localStorage): "auto" plus SAVE_SLOTS manual slots. Each slot is its own key (SLOT_PREFIX + id); SLOT_META_KEY holds the
+// list shown in the menu: { id: { name, truename, day, hour, loc, ts, v } }. The old single save (SAVE_KEY) moves into the autosave slot once.
+const SLOT_PREFIX = "formshift_slot_", SLOT_META_KEY = "formshift_slots", SAVE_SLOTS = 6;
+const slotIds = () => ["auto"].concat(Array.from({ length: SAVE_SLOTS }, (_, i) => String(i + 1)));
+function slotMetaAll() { try { return JSON.parse(localStorage.getItem(SLOT_META_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function metaOf(s) {   // from a raw save object (works for any save, not just the live one)
+  const p = (s && s.player) || {}, loc = s && s.voyage ? "At sea" : s && s.loc && ISLANDS[s.loc] ? ISLANDS[s.loc].name || s.loc : (s && s.loc) || "";
+  const clock = (s && s.clock) || 0;
+  return { name: p.bodyName || p.name || "", truename: p.name || "", day: Math.floor(clock / 24) + 1, hour: ((clock % 24) + 24) % 24, loc, ts: Date.now(), v: (s && s.saveVersion) || 0 };
 }
-function loadGame() {
-  let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
-  if (!raw) { log("*No save found.*"); return false; }
-  try { state = migrate(JSON.parse(raw)); log("*Game loaded.*"); return true; } catch (e) { log("*Could not load save: " + e.message + "*"); return false; }
+function migrateOldSave() {
+  try { const old = localStorage.getItem(SAVE_KEY), M = slotMetaAll(); if (!old || M.auto) return;
+    localStorage.setItem(SLOT_PREFIX + "auto", old); M.auto = Object.assign(metaOf(JSON.parse(old)), { ts: Date.now() }); localStorage.setItem(SLOT_META_KEY, JSON.stringify(M)); } catch (e) {}
 }
+function writeSlot(id, quiet) {
+  if (!state || state.mode === "end") { if (!quiet) log("*You can't save a finished run.*"); return false; }
+  try { localStorage.setItem(SLOT_PREFIX + id, JSON.stringify(state)); const M = slotMetaAll(); M[id] = metaOf(state); localStorage.setItem(SLOT_META_KEY, JSON.stringify(M));
+    if (!quiet) log("*Game saved.*"); return true; } catch (e) { if (!quiet) log("*Save failed: " + e.message + "*"); return false; }
+}
+const readSlot = id => { try { return localStorage.getItem(SLOT_PREFIX + id); } catch (e) { return null; } };
+function deleteSlot(id) { try { localStorage.removeItem(SLOT_PREFIX + id); const M = slotMetaAll(); delete M[id]; localStorage.setItem(SLOT_META_KEY, JSON.stringify(M)); } catch (e) {} }
+const latestSlot = () => { const M = slotMetaAll(); return slotIds().filter(id => M[id] && readSlot(id)).sort((a, b) => M[b].ts - M[a].ts)[0] || null; };
+// Load a save from text (a slot or an imported file): checks it looks like a Formshift save, then runs the save-version migrations.
+function loadSaveText(raw) {
+  let s; try { s = JSON.parse(raw); } catch (e) { return "That file isn't a save."; }
+  if (!s || typeof s !== "object" || !s.player || typeof s.player !== "object" || typeof s.saveVersion !== "number") return "That file isn't a Formshift save.";
+  if (s.saveVersion > SAVE_VERSION) return "That save is from a newer version.";
+  try { state = migrate(s); log("*Game loaded.*"); return null; } catch (e) { return "Could not load save: " + e.message; }
+}
+function saveGame(id) { return writeSlot(id || "auto"); }
+function loadGame(id) { id = id || latestSlot(); const raw = id && readSlot(id); if (!raw) { log("*No save found.*"); return false; } const err = loadSaveText(raw); if (err) log("*" + err + "*"); return !err; }
+const autosave = () => { if (state && state.mode === "explore") writeSlot("auto", true); };
 // ---------------------------------------------------------------- src/body.js: creatures, body numbers, derived tags, conds, transformation
 // ---------------------------------------------------------------- creatures & bodies
 function sexOf(c) { return c.parts.genitals.endsWith("_f") ? "f" : "m"; }
@@ -5435,7 +5466,7 @@ function eventEligible(id) {
 // Areas roll lazily: when you look at one, the hours since its last roll are rolled one by one (at most CARD_CATCHUP of them).
 // Fixed cards (r: "fixed", hours: { from, to }, optional days and cond) are simply there in that window every day; picking one hides it until the next day's window.
 function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) ashore card at this place and hour; roll: also respect cooldowns
-  const e = EVENTS[id]; if (e.at === "sea" || e.r === "fixed") return false;
+  const e = EVENTS[id]; if (e.at === "sea" || e.at === "sentence" || e.r === "fixed") return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
   if (e.r === "unique" && state.flags["done_" + id]) return false;
   if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
@@ -5765,7 +5796,7 @@ function stocksSwap() {
 // ======================================================================
 const UI_STRINGS = {
   // top bar (src/head.html ids; set at boot)
-  btnLook: "Look at yourself", btnSave: "Save", btnLoad: "Load", btnNew: "New Run", btnSettings: "Settings", btnDebug: "Debug", endTurn: "Pass",
+  btnLook: "Look at yourself", btnSave: "Save", btnLoad: "Load", btnNew: "Menu", btnSettings: "Settings", btnDebug: "Debug", endTurn: "Pass",
   version: v => `v${v} prototype · adults only`,
   // PC-98 skin (src/ui_pc98.js): panel titles, the COMMAND strip, the scene window, narrow-screen tabs, Settings
   statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
@@ -5829,6 +5860,10 @@ const UI_STRINGS = {
   settingsTitle: "Content settings", settingsNote: "Stored in this browser only. They apply immediately.",
   setHide: "Hide explicit text (scenes fade to black; appearance is reduced to a summary)", setTheft: "Disable body swaps (the Imp does not offer the Deal)",
   setBad: "Disable bad ends (you are pulled back from the edge)", setDev: "Developer mode (shows transformation progress and the Debug button)",
+  menuSub: "Adults only.", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
+  savesTitle: "Saves", slotAuto: "Autosave", slotN: n => "Slot " + n, slotEmpty: "Empty", slotWhen: (d, t, loc) => `Day ${d}, ${t}${loc ? " - " + loc : ""}`,
+  slotSave: "Save", slotLoad: "Load", slotExport: "Export", slotDelete: "Delete", exportCurrent: "Export current game", back: "Back",
+  confirmOverwrite: "Overwrite this slot?", confirmLoad: "Load this save? Unsaved progress is lost.", confirmDelete: "Delete this save?", confirmMenu: "Go to the main menu? Unsaved progress is lost.",
   gateTitle: "Formshift", gateText: "This is an adult game.", gateOk: "I confirm I am 18+",
   whoTitle: "Who are you?", name: "Name", proLabel: "Pronouns", attractedTo: "Attracted to", attractedNote: "(nudges lust dealt and taken against enemies you are, or are not, attracted to)", origin: "Origin", bodyLabel: "Body",
   sexF: "female (pussy, breasts)", sexM: "male (cock, flat chest)", originNote: "Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.", begin: "Begin",
@@ -6202,6 +6237,7 @@ function render() {
   noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
   renderSheet(); renderLog(); renderCombat(); renderChoices(); renderEvents(); renderActions();
   if (isPc98()) renderPc98();
+  if (typeof autosaveTick === "function") autosaveTick();
   showBanner(); if ((state.reveal || []).length && !($("reveal") && $("reveal").className === "show")) showReveal();
   $("btnDebug").classList.toggle("hidden", !devMode());
   $('hdrVer').textContent = US.version(GAME_VERSION.replace(/\.0$/, ''));
@@ -6281,7 +6317,7 @@ function showSettings() {
 }
 function showGate() {   // v0.6: just the age confirmation; content settings live in the Settings menu
   overlay(`<h2>${US.gateTitle}</h2><p>${US.gateText}</p><button id="ovEnter">${US.gateOk}</button>`, () => {
-    $("ovEnter").onclick = () => { settings.adultOk = true; saveSettings(); showCreation(); };
+    $("ovEnter").onclick = () => { settings.adultOk = true; saveSettings(); showMenu(); };
   });
 }
 const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
@@ -6487,6 +6523,64 @@ function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in 
   const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;
   const b = (inl.length ? inl : [...$("choiceCards").querySelectorAll("button")])[+e.key - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
 }
+// ---------------------------------------------------------------- src/menu.js: main menu (splash) and the save slots screen
+// Main menu: Continue (latest slot), New Game, Load, Import save file, and a small dev launcher. Saves: autosave + SAVE_SLOTS manual slots
+// (save / load / export / delete), export the current game, import a .json file. Storage lives in src/state.js (writeSlot, readSlot, loadSaveText).
+const MENU_RUBRIC = () => (typeof RUBRIC !== "undefined" ? RUBRIC : "");
+function slotLine(id, m) {
+  if (!m) return `<span class="small">${US.slotEmpty}</span>`;
+  const nm = m.name && m.truename && m.name !== m.truename ? `${esc(m.name)} <span class="small">(${esc(m.truename)})</span>` : esc(m.name || m.truename || US.you);
+  return `<b>${nm}</b><div class="small">${esc(US.slotWhen(m.day, String(m.hour).padStart(2, "0") + ":00", m.loc))}</div><div class="small">${esc(new Date(m.ts).toLocaleString())}</div>`;
+}
+function saveFileName(s) { const m = metaOf(s); return `formshift_${String(m.name || "save").replace(/[^A-Za-z0-9_-]+/g, "_")}_day${m.day}.json`; }
+function downloadText(name, text) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function exportSlot(id) { const raw = id ? readSlot(id) : state && JSON.stringify(state); if (!raw) return; let s = null; try { s = JSON.parse(raw); } catch (e) {} downloadText(saveFileName(s), raw); }
+function afterLoad() { closeOverlay(); lastAutoTurn = state ? state.turnCount : null; render(); }
+function importSave(back) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => { const err = loadSaveText(String(rd.result)); if (err) { alert(err); if (back) back(); } else afterLoad(); }; rd.readAsText(f); };
+  inp.click();
+}
+function showMenu() {
+  migrateOldSave(); const last = latestSlot();
+  overlay(`<div class="mainmenu"><h1 class="mm-title">Formshift</h1>${MENU_RUBRIC()}<p class="small mm-sub">${US.menuSub}</p>
+    ${last ? `<button id="mmContinue">${US.menuContinue}</button>` : ""}<button id="mmNew">${US.menuNew}</button><button id="mmLoad">${US.menuLoad}</button><button id="mmImport">${US.menuImport}</button>
+    ${state ? `<button id="mmBack" class="mm-small">${US.menuResume}</button>` : ""}<button id="mmDev" class="mm-small">${US.menuDev}</button></div>`, () => {
+    if (last) $("mmContinue").onclick = () => { if (loadGame(last)) afterLoad(); };
+    $("mmNew").onclick = () => showCreation();
+    $("mmLoad").onclick = () => showSaves(showMenu);
+    $("mmImport").onclick = () => importSave(showMenu);
+    if (state) $("mmBack").onclick = () => { closeOverlay(); render(); };
+    $("mmDev").onclick = () => { urlDev = true; devLauncher(); };
+  });
+}
+// The slots screen. back: where Back goes (the main menu, or the game).
+function showSaves(back) {
+  migrateOldSave(); const M = slotMetaAll(), canSave = !!state && state.mode !== "end";
+  const rows = slotIds().map(id => { const m = readSlot(id) ? M[id] || {} : null, label = id === "auto" ? US.slotAuto : US.slotN(id);
+    const btn = (k, t, on) => `<button data-s${k}="${id}"${on ? "" : " disabled"}>${t}</button>`;
+    return `<div class="packrow slotrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0">
+      <div style="width:90px" class="small">${label}</div><div style="flex:1">${slotLine(id, m)}</div>
+      ${id === "auto" ? "" : btn("save", US.slotSave, canSave)}${btn("load", US.slotLoad, !!m)}${btn("exp", US.slotExport, !!m)}${btn("del", US.slotDelete, !!m)}</div>`; }).join("");
+  overlay(`<h2>${US.savesTitle}</h2>${MENU_RUBRIC()}<div style="font-family:var(--font-inline)">${rows}</div>
+    <div class="row" style="margin-top:12px">${state ? `<button id="svExportCur">${US.exportCurrent}</button>` : ""}<button id="svImport">${US.menuImport}</button><button id="svBack">${US.back}</button></div>`, () => {
+    const on = (k, fn) => document.querySelectorAll(`[data-s${k}]`).forEach(b => { b.onclick = () => fn(b.getAttribute(`data-s${k}`)); });
+    on("save", id => { if (readSlot(id) && !confirm(US.confirmOverwrite)) return; writeSlot(id); showSaves(back); });
+    on("load", id => { if (state && state.mode !== "end" && !confirm(US.confirmLoad)) return; if (loadGame(id)) afterLoad(); });
+    on("exp", id => exportSlot(id));
+    on("del", id => { if (confirm(US.confirmDelete)) { deleteSlot(id); showSaves(back); } });
+    if (state) $("svExportCur").onclick = () => exportSlot(null);
+    $("svImport").onclick = () => importSave(() => showSaves(back));
+    $("svBack").onclick = () => (back ? back() : (closeOverlay(), render()));
+  });
+}
+// Autosave: after anything you do in explore mode (once per turn), into the "auto" slot.
+let lastAutoTurn = null;
+function autosaveTick() { if (!state || state.mode !== "explore" || state.turnCount === lastAutoTurn) return; lastAutoTurn = state.turnCount; autosave(); }
 // ======================================================================
 // DEV TOOLS: the dev launcher panel and the #dev=... URL hooks. Only functions and FS.dev live here (the boot block is in boot.js).
 // Open the launcher: Settings > Dev mode, then the Debug button > "Dev launcher", or load the file with #dev=launcher.
@@ -6692,13 +6786,13 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   loadSettings(); applyTheme(); document.addEventListener("keydown", pcKeys); wireTips();
   ["btnLook", "btnSave", "btnLoad", "btnNew", "btnSettings", "btnDebug", "endTurn"].forEach(id => { $(id).textContent = UI_STRINGS[id]; });   // top-bar labels come from UI_STRINGS (src/strings.js)
   $("btnLook").onclick = () => state && showAppearance();
-  $("btnSave").onclick = () => { if (state) { saveGame(); render(); } };
-  $("btnLoad").onclick = () => { loadGame(); render(); };
-  $("btnNew").onclick = () => { if (confirm(US.confirmNew)) showCreation(); };
+  $("btnSave").onclick = () => showSaves(null);   // the slots screen (save / load / export / delete)
+  $("btnLoad").onclick = () => showSaves(null);
+  $("btnNew").onclick = () => { if (!state || state.mode === "end" || confirm(US.confirmMenu)) showMenu(); };   // back to the main menu
   $("btnSettings").onclick = showSettings;
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
   const dev = /^#dev(?:=(.+))?$/.exec(location.hash || "");
-  if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showGate(); }
+  if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; if (settings.adultOk) showMenu(); else showGate(); }
 }
 </script>
 </body>
