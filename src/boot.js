@@ -11,5 +11,5 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   $("btnSettings").onclick = showSettings;
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
   const dev = /^#dev(?:=(.+))?$/.exec(location.hash || "");
-  if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; if (settings.adultOk) showMenu(); else showGate(); }
+  if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showMenu(); }   // no age gate: a private build
 }

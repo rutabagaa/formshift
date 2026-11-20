@@ -205,7 +205,7 @@
 
 /* the character sheet's manuscript rule: a doubled gold line (with a rubric-red hairline between) either side of a pixel ornament */
 .rubric { display: flex; align-items: center; gap: 6px; margin: -2px 0 12px; image-rendering: pixelated; }
-.rubric .rl { flex: 1; height: 5px; background: linear-gradient(#a8893a 0 1px, transparent 1px 2px, #8b2a1f 2px 3px, transparent 3px 4px, #6b5a2a 4px 5px); }
+.rubric .rl { flex: 1; height: 2px; background: var(--brass); }
 .rubric svg { flex: 0 0 auto; }
 
 /* heavy-content event cards (event field warn): a crimson-violet frame and a corner symbol */
@@ -217,29 +217,29 @@
 .look-level { margin: -4px 0 10px; font-family: var(--font-inline); }
 /* main menu + saves (src/menu.js): a full-window title screen in the game's own palette, fonts and frames (PC-98 visual novel style) */
 #mainMenu { position: fixed; inset: 0; z-index: 40; overflow: auto; color: var(--text); font-family: var(--font-ui);
-  background: var(--pc-band-dusk, none) 0 0 / auto 100% repeat-x, repeating-conic-gradient(var(--pc-dither, rgba(201,162,74,.05)) 0 25%, transparent 0 50%) 0 0 / 4px 4px, var(--ink); }
+  background: radial-gradient(ellipse at 50% 40%, var(--panel2) 0%, var(--ink) 70%) fixed; }
 #mainMenu.hidden { display: none; }
 body.menu-open { overflow: hidden; }
-#mainMenu::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0,0,0,.12) 3px 4px); }
 .mm-stage { position: relative; min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
-/* backdrop: a pale moon behind a dithered ring, in game colours */
-.mm-moon { position: fixed; left: 50%; top: 46%; width: min(70vmin, 560px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
-  background: repeating-conic-gradient(rgba(201,162,74,.10) 0 25%, transparent 0 50%) 0 0 / 4px 4px; border: 3px double var(--brass-dim); opacity: .6; }
-.mm-moon::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; border: 1px solid var(--line); }
+/* backdrop: one crisp centred moon ring (fixed square, never stretched) */
+.mm-moon { position: fixed; left: 50%; top: 46%; width: min(64vmin, 520px); height: min(64vmin, 520px); transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--brass-dim); background: radial-gradient(circle, rgba(201,162,74,.07) 0%, rgba(201,162,74,.02) 60%, transparent 70%); }
+.mm-moon::after { content: ""; position: absolute; inset: 12%; border-radius: 50%; border: 1px solid var(--line); }
 .mm-inner { position: relative; width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.mm-titlebox { width: 100%; text-align: center; background: var(--panel); border: 3px double var(--brass-dim); padding: 14px 16px 10px; box-sizing: border-box; }
-.mm-titlebox .rubric { margin: 6px auto 4px; max-width: 80%; }
+.mm-titlebox { width: 100%; text-align: center; background: var(--panel); border: 3px double var(--brass-dim); padding: 14px 16px 12px; box-sizing: border-box; }
+.mm-titlebox .rubric { margin: 8px auto 0; max-width: 80%; }
 .mm-title { margin: 0; font-family: var(--font-fancy, var(--font-title)); font-weight: normal; color: var(--brass); line-height: 1; letter-spacing: 2px;
   font-size: clamp(34px, 11vw, 76px); text-shadow: 3px 3px 0 var(--brass-dim), 6px 6px 0 var(--ink2, #0c0614); }
-.mm-sub { font-family: var(--font-inline); color: var(--muted); letter-spacing: 2px; font-size: 14px; }
 .mm-h2 { margin: 0; font-family: var(--font-fancy, var(--font-title)); font-weight: normal; color: var(--brass); font-size: 34px; text-shadow: 2px 2px 0 var(--brass-dim); }
 .mm-panel { width: 100%; max-width: 360px; background: var(--panel); border: 3px double var(--brass-dim); padding: 6px; box-sizing: border-box; }
 .mm-list { list-style: none; margin: 0; padding: 0; }
-#mainMenu button { background: none; border: 1px solid transparent; color: var(--text); font: inherit; cursor: pointer; padding: 4px 10px; box-shadow: none; border-radius: 0; text-transform: none; letter-spacing: 1px; }
+#mainMenu button { background: none; border: 1px solid transparent; color: var(--text); font: inherit; cursor: pointer; padding: 4px 10px; box-shadow: none; border-radius: 0; text-transform: none; letter-spacing: 1px; outline: none; }
+#mainMenu button:focus, #mainMenu button:focus-visible { outline: none; }
 #mainMenu button:disabled { color: var(--muted); opacity: .5; cursor: default; }
 .mm-item { display: block; width: 100%; text-align: center; font-size: 18px; }
-.mm-item.sel, .mm-item:focus { outline: none; background: var(--brass); color: var(--ink) !important; border-color: var(--brass); }
-.mm-item.mm-small { font-size: 13px; color: var(--muted); margin-top: 6px; }
+#mainMenu .mm-item.sel, #mainMenu .mm-item:hover:not(:disabled), #mainMenu .mm-item:focus-visible { background: var(--panel2); color: var(--brass); border-color: var(--brass); }
+#mainMenu .mm-item.mm-small { font-size: 13px; color: var(--muted); margin-top: 6px; }
+#mainMenu .mm-item.mm-small.sel, #mainMenu .mm-item.mm-small:hover { color: var(--brass); }
 .mm-foot { font-family: var(--font-inline); font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); padding: 3px 10px; }
 .mm-slots { max-width: 640px; padding: 4px 10px; }
 .mm-slot { display: flex; gap: 12px; align-items: center; padding: 6px 2px; border-bottom: 1px solid var(--line); flex-wrap: wrap; font-family: var(--font-inline); }
@@ -248,5 +248,5 @@ body.menu-open { overflow: hidden; }
 .mm-slotinfo { flex: 1; min-width: 160px; }
 .mm-slotinfo .small { font-size: 13px; color: var(--muted); }
 #mainMenu .mm-mini { font-size: 13px; padding: 2px 6px; border-color: var(--brass-dim); }
-#mainMenu .mm-mini:hover:not(:disabled) { background: var(--brass); color: var(--ink); }
+#mainMenu .mm-mini:hover:not(:disabled), #mainMenu .mm-mini:focus-visible { background: var(--panel2); color: var(--brass); border-color: var(--brass); }
 @media (max-width: 420px) { .mm-moon { display: none; } .mm-slotid { width: auto; } .mm-title { letter-spacing: 0; } }

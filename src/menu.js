@@ -47,7 +47,7 @@ function menuKeys(e) {
   e.preventDefault(); e.stopImmediatePropagation();
 }
 if (typeof window !== "undefined") window.addEventListener("keydown", menuKeys, true);
-const menuTitle = sub => `<div class="mm-titlebox"><h1 class="mm-title">Formshift</h1>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}<div class="mm-sub">${sub}</div></div>`;
+const menuTitle = () => `<div class="mm-titlebox"><h1 class="mm-title">Formshift</h1>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}</div>`;
 function showMenu() {
   migrateOldSave(); const last = latestSlot(), live = !!state && state.mode !== "end";
   const items = [];
@@ -56,7 +56,7 @@ function showMenu() {
   items.push({ label: US.menuNew, fn: () => { if (live && !confirm(US.confirmNew)) return; closeMenu(); showCreation(); } },
     { label: US.menuLoad, fn: () => showSaves(showMenu) }, { label: US.menuImport, fn: () => importSave(showMenu) },
     { label: US.menuDev, small: true, fn: () => { closeMenu(); urlDev = true; devLauncher(); } });
-  menuScreen(menuTitle(US.menuSub), items, live ? () => { closeMenu(); render(); } : null);
+  menuScreen(menuTitle(), items, live ? () => { closeMenu(); render(); } : null);
 }
 // The slots screen, same look. back: where Back / Esc goes (the main menu, or the game when null).
 function showSaves(back) {

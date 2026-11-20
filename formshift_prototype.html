@@ -327,7 +327,7 @@
 
 /* the character sheet's manuscript rule: a doubled gold line (with a rubric-red hairline between) either side of a pixel ornament */
 .rubric { display: flex; align-items: center; gap: 6px; margin: -2px 0 12px; image-rendering: pixelated; }
-.rubric .rl { flex: 1; height: 5px; background: linear-gradient(#a8893a 0 1px, transparent 1px 2px, #8b2a1f 2px 3px, transparent 3px 4px, #6b5a2a 4px 5px); }
+.rubric .rl { flex: 1; height: 2px; background: var(--brass); }
 .rubric svg { flex: 0 0 auto; }
 
 /* heavy-content event cards (event field warn): a crimson-violet frame and a corner symbol */
@@ -339,29 +339,29 @@
 .look-level { margin: -4px 0 10px; font-family: var(--font-inline); }
 /* main menu + saves (src/menu.js): a full-window title screen in the game's own palette, fonts and frames (PC-98 visual novel style) */
 #mainMenu { position: fixed; inset: 0; z-index: 40; overflow: auto; color: var(--text); font-family: var(--font-ui);
-  background: var(--pc-band-dusk, none) 0 0 / auto 100% repeat-x, repeating-conic-gradient(var(--pc-dither, rgba(201,162,74,.05)) 0 25%, transparent 0 50%) 0 0 / 4px 4px, var(--ink); }
+  background: radial-gradient(ellipse at 50% 40%, var(--panel2) 0%, var(--ink) 70%) fixed; }
 #mainMenu.hidden { display: none; }
 body.menu-open { overflow: hidden; }
-#mainMenu::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0,0,0,.12) 3px 4px); }
 .mm-stage { position: relative; min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
-/* backdrop: a pale moon behind a dithered ring, in game colours */
-.mm-moon { position: fixed; left: 50%; top: 46%; width: min(70vmin, 560px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
-  background: repeating-conic-gradient(rgba(201,162,74,.10) 0 25%, transparent 0 50%) 0 0 / 4px 4px; border: 3px double var(--brass-dim); opacity: .6; }
-.mm-moon::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; border: 1px solid var(--line); }
+/* backdrop: one crisp centred moon ring (fixed square, never stretched) */
+.mm-moon { position: fixed; left: 50%; top: 46%; width: min(64vmin, 520px); height: min(64vmin, 520px); transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--brass-dim); background: radial-gradient(circle, rgba(201,162,74,.07) 0%, rgba(201,162,74,.02) 60%, transparent 70%); }
+.mm-moon::after { content: ""; position: absolute; inset: 12%; border-radius: 50%; border: 1px solid var(--line); }
 .mm-inner { position: relative; width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.mm-titlebox { width: 100%; text-align: center; background: var(--panel); border: 3px double var(--brass-dim); padding: 14px 16px 10px; box-sizing: border-box; }
-.mm-titlebox .rubric { margin: 6px auto 4px; max-width: 80%; }
+.mm-titlebox { width: 100%; text-align: center; background: var(--panel); border: 3px double var(--brass-dim); padding: 14px 16px 12px; box-sizing: border-box; }
+.mm-titlebox .rubric { margin: 8px auto 0; max-width: 80%; }
 .mm-title { margin: 0; font-family: var(--font-fancy, var(--font-title)); font-weight: normal; color: var(--brass); line-height: 1; letter-spacing: 2px;
   font-size: clamp(34px, 11vw, 76px); text-shadow: 3px 3px 0 var(--brass-dim), 6px 6px 0 var(--ink2, #0c0614); }
-.mm-sub { font-family: var(--font-inline); color: var(--muted); letter-spacing: 2px; font-size: 14px; }
 .mm-h2 { margin: 0; font-family: var(--font-fancy, var(--font-title)); font-weight: normal; color: var(--brass); font-size: 34px; text-shadow: 2px 2px 0 var(--brass-dim); }
 .mm-panel { width: 100%; max-width: 360px; background: var(--panel); border: 3px double var(--brass-dim); padding: 6px; box-sizing: border-box; }
 .mm-list { list-style: none; margin: 0; padding: 0; }
-#mainMenu button { background: none; border: 1px solid transparent; color: var(--text); font: inherit; cursor: pointer; padding: 4px 10px; box-shadow: none; border-radius: 0; text-transform: none; letter-spacing: 1px; }
+#mainMenu button { background: none; border: 1px solid transparent; color: var(--text); font: inherit; cursor: pointer; padding: 4px 10px; box-shadow: none; border-radius: 0; text-transform: none; letter-spacing: 1px; outline: none; }
+#mainMenu button:focus, #mainMenu button:focus-visible { outline: none; }
 #mainMenu button:disabled { color: var(--muted); opacity: .5; cursor: default; }
 .mm-item { display: block; width: 100%; text-align: center; font-size: 18px; }
-.mm-item.sel, .mm-item:focus { outline: none; background: var(--brass); color: var(--ink) !important; border-color: var(--brass); }
-.mm-item.mm-small { font-size: 13px; color: var(--muted); margin-top: 6px; }
+#mainMenu .mm-item.sel, #mainMenu .mm-item:hover:not(:disabled), #mainMenu .mm-item:focus-visible { background: var(--panel2); color: var(--brass); border-color: var(--brass); }
+#mainMenu .mm-item.mm-small { font-size: 13px; color: var(--muted); margin-top: 6px; }
+#mainMenu .mm-item.mm-small.sel, #mainMenu .mm-item.mm-small:hover { color: var(--brass); }
 .mm-foot { font-family: var(--font-inline); font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); padding: 3px 10px; }
 .mm-slots { max-width: 640px; padding: 4px 10px; }
 .mm-slot { display: flex; gap: 12px; align-items: center; padding: 6px 2px; border-bottom: 1px solid var(--line); flex-wrap: wrap; font-family: var(--font-inline); }
@@ -370,7 +370,7 @@ body.menu-open { overflow: hidden; }
 .mm-slotinfo { flex: 1; min-width: 160px; }
 .mm-slotinfo .small { font-size: 13px; color: var(--muted); }
 #mainMenu .mm-mini { font-size: 13px; padding: 2px 6px; border-color: var(--brass-dim); }
-#mainMenu .mm-mini:hover:not(:disabled) { background: var(--brass); color: var(--ink); }
+#mainMenu .mm-mini:hover:not(:disabled), #mainMenu .mm-mini:focus-visible { background: var(--panel2); color: var(--brass); border-color: var(--brass); }
 @media (max-width: 420px) { .mm-moon { display: none; } .mm-slotid { width: auto; } .mm-title { letter-spacing: 0; } }
 /* THEME (PC-98): colours and fonts for the default skin. Only variables, scoped to html.theme-pc98; src/layout_pc98.css uses them.
    The Classic skin is src/theme.css. Pink lust and takeover card colours are deliberately NOT overridden (the lust flood looks the same in both). */
@@ -604,7 +604,7 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
 <body>
 <div id="app">
   <div id="header" class="panel">
-    <div id="title"><span id="titleName">Formshift</span><small id="hdrVer">v0.5 prototype · adults only</small></div>
+    <div id="title"><span id="titleName">Formshift</span><small id="hdrVer">v0.5 prototype</small></div>
     <div id="topLoc" class="pc98-only"></div>
     <div id="clockBox" class="pc98-only"></div>
     <div class="row">
@@ -5888,7 +5888,7 @@ function recoverShip(how) {
 const UI_STRINGS = {
   // top bar (src/head.html ids; set at boot)
   btnLook: "Look at yourself", btnSave: "Save", btnLoad: "Load", btnNew: "Menu", btnSettings: "Settings", btnDebug: "Debug", endTurn: "Pass",
-  version: v => `v${v} prototype · adults only`,
+  version: v => `v${v} prototype`,
   // PC-98 skin (src/ui_pc98.js): panel titles, the COMMAND strip, the scene window, narrow-screen tabs, Settings
   statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
@@ -5951,7 +5951,7 @@ const UI_STRINGS = {
   settingsTitle: "Content settings", settingsNote: "Stored in this browser only. They apply immediately.",
   setHide: "Hide explicit text (scenes fade to black; appearance is reduced to a summary)", setTheft: "Disable body swaps (the Imp does not offer the Deal)",
   setBad: "Disable bad ends (you are pulled back from the edge)", setDev: "Developer mode (shows transformation progress and the Debug button)",
-  menuSub: "Adults only", menuKeys: "Arrows to move · Enter to choose · Esc to go back", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
+  menuKeys: "Arrows to move · Enter to choose · Esc to go back", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
   savesTitle: "Saves", slotAuto: "Autosave", slotN: n => "Slot " + n, slotEmpty: "Empty", slotWhen: (d, t, loc) => `Day ${d}, ${t}${loc ? " - " + loc : ""}`,
   slotSave: "Save", slotLoad: "Load", slotExport: "Export", slotDelete: "Delete", exportCurrent: "Export current game", back: "Back",
   confirmOverwrite: "Overwrite this slot?", confirmLoad: "Load this save? Unsaved progress is lost.", confirmDelete: "Delete this save?", confirmMenu: "Go to the main menu? Unsaved progress is lost.",
@@ -5961,7 +5961,7 @@ const UI_STRINGS = {
   shipTaken: "(placeholder) Over the boards you watch your old body stroll down the jetty, cast off your ship's lines, and sail out of the harbour in her.",
   shipBackHunt: "(placeholder) With them beaten, you take back your ship's papers and keys. She's yours again, tied up at the dock.",
   shipBackOffice: "(placeholder) Word comes from the harbour office: the Crown has brought your ship in. She's waiting at the dock.",
-  gateTitle: "Formshift", gateText: "This is an adult game.", gateOk: "I confirm I am 18+",
+  
   whoTitle: "Who are you?", name: "Name", proLabel: "Pronouns", attractedTo: "Attracted to", attractedNote: "(nudges lust dealt and taken against enemies you are, or are not, attracted to)", origin: "Origin", bodyLabel: "Body",
   sexF: "female (pussy, breasts)", sexM: "male (cock, flat chest)", originNote: "Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.", begin: "Begin",
   proOpts: [["he", "he/him"], ["she", "she/her"], ["they", "they/them"]]
@@ -6413,11 +6413,6 @@ function showSettings() {
   overlay(`<h2>${US.settingsTitle}</h2>${settingsHtml()}<button id="ovClose">${US.done}</button>`,
     () => { $("ovClose").onclick = () => { readSettings(); closeOverlay(); render(); }; });
 }
-function showGate() {   // v0.6: just the age confirmation; content settings live in the Settings menu
-  overlay(`<h2>${US.gateTitle}</h2><p>${US.gateText}</p><button id="ovEnter">${US.gateOk}</button>`, () => {
-    $("ovEnter").onclick = () => { settings.adultOk = true; saveSettings(); showMenu(); };
-  });
-}
 const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
 const PRO_OPTS = US.proOpts;
 const ORIENT_OPTS = Object.keys(ORIENTATIONS).map(k => [k, ORIENTATIONS[k]]);
@@ -6670,7 +6665,7 @@ function menuKeys(e) {
   e.preventDefault(); e.stopImmediatePropagation();
 }
 if (typeof window !== "undefined") window.addEventListener("keydown", menuKeys, true);
-const menuTitle = sub => `<div class="mm-titlebox"><h1 class="mm-title">Formshift</h1>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}<div class="mm-sub">${sub}</div></div>`;
+const menuTitle = () => `<div class="mm-titlebox"><h1 class="mm-title">Formshift</h1>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}</div>`;
 function showMenu() {
   migrateOldSave(); const last = latestSlot(), live = !!state && state.mode !== "end";
   const items = [];
@@ -6679,7 +6674,7 @@ function showMenu() {
   items.push({ label: US.menuNew, fn: () => { if (live && !confirm(US.confirmNew)) return; closeMenu(); showCreation(); } },
     { label: US.menuLoad, fn: () => showSaves(showMenu) }, { label: US.menuImport, fn: () => importSave(showMenu) },
     { label: US.menuDev, small: true, fn: () => { closeMenu(); urlDev = true; devLauncher(); } });
-  menuScreen(menuTitle(US.menuSub), items, live ? () => { closeMenu(); render(); } : null);
+  menuScreen(menuTitle(), items, live ? () => { closeMenu(); render(); } : null);
 }
 // The slots screen, same look. back: where Back / Esc goes (the main menu, or the game when null).
 function showSaves(back) {
@@ -6912,7 +6907,7 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   $("btnSettings").onclick = showSettings;
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
   const dev = /^#dev(?:=(.+))?$/.exec(location.hash || "");
-  if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; if (settings.adultOk) showMenu(); else showGate(); }
+  if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showMenu(); }   // no age gate: a private build
 }
 </script>
 </body>

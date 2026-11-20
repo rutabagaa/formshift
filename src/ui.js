@@ -444,11 +444,6 @@ function showSettings() {
   overlay(`<h2>${US.settingsTitle}</h2>${settingsHtml()}<button id="ovClose">${US.done}</button>`,
     () => { $("ovClose").onclick = () => { readSettings(); closeOverlay(); render(); }; });
 }
-function showGate() {   // v0.6: just the age confirmation; content settings live in the Settings menu
-  overlay(`<h2>${US.gateTitle}</h2><p>${US.gateText}</p><button id="ovEnter">${US.gateOk}</button>`, () => {
-    $("ovEnter").onclick = () => { settings.adultOk = true; saveSettings(); showMenu(); };
-  });
-}
 const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
 const PRO_OPTS = US.proOpts;
 const ORIENT_OPTS = Object.keys(ORIENTATIONS).map(k => [k, ORIENTATIONS[k]]);
