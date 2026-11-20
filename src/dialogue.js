@@ -81,12 +81,12 @@ function endTalk() {
   if (E.fx) applyFx(E.fx, "choice");
   if (E.next && state.mode === "explore") runScene(E.next, null, true);
 }
-// ---- speech filters (player lines). A hand-written choice `alt` wins; otherwise the first SPEECH_FILTERS entry whose cond holds rewrites the line, shown as ~~original~~ new.
+// ---- speech filters (player lines). A hand-written choice `alt` wins; otherwise the first SPEECH_FILTERS entry whose cond holds rewrites the line. Only the altered line shows.
 function playerLine(ch) {
   const alt = (ch.alt || []).find(a => checkCond(a.cond)); if (alt) return prose(alt.text);
   const raw = prose(ch.text), f = ch.filter === false ? null : SPEECH_FILTERS.find(x => checkCond(x.cond)); if (!f) return raw;
   if (f.cond && f.cond.curse) feel(state.player, f.cond.curse);   // a curse that changes how you talk has been felt
-  const out = speechRule(f.rule, raw); return out === raw ? raw : "~~" + raw + "~~ " + out;
+  return speechRule(f.rule, raw);
 }
 const lineRand = (s, k) => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; };   // stable per line: filters do not flicker on re-render
 function speechRule(rule, s) {
@@ -95,7 +95,26 @@ function speechRule(rule, s) {
   if (rule === "stammer") { let done = 0; return mapWords((w, i) => (done < 2 && /^[A-Za-z]/.test(w) && lineRand(s, i) < 0.5 && ++done ? w[0] + "-" + w : w)); }
   if (rule === "drunk") return mapWords((w, i) => (lineRand(s, i) < 0.3 ? w.replace(/s/g, "sh").replace(/([aeiou])/, "$1$1") : w));
   if (rule === "bimbo") return mapWords((w, i) => (lineRand(s, i) < 0.15 ? "like, " + w : w)).replace(/[.!?]?$/, m => (m === "?" ? "?" : "!") + " Hehe.");
-  if (rule === "feral") { const sc = (derive(state.player).nonhuman || 0) / VISIBLE.length;   // 0..1: share of visible parts that are not human
-    return mapWords((w, i) => (lineRand(s, i) < sc * 0.6 ? (lineRand(w, i) < 0.5 ? "*grr*" : "*huff*") : w)); }
+  const sc = (derive(state.player).nonhuman || 0) / VISIBLE.length;   // 0..1: share of visible parts that are not human
+  const keepCase = (w, r) => (/^[A-Z]/.test(w) ? r.charAt(0).toUpperCase() + r.slice(1) : r);
+  const swap = (table, p) => mapWords((w, i) => { const m = w.match(/^([A-Za-z']+)(.*)$/); if (!m || lineRand(s, i + 7) >= p) return w; const lo = m[1].toLowerCase(), r = table(lo, i); return r == null ? w : keepCase(m[1], r) + m[2]; });
+  // goblin (Trixie): cockney-ish and crude. Dropped h's and g's, ya / yer / me, a cheeky tag on the end.
+  if (rule === "goblin") {
+    const G = { you: "ya", your: "yer", "you're": "yer", my: "me", yes: "yeah", no: "nah", the: "tha", them: "'em", is: "is", "isn't": "innit", nothing: "nuffin", something: "summat", what: "wot", think: "fink", with: "wiv", about: "'bout", hello: "oi", hey: "oi" };
+    const out = swap((w, i) => G[w] != null ? G[w] : /^h[aeiou]/.test(w) ? "'" + w.slice(1) : /ing$/.test(w) ? w.slice(0, -1) + "'" : null, 0.35 + sc * 0.65);
+    return lineRand(s, 3) < 0.5 + sc * 0.4 ? out.replace(/[.!?]?$/, m => (m === "?" ? ", yeah?" : ", gorgeous" + (m || "."))) : out; }
+  // fennec (Alyssa): sweet and breathy. Soft r's and l's, little yips, a purr on the end.
+  if (rule === "fennec") {
+    const out = swap(w => w.length > 2 ? w.charAt(0) + w.slice(1).replace(/[rl]/g, "w") : null, 0.3 + sc * 0.5);
+    const yips = out.split(" ").map((w, i) => (i > 0 && lineRand(s, i + 11) < sc * 0.2 ? "*yip* " + w : w)).join(" ");
+    return yips.replace(/[.!?]?$/, m => (m || "") + "~") + (lineRand(s, 5) < sc * 0.5 ? " *Mmh.*" : ""); }
+  // gnoll (Mudge): thick and giggly. Articles dropped, I is "Mudge"-style "me", long words mangled, giggles in between.
+  if (rule === "gnoll") {
+    const out = swap((w, i) => (w === "the" || w === "a" || w === "an") ? "" : w === "i" ? "me" : w === "am" ? "is" : w.length > 6 ? w.slice(0, 4) + "-thing" : null, 0.4 + sc * 0.5)
+      .replace(/\s{2,}/g, " ").trim();
+    const giggles = out.split(" ").map((w, i) => (i > 0 && lineRand(s, i + 13) < sc * 0.25 ? "*hehe* " + w : w)).join(" ");
+    return giggles.replace(/[.!?]?$/, m => (m || ".") + " Hehehe."); }
+  if (rule === "feral") { const N = SPECIES_NOISE[mainSpecies(state.player)] || SPECIES_NOISE._;
+    return mapWords((w, i) => (lineRand(s, i) < sc * 0.6 ? N[Math.floor(lineRand(w, i) * N.length)] : w)); }
   return s;
 }

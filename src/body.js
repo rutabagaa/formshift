@@ -236,6 +236,7 @@ function checkCond(k, c) {
   if (k.flag && !(state.flags || {})[k.flag]) return false;
   if (k.notFlag && arr(k.notFlag).some(f => (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
+  if (k.mainSpecies && !arr(k.mainSpecies).includes(mainSpecies(c))) return false;   // the species most of the body is (speech voices)
   if (k.inHeat != null && inHeat(c) !== !!k.inHeat) return false;   // a heat trait's on-days (Alyssa)
   if (k.bred != null && (c.bredUntil > state.clock) !== !!k.bred) return false;   // bred and it took: quiet for a while (Trixie)
   if (k.wearing && !arr(k.wearing).every(s => wornIn(c, s))) return false;   // clothing slots: upper, lower, under, acc1..acc3 (or an item id)

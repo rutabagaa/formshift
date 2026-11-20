@@ -10,7 +10,7 @@ const SCENE_FX = ["correctName", "bred", "stocksDecline", "stripClothes", "stock
 const CARD_FX = ["selfStat", "foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mental", "selfMental", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow", "cowgirl"];
 const CARD_KEYS = ["text", "tags", "fx", "trig", "replaces", "cd", "tele", "keepOnSwap", "exhaust", "unplayable", "clear", "junk", "filler", "tf", "sp", "takeover", "level", "needAny", "needTag", "notTag", "kink", "item", "flavor", "dumbAs"];
 const COND_KEYS = ["incomeActive", "notIncome", "presents", "hasCock", "hasPussy", "npcWants", "npcAway", "npcHere", "tamFundGte", "tamFundLt", "tamFundAfford", "part", "mutCard", "tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
-  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "fit", "fitVag", "fitAss", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "inHeat", "bred", "wearing", "notWearing"];
+  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "fit", "fitVag", "fitAss", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "mainSpecies", "inHeat", "bred", "wearing", "notWearing"];
 const ENEMY_KEYS = ["level", "deck", "name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mental", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice"];
 const BLURB_MAX = 60;   // event card line length
 const EVENT_KEYS = ["blurb", "warn", "r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique", "sentence"];
@@ -415,7 +415,7 @@ function check(ctx) {
       });
     });
   });
-  T.SPEECH_FILTERS.forEach(f => { if (!["stammer", "bimbo", "feral", "drunk"].includes(f.rule)) errors.push(`src/constants.js: SPEECH_FILTERS "${f.id}": unknown rule "${f.rule}"`); });
+  T.SPEECH_FILTERS.forEach(f => { if (!["stammer", "bimbo", "feral", "drunk", "goblin", "fennec", "gnoll"].includes(f.rule)) errors.push(`src/constants.js: SPEECH_FILTERS "${f.id}": unknown rule "${f.rule}"`); });
   // ---- prose cross-references (warnings): [if ...] conds and scoped tags in every content string
   const PROSE_WORDS = new Set(["first", "likesmen", "likeswomen", "scaled", "day", "morning", "afternoon", "evening", "night", "prej", "firstvisit", "likes", "dislikes", "formchanged", "prejfirst"]);
   const FIT_WORDS = ["small", "big", "ok", "prefer"];

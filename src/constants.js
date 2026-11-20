@@ -290,10 +290,16 @@ const DANGER = { safe: { chance: 0, label: "Safe" }, rough: { chance: 0.25, labe
 const STAGE_RATCHET = true;   // true: NPC stages at or above 0 never drop once reached (only negative stages can take over); false: stages follow the value both ways
 const TALK_HOURS = 1;   // a conversation costs this many hours unless the conversation sets h
 // Speech filters rewrite the player's dialogue lines (the original is shown struck through). First match wins; a hand-written choice `alt` always beats them.
-// rule: stammer | bimbo | feral | drunk (src/dialogue.js). feral scales with how many visible parts are non-human.
+// rule: stammer | bimbo | drunk | goblin | fennec | gnoll | feral (src/dialogue.js). The species voices and feral scale with how many visible parts are non-human.
+// The three convict species have their own voices (cond mainSpecies); any other mostly-beast body gets feral, with its species' noises (SPECIES_NOISE). Plain humans: none.
 const SPEECH_FILTERS = [
   { id: "stammer", cond: { curse: "Hair Trigger" }, rule: "stammer" },
   { id: "drunk", cond: { status: "drunk" }, rule: "drunk" },
   { id: "bimbo", cond: { flag: "bimbo" }, rule: "bimbo" },   // no bimbo curse exists yet: the flag stands in for it
+  { id: "goblin", cond: { mainSpecies: "goblin" }, rule: "goblin" },
+  { id: "fennec", cond: { mainSpecies: "fennec" }, rule: "fennec" },
+  { id: "gnoll", cond: { mainSpecies: "gnoll" }, rule: "gnoll" },
   { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
 ];
+const SPECIES_NOISE = { canine: ["*wuff*", "*arf*"], rat: ["*squeak*", "*chitter*"], pig: ["*oink*", "*snort*"], bull: ["*snort*", "*mmrf*"], equine: ["*nicker*", "*whinny*"],
+  corvid: ["*caw*", "*krr*"], otter: ["*chirp*", "*squeak*"], stag: ["*snort*", "*bell*"], demon: ["*hss*"], _: ["*grr*", "*huff*"] };
