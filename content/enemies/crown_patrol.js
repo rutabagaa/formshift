@@ -3,9 +3,10 @@
 FS.enemy("crown_patrol", { name: "Crown Marine", species: "human", archetype: "lawman", sex: "m", hp: 40, reason: "none",
     body: { form: "human", sex: "m", pro: "he", height: 185, coin: 10 },
     tags: ["crown"], kinkTags: ["uniform"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
-    lust: { max: 45, resist: 2, likes: [], dislikes: [], note: "[placeholder] By the book." },
-    desc: `[placeholder: a Crown marine in white and brass, with your poster in his belt]`,
+    lust: { max: 45, resist: 2, likes: [], dislikes: [], note: "By the book." },
+    desc: `A Crown marine in a white coat and brass buttons, with a boarding axe on his belt and a rolled-up wanted poster tucked in beside it. He's very clean, and very upright, and he looks at you like a sum that won't come out right.`,
     mental: 30, weak: "mental", goal: "hp", moves: ["Boarding Axe", "Wink and Grin"] });
-FS.scene("win_crown_patrol", { text: `[placeholder: the marine goes down; the Crown will hear about this]`, fx: [{ k: "bounty", f: "crown", n: 100 }] });
-FS.scene("lose_crown_patrol", { text: `[placeholder: the marine claps you in irons and marches you to the cells]`, fx: [{ k: "prison" }] });
-FS.scene("prison_release", { text: `[placeholder: the cell door opens; your time is served and the Crown's slate is clean][if flag:ship_impounded] (placeholder: your ship is still impounded: the harbour office can tell you more)[/if]`, fx: [{ k: "clearBounty", f: "crown" }] });
+FS.scene("win_crown_patrol", { text: `The marine goes down hard and stays down, groaning, cap rolled off and coat not nearly so white as it was. Your poster has come loose from his belt, and it flaps away on the wind. Somewhere nearby, a whistle starts blowing, then another. The Crown is going to hear about this, and it isn't going to like it.`, fx: [{ k: "bounty", f: "crown", n: 100 }] });
+FS.scene("lose_crown_patrol", { text: `The marine knocks your legs out from under you and is on your back before you've finished falling, a knee between your shoulders and a pair of heavy iron cuffs going on your wrists, click, click. "[name], by order of the Crown Maritime Company, you're under arrest." He hauls you up by the collar and marches you off to the cells[if stank], breathing through his mouth most of the way[/if], while everyone nearby stops what they're doing to watch you go.`, fx: [{ k: "prison" }] });
+FS.scene("prison_release", { text: `The key turns in your door at last, and a marine jerks a thumb up the stairs. "Time's up, [name]. Out you get." Up in the front office, a clerk finds your entry in a fat ledger, draws a neat line through it, and slides your things back across the desk. "The Company considers the matter settled. Try to keep it that way." Then you're out on the quay, blinking in the light, with the gulls and the smell of the harbour and a clean slate.[if flag:ship_impounded]
+Your ship is still sitting under the Crown's lock and chain at the end of the jetty, though. The harbour office will know what it costs to get it back.[/if]`, fx: [{ k: "clearBounty", f: "crown" }] });

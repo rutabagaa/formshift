@@ -2,8 +2,9 @@
 FS.enemy("gnoll", { name: "Gnoll", species: "gnoll", archetype: "brute", sex: "m", hp: 42, reason: "none",
     body: { form: "gnoll", sex: "m", pro: "he", torso: "obese", coin: 6, traits: ["stank", "pithair", "butthair"] },
     tags: ["gnoll", "furred"], kinkTags: ["musky", "huge"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
-    lust: { max: 40, resist: 0, likes: [], dislikes: [], note: "[placeholder] Loud, filthy and shameless." },
-    desc: `[placeholder: a huge, fat, spotted gnoll, and you can smell him from here]`,
+    lust: { max: 40, resist: 0, likes: [], dislikes: [], note: "Loud, filthy and shameless." },
+    desc: `[if species:gnoll]A huge, fat, spotted gnoll, belly first, with sweat-dark tufts of hair poking out of his armpits and a wheezy giggle, and you can smell him from here.[else]It's Mudge, wearing your old body - [race], [legs] and all - and making himself very much at home in it. There's a grease stain down the front, the whole of it smells of cheap rum and somebody else's bed, and [if cock]your old cock is half-hard and on show for anybody who looks[else]it's sitting with its knees wide open for anybody who looks[/if]. It grins at you with Mudge's grin. "Hehehe. Hello, Mudge."[/if]`,
     mental: 28, weak: "mental", goal: "lust", moves: ["Belly Flop", "Wink and Grin", "Boarding Axe"] });
-FS.scene("win_gnoll", { text: `[placeholder: the gnoll goes down, cackling]` });
-FS.scene("lose_gnoll", { text: `[placeholder: the gnoll sits on you]` });
+FS.scene("win_gnoll", { text: `The gnoll goes down on his back with a thump that shakes the boards, belly heaving, and lies there cackling up at the sky like you've told him the best joke he ever heard. "Hehehe. Oof. Strong one, aren't you?" He rolls onto his side, and doesn't get up, and the smell of him follows you a good way after you've gone.` });
+FS.scene("lose_gnoll", { text: `You end up on your back, and before you can roll clear, the gnoll sits on you. All of him: the huge, sweaty belly spreads over your [if tiny]whole body[else]chest and middle[/if], his hairy rump settles square on your [if cock]crotch[else]hips[/if], and the smell closes over you, hot and sour and thick enough to chew. He wriggles about to get comfortable, giggling, and grinds slow while you squirm underneath. "Hehehe. Comfy. Stay a while."
+By the time he gets bored and heaves himself off, you're [if cock]hard[else]wet[/if] and dizzy, and you smell of him.` });

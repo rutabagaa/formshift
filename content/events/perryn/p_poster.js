@@ -1,7 +1,8 @@
 // The Crown's wanted poster: a fixed card in Crown ports (CROWN_PORTS) while you're wanted, i.e. your body has a Crown bounty AND still looks like the form on the poster
 // (c.wantedAs.crown). Change enough (a TF, a swap) and the poster stops being you. Placeholder: Writer fills it in.
 FS.event("p_poster", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 0, to: 24 }, cond: { wanted: "crown" },
-    blurb: "[placeholder: a fresh Crown poster on the noticeboard.]", title: "Wanted", h: 0,
-    text: `[placeholder: a wanted poster for [wantedname]: a [race] much like you, [bounty] coin, by order of the Crown Maritime Company]`,
-    choices: [{ text: "[placeholder: tear it down]", fx: [{ k: "bounty", f: "crown", n: 50 }], next: "poster_torn" }, { text: "Leave" }] });
-FS.scene("poster_torn", { text: `[placeholder: you tear it down; someone saw]` });
+    blurb: "A fresh Crown poster is nailed to a post.", title: "Wanted", h: 0,
+    text: `A fresh poster has been nailed up on the post by the harbour steps, the paper still stiff and the ink still dark. WANTED, it says across the top, in big Crown capitals, and under that, [wantedname], and under that is a drawing of you, [race] and all, done by someone who clearly got a good look. At the bottom, in smaller letters: [bounty] coin, payable to any Crown officer on delivery of the above, by order of the Crown Maritime Company.
+[pick]A pair of seal-folk are reading it, and they look from the poster to you, and back again.[|]Somebody has already drawn a moustache on it.[|]A gull is sitting on the post above it, and has not been kind to it.[/pick]`,
+    choices: [{ text: "Tear it down.", fx: [{ k: "bounty", f: "crown", n: 50 }], next: "poster_torn" }, { text: "Leave" }] });
+FS.scene("poster_torn", { text: `You rip the poster off its nail, screw it up into a ball, and toss it in the water, and you've only just turned round when somebody shouts "Oi!" Half the dock is looking at you, and one of them is already off up the steps toward the harbour office at a run. By morning there'll be a new poster on that post, and a bigger number on it.` });

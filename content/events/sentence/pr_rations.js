@@ -1,3 +1,3 @@
 // A prison card (dealt only while you serve a prison sentence; placeholder text: Writer fills it in).
-FS.event("pr_rations", { r: "common", at: "sentence", sentence: "prison", blurb: "[placeholder] Rations.", title: "Rations", h: 2,
-    text: `[placeholder: something grey on a tin plate]`, fx: [{ k: "hp", n: 3 }] });
+FS.event("pr_rations", { r: "common", at: "sentence", sentence: "prison", blurb: "A tin plate slides under the door.", title: "Rations", h: 2,
+    text: `A tin plate scrapes in under the door: a heel of hard bread, a lump of something grey that might once have been fish, and a cup of water with a dead fly floating in it. [pick]"Eat up, convict."[|]"Compliments of the Company."[|]"Don't say we never feed you."[/pick] You fish out the fly and eat every last bit of it, and you feel a little better after.`, fx: [{ k: "hp", n: 3 }] });

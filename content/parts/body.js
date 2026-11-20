@@ -13,7 +13,7 @@ FS.part("torso", "stocky", { name: "stocky build", noun: "build", species: null,
 
 FS.part("torso", "soft", { name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
 
-FS.part("torso", "obese", { name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `(placeholder) You are fat: a huge, heavy gut, thick rolls at your sides and thighs that rub when you walk.` });
+FS.part("torso", "obese", { name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `You are fat: a huge, heavy gut that sags down over your lap, thick rolls at your sides, and big thighs that rub together when you walk.` });
 FS.part("torso", "wiry", { name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles and a metabolism that treats dinner as a suggestion.` });
 
 FS.part("chest", "flat", { name: "flat chest", noun: "chest", species: null, tags: ["flat"],

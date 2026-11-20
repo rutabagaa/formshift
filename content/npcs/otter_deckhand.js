@@ -2,7 +2,7 @@
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
 FS.npc("otter_deckhand", { name: "Tam", pro: "he", attracted: { presents: "masc" },   // only warms to masc-presenting players
     species: "otter", sex: "m", crew: "now",
-  intro: `[placeholder: a short intro. The otter deckhand is mending a net and looks up as you come over]`, note: "[placeholder] Tam. A lewd otter deckhand, into guys. Easygoing, takes a lot, likes a lot.",
+  intro: `Tam is a lean, scruffy otter with a deckhand's rough paws and a grin that's never far off, who spends his days on whatever boat needs hands and his evenings drinking the pay on Market Street. [if evening]He's propped on a stool at the end of the bar with a grog in his paw[else]He's sitting on a crate on the docks, mending a net[/if], and he looks up as you come over[if wants], and takes his time looking you over, too[/if].`, note: "Tam. A lewd otter deckhand, into guys. Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
     prejudice: { monstrous: "wary", demon: "wary" },
     affection: { start: 0 }, lust: { start: 10 },

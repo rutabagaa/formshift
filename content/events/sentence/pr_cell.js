@@ -1,3 +1,4 @@
 // A prison card (dealt only while you serve a prison sentence; placeholder text: Writer fills it in).
-FS.event("pr_cell", { r: "common", at: "sentence", sentence: "prison", blurb: "[placeholder] Four Walls.", title: "Four Walls", h: 2,
-    text: `[placeholder: the cell, the damp, the hours]` });
+FS.event("pr_cell", { r: "common", at: "sentence", sentence: "prison", blurb: "The cell is cold and damp.", title: "Four Walls", h: 2,
+    text: `The Crown keeps its cells down in the cellars under the harbour, below the waterline at high tide, and you can tell: the walls sweat, the straw is wet through, and the only light comes from a barred slot up near the ceiling, where you can watch boots and hooves go past on the quay. There's a bucket in one corner and a plank bed chained to the wall[if taur], which is no use at all to a [race], so you bed down in the straw instead[else][if tiny], which you have to climb up onto[/if][/if].
+You [pick]count the stones in the wall, and lose count, and start again[|]listen to the tide come in through the stones and go out again[|]scratch a line into the wall, under a long row of other people's lines[/pick]. The hours go by very slowly.` });

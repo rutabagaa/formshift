@@ -1,3 +1,4 @@
 // A prison card (dealt only while you serve a prison sentence; placeholder text: Writer fills it in).
-FS.event("pr_guard", { r: "common", at: "sentence", sentence: "prison", blurb: "[placeholder] The Guard.", title: "The Guard", h: 2,
-    text: `[placeholder: a guard looks in on you]`, fx: [{ k: "mental", n: -2 }] });
+FS.event("pr_guard", { r: "common", at: "sentence", sentence: "prison", blurb: "A guard looks in on you.", title: "The Guard", h: 2,
+    text: `Keys rattle, and a Crown marine looks in through the bars of your door: [pick]a young lion with his mane still coming in, who seems to think the job is beneath him[|]a big grey unicorn with a chipped horn, who has plainly done this a thousand times[|]a broad-shouldered lioness with her cap pushed back[/pick].
+"[pick]Still breathing in there? Good.[|]Look at the state of you.[|]Not so pleased with yourself now, are we, [name]?[/pick]" The guard looks you over, slow and thorough, the way you'd look over a fish at market[if stank], then steps right back from the bars with a wrinkled nose[else], lingering on your [if breasts]chest[else][legs][/if] rather longer than a guard has any call to[/if], and goes off down the corridor to tell the others something that has them all laughing.`, fx: [{ k: "mental", n: -2 }] });
