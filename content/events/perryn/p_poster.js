@@ -3,5 +3,5 @@
 FS.event("p_poster", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 0, to: 24 }, cond: { wanted: "crown" },
     blurb: "[placeholder: a fresh Crown poster on the noticeboard.]", title: "Wanted", h: 0,
     text: `[placeholder: a wanted poster: a [race] much like you, [bounty] coin, by order of the Crown Maritime Company]`,
-    choices: [{ text: "[placeholder: tear it down]", fx: [{ k: "bounty", f: "crown", n: 5 }], next: "poster_torn" }, { text: "Leave" }] });
+    choices: [{ text: "[placeholder: tear it down]", fx: [{ k: "bounty", f: "crown", n: 50 }], next: "poster_torn" }, { text: "Leave" }] });
 FS.scene("poster_torn", { text: `[placeholder: you tear it down; someone saw]` });

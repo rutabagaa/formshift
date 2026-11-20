@@ -724,7 +724,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 23;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 24;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -759,12 +759,12 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // BOUNTY (per faction, rep's dark twin): coin on the head of a BODY (c.bounty[faction]; the poster's form in c.wantedAs[faction]), so it goes with the body in a swap.
 // You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
 // Crown patrols: in a Crown port or at sea, while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
-const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 20, per: 0.004, max: 0.35 };
+const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
-const PRISON_HOURS = 24, BOUNTY_IMPOUND = 50, IMPOUND_FEE = 60, PARDON_REP = 10;
+const PRISON_HOURS = 24, BOUNTY_IMPOUND = 500, IMPOUND_FEE = 600, PARDON_REP = 10;
 // The Crown stocks (Southern Docks): the convict's sentence is STOCKS_HOURS and their bounty STOCKS_BOUNTY (yours if you take their body); escaping multiplies a bounty by ESCAPE_BOUNTY_X.
-const STOCKS_HOURS = 12, STOCKS_BOUNTY = 40, ESCAPE_BOUNTY_X = 2;
+const STOCKS_HOURS = 12, STOCKS_BOUNTY = 400, ESCAPE_BOUNTY_X = 2;
 // Tam's fund (the coin you have given him toward his own ship or a mana-engine): npcRec("otter_deckhand").fund, capped at TAM_FUND_GOAL.
 // The loan outcome: Tam works his own ship and pays you TAM_LOAN_INCOME coin a day for good (an income stream, see INCOME in src/player.js).
 // Tam's crew route (instead of the fund): offered once his affection reaches TAM_CREW_AFFECTION. His attraction gate (masc only) makes it masc-only for now.
@@ -2287,7 +2287,7 @@ FS.enemy("crown_patrol", { name: "Crown Marine", species: "human", archetype: "l
     lust: { max: 45, resist: 2, likes: [], dislikes: [], note: "[placeholder] By the book." },
     desc: `[placeholder: a Crown marine in white and brass, with your poster in his belt]`,
     mental: 30, weak: "mental", goal: "hp", moves: ["Boarding Axe", "Wink and Grin"] });
-FS.scene("win_crown_patrol", { text: `[placeholder: the marine goes down; the Crown will hear about this]`, fx: [{ k: "bounty", f: "crown", n: 10 }] });
+FS.scene("win_crown_patrol", { text: `[placeholder: the marine goes down; the Crown will hear about this]`, fx: [{ k: "bounty", f: "crown", n: 100 }] });
 FS.scene("lose_crown_patrol", { text: `[placeholder: the marine claps you in irons and marches you to the cells]`, fx: [{ k: "prison" }] });
 FS.scene("prison_release", { text: `[placeholder: the cell door opens; your time is served and the Crown's slate is clean][if flag:ship_impounded] (placeholder: your ship is still impounded: the harbour office can tell you more)[/if]`, fx: [{ k: "clearBounty", f: "crown" }] });
 CUR_FILE = "content/enemies/fennec.js";
@@ -2741,7 +2741,7 @@ CUR_FILE = "content/events/perryn/p_poster.js";
 FS.event("p_poster", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 0, to: 24 }, cond: { wanted: "crown" },
     blurb: "[placeholder: a fresh Crown poster on the noticeboard.]", title: "Wanted", h: 0,
     text: `[placeholder: a wanted poster: a [race] much like you, [bounty] coin, by order of the Crown Maritime Company]`,
-    choices: [{ text: "[placeholder: tear it down]", fx: [{ k: "bounty", f: "crown", n: 5 }], next: "poster_torn" }, { text: "Leave" }] });
+    choices: [{ text: "[placeholder: tear it down]", fx: [{ k: "bounty", f: "crown", n: 50 }], next: "poster_torn" }, { text: "Leave" }] });
 FS.scene("poster_torn", { text: `[placeholder: you tear it down; someone saw]` });
 CUR_FILE = "content/events/perryn/p_ropes.js";
 FS.event("p_ropes", { r: "local", at: "perryn", area: "underdock", blurb: "Rope bridges sway between the houses.", title: "The Rope Bridges", h: 2, text: `[placeholder: rope bridges sway between the houses]`,
@@ -3174,6 +3174,10 @@ const MIGRATIONS = [
     [["canine_", "retriever"], ["equine_", "clydesdale"]].forEach(([pre, n]) => { const g = gens.find(x => x.startsWith(pre));
       if (g) { F["met_" + n] = true; if (!F[n + "_gave"]) F[n + "_gave"] = g.endsWith("_m") ? "cock" : "pussy"; }
       else if (!F[n + "_took"]) { delete F["met_" + n]; delete F[n + "_gave"]; } });   // no canine / equine body anywhere and nothing recorded: that outcome never fired
+    return s; } },
+  { from: 23, note: "v0.11.6: bounties are ten times bigger", run: s => {
+    const x10 = b => { if (b && b.bounty) Object.keys(b.bounty).forEach(f => { b.bounty[f] = Math.round(b.bounty[f] * 10); }); };
+    x10(s.player); Object.values(s.thieves || {}).forEach(t => x10(t && t.rec));
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
@@ -5379,7 +5383,7 @@ function addBounty(f, n, x) {
 function clearBounty(f) { const p = state.player; p.bounty = p.bounty || {}; p.wantedAs = p.wantedAs || {}; (f ? [f] : Object.keys(p.bounty)).forEach(k => { delete p.bounty[k]; delete p.wantedAs[k]; }); }
 // Wanted: a bounty on this body, and you still look like the poster (a big enough TF and they walk right past you).
 const isWanted = (f, c) => { c = c || state.player; f = f || "crown"; return bountyOf(f, c) > 0 && !!c.wantedAs && c.wantedAs[f] === raceLabel(c); };
-const notorietyWord = n => (n >= 100 ? US.notoriety[3] : n >= 50 ? US.notoriety[2] : n >= 20 ? US.notoriety[1] : US.notoriety[0]);
+const notorietyWord = n => (n >= 1000 ? US.notoriety[3] : n >= 500 ? US.notoriety[2] : n >= 200 ? US.notoriety[1] : US.notoriety[0]);
 function patrolChance() {
   if (state.sentence || state.aboard && !state.voyage || !isWanted("crown")) return 0;
   if (!state.voyage && !CROWN_PORTS.includes(state.loc)) return 0;
@@ -5415,6 +5419,8 @@ function stocksPrisoner() {
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
   const key = "stocks_" + id; doSwap(D.enemy, { scenario: key }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
+  // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
+  const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
   state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; state.flags[id + "_has_your_body"] = true;
   const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) };
   startSentence("stocks", STOCKS_HOURS, { convict: id }); return true;

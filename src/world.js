@@ -285,7 +285,7 @@ function addBounty(f, n, x) {
 function clearBounty(f) { const p = state.player; p.bounty = p.bounty || {}; p.wantedAs = p.wantedAs || {}; (f ? [f] : Object.keys(p.bounty)).forEach(k => { delete p.bounty[k]; delete p.wantedAs[k]; }); }
 // Wanted: a bounty on this body, and you still look like the poster (a big enough TF and they walk right past you).
 const isWanted = (f, c) => { c = c || state.player; f = f || "crown"; return bountyOf(f, c) > 0 && !!c.wantedAs && c.wantedAs[f] === raceLabel(c); };
-const notorietyWord = n => (n >= 100 ? US.notoriety[3] : n >= 50 ? US.notoriety[2] : n >= 20 ? US.notoriety[1] : US.notoriety[0]);
+const notorietyWord = n => (n >= 1000 ? US.notoriety[3] : n >= 500 ? US.notoriety[2] : n >= 200 ? US.notoriety[1] : US.notoriety[0]);
 function patrolChance() {
   if (state.sentence || state.aboard && !state.voyage || !isWanted("crown")) return 0;
   if (!state.voyage && !CROWN_PORTS.includes(state.loc)) return 0;
@@ -321,6 +321,8 @@ function stocksPrisoner() {
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
   const key = "stocks_" + id; doSwap(D.enemy, { scenario: key }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
+  // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
+  const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
   state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; state.flags[id + "_has_your_body"] = true;
   const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) };
   startSentence("stocks", STOCKS_HOURS, { convict: id }); return true;

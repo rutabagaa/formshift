@@ -152,6 +152,10 @@ const MIGRATIONS = [
     [["canine_", "retriever"], ["equine_", "clydesdale"]].forEach(([pre, n]) => { const g = gens.find(x => x.startsWith(pre));
       if (g) { F["met_" + n] = true; if (!F[n + "_gave"]) F[n + "_gave"] = g.endsWith("_m") ? "cock" : "pussy"; }
       else if (!F[n + "_took"]) { delete F["met_" + n]; delete F[n + "_gave"]; } });   // no canine / equine body anywhere and nothing recorded: that outcome never fired
+    return s; } },
+  { from: 23, note: "v0.11.6: bounties are ten times bigger", run: s => {
+    const x10 = b => { if (b && b.bounty) Object.keys(b.bounty).forEach(f => { b.bounty[f] = Math.round(b.bounty[f] * 10); }); };
+    x10(s.player); Object.values(s.thieves || {}).forEach(t => x10(t && t.rec));
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first

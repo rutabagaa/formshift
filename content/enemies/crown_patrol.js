@@ -6,6 +6,6 @@ FS.enemy("crown_patrol", { name: "Crown Marine", species: "human", archetype: "l
     lust: { max: 45, resist: 2, likes: [], dislikes: [], note: "[placeholder] By the book." },
     desc: `[placeholder: a Crown marine in white and brass, with your poster in his belt]`,
     mental: 30, weak: "mental", goal: "hp", moves: ["Boarding Axe", "Wink and Grin"] });
-FS.scene("win_crown_patrol", { text: `[placeholder: the marine goes down; the Crown will hear about this]`, fx: [{ k: "bounty", f: "crown", n: 10 }] });
+FS.scene("win_crown_patrol", { text: `[placeholder: the marine goes down; the Crown will hear about this]`, fx: [{ k: "bounty", f: "crown", n: 100 }] });
 FS.scene("lose_crown_patrol", { text: `[placeholder: the marine claps you in irons and marches you to the cells]`, fx: [{ k: "prison" }] });
 FS.scene("prison_release", { text: `[placeholder: the cell door opens; your time is served and the Crown's slate is clean][if flag:ship_impounded] (placeholder: your ship is still impounded: the harbour office can tell you more)[/if]`, fx: [{ k: "clearBounty", f: "crown" }] });
