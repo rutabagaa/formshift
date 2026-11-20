@@ -93,6 +93,9 @@
   .theme-pc98 #app.m-combat #log, .theme-pc98 #app.m-combat #cmdstrip { display: none; }
   .theme-pc98 #combatPanel { flex: none; padding: 6px 10px; }
   .theme-pc98 #combatPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, #3a1020; border-color: var(--pc-red); font-size: 26px; line-height: 30px; }
+  .theme-pc98 #talkPanel { flex: none; padding: 6px 10px; }
+  .theme-pc98 #talkPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, var(--pc-panel2); border-color: var(--pc-gold-dim); font-size: 22px; line-height: 28px; }
+  .theme-pc98 #talkPanel .tp-lv { line-height: 28px; }
   .theme-pc98 #combatLog { flex: 1; font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 3px); line-height: 1.25; color: var(--pc-muted); }
   .theme-pc98 #combatLog h3 { display: none; }
   .theme-pc98 #handbar { border: none; padding: 0; height: auto; min-height: 0; background: none; }

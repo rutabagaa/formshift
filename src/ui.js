@@ -51,7 +51,7 @@ function kinksHtml(p) {
   return ks.length ? `<h3 style="margin-top:12px">${US.kinks}</h3>` + ks.map(id => `<div class="small curse" title="${esc(dbgView() ? KINKS[id].text : kinkBrief(id))}"><b>${esc(KINKS[id].name)}</b>: ${esc(kinkBrief(id))}</div>`).join("") : "";
 }
 // level and XP (they belong to the body)
-const levelHtml = c => `${bar(US.levelBar(c.level || 1), c.xp || 0, xpNeed(c.level || 1), "f-xp")}`;
+const levelHtml = c => `<div class="xpthin" aria-hidden="true"><span style="width:${clamp(Math.round(100 * (c.xp || 0) / xpNeed(c.level || 1)), 0, 100)}%"></span></div>`;   // thin, unlabelled
 function whereHtml() {
   if (state.voyage) return `<b>${US.atSea}</b><br>${esc(prose(SEA.desc))}`;
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
@@ -204,6 +204,38 @@ function showBanner() {
   clearTimeout(showBanner.t); showBanner.t = setTimeout(() => { el.className = b.win ? "win" : "lose"; }, 2200);
 }
 const iconsHtml = list => list.length ? `<div class="sticons">${list.map(x => `<span class="sti ${x.cls || ""}" data-tip="${esc(x.curse ? "curse:" + x.curse : "text:" + (x.tip || ""))}"><i>${x.g}</i>${esc(x.t)}</span>`).join("")}</div>` : "";
+// ---- the talk header (real dialogue): who they are, faction + your rep, how they feel about you (a word), their level, a few status tags,
+// and Look / Smell / Compare (free: no time passes). NPC fields: desc, faction, level, look, smell, compare, height, build.
+const relWord = n => US.rel[n <= -30 ? 0 : n < -5 ? 1 : n < 10 ? 2 : n < 30 ? 3 : n < 60 ? 4 : 5];
+const repWord = n => US.repW[n <= -10 ? 0 : n < 0 ? 1 : n < 5 ? 2 : n < 15 ? 3 : n < 30 ? 4 : 5];
+function npcHeightCm(id) { const d = npcDef(id), b = npcBody(id); return b ? derive(b).heightCm : d.height || (FORMS[d.species] && FORMS[d.species].height) || 170; }
+function compareLines(id) {
+  const d = npcDef(id); if (d.compare) return prose(d.compare);
+  const r = derive(state.player).heightCm / npcHeightCm(id);
+  const h = r >= 3 ? US.cmp.palmThem : r >= 1.6 ? US.cmp.tower : r >= 1.15 ? US.cmp.taller : r > 0.87 ? US.cmp.even : r > 0.62 ? US.cmp.shorter : r > 0.34 ? US.cmp.towered : US.cmp.palmYou;
+  const b = npcBody(id), nb = d.build || (b && PARTS.torso[b.parts.torso] ? PARTS.torso[b.parts.torso].name : null), pb = PARTS.torso[state.player.parts.torso];
+  return prose(h + (nb && pb ? " " + US.cmp.build(pb.name.replace(/ build$/, ""), String(nb).replace(/ build$/, "")) : ""));
+}
+function talkPeek(kind) {   // Look / Smell / Compare: a line in the log, no time
+  const t = state.talk; if (!t) return; const d = npcDef(t.npc);
+  const line = kind === "compare" ? compareLines(t.npc) : prose(d[kind] || US.peekNone[kind]);
+  log("*" + line + "*"); render();
+}
+function renderTalkPanel() {
+  const P = $("talkPanel"), t = state.mode === "talk" && state.talk, d = t && npcDef(t.npc);
+  P.classList.toggle("hidden", !d); if (!d) return;
+  const id = t.npc, r = npcRec(id), tags = [];
+  if (isWanted("crown")) tags.push(US.tWanted);
+  if (misnamed() && !npcKnowsYou(id)) tags.push(US.tMisnames(perceivedName())); else if (npcKnowsYou(id)) tags.push(US.tKnowsName);
+  if (d.attracted && npcWants(id)) tags.push(US.tAttracted); if ((r.lust || 0) >= 30) tags.push(US.tInterested);
+  const fac = d.faction && FACTIONS[d.faction] ? `${esc(FACTIONS[d.faction])} · ${esc(repWord(((state.rep || {})[d.faction]) || 0))}` : esc(US.noFaction);
+  P.innerHTML = `<h3>${esc(npcName(id))} <span class="tp-lv">${esc(US.lv(d.level || 1))}</span></h3>
+    <div class="small tp-desc">${esc(prose(d.desc || US.npcDescNone))}</div>
+    <div class="small tp-row"><span>${fac}</span><span class="tp-rel">${esc(relWord(r.affection || 0))}</span></div>
+    ${tags.length ? `<div class="tp-tags">${tags.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+    <div class="tp-btns"><button data-peek="look">${US.peek.look}</button><button data-peek="smell">${US.peek.smell}</button><button data-peek="compare">${US.peek.compare}</button></div>`;
+  P.querySelectorAll("[data-peek]").forEach(b => { b.onclick = () => talkPeek(b.getAttribute("data-peek")); });
+}
 function renderCombat() {
   const cb = state.combat, show = state.mode === "combat" && cb;
   ["combatPanel", "combatLog", "handbar"].forEach(id => $(id).classList.toggle("hidden", !show));
@@ -364,7 +396,7 @@ function render() {
   if (!state) return;
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
   noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
-  renderSheet(); renderLog(); renderCombat(); renderChoices(); renderEvents(); renderActions();
+  renderSheet(); renderLog(); renderCombat(); renderTalkPanel(); renderChoices(); renderEvents(); renderActions();
   if (isPc98()) renderPc98();
   if (typeof autosaveTick === "function") autosaveTick();
   showBanner(); if ((state.reveal || []).length && !($("reveal") && $("reveal").className === "show")) showReveal();

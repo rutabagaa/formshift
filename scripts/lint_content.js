@@ -295,7 +295,7 @@ function check(ctx) {
       else Object.keys(d.prejudice).forEach(tg => { if (!knownTags.has(tg)) e(`prejudice tag "${tg}" is not a known body or species tag`); if (typeof d.prejudice[tg] !== "string" || !d.prejudice[tg]) e(`prejudice "${tg}" needs a reaction word`); }); }
   };
   Object.keys(T.ENEMIES).forEach(id => fitCheck("enemy", id, T.ENEMIES[id]));
-  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "intro", "pro", "body", "affection", "lust", "stages", "lustStages", "likes", "dislikes", "schedule", "species", "sex", "crew", "attracted", "enemy", "trueName", "knownFlag", "unknownName", "stubbornName", "nameFixedSay", "nameStubbornSay", "deck", "stocksDays", "mutPool", "unlock"]);
+  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "intro", "pro", "body", "affection", "lust", "stages", "lustStages", "likes", "dislikes", "schedule", "species", "sex", "crew", "attracted", "enemy", "trueName", "knownFlag", "unknownName", "stubbornName", "nameFixedSay", "nameStubbornSay", "deck", "stocksDays", "mutPool", "unlock", "desc", "faction", "level", "look", "smell", "compare", "height", "build"]);
     if (n.enemy && !has(T.ENEMIES, n.enemy)) E("npc", id, `enemy "${n.enemy}" does not exist`);
     if (n.attracted) walkCond("npc", id, n.attracted, "attracted");
     if (n.crew != null && !["now", "future"].includes(n.crew)) E("npc", id, 'crew must be "now" (can be recruited) or "future"');

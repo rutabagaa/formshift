@@ -372,6 +372,21 @@ body.menu-open { overflow: hidden; }
 #mainMenu .mm-mini { font-size: 13px; padding: 2px 6px; border-color: var(--brass-dim); }
 #mainMenu .mm-mini:hover:not(:disabled), #mainMenu .mm-mini:focus-visible { background: var(--panel2); color: var(--brass); border-color: var(--brass); }
 @media (max-width: 420px) { .mm-moon { display: none; } .mm-slotid { width: auto; } .mm-title { letter-spacing: 0; } }
+
+/* thin XP line (levelHtml): unlabelled */
+.xpthin { height: 2px; background: rgba(201,162,74,.12); margin: 2px 0 6px; }
+.xpthin span { display: block; height: 100%; background: rgba(201,162,74,.55); }
+/* talk header (renderTalkPanel), styled like the foe panel */
+#talkPanel { flex: 0 0 auto; border-color: var(--brass-dim); }
+#talkPanel h3 { margin: 0 0 4px; }
+#talkPanel .tp-lv { float: right; font-size: 12px; color: var(--muted); font-family: var(--font-inline); }
+#talkPanel .tp-desc { color: var(--muted); margin-bottom: 4px; font-family: var(--font-inline); }
+#talkPanel .tp-row { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-inline); }
+#talkPanel .tp-rel { color: var(--brass); }
+#talkPanel .tp-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+#talkPanel .tp-tags span { font-size: 11px; font-family: var(--font-inline); border: 1px solid var(--brass-dim); padding: 0 5px; color: var(--text); }
+#talkPanel .tp-btns { display: flex; gap: 6px; margin-top: 6px; }
+#talkPanel .tp-btns button { flex: 1; padding: 2px 6px; }
 /* THEME (PC-98): colours and fonts for the default skin. Only variables, scoped to html.theme-pc98; src/layout_pc98.css uses them.
    The Classic skin is src/theme.css. Pink lust and takeover card colours are deliberately NOT overridden (the lust flood looks the same in both). */
 html.theme-pc98 {
@@ -527,6 +542,9 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 #app.m-combat #log, .theme-pc98 #app.m-combat #cmdstrip { display: none; }
   .theme-pc98 #combatPanel { flex: none; padding: 6px 10px; }
   .theme-pc98 #combatPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, #3a1020; border-color: var(--pc-red); font-size: 26px; line-height: 30px; }
+  .theme-pc98 #talkPanel { flex: none; padding: 6px 10px; }
+  .theme-pc98 #talkPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, var(--pc-panel2); border-color: var(--pc-gold-dim); font-size: 22px; line-height: 28px; }
+  .theme-pc98 #talkPanel .tp-lv { line-height: 28px; }
   .theme-pc98 #combatLog { flex: 1; font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 3px); line-height: 1.25; color: var(--pc-muted); }
   .theme-pc98 #combatLog h3 { display: none; }
   .theme-pc98 #handbar { border: none; padding: 0; height: auto; min-height: 0; background: none; }
@@ -636,6 +654,7 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   </div>
   <div id="right">
     <div id="combatPanel" class="panel hidden"></div>
+    <div id="talkPanel" class="panel hidden"></div>
     <div id="combatLog" class="panel hidden"></div>
     <div id="side" class="panel pc98-only"></div>
     <div id="actions" class="panel"></div>
@@ -2162,7 +2181,10 @@ FS.scene("svc_gunsmith", { text: `[placeholder: a cramped shop of oiled steel an
     ] });
 CUR_FILE = "content/npcs/clydesdale.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_clydesdale is set. Placeholder: Writer fills it in.
-FS.npc("clydesdale", { name: "The Clydesdale", unknownName: "Big Clydesdale", stubbornName: true, pro: "he", species: "equine", sex: "m",
+FS.npc("clydesdale", { desc: "(placeholder) A huge, slow-spoken draft horse.", level: 4, height: 240, build: "massive",
+    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    name: "The Clydesdale", unknownName: "Big Clydesdale", stubbornName: true, pro: "he", species: "equine", sex: "m",
   intro: `A Clydesdale is stooping under the low beams of the bridge, huge and heavy and in no hurry, with his great feathered hooves planted in the wet. He catches your eye and winks.`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["afternoon", "evening"], cond: { flag: "met_clydesdale" } }] });
@@ -2201,26 +2223,38 @@ FS.npc("convict_goblin", { name: "Trixie", pro: "she", species: "goblin", sex: "
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/crown_officer.js";
 // The Crown Maritime officer who keeps the stocks on the Southern Docks (p_stocks). Placeholder: Writer fills it in.
-FS.npc("crown_officer", { name: "Crown officer", pro: "he", species: "human", sex: "m",
+FS.npc("crown_officer", { desc: "(placeholder) A lion in a white Crown coat, keeping the stocks.", faction: "crown", level: 4, height: 195, build: "broad",
+    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    name: "Crown officer", pro: "he", species: "human", sex: "m",
   intro: `A Crown officer in a white coat and polished brass buttons stands beside the stocks, a lion with a ledger tucked under one arm and a stub of chalk for the sentence board, watching the docks with the patience of somebody who is paid by the hour.`, note: "Crown Maritime Company officer. Keeps the stocks.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/krayne.js";
 // Elias Krayne: heron, male, he/him. Port Perryn's harbourmaster, a Dickensian accountant who keeps the harbour ledgers. Harbour office, Southern Docks. Placeholder: Writer fills it in.
-FS.npc("krayne", { unlock: "meet_krayne", name: "Elias Krayne", unknownName: "Harbour-master", pro: "he", species: "heron", sex: "m",
+FS.npc("krayne", { desc: "(placeholder) The harbour-master. Ledgers, stamps, spectacles.", faction: "crown", level: 3, height: 200, build: "tall and spindly",
+    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    unlock: "meet_krayne", name: "Elias Krayne", unknownName: "Harbour-master", pro: "he", species: "heron", sex: "m",
   intro: `The harbour office is a cramped little shack, packed floor to ceiling with ledgers, maps, and loose papers weighed down with stones against the wind. Behind the desk sits Elias Krayne, a thin grey heron in a waistcoat, quill scratching away.`, note: "Harbourmaster. Counts everything, trusts nothing he hasn't counted.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:southern_docks" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/lantern_fixer.js";
 // The Lantern Guild's fixer: a female goblin, she/her, in the Underdock (the Underbridge). The name is a PLACEHOLDER. Flagged as a future crew recruit (crew: "future").
-FS.npc("lantern_fixer", { name: "Pell", unknownName: "Goblin fixer", stubbornName: true, pro: "she", attracted: { hasCock: true },   // only wants players with a cock
+FS.npc("lantern_fixer", { desc: "(placeholder) A goblin who fixes lamps, and other things.", level: 2, height: 105, build: "small and scrappy",
+    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    name: "Pell", unknownName: "Goblin fixer", stubbornName: true, pro: "she", attracted: { hasCock: true },   // only wants players with a cock
     species: "goblin", sex: "f", crew: "future",
   intro: `A goblin woman is leaning in a doorway under the bridge with her arms folded, beside a lantern on a hook whose glass has been painted over until only a thin slot of light gets out. She looks you up and down, slow, the way a fence prices a pocket watch[if wants], and takes a good while longer over the front of your trousers[/if], and doesn't say a word until she's done.`, note: "Lantern Guild fixer. Name is a placeholder. A future crew recruit.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "contact", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"] }] });
 CUR_FILE = "content/npcs/marrow.js";
 // Marrow: seal, female, she/her. Forewoman of the Fishery (the seal-woman in p_nets). Placeholder: Writer fills it in.
-FS.npc("marrow", { unlock: "meet_marrow", name: "Marrow", unknownName: "Seal forewoman", pro: "she", species: "seal", sex: "f",
+FS.npc("marrow", { desc: "(placeholder) Forewoman of the fishery. Loud, broad and wet.", faction: "freeholders", level: 3, height: 185, build: "heavyset",
+    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    unlock: "meet_marrow", name: "Marrow", unknownName: "Seal forewoman", pro: "she", species: "seal", sex: "f",
   intro: `Marrow, the Fishery's forewoman, is a broad seal-woman with thick forearms and a knife on her belt, and she runs the gutting tables like a ship's deck.`, note: "Forewoman of the Fishery. Blunt, hard-working.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 10 }],
     schedule: [{ at: "perryn:fishery" }] });   // always there: a place you visit (the talk shows as a service), never a random card
@@ -2232,7 +2266,10 @@ FS.npc("nuki", { name: "Nuki", unknownName: "Tanuki host", note: "[placeholder] 
 CUR_FILE = "content/npcs/otter_deckhand.js";
 // Tam, the otter deckhand (id kept as otter_deckhand so saves carry over): a lewd otter who is into guys. Male, he/him. Seen in p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { unlock: "meet_tam", name: "Tam", unknownName: "Otterfolk sailor", pro: "he", attracted: { presents: "masc" },   // only warms to masc-presenting players
+FS.npc("otter_deckhand", { desc: "(placeholder) Otterfolk deckhand, quick hands and a quicker grin.", faction: "freeholders", level: 2, height: 160, build: "wiry",
+    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    unlock: "meet_tam", name: "Tam", unknownName: "Otterfolk sailor", pro: "he", attracted: { presents: "masc" },   // only warms to masc-presenting players
     species: "otter", sex: "m", crew: "now",
   intro: `Tam is a lean, scruffy otter with a deckhand's rough paws and a grin that's never far off, who spends his days on whatever boat needs hands and his evenings drinking the pay on Market Street. [if evening]He's propped on a stool at the end of the bar with a grog in his paw[else]He's sitting on a crate on the docks, mending a net[/if], and he looks up as you come over[if wants], and takes his time looking you over, too[/if].`, note: "Tam. A lewd otter deckhand, into guys. Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
@@ -2246,19 +2283,28 @@ FS.npc("otter_deckhand", { unlock: "meet_tam", name: "Tam", unknownName: "Otterf
       { at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });
 CUR_FILE = "content/npcs/perryn_local.js";
 // A human Perryn local. The name is a PLACEHOLDER (Writer picks the real one). Human, male, he/him. Market Street by day.
-FS.npc("perryn_local", { unlock: "meet_ned", name: "Ned Pike", unknownName: "Skewer seller", pro: "he", species: "human", sex: "m",
+FS.npc("perryn_local", { desc: "(placeholder) Sells skewers on Market Street.", faction: "freeholders", level: 1, height: 175, build: "stocky",
+    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    unlock: "meet_ned", name: "Ned Pike", unknownName: "Skewer seller", pro: "he", species: "human", sex: "m",
   intro: `A lanky human with a sunburnt nose is grilling fish skewers over a half-barrel of coals at the corner of Market Street, and losing a running war with the gulls.`, note: "A Perryn local. Name is a placeholder.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "friendly", at: 15 }],
     schedule: [{ at: "perryn:market_street", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/retriever.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_retriever is set. Placeholder: Writer fills it in.
-FS.npc("retriever", { name: "The retriever", unknownName: "Golden retriever", stubbornName: true, pro: "he", species: "canine", sex: "m",
+FS.npc("retriever", { desc: "(placeholder) An eager golden retriever.", level: 2, height: 180, build: "athletic",
+    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    name: "The retriever", unknownName: "Golden retriever", stubbornName: true, pro: "he", species: "canine", sex: "m",
   intro: `A golden retriever in a sleeveless shirt is lounging against the pilings under the bridge, tail going like mad, and when he catches you looking, he grins and winks.`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"], cond: { flag: "met_retriever" } }] });
 CUR_FILE = "content/npcs/rughar.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_size_orc is set. Placeholder: Writer fills it in.
-FS.npc("rughar", { name: "Buff orc", stubbornName: true, trueName: SIZE_ORC_NAME, knownFlag: "rughar_named",   // "Buff orc" until he names himself (flag rughar_named)
+FS.npc("rughar", { desc: "(placeholder) A very big orc.", level: 5, height: 230, build: "huge",
+    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    name: "Buff orc", stubbornName: true, trueName: SIZE_ORC_NAME, knownFlag: "rughar_named",   // "Buff orc" until he names himself (flag rughar_named)
     pro: "he", species: "orc", sex: "m",
   intro: `An orc, broad as a door, is leaning on a piling under the bridge with his arms folded and a gold ring glinting on one tusk. The front of his trousers bulges, heavy and obvious,[if flag:stolen_inches], and you've a fair idea whose inches some of that is[/if].`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
@@ -6035,6 +6081,13 @@ const UI_STRINGS = {
   confirmOverwrite: "Overwrite this slot?", confirmLoad: "Load this save? Unsaved progress is lost.", confirmDelete: "Delete this save?", confirmMenu: "Go to the main menu? Unsaved progress is lost.",
   deckWhy: { lust: "Your lust gets the better of you.", mental: "Your mind slips.", daily: "Your body pulls at your instincts.", gain: "Your new shape pulls at your moves.", event: "This pulls at your moves.", drift: "Your moves shift." },
   npcUnlocked: n => `(placeholder) You can find the ${n.toLowerCase()} around here now.`,
+  rel: ["hostile", "cold", "wary", "friendly", "fond", "devoted"], repW: ["hated", "distrusted", "unknown", "known", "respected", "honoured"],
+  lv: n => "Lv " + n, noFaction: "No faction", npcDescNone: "(placeholder) Someone you've met.",
+  tWanted: "wanted", tMisnames: n => `calls you ${n}`, tKnowsName: "knows your name", tAttracted: "attracted", tInterested: "interested",
+  peek: { look: "Look", smell: "Smell", compare: "Compare" },
+  peekNone: { look: "(placeholder) You look them over.", smell: "(placeholder) You catch their scent." },
+  cmp: { palmThem: "[Npche] could fit in your palm.", tower: "You tower over [npchim].", taller: "You're a head taller than [npchim].", even: "You're about eye to eye.",
+    shorter: "[Npche] has a head on you.", towered: "[Npche] towers over you.", palmYou: "You could fit in [npchis] palm.", build: (p, n) => `You're ${p}; [npche] is ${n}.` },
   shipStolen: "Your ship is gone. Someone sailed off in her.", charterTo: (n, c) => `Charter passage to ${n} (${c} coin)`, charterPoor: "You can't afford the passage.",
   charterBooked: n => `(placeholder) You pay for passage to ${n} and wait on the dock for the boat to leave.`,
   shipTaken: "(placeholder) Over the boards you watch your old body stroll down the jetty, cast off your ship's lines, and sail out of the harbour in her.",
@@ -6099,7 +6152,7 @@ function kinksHtml(p) {
   return ks.length ? `<h3 style="margin-top:12px">${US.kinks}</h3>` + ks.map(id => `<div class="small curse" title="${esc(dbgView() ? KINKS[id].text : kinkBrief(id))}"><b>${esc(KINKS[id].name)}</b>: ${esc(kinkBrief(id))}</div>`).join("") : "";
 }
 // level and XP (they belong to the body)
-const levelHtml = c => `${bar(US.levelBar(c.level || 1), c.xp || 0, xpNeed(c.level || 1), "f-xp")}`;
+const levelHtml = c => `<div class="xpthin" aria-hidden="true"><span style="width:${clamp(Math.round(100 * (c.xp || 0) / xpNeed(c.level || 1)), 0, 100)}%"></span></div>`;   // thin, unlabelled
 function whereHtml() {
   if (state.voyage) return `<b>${US.atSea}</b><br>${esc(prose(SEA.desc))}`;
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
@@ -6252,6 +6305,38 @@ function showBanner() {
   clearTimeout(showBanner.t); showBanner.t = setTimeout(() => { el.className = b.win ? "win" : "lose"; }, 2200);
 }
 const iconsHtml = list => list.length ? `<div class="sticons">${list.map(x => `<span class="sti ${x.cls || ""}" data-tip="${esc(x.curse ? "curse:" + x.curse : "text:" + (x.tip || ""))}"><i>${x.g}</i>${esc(x.t)}</span>`).join("")}</div>` : "";
+// ---- the talk header (real dialogue): who they are, faction + your rep, how they feel about you (a word), their level, a few status tags,
+// and Look / Smell / Compare (free: no time passes). NPC fields: desc, faction, level, look, smell, compare, height, build.
+const relWord = n => US.rel[n <= -30 ? 0 : n < -5 ? 1 : n < 10 ? 2 : n < 30 ? 3 : n < 60 ? 4 : 5];
+const repWord = n => US.repW[n <= -10 ? 0 : n < 0 ? 1 : n < 5 ? 2 : n < 15 ? 3 : n < 30 ? 4 : 5];
+function npcHeightCm(id) { const d = npcDef(id), b = npcBody(id); return b ? derive(b).heightCm : d.height || (FORMS[d.species] && FORMS[d.species].height) || 170; }
+function compareLines(id) {
+  const d = npcDef(id); if (d.compare) return prose(d.compare);
+  const r = derive(state.player).heightCm / npcHeightCm(id);
+  const h = r >= 3 ? US.cmp.palmThem : r >= 1.6 ? US.cmp.tower : r >= 1.15 ? US.cmp.taller : r > 0.87 ? US.cmp.even : r > 0.62 ? US.cmp.shorter : r > 0.34 ? US.cmp.towered : US.cmp.palmYou;
+  const b = npcBody(id), nb = d.build || (b && PARTS.torso[b.parts.torso] ? PARTS.torso[b.parts.torso].name : null), pb = PARTS.torso[state.player.parts.torso];
+  return prose(h + (nb && pb ? " " + US.cmp.build(pb.name.replace(/ build$/, ""), String(nb).replace(/ build$/, "")) : ""));
+}
+function talkPeek(kind) {   // Look / Smell / Compare: a line in the log, no time
+  const t = state.talk; if (!t) return; const d = npcDef(t.npc);
+  const line = kind === "compare" ? compareLines(t.npc) : prose(d[kind] || US.peekNone[kind]);
+  log("*" + line + "*"); render();
+}
+function renderTalkPanel() {
+  const P = $("talkPanel"), t = state.mode === "talk" && state.talk, d = t && npcDef(t.npc);
+  P.classList.toggle("hidden", !d); if (!d) return;
+  const id = t.npc, r = npcRec(id), tags = [];
+  if (isWanted("crown")) tags.push(US.tWanted);
+  if (misnamed() && !npcKnowsYou(id)) tags.push(US.tMisnames(perceivedName())); else if (npcKnowsYou(id)) tags.push(US.tKnowsName);
+  if (d.attracted && npcWants(id)) tags.push(US.tAttracted); if ((r.lust || 0) >= 30) tags.push(US.tInterested);
+  const fac = d.faction && FACTIONS[d.faction] ? `${esc(FACTIONS[d.faction])} · ${esc(repWord(((state.rep || {})[d.faction]) || 0))}` : esc(US.noFaction);
+  P.innerHTML = `<h3>${esc(npcName(id))} <span class="tp-lv">${esc(US.lv(d.level || 1))}</span></h3>
+    <div class="small tp-desc">${esc(prose(d.desc || US.npcDescNone))}</div>
+    <div class="small tp-row"><span>${fac}</span><span class="tp-rel">${esc(relWord(r.affection || 0))}</span></div>
+    ${tags.length ? `<div class="tp-tags">${tags.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+    <div class="tp-btns"><button data-peek="look">${US.peek.look}</button><button data-peek="smell">${US.peek.smell}</button><button data-peek="compare">${US.peek.compare}</button></div>`;
+  P.querySelectorAll("[data-peek]").forEach(b => { b.onclick = () => talkPeek(b.getAttribute("data-peek")); });
+}
 function renderCombat() {
   const cb = state.combat, show = state.mode === "combat" && cb;
   ["combatPanel", "combatLog", "handbar"].forEach(id => $(id).classList.toggle("hidden", !show));
@@ -6412,7 +6497,7 @@ function render() {
   if (!state) return;
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
   noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
-  renderSheet(); renderLog(); renderCombat(); renderChoices(); renderEvents(); renderActions();
+  renderSheet(); renderLog(); renderCombat(); renderTalkPanel(); renderChoices(); renderEvents(); renderActions();
   if (isPc98()) renderPc98();
   if (typeof autosaveTick === "function") autosaveTick();
   showBanner(); if ((state.reveal || []).length && !($("reveal") && $("reveal").className === "show")) showReveal();
