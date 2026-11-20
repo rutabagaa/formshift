@@ -165,6 +165,9 @@ function checkCond(k, c) {
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
+  if (k.tamFundGte != null && tamFund() < k.tamFundGte) return false;   // Tam's fund: at least this much given
+  if (k.tamFundLt != null && tamFund() >= k.tamFundLt) return false;
+  if (k.tamFundAfford != null && (c.coin >= TAM_FUND_GOAL - tamFund()) !== !!k.tamFundAfford) return false;   // you can pay the rest of it right now
   if (k.spGte && !((derive(c).species[k.spGte[0]] || 0) >= k.spGte[1])) return false;
   if (k.hasCurse && !((c.curses || []).length > 0)) return false;
   if (k.item && !(c.items[k.item] > 0) && !gearCount(c, k.item)) return false;

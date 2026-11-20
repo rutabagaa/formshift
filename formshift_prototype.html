@@ -724,7 +724,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 19;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 20;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -756,6 +756,9 @@ const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with so
 const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
 // Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Placeholder: nothing reads it yet.
 const FACTIONS = { freeholders: "Perryn Freeholders" };
+// Tam's fund (the coin you have given him toward his own ship or a mana-engine): npcRec("otter_deckhand").fund, capped at TAM_FUND_GOAL.
+// A repaid loan comes back TAM_REPAY_PER_DAY coin a day until it is paid off.
+const TAM_FUND_GOAL = 180, TAM_REPAY_PER_DAY = 10;
 const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
 // (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").
@@ -2079,12 +2082,32 @@ FS.dialogue("otter_deckhand", {
           { text: "[placeholder: dare him to a drinking contest]", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
           { text: "[placeholder: ask about the net loft]", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
           { text: "[placeholder: ask where the cattle barges go]", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
-          { text: "[placeholder: offer him a berth on your crew]", cond: { notFlag: "tam_settled" }, fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_settled" }], next: "crew_yes" },
-          { text: "[placeholder: give him coin toward a ship of his own (20 coin)]", cond: { notFlag: "tam_settled", coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "affection", n: 10 }, { k: "flag", f: "tam_settled" }, { k: "flag", f: "tam_own_ship" }], next: "own_ship" },
+          { text: "[placeholder: offer him a berth on your crew]", cond: { notFlag: "tam_crew" }, ifUnmet: "hide", fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
+          { text: "[placeholder: ask about the ship he is saving for]", cond: { notFlag: "tam_funded" }, ifUnmet: "hide", next: "fund" },
+          { text: "[placeholder: tell him what you want for the money]", cond: { flag: "tam_funded", notFlag: "tam_fund_settled" }, ifUnmet: "hide", next: "funded" },
           { text: "[placeholder: say goodbye]", next: "bye" } ] },
       angus: { say: `[placeholder: he tells you about St. Angus, the farm island the cattle barges sail to]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      // Tam's fund: [tamfund] of [tamgoal] coin given ([tamleft] to go). Chunks you can't afford are hidden.
+      fund: { say: `[placeholder: he has [tamfund] of [tamgoal] coin saved toward a ship or a mana-engine]`,
+        choices: [
+          { text: "[placeholder: give him 10 coin]", cond: { coinGte: 10, tamFundLt: TAM_FUND_GOAL }, ifUnmet: "hide", fx: [{ k: "tamFund", n: 10 }, { k: "affection", n: 1 }], next: "fund_after" },
+          { text: "[placeholder: give him 25 coin]", cond: { coinGte: 25, tamFundLt: TAM_FUND_GOAL - 10 }, ifUnmet: "hide", fx: [{ k: "tamFund", n: 25 }, { k: "affection", n: 2 }], next: "fund_after" },
+          { text: "[placeholder: give him the rest ([tamleft] coin)]", cond: { tamFundAfford: true, tamFundLt: TAM_FUND_GOAL }, ifUnmet: "hide", fx: [{ k: "tamFund", n: "rest" }, { k: "affection", n: 3 }], next: "fund_after" },
+          { text: "[placeholder: ask something else]", back: "hello" } ] },
+      fund_after: { say: `[placeholder: he counts it: [tamfund] of [tamgoal]][if flag:tam_funded] (placeholder: that's all of it)[/if]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      // once the fund is full: a gift or a loan (and a loan is worked off on your crew or paid back over time)
+      funded: { say: `[placeholder: he has the whole [tamgoal]. Is it a gift or a loan?]`,
+        choices: [
+          { text: "[placeholder: it's a gift]", fx: [{ k: "flag", f: "tam_gift" }, { k: "flag", f: "tam_owes_favour" }, { k: "flag", f: "tam_fund_settled" }, { k: "affection", n: 10 }], next: "gift" },
+          { text: "[placeholder: it's a loan]", next: "loan" } ] },
+      gift: { say: `[placeholder: he swears he'll pay you back in some other way, someday]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      loan: { say: `[placeholder: how does he pay it off?]`,
+        choices: [
+          { text: "[placeholder: work it off on my crew]", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_loan_crew" }, { k: "flag", f: "tam_fund_settled" }, { k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "loan_crew" },
+          { text: "[placeholder: pay it back over time]", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_loan_repay" }, { k: "flag", f: "tam_fund_settled" }], next: "loan_repay" } ] },
+      loan_crew: { say: `[placeholder: he shakes on it and signs on]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      loan_repay: { say: `[placeholder: he promises a little every day]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       crew_yes: { say: `[placeholder: he grins and says he'll bring his kit aboard]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      own_ship: { say: `[placeholder: he stares at the coin, then hugs you]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       ship: { say: `[placeholder: he talks about his ship]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       story_ok: { say: `[placeholder: he buys the story, and the next round]`, fx: [{ k: "affection", n: 5 }, { k: "lust", npc: true, n: 5 }], choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       story_bad: { say: `[placeholder: he grins; he does not buy a word of it]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
@@ -2927,7 +2950,12 @@ const MIGRATIONS = [
     }
     s.xpGot = s.xpGot || {};
     return s; } },
-  { from: 18, note: "v0.11.1: faction reputation and a crew list (both start empty); the otter deckhand is now Tam (same id)", run: s => { s.rep = s.rep || {}; s.crew = s.crew || []; return s; } }
+  { from: 18, note: "v0.11.1: faction reputation and a crew list (both start empty); the otter deckhand is now Tam (same id)", run: s => { s.rep = s.rep || {}; s.crew = s.crew || []; return s; } },
+  { from: 19, note: "v0.11.2: Tam's fund replaces the flat 20-coin gift (a save that gave it starts the fund at 20); joining his crew sets tam_crew", run: s => {
+    s.flags = s.flags || {}; s.npcs = s.npcs || {};
+    if (s.flags.tam_own_ship) { const r = s.npcs.otter_deckhand = s.npcs.otter_deckhand || {}; r.fund = Math.max(r.fund || 0, 20); delete s.flags.tam_own_ship; }
+    if ((s.crew || []).includes("otter_deckhand")) s.flags.tam_crew = true;
+    delete s.flags.tam_settled; return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -3137,6 +3165,9 @@ function checkCond(k, c) {
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
+  if (k.tamFundGte != null && tamFund() < k.tamFundGte) return false;   // Tam's fund: at least this much given
+  if (k.tamFundLt != null && tamFund() >= k.tamFundLt) return false;
+  if (k.tamFundAfford != null && (c.coin >= TAM_FUND_GOAL - tamFund()) !== !!k.tamFundAfford) return false;   // you can pay the rest of it right now
   if (k.spGte && !((derive(c).species[k.spGte[0]] || 0) >= k.spGte[1])) return false;
   if (k.hasCurse && !((c.curses || []).length > 0)) return false;
   if (k.item && !(c.items[k.item] > 0) && !gearCount(c, k.item)) return false;
@@ -3342,6 +3373,7 @@ function advance(h) {
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
   { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H
+  if (dayNow() !== day0) tamRepayDays(dayNow() - day0);   // Tam paying back a loan
   if (dayNow() !== day0) (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.dayLibido) { feel(p, id); addLibido(k.dayLibido * (dayNow() - day0)); } });   // curses that wear your Libido up with the days (the pig hex)
   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; feel(p, id); } });
@@ -3466,6 +3498,23 @@ function nextScene(n) {
 
 // ---------------------------------------------------------------- NPC runtime (docs/FORMATS.md, NPC file): two tracks, stages, flags, pronouns, likes, form memory, schedule
 // state.npcs[id] holds what the game remembers about an NPC (made on first use). Thieves keep their own records (state.thieves).
+// ---- Tam's fund (TAM_FUND_GOAL): fx { k: "tamFund", n } gives n coin (n: "rest" = whatever is left), never more than you have or than the goal needs.
+// Filling it sets flag tam_funded. A loan to be paid back (flag tam_loan_repay) returns TAM_REPAY_PER_DAY a day (advance) until tam_loan_repaid.
+const tamFund = () => (state && state.npcs && state.npcs.otter_deckhand && state.npcs.otter_deckhand.fund) || 0;
+function giveTamFund(n) {
+  const r = npcRec("otter_deckhand"), p = state.player, need = TAM_FUND_GOAL - (r.fund || 0);
+  const give = Math.min(n === "rest" ? need : n, need, p.coin); if (!(give > 0)) return 0;
+  p.coin -= give; r.fund = (r.fund || 0) + give; log(`*${US.tamGave(give, r.fund, TAM_FUND_GOAL)}*`);
+  if (r.fund >= TAM_FUND_GOAL) state.flags.tam_funded = true;
+  return give;
+}
+function tamRepayDays(days) {
+  if (!state.flags.tam_loan_repay || state.flags.tam_loan_repaid || !(days > 0)) return;
+  const r = npcRec("otter_deckhand"); r.repaid = r.repaid || 0;
+  const n = Math.min(TAM_REPAY_PER_DAY * days, (r.fund || 0) - r.repaid); if (n <= 0) { state.flags.tam_loan_repaid = true; return; }
+  r.repaid += n; state.player.coin += n; log(`*${US.tamRepaid(n)}*`);
+  if (r.repaid >= (r.fund || 0)) { state.flags.tam_loan_repaid = true; log(`*${US.tamRepaidAll}*`); }
+}
 function npcRec(id) {
   state.npcs = state.npcs || {};
   if (!state.npcs[id]) { const d = npcDef(id) || {};
@@ -3576,6 +3625,7 @@ function condTrue(name, c, first, th) {
     if (["likes", "dislikes", "formchanged", "prejfirst"].includes(p[0])) { const n = p.length >= 2 ? p[1] : curScope().npc, d = npcDef(n); if (!d) return false;
       if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
       return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
+    if (p[0] === "flag" && p.length >= 2) return !!(state && state.flags[last]);   // [if flag:<flag>] (e.g. tam_funded, tam_gift)
     if (p[0] === "firstvisit") return !!state.loc && !(state.visited || {})[state.loc + ":" + state.area];   // first time in this (sub-)area
     if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
   }
@@ -3634,6 +3684,7 @@ function prose(s, ctx) {
   const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
     ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
   Object.assign(num, thiefVals(th));
+  if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
     const lower = t.toLowerCase(); let v;
@@ -4645,6 +4696,7 @@ function applyFx(list, src) {
       case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
       case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
       case "xp": gainXp(p, f.n, "fx"); break;
+      case "tamFund": giveTamFund(f.n); break;   // give coin to Tam's fund (n or "rest")
       case "rep": state.rep = state.rep || {}; state.rep[f.f] = (state.rep[f.f] || 0) + f.n; break;   // faction reputation (FACTIONS); quiet for now
       case "recruit": state.crew = state.crew || []; if (NPCS[f.npc] && !state.crew.includes(f.npc)) { state.crew.push(f.npc); log(`*${US.joinsCrew(NPCS[f.npc].name)}*`); } break;   // crew groundwork: a list, nothing uses it yet   // XP straight away (quests: the hook for later)
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
@@ -5072,6 +5124,7 @@ const UI_STRINGS = {
   levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st) => `Level ${n}. Max HP +${hp}, ${st} +1.`,
   orientLbl: "Into", orientShort: o => `into ${o}`, orientNow: o => `(placeholder) You only want ${o} now.`,
   joinsCrew: n => `${n} joins your crew.`,
+  tamGave: (n, f, g) => `(placeholder) You give Tam ${n} coin. His fund: ${f} of ${g}.`, tamRepaid: n => `(placeholder) Tam pays you back ${n} coin.`, tamRepaidAll: "(placeholder) Tam has paid back the whole loan.",
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
   rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,
   naked: "You are not wearing a stitch. (placeholder)",

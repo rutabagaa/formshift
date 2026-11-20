@@ -38,6 +38,7 @@ const UI_STRINGS = {
   levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st) => `Level ${n}. Max HP +${hp}, ${st} +1.`,
   orientLbl: "Into", orientShort: o => `into ${o}`, orientNow: o => `(placeholder) You only want ${o} now.`,
   joinsCrew: n => `${n} joins your crew.`,
+  tamGave: (n, f, g) => `(placeholder) You give Tam ${n} coin. His fund: ${f} of ${g}.`, tamRepaid: n => `(placeholder) Tam pays you back ${n} coin.`, tamRepaidAll: "(placeholder) Tam has paid back the whole loan.",
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
   rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,
   naked: "You are not wearing a stitch. (placeholder)",

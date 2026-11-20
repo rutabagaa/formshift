@@ -126,7 +126,12 @@ const MIGRATIONS = [
     }
     s.xpGot = s.xpGot || {};
     return s; } },
-  { from: 18, note: "v0.11.1: faction reputation and a crew list (both start empty); the otter deckhand is now Tam (same id)", run: s => { s.rep = s.rep || {}; s.crew = s.crew || []; return s; } }
+  { from: 18, note: "v0.11.1: faction reputation and a crew list (both start empty); the otter deckhand is now Tam (same id)", run: s => { s.rep = s.rep || {}; s.crew = s.crew || []; return s; } },
+  { from: 19, note: "v0.11.2: Tam's fund replaces the flat 20-coin gift (a save that gave it starts the fund at 20); joining his crew sets tam_crew", run: s => {
+    s.flags = s.flags || {}; s.npcs = s.npcs || {};
+    if (s.flags.tam_own_ship) { const r = s.npcs.otter_deckhand = s.npcs.otter_deckhand || {}; r.fund = Math.max(r.fund || 0, 20); delete s.flags.tam_own_ship; }
+    if ((s.crew || []).includes("otter_deckhand")) s.flags.tam_crew = true;
+    delete s.flags.tam_settled; return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };

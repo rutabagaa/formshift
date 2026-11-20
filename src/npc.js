@@ -49,6 +49,23 @@ function nextScene(n) {
 
 // ---------------------------------------------------------------- NPC runtime (docs/FORMATS.md, NPC file): two tracks, stages, flags, pronouns, likes, form memory, schedule
 // state.npcs[id] holds what the game remembers about an NPC (made on first use). Thieves keep their own records (state.thieves).
+// ---- Tam's fund (TAM_FUND_GOAL): fx { k: "tamFund", n } gives n coin (n: "rest" = whatever is left), never more than you have or than the goal needs.
+// Filling it sets flag tam_funded. A loan to be paid back (flag tam_loan_repay) returns TAM_REPAY_PER_DAY a day (advance) until tam_loan_repaid.
+const tamFund = () => (state && state.npcs && state.npcs.otter_deckhand && state.npcs.otter_deckhand.fund) || 0;
+function giveTamFund(n) {
+  const r = npcRec("otter_deckhand"), p = state.player, need = TAM_FUND_GOAL - (r.fund || 0);
+  const give = Math.min(n === "rest" ? need : n, need, p.coin); if (!(give > 0)) return 0;
+  p.coin -= give; r.fund = (r.fund || 0) + give; log(`*${US.tamGave(give, r.fund, TAM_FUND_GOAL)}*`);
+  if (r.fund >= TAM_FUND_GOAL) state.flags.tam_funded = true;
+  return give;
+}
+function tamRepayDays(days) {
+  if (!state.flags.tam_loan_repay || state.flags.tam_loan_repaid || !(days > 0)) return;
+  const r = npcRec("otter_deckhand"); r.repaid = r.repaid || 0;
+  const n = Math.min(TAM_REPAY_PER_DAY * days, (r.fund || 0) - r.repaid); if (n <= 0) { state.flags.tam_loan_repaid = true; return; }
+  r.repaid += n; state.player.coin += n; log(`*${US.tamRepaid(n)}*`);
+  if (r.repaid >= (r.fund || 0)) { state.flags.tam_loan_repaid = true; log(`*${US.tamRepaidAll}*`); }
+}
 function npcRec(id) {
   state.npcs = state.npcs || {};
   if (!state.npcs[id]) { const d = npcDef(id) || {};

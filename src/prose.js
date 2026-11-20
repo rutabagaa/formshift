@@ -34,6 +34,7 @@ function condTrue(name, c, first, th) {
     if (["likes", "dislikes", "formchanged", "prejfirst"].includes(p[0])) { const n = p.length >= 2 ? p[1] : curScope().npc, d = npcDef(n); if (!d) return false;
       if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
       return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
+    if (p[0] === "flag" && p.length >= 2) return !!(state && state.flags[last]);   // [if flag:<flag>] (e.g. tam_funded, tam_gift)
     if (p[0] === "firstvisit") return !!state.loc && !(state.visited || {})[state.loc + ":" + state.area];   // first time in this (sub-)area
     if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
   }
@@ -92,6 +93,7 @@ function prose(s, ctx) {
   const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
     ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
   Object.assign(num, thiefVals(th));
+  if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
     const lower = t.toLowerCase(); let v;

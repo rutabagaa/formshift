@@ -238,3 +238,12 @@ Each level costs `XP_BASE + XP_STEP` per level above 1 (placeholder, gentle) and
 ```js
 choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { xp: 15, text: `...`, fx: [...] }, fail: { text: `...` } }]
 ```
+
+## Tam's fund
+
+The coin you give Tam toward his own ship or a mana-engine. The goal is `TAM_FUND_GOAL` (180) in `src/constants.js`.
+
+- Fx `{ k: "tamFund", n }` gives n coin, or `n: "rest"` for whatever is left. It never takes more than you have or the goal needs. Filling it sets flag `tam_funded`.
+- Conds: `tamFundGte: N`, `tamFundLt: N`, `tamFundAfford: true` (you can pay the rest now).
+- Prose: `[tamfund]` (given so far), `[tamgoal]`, `[tamleft]`. `[if flag:<flag>]` works for any flag.
+- Flags: `tam_funded`; then `tam_gift` + `tam_owes_favour`, or `tam_loan` with `tam_loan_crew` (he joins your crew) or `tam_loan_repay` (he pays back `TAM_REPAY_PER_DAY` a day until `tam_loan_repaid`). `tam_fund_settled` is set once you've chosen. `tam_crew`: he is on your crew.
