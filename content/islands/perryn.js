@@ -6,7 +6,9 @@ FS.island("perryn", { name: "Port Perryn", short: "Perryn",
       { text: "Visit the healer", scene: "svc_healer", h: 1 },
       { text: "Browse the tonic stall", scene: "svc_tonics", h: 1 },
       { text: "Visit the gunsmith", scene: "svc_gunsmith", h: 1 },
-      { text: "Rent a bunk (5 coin)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] }
+      { text: "Rent a bunk (5 coin)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] },
+      // the harbour office's Crown business, through the clerk, while Krayne himself is not met (or lost): area-only, hidden once he is unlocked
+      { text: "Visit the harbour office", scene: "svc_harbour_office", h: 1, area: "southern_docks", cond: { not: { npcUnlocked: "krayne" } } }
     ] });
 
 FS.note("perryn_wall_read", { at: "perryn", text: "Your name is scratched into the Wall of Tributes." });

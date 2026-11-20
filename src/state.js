@@ -35,7 +35,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -185,6 +185,10 @@ const MIGRATIONS = [
       c.deck.forEach(inst => { const own = inst.from && D.includes(inst.from) ? inst.from : inst.id;
         if (!D.includes(own) || ["Strike", "Guard", "Focus"].includes(own)) return; if (inst.from) revertInst(inst); inst.sig = true; inst.src = "Signature"; });
       c.sigPool = (NPCS[cv].mutPool || D).filter(id => !["Strike", "Guard", "Focus"].includes(id)); });
+    return s; } },
+  { from: 27, note: "v0.12: NPCs are unlocked by meeting events; anyone you already met counts as unlocked", run: s => {
+    s.npcGate = s.npcGate || {};
+    Object.keys(NPCS).forEach(id => { const r = (s.npcs || {})[id]; if (NPCS[id].unlock && r && ((r.met || 0) > 0 || (r.talks || 0) > 0)) s.npcGate[id] = "unlocked"; });
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first

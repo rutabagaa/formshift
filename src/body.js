@@ -238,6 +238,9 @@ function checkCond(k, c) {
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
   if (k.mainSpecies && !arr(k.mainSpecies).includes(mainSpecies(c))) return false;   // the species most of the body is (speech voices)
   if (k.shipReported != null && !!(state.shipRecoverAt) !== !!k.shipReported) return false;   // the stolen ship is reported (the Crown is bringing it in)
+  if (k.npcUnlocked && !arr(k.npcUnlocked).every(n => npcUnlocked(n))) return false;   // met through their event (or no unlock needed)
+  if (k.npcLost && !arr(k.npcLost).every(n => npcLost(n))) return false;   // lost for this run
+  if (k.not && checkCond(k.not, c)) return false;   // not: { cond }
   if (k.inHeat != null && inHeat(c) !== !!k.inHeat) return false;   // a heat trait's on-days (Alyssa)
   if (k.bred != null && (c.bredUntil > state.clock) !== !!k.bred) return false;   // bred and it took: quiet for a while (Trixie)
   if (k.wearing && !arr(k.wearing).every(s => wornIn(c, s))) return false;   // clothing slots: upper, lower, under, acc1..acc3 (or an item id)

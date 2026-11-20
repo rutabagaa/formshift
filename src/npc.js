@@ -131,8 +131,15 @@ function meetNpc(id) {
 }
 // Schedule: [{ at: "island:area", tod: [...], cond }, { away: true, cond }]: the first entry whose tod and cond match says where they are ("away" = off the island).
 // Fx npcAway { days } sends them away for that many days. No schedule: never met by walking up (events and scenes still use them).
+// Event unlocks: an NPC with field `unlock` (a meet event id, or a flag) stays off the sidebar until unlocked (fx unlockNpc, or that flag set).
+// fx loseNpc: gone for the run, unlock or not. state.npcGate[id] = "unlocked" | "lost".
+const npcLost = id => !!(state && state.npcGate && state.npcGate[id] === "lost");
+const npcUnlocked = id => { const d = NPCS[id]; if (!d || npcLost(id)) return false; if (!d.unlock) return true; return (state.npcGate || {})[id] === "unlocked" || !!state.flags[d.unlock]; };
+function unlockNpc(id) { if (!NPCS[id] || npcLost(id)) return false; state.npcGate = state.npcGate || {}; const was = npcUnlocked(id); state.npcGate[id] = "unlocked"; if (!was) log("*" + US.npcUnlocked(npcName(id)) + "*"); return true; }
+function loseNpc(id) { if (!NPCS[id]) return false; state.npcGate = state.npcGate || {}; state.npcGate[id] = "lost"; return true; }
 function npcWhere(id) {
   const d = npcDef(id); if (!d || !d.schedule) return null; const r = npcRec(id);
+  if (NPCS[id] && (npcLost(id) || (d.unlock && !npcUnlocked(id)))) return null;   // not met yet (or lost): not on the sidebar
   if (r.awayUntil != null && state.clock < r.awayUntil) return "away";
   for (const e of d.schedule) { if (e.tod && !e.tod.includes(todNow())) continue; if (e.cond && !checkCond(e.cond)) continue; return e.away ? "away" : e.at; }
   return null;

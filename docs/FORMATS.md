@@ -325,3 +325,9 @@ A convict who swaps with you takes your ship with `SHIP_STEAL_CHANCE` (flag `shi
 Charter: any dock, any open island, `CHARTER_BASE + CHARTER_PER_H` per sea hour, `CHARTER_WAIT_H` hours wait. Works with no ship. You arrive on the dock.
 Main menu: full-window screen (`#mainMenu`, src/menu.js); arrows / Enter / Esc.
 
+## NPC unlocks (meet events)
+
+NPC field `unlock: "<event id or flag>"`. The NPC stays off the sidebar until fx `{ k: "unlockNpc", id }` runs (or that flag is set). Fx `{ k: "loseNpc", id }` loses them for the run. Conds `npcUnlocked: id`, `npcLost: id`, and a generic `not: { cond }`.
+Event field `meets: "<npc>"`: the event stops being dealt once that NPC is unlocked or lost.
+Island and area services take `area` (only in that sub-area) and `cond` (hidden when unmet). Krayne's Crown business stays open as `svc_harbour_office` while he is locked or lost.
+

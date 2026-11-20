@@ -7,9 +7,10 @@ const RARITY_W = { common: 2, local: 3, timed: 4, unique: 3 };
 const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique: "Unique", fixed: "Daily", ambush: "Trouble" };
 const EVENT_HAND_SIZE = 3;
 // an event tied to an NPC (event field npc) is not dealt while that NPC is away (npcWhere "away": a schedule away entry, or fx npcAway)
+const meetDone = e => !!(e.meets && (npcUnlocked(e.meets) || npcLost(e.meets)));   // a meet event (field meets: <npc>) stops once they are unlocked or lost
 const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
-  const e = EVENTS[id], sea = e.at === "sea"; if (e.at === "sentence") return false;   // sentence cards are only dealt while you serve one (drawHand)
+  const e = EVENTS[id], sea = e.at === "sea"; if (e.at === "sentence") return false; if (meetDone(e)) return false;   // sentence cards are only dealt while you serve one (drawHand)
   if (sea !== !!state.voyage) return false;   // sea events (and only they) are dealt while you are sailing
   if (e.r === "unique" && state.flags["done_" + id]) return false;
   if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
@@ -23,7 +24,7 @@ function eventEligible(id) {
 // Areas roll lazily: when you look at one, the hours since its last roll are rolled one by one (at most CARD_CATCHUP of them).
 // Fixed cards (r: "fixed", hours: { from, to }, optional days and cond) are simply there in that window every day; picking one hides it until the next day's window.
 function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) ashore card at this place and hour; roll: also respect cooldowns
-  const e = EVENTS[id]; if (e.at === "sea" || e.at === "sentence" || e.r === "fixed") return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
+  const e = EVENTS[id]; if (e.at === "sea" || e.at === "sentence" || e.r === "fixed" || meetDone(e)) return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
   if (e.r === "unique" && state.flags["done_" + id]) return false;
   if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
@@ -51,7 +52,7 @@ function fixedWindowDay(e) {   // the day whose window is open now (a window pas
   return wrap && h < to ? dayNow() - 1 : dayNow();
 }
 function fixedCards(loc, area) {
-  return Object.keys(EVENTS).filter(id => { const e = EVENTS[id]; if (e.r !== "fixed" || e.at !== loc || (e.area && e.area !== area)) return false;
+  return Object.keys(EVENTS).filter(id => { const e = EVENTS[id]; if (e.r !== "fixed" || e.at !== loc || (e.area && e.area !== area) || meetDone(e)) return false;
     const d = fixedWindowDay(e); if (d == null || state.fixedTaken[id] === d) return false;
     if (e.days && e.days.indexOf(weekdayOf(d)) < 0) return false;
     if (e.unique && state.flags["done_" + id]) return false;
@@ -167,7 +168,7 @@ const curServices = () => { const I = ISLANDS[state.loc], A = I && I.areas[state
 function serviceActions() {
   if (!state.loc || state.sentence) return [];
   const I = ISLANDS[state.loc], out = [];
-  curServices().forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
+  curServices().forEach((s, i) => (s.area && s.area !== state.area) || (s.cond && !checkCond(s.cond)) ? null : out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : convName(cv), h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
   if (state.area === I.dock) { out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });
     charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
@@ -176,7 +177,7 @@ function serviceActions() {
 }
 function doService(i) {
   if (!ashore()) return false;
-  const s = curServices()[i]; if (!s || checkReqs(s.reqs)) return false;
+  const s = curServices()[i]; if (!s || checkReqs(s.reqs) || (s.area && s.area !== state.area) || (s.cond && !checkCond(s.cond))) return false;
   state.hand = null; state.turnCount++; advance(s.h || 1); runScene(s.scene); return true;
 }
 function doHunt(key) {   // key: the scenario of the thief to confront (default: the first one on this island)

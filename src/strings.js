@@ -73,6 +73,7 @@ const UI_STRINGS = {
   slotSave: "Save", slotLoad: "Load", slotExport: "Export", slotDelete: "Delete", exportCurrent: "Export current game", back: "Back",
   confirmOverwrite: "Overwrite this slot?", confirmLoad: "Load this save? Unsaved progress is lost.", confirmDelete: "Delete this save?", confirmMenu: "Go to the main menu? Unsaved progress is lost.",
   deckWhy: { lust: "Your lust gets the better of you.", mental: "Your mind slips.", daily: "Your body pulls at your instincts.", gain: "Your new shape pulls at your moves.", event: "This pulls at your moves.", drift: "Your moves shift." },
+  npcUnlocked: n => `(placeholder) You can find the ${n.toLowerCase()} around here now.`,
   shipStolen: "Your ship is gone. Someone sailed off in her.", charterTo: (n, c) => `Charter passage to ${n} (${c} coin)`, charterPoor: "You can't afford the passage.",
   charterBooked: n => `(placeholder) You pay for passage to ${n} and wait on the dock for the boat to leave.`,
   shipTaken: "(placeholder) Over the boards you watch your old body stroll down the jetty, cast off your ship's lines, and sail out of the harbour in her.",
