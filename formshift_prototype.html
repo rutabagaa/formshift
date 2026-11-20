@@ -256,7 +256,7 @@
   .intent { color: var(--c-intent-fg); font-weight: 600; margin-top: 6px; }
   #overlay { position: fixed; inset: 0; background: var(--c-overlay-bg); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
   #overlay .box { background: var(--panel); border: 1px solid var(--brass); border-radius: var(--radius-8px); max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px 24px; }
-  #overlay .box h2 { font-family: var(--font-title); color: var(--brass); letter-spacing: 2px; text-transform: uppercase; margin-top: 0; font-size: 18px; }
+  #overlay .box h2 { font-family: var(--font-title); color: var(--brass); letter-spacing: 2px; text-transform: uppercase; margin-top: 0; margin-bottom: 6px; font-size: 18px; }
   #overlay .box p { font-family: var(--font-title); line-height: 1.6; font-size: 15px; }
   #overlay label { display: block; margin: 8px 0; font-size: 14px; }
   .debugbox { border-color: var(--c-debugbox-border); }
@@ -326,7 +326,7 @@
 #overlay .box { max-width: 800px; }
 
 /* the character sheet's manuscript rule: a doubled gold line (with a rubric-red hairline between) either side of a pixel ornament */
-.rubric { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; image-rendering: pixelated; }
+.rubric { display: flex; align-items: center; gap: 6px; margin: -2px 0 12px; image-rendering: pixelated; }
 .rubric .rl { flex: 1; height: 5px; background: linear-gradient(#a8893a 0 1px, transparent 1px 2px, #8b2a1f 2px 3px, transparent 3px 4px, #6b5a2a 4px 5px); }
 .rubric svg { flex: 0 0 auto; }
 
@@ -515,7 +515,7 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   @keyframes pchit { 0% { background-color: var(--pc-hit); } 100% { background-color: transparent; } }
   /* overlays */
   .theme-pc98 #overlay .box { border: 5px double var(--pc-gold); outline: 1px solid var(--pc-gold-dim); outline-offset: 2px; }
-  .theme-pc98 #overlay .box h2 { font-family: var(--font-fancy); font-weight: normal; font-size: 32px; line-height: 1.1; letter-spacing: 1px; text-transform: none; color: var(--pc-gold); }
+  .theme-pc98 #overlay .box h2 { font-family: var(--font-fancy); font-weight: normal; font-size: 32px; line-height: 1.1; letter-spacing: 1px; text-transform: none; color: var(--pc-gold); margin-bottom: 2px; }
   .theme-pc98 #overlay .box p { font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 2px); line-height: 1.3; }
   .theme-pc98 input, .theme-pc98 select { background: var(--pc-panel2); color: var(--pc-cream); border: 1px solid var(--pc-gold-dim); font-family: var(--font-ui); border-radius: 0; }
   /* narrow screens: STATUS and PLACES fold into tabs above the text */
@@ -725,7 +725,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 25;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 26;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -760,11 +760,17 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // BOUNTY (per faction, rep's dark twin): coin on the head of a BODY (c.bounty[faction]; the poster's form in c.wantedAs[faction]), so it goes with the body in a swap.
 // You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
 // Crown patrols: in a Crown port or at sea, while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
+// Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
+const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 2, luck: 2, might: -2 }, fennec: { wit: 3, grace: 2, might: -3 }, gnoll: { might: 4, will: 1, wit: -3, charm: -2 },
+  otter: { grace: 2, charm: 1, will: -1 }, bull: { might: 4, grace: -2, wit: -1 }, stag: { grace: 2, will: 1, charm: -1 }, demon: { charm: 3, will: -2, luck: 1 },
+  rat: { luck: 3, grace: 1, might: -2 }, corvid: { wit: 2, luck: 2, might: -2 }, pig: { might: 2, will: 2, charm: -2 }, canine: { will: 2, charm: 1 }, equine: { might: 3, grace: 1, wit: -2 } };
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
 const PRISON_HOURS = 24, BOUNTY_IMPOUND = 500, IMPOUND_FEE = 600, PARDON_REP = 10;
 // The Crown stocks (Southern Docks): the convict's sentence is STOCKS_HOURS and their bounty STOCKS_BOUNTY (yours if you take their body); escaping multiplies a bounty by ESCAPE_BOUNTY_X.
+// Stints: none before day STOCKS_FROM_DAY; each lasts STOCKS_STINT_H hours, then a gap of STOCKS_GAP_DAYS [min, max] days; a random free convict each time.
+const STOCKS_FROM_DAY = 5, STOCKS_STINT_H = 36, STOCKS_GAP_DAYS = [1, 3];
 const STOCKS_HOURS = 12, STOCKS_BOUNTY = 400, ESCAPE_BOUNTY_X = 2;
 // Tam's fund (the coin you have given him toward his own ship or a mana-engine): npcRec("otter_deckhand").fund, capped at TAM_FUND_GOAL.
 // The loan outcome: Tam works his own ship and pays you TAM_LOAN_INCOME coin a day for good (an income stream, see INCOME in src/player.js).
@@ -902,7 +908,9 @@ const KINK_CARD_LUST = 3;
 // placeholder slots for later content, like a camp or a ship's deck). Sailing is a voyage in two legs with a sea event hand between them.
 const TRAVEL = { eventChance: 0.85 };   // most voyages deal a sea hand (tests set it to 0 or 1)
 const START_ISLAND = "perryn";
-const START_GEAR = ["pistol", "travel_clothes"];   // gear a new run starts with, equipped
+const START_GEAR = ["pistol", "travel_clothes", "travel_trousers", "smallclothes"];
+// Clothing slots (item equip.slot: upper, lower, under, or acc = the first free accessory slot). Mudge's body sheds them (trait strips).
+const CLOTH_SLOTS = ["upper", "lower", "under", "acc1", "acc2", "acc3"];   // gear a new run starts with, equipped
 const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
 
 
@@ -1062,14 +1070,14 @@ FS.part("wings", "none", { name: "no wings", noun: "wings", species: null, tags:
 // Horns and antlers: their own slot, separate from the head (like wings and tail), so they can be gained and lost on their own. "none" is the default.
 FS.part("horns", "none", { name: "no horns", noun: "horns", species: null, tags: [], desc: ``, tf: `Your horns shrink back into your skull and are gone, leaving two sore, smooth patches.` });
 
-FS.part("torso", "lean", { name: "lean build",   noun: "build", species: null, tags: [], hpMod: 0, desc: `Your build is lean and long-muscled, built for walking all day and being underestimated by anyone who doesn't.` });
+FS.part("torso", "lean", { stats: { grace: 1, wit: 1 }, name: "lean build",   noun: "build", species: null, tags: [], hpMod: 0, desc: `Your build is lean and long-muscled, built for walking all day and being underestimated by anyone who doesn't.` });
 
-FS.part("torso", "stocky", { name: "stocky build", noun: "build", species: null, tags: [], hpMod: 8, desc: `Your build is broad and stocky, with a thick neck, thick wrists, and a centre of gravity lower than most people's.` });
+FS.part("torso", "stocky", { stats: { might: 2, grace: -1 }, name: "stocky build", noun: "build", species: null, tags: [], hpMod: 8, desc: `Your build is broad and stocky, with a thick neck, thick wrists, and a centre of gravity lower than most people's.` });
 
-FS.part("torso", "soft", { name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
+FS.part("torso", "soft", { stats: { charm: 2, might: -1 }, name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
 
-FS.part("torso", "obese", { name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `You are fat: a huge, heavy gut that sags down over your lap, thick rolls at your sides, and big thighs that rub together when you walk.` });
-FS.part("torso", "wiry", { name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles and a metabolism that treats dinner as a suggestion.` });
+FS.part("torso", "obese", { stats: { might: 3, grace: -4, will: 1 }, name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `You are fat: a huge, heavy gut that sags down over your lap, thick rolls at your sides, and big thighs that rub together when you walk.` });
+FS.part("torso", "wiry", { stats: { grace: 2, might: -1 }, name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles and a metabolism that treats dinner as a suggestion.` });
 
 FS.part("chest", "flat", { name: "flat chest", noun: "chest", species: null, tags: ["flat"],
       desc: `Your chest is broad and flat, with small dark nipples [if furred]peeking out of the [covering][else]set in smooth [covering][/if] that tighten at the slightest breeze. It's a good chest. It just isn't a shelf.` });
@@ -1303,6 +1311,9 @@ FS.genitals("fennec", {
   f: ["fennec pussy", "pussy", ["pussy", "female", "fennec"], `Your fennec pussy is a small, neat slit in pale fur, [vdepth] inches deep and [vloose].`],
   cards: ["Wink"]
 });
+// Alyssa's own (npc body field genitals: "fennec_vulpine_f"): placeholder desc for Writer.
+FS.part("genitals", "fennec_vulpine_f", { name: "vulpine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec", "vulpine", "pierced"],
+  desc: `(placeholder) Your vulpine pussy is dark and puffy, [vdepth] inches deep and [vloose], with a little gold ring through it.`, cards: ["Wink"] });
 
 // Canine genitals set (used by the Gloryhole's "picky canine" outcome): sheath and knot, with balls. Same species numbers as the fennec parts.
 FS.part("genitals", "canine_m", { color: "red", name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
@@ -1682,6 +1693,26 @@ CUR_FILE = "content/parts/traits.js";
 FS.trait("stank", { name: "stank", desc: `You stink: a thick, sour musk of old sweat and hot fur that hangs about you wherever you go, and no amount of scrubbing will shift it.` });
 FS.trait("pithair", { name: "pit hair", desc: `Thick, wiry tufts of hair sprout from your armpits, matted and damp more often than not.` });
 FS.trait("butthair", { name: "butt hair", desc: `Coarse, curly hair grows thick between your cheeks and down the backs of your thighs.` });
+
+// Convict bodies' natures (placeholder descs and lines: Writer fills them in). Rule fields: see docs/FORMATS.md (Body traits).
+// Trixie: goblin breeder. A ridiculous libido that never drops below its floor; relief barely helps; she has a lower max Lust; she uses beaten men.
+// Only being bred (fx bred, also a lust loss to a male foe) softens the libido, and a lucky one ("it took") resets it for a while.
+FS.trait("goblin_breeder", { name: "goblin breeder", stats: { will: -2 },
+  desc: `(placeholder) Your body wants one thing, all the time, and it isn't shy about it.`,
+  libidoFloor: 90, maxLust: 80,
+  relief: { max: 10, zero: 0.3, lock: 0.2, lockHours: 4, zeroText: "(placeholder) Your goblin body just wants more. It doesn't help.", lockText: "(placeholder) You get close, and closer, and your body simply won't let you finish." },
+  bred: { soften: 15, chance: 0.25, resetTo: 35, days: 5, text: "(placeholder) Your body settles a little, for now.", tookText: "(placeholder) Something settles deep inside you. For once, your body is quiet." },
+  forceWin: { foeSex: "m", foeLustGte: 25, scene: "trixie_use" } });
+// Alyssa: a vixen's heat, a few days in every cycle; small paws she wants worshipped.
+FS.trait("vixen_heat", { name: "vixen heat", stats: { will: -1 },
+  desc: `(placeholder) Every few days your body goes into heat, and for a while there's nothing else.`,
+  heat: { every: 5, days: 2, lustHourly: 3, libido: 100, startText: "(placeholder) Heat comes over you like a fever. Your body wants, badly.", endText: "(placeholder) The heat breaks. You can think again." },
+  forceWin: { cond: { anyOf: [{ inHeat: true }, { lustGte: 50 }] }, scene: "alyssa_paws" } });
+FS.trait("small_paws", { name: "small paws", stats: { grace: 1 }, desc: `(placeholder) Your small, soft-padded paws are a constant temptation, mostly to you: you want them worshipped.` });
+FS.trait("gold_ring", { name: "gold ring", desc: `(placeholder) A small gold ring pierces your sex and catches the light.` });
+// Mudge: a slob. Clothes don't stay on him (an hourly chance to shed a worn item).
+FS.trait("slob", { name: "slob", stats: { charm: -1 }, desc: `(placeholder) Clothes never stay on this body for long.`,
+  strips: { chance: 0.03, text: "(placeholder) You absently peel off your [item] and leave it in your pack. It's too hot for it anyway." } });
 CUR_FILE = "content/cards/base.js";
 // Ordinary cards: the 10-slot baseline (Strike x5, Guard x3, Flirt, Focus) and the part / rule signature cards that replace slots in it.
 // One card is played per turn, so each card is worth a whole turn. Fields: text, fx, replaces (card id or list: the slot it takes; else a spare Strike or Guard),
@@ -1732,6 +1763,30 @@ FS.card("Combo", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "lust", n: 
 FS.card("Seduce", { tags: ["Hex", "Demon"], replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 15 }, { k: "draw", n: 1 }], text: "Apply 15 lust. Draw 1. Cooldown 2." });
 FS.card("Full Tease", { cd: 3, fx: [{ k: "lust", n: 20 }, { k: "selfLust", n: 6 }], text: "Apply 20 lust. Gain 6 lust. Cooldown 3." });
 FS.card("Intrusive Thought", { replaces: "Focus", junk: true, fx: [{ k: "selfLust", n: 5 }, { k: "selfMental", n: -3 }], text: "Gain 5 lust. Lose 3 Mental." });
+CUR_FILE = "content/cards/convicts.js";
+// The stocks convicts' own decks (npc field deck: 10 card ids). Wear the body, play the deck. Placeholder card names and text: Writer may rename.
+// Trixie (goblin): one hit card, the rest lust and brattiness.
+FS.card("Hip Bump", { tags: ["Physical"], fx: [{ k: "dmg", n: 6 }], text: "Deal 6 damage." });
+FS.card("Jiggle", { tags: ["Lust"], fx: [{ k: "lust", n: 9 }], text: "Apply 9 lust." });
+FS.card("Grab and Grind", { tags: ["Lust"], fx: [{ k: "lust", n: 13 }, { k: "selfLust", n: 5 }], text: "Apply 13 lust. Gain 5 lust." });
+FS.card("Breeding Press", { tags: ["Lust"], tele: true, cd: 3, fx: [{ k: "lust", n: 20 }, { k: "selfLust", n: 8 }], text: "Apply 20 lust. Gain 8 lust. Wound up a turn ahead. Cooldown 3." });
+FS.card("Bratty Pout", { tags: ["Mental"], fx: [{ k: "mental", n: 8 }], text: "Erode 8 Mental." });
+FS.card("Squeal", { tags: ["Lust"], cd: 2, fx: [{ k: "skip" }, { k: "selfLust", n: 4 }], text: "The target skips their next move. Gain 4 lust. Cooldown 2." });
+// Alyssa (fennec): hypnosis, teasing and her small paws.
+FS.card("Paw Tease", { tags: ["Lust"], fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust." });
+FS.card("Toe Curl", { tags: ["Lust", "Mental"], fx: [{ k: "lust", n: 6 }, { k: "mental", n: 4 }], text: "Apply 6 lust. Erode 4 Mental." });
+FS.card("Worship Me", { tags: ["Hypnosis"], cd: 3, fx: [{ k: "mental", n: 10 }, { k: "lust", n: 8 }], text: "Erode 10 Mental. Apply 8 lust. Cooldown 3." });
+FS.card("Flick of the Tail", { tags: ["Lust", "Defence"], fx: [{ k: "lust", n: 7 }, { k: "block", n: 4 }], text: "Apply 7 lust. Gain 4 block." });
+// Mudge (gnoll): big swingy hits, and cards that trade your Wit for Might for good. Below a Wit line, some cards come up as Belch or Ball Scratch instead (dumbAs).
+FS.card("Gnoll Haymaker", { tags: ["Physical"], fx: [{ k: "dmg", n: 18, chance: 0.5 }], text: "Deal 18 damage, half the time." });
+FS.card("Sit On Them", { tags: ["Physical", "Musk"], tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 10 }, { k: "skip" }], text: "Deal 10 damage. Apply 10 lust. The target skips their next move. Wound up a turn ahead. Cooldown 3." });
+FS.card("Pit Stuff", { tags: ["Musk", "Lust"], cd: 2, fx: [{ k: "lust", n: 14 }, { k: "mental", n: 6 }], text: "Apply 14 lust. Erode 6 Mental. Cooldown 2." });
+FS.card("Meathead", { tags: ["Physical"], fx: [{ k: "dmg", n: 8 }, { k: "selfStat", s: "wit", n: -1 }, { k: "selfStat", s: "might", n: 1 }], text: "Deal 8 damage. For good: Wit -1, Might +1." });
+FS.card("Brain Rattle", { tags: ["Defence"], fx: [{ k: "block", n: 6 }, { k: "selfStat", s: "wit", n: -1 }, { k: "selfStat", s: "might", n: 1 }], text: "Gain 6 block. For good: Wit -1, Might +1." });
+FS.card("Wild Swing", { tags: ["Physical"], dumbAs: { witBelow: 3, card: "Belch" }, fx: [{ k: "dmg", n: 12, chance: 0.6 }], text: "Deal 12 damage, more often than not." });
+FS.card("Rough Shove", { tags: ["Physical"], dumbAs: { witBelow: 2, card: "Ball Scratch" }, fx: [{ k: "dmg", n: 7 }, { k: "weaken" }], text: "Deal 7 damage. The target's next attack deals half." });
+FS.card("Belch", { tags: ["Musk"], fx: [{ k: "lust", n: 3 }], text: "Apply 3 lust." });
+FS.card("Ball Scratch", { tags: ["Musk"], fx: [{ k: "selfLust", n: 3 }], text: "Gain 3 lust." });
 CUR_FILE = "content/cards/cow.js";
 // Cow body cards (DECK_RULES in src/constants.js: 2+ bull parts, 4+ bull parts, and a big chest on a cow body). The herd's own moves live in content/enemies/cowgirl.js and herd_bull.js.
 FS.card("Hoof Stamp", { tags: ["Cow"], replaces: "Guard", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 4 }], text: "Deal 8 damage. Gain 4 block." });
@@ -1890,10 +1945,19 @@ FS.item("pistol", { name: "Pistol", text: "[placeholder item] A short flintlock 
     equip: { pool: ["Perfect Shot", "Lucky Shot", "Pistol-Whip"], skill: "Perfect Shot" } });
 CUR_FILE = "content/items/sea_charm.js";
 FS.item("sea_charm", { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." });
+CUR_FILE = "content/items/smallclothes.js";
+// Starting clothes, underwear slot (see travel_clothes.js).
+FS.item("smallclothes", { name: "Smallclothes", text: "[placeholder item] Plain linen underthings.",
+    equip: { slot: "under", wear: "(placeholder) Plain linen smallclothes underneath." } });
 CUR_FILE = "content/items/travel_clothes.js";
-// The starting outfit (START_GEAR). Clothing is gear with equip.wear: no card; one outfit is worn at a time, and equip.wear is the line the body description shows.
-FS.item("travel_clothes", { name: "Traveller's Clothes", text: "[placeholder item] A linen shirt, wool trousers and a long coat, all salt-stained from the crossing.",
-    equip: { wear: "(placeholder) You are wearing a linen shirt, wool trousers and a long, salt-stained coat[if taur], the trousers cut and tied around your animal half as best you could[/if][if tailed], with a slit cut for your tail[/if]." } });
+// The starting clothes (START_GEAR). Clothing is gear with equip.wear (the line the body description shows) and equip.slot:
+// upper, lower, under, or acc (the first free of acc1..acc3). One item per slot; wearing another swaps it out. No card.
+FS.item("travel_clothes", { name: "Traveller's Shirt and Coat", text: "[placeholder item] A linen shirt and a long coat, salt-stained from the crossing.",
+    equip: { slot: "upper", wear: "(placeholder) You are wearing a linen shirt and a long, salt-stained coat." } });
+CUR_FILE = "content/items/travel_trousers.js";
+// Starting clothes, lower body slot (see travel_clothes.js).
+FS.item("travel_trousers", { name: "Wool Trousers", text: "[placeholder item] Sturdy wool trousers.",
+    equip: { slot: "lower", wear: "(placeholder) Wool trousers[if taur], cut and tied around your animal half as best you could[/if][if tailed], with a slit cut for your tail[/if]." } });
 CUR_FILE = "content/items/ward_charm.js";
 // A warding charm: while worn, it protects one card you pick in SELF > Deck from mutation.
 FS.item("ward_charm", { name: "Warding Charm", text: "[placeholder item] A knot of red thread around a chip of bone. It hums when you hold a card in mind.",
@@ -1944,6 +2008,12 @@ CUR_FILE = "content/bad_ends/herd.js";
 FS.badEnd("herd", { title: "Part of the Herd", text: `[placeholder: bad end. Belled, tagged and ringed, you stop thinking of yourself as anything but one of the Hollis Farm herd. You don't remember Pencreak. You don't miss it.]` });
 CUR_FILE = "content/bad_ends/hollow.js";
 FS.badEnd("hollow", { title: "Hollow", text: `[placeholder: bad end. Your Mental ran out and nothing in you minds anymore.]` });
+CUR_FILE = "content/scenes/convict_forms.js";
+// Forced victory scenes for the convict bodies (trait forceWin): the body takes the choice away after a win. Placeholders for Writer.
+// trixie_use: in Trixie's body, after beating a male foe whose Lust was 25 or more. fx bred: maybe it takes (flag-free; body.bredUntil, cond { bred: true }, [if bred]).
+FS.scene("trixie_use", { text: `(placeholder) Your goblin body doesn't ask. Before you've caught your breath, you're on top of your beaten foe, using them until your body is satisfied.`, fx: [{ k: "bred" }] });
+// alyssa_paws: in Alyssa's body, in heat or with Lust 50+, after any win.
+FS.scene("alyssa_paws", { text: `(placeholder) The urge is too strong. You plant a small paw on your beaten foe's face and don't let them up until they've worshipped every toe.` });
 CUR_FILE = "content/scenes/core.js";
 FS.scene("escape", { text: `You get clear of the trouble, and you keep [pick]moving[|]walking[|]going[/pick] until you're sure it isn't following.` });
 
@@ -2035,7 +2105,7 @@ FS.scene("svc_gunsmith", { text: `[placeholder: a cramped shop of oiled steel an
     ] });
 CUR_FILE = "content/npcs/clydesdale.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_clydesdale is set. Placeholder: Writer fills it in.
-FS.npc("clydesdale", { name: "The Clydesdale", pro: "he", species: "equine", sex: "m",
+FS.npc("clydesdale", { name: "The Clydesdale", unknownName: "Big Clydesdale", stubbornName: true, pro: "he", species: "equine", sex: "m",
   intro: `A Clydesdale is stooping under the low beams of the bridge, huge and heavy and in no hurry, with his great feathered hooves planted in the wet. He catches your eye and winks.`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["afternoon", "evening"], cond: { flag: "met_clydesdale" } }] });
@@ -2044,7 +2114,9 @@ CUR_FILE = "content/npcs/convict_fennec.js";
 // Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the fennec enemy's. Then Alyssa walks off in your body
 // (thief scenario "stocks_convict_fennec", flags stocks_swapped_convict_fennec, convict_fennec_has_your_body). No schedule: met in the stocks.
 FS.npc("convict_fennec", { name: "Alyssa", pro: "she", species: "fennec", sex: "f", enemy: "fennec",
-  body: { form: "fennec", sex: "f", pro: "she", height: 94, torso: "soft", numbers: { breasts: 10, ass: 9 } },
+  body: { form: "fennec", sex: "f", pro: "she", height: 94, torso: "soft", numbers: { breasts: 4, ass: 7 }, libido: 70, genitals: "fennec_vulpine_f",
+    traits: ["vixen_heat", "small_paws", "gold_ring"], bodyStats: { wit: 4, charm: 3, might: -4, will: -2 } },
+  deck: ["Hypnotise", "Whisper", "Pocket Watch", "Sand Toss", "Paw Tease", "Toe Curl", "Worship Me", "Flick of the Tail", "Focus", "Guard"],
   intro: `Alyssa is a tiny, sand-furred fennec with enormous ears, an even more enormous chest, and big, wet eyes that are very good at getting her what she wants.`, note: "Convict in the Crown stocks. Named, returning.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/convict_gnoll.js";
@@ -2052,7 +2124,9 @@ CUR_FILE = "content/npcs/convict_gnoll.js";
 // Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the gnoll enemy's. Then Mudge walks off in your body
 // (thief scenario "stocks_convict_gnoll", flags stocks_swapped_convict_gnoll, convict_gnoll_has_your_body). No schedule: met in the stocks.
 FS.npc("convict_gnoll", { name: "Mudge", pro: "he", species: "gnoll", sex: "m", enemy: "gnoll",
-  body: { form: "gnoll", sex: "m", pro: "he", height: 190, torso: "obese", traits: ["stank", "pithair", "butthair"] },
+  body: { form: "gnoll", sex: "m", pro: "he", height: 190, torso: "obese", numbers: { ass: 10 }, libido: 75,
+    traits: ["stank", "pithair", "butthair", "slob"], bodyStats: { might: 5, will: 2, wit: -4, grace: -2, charm: -3 } },
+  deck: ["Gnoll Haymaker", "Belly Flop", "Sit On Them", "Pit Stuff", "Meathead", "Brain Rattle", "Wild Swing", "Rough Shove", "Guard", "Focus"],
   intro: `Mudge is a huge, fat, spotted gnoll with a sagging belly, hairy pits, and a wheezy giggle, and you can smell him from the jetty. The Crown locked him up for indecency, which he's very proud of.`, note: "Convict in the Crown stocks. Named, returning. Locked up for indecency.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/convict_goblin.js";
@@ -2060,7 +2134,9 @@ CUR_FILE = "content/npcs/convict_goblin.js";
 // Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the goblin_f enemy's. Then Trixie walks off in your body
 // (thief scenario "stocks_convict_goblin", flags stocks_swapped_convict_goblin, convict_goblin_has_your_body). No schedule: met in the stocks.
 FS.npc("convict_goblin", { name: "Trixie", pro: "she", species: "goblin", sex: "f", enemy: "goblin_f",
-  body: { form: "goblin", sex: "f", pro: "she", height: 140, torso: "soft", numbers: { breasts: 13, ass: 10 } },
+  body: { form: "goblin", sex: "f", pro: "she", height: 124, torso: "soft", numbers: { breasts: 5, ass: 9 }, libido: 95,
+    traits: ["goblin_breeder"], bodyStats: { might: -2, grace: 3, will: -3, charm: 3, luck: 2 } },
+  deck: ["Hip Bump", "Jiggle", "Grab and Grind", "Lust Draught", "Big Jug", "Breeding Press", "Bratty Pout", "Squeal", "Focus", "Guard"],
   intro: `Trixie is a goblin woman, all soft green curves and gold earrings, with a grin full of far too many teeth and a mouth to match.`, note: "Convict in the Crown stocks. Named, returning.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/crown_officer.js";
@@ -2071,32 +2147,32 @@ FS.npc("crown_officer", { name: "Crown officer", pro: "he", species: "human", se
     schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/krayne.js";
 // Elias Krayne: heron, male, he/him. Port Perryn's harbourmaster, a Dickensian accountant who keeps the harbour ledgers. Harbour office, Southern Docks. Placeholder: Writer fills it in.
-FS.npc("krayne", { name: "Elias Krayne", pro: "he", species: "heron", sex: "m",
+FS.npc("krayne", { name: "Elias Krayne", unknownName: "Harbour-master", pro: "he", species: "heron", sex: "m",
   intro: `The harbour office is a cramped little shack, packed floor to ceiling with ledgers, maps, and loose papers weighed down with stones against the wind. Behind the desk sits Elias Krayne, a thin grey heron in a waistcoat, quill scratching away.`, note: "Harbourmaster. Counts everything, trusts nothing he hasn't counted.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:southern_docks" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/lantern_fixer.js";
 // The Lantern Guild's fixer: a female goblin, she/her, in the Underdock (the Underbridge). The name is a PLACEHOLDER. Flagged as a future crew recruit (crew: "future").
-FS.npc("lantern_fixer", { name: "Pell", pro: "she", attracted: { hasCock: true },   // only wants players with a cock
+FS.npc("lantern_fixer", { name: "Pell", unknownName: "Goblin fixer", stubbornName: true, pro: "she", attracted: { hasCock: true },   // only wants players with a cock
     species: "goblin", sex: "f", crew: "future",
   intro: `A goblin woman is leaning in a doorway under the bridge with her arms folded, beside a lantern on a hook whose glass has been painted over until only a thin slot of light gets out. She looks you up and down, slow, the way a fence prices a pocket watch[if wants], and takes a good while longer over the front of your trousers[/if], and doesn't say a word until she's done.`, note: "Lantern Guild fixer. Name is a placeholder. A future crew recruit.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "contact", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"] }] });
 CUR_FILE = "content/npcs/marrow.js";
 // Marrow: seal, female, she/her. Forewoman of the Fishery (the seal-woman in p_nets). Placeholder: Writer fills it in.
-FS.npc("marrow", { name: "Marrow", pro: "she", species: "seal", sex: "f",
+FS.npc("marrow", { name: "Marrow", unknownName: "Seal forewoman", pro: "she", species: "seal", sex: "f",
   intro: `Marrow, the Fishery's forewoman, is a broad seal-woman with thick forearms and a knife on her belt, and she runs the gutting tables like a ship's deck.`, note: "Forewoman of the Fishery. Blunt, hard-working.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 10 }],
     schedule: [{ at: "perryn:fishery" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/nuki.js";
 // Nuki, the resort owner (t_greet, t_ledger). Placeholder numbers (cock AREA = length x girth in inches).
-FS.npc("nuki", { name: "Nuki", note: "[placeholder] A shopkeeper's eye for stock. Hard to impress, harder to put off.",
+FS.npc("nuki", { name: "Nuki", unknownName: "Tanuki host", note: "[placeholder] A shopkeeper's eye for stock. Hard to impress, harder to put off.",
     fit: { min: 10 }, prefer: { min: 20, max: 60 },
     prejudice: { demon: "wary" } });
 CUR_FILE = "content/npcs/otter_deckhand.js";
 // Tam, the otter deckhand (id kept as otter_deckhand so saves carry over): a lewd otter who is into guys. Male, he/him. Seen in p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { name: "Tam", pro: "he", attracted: { presents: "masc" },   // only warms to masc-presenting players
+FS.npc("otter_deckhand", { name: "Tam", unknownName: "Otterfolk sailor", pro: "he", attracted: { presents: "masc" },   // only warms to masc-presenting players
     species: "otter", sex: "m", crew: "now",
   intro: `Tam is a lean, scruffy otter with a deckhand's rough paws and a grin that's never far off, who spends his days on whatever boat needs hands and his evenings drinking the pay on Market Street. [if evening]He's propped on a stool at the end of the bar with a grog in his paw[else]He's sitting on a crate on the docks, mending a net[/if], and he looks up as you come over[if wants], and takes his time looking you over, too[/if].`, note: "Tam. A lewd otter deckhand, into guys. Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
@@ -2110,19 +2186,19 @@ FS.npc("otter_deckhand", { name: "Tam", pro: "he", attracted: { presents: "masc"
       { at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });
 CUR_FILE = "content/npcs/perryn_local.js";
 // A human Perryn local. The name is a PLACEHOLDER (Writer picks the real one). Human, male, he/him. Market Street by day.
-FS.npc("perryn_local", { name: "Ned Pike", pro: "he", species: "human", sex: "m",
+FS.npc("perryn_local", { name: "Ned Pike", unknownName: "Skewer seller", pro: "he", species: "human", sex: "m",
   intro: `A lanky human with a sunburnt nose is grilling fish skewers over a half-barrel of coals at the corner of Market Street, and losing a running war with the gulls.`, note: "A Perryn local. Name is a placeholder.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "friendly", at: 15 }],
     schedule: [{ at: "perryn:market_street", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/retriever.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_retriever is set. Placeholder: Writer fills it in.
-FS.npc("retriever", { name: "The retriever", pro: "he", species: "canine", sex: "m",
+FS.npc("retriever", { name: "The retriever", unknownName: "Golden retriever", stubbornName: true, pro: "he", species: "canine", sex: "m",
   intro: `A golden retriever in a sleeveless shirt is lounging against the pilings under the bridge, tail going like mad, and when he catches you looking, he grins and winks.`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"], cond: { flag: "met_retriever" } }] });
 CUR_FILE = "content/npcs/rughar.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_size_orc is set. Placeholder: Writer fills it in.
-FS.npc("rughar", { name: "Buff orc", trueName: SIZE_ORC_NAME, knownFlag: "rughar_named",   // "Buff orc" until he names himself (flag rughar_named)
+FS.npc("rughar", { name: "Buff orc", stubbornName: true, trueName: SIZE_ORC_NAME, knownFlag: "rughar_named",   // "Buff orc" until he names himself (flag rughar_named)
     pro: "he", species: "orc", sex: "m",
   intro: `An orc, broad as a door, is leaning on a piling under the bridge with his arms folded and a gold ring glinting on one tusk. The front of his trousers bulges, heavy and obvious,[if flag:stolen_inches], and you've a fair idea whose inches some of that is[/if].`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
@@ -2831,8 +2907,8 @@ FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "southern_d
     text: `A pair of sailors are lounging on the crates by the water, comparing notes on the best places to drink, and it isn't long before one of them brings up an island a few miles out east. "Casino, proper beds, food brought right to you - best hospitality you'll find out here," he says, then pulls a face. "Bit weird, mind. The folk there." His friend nods along like that settles it; when you ask, they point you the right way easily enough.`,
     fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }] });
 CUR_FILE = "content/events/perryn/p_stocks.js";
-// The Crown stocks (homage to Dormaus Valley's Otterton rat stocks). A Crown officer keeps one of three named convicts (convict_goblin Trixie, convict_fennec Alyssa, convict_gnoll Mudge; a different one each
-// day, see stocksPrisoner) in two-hole stocks with a sentence board (STOCKS_HOURS). Touch the sigil: a full body swap (scenario stocks_<npc>), you serve the sentence in her
+// The Crown stocks (homage to Dormaus Valley's Otterton rat stocks). A Crown officer keeps one of three named convicts (convict_goblin Trixie, convict_fennec Alyssa, convict_gnoll Mudge; one at a time, in random stints from day 5,
+// see stocksTick) in two-hole stocks with a sentence board (STOCKS_HOURS). Touch the sigil: a full body swap (scenario stocks_<npc>), you serve the sentence in her
 // body with her bounty (STOCKS_BOUNTY) and she walks off in yours. Report her: Crown rep. Gone once all three have taken a body. Tags: [stocksname], [stockshe] [stockshim] [stockshis] (capitalised [Stockshe]), [if stocks:<npc>].
 FS.event("p_stocks", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 8, to: 20 }, warn: "tf", npc: "crown_officer",
     cond: { stocksOpen: true },
@@ -2843,7 +2919,7 @@ You get the strong impression you're being swindled.`,
     choices: [
       { text: "Touch the sigil.", fx: [{ k: "stocksSwap" }], next: "stocks_begin" },
       { text: "Tell the officer what [stockshe]'s up to.", fx: [{ k: "rep", f: "crown", n: 2 }, { k: "stocksReport" }], next: "stocks_reported" },
-      { text: "Leave [stockshim] to it." } ] });
+      { text: "Leave [stockshim] to it.", fx: [{ k: "stocksDecline" }] } ] });
 FS.scene("stocks_begin", { text: `You press a finger to the paint, and it starts to glow. The boards vanish from around [stocksname], and [stockshe] scrambles off the platform; at the same moment you're dragged forward, pushed down onto your rear, and bent over like a hand is pressing on your back. The stocks reappear around your wrists and ankles with a solid *clunk*.
 [if stocks:convict_goblin]Your feet go first, shrinking small, bare, and green. Your ears stretch out long and pointed, and gold rings pop into the lobes from nowhere. Then your chest swells, heavy and soft, until two huge tits are pushed up against the boards, and your hips and arse fill out behind you. Between your legs, everything turns hot, wet, and needy.[/if][if stocks:convict_fennec]The world gets *bigger*; you shrink, and shrink, until your knees are barely off the planks. Soft sandy fur spreads over you, your ears swell out to the size of your head, and a bushy tail unfurls behind you. Then your chest pushes out, and keeps going, until you're sitting behind a pair of tits nearly as big as you are.[/if][if stocks:convict_gnoll]Your belly goes first, swelling out and out and sagging down until it's pressing into the boards. Coarse spotted fur sprouts everywhere, thick and wiry in your pits and between your cheeks, and your face stretches out into a grinning, toothy muzzle. Then the smell settles in, all at once and all over, and you realise, with a sinking feeling, that it's *you*.[/if]
 In front of you, [stocksname] stretches in your old body - [race], [legs] and all - and looks down at [stockshimself] with a big grin. [if stocks:convict_goblin]"Ohh, *yes.* Cheers, gorgeous."[/if][if stocks:convict_fennec]"Thank you. *Truly.*"[/if][if stocks:convict_gnoll]He sniffs his own armpit, gasps, and sniffs again. "Ohhh. That's *lovely.*"[/if] Then [stockshe]'s off up the docks before the officer even looks round.
@@ -3117,7 +3193,7 @@ FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yours
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "bodyName"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -3147,7 +3223,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -3275,6 +3351,20 @@ const MIGRATIONS = [
     Object.keys(nm).forEach(id => { const th = (s.thieves || {})["stocks_" + id]; if (!th) return;
       if (s.player && String((s.player.parts || {}).head || "").startsWith(sp[id])) s.player.bodyName = nm[id];   // still in her body
       else if (th.rec && String((th.rec.parts || {}).head || "").startsWith(sp[id])) th.rec.bodyName = nm[id]; });
+    return s; } },
+  { from: 25, note: "v0.11.8: clothing slots (your clothes split into shirt, trousers and smallclothes); stocks stints from day 5; convict bodies get their natures, stats and decks", run: s => {
+    const prev = typeof state === "undefined" ? null : state; state = s;
+    try {
+      s.stocks = s.stocks || null;
+      const bodies = [s.player].concat(Object.values(s.thieves || {}).map(t => t && t.rec)).filter(Boolean);
+      bodies.forEach(c => { c.gear = Array.isArray(c.gear) ? c.gear : [];
+        const hadOutfit = c.gear.some(x => x.on && x.id === "travel_clothes");
+        c.gear.forEach(x => { const it = ITEMS[x.id]; if (x.on && it && it.equip && it.equip.wear) x.slot = it.equip.slot === "acc" ? "acc1" : it.equip.slot || "upper"; });
+        if (hadOutfit && c === s.player) ["travel_trousers", "smallclothes"].forEach(id => { if (!c.gear.some(x => x.id === id)) { const g = addGear(c, id); if (g) { g.on = true; g.slot = ITEMS[id].equip.slot; } } });
+        const cv = ["convict_goblin", "convict_fennec", "convict_gnoll"].find(id => NPCS[id] && NPCS[id].name === c.bodyName); if (!cv) return;
+        const B = NPCS[cv].body; c.traits = (B.traits || []).slice(); if (B.bodyStats) c.bodyStats = Object.assign({}, B.bodyStats); if (B.libido != null) c.libido = Math.max(c.libido || 0, B.libido);
+        if (B.genitals && PARTS.genitals[B.genitals]) c.parts.genitals = B.genitals; if (B.numbers) Object.assign(c.body, B.numbers); if (B.height) c.height = B.height; syncChest(c); });
+    } finally { state = prev; }
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
@@ -3333,7 +3423,7 @@ function makeCreature(o) {
   const useOrigin = o.form === "human" && og;   // an origin only sets the starting human-shaped body; transformations replace any of it
   const parts = Object.assign({ horns: "none" }, f.parts, useOrigin ? { head: og.head, covering: og.covering } : {}, {
     torso: o.torso || (useOrigin ? og.torso : f.torso), chest: "flat",
-    genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
+    genitals: o.genitals && PARTS.genitals[o.genitals] ? o.genitals : f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
   const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
@@ -3342,7 +3432,7 @@ function makeCreature(o) {
     parts, body, height: o.height || (useOrigin ? og.height : f.height),
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
-  if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName;
+  if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName; if (o.genitals && PARTS.genitals[o.genitals]) c.parts.genitals = o.genitals; if (o.bodyStats) c.bodyStats = Object.assign({}, o.bodyStats); if (o.libido != null) c.libido = o.libido;
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
@@ -3395,7 +3485,7 @@ function bustOf(c) { return bandOf(c) + c.body.breasts; }
 function heightText(c) { const inches = Math.round(derive(c).heightCm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function lengthText(cm) { const inches = Math.round(cm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function weightLb(c) {
-  const d = derive(c), inch = d.heightCm / 2.54, bmi = { lean: 21, stocky: 26, soft: 27, wiry: 19.5 }[c.parts.torso] || 22;
+  const d = derive(c), inch = d.heightCm / 2.54, bmi = { lean: 21, stocky: 26, soft: 27, wiry: 19.5, obese: 58 }[c.parts.torso] || 22;   // obese: about 450 lb at a gnoll's height
   let w = inch * inch * bmi / 703; if (d.tags.has("taur")) w *= 3.4; w += c.body.breasts * 1.2 + (d.tags.has("cock") ? ballOf(c) * 0.4 : 0);
   return Math.round(w / 5) * 5;
 }
@@ -3454,6 +3544,9 @@ function hasTag(c, t) {
   if (t === "byHp") return state && state.lastEnd === "hp";
   if (t === "byMental") return state && state.lastEnd === "mental";
   if (t === "bySubmit") return state && state.lastEnd === "submit";
+  if (t === "naked") return !["upper", "lower", "under"].some(s => wornIn(c, s));   // clothing coverage (slots)
+  if (t === "topless") return !wornIn(c, "upper");
+  if (t === "bare_below") return !wornIn(c, "lower") && !wornIn(c, "under");
   if (t.indexOf(":") > 0) { const [s, id] = t.split(":"); return c.parts[s] === id; }
   return derive(c).tags.has(t);
 }
@@ -3497,6 +3590,8 @@ function checkCond(k, c) {
     if (k.repGte && !Object.entries(k.repGte).every(([f, n]) => ((state.rep || {})[f] || 0) >= n)) return false;
     if (k.sentenced != null && !!state.sentence !== !!k.sentenced) return false;
     if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false;
+    if (k.misnamed != null && misnamed() !== !!k.misnamed) return false;
+    if (k.npcKnowsName && !npcKnowsYou(k.npcKnowsName === true ? curScope().npc : k.npcKnowsName)) return false;
     if (k.stocksOpen != null && !!stocksPrisoner() !== !!k.stocksOpen) return false; }   // stocksOpen: someone is still left to put in the stocks
   if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
   if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;
@@ -3551,6 +3646,10 @@ function checkCond(k, c) {
   if (k.flag && !(state.flags || {})[k.flag]) return false;
   if (k.notFlag && arr(k.notFlag).some(f => (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
+  if (k.inHeat != null && inHeat(c) !== !!k.inHeat) return false;   // a heat trait's on-days (Alyssa)
+  if (k.bred != null && (c.bredUntil > state.clock) !== !!k.bred) return false;   // bred and it took: quiet for a while (Trixie)
+  if (k.wearing && !arr(k.wearing).every(s => wornIn(c, s))) return false;   // clothing slots: upper, lower, under, acc1..acc3 (or an item id)
+  if (k.notWearing && arr(k.notWearing).some(s => wornIn(c, s))) return false;
   if (k.anyOf && !k.anyOf.some(x => checkCond(x, c))) return false;
   if (k.allOf && !k.allOf.every(x => checkCond(x, c))) return false;
   return true;
@@ -3640,7 +3739,17 @@ function transformToward(c, formId, n) {   // n is held to TF_STEP_MAX: no singl
   }
   return changed;
 }
-const maxLust = c => LUST_MAX;   // max Lust (fixed for now; things may change it later)
+// ---- convict body natures (trait rules; see content/parts/traits.js)
+// heat { every, days, lustHourly, libido }: in heat on the first `days` of every `every`-day cycle (from day 1)
+const inHeat = c => { const R = c && c.traits && traitRule(c, "heat"); return !!R && ((dayNow() - 1) % R.every) < R.days; };
+// bred { soften, chance, resetTo, days }: being bred lowers Libido by soften; with `chance` it "took": Libido drops to resetTo and the floor lifts for `days`
+function bodyBred(c) {
+  c = c || state.player; const R = traitRule(c, "bred"); if (!R) return false;
+  if (rand() < R.chance) { c.bredUntil = state.clock + 24 * R.days; c.libido = Math.min(c.libido, R.resetTo); log("*" + prose(R.tookText) + "*"); }
+  else { c.libido = Math.max(0, (c.libido || 0) - R.soften); log("*" + prose(R.text) + "*"); }
+  return true;
+}
+const maxLust = c => (c && c.traits && traitRule(c, "maxLust")) || LUST_MAX;   // max Lust: a body trait may lower it (Trixie)
 // ---------------------------------------------------------------- src/player.js: stat changes, time, overworld stats, orientation, records, ends
 
 // ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
@@ -3724,20 +3833,31 @@ function advance(h) {
   const p = state.player, lust0 = p.lust; let gain = 0;
   { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
+  stocksTick();   // the Crown stocks: stints come and go with the hours
   if (dayNow() !== day0) (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.dayLibido) { feel(p, id); addLibido(k.dayLibido * (dayNow() - day0)); } });   // curses that wear your Libido up with the days (the pig hex)
   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; feel(p, id); } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
   // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
-  const add = (p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h;
-  p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, 100);
-  if (lust0 < 100 && p.lust >= 100) deckBreak(p, "lust");
+  bodyNatures(p, h, day0);
+  const H = inHeat(p) && traitRule(p, "heat");
+  const add = (H ? H.libido : p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h + (H ? H.lustHourly * h : 0);
+  const top = maxLust(p); p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, top);
+  if (lust0 < top && p.lust >= top) deckBreak(p, "lust");
 }
 // ---------------------------------------------------------------- overworld stats
+// The worn body's own natures, hour by hour: a libido floor (Trixie, unless bred), heat starting / ending (Alyssa), clothes shed (Mudge)
+function bodyNatures(p, h, day0) {
+  if (!p.traits) return;
+  const F = traitRule(p, "libidoFloor"); if (F && !(p.bredUntil > state.clock)) p.libido = Math.max(p.libido || 0, F);
+  const H = traitRule(p, "heat"); if (H && dayNow() !== day0) { const was = ((day0 - 1) % H.every) < H.days, now = inHeat(p); if (now && !was) log("*" + prose(H.startText) + "*"); if (was && !now) log("*" + prose(H.endText) + "*"); }
+  const S = traitRule(p, "strips"); if (S) for (let i = 0; i < h; i++) if (rand() < S.chance && stripOne(p, null, S.text)) break;
+}
 function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
   c = c || state.player; let v = (c.stats || {})[s] || 0;
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
   v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
+  v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
   if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
   return Math.max(0, v);
 }
@@ -3797,6 +3917,17 @@ function checkEnds() {
   }
   state.mode = "end"; state.endId = id; state.combat = null; state.scene = null;
 }
+
+// Body stat mods: everything here belongs to the BODY, so a swap brings a whole new stat line. Species: SPECIES_STATS (constants.js), by main species.
+function bodyStatMod(c, s) {
+  if (!c || !c.parts) return 0; let v = 0;
+  const sp = mainSpecies(c); v += ((SPECIES_STATS[sp] || {})[s]) || 0;
+  const T = PARTS.torso && PARTS.torso[c.parts.torso]; v += ((T && T.stats) || {})[s] || 0;
+  (c.traits || []).forEach(t => { v += (((TRAITS[t] || {}).stats) || {})[s] || 0; });
+  return v + (((c.bodyStats || {})[s]) || 0);
+}
+// A body trait rule: the first trait on this body with that field (relief, heat, strips, forceWin, libidoFloor, maxLust)
+const traitRule = (c, k) => { const t = (c.traits || []).find(x => TRAITS[x] && TRAITS[x][k]); return t ? TRAITS[t][k] : null; };
 // ---------------------------------------------------------------- src/npc.js: scene scope, NPC fit and prejudice, branch lists
 
 // ---------------------------------------------------------------- scene scope, NPC fit and prejudice
@@ -3818,7 +3949,13 @@ function curScope() {
 }
 const npcDef = id => (id && (NPCS[id] || ENEMIES[id])) || null;
 // The name shown: npc fields trueName + knownFlag swap it in once the flag is set (Rughar is "Buff orc" until he names himself).
-const npcName = id => { const d = npcDef(id); return !d ? "someone" : d.trueName && d.knownFlag && state && state.flags[d.knownFlag] ? d.trueName : d.name; };
+// unknownName: what you see (sidebar, speaker label) until you've talked to them once (Tam is "Otterfolk sailor" until then).
+const npcName = id => { const d = npcDef(id); if (!d) return "someone";
+  if (d.trueName && d.knownFlag) return state && state.flags[d.knownFlag] ? d.trueName : d.name;
+  return d.unknownName && NPCS[id] && !(state && state.npcs && state.npcs[id] && state.npcs[id].talks) ? d.unknownName : d.name; };
+// Being called by your body's name (see [name]): correcting an NPC sets rec.nameFix = { as: the body name you corrected, ok }. ok is false for a stubbornName NPC.
+const npcKnowsYou = id => { if (!id || !NPCS[id] || !state.npcs[id]) return false; const f = state.npcs[id].nameFix; return !!(f && f.ok && f.as === perceivedName(state.player)); };
+const misnamed = () => { const a = perceivedName(state.player), b = trueName(); return !!(a && b && a !== b); };
 function thiefFor(scenario) {   // explicit scenario: that slot only. Otherwise the scoped scenario's thief, else the current one (state.thiefKey)
   const T = (state && state.thieves) || {};
   if (scenario) return T[scenario] || null;
@@ -3980,6 +4117,8 @@ function condTrue(name, c, first, th) {
     if (p[0] === "wanted") return isWanted(p.length >= 2 ? last : "crown");   // [if wanted] / [if wanted:<faction>]: a bounty on this body, and you still match the poster
     if (p[0] === "bounty") return bountyOf(p.length >= 2 ? last : "crown") > 0;   // [if bounty]: a bounty on this body, poster or not
     if (p[0] === "stocks" && p.length >= 2) return stocksCur() === last;   // [if stocks:convict_gnoll]: who is in the stocks (yours while you serve)
+    if (p[0] === "misnamed") return misnamed();   // [if misnamed]: people call you by your body's name, not yours
+    if (p[0] === "knowsname") return npcKnowsYou(p.length >= 2 ? last : curScope().npc);   // [if knowsname] / [if knowsname:<npc>]: they use your true name (you corrected them)
     if (p[0] === "species" && p.length >= 2) return mainSpecies(c) === last;   // [if species:human] / [if species:otter]: the species most of your body is
     if (p[0] === "firsttalk") { const n = p.length >= 2 ? p[1] : curScope().npc; return !!(n && npcDef(n) && npcRec(n).talks === 1); }   // the first conversation ever opened with this NPC
     if (p[0] === "firstvisit" && state.mode === "talk" && state.talk) return npcRec(state.talk.npc).talks === 1;   // inside a talk, firstvisit = firsttalk
@@ -4070,7 +4209,7 @@ function prose(s, ctx) {
     else if (num[lower] !== undefined) v = num[lower];
     else if (t === "build") v = PARTS.torso[c.parts.torso].name.replace(" build", "");
     else if (t === "race") v = raceLabel(c);
-    else if (t === "name") v = perceivedName(c) || "you";   // perceived: the body's known name, else yours
+    else if (t === "name") v = (c === state.player && npcKnowsYou(curScope().npc) ? trueName() : perceivedName(c)) || "you";   // what the speaker calls you: your body's name, unless you corrected them   // perceived: the body's known name, else yours
     else if (t === "truename") v = (c === state.player ? trueName() : c.name) || "you";   // your own name, whatever body you are in
     else return m;
     return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
@@ -4084,7 +4223,7 @@ function prose(s, ctx) {
 // call you again once you are back in your own body. Only a deliberate rename (a Mental break, the imp's Deal) changes it.
 const perceivedName = c => { c = c || state.player; return c.bodyName || c.name || ""; };
 const trueName = () => (state && state.player && state.player.name) || "";
-const nameNote = () => { const a = perceivedName(), b = trueName(); return a && b && a !== b ? US.trulyName(a, b) : a || b; };   // the sheet: "Trixie (truly Wren)"
+const nameNote = () => perceivedName() || trueName();   // the sheet shows only the perceived name; Records keep the true one
 function describeBody(c) {
   c = c || state.player;
   const P = slot => PARTS[slot][c.parts[slot]], r = s => prose(s, { c }), d = derive(c);
@@ -4105,8 +4244,8 @@ function describeBody(c) {
     paras.push(r(`(placeholder) ${d.tags.has("tailed") ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${al >= 4 ? " that no longer quite closes, pink and puffy at the rim" : al >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`));
   }
   { const T = (c.traits || []).map(t => TRAITS[t] && TRAITS[t].desc).filter(Boolean); if (T.length) paras.push(r(T.join(" "))); }   // body traits (stank, body hair)
-  const worn = (c.gear || []).find(g => g.on && ITEMS[g.id] && ITEMS[g.id].equip && ITEMS[g.id].equip.wear);   // clothing: one worn outfit, or nothing
-  paras.push(r(worn ? ITEMS[worn.id].equip.wear : US.naked));
+  const worn = wornClothes(c).sort((a, b) => CLOTH_SLOTS.indexOf(a.slot) - CLOTH_SLOTS.indexOf(b.slot));   // clothing, slot by slot
+  paras.push(r((hasTag(c, "naked") ? [US.naked] : []).concat(worn.map(g => ITEMS[g.id].equip.wear)).join(" ")));
   const mood = [];
   if (c.lust >= 60) mood.push("You are flushed and acutely aware of every brush of air on your skin.");
   if (c.corruption >= 40) mood.push("{c}There is a heat under you that was never there before, patient and pleased with itself.{/c}");
@@ -4370,10 +4509,10 @@ function dispelHex(curse) {
 // Hair Trigger and its kind (curse field onLustGain: { chance, needs: "attracted", text }): when Lust rises in a fight, and the foe is one your orientation applies to,
 // the chance may put you straight to 100 Lust, and the normal lust-defeat flow takes it from there. Called only where a combat-end check follows.
 function lustGainHook(n) {
-  const cb = state.combat, p = state.player; if (!cb || !(n > 0) || p.lust >= 100) return;
+  const cb = state.combat, p = state.player; if (!cb || !(n > 0) || p.lust >= maxLust(p)) return;
   const fs = cb.body ? sexOf(cb.body) : ENEMIES[cb.enemyId].sex;
   (p.curses || []).forEach(id => {
-    const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= 100) return;
+    const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= maxLust(p)) return;
     if (T.needs === "attracted" && attractedTo(p, fs) !== true) return;
     if (rand() < T.chance) { p.lust = 100; feel(p, id); log(`*${T.text}*`); }
   });
@@ -4483,9 +4622,11 @@ function drawCards(F, n) {
   if (typeof F === "number") { n = F; F = state.combat.me; }
   while (n-- > 0) {
     if (!F.draw.length) { if (!F.discard.length) return; F.draw = shuffle(F.discard); F.discard = []; if (F.me) updateTakeover(); }
-    const id = F.draw.pop(); F.hand.push(id); if (F.me) runTrig(id, "onDraw");
+    let id = F.draw.pop(); if (F.me) id = dumbCard(id); F.hand.push(id); if (F.me) runTrig(id, "onDraw");
   }
 }
+// dumbAs { witBelow, card }: with your Wit under the line, this card comes up as the other one (Mudge's Belch / Ball Scratch)
+const dumbCard = id => { const D = CARDS[id] && CARDS[id].dumbAs; return D && CARDS[D.card] && statOf(state.player, "wit") < D.witBelow ? D.card : id; };
 function runTrig(id, when) {
   const p = state.player;
   (CARDS[id].trig || []).forEach(t => {
@@ -4636,6 +4777,7 @@ function applyCard(A, id) {
       case "tf": { const ch = transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
       case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }
       case "cowgirl": { const b = bodyOf(T); cowgirlTf(b, f.n || 1, !T.me); tfDone = true; msg.push(`${T.me ? "you" : T.name} fill out, more cow`); break; }
+      case "selfStat": if (A.me) { const p = state.player; p.bodyStats = p.bodyStats || {}; p.bodyStats[f.s] = (p.bodyStats[f.s] || 0) + f.n; msg.push(`${STAT_NAMES[f.s]} ${f.n > 0 ? "+" : ""}${f.n} for good`); } break;   // the body's own stats (bodyStats): permanent
       case "grow": { const b = bodyOf(T), what = f.what === "auto" ? (derive(b).tags.has("cock") ? "cock" : "bust") : f.what; if (T.me) growBody(b, what, f.n); else growBody(b, what, f.n, true); tfDone = true; break; }
     }
   });
@@ -4696,7 +4838,7 @@ function checkCombatEnd() {
   if (e.lustMax > 0 && e.lust >= e.lustMax) return endCombat("win", "lust");
   if (e.mental <= 0) return endCombat("win", "mental");
   if (p.hp <= 0) return endCombat("lose", "hp");
-  if (p.lust >= 100) return endCombat("lose", "lust");
+  if (p.lust >= maxLust(p)) return endCombat("lose", "lust");
   if (me.mental <= 0) return endCombat("lose", "mental");
 }
 // Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mental", "submit"; tags byHp / byLust / byMental / bySubmit).
@@ -4704,16 +4846,22 @@ function checkCombatEnd() {
 // (so the swap-back offer can follow); otherwise the generic win_hunt / lose_hunt.
 function huntScene(kind, id) { const th = state.thieves && state.thieves[state.thiefKey], sid = kind + "_" + id, S = SCENES[sid];
   return th && th.npc && S && !(S.choices || []).length && !S.variants ? sid : null; }
+// forceWin { foeSex, foeLustGte, cond, scene }: the worn body takes the choice away after a win (Trixie uses beaten men; Alyssa's paw urge)
+function forcedWin(foeSex, foeLust) {
+  const R = traitRule(state.player, "forceWin"); if (!R || !SCENES[R.scene]) return null;
+  if (R.foeSex && foeSex !== R.foeSex) return null; if (R.foeLustGte != null && foeLust < R.foeLustGte) return null;
+  return checkCond(R.cond) ? R.scene : null;
+}
 function endCombat(result, cause) {
-  const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body;
+  const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body, foeLust = cb.enemy ? cb.enemy.lust || 0 : 0, foeSex = sexOf(body);
   body.hp = derive(body).maxHp; body.lust = 0;   // the foe's body is kept tidy (Look, swaps)
   state.lastEnd = cause; state.foe = { id, body }; state.combat = null; state.mode = "explore"; state.hand = null;
   state.banner = { win: result === "win", cause };
   if (result === "win") {
     gainXp(state.player, XP_WIN + XP_PER_FOE_LEVEL * (body.level || def.level || 1), "win:" + id);   // beating, overcoming or breaking a foe all count
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a Mental victory.*` : `*${def.name} is beaten.*`);
-    const own = hunt && huntScene("win", id); runScene(own || (hunt ? "win_hunt" : "win_" + id));
-    if (own && state.mode === "explore") runScene("hunt_offer", null, true);   // a convict's own win scene, then the usual take-your-body-back choice      // victories NEVER grant corruption; only a player's choice inside can
+    const fw = forcedWin(foeSex, foeLust), own = !fw && hunt && huntScene("win", id); runScene(fw || own || (hunt ? "win_hunt" : "win_" + id));
+    if ((own || (fw && hunt)) && state.mode === "explore") runScene("hunt_offer", null, true);   // a convict's own win scene, then the usual take-your-body-back choice      // victories NEVER grant corruption; only a player's choice inside can
   } else {
     state.losses[id] = (state.losses[id] || 0) + 1;
     const p = state.player;
@@ -4724,6 +4872,7 @@ function endCombat(result, cause) {
     if (cause === "lust") onClimax(p, "loss");   // the threshold roll: every mutable card rolls MUT_BREAK
     if (cause === "mental") { const lost = Math.min(MENTAL_BREAK_COST, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); if (lost) addMental(-lost); }
     runScene((hunt && huntScene("lose", id)) || (hunt ? "lose_hunt" : "lose_" + id), "loss");
+    if (cause === "lust" && foeSex === "m") bodyBred(p);   // a breeder body (Trixie) taken by a male foe
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
     if (!hunt && def.lossCurse && state.mode !== "end" && rand() < (def.lossCurseChance == null ? 1 : def.lossCurseChance)) addCurse(def.lossCurse);
@@ -4899,6 +5048,17 @@ function addGear(c, id) {
   if (g.skill) g.card = mkInst(g.skill, "Item", { item: g.u });
   (c.gear = c.gear || []).push(g); return g;
 }
+// ---- clothing slots (CLOTH_SLOTS): a worn clothing gear instance carries .slot
+const wornClothes = c => ((c && c.gear) || []).filter(x => x.on && ITEMS[x.id] && ITEMS[x.id].equip && ITEMS[x.id].equip.wear);
+const wornIn = (c, s) => wornClothes(c).some(x => x.slot === s || x.id === s);
+function clothSlotFor(c, g) { const s = ITEMS[g.id].equip.slot || "upper"; if (s !== "acc") return s;
+  const used = wornClothes(c).filter(x => x !== g).map(x => x.slot); return ["acc1", "acc2", "acc3"].find(a => !used.includes(a)) || "acc1"; }
+// Shed one worn item (a random one, or the one in `slot`): it goes back in the pack. Mudge's body (trait strips) and fx stripClothes.
+function stripOne(c, slot, text) {
+  const cand = wornClothes(c).filter(x => !slot || x.slot === slot); if (!cand.length) return false;
+  const g = cand[randInt(cand.length)]; g.on = false; g.slot = null;
+  if (c === state.player) log("*" + prose(String(text || US.stripped).split("[item]").join(ITEMS[g.id].name.toLowerCase())) + "*"); return true;
+}
 function equipWhy(c, g) {
   if (state.mode === "combat") return US.notNow;
   if (g.on || !g.card) return null;
@@ -4911,7 +5071,7 @@ function equipGear(c, u, quiet) {
     const i = c.deck.findIndex(x => free(x) && x.id === "Strike") >= 0 ? c.deck.findIndex(x => free(x) && x.id === "Strike") : c.deck.findIndex(x => free(x) && x.id === "Guard");
     g.card.was = c.deck[i].id; g.card.item = g.u; c.deck[i] = g.card; g.card = null;
   }
-  const wear = ITEMS[g.id].equip.wear; if (wear) (c.gear || []).forEach(x => { if (x !== g && x.on && ITEMS[x.id].equip.wear) x.on = false; });   // one outfit at a time
+  const wear = ITEMS[g.id].equip.wear; if (wear) { const s = clothSlotFor(c, g); wornClothes(c).forEach(x => { if (x !== g && x.slot === s) { x.on = false; x.slot = null; } }); g.slot = s; }   // one item per slot
   g.on = true; if (c === state.player) { c.deckSeen = deckIds(c); if (!quiet) log(wear ? `*You put on the ${ITEMS[g.id].name}.*` : `*You take up the ${ITEMS[g.id].name}.*`); }
   return true;
 }
@@ -4919,7 +5079,7 @@ function unequipGear(c, u) {
   const g = gearOf(c, u); if (!g || !g.on || state.mode === "combat") return false;
   const i = c.deck.findIndex(x => x.item === g.u);
   if (i >= 0) { g.card = c.deck[i]; c.deck[i] = mkInst(g.card.was || "Strike", "Baseline"); }
-  g.on = false; g.protect = null; if (c === state.player) { c.deckSeen = deckIds(c); log(ITEMS[g.id].equip.wear ? `*You take off the ${ITEMS[g.id].name}.*` : `*You put the ${ITEMS[g.id].name} away.*`); }
+  g.on = false; g.protect = null; g.slot = null; if (c === state.player) { c.deckSeen = deckIds(c); log(ITEMS[g.id].equip.wear ? `*You take off the ${ITEMS[g.id].name}.*` : `*You put the ${ITEMS[g.id].name} away.*`); }
   return true;
 }
 function setGearSkill(c, u, skill) {   // the gunsmith / trainer: the item gives a different card from its pool (a fresh one)
@@ -4974,7 +5134,7 @@ const choiceShown = c => !choiceGate(c).hidden;   // see choiceGate (body.js): c
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: c.text, ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
+  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: prose(c.text), ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
     check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
@@ -5082,7 +5242,7 @@ function applyFx(list, src) {
       case "incomeSet": if (state.income && state.income[f.id]) setIncome(f.id, f.perDay); break;
       case "incomeStop": stopIncome(f.id); break;   // give coin to Tam's fund (n or "rest")
       case "rep": state.rep = state.rep || {}; state.rep[f.f] = (state.rep[f.f] || 0) + f.n; break;   // faction reputation (FACTIONS); quiet for now
-      case "recruit": state.crew = state.crew || []; if (NPCS[f.npc] && !state.crew.includes(f.npc)) { state.crew.push(f.npc); log(`*${US.joinsCrew(NPCS[f.npc].name)}*`); } break;   // crew groundwork: a list, nothing uses it yet   // XP straight away (quests: the hook for later)
+      case "recruit": state.crew = state.crew || []; if (NPCS[f.npc] && !state.crew.includes(f.npc)) { state.crew.push(f.npc); log(`*${US.joinsCrew(npcName(f.npc))}*`); } break;   // crew groundwork: a list, nothing uses it yet   // XP straight away (quests: the hook for later)
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
@@ -5093,7 +5253,12 @@ function applyFx(list, src) {
       case "escapeSentence": escapeSentence(); break;
       case "prison": goToPrison(); break;
       case "stocksSwap": stocksSwap(); break;
-      case "stocksReport": { const cv = stocksPrisoner(); if (cv) state.flags["stocks_reported_" + cv] = true; break; }   // flag stocks_reported_<npc>
+      case "correctName": { const n = f.npc || (state.talk && state.talk.npc), d = NPCS[n]; if (!d) break; const ok = !d.stubbornName;   // "It's [truename]": this NPC uses your true name (unless stubborn)
+        npcRec(n).nameFix = { as: perceivedName(state.player), ok }; log(npcLabel(n) + ": " + prose(ok ? d.nameFixedSay || US.nameFixed : d.nameStubbornSay || US.nameStubborn)); break; }
+      case "stocksReport": { const cv = stocksPrisoner(); if (cv) state.flags["stocks_reported_" + cv] = true; stocksEndStint(); break; }   // flag stocks_reported_<npc>
+      case "stocksDecline": stocksEndStint(); break;
+      case "bred": bodyBred(p); break;   // a breeder body (Trixie trait bred): softens the libido; sometimes it takes
+      case "stripClothes": stripOne(p, f.slot || null, f.text); break;   // shed a worn item (slot optional) back into the pack   // leaving them be: no more stocks card this stint
       case "trait": { const p = state.player; p.traits = p.traits || []; if (!p.traits.includes(f.id)) p.traits.push(f.id); break; }
       case "untrait": state.player.traits = (state.player.traits || []).filter(t => t !== f.id); break;
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
@@ -5154,6 +5319,10 @@ const checkPct = ch => clamp((11 - (ch.check.dc - statOf(state.player, ch.check.
 function nodeChoices() {   // the node's choices plus any interject choices whose cond holds; the same list (and order) for rendering and choosing
   const t = state.talk, n = t && dNode(t.npc, t.conv, t.node); if (!n) return [];
   const list = (n.choices || []).concat((n.interject || []).filter(x => x.choice && checkCond(x.cond)).map(x => Object.assign({ voice: true }, x.choice)));
+  // they call you by your body's name: on the conversation's first node, offer to correct them (once per body name, per NPC)
+  const fix = npcRec(t.npc).nameFix;
+  if (NPCS[t.npc] && misnamed() && t.node === talkDef(t.npc, t.conv).start && !(fix && fix.as === perceivedName(state.player)))
+    list.push({ id: "correct_name", text: US.correctName(trueName()), fx: [{ k: "correctName" }], back: t.node, filter: false });
   return list.length ? list : [{ text: (typeof US !== "undefined" && US.talkLeave) || "Leave.", next: "end", filter: false }];   // a node with no choices gets a plain Leave
 }
 function checkState(t, ch, i) {   // null | "pass" | "locked" (a red check failed once, or a white one failed and nothing changed since)
@@ -5470,6 +5639,8 @@ function relieveText(c) {
   return prose(parts.join(" "), { c });
 }
 function relieveWhy(c) {   // why you cannot masturbate right now (null if you can): needs MASTURBATE_MIN_PCT of max Lust
+  if (state.sentence) return US.noRelieveLocked;   // locked in the stocks or a cell: hands are not free
+  if (c.reliefLockUntil && state.clock < c.reliefLockUntil) return US.noRelieveBody;   // a body trait (reliefLock) shut it off for a while
   const need = Math.ceil(maxLust(c) * MASTURBATE_MIN_PCT); if (c.lust >= need) return null;
   const g = PARTS.genitals[c.parts.genitals];
   return `(placeholder: your ${g ? g.name : "body"} is not interested yet. Lust ${Math.round(c.lust)} of ${maxLust(c)}, you need ${need}.)`;
@@ -5478,7 +5649,11 @@ function doRelieve() {
   if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush()) || relieveWhy(state.player)) return false;
   const p = state.player, before = p.lust, corr = p.corruption;
   log(relieveText(p));
-  p.lust = before >= 15 ? before - RELIEVE.RELIEF : 0;
+  let drop = before >= 15 ? RELIEVE.RELIEF : before;
+  const R = traitRule(p, "relief");   // a body trait may cap relief (Trixie: at most `max`, sometimes nothing, sometimes locked for `lockHours`)
+  if (R) { const r = rand(); if (r < R.lock) { p.reliefLockUntil = state.clock + R.lockHours; drop = 0; log("*" + prose(R.lockText || US.reliefLocked) + "*"); }
+    else if (r < R.lock + R.zero) { drop = 0; log("*" + prose(R.zeroText || US.reliefNothing) + "*"); } else drop = Math.min(drop, R.max); }
+  p.lust = Math.max(0, before - drop);
   addMental(2);
   state.turnCount++; advance(1); state.hand = null;
   log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);
@@ -5530,22 +5705,32 @@ function goToPrison() {
 // ---- the Crown stocks: two named convicts take turns in them (a different one each day), unless one has already walked off in your body.
 const STOCKS_CONVICTS = ["convict_goblin", "convict_fennec", "convict_gnoll"];
 // The stocks prisoner prose talks about: the one whose time you are serving, else today's.
-const stocksCur = () => (state.sentence && state.sentence.convict) || stocksPrisoner();
-function stocksPrisoner() {
-  const free = STOCKS_CONVICTS.filter(id => !state.flags["stocks_swapped_" + id]); if (!free.length) return null;
-  return free[dayNow() % free.length];
+const stocksCur = () => (state.sentence && state.sentence.convict) || stocksPrisoner() || (state.stocks && state.stocks.convict) || null;   // the scene right after you report or leave them still knows who it was
+// Stints: from day STOCKS_FROM_DAY a random free convict is put in the stocks for STOCKS_STINT_H hours, then a random gap of STOCKS_GAP_DAYS days
+// (seeded RNG, rolled as time passes: stocksTick from advance). state.stocks = { convict, until, done, nextAt }. done: you declined, reported or swapped this stint.
+const stocksFree = () => STOCKS_CONVICTS.filter(id => !state.flags["stocks_swapped_" + id]);
+function stocksTick() {
+  if (!state || (state.sentence && state.sentence.kind === "stocks")) return;
+  const S = state.stocks || (state.stocks = { convict: null, until: 0, done: false, nextAt: 0 });
+  if (S.convict && state.clock >= S.until) { S.convict = null; S.done = false; S.nextAt = state.clock + 24 * (STOCKS_GAP_DAYS[0] + randInt(STOCKS_GAP_DAYS[1] - STOCKS_GAP_DAYS[0] + 1)); }
+  if (!S.convict && dayNow() >= STOCKS_FROM_DAY && state.clock >= S.nextAt) { const free = stocksFree(); if (free.length) { S.convict = free[randInt(free.length)]; S.until = state.clock + STOCKS_STINT_H; S.done = false; } }
 }
+function stocksPrisoner() {
+  const S = state && state.stocks; if (!S || !S.convict || S.done || state.clock >= S.until || state.flags["stocks_swapped_" + S.convict]) return null;
+  return S.convict;
+}
+const stocksEndStint = () => { if (state.stocks) state.stocks.done = true; };   // leave / report / swap: this convict's card is gone for the rest of the stint
 // Touch the sigil: a full body swap with the convict (scenario "stocks_<npc>"): you wear their body, carry their bounty and serve the rest of the sentence;
 // they walk off in your body (with your bounty) as a thief you can hunt later. Hook flags: stocks_swapped_<npc>, <npc>_has_your_body.
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
   // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
-  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = foeDeck(ENEMIES[D.enemy], rec); rec.hp = derive(rec).maxHp;
+  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = D.deck ? D.deck.map(id => mkInst(id, ["Strike", "Guard", "Focus"].includes(id) ? "Baseline" : "Signature")) : foeDeck(ENEMIES[D.enemy], rec); rec.hp = derive(rec).maxHp;
   const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
-  state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; state.flags[id + "_has_your_body"] = true;
-  const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) }; p.bodyName = npcName(id);
+  state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; stocksEndStint(); state.flags[id + "_has_your_body"] = true;
+  const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) }; p.bodyName = D.name;
   startSentence("stocks", STOCKS_HOURS, { convict: id }); return true;
 }
 // ======================================================================
@@ -5588,12 +5773,16 @@ const UI_STRINGS = {
   levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st) => `Level ${n}. Max HP +${hp}, ${st} +1.`,
   orientLbl: "Into", orientShort: o => `into ${o}`, orientNow: o => `(placeholder) You only want ${o} now.`,
   joinsCrew: n => `${n} joins your crew.`,
+  noRelieveLocked: "Not with your hands locked in the boards.", noRelieveBody: "Your body won't let you, not yet.", reliefLocked: "(placeholder) You try, and your body just won't finish.", reliefNothing: "(placeholder) It doesn't help at all.",
+  correctName: n => `Correct them: "It's ${n}."`, nameFixed: "(placeholder) They nod and use your real name from now on.", nameStubborn: "(placeholder) They laugh it off and keep calling you by your body's name.",
   impounded: "The Crown has impounded your ship. Ask at the harbour office about getting it back.",
   notorietyLbl: "Notoriety", notoriety: ["known", "wanted", "notorious", "infamous"], notorietyLine: (fac, word, n) => `${fac}: ${word} (${n} coin)`,
   tamGave: (n, f, g) => `You give Tam ${n} coin, and he drops it in his tin: ${f} of ${g}.`, incomePaid: (src, n) => `${src} sends you ${n} coin.`,
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
   rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,
   naked: "You are not wearing a stitch. (placeholder)",
+  clothSlot: { upper: "upper body", lower: "lower body", under: "underwear", acc: "accessory", acc1: "accessory 1", acc2: "accessory 2", acc3: "accessory 3" },
+  stripped: "(placeholder) You lose your [item].",
  ward: "Ward", chipProt: "Protected", chipLock: "Locked", chipWas: w => `was ${w}`, gives: s => `gives ${s}`, handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
   flee: n => "Flee", noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender",
   // scene choices, event hand
@@ -5689,7 +5878,7 @@ function renderSheet() {
   const where = whereHtml();
   $("sheet").innerHTML = `<h3>${esc(nameNote() || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
-    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
+    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     ${levelHtml(p)}
     <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
     ${notorietyHtml(p)}${statsHtml(p)}
@@ -6002,7 +6191,8 @@ function packHtml() {
   if (!have.length && !gear.length) return `<p class="small" style="font-family:var(--font-inline)" id="pack">${US.packEmpty}</p>`;
   const row = (inner, btn) => `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1">${inner}</div>${btn}</div>`;
   const gearRows = gear.map(g => { const it = ITEMS[g.id], card = g.on ? p.deck.find(x => x.item === g.u) : g.card, why = g.on ? (state.mode === "combat" ? US.notNow : null) : equipWhy(p, g);
-    return row(`<b>${esc(it.name)}</b>${card ? ` <span class="small">${esc(US.gives(card.id))}</span>` : ""}<div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
+    const sl = it.equip.wear ? ` <span class="small">(${esc(US.clothSlot[g.slot || it.equip.slot || "upper"] || US.clothSlot.acc)})</span>` : "";
+    return row(`<b>${esc(it.name)}</b>${sl}${card ? ` <span class="small">${esc(US.gives(card.id))}</span>` : ""}<div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
       `<button data-gear="${g.u}"${why ? ` disabled title="${esc(why)}"` : ""}>${it.equip.wear ? (g.on ? US.unwear : US.wear) : (g.on ? US.unequip : US.equip)}</button>`); });
   return `<div id="pack" style="font-family:var(--font-inline)">${gearRows.join("")}${have.map(id => { const it = ITEMS[id];
     return row(`<b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
@@ -6169,7 +6359,7 @@ let pcPerson = null;
 const scopeNpc = (s, id) => String(s).replace(/\[((?:npc|Npc)\w*|liketag|disliketag)\]/g, `[$1:${id}]`);   // unscoped NPC tags point at this NPC
 function pcOpenPerson(id) {
   pcPerson = id; pcTab = "story"; const d = NPCS[id];
-  log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(d.name.toLowerCase()), id)) + "*"); render();
+  log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(npcName(id).toLowerCase()), id)) + "*"); render();
 }
 function personChoices() {
   if (!pcPerson) return null; const id = pcPerson;
@@ -6192,7 +6382,7 @@ function renderSide() {
     const dgHere = dangerText(A); places = `<div class="here">${esc(A.name)}${dgHere ? ` <span class="danger">${esc(dgHere)}</span>` : ""}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("") : `<div class="small">${US.noPlaces}</div>`); }
   let people = "";
   if (pcAshore()) { const ids = npcsHere();
-    people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(NPCS[n].name)}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
+    people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(npcName(n))}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
   else people = `<div class="small">${US.nobody}</div>`;
   const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
   S.innerHTML = pcSec("places", US.placesH, places) + pcSec("people", US.peopleH, people) + (here ? pcSec("here", US.hereH, here) : "");
@@ -6240,7 +6430,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
   const aff = Object.keys(STATUSES).filter(hasStatus).map(id => li(STATUSES[id].name, STATUSES[id].text + " (" + US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock))) + ")"))
     .concat(shownCurses(p).map(id => li(id, curseBrief(id))), shownKinks(p).map(id => li(KINKS[id].name, kinkBrief(id)))).join("");
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(nameNote() || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
-      ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
+      ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
       <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${notorietyHtml(p)}${statsHtml(p)}`) +
     pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(proLabel(p.pro))} &middot; ${esc(US.orientShort(ORIENTATIONS[p.orient] || p.orient))}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +

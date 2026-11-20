@@ -295,11 +295,21 @@ NPC fields `trueName` + `knownFlag`: the NPC shows as `name` until the flag is s
 ## Body traits
 
 `FS.trait(id, { name, desc })` (content/parts/traits.js). A body's `traits` list goes with it in a swap, reads as tags (`[if stank]`, `{ tag: "stank" }`), and the desc shows in Look at Yourself. Fx `{ k: "trait", id }` / `{ k: "untrait", id }`; a creature or NPC body spec may list `traits`. Traits: `stank`, `pithair`, `butthair`. Torso `obese` (tag `fat`).
+Rule fields (the first trait with the field wins): `stats` {stat: n}; `maxLust`; `libidoFloor`; `relief { max, zero, lock, lockHours, zeroText, lockText }`; `bred { soften, chance, resetTo, days, text, tookText }`; `heat { every, days, lustHourly, libido, startText, endText }`; `strips { chance, text }` (`[item]` = the item shed); `forceWin { foeSex, foeLustGte, cond, scene }` (after a win the body plays that scene instead).
+Convict traits: `goblin_breeder` (Trixie), `vixen_heat`, `small_paws`, `gold_ring` (Alyssa), `slob` (Mudge). Fx `{ k: "bred" }`, `{ k: "stripClothes", slot?, text? }`. Conds `inHeat`, `bred`. Prose `[if inheat]`, `[if bred]`.
+Body stats: species (`SPECIES_STATS`), torso `stats`, trait `stats`, and a body spec's `bodyStats` all add to the body's stats. Body spec also takes `libido`, `genitals` (a part id, e.g. `fennec_vulpine_f`). NPC field `deck`: 10 card ids, the deck you get in their body.
+Card field `dumbAs { witBelow, card }`: below that Wit the card draws as the other one. Card fx `{ k: "selfStat", s, n }`: a permanent change to the body's stats.
+
+## Clothing slots
+
+Item `equip: { slot, wear }`. Slots: `upper`, `lower`, `under`, `acc` (first free of acc1-acc3). One item per slot. Tags `naked`, `topless`, `bare_below`. Conds `wearing: <slot|item>`, `notWearing: <slot|item>`. Start: `travel_clothes` (upper), `travel_trousers`, `smallclothes`.
 
 ## Stocks prose
 
-The convicts: `convict_goblin` Trixie, `convict_fennec` Alyssa, `convict_gnoll` Mudge (gnoll; indecency). They take turns. `[stocksname]`, `[stockshe]` `[stockshim]` `[stockshis]` `[stockshers]` `[stockshimself]` (capitalise for `[Stockshe]`), and `[if stocks:<npc>]` all mean the one whose time you are serving, else today's prisoner. Any NPC also works with `[npche:<npc>]`. `[wantedname]`: the name on your poster (the body's own, e.g. a convict's; else yours). Cond `stocksOpen`.
+The convicts: `convict_goblin` Trixie, `convict_fennec` Alyssa, `convict_gnoll` Mudge (gnoll; indecency). One at a time, in random stints from day 5 (`STOCKS_FROM_DAY`, `STOCKS_STINT_H`, `STOCKS_GAP_DAYS`; `state.stocks`). Leaving them (fx `stocksDecline`) or reporting them ends that stint. `[stocksname]`, `[stockshe]` `[stockshim]` `[stockshis]` `[stockshers]` `[stockshimself]` (capitalise for `[Stockshe]`), and `[if stocks:<npc>]` all mean the one whose time you are serving, else today's prisoner. Any NPC also works with `[npche:<npc>]`. `[wantedname]`: the name on your poster (the body's own, e.g. a convict's; else yours). Cond `stocksOpen`.
 
 ## Names: perceived and true
 
-`[name]`: the name people call you, i.e. the name your current body is known by (`bodyName`: a convict's, or your own, stamped on your body when a thief takes it), else your own. Use it for NPC speech. `[truename]`: your own name, whatever body you're in. Use it for records (the Wall of Tributes, ledgers, the journal). The sheet shows "Trixie (truly Wren)" when they differ; Records keep the true name, plus "People here know you as Trixie."
+`[name]`: the name people call you, i.e. the name your current body is known by (`bodyName`: a convict's, or your own, stamped on your body when a thief takes it), else your own. Use it for NPC speech. `[truename]`: your own name, whatever body you're in. Use it for records (the Wall of Tributes, ledgers, the journal). The sheet shows only the perceived name; Records keep the true name, plus "People here know you as Trixie."
+NPCs call you by the body's name. On the first node of a talk, a "Correct them" choice appears (fx `correctName`). After that, `[name]` with that NPC is your true name, unless the NPC has `stubbornName: true`. Lines: NPC `nameFixedSay` / `nameStubbornSay`. Conds `misnamed`, `npcKnowsName`. Prose `[if misnamed]`, `[if knowsname]`, `[if knowsname:<npc>]`.
+NPC field `unknownName`: the sidebar name until you have talked to them once.

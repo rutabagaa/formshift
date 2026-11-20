@@ -31,7 +31,7 @@ const choiceShown = c => !choiceGate(c).hidden;   // see choiceGate (body.js): c
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: c.text, ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
+  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: prose(c.text), ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
     check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
@@ -139,7 +139,7 @@ function applyFx(list, src) {
       case "incomeSet": if (state.income && state.income[f.id]) setIncome(f.id, f.perDay); break;
       case "incomeStop": stopIncome(f.id); break;   // give coin to Tam's fund (n or "rest")
       case "rep": state.rep = state.rep || {}; state.rep[f.f] = (state.rep[f.f] || 0) + f.n; break;   // faction reputation (FACTIONS); quiet for now
-      case "recruit": state.crew = state.crew || []; if (NPCS[f.npc] && !state.crew.includes(f.npc)) { state.crew.push(f.npc); log(`*${US.joinsCrew(NPCS[f.npc].name)}*`); } break;   // crew groundwork: a list, nothing uses it yet   // XP straight away (quests: the hook for later)
+      case "recruit": state.crew = state.crew || []; if (NPCS[f.npc] && !state.crew.includes(f.npc)) { state.crew.push(f.npc); log(`*${US.joinsCrew(npcName(f.npc))}*`); } break;   // crew groundwork: a list, nothing uses it yet   // XP straight away (quests: the hook for later)
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
@@ -150,7 +150,12 @@ function applyFx(list, src) {
       case "escapeSentence": escapeSentence(); break;
       case "prison": goToPrison(); break;
       case "stocksSwap": stocksSwap(); break;
-      case "stocksReport": { const cv = stocksPrisoner(); if (cv) state.flags["stocks_reported_" + cv] = true; break; }   // flag stocks_reported_<npc>
+      case "correctName": { const n = f.npc || (state.talk && state.talk.npc), d = NPCS[n]; if (!d) break; const ok = !d.stubbornName;   // "It's [truename]": this NPC uses your true name (unless stubborn)
+        npcRec(n).nameFix = { as: perceivedName(state.player), ok }; log(npcLabel(n) + ": " + prose(ok ? d.nameFixedSay || US.nameFixed : d.nameStubbornSay || US.nameStubborn)); break; }
+      case "stocksReport": { const cv = stocksPrisoner(); if (cv) state.flags["stocks_reported_" + cv] = true; stocksEndStint(); break; }   // flag stocks_reported_<npc>
+      case "stocksDecline": stocksEndStint(); break;
+      case "bred": bodyBred(p); break;   // a breeder body (Trixie trait bred): softens the libido; sometimes it takes
+      case "stripClothes": stripOne(p, f.slot || null, f.text); break;   // shed a worn item (slot optional) back into the pack   // leaving them be: no more stocks card this stint
       case "trait": { const p = state.player; p.traits = p.traits || []; if (!p.traits.includes(f.id)) p.traits.push(f.id); break; }
       case "untrait": state.player.traits = (state.player.traits || []).filter(t => t !== f.id); break;
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])

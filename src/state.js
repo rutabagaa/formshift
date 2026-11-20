@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "bodyName"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -35,7 +35,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -163,6 +163,20 @@ const MIGRATIONS = [
     Object.keys(nm).forEach(id => { const th = (s.thieves || {})["stocks_" + id]; if (!th) return;
       if (s.player && String((s.player.parts || {}).head || "").startsWith(sp[id])) s.player.bodyName = nm[id];   // still in her body
       else if (th.rec && String((th.rec.parts || {}).head || "").startsWith(sp[id])) th.rec.bodyName = nm[id]; });
+    return s; } },
+  { from: 25, note: "v0.11.8: clothing slots (your clothes split into shirt, trousers and smallclothes); stocks stints from day 5; convict bodies get their natures, stats and decks", run: s => {
+    const prev = typeof state === "undefined" ? null : state; state = s;
+    try {
+      s.stocks = s.stocks || null;
+      const bodies = [s.player].concat(Object.values(s.thieves || {}).map(t => t && t.rec)).filter(Boolean);
+      bodies.forEach(c => { c.gear = Array.isArray(c.gear) ? c.gear : [];
+        const hadOutfit = c.gear.some(x => x.on && x.id === "travel_clothes");
+        c.gear.forEach(x => { const it = ITEMS[x.id]; if (x.on && it && it.equip && it.equip.wear) x.slot = it.equip.slot === "acc" ? "acc1" : it.equip.slot || "upper"; });
+        if (hadOutfit && c === s.player) ["travel_trousers", "smallclothes"].forEach(id => { if (!c.gear.some(x => x.id === id)) { const g = addGear(c, id); if (g) { g.on = true; g.slot = ITEMS[id].equip.slot; } } });
+        const cv = ["convict_goblin", "convict_fennec", "convict_gnoll"].find(id => NPCS[id] && NPCS[id].name === c.bodyName); if (!cv) return;
+        const B = NPCS[cv].body; c.traits = (B.traits || []).slice(); if (B.bodyStats) c.bodyStats = Object.assign({}, B.bodyStats); if (B.libido != null) c.libido = Math.max(c.libido || 0, B.libido);
+        if (B.genitals && PARTS.genitals[B.genitals]) c.parts.genitals = B.genitals; if (B.numbers) Object.assign(c.body, B.numbers); if (B.height) c.height = B.height; syncChest(c); });
+    } finally { state = prev; }
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first

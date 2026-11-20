@@ -67,7 +67,7 @@ function renderSheet() {
   const where = whereHtml();
   $("sheet").innerHTML = `<h3>${esc(nameNote() || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
-    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
+    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     ${levelHtml(p)}
     <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
     ${notorietyHtml(p)}${statsHtml(p)}
@@ -380,7 +380,8 @@ function packHtml() {
   if (!have.length && !gear.length) return `<p class="small" style="font-family:var(--font-inline)" id="pack">${US.packEmpty}</p>`;
   const row = (inner, btn) => `<div class="packrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0"><div style="flex:1">${inner}</div>${btn}</div>`;
   const gearRows = gear.map(g => { const it = ITEMS[g.id], card = g.on ? p.deck.find(x => x.item === g.u) : g.card, why = g.on ? (state.mode === "combat" ? US.notNow : null) : equipWhy(p, g);
-    return row(`<b>${esc(it.name)}</b>${card ? ` <span class="small">${esc(US.gives(card.id))}</span>` : ""}<div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
+    const sl = it.equip.wear ? ` <span class="small">(${esc(US.clothSlot[g.slot || it.equip.slot || "upper"] || US.clothSlot.acc)})</span>` : "";
+    return row(`<b>${esc(it.name)}</b>${sl}${card ? ` <span class="small">${esc(US.gives(card.id))}</span>` : ""}<div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,
       `<button data-gear="${g.u}"${why ? ` disabled title="${esc(why)}"` : ""}>${it.equip.wear ? (g.on ? US.unwear : US.wear) : (g.on ? US.unequip : US.equip)}</button>`); });
   return `<div id="pack" style="font-family:var(--font-inline)">${gearRows.join("")}${have.map(id => { const it = ITEMS[id];
     return row(`<b>${esc(it.name)}</b> <span class="small">x${p.items[id]}</span><div class="small">${esc(it.text.replace(/^\[placeholder item\]\s*/, ""))}</div>`,

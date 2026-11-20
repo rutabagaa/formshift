@@ -35,7 +35,7 @@ let pcPerson = null;
 const scopeNpc = (s, id) => String(s).replace(/\[((?:npc|Npc)\w*|liketag|disliketag)\]/g, `[$1:${id}]`);   // unscoped NPC tags point at this NPC
 function pcOpenPerson(id) {
   pcPerson = id; pcTab = "story"; const d = NPCS[id];
-  log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(d.name.toLowerCase()), id)) + "*"); render();
+  log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(npcName(id).toLowerCase()), id)) + "*"); render();
 }
 function personChoices() {
   if (!pcPerson) return null; const id = pcPerson;
@@ -58,7 +58,7 @@ function renderSide() {
     const dgHere = dangerText(A); places = `<div class="here">${esc(A.name)}${dgHere ? ` <span class="danger">${esc(dgHere)}</span>` : ""}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("") : `<div class="small">${US.noPlaces}</div>`); }
   let people = "";
   if (pcAshore()) { const ids = npcsHere();
-    people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(NPCS[n].name)}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
+    people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(npcName(n))}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
   else people = `<div class="small">${US.nobody}</div>`;
   const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
   S.innerHTML = pcSec("places", US.placesH, places) + pcSec("people", US.peopleH, people) + (here ? pcSec("here", US.hereH, here) : "");
@@ -106,7 +106,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
   const aff = Object.keys(STATUSES).filter(hasStatus).map(id => li(STATUSES[id].name, STATUSES[id].text + " (" + US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock))) + ")"))
     .concat(shownCurses(p).map(id => li(id, curseBrief(id))), shownKinks(p).map(id => li(KINKS[id].name, kinkBrief(id)))).join("");
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(nameNote() || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
-      ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, 100, "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
+      ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
       <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${notorietyHtml(p)}${statsHtml(p)}`) +
     pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(proLabel(p.pro))} &middot; ${esc(US.orientShort(ORIENTATIONS[p.orient] || p.orient))}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +

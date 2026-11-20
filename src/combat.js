@@ -193,10 +193,10 @@ function dispelHex(curse) {
 // Hair Trigger and its kind (curse field onLustGain: { chance, needs: "attracted", text }): when Lust rises in a fight, and the foe is one your orientation applies to,
 // the chance may put you straight to 100 Lust, and the normal lust-defeat flow takes it from there. Called only where a combat-end check follows.
 function lustGainHook(n) {
-  const cb = state.combat, p = state.player; if (!cb || !(n > 0) || p.lust >= 100) return;
+  const cb = state.combat, p = state.player; if (!cb || !(n > 0) || p.lust >= maxLust(p)) return;
   const fs = cb.body ? sexOf(cb.body) : ENEMIES[cb.enemyId].sex;
   (p.curses || []).forEach(id => {
-    const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= 100) return;
+    const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= maxLust(p)) return;
     if (T.needs === "attracted" && attractedTo(p, fs) !== true) return;
     if (rand() < T.chance) { p.lust = 100; feel(p, id); log(`*${T.text}*`); }
   });
@@ -306,9 +306,11 @@ function drawCards(F, n) {
   if (typeof F === "number") { n = F; F = state.combat.me; }
   while (n-- > 0) {
     if (!F.draw.length) { if (!F.discard.length) return; F.draw = shuffle(F.discard); F.discard = []; if (F.me) updateTakeover(); }
-    const id = F.draw.pop(); F.hand.push(id); if (F.me) runTrig(id, "onDraw");
+    let id = F.draw.pop(); if (F.me) id = dumbCard(id); F.hand.push(id); if (F.me) runTrig(id, "onDraw");
   }
 }
+// dumbAs { witBelow, card }: with your Wit under the line, this card comes up as the other one (Mudge's Belch / Ball Scratch)
+const dumbCard = id => { const D = CARDS[id] && CARDS[id].dumbAs; return D && CARDS[D.card] && statOf(state.player, "wit") < D.witBelow ? D.card : id; };
 function runTrig(id, when) {
   const p = state.player;
   (CARDS[id].trig || []).forEach(t => {
@@ -459,6 +461,7 @@ function applyCard(A, id) {
       case "tf": { const ch = transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
       case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }
       case "cowgirl": { const b = bodyOf(T); cowgirlTf(b, f.n || 1, !T.me); tfDone = true; msg.push(`${T.me ? "you" : T.name} fill out, more cow`); break; }
+      case "selfStat": if (A.me) { const p = state.player; p.bodyStats = p.bodyStats || {}; p.bodyStats[f.s] = (p.bodyStats[f.s] || 0) + f.n; msg.push(`${STAT_NAMES[f.s]} ${f.n > 0 ? "+" : ""}${f.n} for good`); } break;   // the body's own stats (bodyStats): permanent
       case "grow": { const b = bodyOf(T), what = f.what === "auto" ? (derive(b).tags.has("cock") ? "cock" : "bust") : f.what; if (T.me) growBody(b, what, f.n); else growBody(b, what, f.n, true); tfDone = true; break; }
     }
   });
@@ -519,7 +522,7 @@ function checkCombatEnd() {
   if (e.lustMax > 0 && e.lust >= e.lustMax) return endCombat("win", "lust");
   if (e.mental <= 0) return endCombat("win", "mental");
   if (p.hp <= 0) return endCombat("lose", "hp");
-  if (p.lust >= 100) return endCombat("lose", "lust");
+  if (p.lust >= maxLust(p)) return endCombat("lose", "lust");
   if (me.mental <= 0) return endCombat("lose", "mental");
 }
 // Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mental", "submit"; tags byHp / byLust / byMental / bySubmit).
@@ -527,16 +530,22 @@ function checkCombatEnd() {
 // (so the swap-back offer can follow); otherwise the generic win_hunt / lose_hunt.
 function huntScene(kind, id) { const th = state.thieves && state.thieves[state.thiefKey], sid = kind + "_" + id, S = SCENES[sid];
   return th && th.npc && S && !(S.choices || []).length && !S.variants ? sid : null; }
+// forceWin { foeSex, foeLustGte, cond, scene }: the worn body takes the choice away after a win (Trixie uses beaten men; Alyssa's paw urge)
+function forcedWin(foeSex, foeLust) {
+  const R = traitRule(state.player, "forceWin"); if (!R || !SCENES[R.scene]) return null;
+  if (R.foeSex && foeSex !== R.foeSex) return null; if (R.foeLustGte != null && foeLust < R.foeLustGte) return null;
+  return checkCond(R.cond) ? R.scene : null;
+}
 function endCombat(result, cause) {
-  const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body;
+  const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body, foeLust = cb.enemy ? cb.enemy.lust || 0 : 0, foeSex = sexOf(body);
   body.hp = derive(body).maxHp; body.lust = 0;   // the foe's body is kept tidy (Look, swaps)
   state.lastEnd = cause; state.foe = { id, body }; state.combat = null; state.mode = "explore"; state.hand = null;
   state.banner = { win: result === "win", cause };
   if (result === "win") {
     gainXp(state.player, XP_WIN + XP_PER_FOE_LEVEL * (body.level || def.level || 1), "win:" + id);   // beating, overcoming or breaking a foe all count
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a Mental victory.*` : `*${def.name} is beaten.*`);
-    const own = hunt && huntScene("win", id); runScene(own || (hunt ? "win_hunt" : "win_" + id));
-    if (own && state.mode === "explore") runScene("hunt_offer", null, true);   // a convict's own win scene, then the usual take-your-body-back choice      // victories NEVER grant corruption; only a player's choice inside can
+    const fw = forcedWin(foeSex, foeLust), own = !fw && hunt && huntScene("win", id); runScene(fw || own || (hunt ? "win_hunt" : "win_" + id));
+    if ((own || (fw && hunt)) && state.mode === "explore") runScene("hunt_offer", null, true);   // a convict's own win scene, then the usual take-your-body-back choice      // victories NEVER grant corruption; only a player's choice inside can
   } else {
     state.losses[id] = (state.losses[id] || 0) + 1;
     const p = state.player;
@@ -547,6 +556,7 @@ function endCombat(result, cause) {
     if (cause === "lust") onClimax(p, "loss");   // the threshold roll: every mutable card rolls MUT_BREAK
     if (cause === "mental") { const lost = Math.min(MENTAL_BREAK_COST, Math.max(0, p.mental - COMBAT_MENTAL_FLOOR)); if (lost) addMental(-lost); }
     runScene((hunt && huntScene("lose", id)) || (hunt ? "lose_hunt" : "lose_" + id), "loss");
+    if (cause === "lust" && foeSex === "m") bodyBred(p);   // a breeder body (Trixie) taken by a male foe
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
     if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
     if (!hunt && def.lossCurse && state.mode !== "end" && rand() < (def.lossCurseChance == null ? 1 : def.lossCurseChance)) addCurse(def.lossCurse);

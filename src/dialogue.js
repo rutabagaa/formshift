@@ -34,6 +34,10 @@ const checkPct = ch => clamp((11 - (ch.check.dc - statOf(state.player, ch.check.
 function nodeChoices() {   // the node's choices plus any interject choices whose cond holds; the same list (and order) for rendering and choosing
   const t = state.talk, n = t && dNode(t.npc, t.conv, t.node); if (!n) return [];
   const list = (n.choices || []).concat((n.interject || []).filter(x => x.choice && checkCond(x.cond)).map(x => Object.assign({ voice: true }, x.choice)));
+  // they call you by your body's name: on the conversation's first node, offer to correct them (once per body name, per NPC)
+  const fix = npcRec(t.npc).nameFix;
+  if (NPCS[t.npc] && misnamed() && t.node === talkDef(t.npc, t.conv).start && !(fix && fix.as === perceivedName(state.player)))
+    list.push({ id: "correct_name", text: US.correctName(trueName()), fx: [{ k: "correctName" }], back: t.node, filter: false });
   return list.length ? list : [{ text: (typeof US !== "undefined" && US.talkLeave) || "Leave.", next: "end", filter: false }];   // a node with no choices gets a plain Leave
 }
 function checkState(t, ch, i) {   // null | "pass" | "locked" (a red check failed once, or a white one failed and nothing changed since)

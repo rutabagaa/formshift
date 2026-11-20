@@ -81,20 +81,31 @@ function advance(h) {
   const p = state.player, lust0 = p.lust; let gain = 0;
   { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
+  stocksTick();   // the Crown stocks: stints come and go with the hours
   if (dayNow() !== day0) (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.dayLibido) { feel(p, id); addLibido(k.dayLibido * (dayNow() - day0)); } });   // curses that wear your Libido up with the days (the pig hex)
   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; feel(p, id); } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
   // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
-  const add = (p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h;
-  p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, 100);
-  if (lust0 < 100 && p.lust >= 100) deckBreak(p, "lust");
+  bodyNatures(p, h, day0);
+  const H = inHeat(p) && traitRule(p, "heat");
+  const add = (H ? H.libido : p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h + (H ? H.lustHourly * h : 0);
+  const top = maxLust(p); p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, top);
+  if (lust0 < top && p.lust >= top) deckBreak(p, "lust");
 }
 // ---------------------------------------------------------------- overworld stats
+// The worn body's own natures, hour by hour: a libido floor (Trixie, unless bred), heat starting / ending (Alyssa), clothes shed (Mudge)
+function bodyNatures(p, h, day0) {
+  if (!p.traits) return;
+  const F = traitRule(p, "libidoFloor"); if (F && !(p.bredUntil > state.clock)) p.libido = Math.max(p.libido || 0, F);
+  const H = traitRule(p, "heat"); if (H && dayNow() !== day0) { const was = ((day0 - 1) % H.every) < H.days, now = inHeat(p); if (now && !was) log("*" + prose(H.startText) + "*"); if (was && !now) log("*" + prose(H.endText) + "*"); }
+  const S = traitRule(p, "strips"); if (S) for (let i = 0; i < h; i++) if (rand() < S.chance && stripOne(p, null, S.text)) break;
+}
 function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
   c = c || state.player; let v = (c.stats || {})[s] || 0;
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
   v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
+  v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
   if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
   return Math.max(0, v);
 }
@@ -154,3 +165,14 @@ function checkEnds() {
   }
   state.mode = "end"; state.endId = id; state.combat = null; state.scene = null;
 }
+
+// Body stat mods: everything here belongs to the BODY, so a swap brings a whole new stat line. Species: SPECIES_STATS (constants.js), by main species.
+function bodyStatMod(c, s) {
+  if (!c || !c.parts) return 0; let v = 0;
+  const sp = mainSpecies(c); v += ((SPECIES_STATS[sp] || {})[s]) || 0;
+  const T = PARTS.torso && PARTS.torso[c.parts.torso]; v += ((T && T.stats) || {})[s] || 0;
+  (c.traits || []).forEach(t => { v += (((TRAITS[t] || {}).stats) || {})[s] || 0; });
+  return v + (((c.bodyStats || {})[s]) || 0);
+}
+// A body trait rule: the first trait on this body with that field (relief, heat, strips, forceWin, libidoFloor, maxLust)
+const traitRule = (c, k) => { const t = (c.traits || []).find(x => TRAITS[x] && TRAITS[x][k]); return t ? TRAITS[t][k] : null; };

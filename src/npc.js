@@ -19,7 +19,13 @@ function curScope() {
 }
 const npcDef = id => (id && (NPCS[id] || ENEMIES[id])) || null;
 // The name shown: npc fields trueName + knownFlag swap it in once the flag is set (Rughar is "Buff orc" until he names himself).
-const npcName = id => { const d = npcDef(id); return !d ? "someone" : d.trueName && d.knownFlag && state && state.flags[d.knownFlag] ? d.trueName : d.name; };
+// unknownName: what you see (sidebar, speaker label) until you've talked to them once (Tam is "Otterfolk sailor" until then).
+const npcName = id => { const d = npcDef(id); if (!d) return "someone";
+  if (d.trueName && d.knownFlag) return state && state.flags[d.knownFlag] ? d.trueName : d.name;
+  return d.unknownName && NPCS[id] && !(state && state.npcs && state.npcs[id] && state.npcs[id].talks) ? d.unknownName : d.name; };
+// Being called by your body's name (see [name]): correcting an NPC sets rec.nameFix = { as: the body name you corrected, ok }. ok is false for a stubbornName NPC.
+const npcKnowsYou = id => { if (!id || !NPCS[id] || !state.npcs[id]) return false; const f = state.npcs[id].nameFix; return !!(f && f.ok && f.as === perceivedName(state.player)); };
+const misnamed = () => { const a = perceivedName(state.player), b = trueName(); return !!(a && b && a !== b); };
 function thiefFor(scenario) {   // explicit scenario: that slot only. Otherwise the scoped scenario's thief, else the current one (state.thiefKey)
   const T = (state && state.thieves) || {};
   if (scenario) return T[scenario] || null;

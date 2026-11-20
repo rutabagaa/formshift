@@ -134,7 +134,7 @@
   .intent { color: var(--c-intent-fg); font-weight: 600; margin-top: 6px; }
   #overlay { position: fixed; inset: 0; background: var(--c-overlay-bg); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
   #overlay .box { background: var(--panel); border: 1px solid var(--brass); border-radius: var(--radius-8px); max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px 24px; }
-  #overlay .box h2 { font-family: var(--font-title); color: var(--brass); letter-spacing: 2px; text-transform: uppercase; margin-top: 0; font-size: 18px; }
+  #overlay .box h2 { font-family: var(--font-title); color: var(--brass); letter-spacing: 2px; text-transform: uppercase; margin-top: 0; margin-bottom: 6px; font-size: 18px; }
   #overlay .box p { font-family: var(--font-title); line-height: 1.6; font-size: 15px; }
   #overlay label { display: block; margin: 8px 0; font-size: 14px; }
   .debugbox { border-color: var(--c-debugbox-border); }
@@ -204,7 +204,7 @@
 #overlay .box { max-width: 800px; }
 
 /* the character sheet's manuscript rule: a doubled gold line (with a rubric-red hairline between) either side of a pixel ornament */
-.rubric { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; image-rendering: pixelated; }
+.rubric { display: flex; align-items: center; gap: 6px; margin: -2px 0 12px; image-rendering: pixelated; }
 .rubric .rl { flex: 1; height: 5px; background: linear-gradient(#a8893a 0 1px, transparent 1px 2px, #8b2a1f 2px 3px, transparent 3px 4px, #6b5a2a 4px 5px); }
 .rubric svg { flex: 0 0 auto; }
 

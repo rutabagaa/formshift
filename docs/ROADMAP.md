@@ -30,6 +30,8 @@
 - Bounty / Notoriety: per faction, carried by the body (it goes with a swap). Crown patrols scale with it in Crown ports and at sea; losing or turning yourself in means prison (a locked sentence; a big bounty impounds the ship until you pay at the harbour office). You can pay it off or get a pardon at the harbour office. A wanted poster only flags you while you still look like it. Not a run-ender.
 - Crown stocks (Southern Docks; homage to Dormaus Valley's Otterton rat stocks): two named convicts take turns in the stocks. Touch the sigil and you swap bodies with her: you serve her 12 hours with her bounty, and she walks off in yours. Or report her for Crown rep. The stocks are a locked sentence with their own cards; you can break out, which doubles the bounty.
 
+- Playtest fixes (Brandy): stocks stints from day 5 (random, decline sticks); convict bodies with their own stats, decks and natures (Trixie breeder, Alyssa heat/paws, Mudge slob/Wit-for-Might); clothing slots; NPCs use the body's name and can be corrected; vague sidebar names until met.
+
 ## Deferred
 - Overland long-distance travel; full map.
 

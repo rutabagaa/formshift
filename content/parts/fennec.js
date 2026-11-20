@@ -27,6 +27,9 @@ FS.genitals("fennec", {
   f: ["fennec pussy", "pussy", ["pussy", "female", "fennec"], `Your fennec pussy is a small, neat slit in pale fur, [vdepth] inches deep and [vloose].`],
   cards: ["Wink"]
 });
+// Alyssa's own (npc body field genitals: "fennec_vulpine_f"): placeholder desc for Writer.
+FS.part("genitals", "fennec_vulpine_f", { name: "vulpine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec", "vulpine", "pierced"],
+  desc: `(placeholder) Your vulpine pussy is dark and puffy, [vdepth] inches deep and [vloose], with a little gold ring through it.`, cards: ["Wink"] });
 
 // Canine genitals set (used by the Gloryhole's "picky canine" outcome): sheath and knot, with balls. Same species numbers as the fennec parts.
 FS.part("genitals", "canine_m", { color: "red", name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],

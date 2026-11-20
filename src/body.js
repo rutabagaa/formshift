@@ -13,7 +13,7 @@ function makeCreature(o) {
   const useOrigin = o.form === "human" && og;   // an origin only sets the starting human-shaped body; transformations replace any of it
   const parts = Object.assign({ horns: "none" }, f.parts, useOrigin ? { head: og.head, covering: og.covering } : {}, {
     torso: o.torso || (useOrigin ? og.torso : f.torso), chest: "flat",
-    genitals: f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
+    genitals: o.genitals && PARTS.genitals[o.genitals] ? o.genitals : f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
   const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
@@ -22,7 +22,7 @@ function makeCreature(o) {
     parts, body, height: o.height || (useOrigin ? og.height : f.height),
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
-  if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName;
+  if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName; if (o.genitals && PARTS.genitals[o.genitals]) c.parts.genitals = o.genitals; if (o.bodyStats) c.bodyStats = Object.assign({}, o.bodyStats); if (o.libido != null) c.libido = o.libido;
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
@@ -75,7 +75,7 @@ function bustOf(c) { return bandOf(c) + c.body.breasts; }
 function heightText(c) { const inches = Math.round(derive(c).heightCm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function lengthText(cm) { const inches = Math.round(cm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function weightLb(c) {
-  const d = derive(c), inch = d.heightCm / 2.54, bmi = { lean: 21, stocky: 26, soft: 27, wiry: 19.5 }[c.parts.torso] || 22;
+  const d = derive(c), inch = d.heightCm / 2.54, bmi = { lean: 21, stocky: 26, soft: 27, wiry: 19.5, obese: 58 }[c.parts.torso] || 22;   // obese: about 450 lb at a gnoll's height
   let w = inch * inch * bmi / 703; if (d.tags.has("taur")) w *= 3.4; w += c.body.breasts * 1.2 + (d.tags.has("cock") ? ballOf(c) * 0.4 : 0);
   return Math.round(w / 5) * 5;
 }
@@ -134,6 +134,9 @@ function hasTag(c, t) {
   if (t === "byHp") return state && state.lastEnd === "hp";
   if (t === "byMental") return state && state.lastEnd === "mental";
   if (t === "bySubmit") return state && state.lastEnd === "submit";
+  if (t === "naked") return !["upper", "lower", "under"].some(s => wornIn(c, s));   // clothing coverage (slots)
+  if (t === "topless") return !wornIn(c, "upper");
+  if (t === "bare_below") return !wornIn(c, "lower") && !wornIn(c, "under");
   if (t.indexOf(":") > 0) { const [s, id] = t.split(":"); return c.parts[s] === id; }
   return derive(c).tags.has(t);
 }
@@ -177,6 +180,8 @@ function checkCond(k, c) {
     if (k.repGte && !Object.entries(k.repGte).every(([f, n]) => ((state.rep || {})[f] || 0) >= n)) return false;
     if (k.sentenced != null && !!state.sentence !== !!k.sentenced) return false;
     if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false;
+    if (k.misnamed != null && misnamed() !== !!k.misnamed) return false;
+    if (k.npcKnowsName && !npcKnowsYou(k.npcKnowsName === true ? curScope().npc : k.npcKnowsName)) return false;
     if (k.stocksOpen != null && !!stocksPrisoner() !== !!k.stocksOpen) return false; }   // stocksOpen: someone is still left to put in the stocks
   if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
   if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;
@@ -231,6 +236,10 @@ function checkCond(k, c) {
   if (k.flag && !(state.flags || {})[k.flag]) return false;
   if (k.notFlag && arr(k.notFlag).some(f => (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
+  if (k.inHeat != null && inHeat(c) !== !!k.inHeat) return false;   // a heat trait's on-days (Alyssa)
+  if (k.bred != null && (c.bredUntil > state.clock) !== !!k.bred) return false;   // bred and it took: quiet for a while (Trixie)
+  if (k.wearing && !arr(k.wearing).every(s => wornIn(c, s))) return false;   // clothing slots: upper, lower, under, acc1..acc3 (or an item id)
+  if (k.notWearing && arr(k.notWearing).some(s => wornIn(c, s))) return false;
   if (k.anyOf && !k.anyOf.some(x => checkCond(x, c))) return false;
   if (k.allOf && !k.allOf.every(x => checkCond(x, c))) return false;
   return true;
@@ -320,4 +329,14 @@ function transformToward(c, formId, n) {   // n is held to TF_STEP_MAX: no singl
   }
   return changed;
 }
-const maxLust = c => LUST_MAX;   // max Lust (fixed for now; things may change it later)
+// ---- convict body natures (trait rules; see content/parts/traits.js)
+// heat { every, days, lustHourly, libido }: in heat on the first `days` of every `every`-day cycle (from day 1)
+const inHeat = c => { const R = c && c.traits && traitRule(c, "heat"); return !!R && ((dayNow() - 1) % R.every) < R.days; };
+// bred { soften, chance, resetTo, days }: being bred lowers Libido by soften; with `chance` it "took": Libido drops to resetTo and the floor lifts for `days`
+function bodyBred(c) {
+  c = c || state.player; const R = traitRule(c, "bred"); if (!R) return false;
+  if (rand() < R.chance) { c.bredUntil = state.clock + 24 * R.days; c.libido = Math.min(c.libido, R.resetTo); log("*" + prose(R.tookText) + "*"); }
+  else { c.libido = Math.max(0, (c.libido || 0) - R.soften); log("*" + prose(R.text) + "*"); }
+  return true;
+}
+const maxLust = c => (c && c.traits && traitRule(c, "maxLust")) || LUST_MAX;   // max Lust: a body trait may lower it (Trixie)

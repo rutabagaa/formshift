@@ -253,6 +253,8 @@ function relieveText(c) {
   return prose(parts.join(" "), { c });
 }
 function relieveWhy(c) {   // why you cannot masturbate right now (null if you can): needs MASTURBATE_MIN_PCT of max Lust
+  if (state.sentence) return US.noRelieveLocked;   // locked in the stocks or a cell: hands are not free
+  if (c.reliefLockUntil && state.clock < c.reliefLockUntil) return US.noRelieveBody;   // a body trait (reliefLock) shut it off for a while
   const need = Math.ceil(maxLust(c) * MASTURBATE_MIN_PCT); if (c.lust >= need) return null;
   const g = PARTS.genitals[c.parts.genitals];
   return `(placeholder: your ${g ? g.name : "body"} is not interested yet. Lust ${Math.round(c.lust)} of ${maxLust(c)}, you need ${need}.)`;
@@ -261,7 +263,11 @@ function doRelieve() {
   if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush()) || relieveWhy(state.player)) return false;
   const p = state.player, before = p.lust, corr = p.corruption;
   log(relieveText(p));
-  p.lust = before >= 15 ? before - RELIEVE.RELIEF : 0;
+  let drop = before >= 15 ? RELIEVE.RELIEF : before;
+  const R = traitRule(p, "relief");   // a body trait may cap relief (Trixie: at most `max`, sometimes nothing, sometimes locked for `lockHours`)
+  if (R) { const r = rand(); if (r < R.lock) { p.reliefLockUntil = state.clock + R.lockHours; drop = 0; log("*" + prose(R.lockText || US.reliefLocked) + "*"); }
+    else if (r < R.lock + R.zero) { drop = 0; log("*" + prose(R.zeroText || US.reliefNothing) + "*"); } else drop = Math.min(drop, R.max); }
+  p.lust = Math.max(0, before - drop);
   addMental(2);
   state.turnCount++; advance(1); state.hand = null;
   log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);
@@ -313,21 +319,31 @@ function goToPrison() {
 // ---- the Crown stocks: two named convicts take turns in them (a different one each day), unless one has already walked off in your body.
 const STOCKS_CONVICTS = ["convict_goblin", "convict_fennec", "convict_gnoll"];
 // The stocks prisoner prose talks about: the one whose time you are serving, else today's.
-const stocksCur = () => (state.sentence && state.sentence.convict) || stocksPrisoner();
-function stocksPrisoner() {
-  const free = STOCKS_CONVICTS.filter(id => !state.flags["stocks_swapped_" + id]); if (!free.length) return null;
-  return free[dayNow() % free.length];
+const stocksCur = () => (state.sentence && state.sentence.convict) || stocksPrisoner() || (state.stocks && state.stocks.convict) || null;   // the scene right after you report or leave them still knows who it was
+// Stints: from day STOCKS_FROM_DAY a random free convict is put in the stocks for STOCKS_STINT_H hours, then a random gap of STOCKS_GAP_DAYS days
+// (seeded RNG, rolled as time passes: stocksTick from advance). state.stocks = { convict, until, done, nextAt }. done: you declined, reported or swapped this stint.
+const stocksFree = () => STOCKS_CONVICTS.filter(id => !state.flags["stocks_swapped_" + id]);
+function stocksTick() {
+  if (!state || (state.sentence && state.sentence.kind === "stocks")) return;
+  const S = state.stocks || (state.stocks = { convict: null, until: 0, done: false, nextAt: 0 });
+  if (S.convict && state.clock >= S.until) { S.convict = null; S.done = false; S.nextAt = state.clock + 24 * (STOCKS_GAP_DAYS[0] + randInt(STOCKS_GAP_DAYS[1] - STOCKS_GAP_DAYS[0] + 1)); }
+  if (!S.convict && dayNow() >= STOCKS_FROM_DAY && state.clock >= S.nextAt) { const free = stocksFree(); if (free.length) { S.convict = free[randInt(free.length)]; S.until = state.clock + STOCKS_STINT_H; S.done = false; } }
 }
+function stocksPrisoner() {
+  const S = state && state.stocks; if (!S || !S.convict || S.done || state.clock >= S.until || state.flags["stocks_swapped_" + S.convict]) return null;
+  return S.convict;
+}
+const stocksEndStint = () => { if (state.stocks) state.stocks.done = true; };   // leave / report / swap: this convict's card is gone for the rest of the stint
 // Touch the sigil: a full body swap with the convict (scenario "stocks_<npc>"): you wear their body, carry their bounty and serve the rest of the sentence;
 // they walk off in your body (with your bounty) as a thief you can hunt later. Hook flags: stocks_swapped_<npc>, <npc>_has_your_body.
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
   // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
-  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = foeDeck(ENEMIES[D.enemy], rec); rec.hp = derive(rec).maxHp;
+  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = D.deck ? D.deck.map(id => mkInst(id, ["Strike", "Guard", "Focus"].includes(id) ? "Baseline" : "Signature")) : foeDeck(ENEMIES[D.enemy], rec); rec.hp = derive(rec).maxHp;
   const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
-  state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; state.flags[id + "_has_your_body"] = true;
-  const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) }; p.bodyName = npcName(id);
+  state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; stocksEndStint(); state.flags[id + "_has_your_body"] = true;
+  const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) }; p.bodyName = D.name;
   startSentence("stocks", STOCKS_HOURS, { convict: id }); return true;
 }

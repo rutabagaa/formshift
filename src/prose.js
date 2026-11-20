@@ -40,6 +40,8 @@ function condTrue(name, c, first, th) {
     if (p[0] === "wanted") return isWanted(p.length >= 2 ? last : "crown");   // [if wanted] / [if wanted:<faction>]: a bounty on this body, and you still match the poster
     if (p[0] === "bounty") return bountyOf(p.length >= 2 ? last : "crown") > 0;   // [if bounty]: a bounty on this body, poster or not
     if (p[0] === "stocks" && p.length >= 2) return stocksCur() === last;   // [if stocks:convict_gnoll]: who is in the stocks (yours while you serve)
+    if (p[0] === "misnamed") return misnamed();   // [if misnamed]: people call you by your body's name, not yours
+    if (p[0] === "knowsname") return npcKnowsYou(p.length >= 2 ? last : curScope().npc);   // [if knowsname] / [if knowsname:<npc>]: they use your true name (you corrected them)
     if (p[0] === "species" && p.length >= 2) return mainSpecies(c) === last;   // [if species:human] / [if species:otter]: the species most of your body is
     if (p[0] === "firsttalk") { const n = p.length >= 2 ? p[1] : curScope().npc; return !!(n && npcDef(n) && npcRec(n).talks === 1); }   // the first conversation ever opened with this NPC
     if (p[0] === "firstvisit" && state.mode === "talk" && state.talk) return npcRec(state.talk.npc).talks === 1;   // inside a talk, firstvisit = firsttalk
@@ -130,7 +132,7 @@ function prose(s, ctx) {
     else if (num[lower] !== undefined) v = num[lower];
     else if (t === "build") v = PARTS.torso[c.parts.torso].name.replace(" build", "");
     else if (t === "race") v = raceLabel(c);
-    else if (t === "name") v = perceivedName(c) || "you";   // perceived: the body's known name, else yours
+    else if (t === "name") v = (c === state.player && npcKnowsYou(curScope().npc) ? trueName() : perceivedName(c)) || "you";   // what the speaker calls you: your body's name, unless you corrected them   // perceived: the body's known name, else yours
     else if (t === "truename") v = (c === state.player ? trueName() : c.name) || "you";   // your own name, whatever body you are in
     else return m;
     return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
@@ -144,7 +146,7 @@ function prose(s, ctx) {
 // call you again once you are back in your own body. Only a deliberate rename (a Mental break, the imp's Deal) changes it.
 const perceivedName = c => { c = c || state.player; return c.bodyName || c.name || ""; };
 const trueName = () => (state && state.player && state.player.name) || "";
-const nameNote = () => { const a = perceivedName(), b = trueName(); return a && b && a !== b ? US.trulyName(a, b) : a || b; };   // the sheet: "Trixie (truly Wren)"
+const nameNote = () => perceivedName() || trueName();   // the sheet shows only the perceived name; Records keep the true one
 function describeBody(c) {
   c = c || state.player;
   const P = slot => PARTS[slot][c.parts[slot]], r = s => prose(s, { c }), d = derive(c);
@@ -165,8 +167,8 @@ function describeBody(c) {
     paras.push(r(`(placeholder) ${d.tags.has("tailed") ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${al >= 4 ? " that no longer quite closes, pink and puffy at the rim" : al >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`));
   }
   { const T = (c.traits || []).map(t => TRAITS[t] && TRAITS[t].desc).filter(Boolean); if (T.length) paras.push(r(T.join(" "))); }   // body traits (stank, body hair)
-  const worn = (c.gear || []).find(g => g.on && ITEMS[g.id] && ITEMS[g.id].equip && ITEMS[g.id].equip.wear);   // clothing: one worn outfit, or nothing
-  paras.push(r(worn ? ITEMS[worn.id].equip.wear : US.naked));
+  const worn = wornClothes(c).sort((a, b) => CLOTH_SLOTS.indexOf(a.slot) - CLOTH_SLOTS.indexOf(b.slot));   // clothing, slot by slot
+  paras.push(r((hasTag(c, "naked") ? [US.naked] : []).concat(worn.map(g => ITEMS[g.id].equip.wear)).join(" ")));
   const mood = [];
   if (c.lust >= 60) mood.push("You are flushed and acutely aware of every brush of air on your skin.");
   if (c.corruption >= 40) mood.push("{c}There is a heat under you that was never there before, patient and pleased with itself.{/c}");

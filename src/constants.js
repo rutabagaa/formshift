@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 25;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 26;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -51,11 +51,17 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // BOUNTY (per faction, rep's dark twin): coin on the head of a BODY (c.bounty[faction]; the poster's form in c.wantedAs[faction]), so it goes with the body in a swap.
 // You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
 // Crown patrols: in a Crown port or at sea, while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
+// Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
+const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 2, luck: 2, might: -2 }, fennec: { wit: 3, grace: 2, might: -3 }, gnoll: { might: 4, will: 1, wit: -3, charm: -2 },
+  otter: { grace: 2, charm: 1, will: -1 }, bull: { might: 4, grace: -2, wit: -1 }, stag: { grace: 2, will: 1, charm: -1 }, demon: { charm: 3, will: -2, luck: 1 },
+  rat: { luck: 3, grace: 1, might: -2 }, corvid: { wit: 2, luck: 2, might: -2 }, pig: { might: 2, will: 2, charm: -2 }, canine: { will: 2, charm: 1 }, equine: { might: 3, grace: 1, wit: -2 } };
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
 const PRISON_HOURS = 24, BOUNTY_IMPOUND = 500, IMPOUND_FEE = 600, PARDON_REP = 10;
 // The Crown stocks (Southern Docks): the convict's sentence is STOCKS_HOURS and their bounty STOCKS_BOUNTY (yours if you take their body); escaping multiplies a bounty by ESCAPE_BOUNTY_X.
+// Stints: none before day STOCKS_FROM_DAY; each lasts STOCKS_STINT_H hours, then a gap of STOCKS_GAP_DAYS [min, max] days; a random free convict each time.
+const STOCKS_FROM_DAY = 5, STOCKS_STINT_H = 36, STOCKS_GAP_DAYS = [1, 3];
 const STOCKS_HOURS = 12, STOCKS_BOUNTY = 400, ESCAPE_BOUNTY_X = 2;
 // Tam's fund (the coin you have given him toward his own ship or a mana-engine): npcRec("otter_deckhand").fund, capped at TAM_FUND_GOAL.
 // The loan outcome: Tam works his own ship and pays you TAM_LOAN_INCOME coin a day for good (an income stream, see INCOME in src/player.js).
@@ -193,7 +199,9 @@ const KINK_CARD_LUST = 3;
 // placeholder slots for later content, like a camp or a ship's deck). Sailing is a voyage in two legs with a sea event hand between them.
 const TRAVEL = { eventChance: 0.85 };   // most voyages deal a sea hand (tests set it to 0 or 1)
 const START_ISLAND = "perryn";
-const START_GEAR = ["pistol", "travel_clothes"];   // gear a new run starts with, equipped
+const START_GEAR = ["pistol", "travel_clothes", "travel_trousers", "smallclothes"];
+// Clothing slots (item equip.slot: upper, lower, under, or acc = the first free accessory slot). Mudge's body sheds them (trait strips).
+const CLOTH_SLOTS = ["upper", "lower", "under", "acc1", "acc2", "acc3"];   // gear a new run starts with, equipped
 const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
 
 

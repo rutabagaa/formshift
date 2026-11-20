@@ -116,7 +116,7 @@
   @keyframes pchit { 0% { background-color: var(--pc-hit); } 100% { background-color: transparent; } }
   /* overlays */
   .theme-pc98 #overlay .box { border: 5px double var(--pc-gold); outline: 1px solid var(--pc-gold-dim); outline-offset: 2px; }
-  .theme-pc98 #overlay .box h2 { font-family: var(--font-fancy); font-weight: normal; font-size: 32px; line-height: 1.1; letter-spacing: 1px; text-transform: none; color: var(--pc-gold); }
+  .theme-pc98 #overlay .box h2 { font-family: var(--font-fancy); font-weight: normal; font-size: 32px; line-height: 1.1; letter-spacing: 1px; text-transform: none; color: var(--pc-gold); margin-bottom: 2px; }
   .theme-pc98 #overlay .box p { font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 2px); line-height: 1.3; }
   .theme-pc98 input, .theme-pc98 select { background: var(--pc-panel2); color: var(--pc-cream); border: 1px solid var(--pc-gold-dim); font-family: var(--font-ui); border-radius: 0; }
   /* narrow screens: STATUS and PLACES fold into tabs above the text */
