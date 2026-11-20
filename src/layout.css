@@ -17,10 +17,10 @@
   #combatPanel { flex: 0 0 auto; }
   .corr { color: var(--c-corr-fg); font-weight: 600; }   /* Corruption: every place it is applied or shown uses this one class */
   .f-corr { background: var(--corr); }
-  #log { flex: 1; min-height: 120px; line-height: 1.55; font-family: var(--font-prose); font-size: 16px; }
-  #log p { margin: 0 0 10px 0; }
-  #log p.sys { color: var(--muted); font-size: 13px; font-family: var(--font-ui-small); margin-bottom: 6px; }
-  #log em { color: var(--c-log-em-fg); }
+  :is(#log, #talkLog) { flex: 1; min-height: 120px; line-height: 1.55; font-family: var(--font-prose); font-size: 16px; }
+  :is(#log, #talkLog) p { margin: 0 0 10px 0; }
+  :is(#log, #talkLog) p.sys { color: var(--muted); font-size: 13px; font-family: var(--font-ui-small); margin-bottom: 6px; }
+  :is(#log, #talkLog) em { color: var(--c-log-em-fg); }
   #combatPanel { border-color: var(--brass-dim); }
   #handbar { display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 8px 10px; border-color: var(--brass-dim); background: linear-gradient(var(--c-header-bg), var(--c-handbar-bg)); }
   #turnbox { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; min-width: 150px; }
@@ -100,10 +100,10 @@
   #choicebar { flex: none; padding: 8px; }
   #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   /* dialogue transcript (both looks): speaker names in caps and colour, inline numbered choices, older exchanges dimmed */
-  #log .tl .who { font-weight: 700; letter-spacing: 1px; color: var(--brass); } #log .tl.you .who { color: var(--c-intent-fg); } #log .tl.voice .who { color: var(--c-tkmeter-b-fg); }
-  #log .tl.voice { color: var(--c-tkmeter-b-fg); } #log .old { opacity: .55; }
-  #log .ichoices { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 2px 0 6px; }
-  #log .ichoices .dchoice { display: block; width: 100%; font-size: inherit; }
+  :is(#log, #talkLog) .tl .who { font-weight: 700; letter-spacing: 1px; color: var(--brass); } :is(#log, #talkLog) .tl.you .who { color: var(--c-intent-fg); } :is(#log, #talkLog) .tl.voice .who { color: var(--c-tkmeter-b-fg); }
+  :is(#log, #talkLog) .tl.voice { color: var(--c-tkmeter-b-fg); } :is(#log, #talkLog) .old { opacity: .55; }
+  :is(#log, #talkLog) .ichoices { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 2px 0 6px; }
+  :is(#log, #talkLog) .ichoices .dchoice { display: block; width: 100%; font-size: inherit; }
   #choiceCards:has(.dchoice) { flex-direction: column; align-items: stretch; gap: 4px; }
   .dchoice { text-align: left; background: none; border: none; border-left: 2px solid transparent; padding: 4px 10px; color: var(--brass); cursor: pointer; font: inherit; }
   .dchoice:hover:not(:disabled) { border-left-color: var(--brass); color: var(--text); }
@@ -254,11 +254,13 @@ body.menu-open { overflow: hidden; }
 /* thin XP line (levelHtml): unlabelled */
 .xpthin { height: 2px; background: rgba(201,162,74,.12); margin: 2px 0 6px; }
 .xpthin span { display: block; height: 100%; background: rgba(201,162,74,.55); }
-/* talk header (renderTalkPanel), styled like the foe panel */
-#talkPanel { flex: 0 0 auto; border-color: var(--brass-dim); }
-#talkPanel h3 { margin: 0 0 4px; }
-#talkPanel .tp-lv { float: right; font-size: 12px; color: var(--muted); font-family: var(--font-inline); }
-#talkPanel .tp-desc { color: var(--muted); margin-bottom: 4px; font-family: var(--font-inline); }
+/* conversation screen (mirrors combat): header across the centre, its own log, the choices at the bottom; the main log hides */
+#app.m-talk #log { display: none !important; }
+#talkLog { overflow-y: auto; }
+#talkPanel { flex: 0 0 auto; border-color: var(--brass-dim); padding: 10px 14px; }
+#talkPanel h3 { margin: 0 0 6px; font-size: 22px; }
+#talkPanel .tp-lv { float: right; font-size: 14px; color: var(--muted); font-family: var(--font-inline); }
+#talkPanel .tp-desc { color: var(--muted); margin-bottom: 6px; font-family: var(--font-inline); font-size: 14px; }
 #talkPanel .tp-row { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-inline); }
 #talkPanel .tp-rel { color: var(--brass); }
 #talkPanel .tp-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }

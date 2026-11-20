@@ -9,8 +9,8 @@ let pcTab = "story", pcLast = null;
 function applyTheme() {
   const pc = isPc98(), H = document.documentElement, put = (parent, ids) => ids.forEach(id => $(parent).appendChild($(id)));
   H.classList.toggle("theme-pc98", pc); H.classList.toggle("prose-plain", pc && settings.proseFont === "plain");
-  if (pc) { put("center", ["combatPanel", "log", "combatLog", "choicebar", "eventbar"]); put("right", ["side", "actions"]); put("cmdbar", ["cmdstrip", "handbar"]); }
-  else { put("center", ["log", "choicebar", "eventbar", "handbar"]); put("right", ["combatPanel", "combatLog", "actions", "side"]); put("cmdbar", ["cmdstrip"]); }
+  if (pc) { put("center", ["combatPanel", "talkPanel", "log", "combatLog", "talkLog", "choicebar", "eventbar"]); put("right", ["side", "actions"]); put("cmdbar", ["cmdstrip", "handbar"]); }
+  else { put("center", ["talkPanel", "log", "talkLog", "choicebar", "eventbar", "handbar"]); put("right", ["combatPanel", "combatLog", "actions", "side"]); put("cmdbar", ["cmdstrip"]); }
 }
 function pcFree() { return state.mode === "explore" && !inAmbush(); }
 function pcAshore() { return pcFree() && !state.voyage && !state.aboard && !!state.loc; }
@@ -134,6 +134,6 @@ function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in 
   if (!state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("overlay").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
   if (state.mode === "combat" && state.combat) { e.preventDefault(); if (state.combat.me.hand[+e.key - 1]) { playCard(+e.key - 1); render(); } return; }   // 1-9 play the card in that hand position
-  const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;
+  const inl = [...document.querySelectorAll("#log .ichoices button, #talkLog .ichoices button")]; if (!inl.length && !isPc98()) return;
   const b = (inl.length ? inl : [...$("choiceCards").querySelectorAll("button")])[+e.key - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
 }

@@ -77,6 +77,7 @@ const UI_STRINGS = {
   rel: ["hostile", "cold", "wary", "friendly", "fond", "devoted"], repW: ["hated", "distrusted", "unknown", "known", "respected", "honoured"],
   lv: n => "Lv " + n, noFaction: "No faction", npcDescNone: "(placeholder) Someone you've met.",
   tWanted: "wanted", tMisnames: n => `calls you ${n}`, tKnowsName: "knows your name", tAttracted: "attracted", tInterested: "interested",
+  talkDone: n => `You finish talking with ${n}.`,
   peek: { look: "Look", smell: "Smell", compare: "Compare" },
   peekNone: { look: "(placeholder) You look them over.", smell: "(placeholder) You catch their scent." },
   cmp: { palmThem: "[Npche] could fit in your palm.", tower: "You tower over [npchim].", taller: "You're a head taller than [npchim].", even: "You're about eye to eye.",

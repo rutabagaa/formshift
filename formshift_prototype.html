@@ -139,10 +139,10 @@
   #combatPanel { flex: 0 0 auto; }
   .corr { color: var(--c-corr-fg); font-weight: 600; }   /* Corruption: every place it is applied or shown uses this one class */
   .f-corr { background: var(--corr); }
-  #log { flex: 1; min-height: 120px; line-height: 1.55; font-family: var(--font-prose); font-size: 16px; }
-  #log p { margin: 0 0 10px 0; }
-  #log p.sys { color: var(--muted); font-size: 13px; font-family: var(--font-ui-small); margin-bottom: 6px; }
-  #log em { color: var(--c-log-em-fg); }
+  :is(#log, #talkLog) { flex: 1; min-height: 120px; line-height: 1.55; font-family: var(--font-prose); font-size: 16px; }
+  :is(#log, #talkLog) p { margin: 0 0 10px 0; }
+  :is(#log, #talkLog) p.sys { color: var(--muted); font-size: 13px; font-family: var(--font-ui-small); margin-bottom: 6px; }
+  :is(#log, #talkLog) em { color: var(--c-log-em-fg); }
   #combatPanel { border-color: var(--brass-dim); }
   #handbar { display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 8px 10px; border-color: var(--brass-dim); background: linear-gradient(var(--c-header-bg), var(--c-handbar-bg)); }
   #turnbox { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; min-width: 150px; }
@@ -222,10 +222,10 @@
   #choicebar { flex: none; padding: 8px; }
   #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   /* dialogue transcript (both looks): speaker names in caps and colour, inline numbered choices, older exchanges dimmed */
-  #log .tl .who { font-weight: 700; letter-spacing: 1px; color: var(--brass); } #log .tl.you .who { color: var(--c-intent-fg); } #log .tl.voice .who { color: var(--c-tkmeter-b-fg); }
-  #log .tl.voice { color: var(--c-tkmeter-b-fg); } #log .old { opacity: .55; }
-  #log .ichoices { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 2px 0 6px; }
-  #log .ichoices .dchoice { display: block; width: 100%; font-size: inherit; }
+  :is(#log, #talkLog) .tl .who { font-weight: 700; letter-spacing: 1px; color: var(--brass); } :is(#log, #talkLog) .tl.you .who { color: var(--c-intent-fg); } :is(#log, #talkLog) .tl.voice .who { color: var(--c-tkmeter-b-fg); }
+  :is(#log, #talkLog) .tl.voice { color: var(--c-tkmeter-b-fg); } :is(#log, #talkLog) .old { opacity: .55; }
+  :is(#log, #talkLog) .ichoices { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 2px 0 6px; }
+  :is(#log, #talkLog) .ichoices .dchoice { display: block; width: 100%; font-size: inherit; }
   #choiceCards:has(.dchoice) { flex-direction: column; align-items: stretch; gap: 4px; }
   .dchoice { text-align: left; background: none; border: none; border-left: 2px solid transparent; padding: 4px 10px; color: var(--brass); cursor: pointer; font: inherit; }
   .dchoice:hover:not(:disabled) { border-left-color: var(--brass); color: var(--text); }
@@ -376,11 +376,13 @@ body.menu-open { overflow: hidden; }
 /* thin XP line (levelHtml): unlabelled */
 .xpthin { height: 2px; background: rgba(201,162,74,.12); margin: 2px 0 6px; }
 .xpthin span { display: block; height: 100%; background: rgba(201,162,74,.55); }
-/* talk header (renderTalkPanel), styled like the foe panel */
-#talkPanel { flex: 0 0 auto; border-color: var(--brass-dim); }
-#talkPanel h3 { margin: 0 0 4px; }
-#talkPanel .tp-lv { float: right; font-size: 12px; color: var(--muted); font-family: var(--font-inline); }
-#talkPanel .tp-desc { color: var(--muted); margin-bottom: 4px; font-family: var(--font-inline); }
+/* conversation screen (mirrors combat): header across the centre, its own log, the choices at the bottom; the main log hides */
+#app.m-talk #log { display: none !important; }
+#talkLog { overflow-y: auto; }
+#talkPanel { flex: 0 0 auto; border-color: var(--brass-dim); padding: 10px 14px; }
+#talkPanel h3 { margin: 0 0 6px; font-size: 22px; }
+#talkPanel .tp-lv { float: right; font-size: 14px; color: var(--muted); font-family: var(--font-inline); }
+#talkPanel .tp-desc { color: var(--muted); margin-bottom: 6px; font-family: var(--font-inline); font-size: 14px; }
 #talkPanel .tp-row { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-inline); }
 #talkPanel .tp-rel { color: var(--brass); }
 #talkPanel .tp-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
@@ -482,20 +484,20 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 #center::before { left: 10px; } .theme-pc98 #center::after { right: 10px; }
   .theme-pc98 #center > .panel { border: 1px solid var(--pc-line); }
   /* main text: prose font, numbered choices, blinking cursor at the end */
-  .theme-pc98 #log { font-family: var(--font-prose); font-size: var(--font-prose-size); line-height: 1.3; }
-  .theme-pc98 #log p { margin: 0 0 12px 0; }
-  .theme-pc98 #log p.sys { font-family: var(--font-ui-small); font-size: 13px; color: var(--pc-muted); }
+  .theme-pc98 :is(#log, #talkLog) { font-family: var(--font-prose); font-size: var(--font-prose-size); line-height: 1.3; }
+  .theme-pc98 :is(#log, #talkLog) p { margin: 0 0 12px 0; }
+  .theme-pc98 :is(#log, #talkLog) p.sys { font-family: var(--font-ui-small); font-size: 13px; color: var(--pc-muted); }
   .theme-pc98 .morebtn { border: none; background: none; padding: 0 4px; margin-left: 4px; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 14px; cursor: pointer; animation: pcblink 1s steps(1) infinite; }
   .theme-pc98 .morebtn:hover, .theme-pc98 .morebtn:focus-visible { background: var(--pc-cursor) !important; color: var(--pc-ground) !important; animation: none; }
   @keyframes pcblink { 50% { opacity: 0; } }
   /* Disco-style transcript: NAME in caps and colour, then the line; your picks echo as YOU; choices are plain inline lines */
-  .theme-pc98 #log .tl .who { font-family: var(--font-prose); font-weight: normal; letter-spacing: 1px; color: var(--pc-cyan); }
-  .theme-pc98 #log .tl.you { color: var(--pc-muted); } .theme-pc98 #log .tl.you .who { color: var(--pc-amber); }
-  .theme-pc98 #log .tl.voice, .theme-pc98 #log .tl.voice .who { color: var(--pc-pink); }
-  .theme-pc98 #log .old { opacity: .5; }
-  .theme-pc98 #log .ichoices .dchoice { border: none; background: none; padding: 1px 6px; margin: 0; }
-  .theme-pc98 #log .ichoices .dchoice:hover:not(:disabled) { background: var(--pc-cyan); color: var(--pc-ground); }
-  .theme-pc98 #log .ichoices .dchoice.off { opacity: .45; }
+  .theme-pc98 :is(#log, #talkLog) .tl .who { font-family: var(--font-prose); font-weight: normal; letter-spacing: 1px; color: var(--pc-cyan); }
+  .theme-pc98 :is(#log, #talkLog) .tl.you { color: var(--pc-muted); } .theme-pc98 :is(#log, #talkLog) .tl.you .who { color: var(--pc-amber); }
+  .theme-pc98 :is(#log, #talkLog) .tl.voice, .theme-pc98 :is(#log, #talkLog) .tl.voice .who { color: var(--pc-pink); }
+  .theme-pc98 :is(#log, #talkLog) .old { opacity: .5; }
+  .theme-pc98 :is(#log, #talkLog) .ichoices .dchoice { border: none; background: none; padding: 1px 6px; margin: 0; }
+  .theme-pc98 :is(#log, #talkLog) .ichoices .dchoice:hover:not(:disabled) { background: var(--pc-cyan); color: var(--pc-ground); }
+  .theme-pc98 :is(#log, #talkLog) .ichoices .dchoice.off { opacity: .45; }
   .theme-pc98 #choicebar { padding: 6px 8px; }
   .theme-pc98 #choiceCards { flex-direction: column; align-items: stretch; gap: 2px; }
   .theme-pc98 .dchoice { font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 2px); color: var(--pc-cyan); border-left: none; padding: 2px 8px; line-height: 1.25; }
@@ -506,7 +508,7 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 .dchoice .dcheck .corr { color: var(--pc-violet); }
   .theme-pc98 .dchoice .why { font-family: var(--font-ui); font-size: 12px; color: var(--pc-amber); }
   .theme-pc98 .dchoice.voice { color: var(--pc-pink); }
-  .theme-pc98 #log s, .theme-pc98 .dchoice s { color: var(--pc-muted); }
+  .theme-pc98 :is(#log, #talkLog) s, .theme-pc98 .dchoice s { color: var(--pc-muted); }
   /* buttons: square, inverse on hover */
   .theme-pc98 button, .theme-pc98 .btn { border: 1px solid var(--pc-gold-dim); background: var(--pc-panel); color: var(--pc-cream); font-family: var(--font-ui); font-size: 13px; padding: 5px 10px; }
   .theme-pc98 button:hover:not(:disabled) { background: var(--pc-cyan); border-color: var(--pc-cyan); color: var(--pc-ground); }
@@ -543,8 +545,8 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 #combatPanel { flex: none; padding: 6px 10px; }
   .theme-pc98 #combatPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, #3a1020; border-color: var(--pc-red); font-size: 26px; line-height: 30px; }
   .theme-pc98 #talkPanel { flex: none; padding: 6px 10px; }
-  .theme-pc98 #talkPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, var(--pc-panel2); border-color: var(--pc-gold-dim); font-size: 22px; line-height: 28px; }
-  .theme-pc98 #talkPanel .tp-lv { line-height: 28px; }
+  .theme-pc98 #talkPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, var(--pc-panel2); border-color: var(--pc-gold-dim); font-size: 28px; line-height: 34px; }
+  .theme-pc98 #talkPanel .tp-lv { line-height: 34px; font-size: 16px; }
   .theme-pc98 #combatLog { flex: 1; font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 3px); line-height: 1.25; color: var(--pc-muted); }
   .theme-pc98 #combatLog h3 { display: none; }
   .theme-pc98 #handbar { border: none; padding: 0; height: auto; min-height: 0; background: none; }
@@ -580,7 +582,7 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
     .theme-pc98 #tabs button { flex: 1; } .theme-pc98 #tabs button.on { background: var(--pc-gold-dim); }
     .theme-pc98 #sheet, .theme-pc98 #center, .theme-pc98 #right { grid-column: 1; grid-row: 3; min-height: 0; }
     .theme-pc98 #app:not([data-tab="status"]) #sheet, .theme-pc98 #app:not([data-tab="places"]) #right, .theme-pc98 #app[data-tab="status"] #center, .theme-pc98 #app[data-tab="places"] #center { display: none; }
-    .theme-pc98 #app.m-combat #center { display: flex; } .theme-pc98 #app.m-combat #sheet, .theme-pc98 #app.m-combat #right { display: none; }
+    .theme-pc98 #app.m-combat #center, .theme-pc98 #app.m-talk #center { display: flex; } .theme-pc98 #app.m-combat #sheet, .theme-pc98 #app.m-combat #right, .theme-pc98 #app.m-talk #sheet, .theme-pc98 #app.m-talk #right { display: none; }
     .theme-pc98 #cmdbar { grid-row: 4; }
     .theme-pc98 #log { max-height: none; }
     .theme-pc98 #hand { height: 200px; min-height: 200px; } .theme-pc98 .card { width: 118px; height: 194px; font-size: 12px; }
@@ -635,6 +637,8 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   <div id="sheet" class="panel"></div>
   <div id="center">
     <div id="log" class="panel"></div>
+    <div id="talkPanel" class="panel hidden"></div>
+    <div id="talkLog" class="panel hidden"></div>
     <div id="choicebar" class="panel hidden"><div id="choiceCards"></div></div>
     <div id="eventbar" class="panel hidden">
       <div id="eventStrip" class="small"></div>
@@ -654,7 +658,6 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   </div>
   <div id="right">
     <div id="combatPanel" class="panel hidden"></div>
-    <div id="talkPanel" class="panel hidden"></div>
     <div id="combatLog" class="panel hidden"></div>
     <div id="side" class="panel pc98-only"></div>
     <div id="actions" class="panel"></div>
@@ -3951,7 +3954,7 @@ const maxLust = c => (c && c.traits && traitRule(c, "maxLust")) || LUST_MAX;   /
 // ---------------------------------------------------------------- src/player.js: stat changes, time, overworld stats, orientation, records, ends
 
 // ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
-function log(msg) { state.log.push(msg); if (state.log.length > 80) { state.log.shift(); if (state.leadFrom > 0) state.leadFrom--; } if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
+function log(msg) { state.log.push(msg); if (state.talk && state.mode === "talk") (state.talk.lines = state.talk.lines || []).push(msg); if (state.log.length > 80) { state.log.shift(); if (state.leadFrom > 0) state.leadFrom--; } if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
 function gainCorruption(n, src) {
   const kind = String(src).split(":")[0];
   if (CORR_SOURCES.indexOf(kind) < 0) throw new Error("Corruption may only rise from player choice, loss to a corrupting enemy, or body exchange; got: " + src);
@@ -5586,6 +5589,7 @@ function chooseTalk(i) {
 }
 function endTalk() {
   const t = state.talk; state.talk = null; if (state.mode === "talk") state.mode = "explore";
+  if (t && npcDef(t.npc)) log("*" + US.talkDone(npcName(t.npc)) + "*");   // a short line back in the main log
   const C = t && talkDef(t.npc, t.conv), E = C && C.end; if (!E) return;
   if (E.fx) applyFx(E.fx, "choice");
   if (E.next && state.mode === "explore") runScene(E.next, null, true);
@@ -6084,6 +6088,7 @@ const UI_STRINGS = {
   rel: ["hostile", "cold", "wary", "friendly", "fond", "devoted"], repW: ["hated", "distrusted", "unknown", "known", "respected", "honoured"],
   lv: n => "Lv " + n, noFaction: "No faction", npcDescNone: "(placeholder) Someone you've met.",
   tWanted: "wanted", tMisnames: n => `calls you ${n}`, tKnowsName: "knows your name", tAttracted: "attracted", tInterested: "interested",
+  talkDone: n => `You finish talking with ${n}.`,
   peek: { look: "Look", smell: "Smell", compare: "Compare" },
   peekNone: { look: "(placeholder) You look them over.", smell: "(placeholder) You catch their scent." },
   cmp: { palmThem: "[Npche] could fit in your palm.", tower: "You tower over [npchim].", taller: "You're a head taller than [npchim].", even: "You're about eye to eye.",
@@ -6220,7 +6225,6 @@ function choiceLine(c, n, id) {   // one numbered inline choice: text, check odd
   return `<button class="dchoice${c.voice ? " voice" : ""}${c.ok ? "" : " off"}" data-id="${esc(id)}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`;
 }
 function inlineChoices() {   // talk choices, or (PC-98) the person view: openers plus "Leave them be"
-  if (state.mode === "talk") return { dim: true, html: talkChoices().map((c, n) => choiceLine(c, n, "d" + c.i)).join(""), pick: id => onAction(id) };
   if (isPc98() && (state.mode === "scene" || state.mode === "end")) return sceneInline();   // PC-98: scene and event choices are inline too
   return typeof personChoices === "function" ? personChoices() : null;
 }
@@ -6324,6 +6328,13 @@ function talkPeek(kind) {   // Look / Smell / Compare: a line in the log, no tim
 }
 function renderTalkPanel() {
   const P = $("talkPanel"), t = state.mode === "talk" && state.talk, d = t && npcDef(t.npc);
+  $("app").classList.toggle("m-talk", !!d); $("talkLog").classList.toggle("hidden", !d);
+  if (d) { const L = $("talkLog"), lines = t.lines || [], top = L.scrollTop; let cut = -1;   // the conversation's own log; older exchanges dim
+    for (let i = lines.length - 1; i >= 0; i--) if (lines[i].indexOf(US.youName + ": ") === 0) { cut = i; break; }
+    const ch = talkChoices().map((c, n) => choiceLine(c, n, "d" + c.i)).join("");   // choices stay inline at the end of the conversation
+    L.innerHTML = lines.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === lines.length - 1 ? " last" : ""))).join("") + `<div class="ichoices">${ch}</div>`;
+    L.querySelectorAll(".ichoices button[data-id]").forEach(b => { b.onclick = () => onAction(b.getAttribute("data-id")); });
+    keepOrSnap(L, lines.length + "|" + (lines[lines.length - 1] || "") + "|" + ch.length, top); }
   P.classList.toggle("hidden", !d); if (!d) return;
   const id = t.npc, r = npcRec(id), tags = [];
   if (isWanted("crown")) tags.push(US.tWanted);
@@ -6652,8 +6663,8 @@ let pcTab = "story", pcLast = null;
 function applyTheme() {
   const pc = isPc98(), H = document.documentElement, put = (parent, ids) => ids.forEach(id => $(parent).appendChild($(id)));
   H.classList.toggle("theme-pc98", pc); H.classList.toggle("prose-plain", pc && settings.proseFont === "plain");
-  if (pc) { put("center", ["combatPanel", "log", "combatLog", "choicebar", "eventbar"]); put("right", ["side", "actions"]); put("cmdbar", ["cmdstrip", "handbar"]); }
-  else { put("center", ["log", "choicebar", "eventbar", "handbar"]); put("right", ["combatPanel", "combatLog", "actions", "side"]); put("cmdbar", ["cmdstrip"]); }
+  if (pc) { put("center", ["combatPanel", "talkPanel", "log", "combatLog", "talkLog", "choicebar", "eventbar"]); put("right", ["side", "actions"]); put("cmdbar", ["cmdstrip", "handbar"]); }
+  else { put("center", ["talkPanel", "log", "talkLog", "choicebar", "eventbar", "handbar"]); put("right", ["combatPanel", "combatLog", "actions", "side"]); put("cmdbar", ["cmdstrip"]); }
 }
 function pcFree() { return state.mode === "explore" && !inAmbush(); }
 function pcAshore() { return pcFree() && !state.voyage && !state.aboard && !!state.loc; }
@@ -6777,7 +6788,7 @@ function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in 
   if (!state || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$("overlay").classList.contains("hidden") || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
   if (state.mode === "combat" && state.combat) { e.preventDefault(); if (state.combat.me.hand[+e.key - 1]) { playCard(+e.key - 1); render(); } return; }   // 1-9 play the card in that hand position
-  const inl = [...$("log").querySelectorAll(".ichoices button")]; if (!inl.length && !isPc98()) return;
+  const inl = [...document.querySelectorAll("#log .ichoices button, #talkLog .ichoices button")]; if (!inl.length && !isPc98()) return;
   const b = (inl.length ? inl : [...$("choiceCards").querySelectorAll("button")])[+e.key - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); }
 }
 // ---------------------------------------------------------------- src/menu.js: main menu (splash) and the save slots screen

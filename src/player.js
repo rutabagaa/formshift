@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- src/player.js: stat changes, time, overworld stats, orientation, records, ends
 
 // ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
-function log(msg) { state.log.push(msg); if (state.log.length > 80) { state.log.shift(); if (state.leadFrom > 0) state.leadFrom--; } if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
+function log(msg) { state.log.push(msg); if (state.talk && state.mode === "talk") (state.talk.lines = state.talk.lines || []).push(msg); if (state.log.length > 80) { state.log.shift(); if (state.leadFrom > 0) state.leadFrom--; } if (state.combat) (state.combat.log = state.combat.log || []).push(msg); }
 function gainCorruption(n, src) {
   const kind = String(src).split(":")[0];
   if (CORR_SOURCES.indexOf(kind) < 0) throw new Error("Corruption may only rise from player choice, loss to a corrupting enemy, or body exchange; got: " + src);

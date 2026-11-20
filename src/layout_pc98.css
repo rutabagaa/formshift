@@ -33,20 +33,20 @@
   .theme-pc98 #center::before { left: 10px; } .theme-pc98 #center::after { right: 10px; }
   .theme-pc98 #center > .panel { border: 1px solid var(--pc-line); }
   /* main text: prose font, numbered choices, blinking cursor at the end */
-  .theme-pc98 #log { font-family: var(--font-prose); font-size: var(--font-prose-size); line-height: 1.3; }
-  .theme-pc98 #log p { margin: 0 0 12px 0; }
-  .theme-pc98 #log p.sys { font-family: var(--font-ui-small); font-size: 13px; color: var(--pc-muted); }
+  .theme-pc98 :is(#log, #talkLog) { font-family: var(--font-prose); font-size: var(--font-prose-size); line-height: 1.3; }
+  .theme-pc98 :is(#log, #talkLog) p { margin: 0 0 12px 0; }
+  .theme-pc98 :is(#log, #talkLog) p.sys { font-family: var(--font-ui-small); font-size: 13px; color: var(--pc-muted); }
   .theme-pc98 .morebtn { border: none; background: none; padding: 0 4px; margin-left: 4px; color: var(--pc-cursor); font-family: var(--font-ui); font-size: 14px; cursor: pointer; animation: pcblink 1s steps(1) infinite; }
   .theme-pc98 .morebtn:hover, .theme-pc98 .morebtn:focus-visible { background: var(--pc-cursor) !important; color: var(--pc-ground) !important; animation: none; }
   @keyframes pcblink { 50% { opacity: 0; } }
   /* Disco-style transcript: NAME in caps and colour, then the line; your picks echo as YOU; choices are plain inline lines */
-  .theme-pc98 #log .tl .who { font-family: var(--font-prose); font-weight: normal; letter-spacing: 1px; color: var(--pc-cyan); }
-  .theme-pc98 #log .tl.you { color: var(--pc-muted); } .theme-pc98 #log .tl.you .who { color: var(--pc-amber); }
-  .theme-pc98 #log .tl.voice, .theme-pc98 #log .tl.voice .who { color: var(--pc-pink); }
-  .theme-pc98 #log .old { opacity: .5; }
-  .theme-pc98 #log .ichoices .dchoice { border: none; background: none; padding: 1px 6px; margin: 0; }
-  .theme-pc98 #log .ichoices .dchoice:hover:not(:disabled) { background: var(--pc-cyan); color: var(--pc-ground); }
-  .theme-pc98 #log .ichoices .dchoice.off { opacity: .45; }
+  .theme-pc98 :is(#log, #talkLog) .tl .who { font-family: var(--font-prose); font-weight: normal; letter-spacing: 1px; color: var(--pc-cyan); }
+  .theme-pc98 :is(#log, #talkLog) .tl.you { color: var(--pc-muted); } .theme-pc98 :is(#log, #talkLog) .tl.you .who { color: var(--pc-amber); }
+  .theme-pc98 :is(#log, #talkLog) .tl.voice, .theme-pc98 :is(#log, #talkLog) .tl.voice .who { color: var(--pc-pink); }
+  .theme-pc98 :is(#log, #talkLog) .old { opacity: .5; }
+  .theme-pc98 :is(#log, #talkLog) .ichoices .dchoice { border: none; background: none; padding: 1px 6px; margin: 0; }
+  .theme-pc98 :is(#log, #talkLog) .ichoices .dchoice:hover:not(:disabled) { background: var(--pc-cyan); color: var(--pc-ground); }
+  .theme-pc98 :is(#log, #talkLog) .ichoices .dchoice.off { opacity: .45; }
   .theme-pc98 #choicebar { padding: 6px 8px; }
   .theme-pc98 #choiceCards { flex-direction: column; align-items: stretch; gap: 2px; }
   .theme-pc98 .dchoice { font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 2px); color: var(--pc-cyan); border-left: none; padding: 2px 8px; line-height: 1.25; }
@@ -57,7 +57,7 @@
   .theme-pc98 .dchoice .dcheck .corr { color: var(--pc-violet); }
   .theme-pc98 .dchoice .why { font-family: var(--font-ui); font-size: 12px; color: var(--pc-amber); }
   .theme-pc98 .dchoice.voice { color: var(--pc-pink); }
-  .theme-pc98 #log s, .theme-pc98 .dchoice s { color: var(--pc-muted); }
+  .theme-pc98 :is(#log, #talkLog) s, .theme-pc98 .dchoice s { color: var(--pc-muted); }
   /* buttons: square, inverse on hover */
   .theme-pc98 button, .theme-pc98 .btn { border: 1px solid var(--pc-gold-dim); background: var(--pc-panel); color: var(--pc-cream); font-family: var(--font-ui); font-size: 13px; padding: 5px 10px; }
   .theme-pc98 button:hover:not(:disabled) { background: var(--pc-cyan); border-color: var(--pc-cyan); color: var(--pc-ground); }
@@ -94,8 +94,8 @@
   .theme-pc98 #combatPanel { flex: none; padding: 6px 10px; }
   .theme-pc98 #combatPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, #3a1020; border-color: var(--pc-red); font-size: 26px; line-height: 30px; }
   .theme-pc98 #talkPanel { flex: none; padding: 6px 10px; }
-  .theme-pc98 #talkPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, var(--pc-panel2); border-color: var(--pc-gold-dim); font-size: 22px; line-height: 28px; }
-  .theme-pc98 #talkPanel .tp-lv { line-height: 28px; }
+  .theme-pc98 #talkPanel h3 { color: var(--pc-cream); background: var(--pc-band-dusk) 0 0 / auto 100% repeat-x, var(--pc-panel2); border-color: var(--pc-gold-dim); font-size: 28px; line-height: 34px; }
+  .theme-pc98 #talkPanel .tp-lv { line-height: 34px; font-size: 16px; }
   .theme-pc98 #combatLog { flex: 1; font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 3px); line-height: 1.25; color: var(--pc-muted); }
   .theme-pc98 #combatLog h3 { display: none; }
   .theme-pc98 #handbar { border: none; padding: 0; height: auto; min-height: 0; background: none; }
@@ -131,7 +131,7 @@
     .theme-pc98 #tabs button { flex: 1; } .theme-pc98 #tabs button.on { background: var(--pc-gold-dim); }
     .theme-pc98 #sheet, .theme-pc98 #center, .theme-pc98 #right { grid-column: 1; grid-row: 3; min-height: 0; }
     .theme-pc98 #app:not([data-tab="status"]) #sheet, .theme-pc98 #app:not([data-tab="places"]) #right, .theme-pc98 #app[data-tab="status"] #center, .theme-pc98 #app[data-tab="places"] #center { display: none; }
-    .theme-pc98 #app.m-combat #center { display: flex; } .theme-pc98 #app.m-combat #sheet, .theme-pc98 #app.m-combat #right { display: none; }
+    .theme-pc98 #app.m-combat #center, .theme-pc98 #app.m-talk #center { display: flex; } .theme-pc98 #app.m-combat #sheet, .theme-pc98 #app.m-combat #right, .theme-pc98 #app.m-talk #sheet, .theme-pc98 #app.m-talk #right { display: none; }
     .theme-pc98 #cmdbar { grid-row: 4; }
     .theme-pc98 #log { max-height: none; }
     .theme-pc98 #hand { height: 200px; min-height: 200px; } .theme-pc98 .card { width: 118px; height: 194px; font-size: 12px; }

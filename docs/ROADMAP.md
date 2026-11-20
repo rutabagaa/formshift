@@ -36,6 +36,7 @@ North star: [DESIGN.md](DESIGN.md).
 - Main menu, save slots (autosave + 6), load from file, export to file. Fix: stocks and prison cards no longer show up outside a sentence.
 - Convict bodies mutate toward their own cards, and the log says why. Retro full-window main menu. Ship theft by convicts; chartering passage.
 - Event-based NPC unlocks: meet events for Tam, Krayne, Marrow and Ned. Only Krayne can be lost (insult him at the first meeting); his clerk keeps the harbour office open. The Crown officer and Pell need no meeting.
+- Conversations get their own central screen (like combat): big header and its own log (choices inline).
 
 ## Deferred
 - (Pinned, Brandy) Pell: talkable, and sometimes she is the Goblin Pirate F you run into (not every goblin pirate is her). Reject her or beat her up 4+ times and she stops being an NPC you can interact with.

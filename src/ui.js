@@ -119,7 +119,6 @@ function choiceLine(c, n, id) {   // one numbered inline choice: text, check odd
   return `<button class="dchoice${c.voice ? " voice" : ""}${c.ok ? "" : " off"}" data-id="${esc(id)}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`;
 }
 function inlineChoices() {   // talk choices, or (PC-98) the person view: openers plus "Leave them be"
-  if (state.mode === "talk") return { dim: true, html: talkChoices().map((c, n) => choiceLine(c, n, "d" + c.i)).join(""), pick: id => onAction(id) };
   if (isPc98() && (state.mode === "scene" || state.mode === "end")) return sceneInline();   // PC-98: scene and event choices are inline too
   return typeof personChoices === "function" ? personChoices() : null;
 }
@@ -223,6 +222,13 @@ function talkPeek(kind) {   // Look / Smell / Compare: a line in the log, no tim
 }
 function renderTalkPanel() {
   const P = $("talkPanel"), t = state.mode === "talk" && state.talk, d = t && npcDef(t.npc);
+  $("app").classList.toggle("m-talk", !!d); $("talkLog").classList.toggle("hidden", !d);
+  if (d) { const L = $("talkLog"), lines = t.lines || [], top = L.scrollTop; let cut = -1;   // the conversation's own log; older exchanges dim
+    for (let i = lines.length - 1; i >= 0; i--) if (lines[i].indexOf(US.youName + ": ") === 0) { cut = i; break; }
+    const ch = talkChoices().map((c, n) => choiceLine(c, n, "d" + c.i)).join("");   // choices stay inline at the end of the conversation
+    L.innerHTML = lines.map((m, i) => logLine(m, (i < cut ? " old" : "") + (i === lines.length - 1 ? " last" : ""))).join("") + `<div class="ichoices">${ch}</div>`;
+    L.querySelectorAll(".ichoices button[data-id]").forEach(b => { b.onclick = () => onAction(b.getAttribute("data-id")); });
+    keepOrSnap(L, lines.length + "|" + (lines[lines.length - 1] || "") + "|" + ch.length, top); }
   P.classList.toggle("hidden", !d); if (!d) return;
   const id = t.npc, r = npcRec(id), tags = [];
   if (isWanted("crown")) tags.push(US.tWanted);

@@ -77,6 +77,7 @@ function chooseTalk(i) {
 }
 function endTalk() {
   const t = state.talk; state.talk = null; if (state.mode === "talk") state.mode = "explore";
+  if (t && npcDef(t.npc)) log("*" + US.talkDone(npcName(t.npc)) + "*");   // a short line back in the main log
   const C = t && talkDef(t.npc, t.conv), E = C && C.end; if (!E) return;
   if (E.fx) applyFx(E.fx, "choice");
   if (E.next && state.mode === "explore") runScene(E.next, null, true);

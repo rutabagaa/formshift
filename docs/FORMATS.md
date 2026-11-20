@@ -331,8 +331,8 @@ NPC field `unlock: "<event id or flag>"`. The NPC stays off the sidebar until fx
 Event field `meets: "<npc>"`: the event stops being dealt once that NPC is unlocked or lost.
 Island and area services take `area` (only in that sub-area) and `cond` (hidden when unmet). Krayne's Crown business stays open as `svc_harbour_office` while he is locked or lost.
 
-## Talk header
+## Talk screen
 
-While you talk, a header shows the NPC's name, `desc`, `faction` (`FACTIONS` id) with your rep as a word, how they feel about you as a word (from affection), their `level`, and tags (wanted, calls you X / knows your name, attracted, interested). The Look, Smell and Compare buttons take no time.
+A dialogue opens its own central screen, like combat: the main log hides, and the screen has a header, its own log (`state.talk.lines`, everything logged while talking) with the choices inline at its end; the bottom bar stays. Ending it logs one short line to the main log. The header shows the NPC's name, `desc`, `faction` (`FACTIONS` id) with your rep as a word, how they feel about you as a word (from affection), their `level`, and tags (wanted, calls you X / knows your name, attracted, interested). The Look, Smell and Compare buttons take no time.
 NPC fields: `look`, `smell` (prose; `[if]` tags work for both sides), `compare` (overrides the generated line), `height` (cm, used by Compare), `build` (a word).
 
