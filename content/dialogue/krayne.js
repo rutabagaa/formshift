@@ -4,14 +4,14 @@ FS.dialogue("krayne", {
     nodes: {
       hello: { say: `He looks up from his ledger, over a pair of tiny round spectacles. "Hm. Yes. Name, vessel, and purpose, if you please."[if firstvisit] He finds the page with a long, ink-stained finger and writes you in. "Twenty-eighth. Hm. Yes."[/if]`, again: `"Something else?"`,
         choices: [
-          { text: "Ask about the island to the east.", once: true, fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "flag", f: "heard_dragons" }], next: "tsuzumi" },
-          { text: "Ask where the cattle barges sail.", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
-          { text: "Ask where the dragon came from.", once: true, cond: { flag: "heard_dragons" }, ifUnmet: "hide", fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }], next: "scalefall" },
-          { text: "Ask about the other tributes.", next: "tributes" },
+          { text: "\"There's an island to the east. What's on it?\"", once: true, fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "flag", f: "heard_dragons" }], next: "tsuzumi" },
+          { text: "\"Where do the cattle barges sail from?\"", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "\"Where did that dragon come from?\"", once: true, cond: { flag: "heard_dragons" }, ifUnmet: "hide", fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }], next: "scalefall" },
+          { text: "\"What became of the other tributes?\"", next: "tributes" },
           // Crown business (placeholder lines: Writer fills them in). Bounty: pay it off, a pardon at PARDON_REP Crown rep, or turn yourself in (prison); an impounded ship.
           { text: "Settle your bounty ([bounty] coin).", cond: { bountyAfford: "crown" }, ifUnmet: "hide", fx: [{ k: "payBounty", f: "crown" }], next: "bounty_paid" },
-          { text: "Ask about a pardon.", cond: { bountyGte: 1, repGte: { crown: PARDON_REP } }, ifUnmet: "hide", fx: [{ k: "clearBounty", f: "crown" }], next: "pardon" },
-          { text: "Turn yourself in.", cond: { bountyGte: 1 }, ifUnmet: "hide", fx: [{ k: "prison" }], next: "turn_in" },
+          { text: "\"Is there any chance of a pardon?\"", cond: { bountyGte: 1, repGte: { crown: PARDON_REP } }, ifUnmet: "hide", fx: [{ k: "clearBounty", f: "crown" }], next: "pardon" },
+          { text: "\"I'm turning myself in.\"", cond: { bountyGte: 1 }, ifUnmet: "hide", fx: [{ k: "prison" }], next: "turn_in" },
           { text: "Pay to get your ship back ([impoundfee] coin).", cond: { flag: "ship_impounded", coinGte: IMPOUND_FEE }, ifUnmet: "hide", fx: [{ k: "coin", n: -IMPOUND_FEE }, { k: "unflag", f: "ship_impounded" }], next: "impound_paid" },
           { text: "Report your ship stolen ([shipreportfee] coin).", cond: { flag: "ship_stolen", coinGte: SHIP_REPORT_FEE, shipReported: false }, ifUnmet: "hide", fx: [{ k: "coin", n: -SHIP_REPORT_FEE }, { k: "shipReport" }], next: "ship_report" },
           { text: "Leave.", next: "end" } ] },

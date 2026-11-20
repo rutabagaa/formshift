@@ -4,11 +4,11 @@ FS.dialogue("perryn_local", {
     nodes: {
       hello: { say: `"Morning! Skewers are two coin, and the gossip's free."[if stage:friendly] He's already reaching for one. "Back again? You're getting to be a regular."[/if]`, again: `"Anything else?"`,
         choices: [
-          { text: "Ask where the fruit comes from.", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
-          { text: "Ask about the stall.", next: "ned_work" },
-          { text: "Ask where he's from.", next: "ned_family" },
-          { text: "Ask what Perryn is like.", next: "ned_town" },
-          { text: "Ask what people are saying.", next: "ned_rumour" },
+          { text: "\"Where does the fruit come from?\"", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "\"How's the stall doing, then?\"", next: "ned_work" },
+          { text: "\"Where are you from, then?\"", next: "ned_family" },
+          { text: "\"What's this town like, then?\"", next: "ned_town" },
+          { text: "\"What's the gossip, then?\"", next: "ned_rumour" },
           { text: "Leave.", next: "end" } ] },
       angus: { say: `"Comes in on the cattle barges from St. Angus, south of here - fruit, milk, cream, all of it. Lovely stuff." He wipes his hands on his apron. "The sheep that come over with it are a stiff lot, mind. Won't touch a skewer if it's been near a pork one."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       ned_work: { say: `"Fish on a stick. Doesn't get simpler." He turns one over the coals. "Best spot on the street, this; the smell drifts right down to the docks, and every crew that comes in follows their noses straight here. Only trouble is the gulls." One lands on the awning as he says it, and he swats at it with his tongs.`, choices: [{ text: "Ask something else.", back: "hello" }] },

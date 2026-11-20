@@ -4,9 +4,9 @@ FS.event("meet_krayne", { r: "local", at: "perryn", area: "southern_docks", meet
     text: `(placeholder) A tall heron in a stiff coat steps into your path, clipboard first. Mooring fees, he says. Overdue.`,
     choices: [
       { text: "Pay the fee (5 coin).", cond: { coinGte: 5 }, fx: [{ k: "coin", n: -5 }, { k: "unlockNpc", id: "krayne" }], next: "meet_krayne_ok" },
-      { text: "Talk your way round it.", check: { stat: "charm", dc: 9 },
+      { text: "\"I've only just arrived. Can we let the fee go?\"", check: { stat: "charm", dc: 9 },
         pass: { text: `(placeholder) He sighs, makes a note, and lets it go. "Hm. Yes. Come by the office if you need anything. Properly."`, fx: [{ k: "unlockNpc", id: "krayne" }] },
         fail: { text: `(placeholder) He does not care for that. He makes a note, a long one, and walks off.` } },
-      { text: "Tell him where to put his clipboard.", fx: [{ k: "loseNpc", id: "krayne" }], next: "meet_krayne_lost" } ] });
+      { text: "\"You can shove your clipboard.\"", fx: [{ k: "loseNpc", id: "krayne" }], next: "meet_krayne_lost" } ] });
 FS.scene("meet_krayne_ok", { text: `(placeholder) He counts the coin twice, stamps something, and introduces himself: Elias Krayne, harbour-master.` });
 FS.scene("meet_krayne_lost", { text: `(placeholder) He looks at you over his spectacles for a long time. From now on, you'll be dealing with his clerk.` });

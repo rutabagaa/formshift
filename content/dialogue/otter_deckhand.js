@@ -12,16 +12,16 @@ FS.dialogue("otter_deckhand", {
           say: `[placeholder: a body voice: a cursed or stolen part, or your corruption, whispers]`,
           choice: { text: "[placeholder: let the voice do the talking]", next: "voice" } }],
         choices: [
-          { text: "Ask what he does for work.", once: true, fx: [{ k: "affection", n: 3 }], next: "ship" },
-          { text: "Spin him a story.", check: { stat: "charm", dc: 8, mods: { otter: 2, furred: 1, corrupt: -1 } }, pass: "story_ok", fail: "story_bad" },
-          { text: "Dare him to a drinking contest.", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
-          { text: "Ask about the net loft.", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
-          { text: "Ask where the cattle barges go.", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "\"So what do you do for work?\"", once: true, fx: [{ k: "affection", n: 3 }], next: "ship" },
+          { text: "\"Want to hear a story?\"", check: { stat: "charm", dc: 8, mods: { otter: 2, furred: 1, corrupt: -1 } }, pass: "story_ok", fail: "story_bad" },
+          { text: "\"I bet I can drink you under the table.\"", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
+          { text: "\"Tell me about that loft over the nets.\"", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
+          { text: "\"Where do the cattle barges go?\"", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
           // Two routes, one or the other: crew (needs TAM_CREW_AFFECTION; open until the fund is settled) or the fund (closes once he joins)
-          { text: "Offer him a berth on your boat.", cond: { notFlag: ["tam_crew", "tam_fund_settled"], affectionGte: TAM_CREW_AFFECTION }, ifUnmet: "hide", fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
-          { text: "Ask what he's saving for.", cond: { notFlag: ["tam_funded", "tam_crew"] }, ifUnmet: "hide", next: "fund" },
-          { text: "Talk about the money.", cond: { flag: "tam_funded", notFlag: ["tam_fund_settled", "tam_crew"] }, ifUnmet: "hide", next: "funded" },
-          { text: "Say goodbye.", next: "bye" } ] },
+          { text: "\"Want a berth on my boat?\"", cond: { notFlag: ["tam_crew", "tam_fund_settled"], affectionGte: TAM_CREW_AFFECTION }, ifUnmet: "hide", fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
+          { text: "\"What are you saving all that coin for?\"", cond: { notFlag: ["tam_funded", "tam_crew"] }, ifUnmet: "hide", next: "fund" },
+          { text: "\"So, about that engine money...\"", cond: { flag: "tam_funded", notFlag: ["tam_fund_settled", "tam_crew"] }, ifUnmet: "hide", next: "funded" },
+          { text: "\"I'd better be going.\"", next: "bye" } ] },
       angus: { say: `"St. Angus. South-southwest, couple of days out." He snorts. "Farm island. Cows, sheep, milk, and more cows, and the barges come in twice a week stinking of hay." Then he leans in. "Mind you, I crewed on one, once, and the farmhands out there... big lads. *Very* big lads. Very friendly lads." He stares off into the middle distance and sighs.`, choices: [{ text: "Ask something else.", back: "hello" }] },
       // Tam's fund: [tamfund] of [tamgoal] coin given ([tamleft] to go). Chunks you can't afford are hidden.
       fund: { say: `He perks right up. "Not a boat - a *ship*. Well, a little one. Mostly it's the engine I'm after; there's a [pick]secondhand[|]barely-used[|]only slightly cursed[/pick] mana-engine down at the yard with my name on it, near enough." He fishes a battered tin out of his coat and gives it a shake. "[tamfund] coin saved. Need [tamgoal]."`,
@@ -35,8 +35,8 @@ FS.dialogue("otter_deckhand", {
       // TAM_LOAN_INCOME a day for good, through an income stream; he leaves play: flag tam_away hides him, his talk and his events; cond npcAway is the cameo hook)
       funded: { say: `"So... what's this, then? Gift? Or am I in your debt?"`,
         choices: [
-          { text: "It's a gift.", fx: [{ k: "flag", f: "tam_gift" }, { k: "flag", f: "tam_owes_favour" }, { k: "flag", f: "tam_fund_settled" }, { k: "affection", n: 10 }], next: "gift" },
-          { text: "It's a loan. I'll want a cut.", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_fund_settled" }, { k: "income", id: "tam_ship", perDay: TAM_LOAN_INCOME, src: "Tam's ship" }], next: "loan" } ] },
+          { text: "\"It's a gift.\"", fx: [{ k: "flag", f: "tam_gift" }, { k: "flag", f: "tam_owes_favour" }, { k: "flag", f: "tam_fund_settled" }, { k: "affection", n: 10 }], next: "gift" },
+          { text: "\"It's a loan. I'll want a cut.\"", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_fund_settled" }, { k: "income", id: "tam_ship", perDay: TAM_LOAN_INCOME, src: "Tam's ship" }], next: "loan" } ] },
       gift: { say: `"Don't be daft, of course I do." He pulls you into a hug that smells of salt and grog, and holds on a bit longer than a hug needs. "Whenever you need something - anything - you come find me. I mean it."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       loan: { say: `He looks at you a long moment, then laughs, spits in his paw, and holds it out. "A cut it is. Fair's fair; I'd not take that much off anyone for nothing." You shake on it, and his grip is warm and wet and very firm. "I'll get her running, and I'll work her, and every coin she makes, you'll see your share of it, wherever I am. Word of an otter." He tucks the tin under his arm, then looks out at the water, and back at you, and scratches the back of his neck. "Means I'll be off, though. Can't work a ship from a bar stool."`, choices: [{ text: "See him off.", fx: [{ k: "flag", f: "tam_away" }], next: "end" }] },
       crew_yes: { say: `"On *your* boat?" He looks you over, slow, with a grin to match. "Long as the captain's easy on the eyes... go on, then. I'll fetch my kit."`, choices: [{ text: "Ask something else.", back: "hello" }] },

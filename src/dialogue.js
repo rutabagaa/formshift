@@ -83,11 +83,13 @@ function endTalk() {
   if (E.next && state.mode === "explore") runScene(E.next, null, true);
 }
 // ---- speech filters (player lines). A hand-written choice `alt` wins; otherwise the first SPEECH_FILTERS entry whose cond holds rewrites the line. Only the altered line shows.
+const QUOTED = /^(\s*["\u201C])([\s\S]*?)(["\u201D]\s*)$/;
 function playerLine(ch) {
   const alt = (ch.alt || []).find(a => checkCond(a.cond)); if (alt) return prose(alt.text);
-  const raw = prose(ch.text), f = ch.filter === false ? null : SPEECH_FILTERS.find(x => checkCond(x.cond)); if (!f) return raw;
+  const raw = prose(ch.text), q = QUOTED.exec(raw);   // only spoken lines ("..." or “...”) are filtered; plain action labels stay as written
+  const f = !q || ch.filter === false ? null : SPEECH_FILTERS.find(x => checkCond(x.cond)); if (!f) return raw;
   if (f.cond && f.cond.curse) feel(state.player, f.cond.curse);   // a curse that changes how you talk has been felt
-  return speechRule(f.rule, raw);
+  return q[1] + speechRule(f.rule, q[2]) + q[3];   // filter the inner text, end-tags land inside the closing quote
 }
 const lineRand = (s, k) => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; };   // stable per line: filters do not flicker on re-render
 function speechRule(rule, s) {

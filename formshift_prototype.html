@@ -1061,7 +1061,7 @@ const DANGER = { safe: { chance: 0, label: "Safe" }, rough: { chance: 0.25, labe
 const STAGE_RATCHET = true;   // true: NPC stages at or above 0 never drop once reached (only negative stages can take over); false: stages follow the value both ways
 const TALK_HOURS = 1;   // a conversation costs this many hours unless the conversation sets h
 // Speech filters rewrite the player's dialogue lines (the original is shown struck through). First match wins; a hand-written choice `alt` always beats them.
-// rule: stammer | bimbo | drunk | goblin | fennec | gnoll | feral (src/dialogue.js). The species voices and feral scale with how many visible parts are non-human.
+// Only quoted (spoken) choice labels are filtered, inside the quotes. rule: stammer | bimbo | drunk | goblin | fennec | gnoll | feral (src/dialogue.js). The species voices and feral scale with how many visible parts are non-human.
 // The three convict species have their own voices (cond mainSpecies); any other mostly-beast body gets feral, with its species' noises (SPECIES_NOISE). Plain humans: none.
 const SPEECH_FILTERS = [
   { id: "stammer", cond: { curse: "Hair Trigger" }, rule: "stammer" },
@@ -2091,8 +2091,8 @@ CUR_FILE = "content/scenes/harbour_office.js";
 FS.scene("svc_harbour_office", { text: `(placeholder) A tired clerk behind the counter looks up. "Crown business?"`,
     choices: [
       { text: "Settle your bounty ([bounty] coin).", cond: { bountyAfford: "crown" }, fx: [{ k: "payBounty", f: "crown" }], next: "svc_harbour_done" },
-      { text: "Ask about a pardon.", cond: { bountyGte: 1, repGte: { crown: PARDON_REP } }, fx: [{ k: "clearBounty", f: "crown" }], next: "svc_harbour_done" },
-      { text: "Turn yourself in.", cond: { bountyGte: 1 }, fx: [{ k: "prison" }] },
+      { text: "\"Is there any chance of a pardon?\"", cond: { bountyGte: 1, repGte: { crown: PARDON_REP } }, fx: [{ k: "clearBounty", f: "crown" }], next: "svc_harbour_done" },
+      { text: "\"I'm turning myself in.\"", cond: { bountyGte: 1 }, fx: [{ k: "prison" }] },
       { text: "Pay to get your ship back ([impoundfee] coin).", cond: { flag: "ship_impounded", coinGte: IMPOUND_FEE }, fx: [{ k: "coin", n: -IMPOUND_FEE }, { k: "unflag", f: "ship_impounded" }], next: "svc_harbour_done" },
       { text: "Report your ship stolen ([shipreportfee] coin).", cond: { flag: "ship_stolen", coinGte: SHIP_REPORT_FEE, shipReported: false }, fx: [{ k: "coin", n: -SHIP_REPORT_FEE }, { k: "shipReport" }], next: "svc_harbour_done" },
       { text: "Leave." } ] });
@@ -2129,8 +2129,8 @@ CUR_FILE = "content/scenes/services.js";
 FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
     choices: [
       { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "svc_purge" },
-      { text: "Ask to be cleansed", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }, { mutCard: true }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
-      { text: "Ask about the itch that won't leave you", cond: { curse: "Hair Trigger" }, next: "svc_salt" },
+      { text: "\"Can you take this curse off me?\"", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }, { mutCard: true }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
+      { text: "\"There's an itch I can't get rid of.\"", cond: { curse: "Hair Trigger" }, next: "svc_salt" },
       { text: "Leave" }
     ] });
 
@@ -2324,7 +2324,7 @@ FS.dialogue("clydesdale", {
     nodes: {
       hello: { say: `He has to bend nearly double under the beams to get a look at you, and when he does, he takes his time about it, slow and pleased, all the way down and back up again. "[if afternoon]Afternoon[else]Evening[/if]." His voice is deep enough to feel in the planks. [if flag:clydesdale_gave:pussy]"Thought it was you. Your walk's different now." He nods down at your hips. "That's a mare's walk. Suits you." He shifts his weight, and the front of his trousers shifts with it. "Your [clydesdaletook] suits me, too, if you were wondering. Bit small. I don't mind."[/if][if flag:clydesdale_gave:cock]"Thought it was you. You're carrying heavier now." He nods down at your crotch, unbothered. "That'll be the horsecock. Takes a while to learn to walk with one. You'll get there." He shifts his weight. "Your [clydesdaletook]'s doing all right by me, if you were wondering."[/if]`, again: `"Something else?"`,
         choices: [
-          { text: "Ask about the wall.", next: "wall" },
+          { text: "\"What's that wall under the bridge for?\"", next: "wall" },
           { text: "Leave.", next: "end" } ] },
       wall: { say: `"The wall?" He scratches his chin, slow. "Been coming down here for years. I can't fit through the front door of most places in this town, so I take my company where it comes to me." He winks. "Bit of give and take, under that bridge. Mostly I give. Sometimes I take. Folk come back for more, more often than you'd think."`, choices: [{ text: "Ask something else.", back: "hello" }] }
     } }
@@ -2336,8 +2336,8 @@ FS.dialogue("crown_officer", {
     nodes: {
       hello: { say: `The officer looks you up and down, the way a clerk looks over a form. "Good [if morning]morning[else]afternoon[/if], citizen."[if wanted] Then the officer's eyes settle on your face, and stay there, and a hand drifts to the ledger. "Have we met?"[/if]`, again: `"Anything else, citizen?"`,
         choices: [
-          { text: "Ask about the stocks.", next: "stocks" },
-          { text: "Ask about the Crown.", next: "crown" },
+          { text: "\"How do the stocks work, then?\"", next: "stocks" },
+          { text: "\"What does the Crown do around here?\"", next: "crown" },
           { text: "Leave.", next: "end" } ] },
       stocks: { say: `"Twelve hours, for the petty sort of crime: theft, brawling, indecency, fines gone unpaid, that kind of thing." The officer taps the chalk board with a knuckle. "The board says how long is left, and I change the number on the hour. They get water at noon and at six, and anyone who wants to throw things may throw fruit, but not stones, and not fish." A pause. "That's a Company rule, not mine. I'd allow the fish."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       crown: { say: `"The Crown Maritime Company keeps the peace on these waters, citizen." It comes out like something learned by heart. "We chart the currents, we see off pirates, we collect the mooring dues, and we put up a poster for anyone who forgets the rules. The Freeholders can argue all they like about who runs the town, but the docks, and the water, are ours." The officer looks you over again. "Keep your nose clean and you'll hardly know we're here. Earn yourself a bounty, and you'll find us everywhere."`, choices: [{ text: "Ask something else.", back: "hello" }] }
@@ -2350,14 +2350,14 @@ FS.dialogue("krayne", {
     nodes: {
       hello: { say: `He looks up from his ledger, over a pair of tiny round spectacles. "Hm. Yes. Name, vessel, and purpose, if you please."[if firstvisit] He finds the page with a long, ink-stained finger and writes you in. "Twenty-eighth. Hm. Yes."[/if]`, again: `"Something else?"`,
         choices: [
-          { text: "Ask about the island to the east.", once: true, fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "flag", f: "heard_dragons" }], next: "tsuzumi" },
-          { text: "Ask where the cattle barges sail.", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
-          { text: "Ask where the dragon came from.", once: true, cond: { flag: "heard_dragons" }, ifUnmet: "hide", fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }], next: "scalefall" },
-          { text: "Ask about the other tributes.", next: "tributes" },
+          { text: "\"There's an island to the east. What's on it?\"", once: true, fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "flag", f: "heard_dragons" }], next: "tsuzumi" },
+          { text: "\"Where do the cattle barges sail from?\"", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "\"Where did that dragon come from?\"", once: true, cond: { flag: "heard_dragons" }, ifUnmet: "hide", fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }], next: "scalefall" },
+          { text: "\"What became of the other tributes?\"", next: "tributes" },
           // Crown business (placeholder lines: Writer fills them in). Bounty: pay it off, a pardon at PARDON_REP Crown rep, or turn yourself in (prison); an impounded ship.
           { text: "Settle your bounty ([bounty] coin).", cond: { bountyAfford: "crown" }, ifUnmet: "hide", fx: [{ k: "payBounty", f: "crown" }], next: "bounty_paid" },
-          { text: "Ask about a pardon.", cond: { bountyGte: 1, repGte: { crown: PARDON_REP } }, ifUnmet: "hide", fx: [{ k: "clearBounty", f: "crown" }], next: "pardon" },
-          { text: "Turn yourself in.", cond: { bountyGte: 1 }, ifUnmet: "hide", fx: [{ k: "prison" }], next: "turn_in" },
+          { text: "\"Is there any chance of a pardon?\"", cond: { bountyGte: 1, repGte: { crown: PARDON_REP } }, ifUnmet: "hide", fx: [{ k: "clearBounty", f: "crown" }], next: "pardon" },
+          { text: "\"I'm turning myself in.\"", cond: { bountyGte: 1 }, ifUnmet: "hide", fx: [{ k: "prison" }], next: "turn_in" },
           { text: "Pay to get your ship back ([impoundfee] coin).", cond: { flag: "ship_impounded", coinGte: IMPOUND_FEE }, ifUnmet: "hide", fx: [{ k: "coin", n: -IMPOUND_FEE }, { k: "unflag", f: "ship_impounded" }], next: "impound_paid" },
           { text: "Report your ship stolen ([shipreportfee] coin).", cond: { flag: "ship_stolen", coinGte: SHIP_REPORT_FEE, shipReported: false }, ifUnmet: "hide", fx: [{ k: "coin", n: -SHIP_REPORT_FEE }, { k: "shipReport" }], next: "ship_report" },
           { text: "Leave.", next: "end" } ] },
@@ -2379,7 +2379,7 @@ FS.dialogue("lantern_fixer", {
     nodes: {
       hello: { say: `"You're new." It isn't a question. "New's fine. New doesn't owe anybody yet." She tips her head at the lantern. "If you're after work, I might have some, now and then. If you're after trouble, you've found the right bridge."`, again: `"What else?"`,
         choices: [
-          { text: "Ask about the Lantern Guild.", once: true, fx: [{ k: "affection", n: 2 }], next: "guild" },
+          { text: "\"So what's the Lantern Guild, exactly?\"", once: true, fx: [{ k: "affection", n: 2 }], next: "guild" },
           { text: "Leave.", next: "end" } ] },
       guild: { say: `"We keep the lights on down here." She smiles, with a lot of teeth. "Somebody has to. The Freeholders don't come under the bridge, and the Crown only comes down with a warrant, so if you've got a problem in the Underdock, you bring it to a lantern, and a lantern sorts it out. For a fee." She shrugs. "That's about all you need to know, for now."`, choices: [{ text: "Ask something else.", back: "hello" }] }
     } }
@@ -2391,9 +2391,9 @@ FS.dialogue("marrow", {
     nodes: {
       hello: { say: `"You want something, or are you just standing in my way?"[if stage:known] She sighs. "Oh, it's you. Go on, then."[/if]`, again: `"Well?"`,
         choices: [
-          { text: "Ask about the Fishery.", once: true, fx: [{ k: "affection", n: 2 }], next: "fishery" },
-          { text: "Ask about the Lantern Guild.", next: "guild" },
-          { text: "Ask about the waters round here.", next: "waters" },
+          { text: "\"How does the Fishery run, then?\"", once: true, fx: [{ k: "affection", n: 2 }], next: "fishery" },
+          { text: "\"What do you know about the Lantern Guild?\"", next: "guild" },
+          { text: "\"What are the waters like round here?\"", next: "waters" },
           { text: "Leave.", next: "end" } ] },
       fishery: { say: `"Four crews, six boats, and every fish that comes into this port goes over my tables first. Seal-folk, mostly; a few otters." She grunts. "Hard work. Honest, though, which is more than you can say for most of this town."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       guild: { say: `"Thieves with lanterns, is what they are. They run the Underdock, and they think they run the docks too." She spits into the water. "Someone down there offers you work, count your fingers after."`, choices: [{ text: "Ask something else.", back: "hello" }] },
@@ -2415,16 +2415,16 @@ FS.dialogue("otter_deckhand", {
           say: `[placeholder: a body voice: a cursed or stolen part, or your corruption, whispers]`,
           choice: { text: "[placeholder: let the voice do the talking]", next: "voice" } }],
         choices: [
-          { text: "Ask what he does for work.", once: true, fx: [{ k: "affection", n: 3 }], next: "ship" },
-          { text: "Spin him a story.", check: { stat: "charm", dc: 8, mods: { otter: 2, furred: 1, corrupt: -1 } }, pass: "story_ok", fail: "story_bad" },
-          { text: "Dare him to a drinking contest.", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
-          { text: "Ask about the net loft.", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
-          { text: "Ask where the cattle barges go.", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "\"So what do you do for work?\"", once: true, fx: [{ k: "affection", n: 3 }], next: "ship" },
+          { text: "\"Want to hear a story?\"", check: { stat: "charm", dc: 8, mods: { otter: 2, furred: 1, corrupt: -1 } }, pass: "story_ok", fail: "story_bad" },
+          { text: "\"I bet I can drink you under the table.\"", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
+          { text: "\"Tell me about that loft over the nets.\"", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
+          { text: "\"Where do the cattle barges go?\"", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
           // Two routes, one or the other: crew (needs TAM_CREW_AFFECTION; open until the fund is settled) or the fund (closes once he joins)
-          { text: "Offer him a berth on your boat.", cond: { notFlag: ["tam_crew", "tam_fund_settled"], affectionGte: TAM_CREW_AFFECTION }, ifUnmet: "hide", fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
-          { text: "Ask what he's saving for.", cond: { notFlag: ["tam_funded", "tam_crew"] }, ifUnmet: "hide", next: "fund" },
-          { text: "Talk about the money.", cond: { flag: "tam_funded", notFlag: ["tam_fund_settled", "tam_crew"] }, ifUnmet: "hide", next: "funded" },
-          { text: "Say goodbye.", next: "bye" } ] },
+          { text: "\"Want a berth on my boat?\"", cond: { notFlag: ["tam_crew", "tam_fund_settled"], affectionGte: TAM_CREW_AFFECTION }, ifUnmet: "hide", fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
+          { text: "\"What are you saving all that coin for?\"", cond: { notFlag: ["tam_funded", "tam_crew"] }, ifUnmet: "hide", next: "fund" },
+          { text: "\"So, about that engine money...\"", cond: { flag: "tam_funded", notFlag: ["tam_fund_settled", "tam_crew"] }, ifUnmet: "hide", next: "funded" },
+          { text: "\"I'd better be going.\"", next: "bye" } ] },
       angus: { say: `"St. Angus. South-southwest, couple of days out." He snorts. "Farm island. Cows, sheep, milk, and more cows, and the barges come in twice a week stinking of hay." Then he leans in. "Mind you, I crewed on one, once, and the farmhands out there... big lads. *Very* big lads. Very friendly lads." He stares off into the middle distance and sighs.`, choices: [{ text: "Ask something else.", back: "hello" }] },
       // Tam's fund: [tamfund] of [tamgoal] coin given ([tamleft] to go). Chunks you can't afford are hidden.
       fund: { say: `He perks right up. "Not a boat - a *ship*. Well, a little one. Mostly it's the engine I'm after; there's a [pick]secondhand[|]barely-used[|]only slightly cursed[/pick] mana-engine down at the yard with my name on it, near enough." He fishes a battered tin out of his coat and gives it a shake. "[tamfund] coin saved. Need [tamgoal]."`,
@@ -2438,8 +2438,8 @@ FS.dialogue("otter_deckhand", {
       // TAM_LOAN_INCOME a day for good, through an income stream; he leaves play: flag tam_away hides him, his talk and his events; cond npcAway is the cameo hook)
       funded: { say: `"So... what's this, then? Gift? Or am I in your debt?"`,
         choices: [
-          { text: "It's a gift.", fx: [{ k: "flag", f: "tam_gift" }, { k: "flag", f: "tam_owes_favour" }, { k: "flag", f: "tam_fund_settled" }, { k: "affection", n: 10 }], next: "gift" },
-          { text: "It's a loan. I'll want a cut.", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_fund_settled" }, { k: "income", id: "tam_ship", perDay: TAM_LOAN_INCOME, src: "Tam's ship" }], next: "loan" } ] },
+          { text: "\"It's a gift.\"", fx: [{ k: "flag", f: "tam_gift" }, { k: "flag", f: "tam_owes_favour" }, { k: "flag", f: "tam_fund_settled" }, { k: "affection", n: 10 }], next: "gift" },
+          { text: "\"It's a loan. I'll want a cut.\"", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_fund_settled" }, { k: "income", id: "tam_ship", perDay: TAM_LOAN_INCOME, src: "Tam's ship" }], next: "loan" } ] },
       gift: { say: `"Don't be daft, of course I do." He pulls you into a hug that smells of salt and grog, and holds on a bit longer than a hug needs. "Whenever you need something - anything - you come find me. I mean it."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       loan: { say: `He looks at you a long moment, then laughs, spits in his paw, and holds it out. "A cut it is. Fair's fair; I'd not take that much off anyone for nothing." You shake on it, and his grip is warm and wet and very firm. "I'll get her running, and I'll work her, and every coin she makes, you'll see your share of it, wherever I am. Word of an otter." He tucks the tin under his arm, then looks out at the water, and back at you, and scratches the back of his neck. "Means I'll be off, though. Can't work a ship from a bar stool."`, choices: [{ text: "See him off.", fx: [{ k: "flag", f: "tam_away" }], next: "end" }] },
       crew_yes: { say: `"On *your* boat?" He looks you over, slow, with a grin to match. "Long as the captain's easy on the eyes... go on, then. I'll fetch my kit."`, choices: [{ text: "Ask something else.", back: "hello" }] },
@@ -2465,11 +2465,11 @@ FS.dialogue("perryn_local", {
     nodes: {
       hello: { say: `"Morning! Skewers are two coin, and the gossip's free."[if stage:friendly] He's already reaching for one. "Back again? You're getting to be a regular."[/if]`, again: `"Anything else?"`,
         choices: [
-          { text: "Ask where the fruit comes from.", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
-          { text: "Ask about the stall.", next: "ned_work" },
-          { text: "Ask where he's from.", next: "ned_family" },
-          { text: "Ask what Perryn is like.", next: "ned_town" },
-          { text: "Ask what people are saying.", next: "ned_rumour" },
+          { text: "\"Where does the fruit come from?\"", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "\"How's the stall doing, then?\"", next: "ned_work" },
+          { text: "\"Where are you from, then?\"", next: "ned_family" },
+          { text: "\"What's this town like, then?\"", next: "ned_town" },
+          { text: "\"What's the gossip, then?\"", next: "ned_rumour" },
           { text: "Leave.", next: "end" } ] },
       angus: { say: `"Comes in on the cattle barges from St. Angus, south of here - fruit, milk, cream, all of it. Lovely stuff." He wipes his hands on his apron. "The sheep that come over with it are a stiff lot, mind. Won't touch a skewer if it's been near a pork one."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       ned_work: { say: `"Fish on a stick. Doesn't get simpler." He turns one over the coals. "Best spot on the street, this; the smell drifts right down to the docks, and every crew that comes in follows their noses straight here. Only trouble is the gulls." One lands on the awning as he says it, and he swats at it with his tongs.`, choices: [{ text: "Ask something else.", back: "hello" }] },
@@ -2485,7 +2485,7 @@ FS.dialogue("retriever", {
     nodes: {
       hello: { say: `"Hey! Hey, it's you!" His tail goes so hard his whole back end wags with it. "From the wall!" He leans in close and drops his voice, though not by much. [if flag:retriever_gave:pussy]"Gotta say, I'm getting a lot of use out of your [retrievertook]. A *lot.*" He grins and glances down at your crotch. "How's the pussy treating you? Puffy, and always wet, right? Best thing about being a bitch, if you ask me, and I'd know."[/if][if flag:retriever_gave:cock]"Hope you're enjoying that knot. Felt *amazing* going in, I'll tell you that for free." He pats the front of his shorts, where your old [retrievertook] is sitting now. "Fair trade, right?"[/if]`, again: `"Anything else? I've got all night!"`,
         choices: [
-          { text: "Ask about the wall.", next: "wall" },
+          { text: "\"So what's that wall all about?\"", next: "wall" },
           { text: "Leave.", next: "end" } ] },
       wall: { say: `"Best thing in the Underdock, that wall." He scratches behind one ear. "You never know what's coming through. Sometimes it's a little one, sometimes it's a big one, and sometimes it's a really nice one and you want to keep it for a bit." His tail thumps the piling. "So I keep it for a bit. Nobody's complained yet! Not much, anyway."`, choices: [{ text: "Ask something else.", back: "hello" }] }
     } }
@@ -2497,8 +2497,8 @@ FS.dialogue("rughar", {
     nodes: {
       hello: { say: `He looks down at you, all the way down, and grins around his tusks. "You. From the wall." He gives his crotch a slow, proud pat, and something heavy shifts under the cloth. [if flag:stolen_inches]"Still got your [stoleninches] inches, if you're wondering. Fit right in. Biggest on Perryn, now."[else]"You came and took them back, didn't you?" He doesn't seem very bothered. "Plenty more where they came from. Still biggest on Perryn."[/if]`, again: `"What?"`,
         choices: [
-          { text: "Ask about the wall.", next: "wall" },
-          { text: "Ask his name.", once: true, fx: [{ k: "flag", f: "rughar_named" }], next: "name" },
+          { text: "\"That wall. What's it for?\"", next: "wall" },
+          { text: "\"What's your name?\"", once: true, fx: [{ k: "flag", f: "rughar_named" }], next: "name" },
           { text: "Leave.", next: "end" } ] },
       name: { say: `"Name?" He thinks about it for a while, like nobody's asked him in years, then thumps his chest with a fist. "[npcname]." He thumps it again, harder. "[npcname]. Biggest on Perryn."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       wall: { say: `"Good wall." He nods at it, very serious. "Everybody puts it through. Little ones, big ones. I take a bit off the big ones." He grins. "More off the little ones. Every bit makes me bigger." Then he looks down at the front of you, measuring, and sniffs. [if cock]"Come back when it grows."[else]"Nothing there for me now. Shame."[/if]`, choices: [{ text: "Ask something else.", back: "hello" }] }
@@ -2900,7 +2900,7 @@ FS.event("c_drink", { r: "common", blurb: "A stranger offers you a cloudy drink.
 CUR_FILE = "content/events/common/c_flirt.js";
 FS.event("c_flirt", { r: "common", blurb: "Someone is looking your way.", title: "Someone Catches Your Eye", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: someone you find attractive is looking at you]`,
     choices: [
-      { text: "Flirt", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: it works]`, fx: [{ k: "lust", n: 6, lib: true }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: it does not work]`, fx: [{ k: "mental", n: -1 }] } },
+      { text: "\"Hello. I saw you looking.\"", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: it works]`, fx: [{ k: "lust", n: 6, lib: true }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: it does not work]`, fx: [{ k: "mental", n: -1 }] } },
       { text: "Walk on" }
     ] });
 CUR_FILE = "content/events/common/c_odd_job.js";
@@ -2924,10 +2924,10 @@ FS.event("meet_krayne", { r: "local", at: "perryn", area: "southern_docks", meet
     text: `(placeholder) A tall heron in a stiff coat steps into your path, clipboard first. Mooring fees, he says. Overdue.`,
     choices: [
       { text: "Pay the fee (5 coin).", cond: { coinGte: 5 }, fx: [{ k: "coin", n: -5 }, { k: "unlockNpc", id: "krayne" }], next: "meet_krayne_ok" },
-      { text: "Talk your way round it.", check: { stat: "charm", dc: 9 },
+      { text: "\"I've only just arrived. Can we let the fee go?\"", check: { stat: "charm", dc: 9 },
         pass: { text: `(placeholder) He sighs, makes a note, and lets it go. "Hm. Yes. Come by the office if you need anything. Properly."`, fx: [{ k: "unlockNpc", id: "krayne" }] },
         fail: { text: `(placeholder) He does not care for that. He makes a note, a long one, and walks off.` } },
-      { text: "Tell him where to put his clipboard.", fx: [{ k: "loseNpc", id: "krayne" }], next: "meet_krayne_lost" } ] });
+      { text: "\"You can shove your clipboard.\"", fx: [{ k: "loseNpc", id: "krayne" }], next: "meet_krayne_lost" } ] });
 FS.scene("meet_krayne_ok", { text: `(placeholder) He counts the coin twice, stamps something, and introduces himself: Elias Krayne, harbour-master.` });
 FS.scene("meet_krayne_lost", { text: `(placeholder) He looks at you over his spectacles for a long time. From now on, you'll be dealing with his clerk.` });
 CUR_FILE = "content/events/perryn/meet_marrow.js";
@@ -2946,7 +2946,7 @@ FS.event("meet_ned", { r: "local", at: "perryn", area: "market_street", time: ["
     text: `(placeholder) A skewer seller waves something grilled and dripping under your nose. "Two coin. Best on the street."`,
     choices: [
       { text: "Buy one (2 coin).", cond: { coinGte: 2 }, fx: [{ k: "coin", n: -2 }, { k: "unlockNpc", id: "perryn_local" }], next: "meet_ned_ok" },
-      { text: "Haggle.", check: { stat: "charm", dc: 8 },
+      { text: "\"Two coin for a skewer? I'll give you one.\"", check: { stat: "charm", dc: 8 },
         pass: { text: `(placeholder) He laughs and lets you have it for one. You'll be back, he says.`, fx: [{ k: "coin", n: -1 }, { k: "unlockNpc", id: "perryn_local" }] },
         fail: { text: `(placeholder) He snorts and turns to the next customer. Maybe another day.` } },
       { text: "Walk past." } ] });
@@ -3074,7 +3074,7 @@ FS.event("p_stocks", { r: "fixed", at: "perryn", area: "southern_docks", hours: 
 You get the strong impression you're being swindled.`,
     choices: [
       { text: "Touch the sigil.", fx: [{ k: "stocksSwap" }], next: "stocks_begin" },
-      { text: "Tell the officer what [stockshe]'s up to.", fx: [{ k: "rep", f: "crown", n: 2 }, { k: "stocksReport" }], next: "stocks_reported" },
+      { text: "\"Officer, that sigil's a trick. [Stockshe]'s trying to get out.\"", fx: [{ k: "rep", f: "crown", n: 2 }, { k: "stocksReport" }], next: "stocks_reported" },
       { text: "Leave [stockshim] to it.", fx: [{ k: "stocksDecline" }] } ] });
 FS.scene("stocks_begin", { text: `You press a finger to the paint, and it starts to glow. The boards vanish from around [stocksname], and [stockshe] scrambles off the platform; at the same moment you're dragged forward, pushed down onto your rear, and bent over like a hand is pressing on your back. The stocks reappear around your wrists and ankles with a solid *clunk*.
 [if stocks:convict_goblin]Your feet go first, shrinking small, bare, and green. Your ears stretch out long and pointed, and gold rings pop into the lobes from nowhere. Then your chest swells, heavy and soft, until two huge tits are pushed up against the boards, and your hips and arse fill out behind you. Between your legs, everything turns hot, wet, and needy.[/if][if stocks:convict_fennec]The world gets *bigger*; you shrink, and shrink, until your knees are barely off the planks. Soft sandy fur spreads over you, your ears swell out to the size of your head, and a bushy tail unfurls behind you. Then your chest pushes out, and keeps going, until you're sitting behind a pair of tits nearly as big as you are.[/if][if stocks:convict_gnoll]Your belly goes first, swelling out and out and sagging down until it's pressing into the boards. Coarse spotted fur sprouts everywhere, thick and wiry in your pits and between your cheeks, and your face stretches out into a grinning, toothy muzzle. Then the smell settles in, all at once and all over, and you realise, with a sinking feeling, that it's *you*.[/if]
@@ -3216,7 +3216,7 @@ FS.event("s_dance", { r: "fixed", at: "stangus", area: "farmlands", hours: { fro
     choices: [{ text: "Dance", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you dance well]`, fx: [{ k: "lust", n: 8 }, { k: "coin", n: 4 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you dance badly]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Sit it out" }] });
 CUR_FILE = "content/events/stangus/s_farmhand.js";
 FS.event("s_farmhand", { r: "local", at: "stangus", area: "farmlands", blurb: "A farmhand leans on a fence.", title: "A Farmhand", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: a farmhand you find attractive leans on a fence]`,
-    choices: [{ text: "Chat", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: a pleasant hour]`, fx: [{ k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: they are busy]` } }, { text: "Move on" }] });
+    choices: [{ text: "\"Mind if I join you a minute?\"", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: a pleasant hour]`, fx: [{ k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: they are busy]` } }, { text: "Move on" }] });
 CUR_FILE = "content/events/stangus/s_flock.js";
 FS.event("s_flock", { r: "local", at: "stangus", area: "landing", blurb: "Some sheep hand out tracts at the landing.", title: "The Temperance Flock", h: 1,
     text: `[placeholder: two rams and a ewe of the {{Temperance Flock}} hand out tracts at the landing. They look at the dairy road, then at you, and press a tract into your hand a little harder.]`,
@@ -3245,7 +3245,7 @@ FS.event("s_well", { r: "unique", at: "stangus", area: "farmlands", blurb: "An o
     choices: [{ text: "Clear it", check: { stat: "wit", dc: 9 }, pass: { xp: 15, text: `[placeholder: you clear it and find coin at the bottom]`, fx: [{ k: "flag", f: "well_cleared" }, { k: "coin", n: 15 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you clear it badly]`, fx: [{ k: "flag", f: "well_cleared" }] } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/tsuzumi/t_dragon.js";
 FS.event("t_dragon", { r: "local", at: "tsuzumi", area: "veranda", blurb: "A dragon guest and his kobolds.", title: "A Dragon and His Kobolds", h: 1, text: `[placeholder: describe the huge dragon guest and his kobold caravan. Ormund. Romanceable]`,
-    choices: [{ text: "Introduce yourself", check: { stat: "charm", dc: 10 }, pass: { text: `[placeholder: the dragon notices you]`, fx: [{ k: "flag", f: "dragon_noticed" }, { k: "lust", n: 6 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: the kobolds shoo you off]` } }, { text: "Admire from a distance" }] });
+    choices: [{ text: "\"Good day. I'm [name].\"", check: { stat: "charm", dc: 10 }, pass: { text: `[placeholder: the dragon notices you]`, fx: [{ k: "flag", f: "dragon_noticed" }, { k: "lust", n: 6 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: the kobolds shoo you off]` } }, { text: "Admire from a distance" }] });
 CUR_FILE = "content/events/tsuzumi/t_dragon_home.js";
 // WIP: the dragon Ormund, a guest at Tsuzumi Isle, tells you the way to Scalefall (his homeland). Unlocks Scalefall (flag scalefall_open). Needs you to have caught his notice (flag dragon_noticed, from t_dragon). To be written properly.
 FS.event("t_dragon_home", { r: "local", w: 5, at: "tsuzumi", area: "veranda", cond: { flag: "dragon_noticed", notFlag: "scalefall_open" }, blurb: "Ormund is out on the veranda.", title: "[WIP] Ormund Talks of Home", h: 1,
@@ -3258,10 +3258,10 @@ FS.event("t_floor", { r: "fixed", at: "tsuzumi", area: "veranda", hours: { from:
 CUR_FILE = "content/events/tsuzumi/t_greet.js";
 FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", blurb: "A tanuki comes out to meet you.", title: "Nuki Greets You", h: 1,
     text: `A tanuki waddles out from behind the bar to meet you. He stands about 4'4", round in the face and rounder in the tummy, in a moss-green haori over a waistcoat that strains at its bottom button. Under it, his fundoshi does its best with a heavy pair of balls. His bushy tail sways behind him. He looks you over from head to toe, slow, the way a shopkeeper looks over stock, and grins with all his teeth.\n"Well, well! Always a pleasure to see a new guest... tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
-    choices: [{ text: "Accept a pear cider", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] });
+    choices: [{ text: "\"I'll have a pear cider, thank you.\"", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] });
 CUR_FILE = "content/events/tsuzumi/t_kitsune.js";
 FS.event("t_kitsune", { r: "local", at: "tsuzumi", area: "veranda", blurb: "A snooty kitsune guest.", title: "A Snooty Kitsune", h: 1, text: `[placeholder: describe the snooty kitsune guest. Romanceable]`,
-    choices: [{ text: "Try your luck with her", check: { stat: "charm", dc: 11 }, pass: { text: `[placeholder: she is amused]`, fx: [{ k: "flag", f: "kitsune_amused" }, { k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: she is not amused]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Leave her be" }] });
+    choices: [{ text: "\"Excuse me. Might I sit with you?\"", check: { stat: "charm", dc: 11 }, pass: { text: `[placeholder: she is amused]`, fx: [{ k: "flag", f: "kitsune_amused" }, { k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: she is not amused]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Leave her be" }] });
 CUR_FILE = "content/events/tsuzumi/t_lanterns.js";
 FS.event("t_lanterns", { r: "local", at: "tsuzumi", area: "path", blurb: "Paper lanterns drift by on their own.", title: "Drifting Lanterns", h: 2, text: `[placeholder: paper lanterns drift along the path with nobody holding them]`,
     choices: [{ text: "Follow them", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you learn something]`, fx: [{ k: "mental", n: 3 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you lose the path]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Ignore them" }] });
@@ -3279,7 +3279,7 @@ CUR_FILE = "content/events/tsuzumi/t_porters.js";
 FS.event("t_porters", { r: "fixed", at: "tsuzumi", area: "pier", hours: { from: 7, to: 17 }, npc: "tanuki_porter", blurb: "Tanuki porters carry bags up from the pier.", title: "Tanuki Porters", h: 1, text: `[placeholder: tanuki porters carry guests' bags up from the pier]
 [if prej]*(placeholder: the porter's eyes stop on your [prejtag] parts, and the smile goes professional. Reaction: [prejreaction].)*[/if]`,
     choices: [{ text: "Carry a bag", fx: [{ k: "coin", n: 4 }] },
-      { text: "Ask for a private tour", gates: [{ cond: { tag: "cock" }, ifUnmet: "hide" }, { cond: { fit: ["small", "ok"] }, why: "Too big for the porter." }],
+      { text: "\"Any chance of a private tour?\"", gates: [{ cond: { tag: "cock" }, ifUnmet: "hide" }, { cond: { fit: ["small", "ok"] }, why: "Too big for the porter." }],
         next: [{ cond: { prej: true }, scene: "t_porter_wary" }, { cond: { fit: "prefer" }, scene: "t_porter_prefer" }, "t_porter_ok"] },
       { text: "Move on" }] });
 FS.scene("t_porter_prefer", { text: `[placeholder: the porter looks you over and likes what is there. A good tour follows]`, fx: [{ k: "lust", n: -20 }] });
@@ -3289,7 +3289,7 @@ CUR_FILE = "content/events/tsuzumi/t_show.js";
 FS.event("t_show", { r: "fixed", at: "tsuzumi", area: "veranda", hours: { from: 19, to: 23 }, blurb: "A show on the veranda.", title: "Evening Show", h: 2, text: `[placeholder: the tanuki staff put on a show on the veranda]`, fx: [{ k: "lust", n: 6 }, { k: "mental", n: 2 }] });
 CUR_FILE = "content/events/tsuzumi/t_shrine.js";
 FS.event("t_shrine", { r: "local", at: "tsuzumi", area: "path", blurb: "A small shrine beside the path.", title: "A Small Shrine", h: 1, text: `[placeholder: a small shrine stands beside the path]`,
-    choices: [{ text: "Ask to be cleansed", cond: { hasCurse: true }, why: "The shrine is quiet. There is nothing on you for it to take.", fx: [{ k: "uncurse", id: "any" }, { k: "mental", n: -2 }] }, { text: "Leave an offering and rest", fx: [{ k: "mental", n: 3 }] }, { text: "Walk on" }] });
+    choices: [{ text: "\"Please, cleanse me of this curse.\"", cond: { hasCurse: true }, why: "The shrine is quiet. There is nothing on you for it to take.", fx: [{ k: "uncurse", id: "any" }, { k: "mental", n: -2 }] }, { text: "Leave an offering and rest", fx: [{ k: "mental", n: 3 }] }, { text: "Walk on" }] });
 CUR_FILE = "content/events/tsuzumi/t_springs.js";
 FS.event("t_springs", { r: "local", at: "tsuzumi", area: "springs", blurb: "The hot springs are steaming.", title: "Soak in the Springs", h: 2, text: `[placeholder: you soak in the hot springs]`, fx: [{ k: "hp", n: 10 }, { k: "mental", n: 3 }, { k: "lust", n: -8 }] });
 CUR_FILE = "content/sea_events/sea_barge.js";
@@ -5595,11 +5595,13 @@ function endTalk() {
   if (E.next && state.mode === "explore") runScene(E.next, null, true);
 }
 // ---- speech filters (player lines). A hand-written choice `alt` wins; otherwise the first SPEECH_FILTERS entry whose cond holds rewrites the line. Only the altered line shows.
+const QUOTED = /^(\s*["\u201C])([\s\S]*?)(["\u201D]\s*)$/;
 function playerLine(ch) {
   const alt = (ch.alt || []).find(a => checkCond(a.cond)); if (alt) return prose(alt.text);
-  const raw = prose(ch.text), f = ch.filter === false ? null : SPEECH_FILTERS.find(x => checkCond(x.cond)); if (!f) return raw;
+  const raw = prose(ch.text), q = QUOTED.exec(raw);   // only spoken lines ("..." or “...”) are filtered; plain action labels stay as written
+  const f = !q || ch.filter === false ? null : SPEECH_FILTERS.find(x => checkCond(x.cond)); if (!f) return raw;
   if (f.cond && f.cond.curse) feel(state.player, f.cond.curse);   // a curse that changes how you talk has been felt
-  return speechRule(f.rule, raw);
+  return q[1] + speechRule(f.rule, q[2]) + q[3];   // filter the inner text, end-tags land inside the closing quote
 }
 const lineRand = (s, k) => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; };   // stable per line: filters do not flicker on re-render
 function speechRule(rule, s) {
