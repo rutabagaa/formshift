@@ -15,9 +15,10 @@ content/    one file per thing, self-registering (see content/README.md for a te
   islands/<id>.js            an island, its areas, ambush lists, services       cards/   scenes/   ship.js
 scripts/    build.js (the build), lint_content.js (the content lint), watch.sh (rebuild on change), shot.js (headless screenshot)
 test/       smoke.js (headless suite), balance.js (bot sanity sim)
-docs/       STYLE.md, LORE.md, COMBAT_AUDIT.md, RESEARCH.md, screens/
+docs/       CHEATSHEET.md (hobbyist content guide), STYLE.md, LORE.md, COMBAT_AUDIT.md, RESEARCH.md, screens/
 ```
 
+- **Add content by hand**: short guide in [docs/CHEATSHEET.md](docs/CHEATSHEET.md).
 - `./build.sh` (same as `node scripts/build.js`) runs the **content lint**, then writes `formshift_prototype.html` (about 0.05 s). The lint stops the build with errors that name the file, kind and id: required fields, unknown species or part ids, dangling references (scenes, enemies, items, curses, kinks, forms, islands, areas), missing `win_`/`lose_` scenes, the TF `reason` rule, file name equals id, duplicate ids, and syntax errors with a line number. `--no-lint` skips it.
 - **Add an enemy in one file**: drop `content/enemies/<id>.js` (template in `content/README.md`), then add it to an ambush list. Nothing else needs editing.
 - **Dev launcher** (Settings > Developer mode, then Debug > *Open dev launcher*, or open the file at `#dev=launcher`): jump to any island or area, start any event or scene, fight any enemy (or force its ambush), apply a whole form or one part, set lust, libido, corruption, mental, HP, coin, stats, day and hour, toggle any kink or curse, give or take items.
