@@ -4,6 +4,7 @@
 FS.npc("convict_goblin", { name: "Trixie", pro: "she", species: "goblin", sex: "f", enemy: "goblin_f",
   body: { form: "goblin", sex: "f", pro: "she", height: 124, torso: "soft", numbers: { breasts: 5, ass: 9 }, libido: 95,
     traits: ["goblin_breeder"], bodyStats: { might: -2, grace: 3, will: -3, charm: 3, luck: 2 } },
+  mutPool: ["Jiggle", "Grab and Grind", "Breeding Press", "Lust Draught", "Big Jug", "Squeal", "Bratty Pout"],   // what her body turns cards into (mutations prefer these)
   deck: ["Hip Bump", "Jiggle", "Grab and Grind", "Lust Draught", "Big Jug", "Breeding Press", "Bratty Pout", "Squeal", "Focus", "Guard"],
   intro: `Trixie is a goblin woman, all soft green curves and gold earrings, with a grin full of far too many teeth and a mouth to match.`, note: "Convict in the Crown stocks. Named, returning.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });

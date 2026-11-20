@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 26;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 27;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -59,6 +59,11 @@ const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
 const PRISON_HOURS = 24, BOUNTY_IMPOUND = 500, IMPOUND_FEE = 600, PARDON_REP = 10;
+// A stocks convict who runs off in your body takes your ship with SHIP_STEAL_CHANCE (flag ship_stolen). Back by beating them (a hunt win), or report it at
+// the harbour office (SHIP_REPORT_FEE) and the Crown brings it in after SHIP_RECOVER_DAYS days.
+const SHIP_STEAL_CHANCE = 0.65, SHIP_REPORT_FEE = 150, SHIP_RECOVER_DAYS = 3;
+// Chartering passage from any dock (no ship needed): CHARTER_BASE + CHARTER_PER_H per sea hour; you wait CHARTER_WAIT_H hours for it to leave.
+const CHARTER_BASE = 20, CHARTER_PER_H = 3, CHARTER_WAIT_H = 4;
 // The Crown stocks (Southern Docks): the convict's sentence is STOCKS_HOURS and their bounty STOCKS_BOUNTY (yours if you take their body); escaping multiplies a bounty by ESCAPE_BOUNTY_X.
 // Stints: none before day STOCKS_FROM_DAY; each lasts STOCKS_STINT_H hours, then a gap of STOCKS_GAP_DAYS [min, max] days; a random free convict each time.
 const STOCKS_FROM_DAY = 5, STOCKS_STINT_H = 36, STOCKS_GAP_DAYS = [1, 3];

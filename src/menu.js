@@ -1,7 +1,6 @@
 // ---------------------------------------------------------------- src/menu.js: main menu (splash) and the save slots screen
 // Main menu: Continue (latest slot), New Game, Load, Import save file, and a small dev launcher. Saves: autosave + SAVE_SLOTS manual slots
 // (save / load / export / delete), export the current game, import a .json file. Storage lives in src/state.js (writeSlot, readSlot, loadSaveText).
-const MENU_RUBRIC = () => (typeof RUBRIC !== "undefined" ? RUBRIC : "");
 function slotLine(id, m) {
   if (!m) return `<span class="small">${US.slotEmpty}</span>`;
   const nm = m.name && m.truename && m.name !== m.truename ? `${esc(m.name)} <span class="small">(${esc(m.truename)})</span>` : esc(m.name || m.truename || US.you);
@@ -13,45 +12,69 @@ function downloadText(name, text) {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function exportSlot(id) { const raw = id ? readSlot(id) : state && JSON.stringify(state); if (!raw) return; let s = null; try { s = JSON.parse(raw); } catch (e) {} downloadText(saveFileName(s), raw); }
-function afterLoad() { closeOverlay(); lastAutoTurn = state ? state.turnCount : null; render(); }
+function afterLoad() { closeMenu(); closeOverlay(); lastAutoTurn = state ? state.turnCount : null; render(); }
 function importSave(back) {
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
     rd.onload = () => { const err = loadSaveText(String(rd.result)); if (err) { alert(err); if (back) back(); } else afterLoad(); }; rd.readAsText(f); };
   inp.click();
 }
-function showMenu() {
-  migrateOldSave(); const last = latestSlot();
-  overlay(`<div class="mainmenu"><h1 class="mm-title">Formshift</h1>${MENU_RUBRIC()}<p class="small mm-sub">${US.menuSub}</p>
-    ${last ? `<button id="mmContinue">${US.menuContinue}</button>` : ""}<button id="mmNew">${US.menuNew}</button><button id="mmLoad">${US.menuLoad}</button><button id="mmImport">${US.menuImport}</button>
-    ${state ? `<button id="mmBack" class="mm-small">${US.menuResume}</button>` : ""}<button id="mmDev" class="mm-small">${US.menuDev}</button></div>`, () => {
-    if (last) $("mmContinue").onclick = () => { if (loadGame(last)) afterLoad(); };
-    $("mmNew").onclick = () => showCreation();
-    $("mmLoad").onclick = () => showSaves(showMenu);
-    $("mmImport").onclick = () => importSave(showMenu);
-    if (state) $("mmBack").onclick = () => { closeOverlay(); render(); };
-    $("mmDev").onclick = () => { urlDev = true; devLauncher(); };
-  });
+// The screen: a full-window layer (#mainMenu) over everything. Items are "> " lines; arrows / W S move, Enter picks, Esc goes back.
+const MENU_ART = "\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2557   \u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\n\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u2588\u2588\u2554\u2550\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u255a\u2550\u2550\u2588\u2588\u2554\u2550\u2550\u255d\n\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255d\u2588\u2588\u2554\u2588\u2588\u2588\u2588\u2554\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2557     \u2588\u2588\u2551\n\u2588\u2588\u2554\u2550\u2550\u255d  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2551\u255a\u2588\u2588\u2554\u255d\u2588\u2588\u2551\u255a\u2550\u2550\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u255d     \u2588\u2588\u2551\n\u2588\u2588\u2551     \u255a\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255d\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551 \u255a\u2550\u255d \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2551        \u2588\u2588\u2551\n\u255a\u2550\u255d      \u255a\u2550\u2550\u2550\u2550\u2550\u255d \u255a\u2550\u255d  \u255a\u2550\u255d\u255a\u2550\u255d     \u255a\u2550\u255d\u255a\u2550\u2550\u2550\u2550\u2550\u2550\u255d\u255a\u2550\u255d  \u255a\u2550\u255d\u255a\u2550\u255d\u255a\u2550\u255d        \u255a\u2550\u255d";
+let menuItems = [], menuSel = 0, menuBack = null;
+function menuLayer() {
+  let el = document.getElementById("mainMenu");
+  if (!el) { el = document.createElement("div"); el.id = "mainMenu"; document.body.appendChild(el); }
+  el.classList.remove("hidden"); document.body.classList.add("menu-open"); closeOverlay(); return el;
 }
-// The slots screen. back: where Back goes (the main menu, or the game).
+function closeMenu() { const el = document.getElementById("mainMenu"); if (el) el.classList.add("hidden"); document.body.classList.remove("menu-open"); menuItems = []; }
+// items: [{ label, fn, off, small }]; body: extra html above the list
+function menuScreen(head, items, back, extra) {
+  const el = menuLayer(); menuItems = items; menuBack = back || null; menuSel = Math.max(0, items.findIndex(x => !x.off));
+  el.innerHTML = `<div class="mm-crt"><div class="mm-inner">${head}${extra || ""}<ul class="mm-list">${items.map((x, i) =>
+    `<li><button class="mm-item${x.small ? " mm-small" : ""}" data-mm="${i}"${x.off ? " disabled" : ""}><span class="mm-caret">&gt;</span> ${x.label}</button></li>`).join("")}</ul>
+    <div class="mm-foot">${US.menuKeys}<span class="mm-cursor">_</span></div></div></div>`;
+  el.querySelectorAll("[data-mm]").forEach(b => { const i = +b.getAttribute("data-mm");
+    b.onmouseenter = () => menuFocus(i); b.onclick = () => { const x = menuItems[i]; if (x && !x.off) x.fn(); }; });
+  menuFocus(menuSel);
+}
+function menuFocus(i) { menuSel = i; document.querySelectorAll("#mainMenu .mm-item").forEach((b, k) => b.classList.toggle("sel", k === i)); const b = document.querySelector(`#mainMenu [data-mm="${i}"]`); if (b) b.focus({ preventScroll: false }); }
+function menuKeys(e) {
+  const el = document.getElementById("mainMenu"); if (!el || el.classList.contains("hidden") || !menuItems.length) return;
+  if (!$("overlay").classList.contains("hidden")) return;   // a creation / gate box is up over the menu
+  const k = e.key, step = d => { let i = menuSel; for (let n = 0; n < menuItems.length; n++) { i = (i + d + menuItems.length) % menuItems.length; if (!menuItems[i].off) return menuFocus(i); } };
+  if (k === "ArrowDown" || k === "s" || k === "S") step(1); else if (k === "ArrowUp" || k === "w" || k === "W") step(-1);
+  else if (k === "Enter" || k === " ") { const x = menuItems[menuSel]; if (x && !x.off) x.fn(); } else if (k === "Escape" && menuBack) menuBack(); else { e.stopImmediatePropagation(); return; }   // nothing behind the menu reacts to keys
+  e.preventDefault(); e.stopImmediatePropagation();
+}
+if (typeof window !== "undefined") window.addEventListener("keydown", menuKeys, true);
+const menuTitle = sub => `<pre class="mm-art" aria-label="Formshift">${esc(MENU_ART)}</pre><h1 class="mm-plain">FORMSHIFT</h1><div class="mm-sub">${sub}</div>`;
+function showMenu() {
+  migrateOldSave(); const last = latestSlot(), live = !!state && state.mode !== "end";
+  const items = [];
+  if (live) items.push({ label: US.menuResume, fn: () => { closeMenu(); render(); } });
+  if (last) items.push({ label: US.menuContinue, fn: () => { if (loadGame(last)) afterLoad(); } });
+  items.push({ label: US.menuNew, fn: () => { if (live && !confirm(US.confirmNew)) return; closeMenu(); showCreation(); } },
+    { label: US.menuLoad, fn: () => showSaves(showMenu) }, { label: US.menuImport, fn: () => importSave(showMenu) },
+    { label: US.menuDev, small: true, fn: () => { closeMenu(); urlDev = true; devLauncher(); } });
+  menuScreen(menuTitle(US.menuSub), items, live ? () => { closeMenu(); render(); } : null);
+}
+// The slots screen, same look. back: where Back / Esc goes (the main menu, or the game when null).
 function showSaves(back) {
-  migrateOldSave(); const M = slotMetaAll(), canSave = !!state && state.mode !== "end";
+  migrateOldSave(); const M = slotMetaAll(), canSave = !!state && state.mode !== "end", goBack = back || (() => { closeMenu(); render(); });
   const rows = slotIds().map(id => { const m = readSlot(id) ? M[id] || {} : null, label = id === "auto" ? US.slotAuto : US.slotN(id);
-    const btn = (k, t, on) => `<button data-s${k}="${id}"${on ? "" : " disabled"}>${t}</button>`;
-    return `<div class="packrow slotrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0">
-      <div style="width:90px" class="small">${label}</div><div style="flex:1">${slotLine(id, m)}</div>
-      ${id === "auto" ? "" : btn("save", US.slotSave, canSave)}${btn("load", US.slotLoad, !!m)}${btn("exp", US.slotExport, !!m)}${btn("del", US.slotDelete, !!m)}</div>`; }).join("");
-  overlay(`<h2>${US.savesTitle}</h2>${MENU_RUBRIC()}<div style="font-family:var(--font-inline)">${rows}</div>
-    <div class="row" style="margin-top:12px">${state ? `<button id="svExportCur">${US.exportCurrent}</button>` : ""}<button id="svImport">${US.menuImport}</button><button id="svBack">${US.back}</button></div>`, () => {
-    const on = (k, fn) => document.querySelectorAll(`[data-s${k}]`).forEach(b => { b.onclick = () => fn(b.getAttribute(`data-s${k}`)); });
-    on("save", id => { if (readSlot(id) && !confirm(US.confirmOverwrite)) return; writeSlot(id); showSaves(back); });
-    on("load", id => { if (state && state.mode !== "end" && !confirm(US.confirmLoad)) return; if (loadGame(id)) afterLoad(); });
-    on("exp", id => exportSlot(id));
-    on("del", id => { if (confirm(US.confirmDelete)) { deleteSlot(id); showSaves(back); } });
-    if (state) $("svExportCur").onclick = () => exportSlot(null);
-    $("svImport").onclick = () => importSave(() => showSaves(back));
-    $("svBack").onclick = () => (back ? back() : (closeOverlay(), render()));
-  });
+    const btn = (k, t, on) => `<button class="mm-mini" data-s${k}="${id}"${on ? "" : " disabled"}>[${t}]</button>`;
+    return `<div class="mm-slot"><div class="mm-slotid">${label}</div><div class="mm-slotinfo">${slotLine(id, m)}</div>
+      <div class="mm-slotbtns">${id === "auto" ? "" : btn("save", US.slotSave, canSave)}${btn("load", US.slotLoad, !!m)}${btn("exp", US.slotExport, !!m)}${btn("del", US.slotDelete, !!m)}</div></div>`; }).join("");
+  const items = [];
+  if (state) items.push({ label: US.exportCurrent, fn: () => exportSlot(null) });
+  items.push({ label: US.menuImport, fn: () => importSave(() => showSaves(back)) }, { label: US.back, fn: goBack });
+  menuScreen(`<h2 class="mm-h2">${US.savesTitle}</h2>`, items, goBack, `<div class="mm-slots">${rows}</div>`);
+  const on = (k, fn) => document.querySelectorAll(`#mainMenu [data-s${k}]`).forEach(b => { b.onclick = () => fn(b.getAttribute(`data-s${k}`)); });
+  on("save", id => { if (readSlot(id) && !confirm(US.confirmOverwrite)) return; writeSlot(id); showSaves(back); });
+  on("load", id => { if (state && state.mode !== "end" && !confirm(US.confirmLoad)) return; if (loadGame(id)) afterLoad(); });
+  on("exp", id => exportSlot(id));
+  on("del", id => { if (confirm(US.confirmDelete)) { deleteSlot(id); showSaves(back); } });
 }
 // Autosave: after anything you do in explore mode (once per turn), into the "auto" slot.
 let lastAutoTurn = null;

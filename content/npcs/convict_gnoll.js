@@ -4,6 +4,7 @@
 FS.npc("convict_gnoll", { name: "Mudge", pro: "he", species: "gnoll", sex: "m", enemy: "gnoll",
   body: { form: "gnoll", sex: "m", pro: "he", height: 190, torso: "obese", numbers: { ass: 10 }, libido: 75,
     traits: ["stank", "pithair", "butthair", "slob"], bodyStats: { might: 5, will: 2, wit: -4, grace: -2, charm: -3 } },
+  mutPool: ["Pit Stuff", "Sit On Them", "Belly Flop", "Meathead", "Brain Rattle", "Wild Swing", "Gnoll Haymaker", "Belch"],
   deck: ["Gnoll Haymaker", "Belly Flop", "Sit On Them", "Pit Stuff", "Meathead", "Brain Rattle", "Wild Swing", "Rough Shove", "Guard", "Focus"],
   intro: `Mudge is a huge, fat, spotted gnoll with a sagging belly, hairy pits, and a wheezy giggle, and you can smell him from the jetty. The Crown locked him up for indecency, which he's very proud of.`, note: "Convict in the Crown stocks. Named, returning. Locked up for indecency.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });

@@ -75,6 +75,7 @@ function noteDeckChanges() {   // out of combat (and on load): compare your deck
   deckSync(p); const now = deckIds(p);
   if (!Array.isArray(p.deckSeen) || p.deckSeen.length !== now.length) { p.deckSeen = now; return; }
   const pairs = deckPairs(p.deckSeen, now); p.deckSeen = now; if (!pairs.length) return;
+  if (p.deckWhy) { log("*" + p.deckWhy + "*"); delete p.deckWhy; }
   announcePairs(pairs, "Your"); state.reveal = (state.reveal || []).concat(pairs.map(x => Object.assign({ why: "" }, x)));
 }
 // In a fight: swap the changed cards wherever they are (hand first), and record the dissolve so the UI can show it on the card
@@ -87,6 +88,7 @@ function syncDeck(F) {
     for (const pile of ["hand", "draw", "discard"]) { const i = F[pile].indexOf(x.from); if (i >= 0) { F[pile][i] = x.to; done = true; if (pile === "hand") (cb.dissolve = cb.dissolve || []).push({ side: F.me ? "me" : "foe", i, from: x.from, to: x.to }); else if (F.me) state.reveal = (state.reveal || []).concat([x]); break; } }
     if (!done && F.me) { const sw = (cb.swaps || []).find(s => s.orig === x.from); if (sw) sw.orig = x.to; state.reveal = (state.reveal || []).concat([x]); }
   });
+  if (F.me && body.deckWhy) { log("*" + body.deckWhy + "*"); delete body.deckWhy; }
   announcePairs(pairs, F.me ? "Your" : F.name + "'s");
 }
 
@@ -544,6 +546,7 @@ function endCombat(result, cause) {
   if (result === "win") {
     gainXp(state.player, XP_WIN + XP_PER_FOE_LEVEL * (body.level || def.level || 1), "win:" + id);   // beating, overcoming or breaking a foe all count
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a Mental victory.*` : `*${def.name} is beaten.*`);
+    if (hunt && cb.thiefKey && state.thieves[cb.thiefKey] && state.thieves[cb.thiefKey].withShip) recoverShip("hunt");
     const fw = forcedWin(foeSex, foeLust), own = !fw && hunt && huntScene("win", id); runScene(fw || own || (hunt ? "win_hunt" : "win_" + id));
     if ((own || (fw && hunt)) && state.mode === "explore") runScene("hunt_offer", null, true);   // a convict's own win scene, then the usual take-your-body-back choice      // victories NEVER grant corruption; only a player's choice inside can
   } else {

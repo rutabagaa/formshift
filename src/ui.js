@@ -328,7 +328,7 @@ function renderActions() {
       `<h3 style="margin-top:12px">${US.ashore}</h3>` + btn(US.disembark(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase()), null, "disembark");
   } else {
     const sv = serviceActions(), ar = areaOptions();
-    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
+    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i)).join("") : "") +
       (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => btn(US.goTo(a.name, a.h) + (a.danger ? " · " + a.danger : ""), a.why || null, "g" + a.id)).join("") : "") +
       (ISLANDS[state.loc].subAreas ? btn(US.lookAround, null, "lookaround") : "") +
       `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
@@ -345,6 +345,7 @@ function onAction(id) {
   if (id === "surrender") surrender();
   else if (id === "flee") flee();
   else if (id.startsWith("hunt:")) doHunt(id.slice(5));
+  else if (id.startsWith("charter:")) charter(id.slice(8));
   else if (id.startsWith("talk:")) { const [, n, cv] = id.split(":"); startTalk(n, cv); }
   else if (id === "lookaround") lookAround();
   else if (id[0] === "d" && /^d\d+$/.test(id)) chooseTalk(+id.slice(1));

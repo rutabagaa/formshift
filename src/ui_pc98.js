@@ -60,7 +60,7 @@ function renderSide() {
   if (pcAshore()) { const ids = npcsHere();
     people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(npcName(n))}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
   else people = `<div class="small">${US.nobody}</div>`;
-  const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
+  const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
   S.innerHTML = pcSec("places", US.placesH, places) + pcSec("people", US.peopleH, people) + (here ? pcSec("here", US.hereH, here) : "");
   S.querySelectorAll("button[data-id]").forEach(x => { x.onclick = () => { pcPerson = null; onAction(x.getAttribute("data-id")); }; });
   S.querySelectorAll("button[data-person]").forEach(x => { x.onclick = () => pcOpenPerson(x.getAttribute("data-person")); }); pcWireFold(S);
@@ -74,7 +74,7 @@ function renderCmd() {
     ["rest", state.aboard ? US.vSleep : US.vRest, restOk ? null : US.pcNotNow],
     ["items", US.vItems, null], ["self", US.vSelf, null],
     ["relieve", US.vRelieve, free ? relieveWhy(p) : US.pcNotNow, "lust"],
-    ["ship", state.aboard ? US.vAshore : US.vShip, free && (state.aboard || (ashore && state.area === I.dock)) ? null : US.pcNotNow],
+    ["ship", state.aboard ? US.vAshore : US.vShip, free && (state.aboard || (ashore && state.area === I.dock && !state.flags.ship_stolen)) ? null : state.flags.ship_stolen && !state.aboard ? US.shipStolen : US.pcNotNow],
   ];
   $("cmdstrip").innerHTML = `<span class="cmdlbl">${US.commandH}</span>` + V.map(([id, txt, why, cls]) => `<button class="verb ${cls || ""}" data-v="${id}" title="${esc(why || "")}"${why ? " disabled" : ""}>${esc(txt)}</button>`).join("") +
      "";

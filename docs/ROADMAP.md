@@ -32,6 +32,7 @@
 
 - Playtest fixes (Brandy): stocks stints from day 5 (random, decline sticks); convict bodies with their own stats, decks and natures (Trixie breeder, Alyssa heat/paws, Mudge slob/Wit-for-Might); clothing slots; NPCs use the body's name and can be corrected; vague sidebar names until met.
 - Main menu, save slots (autosave + 6), load from file, export to file. Fix: stocks and prison cards no longer show up outside a sentence.
+- Convict bodies mutate toward their own cards, and the log says why. Retro full-window main menu. Ship theft by convicts; chartering passage.
 
 ## Deferred
 - (Pinned, Brandy) NPCs who don't understand you when your speech is altered.

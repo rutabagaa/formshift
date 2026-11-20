@@ -169,7 +169,8 @@ function serviceActions() {
   const I = ISLANDS[state.loc], out = [];
   curServices().forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : convName(cv), h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
-  if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
+  if (state.area === I.dock) { out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });
+    charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
   thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
@@ -185,6 +186,7 @@ function doHunt(key) {   // key: the scenario of the thief to confront (default:
 }
 // ---------------------------------------------------------------- the ship (a location: sleep, look at yourself, sail, future content)
 function boardShip() {
+  if (state.flags.ship_stolen) { log("*" + US.shipStolen + "*"); return false; }
   if (!ashore() || state.area !== ISLANDS[state.loc].dock) return false;
   state.aboard = true; state.hand = null; state.turnCount++; log(prose(SHIP.board)); return true;
 }
@@ -201,20 +203,38 @@ function seaOptions() {
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 // A curse with noLeave: "<island>" (Herd-Bound) keeps you from sailing away from that island.
-function leaveLock() { if (state.flags.ship_impounded) return US.impounded; const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
+function leaveLock() { if (state.flags.ship_impounded) return US.impounded; return curseLeaveLock(); }
+function curseLeaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
 function sail(dest) {
-  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock()) return false;
-  const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
+  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock() || state.flags.ship_stolen) return false;
   log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", ISLANDS[dest].name));
+  return startVoyage(dest, false);
+}
+// ---- chartering: passage on someone else's boat from any dock, ship or no ship (stolen, impounded). Pay, wait CHARTER_WAIT_H, then a normal voyage;
+// you arrive on the dock, not aboard.
+const charterCost = dest => CHARTER_BASE + CHARTER_PER_H * seaHours(state.loc, dest);
+function charterOptions() {
+  if (!state.loc) return [];
+  return Object.keys(ISLANDS).filter(d => d !== state.loc && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => { const cost = charterCost(d);
+    return { dest: d, name: ISLANDS[d].name, cost, h: CHARTER_WAIT_H + seaHours(state.loc, d), why: islandLock(d) || curseLeaveLock() || (state.player.coin < cost ? US.charterPoor : null) }; });
+}
+function charter(dest) {
+  if (!ashore() || state.area !== ISLANDS[state.loc].dock || !ISLANDS[dest] || dest === state.loc) return false;
+  const t = charterOptions().find(x => x.dest === dest); if (!t || t.why) return false;
+  state.player.coin -= t.cost; log("*" + US.charterBooked(t.name) + "*");
+  advance(CHARTER_WAIT_H); return startVoyage(dest, true);
+}
+function startVoyage(dest, chartered) {
+  const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
   advance(first); state.turnCount++;
-  state.voyage = { from: state.loc, dest, rest: total - first, stage: 0 }; state.loc = null; state.hand = null; state.noAmbush = false;
+  state.voyage = { from: state.loc, dest, rest: total - first, stage: 0, charter: !!chartered }; state.loc = null; state.hand = null; state.noAmbush = false; state.aboard = false;
   if (rand() >= TRAVEL.eventChance) state.voyage.stage = 1;
   curHand();   // settles an uneventful voyage straight away
   return true;
 }
 function finishVoyage() {
   const v = state.voyage; if (!v) return;
-  advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, true);
+  advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, !v.charter);
 }
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
@@ -339,11 +359,19 @@ const stocksEndStint = () => { if (state.stocks) state.stocks.done = true; };   
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
   // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
-  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = D.deck ? D.deck.map(id => mkInst(id, ["Strike", "Guard", "Focus"].includes(id) ? "Baseline" : "Signature")) : foeDeck(ENEMIES[D.enemy], rec); rec.hp = derive(rec).maxHp;
+  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = D.deck ? D.deck.map(id => ["Strike", "Guard", "Focus"].includes(id) ? mkInst(id, "Baseline") : mkInst(id, "Signature", { sig: true })) : foeDeck(ENEMIES[D.enemy], rec);
+  if (D.deck) rec.sigPool = (D.mutPool || D.deck).filter(id => !["Strike", "Guard", "Focus"].includes(id));   // mutations prefer the body's own cards rec.hp = derive(rec).maxHp;
   const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
   state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; stocksEndStint(); state.flags[id + "_has_your_body"] = true;
   const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) }; p.bodyName = D.name;
+  if (!state.flags.ship_stolen && rand() < SHIP_STEAL_CHANCE) { state.flags.ship_stolen = true; th.withShip = true; th.loc = null; log("*" + prose(US.shipTaken) + "*"); }   // off in your ship: at sea for now
   startSentence("stocks", STOCKS_HOURS, { convict: id }); return true;
+}
+// The ship comes back: you beat whoever took it (how "hunt"), or the Crown brings it in after a report (how "office").
+function recoverShip(how) {
+  if (!state.flags.ship_stolen) return false; delete state.flags.ship_stolen; state.shipRecoverAt = null;
+  Object.values(state.thieves || {}).forEach(t => { if (t.withShip) { t.withShip = false; if (!t.loc) t.loc = pickThiefLoc(); } });
+  log("*" + prose(how === "hunt" ? US.shipBackHunt : US.shipBackOffice) + "*"); return true;
 }

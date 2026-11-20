@@ -29,7 +29,11 @@ const gearOf = (c, u) => (c.gear || []).find(g => g.u === u);
 // ---- protected / locked: both last only while their source holds
 function protectedInst(c, inst) { return (c.gear || []).some(g => g.on && g.protect === inst.u && ITEMS[g.id] && ITEMS[g.id].equip && ITEMS[g.id].equip.protect); }
 function lockedBy(c, inst) { if (!inst.from || !inst.form) return null; return (c.curses || []).find(id => CURSES[id] && CURSES[id].lockForm === inst.form) || null; }
+// A body's signature cards (a convict's own deck: inst.sig) may still mutate, but a body with its own pool (c.sigPool: npc field mutPool) turns cards
+// into ITS cards first; a signature card never turns into a generic one, and any other card only rarely (SIG_GENERIC_CHANCE).
+const sigInst = inst => !!(inst && inst.sig);
 const mutable = (c, inst) => !protectedInst(c, inst);
+const SIG_GENERIC_CHANCE = 0.1;
 // ---- the old derivation, kept for two jobs only: a foe's starting deck (unless its def lists `deck`) and snapshotting saves from before v16
 function deriveDeck(c) {
   const slots = BASE_DECK.map(id => mkInst(id, "Baseline"));
@@ -59,31 +63,39 @@ function mutateInst(c, inst, toId, e) {
 }
 function revertInst(inst) { if (!inst.from) return false; inst.id = inst.from; delete inst.from; delete inst.mut; delete inst.form; return true; }
 // One trigger: every mutable deck card rolls `chance`; a hit turns it into a card from `entries` (a hand-written `becomes` for that card wins when its pool applies).
-function deckRoll(c, chance, entries) {
+// why: the cause, shown before the "X becomes Y" lines (c.deckWhy, read by noteDeckChanges / syncDeck).
+function deckRoll(c, chance, entries, why) {
   if (!c || !c.deck) return 0;
   // Human parts' cards (Analyze, ...) are the baseline body, not a form: they never come in by mutation. A mutation never adds a card the deck already
   // holds MUT_COPY_MAX of, so a deck can't fill up with copies of one card.
   const usable = e => e.form !== "human" && entryOk(e, c), copies = id => c.deck.filter(i => i.id === id).length;
-  entries = (entries || poolEntries()).filter(usable); if (!entries.length) return 0;
+  entries = (entries || poolEntries()).filter(usable); const own = (c.sigPool || []).filter(id => CARDS[id]);
+  if (!entries.length && !own.length) return 0;
   let n = 0;
   c.deck.forEach(inst => {
     if (!mutable(c, inst) || (inst.mut || "").startsWith("body:") || rand() >= chance) return;   // a card a body took over (deckFrom) is held by it
     const fresh = e => e.card !== inst.id && copies(e.card) < MUT_COPY_MAX;
     const special = Object.keys(POOLS).map(pid => POOLS[pid]).filter(P => P.becomes && P.becomes[inst.id] && checkCond(P.need, c))
       .map(P => poolEntries().find(e => e.card === P.becomes[inst.id] && usable(e))).filter(e => e && fresh(e));
+    if (own.length) {   // the body's own pool first
+      const id = pickFrom(own.filter(x => x !== inst.id && copies(x) < MUT_COPY_MAX));
+      if (id) { if (mutateInst(c, inst, id, { key: "sig", form: null })) { inst.sig = true; n++; } return; }
+      if (sigInst(inst) || rand() >= SIG_GENERIC_CHANCE) return;
+    }
     const e = special[0] || pickFrom(entries.filter(fresh));
     if (e && mutateInst(c, inst, e.card, e)) n++;
   });
+  if (n) c.deckWhy = why || c.deckWhy || US.deckWhy.drift;
   return n;
 }
 // on gaining a part: the entries that part (or its species) opens
 function deckOnGain(c, slot, id) {
   const pt = PARTS[slot][id]; if (!pt || !c.deck) return;
   const es = poolEntries().filter(e => (e.part && e.part[0] === slot && e.part[1] === id) || (pt.species && e.form === pt.species));
-  deckRoll(c, MUT_GAIN, es);
+  deckRoll(c, MUT_GAIN, es, US.deckWhy.gain);
 }
-function deckDaily(c) { deckRoll(c, MUT_TICK); }
-function deckBreak(c, why) { const n = deckRoll(c, MUT_BREAK); if (n && c === state.player) log(`*${why === "mental" ? "Your mind slips" : "The lust breaks over you"}, and your moveset shifts with it.*`); return n; }
+function deckDaily(c) { deckRoll(c, MUT_TICK, null, US.deckWhy.daily); }
+function deckBreak(c, why) { return deckRoll(c, MUT_BREAK, null, why === "mental" ? US.deckWhy.mental : US.deckWhy.lust); }
 // Keep the deck honest after anything changes: curse cards come and go with their curse, a lock accessory's `mutate` card arrives once,
 // and a form card whose need no longer holds (the part was changed back) turns back into what it was.
 function deckSync(c) {

@@ -298,6 +298,7 @@ NPC fields `trueName` + `knownFlag`: the NPC shows as `name` until the flag is s
 Rule fields (the first trait with the field wins): `stats` {stat: n}; `maxLust`; `libidoFloor`; `relief { max, zero, lock, lockHours, zeroText, lockText }`; `bred { soften, chance, resetTo, days, text, tookText }`; `heat { every, days, lustHourly, libido, startText, endText }`; `strips { chance, text }` (`[item]` = the item shed); `forceWin { foeSex, foeLustGte, cond, scene }` (after a win the body plays that scene instead).
 Convict traits: `goblin_breeder` (Trixie), `vixen_heat`, `small_paws`, `gold_ring` (Alyssa), `slob` (Mudge). Fx `{ k: "bred" }`, `{ k: "stripClothes", slot?, text? }`. Conds `inHeat`, `bred`. Prose `[if inheat]`, `[if bred]`.
 Body stats: species (`SPECIES_STATS`), torso `stats`, trait `stats`, and a body spec's `bodyStats` all add to the body's stats. Body spec also takes `libido`, `genitals` (a part id, e.g. `fennec_vulpine_f`). NPC field `deck`: 10 card ids, the deck you get in their body.
+NPC field `mutPool`: card ids the body mutates toward (deck mutations pick these first; the body's own cards never turn generic, others rarely). Mutation lines now say why ("Your lust gets the better of you." etc.); event fx `{ k: "deckRoll", chance, why }`.
 Card field `dumbAs { witBelow, card }`: below that Wit the card draws as the other one. Card fx `{ k: "selfStat", s, n }`: a permanent change to the body's stats.
 
 ## Clothing slots
@@ -317,4 +318,10 @@ NPC field `unknownName`: the sidebar name until you have talked to them once.
 ## Saves
 
 Autosave plus 6 slots in localStorage (`formshift_slot_<id>`, list in `formshift_slots`). The old single save moves to the autosave slot. Autosave runs after each turn in explore mode. Import / export: plain `.json` (the state object); an import is checked and runs the normal save migrations. Main menu: src/menu.js.
+
+## Ship theft and chartering
+
+A convict who swaps with you takes your ship with `SHIP_STEAL_CHANCE` (flag `ship_stolen`; the thief has `withShip`). It comes back when you win a hunt against them, or `SHIP_RECOVER_DAYS` after a report at the harbour office (fx `shipReport`, cond `shipReported`, prose `[shipreportfee]`).
+Charter: any dock, any open island, `CHARTER_BASE + CHARTER_PER_H` per sea hour, `CHARTER_WAIT_H` hours wait. Works with no ship. You arrive on the dock.
+Main menu: full-window screen (`#mainMenu`, src/menu.js); arrows / Enter / Esc.
 

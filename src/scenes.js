@@ -129,7 +129,7 @@ function applyFx(list, src) {
       case "grow": growBody(p, f.what, f.n); break;
       case "curse": addCurse(f.pool || f.id); break;
       case "learn": if (learnCard(p, f.card)) log(`*New card: ${f.card}.*`); break;   // a card written into your deck for good (keepOnSwap cards stay with you in a swap)
-      case "deckRoll": deckRoll(p, f.chance == null ? MUT_TICK : f.chance); break;   // an event's mutation roll: each mutable card rolls `chance`
+      case "deckRoll": deckRoll(p, f.chance == null ? MUT_TICK : f.chance, null, f.why ? prose(f.why) : US.deckWhy.event); break;   // an event's mutation roll: each mutable card rolls `chance`
       case "cleanseCard": cleanseCard(p, f.u); break;
       case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
       case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
@@ -154,6 +154,7 @@ function applyFx(list, src) {
         npcRec(n).nameFix = { as: perceivedName(state.player), ok }; log(npcLabel(n) + ": " + prose(ok ? d.nameFixedSay || US.nameFixed : d.nameStubbornSay || US.nameStubborn)); break; }
       case "stocksReport": { const cv = stocksPrisoner(); if (cv) state.flags["stocks_reported_" + cv] = true; stocksEndStint(); break; }   // flag stocks_reported_<npc>
       case "stocksDecline": stocksEndStint(); break;
+      case "shipReport": if (state.flags.ship_stolen && !state.shipRecoverAt) state.shipRecoverAt = state.clock + 24 * SHIP_RECOVER_DAYS; break;   // the harbour office will bring your ship in
       case "bred": bodyBred(p); break;   // a breeder body (Trixie trait bred): softens the libido; sometimes it takes
       case "stripClothes": stripOne(p, f.slot || null, f.text); break;   // shed a worn item (slot optional) back into the pack   // leaving them be: no more stocks card this stint
       case "trait": { const p = state.player; p.traits = p.traits || []; if (!p.traits.includes(f.id)) p.traits.push(f.id); break; }

@@ -337,14 +337,37 @@
 /* XP bar (level belongs to the body) */
 .f-xp { background: #b8963e; }
 .look-level { margin: -4px 0 10px; font-family: var(--font-inline); }
-/* main menu (src/menu.js) */
-.mainmenu { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 4px; }
-.mainmenu .rubric { width: 70%; margin: 0 0 6px; }
-.mm-title { font-family: var(--font-title); color: var(--brass); letter-spacing: 6px; text-transform: uppercase; font-size: 40px; margin: 0; }
-.theme-pc98 .mm-title { font-family: var(--font-fancy); color: var(--pc-gold); text-transform: none; letter-spacing: 2px; font-size: 52px; }
-.mm-sub { margin: 0 0 8px; font-family: var(--font-inline); }
-.mainmenu button { min-width: 220px; }
-.mainmenu button.mm-small { min-width: 0; font-size: 12px; padding: 2px 10px; }
+/* main menu + saves (src/menu.js): a full-window CRT screen over everything */
+#mainMenu { position: fixed; inset: 0; z-index: 40; background: #07060a; color: #e0b85a; overflow: auto; font-family: "FS Term", "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace; }
+#mainMenu.hidden { display: none; }
+body.menu-open { overflow: hidden; }
+#mainMenu::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.28) 2px 3px); }
+#mainMenu::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(224,184,90,.07) 0%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+.mm-crt { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 12px; box-sizing: border-box; }
+.mm-inner { width: 100%; max-width: 900px; display: flex; flex-direction: column; align-items: center; text-shadow: 0 0 6px rgba(224,184,90,.55), 0 0 1px #e0b85a; }
+.mm-art { margin: 0; line-height: 1.02; white-space: pre; font-family: "DejaVu Sans Mono", Consolas, "Courier New", ui-monospace, monospace; font-size: min(15px, calc(94vw / 44)); color: #e8c46a; }
+.mm-plain { display: none; margin: 0; font-size: 34px; letter-spacing: 8px; color: #e8c46a; }
+@media (max-width: 340px) { .mm-art { display: none; } .mm-plain { display: block; } }
+.mm-sub { margin: 10px 0 22px; letter-spacing: 3px; color: #a3412f; text-shadow: 0 0 6px rgba(163,65,47,.6); }
+.mm-h2 { margin: 0 0 14px; letter-spacing: 6px; font-weight: normal; color: #e8c46a; }
+.mm-list { list-style: none; margin: 0; padding: 0; min-width: 260px; }
+#mainMenu button { background: none; border: none; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; padding: 3px 6px; box-shadow: none; }
+#mainMenu button:disabled { color: #5a4a2a; cursor: default; }
+.mm-item { display: block; width: 100%; text-align: left; font-size: 20px; }
+.mm-item .mm-caret { visibility: hidden; color: #a3412f; }
+.mm-item.sel, .mm-item:focus { outline: none; background: rgba(224,184,90,.12); }
+.mm-item.sel .mm-caret { visibility: visible; animation: mmBlink 1s steps(1) infinite; }
+.mm-item.mm-small { font-size: 14px; margin-top: 10px; }
+.mm-foot { margin-top: 22px; font-size: 13px; color: #8a7240; }
+.mm-cursor { animation: mmBlink 1s steps(1) infinite; margin-left: 2px; }
+@keyframes mmBlink { 50% { opacity: 0; } }
+.mm-slots { width: 100%; margin-bottom: 18px; border-top: 1px dashed #5a4a2a; }
+.mm-slot { display: flex; gap: 12px; align-items: center; padding: 6px 4px; border-bottom: 1px dashed #5a4a2a; flex-wrap: wrap; }
+.mm-slotid { width: 90px; color: #a3412f; }
+.mm-slotinfo { flex: 1; min-width: 180px; }
+.mm-slotinfo .small { font-size: 13px; color: #b89a58; }
+.mm-mini { font-size: 14px; }
+.mm-mini:hover:not(:disabled) { background: rgba(224,184,90,.12); }
 /* THEME (PC-98): colours and fonts for the default skin. Only variables, scoped to html.theme-pc98; src/layout_pc98.css uses them.
    The Classic skin is src/theme.css. Pink lust and takeover card colours are deliberately NOT overridden (the lust flood looks the same in both). */
 html.theme-pc98 {
@@ -733,7 +756,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 26;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 27;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -776,6 +799,11 @@ const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
 const PRISON_HOURS = 24, BOUNTY_IMPOUND = 500, IMPOUND_FEE = 600, PARDON_REP = 10;
+// A stocks convict who runs off in your body takes your ship with SHIP_STEAL_CHANCE (flag ship_stolen). Back by beating them (a hunt win), or report it at
+// the harbour office (SHIP_REPORT_FEE) and the Crown brings it in after SHIP_RECOVER_DAYS days.
+const SHIP_STEAL_CHANCE = 0.65, SHIP_REPORT_FEE = 150, SHIP_RECOVER_DAYS = 3;
+// Chartering passage from any dock (no ship needed): CHARTER_BASE + CHARTER_PER_H per sea hour; you wait CHARTER_WAIT_H hours for it to leave.
+const CHARTER_BASE = 20, CHARTER_PER_H = 3, CHARTER_WAIT_H = 4;
 // The Crown stocks (Southern Docks): the convict's sentence is STOCKS_HOURS and their bounty STOCKS_BOUNTY (yours if you take their body); escaping multiplies a bounty by ESCAPE_BOUNTY_X.
 // Stints: none before day STOCKS_FROM_DAY; each lasts STOCKS_STINT_H hours, then a gap of STOCKS_GAP_DAYS [min, max] days; a random free convict each time.
 const STOCKS_FROM_DAY = 5, STOCKS_STINT_H = 36, STOCKS_GAP_DAYS = [1, 3];
@@ -2130,6 +2158,7 @@ CUR_FILE = "content/npcs/convict_fennec.js";
 FS.npc("convict_fennec", { name: "Alyssa", pro: "she", species: "fennec", sex: "f", enemy: "fennec",
   body: { form: "fennec", sex: "f", pro: "she", height: 94, torso: "soft", numbers: { breasts: 4, ass: 7 }, libido: 70, genitals: "fennec_vulpine_f",
     traits: ["vixen_heat", "small_paws", "gold_ring"], bodyStats: { wit: 4, charm: 3, might: -4, will: -2 } },
+  mutPool: ["Paw Tease", "Toe Curl", "Worship Me", "Flick of the Tail", "Whisper", "Hypnotise", "Pocket Watch"],
   deck: ["Hypnotise", "Whisper", "Pocket Watch", "Sand Toss", "Paw Tease", "Toe Curl", "Worship Me", "Flick of the Tail", "Focus", "Guard"],
   intro: `Alyssa is a tiny, sand-furred fennec with enormous ears, an even more enormous chest, and big, wet eyes that are very good at getting her what she wants.`, note: "Convict in the Crown stocks. Named, returning.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
@@ -2140,6 +2169,7 @@ CUR_FILE = "content/npcs/convict_gnoll.js";
 FS.npc("convict_gnoll", { name: "Mudge", pro: "he", species: "gnoll", sex: "m", enemy: "gnoll",
   body: { form: "gnoll", sex: "m", pro: "he", height: 190, torso: "obese", numbers: { ass: 10 }, libido: 75,
     traits: ["stank", "pithair", "butthair", "slob"], bodyStats: { might: 5, will: 2, wit: -4, grace: -2, charm: -3 } },
+  mutPool: ["Pit Stuff", "Sit On Them", "Belly Flop", "Meathead", "Brain Rattle", "Wild Swing", "Gnoll Haymaker", "Belch"],
   deck: ["Gnoll Haymaker", "Belly Flop", "Sit On Them", "Pit Stuff", "Meathead", "Brain Rattle", "Wild Swing", "Rough Shove", "Guard", "Focus"],
   intro: `Mudge is a huge, fat, spotted gnoll with a sagging belly, hairy pits, and a wheezy giggle, and you can smell him from the jetty. The Crown locked him up for indecency, which he's very proud of.`, note: "Convict in the Crown stocks. Named, returning. Locked up for indecency.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
@@ -2150,6 +2180,7 @@ CUR_FILE = "content/npcs/convict_goblin.js";
 FS.npc("convict_goblin", { name: "Trixie", pro: "she", species: "goblin", sex: "f", enemy: "goblin_f",
   body: { form: "goblin", sex: "f", pro: "she", height: 124, torso: "soft", numbers: { breasts: 5, ass: 9 }, libido: 95,
     traits: ["goblin_breeder"], bodyStats: { might: -2, grace: 3, will: -3, charm: 3, luck: 2 } },
+  mutPool: ["Jiggle", "Grab and Grind", "Breeding Press", "Lust Draught", "Big Jug", "Squeal", "Bratty Pout"],   // what her body turns cards into (mutations prefer these)
   deck: ["Hip Bump", "Jiggle", "Grab and Grind", "Lust Draught", "Big Jug", "Breeding Press", "Bratty Pout", "Squeal", "Focus", "Guard"],
   intro: `Trixie is a goblin woman, all soft green curves and gold earrings, with a grin full of far too many teeth and a mouth to match.`, note: "Convict in the Crown stocks. Named, returning.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
@@ -2264,7 +2295,9 @@ FS.dialogue("krayne", {
           { text: "Ask about a pardon.", cond: { bountyGte: 1, repGte: { crown: PARDON_REP } }, ifUnmet: "hide", fx: [{ k: "clearBounty", f: "crown" }], next: "pardon" },
           { text: "Turn yourself in.", cond: { bountyGte: 1 }, ifUnmet: "hide", fx: [{ k: "prison" }], next: "turn_in" },
           { text: "Pay to get your ship back ([impoundfee] coin).", cond: { flag: "ship_impounded", coinGte: IMPOUND_FEE }, ifUnmet: "hide", fx: [{ k: "coin", n: -IMPOUND_FEE }, { k: "unflag", f: "ship_impounded" }], next: "impound_paid" },
+          { text: "Report your ship stolen ([shipreportfee] coin).", cond: { flag: "ship_stolen", coinGte: SHIP_REPORT_FEE, shipReported: false }, ifUnmet: "hide", fx: [{ k: "coin", n: -SHIP_REPORT_FEE }, { k: "shipReport" }], next: "ship_report" },
           { text: "Leave.", next: "end" } ] },
+      ship_report: { say: `(placeholder) "Hm. Stolen. Yes." He writes it down. "The Crown will find her. Give it a few days."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       bounty_paid: { say: `He counts the coin twice, stacking it in neat little towers along the edge of the desk, then pulls a long, narrow ledger with the Company's crest on it out from under the others. "Hm. Yes. All present." He finds your entry and draws a single, very straight line through it. "Paid in full. I'll have the posters down by the evening tide." He blots the ink. "Do try not to make a habit of it. It's a great deal of paperwork."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       pardon: { say: `He looks at you over his spectacles for a long moment, then reaches for a different ledger altogether, thinner and much cleaner than the rest, and runs a finger down one column. "Hm. Yes. You've been of use to the Company, I see. The Company does remember its friends." He takes a sheet of stiff paper from a drawer, writes out a few lines in a small, tidy hand, and brings a heavy brass stamp down at the bottom with a thump. "A pardon. Your slate is clean." He hands it over. "I should keep that somewhere dry, if I were you."`, choices: [{ text: "Ask something else.", back: "hello" }] },
       turn_in: { say: `"Hm." He sets his quill down, very carefully, and looks at you over his spectacles. "Yes. Well. That's very proper of you." He rings a little brass bell on the corner of the desk, and somewhere outside, boots start up the jetty. "The cells aren't comfortable, I'm afraid, and they aren't dry, but the Company will consider the matter settled when you come out." He writes something down. "I'll make a note that you came in on your own. For what it's worth."`, choices: [{ text: "Go quietly.", next: "end" }] },
@@ -3207,7 +3240,7 @@ FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yours
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -3237,7 +3270,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -3379,6 +3412,14 @@ const MIGRATIONS = [
         const B = NPCS[cv].body; c.traits = (B.traits || []).slice(); if (B.bodyStats) c.bodyStats = Object.assign({}, B.bodyStats); if (B.libido != null) c.libido = Math.max(c.libido || 0, B.libido);
         if (B.genitals && PARTS.genitals[B.genitals]) c.parts.genitals = B.genitals; if (B.numbers) Object.assign(c.body, B.numbers); if (B.height) c.height = B.height; syncChest(c); });
     } finally { state = prev; }
+    return s; } },
+  { from: 26, note: "v0.11.9: convict bodies mutate toward their own cards (sigPool); any that went generic turn back; ship theft and chartering", run: s => {
+    s.shipRecoverAt = s.shipRecoverAt || null;
+    const bodies = [s.player].concat(Object.values(s.thieves || {}).map(t => t && t.rec)).filter(Boolean);
+    bodies.forEach(c => { const cv = ["convict_goblin", "convict_fennec", "convict_gnoll"].find(id => NPCS[id] && NPCS[id].name === c.bodyName), D = cv && NPCS[cv].deck; if (!D || !c.deck) return;
+      c.deck.forEach(inst => { const own = inst.from && D.includes(inst.from) ? inst.from : inst.id;
+        if (!D.includes(own) || ["Strike", "Guard", "Focus"].includes(own)) return; if (inst.from) revertInst(inst); inst.sig = true; inst.src = "Signature"; });
+      c.sigPool = (NPCS[cv].mutPool || D).filter(id => !["Strike", "Guard", "Focus"].includes(id)); });
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
@@ -3684,6 +3725,7 @@ function checkCond(k, c) {
   if (k.notFlag && arr(k.notFlag).some(f => (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
   if (k.mainSpecies && !arr(k.mainSpecies).includes(mainSpecies(c))) return false;   // the species most of the body is (speech voices)
+  if (k.shipReported != null && !!(state.shipRecoverAt) !== !!k.shipReported) return false;   // the stolen ship is reported (the Crown is bringing it in)
   if (k.inHeat != null && inHeat(c) !== !!k.inHeat) return false;   // a heat trait's on-days (Alyssa)
   if (k.bred != null && (c.bredUntil > state.clock) !== !!k.bred) return false;   // bred and it took: quiet for a while (Trixie)
   if (k.wearing && !arr(k.wearing).every(s => wornIn(c, s))) return false;   // clothing slots: upper, lower, under, acc1..acc3 (or an item id)
@@ -3872,6 +3914,7 @@ function advance(h) {
   { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
   stocksTick();   // the Crown stocks: stints come and go with the hours
+  if (state.flags.ship_stolen && state.shipRecoverAt && state.clock >= state.shipRecoverAt) recoverShip("office");   // a reported ship, brought in
   if (dayNow() !== day0) (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.dayLibido) { feel(p, id); addLibido(k.dayLibido * (dayNow() - day0)); } });   // curses that wear your Libido up with the days (the pig hex)
   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; feel(p, id); } });
@@ -4226,7 +4269,7 @@ function prose(s, ctx) {
   if (state) { const cv = stocksCur(); num.bounty = String(bountyOf("crown")); num.stocksname = cv ? npcName(cv) : "";
     { const v = npcVals(cv); ["he", "him", "his", "hers", "himself"].forEach(k => { num["stocks" + k] = cv ? v["npc" + k] : ""; }); }   // [stockshe] [stockshim] [stockshis] [stockshers] [stockshimself] (capitalised: [Stockshe])
     num.wantedname = perceivedName(state.player);   // the name on your poster: the same as [name]
-    num.sentenceleft = state.sentence ? String(Math.max(0, Math.ceil(state.sentence.until - state.clock))) : "0"; num.impoundfee = String(IMPOUND_FEE); }   // bounty, the stocks, sentences
+    num.sentenceleft = state.sentence ? String(Math.max(0, Math.ceil(state.sentence.until - state.clock))) : "0"; num.impoundfee = String(IMPOUND_FEE); num.shipreportfee = String(SHIP_REPORT_FEE); }   // bounty, the stocks, sentences
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
@@ -4429,6 +4472,7 @@ function noteDeckChanges() {   // out of combat (and on load): compare your deck
   deckSync(p); const now = deckIds(p);
   if (!Array.isArray(p.deckSeen) || p.deckSeen.length !== now.length) { p.deckSeen = now; return; }
   const pairs = deckPairs(p.deckSeen, now); p.deckSeen = now; if (!pairs.length) return;
+  if (p.deckWhy) { log("*" + p.deckWhy + "*"); delete p.deckWhy; }
   announcePairs(pairs, "Your"); state.reveal = (state.reveal || []).concat(pairs.map(x => Object.assign({ why: "" }, x)));
 }
 // In a fight: swap the changed cards wherever they are (hand first), and record the dissolve so the UI can show it on the card
@@ -4441,6 +4485,7 @@ function syncDeck(F) {
     for (const pile of ["hand", "draw", "discard"]) { const i = F[pile].indexOf(x.from); if (i >= 0) { F[pile][i] = x.to; done = true; if (pile === "hand") (cb.dissolve = cb.dissolve || []).push({ side: F.me ? "me" : "foe", i, from: x.from, to: x.to }); else if (F.me) state.reveal = (state.reveal || []).concat([x]); break; } }
     if (!done && F.me) { const sw = (cb.swaps || []).find(s => s.orig === x.from); if (sw) sw.orig = x.to; state.reveal = (state.reveal || []).concat([x]); }
   });
+  if (F.me && body.deckWhy) { log("*" + body.deckWhy + "*"); delete body.deckWhy; }
   announcePairs(pairs, F.me ? "Your" : F.name + "'s");
 }
 
@@ -4898,6 +4943,7 @@ function endCombat(result, cause) {
   if (result === "win") {
     gainXp(state.player, XP_WIN + XP_PER_FOE_LEVEL * (body.level || def.level || 1), "win:" + id);   // beating, overcoming or breaking a foe all count
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a Mental victory.*` : `*${def.name} is beaten.*`);
+    if (hunt && cb.thiefKey && state.thieves[cb.thiefKey] && state.thieves[cb.thiefKey].withShip) recoverShip("hunt");
     const fw = forcedWin(foeSex, foeLust), own = !fw && hunt && huntScene("win", id); runScene(fw || own || (hunt ? "win_hunt" : "win_" + id));
     if ((own || (fw && hunt)) && state.mode === "explore") runScene("hunt_offer", null, true);   // a convict's own win scene, then the usual take-your-body-back choice      // victories NEVER grant corruption; only a player's choice inside can
   } else {
@@ -4978,7 +5024,11 @@ const gearOf = (c, u) => (c.gear || []).find(g => g.u === u);
 // ---- protected / locked: both last only while their source holds
 function protectedInst(c, inst) { return (c.gear || []).some(g => g.on && g.protect === inst.u && ITEMS[g.id] && ITEMS[g.id].equip && ITEMS[g.id].equip.protect); }
 function lockedBy(c, inst) { if (!inst.from || !inst.form) return null; return (c.curses || []).find(id => CURSES[id] && CURSES[id].lockForm === inst.form) || null; }
+// A body's signature cards (a convict's own deck: inst.sig) may still mutate, but a body with its own pool (c.sigPool: npc field mutPool) turns cards
+// into ITS cards first; a signature card never turns into a generic one, and any other card only rarely (SIG_GENERIC_CHANCE).
+const sigInst = inst => !!(inst && inst.sig);
 const mutable = (c, inst) => !protectedInst(c, inst);
+const SIG_GENERIC_CHANCE = 0.1;
 // ---- the old derivation, kept for two jobs only: a foe's starting deck (unless its def lists `deck`) and snapshotting saves from before v16
 function deriveDeck(c) {
   const slots = BASE_DECK.map(id => mkInst(id, "Baseline"));
@@ -5008,31 +5058,39 @@ function mutateInst(c, inst, toId, e) {
 }
 function revertInst(inst) { if (!inst.from) return false; inst.id = inst.from; delete inst.from; delete inst.mut; delete inst.form; return true; }
 // One trigger: every mutable deck card rolls `chance`; a hit turns it into a card from `entries` (a hand-written `becomes` for that card wins when its pool applies).
-function deckRoll(c, chance, entries) {
+// why: the cause, shown before the "X becomes Y" lines (c.deckWhy, read by noteDeckChanges / syncDeck).
+function deckRoll(c, chance, entries, why) {
   if (!c || !c.deck) return 0;
   // Human parts' cards (Analyze, ...) are the baseline body, not a form: they never come in by mutation. A mutation never adds a card the deck already
   // holds MUT_COPY_MAX of, so a deck can't fill up with copies of one card.
   const usable = e => e.form !== "human" && entryOk(e, c), copies = id => c.deck.filter(i => i.id === id).length;
-  entries = (entries || poolEntries()).filter(usable); if (!entries.length) return 0;
+  entries = (entries || poolEntries()).filter(usable); const own = (c.sigPool || []).filter(id => CARDS[id]);
+  if (!entries.length && !own.length) return 0;
   let n = 0;
   c.deck.forEach(inst => {
     if (!mutable(c, inst) || (inst.mut || "").startsWith("body:") || rand() >= chance) return;   // a card a body took over (deckFrom) is held by it
     const fresh = e => e.card !== inst.id && copies(e.card) < MUT_COPY_MAX;
     const special = Object.keys(POOLS).map(pid => POOLS[pid]).filter(P => P.becomes && P.becomes[inst.id] && checkCond(P.need, c))
       .map(P => poolEntries().find(e => e.card === P.becomes[inst.id] && usable(e))).filter(e => e && fresh(e));
+    if (own.length) {   // the body's own pool first
+      const id = pickFrom(own.filter(x => x !== inst.id && copies(x) < MUT_COPY_MAX));
+      if (id) { if (mutateInst(c, inst, id, { key: "sig", form: null })) { inst.sig = true; n++; } return; }
+      if (sigInst(inst) || rand() >= SIG_GENERIC_CHANCE) return;
+    }
     const e = special[0] || pickFrom(entries.filter(fresh));
     if (e && mutateInst(c, inst, e.card, e)) n++;
   });
+  if (n) c.deckWhy = why || c.deckWhy || US.deckWhy.drift;
   return n;
 }
 // on gaining a part: the entries that part (or its species) opens
 function deckOnGain(c, slot, id) {
   const pt = PARTS[slot][id]; if (!pt || !c.deck) return;
   const es = poolEntries().filter(e => (e.part && e.part[0] === slot && e.part[1] === id) || (pt.species && e.form === pt.species));
-  deckRoll(c, MUT_GAIN, es);
+  deckRoll(c, MUT_GAIN, es, US.deckWhy.gain);
 }
-function deckDaily(c) { deckRoll(c, MUT_TICK); }
-function deckBreak(c, why) { const n = deckRoll(c, MUT_BREAK); if (n && c === state.player) log(`*${why === "mental" ? "Your mind slips" : "The lust breaks over you"}, and your moveset shifts with it.*`); return n; }
+function deckDaily(c) { deckRoll(c, MUT_TICK, null, US.deckWhy.daily); }
+function deckBreak(c, why) { return deckRoll(c, MUT_BREAK, null, why === "mental" ? US.deckWhy.mental : US.deckWhy.lust); }
 // Keep the deck honest after anything changes: curse cards come and go with their curse, a lock accessory's `mutate` card arrives once,
 // and a form card whose need no longer holds (the part was changed back) turns back into what it was.
 function deckSync(c) {
@@ -5270,7 +5328,7 @@ function applyFx(list, src) {
       case "grow": growBody(p, f.what, f.n); break;
       case "curse": addCurse(f.pool || f.id); break;
       case "learn": if (learnCard(p, f.card)) log(`*New card: ${f.card}.*`); break;   // a card written into your deck for good (keepOnSwap cards stay with you in a swap)
-      case "deckRoll": deckRoll(p, f.chance == null ? MUT_TICK : f.chance); break;   // an event's mutation roll: each mutable card rolls `chance`
+      case "deckRoll": deckRoll(p, f.chance == null ? MUT_TICK : f.chance, null, f.why ? prose(f.why) : US.deckWhy.event); break;   // an event's mutation roll: each mutable card rolls `chance`
       case "cleanseCard": cleanseCard(p, f.u); break;
       case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
       case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
@@ -5295,6 +5353,7 @@ function applyFx(list, src) {
         npcRec(n).nameFix = { as: perceivedName(state.player), ok }; log(npcLabel(n) + ": " + prose(ok ? d.nameFixedSay || US.nameFixed : d.nameStubbornSay || US.nameStubborn)); break; }
       case "stocksReport": { const cv = stocksPrisoner(); if (cv) state.flags["stocks_reported_" + cv] = true; stocksEndStint(); break; }   // flag stocks_reported_<npc>
       case "stocksDecline": stocksEndStint(); break;
+      case "shipReport": if (state.flags.ship_stolen && !state.shipRecoverAt) state.shipRecoverAt = state.clock + 24 * SHIP_RECOVER_DAYS; break;   // the harbour office will bring your ship in
       case "bred": bodyBred(p); break;   // a breeder body (Trixie trait bred): softens the libido; sometimes it takes
       case "stripClothes": stripOne(p, f.slot || null, f.text); break;   // shed a worn item (slot optional) back into the pack   // leaving them be: no more stocks card this stint
       case "trait": { const p = state.player; p.traits = p.traits || []; if (!p.traits.includes(f.id)) p.traits.push(f.id); break; }
@@ -5612,7 +5671,8 @@ function serviceActions() {
   const I = ISLANDS[state.loc], out = [];
   curServices().forEach((s, i) => out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : convName(cv), h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
-  if (state.area === I.dock) out.push({ kind: "board", text: "Board your ship", h: 0, why: null });
+  if (state.area === I.dock) { out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });
+    charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
   thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
@@ -5628,6 +5688,7 @@ function doHunt(key) {   // key: the scenario of the thief to confront (default:
 }
 // ---------------------------------------------------------------- the ship (a location: sleep, look at yourself, sail, future content)
 function boardShip() {
+  if (state.flags.ship_stolen) { log("*" + US.shipStolen + "*"); return false; }
   if (!ashore() || state.area !== ISLANDS[state.loc].dock) return false;
   state.aboard = true; state.hand = null; state.turnCount++; log(prose(SHIP.board)); return true;
 }
@@ -5644,20 +5705,38 @@ function seaOptions() {
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 // A curse with noLeave: "<island>" (Herd-Bound) keeps you from sailing away from that island.
-function leaveLock() { if (state.flags.ship_impounded) return US.impounded; const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
+function leaveLock() { if (state.flags.ship_impounded) return US.impounded; return curseLeaveLock(); }
+function curseLeaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
 function sail(dest) {
-  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock()) return false;
-  const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
+  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock() || state.flags.ship_stolen) return false;
   log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", ISLANDS[dest].name));
+  return startVoyage(dest, false);
+}
+// ---- chartering: passage on someone else's boat from any dock, ship or no ship (stolen, impounded). Pay, wait CHARTER_WAIT_H, then a normal voyage;
+// you arrive on the dock, not aboard.
+const charterCost = dest => CHARTER_BASE + CHARTER_PER_H * seaHours(state.loc, dest);
+function charterOptions() {
+  if (!state.loc) return [];
+  return Object.keys(ISLANDS).filter(d => d !== state.loc && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => { const cost = charterCost(d);
+    return { dest: d, name: ISLANDS[d].name, cost, h: CHARTER_WAIT_H + seaHours(state.loc, d), why: islandLock(d) || curseLeaveLock() || (state.player.coin < cost ? US.charterPoor : null) }; });
+}
+function charter(dest) {
+  if (!ashore() || state.area !== ISLANDS[state.loc].dock || !ISLANDS[dest] || dest === state.loc) return false;
+  const t = charterOptions().find(x => x.dest === dest); if (!t || t.why) return false;
+  state.player.coin -= t.cost; log("*" + US.charterBooked(t.name) + "*");
+  advance(CHARTER_WAIT_H); return startVoyage(dest, true);
+}
+function startVoyage(dest, chartered) {
+  const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
   advance(first); state.turnCount++;
-  state.voyage = { from: state.loc, dest, rest: total - first, stage: 0 }; state.loc = null; state.hand = null; state.noAmbush = false;
+  state.voyage = { from: state.loc, dest, rest: total - first, stage: 0, charter: !!chartered }; state.loc = null; state.hand = null; state.noAmbush = false; state.aboard = false;
   if (rand() >= TRAVEL.eventChance) state.voyage.stage = 1;
   curHand();   // settles an uneventful voyage straight away
   return true;
 }
 function finishVoyage() {
   const v = state.voyage; if (!v) return;
-  advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, true);
+  advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, !v.charter);
 }
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
@@ -5782,13 +5861,21 @@ const stocksEndStint = () => { if (state.stocks) state.stocks.done = true; };   
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
   // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
-  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = D.deck ? D.deck.map(id => mkInst(id, ["Strike", "Guard", "Focus"].includes(id) ? "Baseline" : "Signature")) : foeDeck(ENEMIES[D.enemy], rec); rec.hp = derive(rec).maxHp;
+  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = D.deck ? D.deck.map(id => ["Strike", "Guard", "Focus"].includes(id) ? mkInst(id, "Baseline") : mkInst(id, "Signature", { sig: true })) : foeDeck(ENEMIES[D.enemy], rec);
+  if (D.deck) rec.sigPool = (D.mutPool || D.deck).filter(id => !["Strike", "Guard", "Focus"].includes(id));   // mutations prefer the body's own cards rec.hp = derive(rec).maxHp;
   const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
   state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; stocksEndStint(); state.flags[id + "_has_your_body"] = true;
   const p = state.player; p.bounty = { crown: STOCKS_BOUNTY }; p.wantedAs = { crown: raceLabel(p) }; p.bodyName = D.name;
+  if (!state.flags.ship_stolen && rand() < SHIP_STEAL_CHANCE) { state.flags.ship_stolen = true; th.withShip = true; th.loc = null; log("*" + prose(US.shipTaken) + "*"); }   // off in your ship: at sea for now
   startSentence("stocks", STOCKS_HOURS, { convict: id }); return true;
+}
+// The ship comes back: you beat whoever took it (how "hunt"), or the Crown brings it in after a report (how "office").
+function recoverShip(how) {
+  if (!state.flags.ship_stolen) return false; delete state.flags.ship_stolen; state.shipRecoverAt = null;
+  Object.values(state.thieves || {}).forEach(t => { if (t.withShip) { t.withShip = false; if (!t.loc) t.loc = pickThiefLoc(); } });
+  log("*" + prose(how === "hunt" ? US.shipBackHunt : US.shipBackOffice) + "*"); return true;
 }
 // ======================================================================
 // UI STRINGS: every fixed label, heading and button of the interface (not prose: prose lives in content/). Functions take the numbers they show.
@@ -5860,10 +5947,16 @@ const UI_STRINGS = {
   settingsTitle: "Content settings", settingsNote: "Stored in this browser only. They apply immediately.",
   setHide: "Hide explicit text (scenes fade to black; appearance is reduced to a summary)", setTheft: "Disable body swaps (the Imp does not offer the Deal)",
   setBad: "Disable bad ends (you are pulled back from the edge)", setDev: "Developer mode (shows transformation progress and the Debug button)",
-  menuSub: "Adults only.", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
+  menuSub: "ADULTS ONLY", menuKeys: "[UP/DOWN] move  [ENTER] select  [ESC] back", menuContinue: "Continue", menuNew: "New Game", menuLoad: "Load", menuImport: "Import save file", menuResume: "Back to game", menuDev: "Dev launcher",
   savesTitle: "Saves", slotAuto: "Autosave", slotN: n => "Slot " + n, slotEmpty: "Empty", slotWhen: (d, t, loc) => `Day ${d}, ${t}${loc ? " - " + loc : ""}`,
   slotSave: "Save", slotLoad: "Load", slotExport: "Export", slotDelete: "Delete", exportCurrent: "Export current game", back: "Back",
   confirmOverwrite: "Overwrite this slot?", confirmLoad: "Load this save? Unsaved progress is lost.", confirmDelete: "Delete this save?", confirmMenu: "Go to the main menu? Unsaved progress is lost.",
+  deckWhy: { lust: "Your lust gets the better of you.", mental: "Your mind slips.", daily: "Your body pulls at your instincts.", gain: "Your new shape pulls at your moves.", event: "This pulls at your moves.", drift: "Your moves shift." },
+  shipStolen: "Your ship is gone. Someone sailed off in her.", charterTo: (n, c) => `Charter passage to ${n} (${c} coin)`, charterPoor: "You can't afford the passage.",
+  charterBooked: n => `(placeholder) You pay for passage to ${n} and wait on the dock for the boat to leave.`,
+  shipTaken: "(placeholder) Over the boards you watch your old body stroll down the jetty, cast off your ship's lines, and sail out of the harbour in her.",
+  shipBackHunt: "(placeholder) With them beaten, you take back your ship's papers and keys. She's yours again, tied up at the dock.",
+  shipBackOffice: "(placeholder) Word comes from the harbour office: the Crown has brought your ship in. She's waiting at the dock.",
   gateTitle: "Formshift", gateText: "This is an adult game.", gateOk: "I confirm I am 18+",
   whoTitle: "Who are you?", name: "Name", proLabel: "Pronouns", attractedTo: "Attracted to", attractedNote: "(nudges lust dealt and taken against enemies you are, or are not, attracted to)", origin: "Origin", bodyLabel: "Body",
   sexF: "female (pussy, breasts)", sexM: "male (cock, flat chest)", originNote: "Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.", begin: "Begin",
@@ -6200,7 +6293,7 @@ function renderActions() {
       `<h3 style="margin-top:12px">${US.ashore}</h3>` + btn(US.disembark(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase()), null, "disembark");
   } else {
     const sv = serviceActions(), ar = areaOptions();
-    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : "s" + a.i)).join("") : "") +
+    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i)).join("") : "") +
       (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => btn(US.goTo(a.name, a.h) + (a.danger ? " · " + a.danger : ""), a.why || null, "g" + a.id)).join("") : "") +
       (ISLANDS[state.loc].subAreas ? btn(US.lookAround, null, "lookaround") : "") +
       `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
@@ -6217,6 +6310,7 @@ function onAction(id) {
   if (id === "surrender") surrender();
   else if (id === "flee") flee();
   else if (id.startsWith("hunt:")) doHunt(id.slice(5));
+  else if (id.startsWith("charter:")) charter(id.slice(8));
   else if (id.startsWith("talk:")) { const [, n, cv] = id.split(":"); startTalk(n, cv); }
   else if (id === "lookaround") lookAround();
   else if (id[0] === "d" && /^d\d+$/.test(id)) chooseTalk(+id.slice(1));
@@ -6446,7 +6540,7 @@ function renderSide() {
   if (pcAshore()) { const ids = npcsHere();
     people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(npcName(n))}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
   else people = `<div class="small">${US.nobody}</div>`;
-  const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
+  const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
   S.innerHTML = pcSec("places", US.placesH, places) + pcSec("people", US.peopleH, people) + (here ? pcSec("here", US.hereH, here) : "");
   S.querySelectorAll("button[data-id]").forEach(x => { x.onclick = () => { pcPerson = null; onAction(x.getAttribute("data-id")); }; });
   S.querySelectorAll("button[data-person]").forEach(x => { x.onclick = () => pcOpenPerson(x.getAttribute("data-person")); }); pcWireFold(S);
@@ -6460,7 +6554,7 @@ function renderCmd() {
     ["rest", state.aboard ? US.vSleep : US.vRest, restOk ? null : US.pcNotNow],
     ["items", US.vItems, null], ["self", US.vSelf, null],
     ["relieve", US.vRelieve, free ? relieveWhy(p) : US.pcNotNow, "lust"],
-    ["ship", state.aboard ? US.vAshore : US.vShip, free && (state.aboard || (ashore && state.area === I.dock)) ? null : US.pcNotNow],
+    ["ship", state.aboard ? US.vAshore : US.vShip, free && (state.aboard || (ashore && state.area === I.dock && !state.flags.ship_stolen)) ? null : state.flags.ship_stolen && !state.aboard ? US.shipStolen : US.pcNotNow],
   ];
   $("cmdstrip").innerHTML = `<span class="cmdlbl">${US.commandH}</span>` + V.map(([id, txt, why, cls]) => `<button class="verb ${cls || ""}" data-v="${id}" title="${esc(why || "")}"${why ? " disabled" : ""}>${esc(txt)}</button>`).join("") +
      "";
@@ -6526,7 +6620,6 @@ function pcKeys(e) {   // 1-9 pick the numbered lines (inline dialogue lines in 
 // ---------------------------------------------------------------- src/menu.js: main menu (splash) and the save slots screen
 // Main menu: Continue (latest slot), New Game, Load, Import save file, and a small dev launcher. Saves: autosave + SAVE_SLOTS manual slots
 // (save / load / export / delete), export the current game, import a .json file. Storage lives in src/state.js (writeSlot, readSlot, loadSaveText).
-const MENU_RUBRIC = () => (typeof RUBRIC !== "undefined" ? RUBRIC : "");
 function slotLine(id, m) {
   if (!m) return `<span class="small">${US.slotEmpty}</span>`;
   const nm = m.name && m.truename && m.name !== m.truename ? `${esc(m.name)} <span class="small">(${esc(m.truename)})</span>` : esc(m.name || m.truename || US.you);
@@ -6538,45 +6631,69 @@ function downloadText(name, text) {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function exportSlot(id) { const raw = id ? readSlot(id) : state && JSON.stringify(state); if (!raw) return; let s = null; try { s = JSON.parse(raw); } catch (e) {} downloadText(saveFileName(s), raw); }
-function afterLoad() { closeOverlay(); lastAutoTurn = state ? state.turnCount : null; render(); }
+function afterLoad() { closeMenu(); closeOverlay(); lastAutoTurn = state ? state.turnCount : null; render(); }
 function importSave(back) {
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
     rd.onload = () => { const err = loadSaveText(String(rd.result)); if (err) { alert(err); if (back) back(); } else afterLoad(); }; rd.readAsText(f); };
   inp.click();
 }
-function showMenu() {
-  migrateOldSave(); const last = latestSlot();
-  overlay(`<div class="mainmenu"><h1 class="mm-title">Formshift</h1>${MENU_RUBRIC()}<p class="small mm-sub">${US.menuSub}</p>
-    ${last ? `<button id="mmContinue">${US.menuContinue}</button>` : ""}<button id="mmNew">${US.menuNew}</button><button id="mmLoad">${US.menuLoad}</button><button id="mmImport">${US.menuImport}</button>
-    ${state ? `<button id="mmBack" class="mm-small">${US.menuResume}</button>` : ""}<button id="mmDev" class="mm-small">${US.menuDev}</button></div>`, () => {
-    if (last) $("mmContinue").onclick = () => { if (loadGame(last)) afterLoad(); };
-    $("mmNew").onclick = () => showCreation();
-    $("mmLoad").onclick = () => showSaves(showMenu);
-    $("mmImport").onclick = () => importSave(showMenu);
-    if (state) $("mmBack").onclick = () => { closeOverlay(); render(); };
-    $("mmDev").onclick = () => { urlDev = true; devLauncher(); };
-  });
+// The screen: a full-window layer (#mainMenu) over everything. Items are "> " lines; arrows / W S move, Enter picks, Esc goes back.
+const MENU_ART = "\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2557   \u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\n\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u2588\u2588\u2554\u2550\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255d\u255a\u2550\u2550\u2588\u2588\u2554\u2550\u2550\u255d\n\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255d\u2588\u2588\u2554\u2588\u2588\u2588\u2588\u2554\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2557     \u2588\u2588\u2551\n\u2588\u2588\u2554\u2550\u2550\u255d  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2551\u255a\u2588\u2588\u2554\u255d\u2588\u2588\u2551\u255a\u2550\u2550\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u255d     \u2588\u2588\u2551\n\u2588\u2588\u2551     \u255a\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255d\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551 \u255a\u2550\u255d \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551\u2588\u2588\u2551        \u2588\u2588\u2551\n\u255a\u2550\u255d      \u255a\u2550\u2550\u2550\u2550\u2550\u255d \u255a\u2550\u255d  \u255a\u2550\u255d\u255a\u2550\u255d     \u255a\u2550\u255d\u255a\u2550\u2550\u2550\u2550\u2550\u2550\u255d\u255a\u2550\u255d  \u255a\u2550\u255d\u255a\u2550\u255d\u255a\u2550\u255d        \u255a\u2550\u255d";
+let menuItems = [], menuSel = 0, menuBack = null;
+function menuLayer() {
+  let el = document.getElementById("mainMenu");
+  if (!el) { el = document.createElement("div"); el.id = "mainMenu"; document.body.appendChild(el); }
+  el.classList.remove("hidden"); document.body.classList.add("menu-open"); closeOverlay(); return el;
 }
-// The slots screen. back: where Back goes (the main menu, or the game).
+function closeMenu() { const el = document.getElementById("mainMenu"); if (el) el.classList.add("hidden"); document.body.classList.remove("menu-open"); menuItems = []; }
+// items: [{ label, fn, off, small }]; body: extra html above the list
+function menuScreen(head, items, back, extra) {
+  const el = menuLayer(); menuItems = items; menuBack = back || null; menuSel = Math.max(0, items.findIndex(x => !x.off));
+  el.innerHTML = `<div class="mm-crt"><div class="mm-inner">${head}${extra || ""}<ul class="mm-list">${items.map((x, i) =>
+    `<li><button class="mm-item${x.small ? " mm-small" : ""}" data-mm="${i}"${x.off ? " disabled" : ""}><span class="mm-caret">&gt;</span> ${x.label}</button></li>`).join("")}</ul>
+    <div class="mm-foot">${US.menuKeys}<span class="mm-cursor">_</span></div></div></div>`;
+  el.querySelectorAll("[data-mm]").forEach(b => { const i = +b.getAttribute("data-mm");
+    b.onmouseenter = () => menuFocus(i); b.onclick = () => { const x = menuItems[i]; if (x && !x.off) x.fn(); }; });
+  menuFocus(menuSel);
+}
+function menuFocus(i) { menuSel = i; document.querySelectorAll("#mainMenu .mm-item").forEach((b, k) => b.classList.toggle("sel", k === i)); const b = document.querySelector(`#mainMenu [data-mm="${i}"]`); if (b) b.focus({ preventScroll: false }); }
+function menuKeys(e) {
+  const el = document.getElementById("mainMenu"); if (!el || el.classList.contains("hidden") || !menuItems.length) return;
+  if (!$("overlay").classList.contains("hidden")) return;   // a creation / gate box is up over the menu
+  const k = e.key, step = d => { let i = menuSel; for (let n = 0; n < menuItems.length; n++) { i = (i + d + menuItems.length) % menuItems.length; if (!menuItems[i].off) return menuFocus(i); } };
+  if (k === "ArrowDown" || k === "s" || k === "S") step(1); else if (k === "ArrowUp" || k === "w" || k === "W") step(-1);
+  else if (k === "Enter" || k === " ") { const x = menuItems[menuSel]; if (x && !x.off) x.fn(); } else if (k === "Escape" && menuBack) menuBack(); else { e.stopImmediatePropagation(); return; }   // nothing behind the menu reacts to keys
+  e.preventDefault(); e.stopImmediatePropagation();
+}
+if (typeof window !== "undefined") window.addEventListener("keydown", menuKeys, true);
+const menuTitle = sub => `<pre class="mm-art" aria-label="Formshift">${esc(MENU_ART)}</pre><h1 class="mm-plain">FORMSHIFT</h1><div class="mm-sub">${sub}</div>`;
+function showMenu() {
+  migrateOldSave(); const last = latestSlot(), live = !!state && state.mode !== "end";
+  const items = [];
+  if (live) items.push({ label: US.menuResume, fn: () => { closeMenu(); render(); } });
+  if (last) items.push({ label: US.menuContinue, fn: () => { if (loadGame(last)) afterLoad(); } });
+  items.push({ label: US.menuNew, fn: () => { if (live && !confirm(US.confirmNew)) return; closeMenu(); showCreation(); } },
+    { label: US.menuLoad, fn: () => showSaves(showMenu) }, { label: US.menuImport, fn: () => importSave(showMenu) },
+    { label: US.menuDev, small: true, fn: () => { closeMenu(); urlDev = true; devLauncher(); } });
+  menuScreen(menuTitle(US.menuSub), items, live ? () => { closeMenu(); render(); } : null);
+}
+// The slots screen, same look. back: where Back / Esc goes (the main menu, or the game when null).
 function showSaves(back) {
-  migrateOldSave(); const M = slotMetaAll(), canSave = !!state && state.mode !== "end";
+  migrateOldSave(); const M = slotMetaAll(), canSave = !!state && state.mode !== "end", goBack = back || (() => { closeMenu(); render(); });
   const rows = slotIds().map(id => { const m = readSlot(id) ? M[id] || {} : null, label = id === "auto" ? US.slotAuto : US.slotN(id);
-    const btn = (k, t, on) => `<button data-s${k}="${id}"${on ? "" : " disabled"}>${t}</button>`;
-    return `<div class="packrow slotrow" style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--c-ui-packrow-border);padding:6px 0">
-      <div style="width:90px" class="small">${label}</div><div style="flex:1">${slotLine(id, m)}</div>
-      ${id === "auto" ? "" : btn("save", US.slotSave, canSave)}${btn("load", US.slotLoad, !!m)}${btn("exp", US.slotExport, !!m)}${btn("del", US.slotDelete, !!m)}</div>`; }).join("");
-  overlay(`<h2>${US.savesTitle}</h2>${MENU_RUBRIC()}<div style="font-family:var(--font-inline)">${rows}</div>
-    <div class="row" style="margin-top:12px">${state ? `<button id="svExportCur">${US.exportCurrent}</button>` : ""}<button id="svImport">${US.menuImport}</button><button id="svBack">${US.back}</button></div>`, () => {
-    const on = (k, fn) => document.querySelectorAll(`[data-s${k}]`).forEach(b => { b.onclick = () => fn(b.getAttribute(`data-s${k}`)); });
-    on("save", id => { if (readSlot(id) && !confirm(US.confirmOverwrite)) return; writeSlot(id); showSaves(back); });
-    on("load", id => { if (state && state.mode !== "end" && !confirm(US.confirmLoad)) return; if (loadGame(id)) afterLoad(); });
-    on("exp", id => exportSlot(id));
-    on("del", id => { if (confirm(US.confirmDelete)) { deleteSlot(id); showSaves(back); } });
-    if (state) $("svExportCur").onclick = () => exportSlot(null);
-    $("svImport").onclick = () => importSave(() => showSaves(back));
-    $("svBack").onclick = () => (back ? back() : (closeOverlay(), render()));
-  });
+    const btn = (k, t, on) => `<button class="mm-mini" data-s${k}="${id}"${on ? "" : " disabled"}>[${t}]</button>`;
+    return `<div class="mm-slot"><div class="mm-slotid">${label}</div><div class="mm-slotinfo">${slotLine(id, m)}</div>
+      <div class="mm-slotbtns">${id === "auto" ? "" : btn("save", US.slotSave, canSave)}${btn("load", US.slotLoad, !!m)}${btn("exp", US.slotExport, !!m)}${btn("del", US.slotDelete, !!m)}</div></div>`; }).join("");
+  const items = [];
+  if (state) items.push({ label: US.exportCurrent, fn: () => exportSlot(null) });
+  items.push({ label: US.menuImport, fn: () => importSave(() => showSaves(back)) }, { label: US.back, fn: goBack });
+  menuScreen(`<h2 class="mm-h2">${US.savesTitle}</h2>`, items, goBack, `<div class="mm-slots">${rows}</div>`);
+  const on = (k, fn) => document.querySelectorAll(`#mainMenu [data-s${k}]`).forEach(b => { b.onclick = () => fn(b.getAttribute(`data-s${k}`)); });
+  on("save", id => { if (readSlot(id) && !confirm(US.confirmOverwrite)) return; writeSlot(id); showSaves(back); });
+  on("load", id => { if (state && state.mode !== "end" && !confirm(US.confirmLoad)) return; if (loadGame(id)) afterLoad(); });
+  on("exp", id => exportSlot(id));
+  on("del", id => { if (confirm(US.confirmDelete)) { deleteSlot(id); showSaves(back); } });
 }
 // Autosave: after anything you do in explore mode (once per turn), into the "auto" slot.
 let lastAutoTurn = null;
