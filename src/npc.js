@@ -50,7 +50,7 @@ function nextScene(n) {
 // ---------------------------------------------------------------- NPC runtime (docs/FORMATS.md, NPC file): two tracks, stages, flags, pronouns, likes, form memory, schedule
 // state.npcs[id] holds what the game remembers about an NPC (made on first use). Thieves keep their own records (state.thieves).
 // ---- Tam's fund (TAM_FUND_GOAL): fx { k: "tamFund", n } gives n coin (n: "rest" = whatever is left), never more than you have or than the goal needs.
-// Filling it sets flag tam_funded. A loan to be paid back (flag tam_loan_repay) returns TAM_REPAY_PER_DAY a day (advance) until tam_loan_repaid.
+// Filling it sets flag tam_funded.
 const tamFund = () => (state && state.npcs && state.npcs.otter_deckhand && state.npcs.otter_deckhand.fund) || 0;
 function giveTamFund(n) {
   const r = npcRec("otter_deckhand"), p = state.player, need = TAM_FUND_GOAL - (r.fund || 0);
@@ -59,13 +59,9 @@ function giveTamFund(n) {
   if (r.fund >= TAM_FUND_GOAL) state.flags.tam_funded = true;
   return give;
 }
-function tamRepayDays(days) {
-  if (!state.flags.tam_loan_repay || state.flags.tam_loan_repaid || !(days > 0)) return;
-  const r = npcRec("otter_deckhand"); r.repaid = r.repaid || 0;
-  const n = Math.min(TAM_REPAY_PER_DAY * days, (r.fund || 0) - r.repaid); if (n <= 0) { state.flags.tam_loan_repaid = true; return; }
-  r.repaid += n; state.player.coin += n; log(`*${US.tamRepaid(n)}*`);
-  if (r.repaid >= (r.fund || 0)) { state.flags.tam_loan_repaid = true; log(`*${US.tamRepaidAll}*`); }
-}
+// NPC preference (npc field attracted: a cond on YOUR body, e.g. { presents: "masc" } or { hasCock: true }): when it fails, the NPC's affection
+// and lust never rise from what you do (losses still land). Cond npcWants: "<npc>" and prose [if wants] / [if wants:<npc>] read it.
+const npcWants = (id, c) => { const d = npcDef(id); return !d || !d.attracted || checkCond(d.attracted, c || state.player); };
 function npcRec(id) {
   state.npcs = state.npcs || {};
   if (!state.npcs[id]) { const d = npcDef(id) || {};
@@ -97,6 +93,7 @@ function stageIs(id, track, name) {
 const tagsMatch = (o, c) => Object.keys(o || {}).filter(t => hasTag(c || state.player, t) || !!derive(c || state.player).species[t]);
 function npcChange(id, track, n) {
   if (!id || !npcDef(id)) return; const r = npcRec(id), cfg = trackCfg(id, track), d = npcDef(id);
+  if (n > 0 && !npcWants(id)) n = 0;   // not into you: nothing you do warms them up
   if (track === "affection" && n > 0) n = Math.max(0, n + tagsMatch(d.likes).reduce((s, t) => s + d.likes[t], 0) + tagsMatch(d.dislikes).reduce((s, t) => s + d.dislikes[t], 0));
   const seen0 = Object.keys(r.sticky || {}).length; r[track] = clamp(r[track] + n, cfg.min, cfg.max); stageOf(id, track);
   if (Object.keys(r.sticky || {}).length > seen0 && n > 0) gainXp(state.player, XP_NPC_STAGE, "npc:" + id);   // a new relationship stage reached

@@ -724,7 +724,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 20;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 21;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -757,8 +757,8 @@ const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much 
 // Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Placeholder: nothing reads it yet.
 const FACTIONS = { freeholders: "Perryn Freeholders" };
 // Tam's fund (the coin you have given him toward his own ship or a mana-engine): npcRec("otter_deckhand").fund, capped at TAM_FUND_GOAL.
-// A repaid loan comes back TAM_REPAY_PER_DAY coin a day until it is paid off.
-const TAM_FUND_GOAL = 180, TAM_REPAY_PER_DAY = 10;
+// The loan outcome: Tam works his own ship and pays you TAM_LOAN_INCOME coin a day for good (an income stream, see INCOME in src/player.js).
+const TAM_FUND_GOAL = 180, TAM_LOAN_INCOME = 5;
 const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
 // (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").
@@ -1980,10 +1980,11 @@ CUR_FILE = "content/npcs/krayne.js";
 FS.npc("krayne", { name: "Elias Krayne", pro: "he", species: "heron", sex: "m",
   intro: `[placeholder: Elias Krayne, the heron harbourmaster, looks up from his ledger in the harbour office]`, note: "[placeholder] Harbourmaster. Counts everything, trusts nothing he hasn't counted.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
-    schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }] });
+    schedule: [{ at: "perryn:southern_docks" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/lantern_fixer.js";
 // The Lantern Guild's fixer: a female goblin, she/her, in the Underdock (the Underbridge). The name is a PLACEHOLDER. Flagged as a future crew recruit (crew: "future").
-FS.npc("lantern_fixer", { name: "Pell", pro: "she", species: "goblin", sex: "f", crew: "future",
+FS.npc("lantern_fixer", { name: "Pell", pro: "she", attracted: { hasCock: true },   // only wants players with a cock
+    species: "goblin", sex: "f", crew: "future",
   intro: `[placeholder: a goblin woman, Pell (placeholder name), the Lantern Guild's fixer, sizes you up from a doorway]`, note: "[placeholder] Lantern Guild fixer. Name is a placeholder. A future crew recruit.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "contact", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"] }] });
@@ -1992,7 +1993,7 @@ CUR_FILE = "content/npcs/marrow.js";
 FS.npc("marrow", { name: "Marrow", pro: "she", species: "seal", sex: "f",
   intro: `[placeholder: Marrow, the seal forewoman, looks up from the gutting tables]`, note: "[placeholder] Forewoman of the Fishery. Blunt, hard-working.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 10 }],
-    schedule: [{ at: "perryn:fishery", tod: ["morning", "afternoon"] }] });
+    schedule: [{ at: "perryn:fishery" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/nuki.js";
 // Nuki, the resort owner (t_greet, t_ledger). Placeholder numbers (cock AREA = length x girth in inches).
 FS.npc("nuki", { name: "Nuki", note: "[placeholder] A shopkeeper's eye for stock. Hard to impress, harder to put off.",
@@ -2001,7 +2002,8 @@ FS.npc("nuki", { name: "Nuki", note: "[placeholder] A shopkeeper's eye for stock
 CUR_FILE = "content/npcs/otter_deckhand.js";
 // Tam, the otter deckhand (id kept as otter_deckhand so saves carry over): a lewd otter who is into guys. Male, he/him. Seen in p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { name: "Tam", pro: "he", species: "otter", sex: "m", crew: "now",
+FS.npc("otter_deckhand", { name: "Tam", pro: "he", attracted: { presents: "masc" },   // only warms to masc-presenting players
+    species: "otter", sex: "m", crew: "now",
   intro: `[placeholder: a short intro. The otter deckhand is mending a net and looks up as you come over]`, note: "[placeholder] Tam. A lewd otter deckhand, into guys. Easygoing, takes a lot, likes a lot.",
     fit: { min: 6, max: 45 }, prefer: { min: 12, max: 30 },
     prejudice: { monstrous: "wary", demon: "wary" },
@@ -2010,7 +2012,8 @@ FS.npc("otter_deckhand", { name: "Tam", pro: "he", species: "otter", sex: "m", c
     lustStages: [{ id: "cool" }, { id: "interested", at: 30 }],
     likes: { furred: 2, otter: 3 }, dislikes: { corrupt: -2 },
     // where he is: away while the flag is set, the Southern Docks by day, Market Street in the evening, nowhere at night
-    schedule: [{ away: true, cond: { flag: "otter_deckhand_shipped_out" } }, { at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });
+    schedule: [{ away: true, cond: { anyOf: [{ flag: "otter_deckhand_shipped_out" }, { flag: "tam_away" }] } },   // tam_away: he took the loan and works his own ship
+      { at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });
 CUR_FILE = "content/npcs/perryn_local.js";
 // A human Perryn local. The name is a PLACEHOLDER (Writer picks the real one). Human, male, he/him. Market Street by day.
 FS.npc("perryn_local", { name: "Ned Pike", pro: "he", species: "human", sex: "m",
@@ -2025,7 +2028,7 @@ FS.npc("tanuki_porter", { name: "Tanuki Porter", note: "[placeholder] Small, plu
 CUR_FILE = "content/dialogue/krayne.js";
 // Elias Krayne, the harbourmaster (placeholder text: Writer fills it in). His charts are one way to discover islands early.
 FS.dialogue("krayne", {
-  office: { label: "Call at the harbour office", start: "hello",
+  office: { label: "Visit the harbour office", start: "hello",
     nodes: {
       hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Something else?"]`,
         choices: [
@@ -2053,7 +2056,7 @@ FS.dialogue("lantern_fixer", {
 CUR_FILE = "content/dialogue/marrow.js";
 // Marrow, the Fishery forewoman (placeholder text: Writer fills it in).
 FS.dialogue("marrow", {
-  talk: { label: "Talk to the forewoman", start: "hello",
+  talk: { label: "Find the forewoman at the Fishery", start: "hello",
     nodes: {
       hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Well?"]`,
         choices: [
@@ -2095,18 +2098,15 @@ FS.dialogue("otter_deckhand", {
           { text: "[placeholder: give him the rest ([tamleft] coin)]", cond: { tamFundAfford: true, tamFundLt: TAM_FUND_GOAL }, ifUnmet: "hide", fx: [{ k: "tamFund", n: "rest" }, { k: "affection", n: 3 }], next: "fund_after" },
           { text: "[placeholder: ask something else]", back: "hello" } ] },
       fund_after: { say: `[placeholder: he counts it: [tamfund] of [tamgoal]][if flag:tam_funded] (placeholder: that's all of it)[/if]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      // once the fund is full: a gift or a loan (and a loan is worked off on your crew or paid back over time)
-      funded: { say: `[placeholder: he has the whole [tamgoal]. Is it a gift or a loan?]`,
+      // once the fund is full, three ways it can go: crew (he joins your boat), gift (he owes you), or loan (he works his own ship and pays you
+      // TAM_LOAN_INCOME a day for good, through an income stream; he leaves play: flag tam_away hides him, his talk and his events; cond npcAway is the cameo hook)
+      funded: { say: `[placeholder: he has the whole [tamgoal]. What is it to you?]`,
         choices: [
+          { text: "[placeholder: crew the boat with me]", fx: [{ k: "flag", f: "tam_fund_settled" }, { k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
           { text: "[placeholder: it's a gift]", fx: [{ k: "flag", f: "tam_gift" }, { k: "flag", f: "tam_owes_favour" }, { k: "flag", f: "tam_fund_settled" }, { k: "affection", n: 10 }], next: "gift" },
-          { text: "[placeholder: it's a loan]", next: "loan" } ] },
+          { text: "[placeholder: it's a loan: I'll want a cut]", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_fund_settled" }, { k: "income", id: "tam_ship", perDay: TAM_LOAN_INCOME, src: "Tam's ship" }], next: "loan" } ] },
       gift: { say: `[placeholder: he swears he'll pay you back in some other way, someday]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      loan: { say: `[placeholder: how does he pay it off?]`,
-        choices: [
-          { text: "[placeholder: work it off on my crew]", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_loan_crew" }, { k: "flag", f: "tam_fund_settled" }, { k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "loan_crew" },
-          { text: "[placeholder: pay it back over time]", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_loan_repay" }, { k: "flag", f: "tam_fund_settled" }], next: "loan_repay" } ] },
-      loan_crew: { say: `[placeholder: he shakes on it and signs on]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      loan_repay: { say: `[placeholder: he promises a little every day]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      loan: { say: `[placeholder: he shakes on it, takes the coin and heads off to find his ship]`, choices: [{ text: "[placeholder: see him off]", fx: [{ k: "flag", f: "tam_away" }], next: "end" }] },
       crew_yes: { say: `[placeholder: he grins and says he'll bring his kit aboard]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       ship: { say: `[placeholder: he talks about his ship]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       story_ok: { say: `[placeholder: he buys the story, and the next round]`, fx: [{ k: "affection", n: 5 }, { k: "lust", npc: true, n: 5 }], choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
@@ -2123,15 +2123,23 @@ FS.dialogue("otter_deckhand", {
 });
 FS.scene("otter_bar_end", { text: `[placeholder: the end hook's scene: you step out of the bar]` });
 CUR_FILE = "content/dialogue/perryn_local.js";
-// The human Perryn local (placeholder text and name: Writer fills it in).
+// The human Perryn local (placeholder text and name: Writer fills it in). Branches: ned_work, ned_family, ned_town, ned_rumour.
 FS.dialogue("perryn_local", {
   chat: { label: "Chat with the stallholder", start: "hello",
     nodes: {
       hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Anything else?"]`,
         choices: [
           { text: "[placeholder: ask where the good fruit comes from]", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "[placeholder: ask about his stall]", next: "ned_work" },
+          { text: "[placeholder: ask about his family]", next: "ned_family" },
+          { text: "[placeholder: ask what Perryn is like]", next: "ned_town" },
+          { text: "[placeholder: ask what people are saying]", next: "ned_rumour" },
           { text: "[placeholder: leave]", next: "end" } ] },
-      angus: { say: `[placeholder: he says it comes off the cattle barges from St. Angus]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+      angus: { say: `[placeholder: he says it comes off the cattle barges from St. Angus]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      ned_work: { say: `[placeholder: he talks about his stall]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      ned_family: { say: `[placeholder: he talks about his family]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      ned_town: { say: `[placeholder: he talks about Perryn]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      ned_rumour: { say: `[placeholder: he passes on a rumour]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
     } }
 });
 CUR_FILE = "content/enemies/cowgirl.js";
@@ -2859,7 +2867,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -2955,7 +2963,14 @@ const MIGRATIONS = [
     s.flags = s.flags || {}; s.npcs = s.npcs || {};
     if (s.flags.tam_own_ship) { const r = s.npcs.otter_deckhand = s.npcs.otter_deckhand || {}; r.fund = Math.max(r.fund || 0, 20); delete s.flags.tam_own_ship; }
     if ((s.crew || []).includes("otter_deckhand")) s.flags.tam_crew = true;
-    delete s.flags.tam_settled; return s; } }
+    delete s.flags.tam_settled; return s; } },
+  { from: 20, note: "v0.11.3: income streams; Tam's loan is now a standing income and he leaves play (a loan worked off on the crew counts as the crew outcome)", run: s => {
+    s.flags = s.flags || {}; s.income = s.income || {}; const F = s.flags;
+    if (F.tam_loan_crew) { delete F.tam_loan; F.tam_crew = true; s.crew = s.crew || []; if (!s.crew.includes("otter_deckhand")) s.crew.push("otter_deckhand"); }
+    if (F.tam_loan_repay) { F.tam_loan = true; F.tam_away = true; s.income.tam_ship = { perDay: TAM_LOAN_INCOME, src: "Tam's ship" }; s.crew = (s.crew || []).filter(x => x !== "otter_deckhand"); }
+    ["tam_loan_crew", "tam_loan_repay", "tam_loan_repaid"].forEach(k => delete F[k]);
+    if (s.npcs && s.npcs.otter_deckhand) delete s.npcs.otter_deckhand.repaid;
+    return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
@@ -2977,7 +2992,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
-  s.rep = s.rep || {}; s.crew = Array.isArray(s.crew) ? s.crew.filter(id => NPCS[id]) : [];
+  s.income = s.income || {}; s.rep = s.rep || {}; s.crew = Array.isArray(s.crew) ? s.crew.filter(id => NPCS[id]) : [];
   s.seenText = s.seenText || {}; s.npcs = s.npcs || {}; s.visited = s.visited || {}; s.areaCards = s.areaCards || {}; s.fixedTaken = s.fixedTaken || {};
   if (s.talk && !(DIALOGUE[s.talk.npc] && DIALOGUE[s.talk.npc][s.talk.conv])) s.talk = null; if (s.mode === "talk" && !s.talk) s.mode = "explore"; if (s.mode !== "talk") s.talk = null;
   s.status = s.status || {}; s.reveal = s.reveal || []; s.banner = null; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
@@ -3165,6 +3180,15 @@ function checkCond(k, c) {
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
+  if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
+  if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;
+  // presentation and parts (NPC preferences use these): presents masc | fem | andro (presentationOf, src/swap.js); hasCock / hasPussy true or false
+  if (k.presents != null && ({ m: "masc", f: "fem", n: "andro" })[presentationOf(c)] !== k.presents) return false;
+  if (k.hasCock != null && derive(c).tags.has("cock") !== !!k.hasCock) return false;
+  if (k.hasPussy != null && derive(c).tags.has("pussy") !== !!k.hasPussy) return false;
+  if (k.npcWants != null && !npcWants(k.npcWants, c)) return false;   // that NPC's attracted cond holds for you
+  if (k.npcAway != null && npcWhere(k.npcAway) !== "away") return false;   // that NPC is away (a hook for cameos)
+  if (k.npcHere != null && npcWhere(k.npcHere) === "away") return false;
   if (k.tamFundGte != null && tamFund() < k.tamFundGte) return false;   // Tam's fund: at least this much given
   if (k.tamFundLt != null && tamFund() >= k.tamFundLt) return false;
   if (k.tamFundAfford != null && (c.coin >= TAM_FUND_GOAL - tamFund()) !== !!k.tamFundAfford) return false;   // you can pay the rest of it right now
@@ -3316,6 +3340,14 @@ function cleanse(n) { state.player.corruption = clamp(state.player.corruption - 
 function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); if (b < 100 && c.lust >= 100 && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
+// ---- income streams (INCOME): state.income[id] = { perDay, src } pays perDay coin a day, with a log line, until stopped. Data-driven: fx income
+// { id, perDay, src } starts or replaces one, incomeSet { id, perDay } changes the amount, incomeStop { id } ends it; cond incomeActive: id.
+function setIncome(id, perDay, src) { state.income = state.income || {}; const was = state.income[id]; state.income[id] = { perDay: perDay, src: src || (was && was.src) || id }; }
+function stopIncome(id) { if (state.income) delete state.income[id]; }
+function payIncome(days) {
+  Object.keys(state.income || {}).forEach(id => { const I = state.income[id], n = Math.round((I.perDay || 0) * days); if (!n) return;
+    state.player.coin = Math.max(0, state.player.coin + n); log(`*${US.incomePaid(prose(I.src), n)}*`); });
+}
 // ---- afflictions you have felt: a curse (or kink) is listed only once it has done something at least once. c.felt travels with the body (curses do).
 function feel(c, id) { if (!c || !id) return; c.felt = c.felt || {}; c.felt[id] = true; }
 const felt = (c, id) => !!(c.felt && c.felt[id]);
@@ -3373,7 +3405,7 @@ function advance(h) {
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
   { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H
-  if (dayNow() !== day0) tamRepayDays(dayNow() - day0);   // Tam paying back a loan
+  if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
   if (dayNow() !== day0) (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.dayLibido) { feel(p, id); addLibido(k.dayLibido * (dayNow() - day0)); } });   // curses that wear your Libido up with the days (the pig hex)
   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; feel(p, id); } });
@@ -3499,7 +3531,7 @@ function nextScene(n) {
 // ---------------------------------------------------------------- NPC runtime (docs/FORMATS.md, NPC file): two tracks, stages, flags, pronouns, likes, form memory, schedule
 // state.npcs[id] holds what the game remembers about an NPC (made on first use). Thieves keep their own records (state.thieves).
 // ---- Tam's fund (TAM_FUND_GOAL): fx { k: "tamFund", n } gives n coin (n: "rest" = whatever is left), never more than you have or than the goal needs.
-// Filling it sets flag tam_funded. A loan to be paid back (flag tam_loan_repay) returns TAM_REPAY_PER_DAY a day (advance) until tam_loan_repaid.
+// Filling it sets flag tam_funded.
 const tamFund = () => (state && state.npcs && state.npcs.otter_deckhand && state.npcs.otter_deckhand.fund) || 0;
 function giveTamFund(n) {
   const r = npcRec("otter_deckhand"), p = state.player, need = TAM_FUND_GOAL - (r.fund || 0);
@@ -3508,13 +3540,9 @@ function giveTamFund(n) {
   if (r.fund >= TAM_FUND_GOAL) state.flags.tam_funded = true;
   return give;
 }
-function tamRepayDays(days) {
-  if (!state.flags.tam_loan_repay || state.flags.tam_loan_repaid || !(days > 0)) return;
-  const r = npcRec("otter_deckhand"); r.repaid = r.repaid || 0;
-  const n = Math.min(TAM_REPAY_PER_DAY * days, (r.fund || 0) - r.repaid); if (n <= 0) { state.flags.tam_loan_repaid = true; return; }
-  r.repaid += n; state.player.coin += n; log(`*${US.tamRepaid(n)}*`);
-  if (r.repaid >= (r.fund || 0)) { state.flags.tam_loan_repaid = true; log(`*${US.tamRepaidAll}*`); }
-}
+// NPC preference (npc field attracted: a cond on YOUR body, e.g. { presents: "masc" } or { hasCock: true }): when it fails, the NPC's affection
+// and lust never rise from what you do (losses still land). Cond npcWants: "<npc>" and prose [if wants] / [if wants:<npc>] read it.
+const npcWants = (id, c) => { const d = npcDef(id); return !d || !d.attracted || checkCond(d.attracted, c || state.player); };
 function npcRec(id) {
   state.npcs = state.npcs || {};
   if (!state.npcs[id]) { const d = npcDef(id) || {};
@@ -3546,6 +3574,7 @@ function stageIs(id, track, name) {
 const tagsMatch = (o, c) => Object.keys(o || {}).filter(t => hasTag(c || state.player, t) || !!derive(c || state.player).species[t]);
 function npcChange(id, track, n) {
   if (!id || !npcDef(id)) return; const r = npcRec(id), cfg = trackCfg(id, track), d = npcDef(id);
+  if (n > 0 && !npcWants(id)) n = 0;   // not into you: nothing you do warms them up
   if (track === "affection" && n > 0) n = Math.max(0, n + tagsMatch(d.likes).reduce((s, t) => s + d.likes[t], 0) + tagsMatch(d.dislikes).reduce((s, t) => s + d.dislikes[t], 0));
   const seen0 = Object.keys(r.sticky || {}).length; r[track] = clamp(r[track] + n, cfg.min, cfg.max); stageOf(id, track);
   if (Object.keys(r.sticky || {}).length > seen0 && n > 0) gainXp(state.player, XP_NPC_STAGE, "npc:" + id);   // a new relationship stage reached
@@ -3625,6 +3654,7 @@ function condTrue(name, c, first, th) {
     if (["likes", "dislikes", "formchanged", "prejfirst"].includes(p[0])) { const n = p.length >= 2 ? p[1] : curScope().npc, d = npcDef(n); if (!d) return false;
       if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
       return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
+    if (p[0] === "wants") return npcWants(p.length >= 2 ? p[1] : curScope().npc);   // [if wants] / [if wants:<npc>]: that NPC is into you (npc field attracted)
     if (p[0] === "flag" && p.length >= 2) return !!(state && state.flags[last]);   // [if flag:<flag>] (e.g. tam_funded, tam_gift)
     if (p[0] === "firstvisit") return !!state.loc && !(state.visited || {})[state.loc + ":" + state.area];   // first time in this (sub-)area
     if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
@@ -4696,7 +4726,10 @@ function applyFx(list, src) {
       case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
       case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
       case "xp": gainXp(p, f.n, "fx"); break;
-      case "tamFund": giveTamFund(f.n); break;   // give coin to Tam's fund (n or "rest")
+      case "tamFund": giveTamFund(f.n); break;
+      case "income": setIncome(f.id, f.perDay, f.src); break;   // a named income stream: perDay coin a day, for good (src: who pays, shown in the log)
+      case "incomeSet": if (state.income && state.income[f.id]) setIncome(f.id, f.perDay); break;
+      case "incomeStop": stopIncome(f.id); break;   // give coin to Tam's fund (n or "rest")
       case "rep": state.rep = state.rep || {}; state.rep[f.f] = (state.rep[f.f] || 0) + f.n; break;   // faction reputation (FACTIONS); quiet for now
       case "recruit": state.crew = state.crew || []; if (NPCS[f.npc] && !state.crew.includes(f.npc)) { state.crew.push(f.npc); log(`*${US.joinsCrew(NPCS[f.npc].name)}*`); } break;   // crew groundwork: a list, nothing uses it yet   // XP straight away (quests: the hook for later)
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
@@ -4828,6 +4861,8 @@ function islandLock(id) { const L = ISLANDS[id].lock; return L && !checkCond(L.c
 const RARITY_W = { common: 2, local: 3, timed: 4, unique: 3 };
 const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique: "Unique", fixed: "Daily", ambush: "Trouble" };
 const EVENT_HAND_SIZE = 3;
+// an event tied to an NPC (event field npc) is not dealt while that NPC is away (npcWhere "away": a schedule away entry, or fx npcAway)
+const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea";
   if (sea !== !!state.voyage) return false;   // sea events (and only they) are dealt while you are sailing
@@ -4836,7 +4871,7 @@ function eventEligible(id) {
   else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   if (e.cooldown && state.dealt[id] != null && state.clock - state.dealt[id] < e.cooldown) return false;   // cooldown N: not dealt again within N hours of being dealt
-  return checkCond(e.cond);
+  return !npcGone(e) && checkCond(e.cond);
 }
 // ---- ashore cards persist. Each area keeps its own random cards (state.areaCards["island:area"] = { cards: [{ id, until }], rolled }).
 // Every in-game hour each area rolls its drawChance to add one card, up to its cap; a card stays EVENT_LASTS hours (event.lasts overrides).
@@ -4848,7 +4883,7 @@ function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) as
   if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
   if (roll && e.cooldown && state.dealt[id] != null && hr - state.dealt[id] < e.cooldown) return false;
-  return checkCond(e.cond);
+  return !npcGone(e) && checkCond(e.cond);
 }
 const areaCfg = (loc, area) => { const A = ISLANDS[loc].areas[area] || {}; return { chance: A.drawChance == null ? DRAW_CHANCE : A.drawChance, cap: A.cap == null ? CARD_CAP : A.cap }; };
 function rollArea(loc, area) {
@@ -4875,7 +4910,7 @@ function fixedCards(loc, area) {
     const d = fixedWindowDay(e); if (d == null || state.fixedTaken[id] === d) return false;
     if (e.days && e.days.indexOf(weekdayOf(d)) < 0) return false;
     if (e.unique && state.flags["done_" + id]) return false;
-    return checkCond(e.cond); });
+    return !npcGone(e) && checkCond(e.cond); });
 }
 function liveHand() {   // what is on the table here now: fixed cards first, then the area's random cards still eligible
   const rec = rollArea(state.loc, state.area), fx = fixedCards(state.loc, state.area);
@@ -5124,7 +5159,7 @@ const UI_STRINGS = {
   levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st) => `Level ${n}. Max HP +${hp}, ${st} +1.`,
   orientLbl: "Into", orientShort: o => `into ${o}`, orientNow: o => `(placeholder) You only want ${o} now.`,
   joinsCrew: n => `${n} joins your crew.`,
-  tamGave: (n, f, g) => `(placeholder) You give Tam ${n} coin. His fund: ${f} of ${g}.`, tamRepaid: n => `(placeholder) Tam pays you back ${n} coin.`, tamRepaidAll: "(placeholder) Tam has paid back the whole loan.",
+  tamGave: (n, f, g) => `(placeholder) You give Tam ${n} coin. His fund: ${f} of ${g}.`, incomePaid: (src, n) => `(placeholder) ${src} pays you ${n} coin.`,
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
   rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,
   naked: "You are not wearing a stitch. (placeholder)",

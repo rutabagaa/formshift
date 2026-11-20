@@ -165,6 +165,15 @@ function checkCond(k, c) {
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
+  if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
+  if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;
+  // presentation and parts (NPC preferences use these): presents masc | fem | andro (presentationOf, src/swap.js); hasCock / hasPussy true or false
+  if (k.presents != null && ({ m: "masc", f: "fem", n: "andro" })[presentationOf(c)] !== k.presents) return false;
+  if (k.hasCock != null && derive(c).tags.has("cock") !== !!k.hasCock) return false;
+  if (k.hasPussy != null && derive(c).tags.has("pussy") !== !!k.hasPussy) return false;
+  if (k.npcWants != null && !npcWants(k.npcWants, c)) return false;   // that NPC's attracted cond holds for you
+  if (k.npcAway != null && npcWhere(k.npcAway) !== "away") return false;   // that NPC is away (a hook for cameos)
+  if (k.npcHere != null && npcWhere(k.npcHere) === "away") return false;
   if (k.tamFundGte != null && tamFund() < k.tamFundGte) return false;   // Tam's fund: at least this much given
   if (k.tamFundLt != null && tamFund() >= k.tamFundLt) return false;
   if (k.tamFundAfford != null && (c.coin >= TAM_FUND_GOAL - tamFund()) !== !!k.tamFundAfford) return false;   // you can pay the rest of it right now

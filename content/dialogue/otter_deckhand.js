@@ -30,18 +30,15 @@ FS.dialogue("otter_deckhand", {
           { text: "[placeholder: give him the rest ([tamleft] coin)]", cond: { tamFundAfford: true, tamFundLt: TAM_FUND_GOAL }, ifUnmet: "hide", fx: [{ k: "tamFund", n: "rest" }, { k: "affection", n: 3 }], next: "fund_after" },
           { text: "[placeholder: ask something else]", back: "hello" } ] },
       fund_after: { say: `[placeholder: he counts it: [tamfund] of [tamgoal]][if flag:tam_funded] (placeholder: that's all of it)[/if]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      // once the fund is full: a gift or a loan (and a loan is worked off on your crew or paid back over time)
-      funded: { say: `[placeholder: he has the whole [tamgoal]. Is it a gift or a loan?]`,
+      // once the fund is full, three ways it can go: crew (he joins your boat), gift (he owes you), or loan (he works his own ship and pays you
+      // TAM_LOAN_INCOME a day for good, through an income stream; he leaves play: flag tam_away hides him, his talk and his events; cond npcAway is the cameo hook)
+      funded: { say: `[placeholder: he has the whole [tamgoal]. What is it to you?]`,
         choices: [
+          { text: "[placeholder: crew the boat with me]", fx: [{ k: "flag", f: "tam_fund_settled" }, { k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
           { text: "[placeholder: it's a gift]", fx: [{ k: "flag", f: "tam_gift" }, { k: "flag", f: "tam_owes_favour" }, { k: "flag", f: "tam_fund_settled" }, { k: "affection", n: 10 }], next: "gift" },
-          { text: "[placeholder: it's a loan]", next: "loan" } ] },
+          { text: "[placeholder: it's a loan: I'll want a cut]", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_fund_settled" }, { k: "income", id: "tam_ship", perDay: TAM_LOAN_INCOME, src: "Tam's ship" }], next: "loan" } ] },
       gift: { say: `[placeholder: he swears he'll pay you back in some other way, someday]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      loan: { say: `[placeholder: how does he pay it off?]`,
-        choices: [
-          { text: "[placeholder: work it off on my crew]", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_loan_crew" }, { k: "flag", f: "tam_fund_settled" }, { k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "loan_crew" },
-          { text: "[placeholder: pay it back over time]", fx: [{ k: "flag", f: "tam_loan" }, { k: "flag", f: "tam_loan_repay" }, { k: "flag", f: "tam_fund_settled" }], next: "loan_repay" } ] },
-      loan_crew: { say: `[placeholder: he shakes on it and signs on]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      loan_repay: { say: `[placeholder: he promises a little every day]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
+      loan: { say: `[placeholder: he shakes on it, takes the coin and heads off to find his ship]`, choices: [{ text: "[placeholder: see him off]", fx: [{ k: "flag", f: "tam_away" }], next: "end" }] },
       crew_yes: { say: `[placeholder: he grins and says he'll bring his kit aboard]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       ship: { say: `[placeholder: he talks about his ship]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
       story_ok: { say: `[placeholder: he buys the story, and the next round]`, fx: [{ k: "affection", n: 5 }, { k: "lust", npc: true, n: 5 }], choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },

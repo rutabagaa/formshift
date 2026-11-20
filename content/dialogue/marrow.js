@@ -1,6 +1,6 @@
 // Marrow, the Fishery forewoman (placeholder text: Writer fills it in).
 FS.dialogue("marrow", {
-  talk: { label: "Talk to the forewoman", start: "hello",
+  talk: { label: "Find the forewoman at the Fishery", start: "hello",
     nodes: {
       hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Well?"]`,
         choices: [

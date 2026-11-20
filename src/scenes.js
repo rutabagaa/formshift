@@ -134,7 +134,10 @@ function applyFx(list, src) {
       case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
       case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
       case "xp": gainXp(p, f.n, "fx"); break;
-      case "tamFund": giveTamFund(f.n); break;   // give coin to Tam's fund (n or "rest")
+      case "tamFund": giveTamFund(f.n); break;
+      case "income": setIncome(f.id, f.perDay, f.src); break;   // a named income stream: perDay coin a day, for good (src: who pays, shown in the log)
+      case "incomeSet": if (state.income && state.income[f.id]) setIncome(f.id, f.perDay); break;
+      case "incomeStop": stopIncome(f.id); break;   // give coin to Tam's fund (n or "rest")
       case "rep": state.rep = state.rep || {}; state.rep[f.f] = (state.rep[f.f] || 0) + f.n; break;   // faction reputation (FACTIONS); quiet for now
       case "recruit": state.crew = state.crew || []; if (NPCS[f.npc] && !state.crew.includes(f.npc)) { state.crew.push(f.npc); log(`*${US.joinsCrew(NPCS[f.npc].name)}*`); } break;   // crew groundwork: a list, nothing uses it yet   // XP straight away (quests: the hook for later)
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;

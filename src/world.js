@@ -6,6 +6,8 @@ function islandLock(id) { const L = ISLANDS[id].lock; return L && !checkCond(L.c
 const RARITY_W = { common: 2, local: 3, timed: 4, unique: 3 };
 const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique: "Unique", fixed: "Daily", ambush: "Trouble" };
 const EVENT_HAND_SIZE = 3;
+// an event tied to an NPC (event field npc) is not dealt while that NPC is away (npcWhere "away": a schedule away entry, or fx npcAway)
+const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea";
   if (sea !== !!state.voyage) return false;   // sea events (and only they) are dealt while you are sailing
@@ -14,7 +16,7 @@ function eventEligible(id) {
   else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   if (e.cooldown && state.dealt[id] != null && state.clock - state.dealt[id] < e.cooldown) return false;   // cooldown N: not dealt again within N hours of being dealt
-  return checkCond(e.cond);
+  return !npcGone(e) && checkCond(e.cond);
 }
 // ---- ashore cards persist. Each area keeps its own random cards (state.areaCards["island:area"] = { cards: [{ id, until }], rolled }).
 // Every in-game hour each area rolls its drawChance to add one card, up to its cap; a card stays EVENT_LASTS hours (event.lasts overrides).
@@ -26,7 +28,7 @@ function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) as
   if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
   if (roll && e.cooldown && state.dealt[id] != null && hr - state.dealt[id] < e.cooldown) return false;
-  return checkCond(e.cond);
+  return !npcGone(e) && checkCond(e.cond);
 }
 const areaCfg = (loc, area) => { const A = ISLANDS[loc].areas[area] || {}; return { chance: A.drawChance == null ? DRAW_CHANCE : A.drawChance, cap: A.cap == null ? CARD_CAP : A.cap }; };
 function rollArea(loc, area) {
@@ -53,7 +55,7 @@ function fixedCards(loc, area) {
     const d = fixedWindowDay(e); if (d == null || state.fixedTaken[id] === d) return false;
     if (e.days && e.days.indexOf(weekdayOf(d)) < 0) return false;
     if (e.unique && state.flags["done_" + id]) return false;
-    return checkCond(e.cond); });
+    return !npcGone(e) && checkCond(e.cond); });
 }
 function liveHand() {   // what is on the table here now: fixed cards first, then the area's random cards still eligible
   const rec = rollArea(state.loc, state.area), fx = fixedCards(state.loc, state.area);

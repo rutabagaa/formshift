@@ -1,6 +1,6 @@
 // Elias Krayne, the harbourmaster (placeholder text: Writer fills it in). His charts are one way to discover islands early.
 FS.dialogue("krayne", {
-  office: { label: "Call at the harbour office", start: "hello",
+  office: { label: "Visit the harbour office", start: "hello",
     nodes: {
       hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Something else?"]`,
         choices: [

@@ -246,4 +246,18 @@ The coin you give Tam toward his own ship or a mana-engine. The goal is `TAM_FUN
 - Fx `{ k: "tamFund", n }` gives n coin, or `n: "rest"` for whatever is left. It never takes more than you have or the goal needs. Filling it sets flag `tam_funded`.
 - Conds: `tamFundGte: N`, `tamFundLt: N`, `tamFundAfford: true` (you can pay the rest now).
 - Prose: `[tamfund]` (given so far), `[tamgoal]`, `[tamleft]`. `[if flag:<flag>]` works for any flag.
-- Flags: `tam_funded`; then `tam_gift` + `tam_owes_favour`, or `tam_loan` with `tam_loan_crew` (he joins your crew) or `tam_loan_repay` (he pays back `TAM_REPAY_PER_DAY` a day until `tam_loan_repaid`). `tam_fund_settled` is set once you've chosen. `tam_crew`: he is on your crew.
+- Once funded, one of three (each sets `tam_fund_settled`): crew (`tam_crew`, he joins), gift (`tam_gift`, `tam_owes_favour`), or loan (`tam_loan`: income stream `tam_ship` at `TAM_LOAN_INCOME` a day for good, and `tam_away` takes him out of play).
+
+## Income streams
+
+A named stream pays coin every day, with a log line, until it is stopped. State: `state.income[id] = { perDay, src }`.
+
+- Fx `{ k: "income", id, perDay, src }` starts (or replaces) one; `src` is who pays, shown in the log. `{ k: "incomeSet", id, perDay }` changes the amount; `{ k: "incomeStop", id }` ends it.
+- Conds: `incomeActive: id`, `notIncome: id`.
+- Use it for any choice that sets the world working for you: investments, cuts, rents, tithes.
+
+## NPC away and preferences
+
+- An NPC is away while a schedule `away` entry matches (or after fx `npcAway`). Away NPCs are not in their place, their talks are gone, and events with `npc: <id>` are not dealt. Conds `npcAway: id` / `npcHere: id` are the hook for a later cameo.
+- NPC field `attracted`: a cond on the player's body. When it fails, nothing raises that NPC's affection or lust. Cond `npcWants: id` and prose `[if wants]` / `[if wants:<npc>]` read it.
+- Body conds for it: `presents: "masc" | "fem" | "andro"` (what the body reads as, from its visible parts), `hasCock: true|false`, `hasPussy: true|false`. Tam: `{ presents: "masc" }`. Pell: `{ hasCock: true }`.

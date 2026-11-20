@@ -15,6 +15,14 @@ function cleanse(n) { state.player.corruption = clamp(state.player.corruption - 
 function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); if (b < 100 && c.lust >= 100 && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
 function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
+// ---- income streams (INCOME): state.income[id] = { perDay, src } pays perDay coin a day, with a log line, until stopped. Data-driven: fx income
+// { id, perDay, src } starts or replaces one, incomeSet { id, perDay } changes the amount, incomeStop { id } ends it; cond incomeActive: id.
+function setIncome(id, perDay, src) { state.income = state.income || {}; const was = state.income[id]; state.income[id] = { perDay: perDay, src: src || (was && was.src) || id }; }
+function stopIncome(id) { if (state.income) delete state.income[id]; }
+function payIncome(days) {
+  Object.keys(state.income || {}).forEach(id => { const I = state.income[id], n = Math.round((I.perDay || 0) * days); if (!n) return;
+    state.player.coin = Math.max(0, state.player.coin + n); log(`*${US.incomePaid(prose(I.src), n)}*`); });
+}
 // ---- afflictions you have felt: a curse (or kink) is listed only once it has done something at least once. c.felt travels with the body (curses do).
 function feel(c, id) { if (!c || !id) return; c.felt = c.felt || {}; c.felt[id] = true; }
 const felt = (c, id) => !!(c.felt && c.felt[id]);
@@ -72,7 +80,7 @@ function advance(h) {
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
   { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H
-  if (dayNow() !== day0) tamRepayDays(dayNow() - day0);   // Tam paying back a loan
+  if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
   if (dayNow() !== day0) (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.dayLibido) { feel(p, id); addLibido(k.dayLibido * (dayNow() - day0)); } });   // curses that wear your Libido up with the days (the pig hex)
   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap   // Needy-style curses: Lust creeps up with the hours, but never past the curse's own cap
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; feel(p, id); } });
