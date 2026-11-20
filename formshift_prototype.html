@@ -724,7 +724,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 21;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 22;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -1976,10 +1976,16 @@ FS.scene("svc_gunsmith", { text: `[placeholder: a cramped shop of oiled steel an
       { text: "Buy a warding charm (30 coin)", cond: { coinGte: 30 }, why: "You need 30 coin.", fx: [{ k: "coin", n: -30 }, { k: "item", id: "ward_charm" }] },
       { text: "Leave" }
     ] });
+CUR_FILE = "content/npcs/clydesdale.js";
+// A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_clydesdale is set. Placeholder: Writer fills it in.
+FS.npc("clydesdale", { name: "The Clydesdale", pro: "he", species: "equine", sex: "m",
+  intro: `[placeholder: A Clydesdale stooping under the bridge, feathered hooves and all, the one from the other side of the gloryhole wall]`, note: "[placeholder] Gloryhole partner.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
+    schedule: [{ at: "perryn:underdock", tod: ["afternoon", "evening"], cond: { flag: "met_clydesdale" } }] });
 CUR_FILE = "content/npcs/krayne.js";
 // Elias Krayne: heron, male, he/him. Port Perryn's harbourmaster, a Dickensian accountant who keeps the harbour ledgers. Harbour office, Southern Docks. Placeholder: Writer fills it in.
 FS.npc("krayne", { name: "Elias Krayne", pro: "he", species: "heron", sex: "m",
-  intro: `[placeholder: Elias Krayne, the heron harbourmaster, looks up from his ledger in the harbour office]`, note: "[placeholder] Harbourmaster. Counts everything, trusts nothing he hasn't counted.",
+  intro: `The harbour office is a cramped little shack, packed floor to ceiling with ledgers, maps, and loose papers weighed down with stones against the wind. Behind the desk sits Elias Krayne, a thin grey heron in a waistcoat, quill scratching away.`, note: "[placeholder] Harbourmaster. Counts everything, trusts nothing he hasn't counted.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:southern_docks" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/lantern_fixer.js";
@@ -1992,7 +1998,7 @@ FS.npc("lantern_fixer", { name: "Pell", pro: "she", attracted: { hasCock: true }
 CUR_FILE = "content/npcs/marrow.js";
 // Marrow: seal, female, she/her. Forewoman of the Fishery (the seal-woman in p_nets). Placeholder: Writer fills it in.
 FS.npc("marrow", { name: "Marrow", pro: "she", species: "seal", sex: "f",
-  intro: `[placeholder: Marrow, the seal forewoman, looks up from the gutting tables]`, note: "[placeholder] Forewoman of the Fishery. Blunt, hard-working.",
+  intro: `Marrow, the Fishery's forewoman, is a broad seal-woman with thick forearms and a knife on her belt, and she runs the gutting tables like a ship's deck.`, note: "[placeholder] Forewoman of the Fishery. Blunt, hard-working.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 10 }],
     schedule: [{ at: "perryn:fishery" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/nuki.js";
@@ -2018,28 +2024,54 @@ FS.npc("otter_deckhand", { name: "Tam", pro: "he", attracted: { presents: "masc"
 CUR_FILE = "content/npcs/perryn_local.js";
 // A human Perryn local. The name is a PLACEHOLDER (Writer picks the real one). Human, male, he/him. Market Street by day.
 FS.npc("perryn_local", { name: "Ned Pike", pro: "he", species: "human", sex: "m",
-  intro: `[placeholder: a human local, Ned Pike (placeholder name), minding a stall on Market Street]`, note: "[placeholder] A Perryn local. Name is a placeholder.",
+  intro: `A lanky human with a sunburnt nose is grilling fish skewers over a half-barrel of coals at the corner of Market Street, and losing a running war with the gulls.`, note: "[placeholder] A Perryn local. Name is a placeholder.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "friendly", at: 15 }],
     schedule: [{ at: "perryn:market_street", tod: ["morning", "afternoon"] }] });
+CUR_FILE = "content/npcs/retriever.js";
+// A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_retriever is set. Placeholder: Writer fills it in.
+FS.npc("retriever", { name: "The retriever", pro: "he", species: "canine", sex: "m",
+  intro: `[placeholder: A golden retriever in a sleeveless shirt, the one from the other side of the gloryhole wall]`, note: "[placeholder] Gloryhole partner.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
+    schedule: [{ at: "perryn:underdock", tod: ["evening", "night"], cond: { flag: "met_retriever" } }] });
+CUR_FILE = "content/npcs/rughar.js";
+// A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_size_orc is set. Placeholder: Writer fills it in.
+FS.npc("rughar", { name: "The ringed orc", pro: "he", species: "orc", sex: "m",
+  intro: `[placeholder: An orc, broad as a door, with a gold ring on one tusk: the one who milked your inches through the gloryhole]`, note: "[placeholder] Gloryhole partner.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
+    schedule: [{ at: "perryn:underdock", tod: ["night"], cond: { flag: "met_size_orc" } }] });
 CUR_FILE = "content/npcs/tanuki_porter.js";
 // The tanuki porter at Nuki's resort (svc_room, t_porters). Placeholder numbers (cock AREA = length x girth in inches).
 FS.npc("tanuki_porter", { name: "Tanuki Porter", note: "[placeholder] Small, plump and professional. Trusts nobody who looks like a monster.",
     fit: { max: 28 }, fitVag: { max: 28 }, fitAss: { min: 4, max: 20 }, prefer: { min: 5, max: 16 },
     prejudice: { monstrous: "disgust", taur: "wary" } });
+CUR_FILE = "content/dialogue/clydesdale.js";
+// The Clydesdale (placeholder text: Writer fills it in). Prose tags: see the npc file and docs/FORMATS.md (Gloryhole partners).
+FS.dialogue("clydesdale", {
+  talk: { label: "[placeholder: talk to the clydesdale]", start: "hello",
+    nodes: {
+      hello: { say: `[placeholder: he looks you over and winks; he got your [clydesdaletook][if flag:clydesdale_gave:pussy] and left you a mare's pussy[/if][if flag:clydesdale_gave:cock] and left you a horsecock[/if]]`, again: `[placeholder: "Anything else?"]`,
+        choices: [
+          { text: "[placeholder: ask about the wall]", next: "wall" },
+          { text: "[placeholder: leave]", next: "end" } ] },
+      wall: { say: `[placeholder: he talks about the gloryhole]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+    } }
+});
 CUR_FILE = "content/dialogue/krayne.js";
 // Elias Krayne, the harbourmaster (placeholder text: Writer fills it in). His charts are one way to discover islands early.
 FS.dialogue("krayne", {
   office: { label: "Visit the harbour office", start: "hello",
     nodes: {
-      hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Something else?"]`,
+      hello: { say: `He looks up from his ledger, over a pair of tiny round spectacles. "Hm. Yes. Name, vessel, and purpose, if you please."[if firstvisit] He finds the page with a long, ink-stained finger and writes you in. "Twenty-eighth. Hm. Yes."[/if]`, again: `"Something else?"`,
         choices: [
-          { text: "[placeholder: ask about the resort island to the east]", once: true, fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "flag", f: "heard_dragons" }], next: "tsuzumi" },
-          { text: "[placeholder: ask about the farm island the barges sail to]", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
-          { text: "[placeholder: ask where the dragons come from]", once: true, cond: { flag: "heard_dragons" }, ifUnmet: "hide", fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }], next: "scalefall" },
-          { text: "[placeholder: leave]", next: "end" } ] },
-      tsuzumi: { say: `[placeholder: he reads you the entry for Tsuzumi Isle, and mentions dragons among its guests]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      angus: { say: `[placeholder: he reads you the entry for St. Angus]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      scalefall: { say: `[placeholder: he finds an old bearing for Scalefall in the back of the ledger]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+          { text: "Ask about the island to the east.", once: true, fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "flag", f: "heard_dragons" }], next: "tsuzumi" },
+          { text: "Ask where the cattle barges sail.", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "Ask where the dragon came from.", once: true, cond: { flag: "heard_dragons" }, ifUnmet: "hide", fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }], next: "scalefall" },
+          { text: "Ask about the other tributes.", next: "tributes" },
+          { text: "Leave.", next: "end" } ] },
+      tsuzumi: { say: `"Tsuzumi Isle. Due east, past the twin rocks." He taps the entry. "A casino and lodging house, kept by a tanuki who calls himself Nuki. Very popular. There's a dragon lodging there at present, with a retinue of kobolds." He sniffs. "He pays his mooring fees promptly, I'll grant him that, which is more than I can say for most."`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      angus: { say: `"St. Angus. South-southwest, two days with a fair wind." He turns a page. "Dairy, mostly, and fruit; the barges come in twice a week. Respectable sort of place, if you like sheep."`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      scalefall: { say: `"Scalefall. The dragon's home, I gather." He has to dig into the very back of the ledger for it, and then squint. "North. Bearing roughly... here. I've not much more than that; the kobolds don't care to chat."`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      tributes: { say: `"Hm. Twenty-six and twenty-five came through on my watch." He turns back a few pages. "Twenty-six bought supplies, asked about Tsuzumi, and sailed east within the week. Twenty-five stayed a good while - worked the Fishery, then signed on with a Crown ship. Last I saw, he was wearing the uniform." He closes the ledger. "Before that is before my time. The older books are in the back, and they're a mess."`, choices: [{ text: "Ask something else.", back: "hello" }] }
     } }
 });
 CUR_FILE = "content/dialogue/lantern_fixer.js";
@@ -2059,11 +2091,15 @@ CUR_FILE = "content/dialogue/marrow.js";
 FS.dialogue("marrow", {
   talk: { label: "Find the forewoman at the Fishery", start: "hello",
     nodes: {
-      hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Well?"]`,
+      hello: { say: `"You want something, or are you just standing in my way?"[if stage:known] She sighs. "Oh, it's you. Go on, then."[/if]`, again: `"Well?"`,
         choices: [
-          { text: "[placeholder: ask about the Fishery]", once: true, fx: [{ k: "affection", n: 2 }], next: "fishery" },
-          { text: "[placeholder: leave]", next: "end" } ] },
-      fishery: { say: `[placeholder: she tells you about the Fishery and its crews]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+          { text: "Ask about the Fishery.", once: true, fx: [{ k: "affection", n: 2 }], next: "fishery" },
+          { text: "Ask about the Lantern Guild.", next: "guild" },
+          { text: "Ask about the waters round here.", next: "waters" },
+          { text: "Leave.", next: "end" } ] },
+      fishery: { say: `"Four crews, six boats, and every fish that comes into this port goes over my tables first. Seal-folk, mostly; a few otters." She grunts. "Hard work. Honest, though, which is more than you can say for most of this town."`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      guild: { say: `"Thieves with lanterns, is what they are. They run the Underdock, and they think they run the docks too." She spits into the water. "Someone down there offers you work, count your fingers after."`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      waters: { say: `"Currents are strange round here. Close in, they behave themselves." She nods out past the end of the jetty. "Go too far out and they get funny. Boats get turned about, or pushed right back where they started. You'd want something better than a skiff for that."`, choices: [{ text: "Ask something else.", back: "hello" }] }
     } }
 });
 CUR_FILE = "content/dialogue/otter_deckhand.js";
@@ -2128,19 +2164,43 @@ CUR_FILE = "content/dialogue/perryn_local.js";
 FS.dialogue("perryn_local", {
   chat: { label: "Chat with the stallholder", start: "hello",
     nodes: {
-      hello: { say: `[placeholder: greeting]`, again: `[placeholder: "Anything else?"]`,
+      hello: { say: `"Morning! Skewers are two coin, and the gossip's free."[if stage:friendly] He's already reaching for one. "Back again? You're getting to be a regular."[/if]`, again: `"Anything else?"`,
         choices: [
-          { text: "[placeholder: ask where the good fruit comes from]", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
-          { text: "[placeholder: ask about his stall]", next: "ned_work" },
-          { text: "[placeholder: ask about his family]", next: "ned_family" },
-          { text: "[placeholder: ask what Perryn is like]", next: "ned_town" },
-          { text: "[placeholder: ask what people are saying]", next: "ned_rumour" },
+          { text: "Ask where the fruit comes from.", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
+          { text: "Ask about the stall.", next: "ned_work" },
+          { text: "Ask where he's from.", next: "ned_family" },
+          { text: "Ask what Perryn is like.", next: "ned_town" },
+          { text: "Ask what people are saying.", next: "ned_rumour" },
+          { text: "Leave.", next: "end" } ] },
+      angus: { say: `"Comes in on the cattle barges from St. Angus, south of here - fruit, milk, cream, all of it. Lovely stuff." He wipes his hands on his apron. "The sheep that come over with it are a stiff lot, mind. Won't touch a skewer if it's been near a pork one."`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      ned_work: { say: `"Fish on a stick. Doesn't get simpler." He turns one over the coals. "Best spot on the street, this; the smell drifts right down to the docks, and every crew that comes in follows their noses straight here. Only trouble is the gulls." One lands on the awning as he says it, and he swats at it with his tongs.`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      ned_family: { say: `"Long way west of here. Further than that skiff of yours would get you, anyhow." He shrugs. "Came over on a proper ship with my old man when I was a lad, and he set up this stall. He's retired now, and I'm stuck with the gulls." [if human]He gives you a look. "Don't see many of us round here, do you?"[else]"Only one of me round here. You get used to the stares."[/if]`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      ned_town: { say: `"Friendly enough, so long as you don't owe anyone." He counts it off on his fingers. "Stay out of the Underdock after dark unless you've got business there. Don't play dice with the otters unless you can stand to lose. And if you need to know anything, old Krayne at the harbour office has it written down somewhere."`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      ned_rumour: { say: `[pick]"Crown ship came in yesterday - all brass and white uniforms. Everyone's on their best behaviour 'til it sails."[|]"Somebody's been nicking rope from the Fishery. Marrow's fit to burst."[|]"Lantern Guild's hiring again, apparently. Mind, they're always hiring."[|]"Gulls had a whole skewer off a customer this morning. Right out of his hand."[/pick]`, choices: [{ text: "Ask something else.", back: "hello" }] }
+    } }
+});
+CUR_FILE = "content/dialogue/retriever.js";
+// The retriever (placeholder text: Writer fills it in). Prose tags: see the npc file and docs/FORMATS.md (Gloryhole partners).
+FS.dialogue("retriever", {
+  talk: { label: "[placeholder: talk to the retriever]", start: "hello",
+    nodes: {
+      hello: { say: `[placeholder: he grins and wags; he got your [retrievertook][if flag:retriever_gave:pussy] and left you a pussy[/if][if flag:retriever_gave:cock] and left you his kind of cock[/if]]`, again: `[placeholder: "Anything else?"]`,
+        choices: [
+          { text: "[placeholder: ask about the wall]", next: "wall" },
           { text: "[placeholder: leave]", next: "end" } ] },
-      angus: { say: `[placeholder: he says it comes off the cattle barges from St. Angus]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      ned_work: { say: `[placeholder: he talks about his stall]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      ned_family: { say: `[placeholder: he talks about his family]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      ned_town: { say: `[placeholder: he talks about Perryn]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] },
-      ned_rumour: { say: `[placeholder: he passes on a rumour]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+      wall: { say: `[placeholder: he talks about the gloryhole]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
+    } }
+});
+CUR_FILE = "content/dialogue/rughar.js";
+// The ringed orc (placeholder text: Writer fills it in). Prose tags: see the npc file and docs/FORMATS.md (Gloryhole partners).
+FS.dialogue("rughar", {
+  talk: { label: "[placeholder: talk to the ringed orc]", start: "hello",
+    nodes: {
+      hello: { say: `[placeholder: he pats his crotch; he still has your [stoleninches] inches[if !flag:stolen_inches] (you got them back)[/if]]`, again: `[placeholder: "Anything else?"]`,
+        choices: [
+          { text: "[placeholder: ask about the wall]", next: "wall" },
+          { text: "[placeholder: leave]", next: "end" } ] },
+      wall: { say: `[placeholder: he talks about the gloryhole]`, choices: [{ text: "[placeholder: ask something else]", back: "hello" }] }
     } }
 });
 CUR_FILE = "content/enemies/cowgirl.js";
@@ -2551,6 +2611,7 @@ CUR_FILE = "content/events/perryn/p_gloryhole.js";
 // Outcomes whose cond fails are skipped and the rest renormalise (so a player with no cock never rolls the size thief). Weights: normal 45 + 25, size thief 10, canine 3 oral + 3 ride, equine 3 oral + 3 ride, cursed 8. The event needs the cock tag, so the pussy and neither branches in the text are never reached.
 // reason: "contagious" marks an outcome that changes your body (the existing TF reason rule). The cursed outcome is unique: it can fire once per game.
 // Dev: #dev=event:p_gloryhole&roll:cursed&choose:0   (roll ids: normal normal_coin size_thief canine_oral canine_ride equine_oral equine_ride cursed)
+// Partners (NPCs once met: content/npcs/retriever.js, clydesdale.js, rughar.js): flags met_<npc>, <npc>_took = the genitals part id he took off you, <npc>_gave = "cock" | "pussy" (what he left you); Rughar: met_size_orc, stolen_inches.
 // canine_oral / equine_oral: the unseen partner goes down on you and you end up with that species' PUSSY. canine_ride / equine_ride: you end up with that species' COCK set (setGenitals sex "f" / "m").
 FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underdock", cond: { tag: "cock" }, cooldown: 8, blurb: "A hole in a wall under the bridge.", warn: "tf", title: "A Gloryhole", h: 1,
     text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.[if tiny]
@@ -2568,13 +2629,13 @@ When it finally lets go, you slide down onto the wet boards. [if tinycock]Your c
 He doesn't look back.`,
           fx: [{ k: "sizeThief" }, { k: "lust", n: -100 }, { k: "status", id: "weak_knees" }, { k: "flag", f: "met_size_orc" }] },
         { id: "canine_oral", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[x]You push your cock through the hole. Someone takes it in their mouth right away and sucks, slow and deep. You come hard, and they keep sucking until you're empty.[|]Someone on the other side takes care of you.[/x] Your groin goes hot and pulls in tight, and it keeps pulling after they let go. The other side goes quiet. You step back and look down. Your cock and balls are gone. In their place is a bitch's pussy, dark, puffy-lipped and already wet. On your way up the planks, you glance back. A golden retriever in a sleeveless shirt is leaning on the far side of the wall, licking his lips, tail going like mad. He catches your eye, grins and winks.`, fx: [{ k: "setGenitals", set: "canine", sex: "f" }] },
+          text: `[x]You push your cock through the hole. Someone takes it in their mouth right away and sucks, slow and deep. You come hard, and they keep sucking until you're empty.[|]Someone on the other side takes care of you.[/x] Your groin goes hot and pulls in tight, and it keeps pulling after they let go. The other side goes quiet. You step back and look down. Your cock and balls are gone. In their place is a bitch's pussy, dark, puffy-lipped and already wet. On your way up the planks, you glance back. A golden retriever in a sleeveless shirt is leaning on the far side of the wall, licking his lips, tail going like mad. He catches your eye, grins and winks.`, fx: [{ k: "flagPart", f: "retriever_took" }, { k: "setGenitals", set: "canine", sex: "f" }, { k: "flag", f: "retriever_gave", v: "pussy" }, { k: "flag", f: "met_retriever" }] },
         { id: "canine_ride", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[x]You push your cock through the hole. Hands pull it deeper, and someone sinks down on it from the other side, hot and tight. They ride you fast, short hard bounces against the planks, until you come.[|]Someone on the other side takes care of you.[/x] Your groin stays hot after, and the base of your cock aches and swells. The other side goes quiet. You step back and look down. You have a furry sheath now, and a red, pointed dog cock sliding out of it with a fat knot at the base. On your way up the planks, you glance back. A golden retriever in a sleeveless shirt is tugging his shorts back up, tail going like mad. He catches your eye, grins and winks.`, fx: [{ k: "setGenitals", set: "canine", sex: "m" }] },
+          text: `[x]You push your cock through the hole. Hands pull it deeper, and someone sinks down on it from the other side, hot and tight. They ride you fast, short hard bounces against the planks, until you come.[|]Someone on the other side takes care of you.[/x] Your groin stays hot after, and the base of your cock aches and swells. The other side goes quiet. You step back and look down. You have a furry sheath now, and a red, pointed dog cock sliding out of it with a fat knot at the base. On your way up the planks, you glance back. A golden retriever in a sleeveless shirt is tugging his shorts back up, tail going like mad. He catches your eye, grins and winks.`, fx: [{ k: "flagPart", f: "retriever_took" }, { k: "setGenitals", set: "canine", sex: "m" }, { k: "flag", f: "retriever_gave", v: "cock" }, { k: "flag", f: "met_retriever" }] },
         { id: "equine_oral", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[x]You push your cock through the hole. A mouth takes it and sucks hard, deep and greedy, until you come.[|]Someone on the other side takes care of you.[/x] Your crotch goes heavy partway through, then hot and loose. When you step back, the other side is empty. You look down. Your cock and balls are gone. You have a mare's pussy now, deep, dark and swollen, and it winks when you clench. On your way up the planks, you glance back. A Clydesdale ducks out from behind the wall, stooping under the bridge, feathered hooves thumping the boards. He licks his lips, catches your eye and winks.`, fx: [{ k: "setGenitals", set: "equine", sex: "f" }] },
+          text: `[x]You push your cock through the hole. A mouth takes it and sucks hard, deep and greedy, until you come.[|]Someone on the other side takes care of you.[/x] Your crotch goes heavy partway through, then hot and loose. When you step back, the other side is empty. You look down. Your cock and balls are gone. You have a mare's pussy now, deep, dark and swollen, and it winks when you clench. On your way up the planks, you glance back. A Clydesdale ducks out from behind the wall, stooping under the bridge, feathered hooves thumping the boards. He licks his lips, catches your eye and winks.`, fx: [{ k: "flagPart", f: "clydesdale_took" }, { k: "setGenitals", set: "equine", sex: "f" }, { k: "flag", f: "clydesdale_gave", v: "pussy" }, { k: "flag", f: "met_clydesdale" }] },
         { id: "equine_ride", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[x]You push your cock through the hole. Hands pull it deeper, and someone sinks down on it from the other side, hot and wet. They ride you hard, slapping against the planks, until you come.[|]Someone on the other side takes care of you.[/x] Your crotch goes heavy partway through and stays heavy. When you step back, the other side is empty. You look down. A thick horse sheath hangs between your legs now, with a mottled, flat-headed horsecock in it and a pair of heavy balls under it. On your way up the planks, you glance back. A Clydesdale ducks out from behind the wall, stooping under the bridge, tugging his trousers back up. He catches your eye and winks.`, fx: [{ k: "setGenitals", set: "equine", sex: "m" }] },
+          text: `[x]You push your cock through the hole. Hands pull it deeper, and someone sinks down on it from the other side, hot and wet. They ride you hard, slapping against the planks, until you come.[|]Someone on the other side takes care of you.[/x] Your crotch goes heavy partway through and stays heavy. When you step back, the other side is empty. You look down. A thick horse sheath hangs between your legs now, with a mottled, flat-headed horsecock in it and a pair of heavy balls under it. On your way up the planks, you glance back. A Clydesdale ducks out from behind the wall, stooping under the bridge, tugging his trousers back up. He catches your eye and winks.`, fx: [{ k: "flagPart", f: "clydesdale_took" }, { k: "setGenitals", set: "equine", sex: "m" }, { k: "flag", f: "clydesdale_gave", v: "cock" }, { k: "flag", f: "met_clydesdale" }] },
         { id: "cursed", w: 8, unique: true, reason: "contagious", cond: { notCurse: "Hair Trigger" },
           text: `You push up to the hole and wait. Nobody comes. Water slaps the pilings. Somewhere above you, a cart rolls over the bridge.\nThen a faint green light comes through the hole, and a smell with it: old sweat, pork fat and cheap rum, warm, like someone just climbed out of a hammock he never washes. Heat settles between your legs and keeps getting heavier.\nYou step back and look down. Whatever you had there is gone. In its place hangs a stranger's: a stubby, circumcised chode, 4 inches long and very thick, with a little steel ring through the tip. Under it sag two fat balls, already slick with sweat. They smell the way the light did.\nYou reach down to check it's real. One touch and it jumps, and you have to grab the wall to keep from coming on the spot.\nOn your way out, a sailor passes you on the planks. You catch yourself staring at the front of his trousers, and you keep staring until he's gone.`,
           fx: [{ k: "hexGenitals", id: "pig", part: "pigpirate_m", curse: ["Hair Trigger", "Hog-Hungry"], orient: "men", cockLen: 4, ballMult: 2.2 }] }
@@ -2971,6 +3032,11 @@ const MIGRATIONS = [
     if (F.tam_loan_repay) { F.tam_loan = true; F.tam_away = true; s.income.tam_ship = { perDay: TAM_LOAN_INCOME, src: "Tam's ship" }; s.crew = (s.crew || []).filter(x => x !== "otter_deckhand"); }
     ["tam_loan_crew", "tam_loan_repay", "tam_loan_repaid"].forEach(k => delete F[k]);
     if (s.npcs && s.npcs.otter_deckhand) delete s.npcs.otter_deckhand.repaid;
+    return s; } },
+  { from: 21, note: "v0.11.4: talk counts ([if firsttalk]); gloryhole partners are NPCs (met flags inferred from canine / equine genitals you already have)", run: s => {
+    s.flags = s.flags || {}; const F = s.flags, g = s.player && s.player.parts && s.player.parts.genitals || "";
+    Object.values(s.npcs || {}).forEach(r => { if (r && r.talks == null && r.met) r.talks = r.met; });
+    [["canine_", "retriever"], ["equine_", "clydesdale"]].forEach(([pre, n]) => { if (g.startsWith(pre) && !F["met_" + n]) { F["met_" + n] = true; F[n + "_gave"] = g.endsWith("_m") ? "cock" : "pussy"; } });
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
@@ -3656,7 +3722,11 @@ function condTrue(name, c, first, th) {
       if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
       return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
     if (p[0] === "wants") return npcWants(p.length >= 2 ? p[1] : curScope().npc);   // [if wants] / [if wants:<npc>]: that NPC is into you (npc field attracted)
+    if (p[0] === "flag" && p.length >= 3) return !!state && String(state.flags[p[1]]) === p[2];   // [if flag:<flag>:<value>] (e.g. flag:retriever_gave:cock)
     if (p[0] === "flag" && p.length >= 2) return !!(state && state.flags[last]);   // [if flag:<flag>] (e.g. tam_funded, tam_gift)
+    if (p[0] === "species" && p.length >= 2) return mainSpecies(c) === last;   // [if species:human] / [if species:otter]: the species most of your body is
+    if (p[0] === "firsttalk") { const n = p.length >= 2 ? p[1] : curScope().npc; return !!(n && npcDef(n) && npcRec(n).talks === 1); }   // the first conversation ever opened with this NPC
+    if (p[0] === "firstvisit" && state.mode === "talk" && state.talk) return npcRec(state.talk.npc).talks === 1;   // inside a talk, firstvisit = firsttalk
     if (p[0] === "firstvisit") return !!state.loc && !(state.visited || {})[state.loc + ":" + state.area];   // first time in this (sub-)area
     if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
   }
@@ -3670,6 +3740,8 @@ function condTrue(name, c, first, th) {
   return hasTag(c, name);
 }
 const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
+// The species most of this body is (the highest-weighted species in derive(); "human" when nothing else is).
+function mainSpecies(c) { const d = derive(c), keys = Object.keys(d.species || {}).sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1)); return d.nonhuman && keys.length ? keys[0] : (keys[0] || "human"); }
 // Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
 const proseRand = () => Math.random();
 // One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
@@ -3715,6 +3787,9 @@ function prose(s, ctx) {
   const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
     ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
   Object.assign(num, thiefVals(th));
+  if (state) { const F = state.flags || {}, G = PARTS.genitals, pn = id => (G[id] ? G[id].name : "");
+    num.stoleninches = F.stolen_inches ? fmtNum(F.stolen_inches) : "0";   // Rughar's haul (the size thief)
+    num.retrievertook = pn(F.retriever_took); num.clydesdaletook = pn(F.clydesdale_took); }   // the genitals the gloryhole partners took off you
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
@@ -4736,7 +4811,8 @@ function applyFx(list, src) {
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
-      case "flag": state.flags[f.f] = true; break;
+      case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
+      case "flagPart": state.flags[f.f] = state.player.parts[f.slot || "genitals"]; break;   // remember which part you have now (before a TF takes it)
       case "unlock": state.flags[f.f] = true; log(`*New destination: ${ISLANDS[f.island].name}.*`); break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
@@ -4772,7 +4848,7 @@ const talksWith = npc => Object.keys(DIALOGUE[npc] || {}).filter(k => k !== "sha
 function startTalk(npc, conv, fromFx) {
   const C = talkDef(npc, conv); if (!C) return false;
   if (!fromFx) { if (!ashore() || !npcsHere().includes(npc) || !talksWith(npc).includes(conv)) return false; state.hand = null; state.turnCount++; advance(C.h == null ? TALK_HOURS : C.h); }
-  state.mode = "talk"; state.scene = null; state.talk = { npc, conv, node: null }; meetNpc(npc); state.leadFrom = state.log.length;
+  state.mode = "talk"; state.scene = null; state.talk = { npc, conv, node: null }; meetNpc(npc); { const r = npcRec(npc); r.talks = (r.talks || 0) + 1; }   // talks: [if firsttalk] state.leadFrom = state.log.length;
   showNode(C.start); return true;
 }
 const npcLabel = npc => (npcDef(npc) ? npcDef(npc).name : "Someone").toUpperCase();

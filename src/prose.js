@@ -35,7 +35,11 @@ function condTrue(name, c, first, th) {
       if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
       return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
     if (p[0] === "wants") return npcWants(p.length >= 2 ? p[1] : curScope().npc);   // [if wants] / [if wants:<npc>]: that NPC is into you (npc field attracted)
+    if (p[0] === "flag" && p.length >= 3) return !!state && String(state.flags[p[1]]) === p[2];   // [if flag:<flag>:<value>] (e.g. flag:retriever_gave:cock)
     if (p[0] === "flag" && p.length >= 2) return !!(state && state.flags[last]);   // [if flag:<flag>] (e.g. tam_funded, tam_gift)
+    if (p[0] === "species" && p.length >= 2) return mainSpecies(c) === last;   // [if species:human] / [if species:otter]: the species most of your body is
+    if (p[0] === "firsttalk") { const n = p.length >= 2 ? p[1] : curScope().npc; return !!(n && npcDef(n) && npcRec(n).talks === 1); }   // the first conversation ever opened with this NPC
+    if (p[0] === "firstvisit" && state.mode === "talk" && state.talk) return npcRec(state.talk.npc).talks === 1;   // inside a talk, firstvisit = firsttalk
     if (p[0] === "firstvisit") return !!state.loc && !(state.visited || {})[state.loc + ":" + state.area];   // first time in this (sub-)area
     if (p[0] === "prej") return p.length === 1 ? prejIs(curScope().npc, state.player) : prejIs(p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if prej] / [if prej:<reaction>] / [if prej:<npc>:<reaction or any>]
   }
@@ -49,6 +53,8 @@ function condTrue(name, c, first, th) {
   return hasTag(c, name);
 }
 const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
+// The species most of this body is (the highest-weighted species in derive(); "human" when nothing else is).
+function mainSpecies(c) { const d = derive(c), keys = Object.keys(d.species || {}).sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1)); return d.nonhuman && keys.length ? keys[0] : (keys[0] || "human"); }
 // Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
 const proseRand = () => Math.random();
 // One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
@@ -94,6 +100,9 @@ function prose(s, ctx) {
   const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
     ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
   Object.assign(num, thiefVals(th));
+  if (state) { const F = state.flags || {}, G = PARTS.genitals, pn = id => (G[id] ? G[id].name : "");
+    num.stoleninches = F.stolen_inches ? fmtNum(F.stolen_inches) : "0";   // Rughar's haul (the size thief)
+    num.retrievertook = pn(F.retriever_took); num.clydesdaletook = pn(F.clydesdale_took); }   // the genitals the gloryhole partners took off you
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {

@@ -143,7 +143,8 @@ function applyFx(list, src) {
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
       case "uncurse": removeCurse(f.id); break;
       case "uncurseAll": p.curses = p.curses.filter(curseLocked); p.kinks = p.kinks.filter(k => p.hex && p.hex.kinkLocked === k); log("*Every curse and kink that can be lifted is lifted.*"); break;
-      case "flag": state.flags[f.f] = true; break;
+      case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
+      case "flagPart": state.flags[f.f] = state.player.parts[f.slot || "genitals"]; break;   // remember which part you have now (before a TF takes it)
       case "unlock": state.flags[f.f] = true; log(`*New destination: ${ISLANDS[f.island].name}.*`); break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)

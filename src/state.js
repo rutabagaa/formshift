@@ -138,6 +138,11 @@ const MIGRATIONS = [
     if (F.tam_loan_repay) { F.tam_loan = true; F.tam_away = true; s.income.tam_ship = { perDay: TAM_LOAN_INCOME, src: "Tam's ship" }; s.crew = (s.crew || []).filter(x => x !== "otter_deckhand"); }
     ["tam_loan_crew", "tam_loan_repay", "tam_loan_repaid"].forEach(k => delete F[k]);
     if (s.npcs && s.npcs.otter_deckhand) delete s.npcs.otter_deckhand.repaid;
+    return s; } },
+  { from: 21, note: "v0.11.4: talk counts ([if firsttalk]); gloryhole partners are NPCs (met flags inferred from canine / equine genitals you already have)", run: s => {
+    s.flags = s.flags || {}; const F = s.flags, g = s.player && s.player.parts && s.player.parts.genitals || "";
+    Object.values(s.npcs || {}).forEach(r => { if (r && r.talks == null && r.met) r.talks = r.met; });
+    [["canine_", "retriever"], ["equine_", "clydesdale"]].forEach(([pre, n]) => { if (g.startsWith(pre) && !F["met_" + n]) { F["met_" + n] = true; F[n + "_gave"] = g.endsWith("_m") ? "cock" : "pussy"; } });
     return s; } }
 ];
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first

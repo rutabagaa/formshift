@@ -261,3 +261,15 @@ A named stream pays coin every day, with a log line, until it is stopped. State:
 - An NPC is away while a schedule `away` entry matches (or after fx `npcAway`). Away NPCs are not in their place, their talks are gone, and events with `npc: <id>` are not dealt. Conds `npcAway: id` / `npcHere: id` are the hook for a later cameo.
 - NPC field `attracted`: a cond on the player's body. When it fails, nothing raises that NPC's affection or lust. Cond `npcWants: id` and prose `[if wants]` / `[if wants:<npc>]` read it.
 - Body conds for it: `presents: "masc" | "fem" | "andro"` (what the body reads as, from its visible parts), `hasCock: true|false`, `hasPussy: true|false`. Tam: `{ presents: "masc" }`. Pell: `{ hasCock: true }`.
+
+## Prose: species, first talk, flag values
+
+- `[if species:<id>]`: the species most of your body is (`human`, `otter`, `canine`...). `[if human]` is the older tag test: true while your body carries the human tag.
+- `[if firsttalk]` / `[if firsttalk:<npc>]`: the first conversation ever opened with this NPC. Inside a talk, `[if firstvisit]` means the same.
+- Fx `{ k: "flag", f, v }` stores a value; `[if flag:<f>:<v>]` tests it. Fx `{ k: "flagPart", f, slot }` stores the part id you have in that slot now (default genitals).
+
+## Gloryhole partners
+
+NPCs in the Underdock (`retriever`, `clydesdale`, `rughar`), each there only once you've met him at the Gloryhole.
+- Flags: `met_retriever` / `met_clydesdale` / `met_size_orc`; `retriever_took` / `clydesdale_took` (the genitals part id he took); `retriever_gave` / `clydesdale_gave` (`cock` or `pussy`); `stolen_inches` (Rughar's haul, a number; cleared when you get them back).
+- Prose: `[retrievertook]`, `[clydesdaletook]` (part names), `[stoleninches]`, `[if flag:retriever_gave:pussy]`, `[if flag:stolen_inches]`.
