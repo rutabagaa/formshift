@@ -117,6 +117,20 @@ function speechRule(rule, s) {
       .replace(/\s{2,}/g, " ").trim();
     const giggles = out.split(" ").map((w, i) => (i > 0 && lineRand(s, i + 13) < sc * 0.25 ? "*hehe* " + w : w)).join(" ");
     return giggles.replace(/[.!?]?$/, m => (m || ".") + " Hehehe."); }
+  // seal: slow and round. Long vowels, soft "mm" and "arf" in the gaps, a sleepy trail-off.
+  if (rule === "seal") {
+    const out = swap(w => w.length > 3 && /[aeiou]/.test(w) ? w.replace(/[aeiou]/, v => v + v) : null, 0.2 + sc * 0.4);
+    const arfs = out.split(" ").map((w, i) => (i > 0 && lineRand(s, i + 17) < sc * 0.2 ? "*arf* " + w : w)).join(" ");
+    return arfs.replace(/[.!?]?$/, m => (m || ".") + (lineRand(s, 6) < 0.3 + sc * 0.4 ? " Mmm..." : "")); }
+  // eel: sibilant and sliding. Esses stretch, sentences end in a hiss, a slow "ssso".
+  if (rule === "eel") {
+    const out = swap(w => /s/.test(w) && w.length > 2 ? w.replace(/s/, "ss") : null, 0.3 + sc * 0.6);
+    return (lineRand(s, 4) < 0.3 + sc * 0.4 ? "Ssso... " : "") + out.replace(/[.!?]?$/, m => (m || ".") + (lineRand(s, 8) < sc * 0.5 ? " *hss*" : "")); }
+  // walrus: gruff and heavy. Short words, "hrm" between them, a rumbling laugh.
+  if (rule === "walrus") {
+    const out = swap(w => w === "i" ? "this walrus" : w === "you" ? "you, little one" : null, 0.15 + sc * 0.3);
+    const hr = out.split(" ").map((w, i) => (i > 0 && lineRand(s, i + 19) < sc * 0.18 ? "*hrm* " + w : w)).join(" ");
+    return hr.replace(/[.!?]?$/, m => (m || ".") + (lineRand(s, 9) < 0.3 + sc * 0.3 ? " Har." : "")); }
   if (rule === "feral") { const N = SPECIES_NOISE[mainSpecies(state.player)] || SPECIES_NOISE._;
     return mapWords((w, i) => (lineRand(s, i) < sc * 0.6 ? N[Math.floor(lineRand(w, i) * N.length)] : w)); }
   return s;

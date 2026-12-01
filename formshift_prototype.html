@@ -214,6 +214,7 @@
   .ecard .ebad { padding: 0 6px 4px; display: flex; flex-wrap: wrap; gap: 3px; min-height: 20px; } .ecard .ebad span { font-size: 10px; background: var(--c-tkmeter-pips-i-bg); border: 1px solid var(--line); border-radius: var(--radius-8px); padding: 0 6px; color: var(--muted); }
   .ecard .esrc { height: 16px; line-height: 16px; font-size: 9.5px; color: var(--muted); text-align: center; background: var(--c-card-src-bg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
   .ecard.common { --ec: var(--c-ecardcommon-); } .ecard.local { --ec: var(--c-ecardlocal-); } .ecard.timed { --ec: var(--c-ecardtimed-); } .ecard.fixed { --ec: var(--c-ecardfixed-); } .ecard.unique { --ec: var(--c-ecardunique-); background: linear-gradient(var(--c-ecardunique-bg), var(--panel2)); }
+  .ecard.sea { --ec: #3a8fd0; background: linear-gradient(#10273a, #0b1620); box-shadow: 0 0 10px rgba(58, 143, 208, .35); } .ecard.sea .eband { background: #1c4a72; color: #cfe8ff; } .ecard.sea .eart { color: #5fb0ee; font-size: 30px; } .ecard.sea.ambush { --ec: var(--c-ecardambush-); border-color: #3a8fd0; }
   .ecard.ambush { --ec: var(--c-ecardambush-); background: linear-gradient(var(--c-ecardambush-bg), var(--c-ecardambush-bg2)); box-shadow: 0 0 12px var(--c-ecardambush-shadow); } .ecard.ambush .et { color: var(--c-ecardambush-et-fg); }
   button, .btn { background: var(--c-button-bg); color: var(--text); border: 1px solid var(--line); padding: 8px 12px; border-radius: var(--radius-5px); cursor: pointer; font-size: 13px; font-family: inherit; }
   button:hover:not(:disabled) { border-color: var(--brass); color: var(--c-0-shadow); }
@@ -563,6 +564,7 @@ html.theme-pc98.prose-plain { --font-prose: Georgia, "Times New Roman", serif; -
   .theme-pc98 #endTurn { box-shadow: none; padding: 6px 18px; }
   .theme-pc98 #eventbar { border: 1px solid var(--pc-line); background: var(--pc-panel); }
   .theme-pc98 .ecard { background: var(--pc-panel2); }
+  .theme-pc98 .ecard.sea { border-color: #3a8fd0; background: var(--pc-panel2); box-shadow: none; } .theme-pc98 .ecard.sea .eband { background: #1c4a72; color: #cfe8ff; } .theme-pc98 .ecard.sea .eart { color: #5fb0ee; }
   .theme-pc98 .ecard.unique, .theme-pc98 .ecard.ambush { background: var(--pc-panel2); box-shadow: none; }
   .theme-pc98 .ecard .eband, .theme-pc98 .ecard .esrc { font-family: var(--font-ui); font-weight: normal; } .theme-pc98 .ecard .et { font-weight: normal; }
   /* hits: one short flash, nothing else moves */
@@ -675,7 +677,7 @@ const FS = {};                    // the public API object; ui.js fills in the r
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
-const POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
+const GAMES = {}, POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {}, TRAITS = {};
@@ -694,6 +696,7 @@ FS.lore = (id, def) => { reg("lore", LORE, id, def); (def.aka || []).forEach(a =
 const LORE_AKA = {};
 FS.curse = (id, def) => reg("curse", CURSES, id, def);
 // FS.pool("cow", { need, form, cards: ["Moo", { card, need }], becomes: { Strike: "Hoof Stamp" }, revert }): form-gated cards a mutation can turn a deck card into (content/pools/).
+FS.game = (id, def) => reg("game", GAMES, id, Object.assign({ stakes: [] }, def, { id }));
 FS.pool = (id, def) => reg("pool", POOLS, id, Object.assign({ cards: [] }, def));
 // FS.item: a consumable with a `card` also makes its item card (named like the item): one copy joins your draw pile in a fight while you carry it (the Pack).
 // An item with `equip` is gear: each copy is its own instance. equip.pool / equip.skill: the cards it can give (one at a time) and the default; equip.protect: a charm.
@@ -782,7 +785,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 31;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 32;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -835,7 +838,7 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
 const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 2, luck: 2, might: -2 }, fennec: { wit: 3, grace: 2, might: -3 }, gnoll: { might: 4, will: 1, wit: -3, charm: -2 },
   otter: { grace: 2, charm: 1, will: -1 }, bull: { might: 4, grace: -2, wit: -1 }, stag: { grace: 2, will: 1, charm: -1 }, demon: { charm: 3, will: -2, luck: 1 },
-  rat: { luck: 3, grace: 1, might: -2 }, corvid: { wit: 2, luck: 2, might: -2 }, pig: { might: 2, will: 2, charm: -2 }, canine: { will: 2, charm: 1 }, equine: { might: 3, grace: 1, wit: -2 } };
+  rat: { luck: 3, grace: 1, might: -2 }, corvid: { wit: 2, luck: 2, might: -2 }, pig: { might: 2, will: 2, charm: -2 }, seal: { will: 1, charm: 1, grace: -2, luck: 1 }, eel: { grace: 3, wit: 1, might: -2 }, walrus: { might: 3, will: 2, grace: -3, charm: -1 }, canine: { will: 2, charm: 1 }, equine: { might: 3, grace: 1, wit: -2 } };
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
@@ -942,6 +945,9 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
   { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
   { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
+  { card: "Seal Strike", cond: { spGte: ["seal", 2] } }, { card: "Seal Surge", cond: { spGte: ["seal", 4] } },
+  { card: "Eel Strike", cond: { spGte: ["eel", 2] } }, { card: "Eel Surge", cond: { spGte: ["eel", 4] } },
+  { card: "Walrus Strike", cond: { spGte: ["walrus", 2] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
   { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Pig Surge", cond: { spGte: ["pig", 4] } },
   { card: "Take Their Shape", cond: { corrGte: 20 } }, { card: "Settle Into It", cond: { tag: "mixed" } }, { card: "Wicked Pull", cond: { corrGte: 40 } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
@@ -1053,7 +1059,7 @@ const MASTURBATE_MIN_PCT = 0.3, LUST_MAX = 100;
 const FLEE_FOE_STAT = 3;
 // Colours for [cockcolor] [skincolor] [furcolor]. A genitals / covering part may carry its own `color`; otherwise the species default here; otherwise DEFAULT_COLORS.
 // A character may override with c.colors = { cock, skin, fur }.
-const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
+const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", seal: "grey", eel: "dark", walrus: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
 const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown" };
 // Presentation: what a body reads as, from its visible parts: masculine, feminine or neutral. score = the sum of tag weights over the body's derived tags
 // plus number rows ([max exclusive, weight], first row the value is under); score >= threshold: masculine (he), <= -threshold: feminine (she), else neutral (they).
@@ -1089,6 +1095,11 @@ const TALK_HOURS = 1;   // a conversation costs this many hours unless the conve
 // Speech filters rewrite the player's dialogue lines (the original is shown struck through). First match wins; a hand-written choice `alt` always beats them.
 // Only quoted (spoken) choice labels are filtered, inside the quotes. rule: stammer | bimbo | drunk | goblin | fennec | gnoll | feral (src/dialogue.js). The species voices and feral scale with how many visible parts are non-human.
 // The three convict species have their own voices (cond mainSpecies); any other mostly-beast body gets feral, with its species' noises (SPECIES_NOISE). Plain humans: none.
+// Gambling (Phase C, content/games/): the odds are shown in words, never numbers. A table's chance is its base + a stat bonus + a streak bonus (see betChance in src/scenes.js).
+const ODDS_WORDS = [[0.2, "long odds"], [0.36, "against you"], [0.46, "a little against you"], [0.54, "close to even"], [0.64, "in your favour"], [1, "good odds"]];
+const BET_MIN = 0.08, BET_MAX = 0.92;   // no bet is ever a sure thing, or hopeless
+const NUKI_SHIP_REDEEM = 300;   // coin to buy back a ship you wagered (flag ship_wagered), or work it off at Nuki's House
+const NUKI_DEBT_CAP = 150;   // the high table will not seat you while you owe Nuki this much or more
 const SPEECH_FILTERS = [
   { id: "stammer", cond: { curse: "Hair Trigger" }, rule: "stammer" },
   { id: "drunk", cond: { status: "drunk" }, rule: "drunk" },
@@ -1096,10 +1107,13 @@ const SPEECH_FILTERS = [
   { id: "goblin", cond: { mainSpecies: "goblin" }, rule: "goblin" },
   { id: "fennec", cond: { mainSpecies: "fennec" }, rule: "fennec" },
   { id: "gnoll", cond: { mainSpecies: "gnoll" }, rule: "gnoll" },
+  { id: "seal", cond: { mainSpecies: "seal" }, rule: "seal" },
+  { id: "eel", cond: { mainSpecies: "eel" }, rule: "eel" },
+  { id: "walrus", cond: { mainSpecies: "walrus" }, rule: "walrus" },
   { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
 ];
 const SPECIES_NOISE = { canine: ["*wuff*", "*arf*"], rat: ["*squeak*", "*chitter*"], pig: ["*oink*", "*snort*"], bull: ["*snort*", "*mmrf*"], equine: ["*nicker*", "*whinny*"],
-  corvid: ["*caw*", "*krr*"], otter: ["*chirp*", "*squeak*"], stag: ["*snort*", "*bell*"], demon: ["*hss*"], _: ["*grr*", "*huff*"] };
+  corvid: ["*caw*", "*krr*"], otter: ["*chirp*", "*squeak*"], seal: ["*arf*", "*orrk*"], eel: ["*hiss*", "*glub*"], walrus: ["*bellow*", "*hroo*"], stag: ["*snort*", "*bell*"], demon: ["*hss*"], _: ["*grr*", "*huff*"] };
 CUR_FILE = "content/tags/tags.js";
 // Card / curse / status keywords. Shown in a card's tooltip (long hover, or long press on a phone) with this rules line.
 // Fields: text (the rules line), boosts (effect kinds this tag's stat adds to: dmg lust mental block), stat (+1 per STAT_CARD_DIV points),
@@ -1373,6 +1387,45 @@ FS.species("demon", {
     pussy: ["[x]Your demon pussy is flushed and hot to the touch, and it glows faintly orange between the folds. You work two fingers into the [vdepth], [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You stroke the slick, glowing lips of your demon pussy and steam curls off your fingers. You dip in to the knuckle, then deeper, a [vdepth] heat gripping you.[|]You spend a long hot minute taking the edge off.[/x]"],
     climaxCock: "[x]You come with a low groan, and warm cum spatters the stones.[|]You finish with a low, warm shudder.[/x]",
     climaxPussy: "[x]You come with a roar. The glow flares and wet heat floods your hand.[|]You finish with a low, warm shudder.[/x]"
+  }
+});
+CUR_FILE = "content/parts/eel.js";
+// The eel species (Phase C): a moray / eel-morph, long, dark, with sharp little teeth and a body that coils. Source: the Moray (content/enemies/moray.js), a sea ambush near the wrecks.
+// Placeholder descs. A lithe, wet, wiry body; "aquatic" tag; the tail is a long finned eel tail.
+FS.part("head", "eel", { name: "eel head", noun: "face", species: "eel", tags: ["eel", "fanged"],
+    desc: `[placeholder] Your face is long and flat, with wide-set pale eyes, a broad mouth and rows of small, needle-fine teeth.`,
+    tf: `[placeholder] Your face flattens and lengthens, your eyes go pale and your teeth come in thin and sharp.` });
+FS.part("covering", "eel", { name: "eel skin", noun: "skin", color: "olive-black", species: "eel", tags: ["eel", "slick", "scaled"],
+    desc: `[placeholder] Smooth, scaleless, mottled olive-black skin covers you, always slick, with a faint pale lateral line down each side.`,
+    tf: `[placeholder] Your skin slicks over, smooth and scaleless and mottled dark.` });
+FS.part("arms", "eel", { name: "finned arms", noun: "arms", species: "eel", tags: ["eel"], cards: ["Coil"],
+    desc: `[placeholder] Your arms are long and boneless-looking, with thin webbing between the fingers and a low fin along the forearm.`,
+    tf: `[placeholder] Your arms lengthen and loosen, and a thin fin runs up each forearm.` });
+FS.part("lowerBody", "eel", { name: "eel legs", noun: "legs", species: "eel", tags: ["eel", "aquatic", "biped"], heightMod: 4,
+    desc: `[placeholder] Your legs are long and smooth, fused almost together from hip to knee and loosely webbed below.`,
+    tf: `[placeholder] Your legs lengthen and smooth, and the thighs press together as if they wanted to be one.`,
+    passives: [{ id: "slick", text: "Slick: start every combat with 2 block.", mods: { openBlock: 2 } }] });
+FS.part("tail", "eel", { name: "eel tail", noun: "tail", species: "eel", tags: ["eel", "tailed", "longtail"],
+    desc: `[placeholder] A long, finned tail trails behind you, [if large]longer than you are tall[else]as long as you are tall[/if], and coils when you stand still.`,
+    tf: `[placeholder] A long finned tail unrolls out of the base of your spine.` });
+FS.genitals("eel", {
+  m: ["eel cock", "cock", ["cock", "male", "eel"], `[placeholder] Your eel cock is long and thin and ridged, [cockadj] and [girthadj], and it moves a little on its own.`],
+  f: ["eel pussy", "pussy", ["pussy", "female", "eel"], `[placeholder] Your eel pussy is a narrow, slick, clasping slit, [vdepth] and [vloose], that tightens by itself.`],
+  cards: ["Charm"]
+});
+FS.species("eel", {
+  label: "eel-morph",
+  endow: {"cockLen":7,"vagDepth":8,"vagLoose":2},
+  shape: {"girth":0.15,"ball":0.15,"flare":1,"flareName":""},
+  tfPriority: ["tail","covering","head","arms","lowerBody","wings","horns","genitals"],
+  form: { name: "Eel-morph", species: "eel", height: 182, torso: "wiry",
+            parts: { head: "eel", covering: "eel", arms: "eel", lowerBody: "eel", tail: "eel", wings: "none" },
+            desc: "Long, dark and slick." },
+  relieve: {
+    cock: ["[placeholder] You coil a hand around your long eel cock and it winds back round your fingers, [cockadj] and slick."],
+    pussy: ["[placeholder] Your eel pussy clenches around two fingers on its own, narrow and slick, [vdepth]."],
+    climaxCock: "[placeholder] You come with a long hiss, tail lashing.",
+    climaxPussy: "[placeholder] You come with a long hiss, tail lashing and thighs locked together."
   }
 });
 CUR_FILE = "content/parts/fennec.js";
@@ -1719,6 +1772,46 @@ FS.species("rat", {
     climaxPussy: "[x]You come with a squeak that echoes down the tunnel, soaking your hand, heels kicking.[|]You finish with a quick, high squeak.[/x]"
   }
 });
+CUR_FILE = "content/parts/seal.js";
+// The seal species (Phase C): a chonky seal-morph. Fat, blubbery, slick-skinned, with a thick heavy tail, paw-flippers and a big belly. Good in water, slow on land
+// (the lowerBody carries the "slow" tag, like a heavy taur: local moves take time). Source: the Seal Matron at sea (content/enemies/seal_matron.js).
+// All descs are placeholders: Writer fills them in. Use body tags ([if fat], [if slow], [if bigbust]...) for variety.
+FS.part("head", "seal", { name: "seal head", noun: "face", species: "seal", tags: ["seal", "whiskered"],
+    desc: `[placeholder] Your face is a round, whiskered seal's face, with big dark eyes, a damp black nose and no ears to speak of, [if fat]set in a soft double chin[else]just a little jowly[/if].`,
+    tf: `[placeholder] Your face rounds out, your nose goes black and wet, and your ears close up into two small slits.` });
+FS.part("covering", "seal", { name: "slick seal skin", noun: "skin", color: "grey", species: "seal", tags: ["seal", "slick", "furred"],
+    desc: `[placeholder] Short, dense, silvery-grey fur lies flat over a thick layer of blubber, [pick]always faintly slick[|]smooth as wet stone[/pick].`,
+    tf: `[placeholder] Short silver-grey fur sleeks over you, and a layer of blubber settles in under it.` });
+FS.part("arms", "seal", { name: "paw-flippers", noun: "flippers", species: "seal", tags: ["seal", "flippered"], cards: ["Flipper Slap"],
+    desc: `[placeholder] Your arms end in broad paw-flippers: webbed, dark-padded, with short blunt claws.`,
+    tf: `[placeholder] Your hands broaden and web into paw-flippers, the fingers fusing into thick, dark-padded paddles.` });
+FS.part("lowerBody", "seal", { name: "seal legs", noun: "legs", species: "seal", tags: ["seal", "aquatic", "slow", "fat"], heightMod: -10,
+    desc: `[placeholder] Your legs are short, thick and padded, ending in broad flipper-feet. They carry you across dry land at a waddle, [if slow]slowly[/if]; in water you would be a different animal.`,
+    tf: `[placeholder] Your legs thicken and shorten, your feet spread into broad flippers, and your hips go heavy and soft.`,
+    passives: [{ id: "blubber", text: "Blubber: start every combat with 3 block.", mods: { openBlock: 3 } }] });
+FS.part("tail", "seal", { name: "thick seal tail", noun: "tail", species: "seal", tags: ["seal", "tailed", "thicktail"],
+    desc: `[placeholder] A thick, heavy, blunt tail trails behind you, [if fat]wide as your thigh[else]strong and muscular[/if].`,
+    tf: `[placeholder] A thick, heavy tail swells out above your rump, blunt and strong.` });
+FS.genitals("seal", {
+  m: ["seal cock", "cock", ["cock", "male", "seal"], `[placeholder] Your seal cock lives in a slit in the blubber and slides out slick when you are excited: [cockadj] and [girthadj], with [ballobj]-sized balls tucked inside.`],
+  f: ["seal pussy", "pussy", ["pussy", "female", "seal"], `[placeholder] Your seal pussy is a plump, slick slit, [vdepth] and [vloose], hidden in soft folds.`],
+  cards: ["Charm"]
+});
+FS.species("seal", {
+  label: "seal-morph",
+  endow: {"cockLen":5,"vagDepth":6,"vagLoose":2},
+  shape: {"girth":0.25,"ball":0.2,"flare":1,"flareName":""},
+  tfPriority: ["covering","tail","arms","lowerBody","head","wings","horns","genitals"],
+  form: { name: "Seal-morph", species: "seal", height: 160, torso: "obese",
+            parts: { head: "seal", covering: "seal", arms: "seal", lowerBody: "seal", tail: "seal", wings: "none" },
+            desc: "Round, slick and slow on land." },
+  relieve: {
+    cock: ["[placeholder] You slide your seal cock out of its slit and work it slowly with a flipper, [cockadj] and slick."],
+    pussy: ["[placeholder] You part the soft folds of your seal pussy and rub until you are slick and shaking."],
+    climaxCock: "[placeholder] You come with a low, sleepy bark, belly quivering.",
+    climaxPussy: "[placeholder] You come with a low, sleepy bark, belly quivering and flippers kneading the boards."
+  }
+});
 CUR_FILE = "content/parts/stag.js";
 // The stag species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -1807,6 +1900,48 @@ FS.trait("gold_ring", { name: "gold ring", desc: `(placeholder) A small gold rin
 // Mudge: a slob. Clothes don't stay on him (an hourly chance to shed a worn item).
 FS.trait("slob", { name: "slob", stats: { charm: -1 }, desc: `(placeholder) Clothes never stay on this body for long.`,
   strips: { chance: 0.03, text: "(placeholder) You absently peel off your [item] and leave it in your pack. It's too hot for it anyway." } });
+CUR_FILE = "content/parts/walrus.js";
+// The walrus species (Phase C): a walrus bull, huge, tusked, wrinkled, with a thick blubbery build. Source: the Walrus Bull (content/enemies/walrus_bull.js), a sea ambush near the wrecks.
+// Placeholder descs. The tusks sit in the horns slot but are NOT tagged horned (no horn scenes fire). Slow on land ("slow" tag), fat, strong.
+FS.part("head", "walrus", { name: "walrus head", noun: "face", species: "walrus", tags: ["walrus", "whiskered"],
+    desc: `[placeholder] Your face is broad and heavy, with a bristling whiskered muzzle, small deep-set eyes and a thick, wrinkled brow.`,
+    tf: `[placeholder] Your face broadens and your muzzle bristles with thick whiskers, your brow wrinkling heavy over your eyes.` });
+FS.part("covering", "walrus", { name: "wrinkled hide", noun: "hide", color: "pink-brown", species: "walrus", tags: ["walrus", "slick", "furred"],
+    desc: `[placeholder] Thick, wrinkled, pink-brown hide, sparsely furred, lies over a deep layer of blubber.`,
+    tf: `[placeholder] Your skin thickens into a wrinkled pink-brown hide, the fur thinning to a short bristle.` });
+FS.part("arms", "walrus", { name: "walrus flippers", noun: "flippers", species: "walrus", tags: ["walrus", "flippered"], cards: ["Tusk Jab"],
+    desc: `[placeholder] Your arms are thick and strong and end in broad, wrinkled flippers.`,
+    tf: `[placeholder] Your arms thicken and your hands spread into broad, wrinkled flippers.` });
+FS.part("lowerBody", "walrus", { name: "walrus legs", noun: "legs", species: "walrus", tags: ["walrus", "aquatic", "slow", "fat"], heightMod: 0,
+    desc: `[placeholder] Your legs are thick, short and heavy, ending in broad flipper-feet; on land you lumber.`,
+    tf: `[placeholder] Your legs thicken and shorten, your feet spreading into heavy flippers.`,
+    passives: [{ id: "bulk", text: "Bulk: start every combat with 4 block.", mods: { openBlock: 4 } }] });
+FS.part("horns", "walrus", { name: "walrus tusks", noun: "tusks", species: "walrus", tags: ["walrus", "tusked"],
+    desc: `[placeholder] Two long ivory tusks curve down from your upper lip.`,
+    tf: `[placeholder] Two long ivory tusks push down out of your upper lip.` });
+FS.part("tail", "walrus", { name: "walrus tail", noun: "tail", species: "walrus", tags: ["walrus", "tailed"],
+    desc: `[placeholder] A short, blunt stub of a tail sits over your rump.`,
+    tf: `[placeholder] A short, blunt tail stub forms over your rump.` });
+FS.genitals("walrus", {
+  m: ["walrus cock", "cock", ["cock", "male", "walrus"], `[placeholder] Your walrus cock is [cockadj] and [girthadj], hidden in a thick sheath, with heavy balls the size of [ballobj] deep in the blubber.`],
+  f: ["walrus pussy", "pussy", ["pussy", "female", "walrus"], `[placeholder] Your walrus pussy is a thick-lipped, slick slit, [vdepth] and [vloose].`],
+  cards: ["Charm"]
+});
+FS.species("walrus", {
+  label: "walrus-morph",
+  endow: {"cockLen":9,"vagDepth":7,"vagLoose":3},
+  shape: {"girth":0.3,"ball":0.35,"flare":1,"flareName":""},
+  tfPriority: ["horns","head","covering","arms","lowerBody","tail","wings","genitals"],
+  form: { name: "Walrus-morph", species: "walrus", height: 200, torso: "obese",
+            parts: { head: "walrus", covering: "walrus", arms: "walrus", lowerBody: "walrus", tail: "walrus", horns: "walrus", wings: "none" },
+            desc: "Huge, tusked and slow on land." },
+  relieve: {
+    cock: ["[placeholder] You work your thick walrus cock out of its sheath and stroke it slow and heavy, [cockadj] and [girthadj]."],
+    pussy: ["[placeholder] You rub your thick-lipped walrus pussy with a flipper until your belly shakes."],
+    climaxCock: "[placeholder] You come with a deep bellow, belly rolling.",
+    climaxPussy: "[placeholder] You come with a deep bellow, belly rolling and tusks scraping the boards."
+  }
+});
 CUR_FILE = "content/cards/base.js";
 // Ordinary cards: the 10-slot baseline (Strike x5, Guard x3, Flirt, Focus) and the part / rule signature cards that replace slots in it.
 // One card is played per turn, so each card is worth a whole turn. Fields: text, fx, replaces (card id or list: the slot it takes; else a spare Strike or Guard),
@@ -1938,6 +2073,23 @@ FS.card("Udder Sway", { tags: ["Cow", "Milk"], fx: [{ k: "block", n: 5 }, { k: "
 FS.card("Giggle", { junk: true, tags: ["Bimbo"], fx: [{ k: "selfLust", n: 3 }, { k: "selfMental", n: -2 }], text: "[placeholder] You giggle. Gain 3 lust. Lose 2 Mental." });
 FS.card("Blow a Kiss", { tags: ["Bimbo"], fx: [{ k: "lust", n: 9 }, { k: "selfLust", n: 2 }], text: "[placeholder] Apply 9 lust. Gain 2 lust." });
 FS.card("Airhead", { junk: true, tags: ["Bimbo"], fx: [{ k: "block", n: 2 }, { k: "selfMental", n: -3 }], text: "[placeholder] Gain 2 block. Lose 3 Mental. What were you doing?" });
+CUR_FILE = "content/cards/sea_tf.js";
+// Phase C species cards: Strike / Surge (DECK_RULES in src/constants.js) and the pool cards (content/pools/seal.js, eel.js, walrus.js). Placeholder numbers.
+FS.card("Seal Strike", { tf: true, sp: "seal", replaces: "Strike", fx: [{ k: "dmg", n: 6, scale: { sp: "seal", n: 1 } }, { k: "block", n: 5 }, { k: "pressure", form: "seal", n: 1 }], text: "Deal 6 damage, +1 per seal part (up to +4). Gain 5 block. +1 seal pressure." });
+FS.card("Seal Surge", { tf: true, sp: "seal", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 9, scale: { sp: "seal", n: 1 } }, { k: "block", n: 9 }, { k: "pressure", form: "seal", n: 1 }], text: "Deal 9 damage, +1 per seal part (up to +4). Gain 9 block. +1 seal pressure. Cooldown 2." });
+FS.card("Eel Strike", { tf: true, sp: "eel", replaces: "Strike", fx: [{ k: "dmg", n: 8, scale: { sp: "eel", n: 1 } }, { k: "lust", n: 3 }, { k: "pressure", form: "eel", n: 1 }], text: "Deal 8 damage, +1 per eel part (up to +4). Apply 3 lust. +1 eel pressure." });
+FS.card("Eel Surge", { tf: true, sp: "eel", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 10, scale: { sp: "eel", n: 1 } }, { k: "block", n: 5 }, { k: "weaken" }, { k: "pressure", form: "eel", n: 1 }], text: "Deal 10 damage, +1 per eel part (up to +4). Gain 5 block. The target's next attack deals half. +1 eel pressure. Cooldown 2." });
+FS.card("Walrus Strike", { tf: true, sp: "walrus", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "walrus", n: 1 } }, { k: "block", n: 4 }, { k: "pressure", form: "walrus", n: 1 }], text: "Deal 9 damage, +1 per walrus part (up to +4). Gain 4 block. +1 walrus pressure." });
+FS.card("Walrus Surge", { tf: true, sp: "walrus", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 13, scale: { sp: "walrus", n: 1 } }, { k: "block", n: 7 }, { k: "pressure", form: "walrus", n: 1 }], text: "Deal 13 damage, +1 per walrus part (up to +4). Gain 7 block. +1 walrus pressure. Cooldown 2." });
+// pool cards (mutations a seal / eel / walrus body turns your cards into)
+FS.card("Flipper Slap", { fx: [{ k: "dmg", n: 8 }, { k: "lust", n: 3 }], text: "[placeholder] Deal 8 damage. Apply 3 lust." });
+FS.card("Blubber Wall", { fx: [{ k: "block", n: 11 }], text: "[placeholder] Gain 11 block." });
+FS.card("Slick Slide", { fx: [{ k: "block", n: 5 }, { k: "draw", n: 1 }], text: "[placeholder] Gain 5 block. Draw 1." });
+FS.card("Coil", { fx: [{ k: "block", n: 6 }, { k: "weaken" }], text: "[placeholder] Gain 6 block. The target's next attack deals half." });
+FS.card("Static Kiss", { fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 9 }], text: "[placeholder] Deal 5 damage. Apply 9 lust." });
+FS.card("Tusk Jab", { fx: [{ k: "dmg", n: 11 }], text: "[placeholder] Deal 11 damage." });
+FS.card("Tusk Bellow", { fx: [{ k: "block", n: 5 }, { k: "weaken" }], text: "[placeholder] Gain 5 block. The target's next attack deals half." });
+FS.card("Haul Out", { cd: 2, fx: [{ k: "block", n: 12 }, { k: "heal", n: 3 }], text: "[placeholder] Gain 12 block. Heal 3. Cooldown 2." });
 CUR_FILE = "content/cards/takeover.js";
 // LUST TAKEOVER cards: never in the deck. As Lust climbs during a fight, ordinary cards in the hand and draw pile are swapped for these (see updateTakeover).
 // They revert when the fight ends. level = first takeover level that can produce it. needAny: only appears if the body has one of those tags.
@@ -1969,6 +2121,66 @@ FS.pool("demon", { need: { spGte: ["demon", 1] }, form: "demon",
 CUR_FILE = "content/pools/lust.js";
 // The lust pool: anyone, while Lust runs high (so a max-Lust break can drop Throb in). Sticky: it stays until cleansed.
 FS.pool("lust", { need: { lustGte: 60 }, form: null, revert: false, cards: ["Throb", "Feverish Change"] });
+CUR_FILE = "content/pools/sea.js";
+// The seal, eel and walrus mutation pools (Phase C): what those bodies turn your cards into. Strike / Surge for each are DECK_RULES entries (src/constants.js).
+FS.pool("seal", { need: { spGte: ["seal", 1] }, form: "seal", cards: ["Flipper Slap", "Blubber Wall", "Slick Slide"], becomes: { Strike: "Flipper Slap", Guard: "Blubber Wall", Focus: "Slick Slide" } });
+FS.pool("eel", { need: { spGte: ["eel", 1] }, form: "eel", cards: ["Coil", "Static Kiss"], becomes: { Guard: "Coil", Flirt: "Static Kiss" } });
+FS.pool("walrus", { need: { spGte: ["walrus", 1] }, form: "walrus", cards: ["Tusk Jab", "Tusk Bellow", "Haul Out"], becomes: { Strike: "Tusk Jab", Focus: "Tusk Bellow", Guard: "Haul Out" } });
+CUR_FILE = "content/games/chohan.js";
+// Gambling tier 2 (Phase C): cho-han in the tanuki parlour on the veranda. Call even (cho) or odd (han). Light mechanic: a streak (up to +3 wins in a row, +4 chance each) and "watch the dealer" (a free
+// scene choice that sets flag streak_chohan to 2 so the next call is a little better). Luck helps. One stake is on credit: a loss adds debt to Nuki (fx debt, cond debtGte).
+FS.game("chohan", { name: "Cho-Han", tier: "parlour", chance: 0.46, stat: "luck", statPer: 0.015, streak: 0.04, h: 1,
+  win: `[placeholder] The cup lifts. [pick]Two dice, and the sum is what you called.[|]The tanuki dealer reads the dice aloud and pushes your winnings over without looking at you.[/pick]`,
+  lose: `[placeholder] The cup lifts. [pick]The sum is the other one.[|]The dealer clicks her tongue, sympathetic as a cat.[/pick]`,
+  stakes: [
+    { id: "cho20", text: "Call cho (even), 20 coin", coin: 20, pay: 2 },
+    { id: "han50", text: "Call han (odd), 50 coin", coin: 50, pay: 2, chance: 0.44 },
+    { id: "credit", text: "Call it on credit, 60 coin on Nuki's tab", needDebtLt: NUKI_DEBT_CAP, chance: 0.44, why: "Nuki will not extend you more credit.",
+      win: { text: `[placeholder] The tab stays clean, and the dealer slides you the winnings with a small, professional smile.`, fx: [{ k: "coin", n: 60 }] },
+      lose: { text: `[placeholder] The dealer writes a number in a ledger with a very small brush. "Nuki will be so pleased to see you again," she says.`, fx: [{ k: "debt", n: 60 }] } }
+  ] });
+CUR_FILE = "content/games/nuki_table.js";
+// Gambling tier 3 (Phase C): Nuki's high table, in Nuki's House. He does not want your coin so much as your company: anything you can put on the cloth can be a stake, and a loss takes it.
+// Stakes: coin, inches (cock), bust, a whole size, a curse (win: lifted; lose: a worse one), your shape (a loss turns you toward the seal form), three days of service (the Nuki's Servant curse), and your ship (a loss sets flag ship_wagered: buy it back for NUKI_SHIP_REDEEM).
+// Odds are in words only. Placeholder text and numbers: Writer fills it in. Use body tags in the texts.
+FS.game("nuki_table", { name: "Nuki's Table", tier: "high", chance: 0.45, stat: "wit", statPer: 0.01, h: 1,
+  win: `[placeholder] The cards turn, and the table goes quiet. Nuki smiles as if he'd planned it.`,
+  lose: `[placeholder] The cards turn, and Nuki sighs, so sorry, and reaches for what you put up.`,
+  stakes: [
+    { id: "gold", text: "Stake 100 coin", coin: 100, pay: 2 },
+    { id: "inches", text: "Stake two inches of your cock", cond: { tag: "cock" }, chance: 0.44,
+      win: { text: `[placeholder] The house adds two. [if tinycock]You are no longer small.[else]It's a pleasant weight in your hand.[/if]`, fx: [{ k: "grow", what: "cock", n: 2 }] },
+      lose: { text: `[placeholder] Nuki's assistant measures out two inches with a very small ruler. You feel them go. [if bigcock]You can spare them.[else]You were not exactly spoilt.[/if]`, fx: [{ k: "grow", what: "cock", n: -2 }] } },
+    { id: "bust", text: "Stake a cup size", cond: { tag: "breasts" }, chance: 0.44,
+      win: { text: `[placeholder] The house adds two sizes. You fill the front of your clothes.`, fx: [{ k: "grow", what: "bust", n: 2 }] },
+      lose: { text: `[placeholder] A cup size leaves you with a warm, drawing pull. You feel lighter.`, fx: [{ k: "grow", what: "bust", n: -1 }] } },
+    { id: "size", text: "Stake a whole size", chance: 0.38,
+      win: { text: `[placeholder] The room drops away below you. Nuki looks up at you, delighted.`, fx: [{ k: "grow", what: "size", n: 1 }] },
+      lose: { text: `[placeholder] The room swells around you. Nuki looks down at you, delighted.`, fx: [{ k: "grow", what: "size", n: -1 }] } },
+    { id: "curse", text: "Stake a curse you carry (lifted if you win)", cond: { hasCurse: true }, chance: 0.5,
+      win: { text: `[placeholder] The curse lifts off you like smoke. Nuki fans it away, a little disappointed.`, fx: [{ k: "uncurse", id: "any" }] },
+      lose: { text: `[placeholder] "Another one for the collection," says Nuki, and a new curse settles on your skin.`, fx: [{ k: "curse", id: "Hypersensitive" }] } },
+    { id: "shape", text: "Stake your shape", chance: 0.42,
+      win: { text: `[placeholder] Nuki pays out in coin and a long look at what you are.`, fx: [{ k: "coin", n: 80 }] },
+      lose: { text: `[placeholder] Something in the cloth takes your measure. A slick, heavy warmth runs through you, and your body begins to remember being a seal.`, fx: [{ k: "tf", form: "seal", n: 1 }] } },
+    { id: "service", text: "Stake three days in Nuki's service", chance: 0.5,
+      win: { text: `[placeholder] Nuki pays out grandly, and writes you down as a friend of the house.`, fx: [{ k: "coin", n: 150 }, { k: "flag", f: "nuki_friend" }] },
+      lose: { text: `[placeholder] A little bell rings somewhere in the house. A tanuki attendant bows to you. "This way, guest."`, fx: [{ k: "curse", id: "Nuki's Servant" }] } },
+    { id: "ship", text: "Stake your ship", cond: { notFlag: "ship_wagered" }, chance: 0.4, why: "Your ship is already in Nuki's hands.",
+      win: { text: `[placeholder] The deed to a very large boat is pushed across the cloth to you, and Nuki's smile goes thin.`, fx: [{ k: "coin", n: 400 }] },
+      lose: { text: `[placeholder] A tanuki clerk writes your ship's name on a card and carries it away on a tray.`, fx: [{ k: "flag", f: "ship_wagered" }] } }
+  ] });
+CUR_FILE = "content/games/shells.js";
+// Gambling tier 1 (Phase C): the street shell game on Tsuzumi's pier. Cheap, small stakes, wit helps. Format: docs/FORMATS.md, "Gambling".
+// FS.game(id, { name, tier, chance, stat, statPer, streak, h, win, lose, again, stakes: [{ id, text, coin, pay, chance, cond, win: { text, fx, next }, lose: {...} }] })
+// The scene that hosts it (content/scenes/gambling.js, game: "shells") lists the stakes as choices, each shown with its odds in words. Placeholder text: Writer fills it in.
+FS.game("shells", { name: "Shell Game", tier: "street", chance: 0.38, stat: "wit", statPer: 0.03, h: 1,
+  win: `[placeholder] [pick]You follow the right shell and tap it. The little pea is under it.[|]The dealer lifts it with a sigh. The pea is there, and your coin is back, doubled.[/pick]`,
+  lose: `[placeholder] [pick]You tap a shell. It's empty. The dealer's grin doesn't change.[|]You were sure it was the left one. It was not the left one.[/pick]`,
+  stakes: [
+    { id: "s3", text: "Bet 3 coin", coin: 3, pay: 2 },
+    { id: "s10", text: "Bet 10 coin", coin: 10, pay: 2, chance: 0.34, win: { text: `[placeholder] A small crowd cheers you. The dealer, less so.` } }
+  ] });
 CUR_FILE = "content/curses/broodmother.js";
 // Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.curse("Broodmother", { noRemove: true, tags: ["Curse", "Instinct"], icon: "\u2665", brief: "Built to breed", needTag: "pussy", bodyTags: ["brooding"], stats: { will: 1, grace: -1 }, mods: { startBlock: 1 }, cards: ["Mother's Ward"],
@@ -2067,6 +2279,14 @@ CUR_FILE = "content/curses/nose_ring.js";
 // A lock accessory: locks (slots) + lockSp "bull" hold every cow part in those slots as it is (other parts can still turn cow); lockGrowth stops a size shrinking.
 FS.curse("Nose Ring", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u25CE", brief: "Easy to lead", locks: ["head", "lowerBody"], lockSp: "bull", lockForm: "bull", mods: { lustTakenVs_bull: 25 }, stats: { grace: -1 },
   text: "[placeholder] A ring through your nose, just right for leading you by. Your cow head and legs stay as they are. Bulls inflict 25% more lust on you. Grace -1." });
+CUR_FILE = "content/curses/nukis_servant.js";
+// Lasting effect (Phase C). A lost service stake at Nuki's high table (content/games/nuki_table.js): three days in Nuki's House, no leaving. Placeholder text.
+FS.curse("Nuki's Servant", { removeCost: 120, tags: ["Curse"], icon: "\u2616", brief: "In service at Nuki's House", bodyTags: ["servant"], days: 3, noLeave: "tsuzumi",
+    noLeaveWhy: "[placeholder] A tanuki attendant steps into the gangway, smiling. You are not finished here.",
+    daily: [{ k: "lust", n: 15 }],
+    look: `(placeholder) A small paper tag with Nuki's crest is pinned to you, [if cock]just above your crotch[else]over your heart[/if].`,
+    endText: `(placeholder) Your three days are done. The attendant bows and takes the tag.`,
+    text: "[placeholder] You are in Nuki's service for three days. You cannot sail from Tsuzumi, and you start each day a little more worked up." });
 CUR_FILE = "content/curses/rut.js";
 FS.curse("Rut", { removeCost: 15, tags: ["Curse", "Instinct"], compelLust: 50, icon: "\u2668", brief: "You get carried away", cards: ["Rutting Shove"], stats: { might: 1, charm: 1, wit: -2 }, text: "While Lust is 50+, your sexual cards are compelled. Rutting Shove takes a Guard slot. Might +1, Charm +1, Wit -2 (a smaller hand)." });
 FS.card("Rutting Shove", { tags: ["Instinct"], replaces: "Guard", fx: [{ k: "dmg", n: 11 }, { k: "lust", n: 4 }, { k: "selfLust", n: 5 }], text: "Deal 11 damage. Apply 4 lust. Gain 5 lust." });
@@ -2234,6 +2454,22 @@ CUR_FILE = "content/scenes/core.js";
 FS.scene("escape", { text: `You get clear of the trouble, and you keep [pick]moving[|]walking[|]going[/pick] until you're sure it isn't following.` });
 
 FS.scene("rest", { text: `You find somewhere to sit and stay there a while, until your [legs] stop aching.`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }, { k: "lust", n: -4 }] });
+CUR_FILE = "content/scenes/gambling.js";
+// Gambling scenes on Tsuzumi (Phase C): three tables, by tier. Each lists its game's stakes as choices (scene field game: <id>, content/games/*.js).
+// Placeholder prose: Writer fills it in. Debt to Nuki: state.debt (fx debt, conds debtGte / debtLt); the high table also lets you pay it off, and buy back a wagered ship.
+FS.scene("svc_shells", { game: "shells", text: `[placeholder: a street dealer on the pier with three shells and a pea, working a crowd of tourists. [if tiny]You have to stand on a crate to see.[/if]]`,
+  choices: [{ text: "Walk away", decline: true }] });
+FS.scene("svc_chohan", { game: "chohan", text: `[placeholder: the tanuki parlour. Tatami, lanterns, a dealer with a cup and two dice, and a quiet that costs money.][if flag:streak_chohan] You have been reading the dealer's hands.[/if]`,
+  choices: [
+    { text: "Watch the dealer's hands for a round", fx: [{ k: "flag", f: "streak_chohan", v: 2 }], h: 1, next: "svc_chohan" },
+    { text: "Settle your tab", cond: { debtGte: 1, coinGte: 1 }, why: "You owe nothing, or have nothing.", fx: [{ k: "debt", n: -60 }, { k: "coin", n: -60 }], next: "svc_chohan" },
+    { text: "Walk away", decline: true }] });
+FS.scene("svc_nuki_table", { game: "nuki_table", text: `[placeholder: Nuki's House, the high table. A low lacquered table covered in green cloth, and Nuki himself sat at the far end, tiny, round and delighted. "Stay, stay," he says, "I do so like it when guests stay." He looks you over, [if size:tiny]all of you, from very high up[else][if sizegte:large]all of you, up and up[else]all of you[/if][/if], and does not mention the money. [if cock]His eyes rest a moment on your crotch.[else][if breasts]His eyes rest a moment on your chest.[/if][/if]]`,
+  choices: [
+    { text: "Settle your tab with Nuki (60 coin)", cond: { debtGte: 1, coinGte: 60 }, why: "You owe nothing, or can't pay it.", fx: [{ k: "debt", n: -60 }, { k: "coin", n: -60 }], next: "svc_nuki_table" },
+    { text: "Buy your ship back (300 coin)", cond: { flag: "ship_wagered", coinGte: 300 }, ifUnmet: "hide", fx: [{ k: "coin", n: -300 }, { k: "unflag", f: "ship_wagered" }], next: "svc_nuki_table" },
+    { text: "Work off your ship (a day in Nuki's service)", cond: { flag: "ship_wagered" }, ifUnmet: "hide", fx: [{ k: "unflag", f: "ship_wagered" }, { k: "curse", id: "Nuki's Servant" }] },
+    { text: "Leave the table", decline: true }] });
 CUR_FILE = "content/scenes/gear_shops.js";
 // Gear shops (Phase B). Prices are placeholders: gear is a sidegrade (a stat up, another down, or a card), so none of it is a must-buy.
 FS.scene("svc_outfitter", { text: `[placeholder: a cramped outfitter's stall, racks of vests and gloves and one dress form with a corset laced on it. The outfitter eyes your frame before your coin. NPC name TBD]`,
@@ -2866,6 +3102,22 @@ FS.scene("lose_minotaur", { text: `You hit the dirt and stay there. The minotaur
 [x]He spits in his palm, slicks his cock and lines up. [if pussy]He finds your pussy and shoves in, all that hot bull stretching you open until his balls slap against you.[else]He pushes against your ass until it gives, then works himself in an inch at a time, grunting, until his balls press against you.[/if] Then he ruts. No rhythm, no care, only long hard strokes that shove you forward through the grass. He snorts hot breath on your neck. When he comes he bellows and holds himself deep, and you feel it pump into you, more and more, until it leaks out around him and runs down your thighs.
 He pulls out with a wet sound and pats your rump. "Good," he says, and walks off.[|]He grinds against you, slow and heavy, until he bellows and soaks your back. Then he pats your rump and walks off.[/x]
 You lie there a long while. Your skin is hot all over. When you sniff your wrist, the musk is coming off you too.`, fx: [{ k: "mental", n: -4 }, { k: "stretch", n: 2, unless: "pussy" }] });
+CUR_FILE = "content/enemies/moray.js";
+// The Moray: a long, dark eel-woman out of the wreck-water, a sea ambush (content/ship.js). A loss turns you toward the eel form (the source of the eel species). Placeholder text and numbers.
+FS.card("Needle Bite", { replaces: "Strike", fx: [{ k: "dmg", n: 9 }, { k: "lust", n: 4 }], text: "Deal 9 damage. Apply 4 lust." });
+FS.card("Constrict", { tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }, { k: "tf", form: "eel", n: 1, chance: 0.3 }], text: "Deal 10 damage. Apply 12 lust. A 3 in 10 chance a part turns eel. Wound up a turn ahead. Cooldown 3." });
+FS.card("Shock", { replaces: "Flirt", fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 8 }, { k: "weaken" }], text: "Deal 5 damage. Apply 8 lust. The target's next attack deals half." });
+FS.enemy("moray", { name: "Moray", species: "eel", archetype: "coiling lurker", sex: "f", hp: 34, reason: "converter", size: "large",
+    nums: { vag: 4.0, ass: 1.8, mouth: 1.6 },
+    body: { form: "eel", sex: "f", pro: "she", height: 190, coin: 14 },
+    tags: ["eel", "aquatic", "tailed"], kinkTags: ["wet", "tail", "tentacles"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "eel", n: 1 },
+    lust: { max: 38, resist: 0, likes: ["tailed", "slick"], dislikes: [], note: "[placeholder] Patient, slick, and quick when it matters." },
+    desc: `[placeholder: a long, dark eel-woman rising out of the water beside the hull, her lower half still coiled below the surface, her pale eyes fixed on [if tailed]your tail[else]your legs[/if].]`,
+    mental: 22, weak: "lust", goal: "lust", moves: ["Needle Bite", "Constrict", "Shock"] });
+FS.scene("win_moray", { npc: "moray", text: `[placeholder: win scene, Moray. She sinks halfway back into the water, unhurt, and watches you with her head tilted.]`,
+  choices: [{ text: "Take the pearl she was guarding", fx: [{ k: "coin", n: 16 }] }, { text: "Let her coil round you", fx: [{ k: "lust", n: -35 }, { k: "tf", form: "eel", n: 1 }] }, { text: "Leave her to the wreck" }] });
+FS.scene("lose_moray", { npc: "moray", text: `[placeholder: loss scene, Moray. She winds her whole length around you and pulls you down to the rail. [if fits:ass]She finds you open enough, and uses it.[else][if toobig:ass]She tries, and gives up on the first try, and uses her tongue instead.[/if][/if]]`,
+  fx: [{ k: "coin", n: -5 }, { k: "lust", n: 25 }] });
 CUR_FILE = "content/enemies/orc.js";
 FS.card("Heavy Swing", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
 FS.card("Haymaker", { tele: true, cd: 3, fx: [{ k: "dmg", n: 20 }], text: "Deal 20 damage. Wound up a turn ahead. Cooldown 3." });
@@ -2913,6 +3165,75 @@ FS.enemy("pig_pirate", { name: PIG_PIRATE_NAME, species: "pig", archetype: "pira
 
 FS.scene("win_pig_pirate", { text: `[placeholder: win scene, the pig pirate]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 15 }] }, { text: "Walk away" }] });
 FS.scene("lose_pig_pirate", { text: `[placeholder: loss scene, the pig pirate]`, fx: [{ k: "mental", n: -4 }, { k: "coin", n: -10 }] });
+CUR_FILE = "content/enemies/seal_matron.js";
+// The Seal Matron: a huge, soft, slick seal-woman on a rock, a sea ambush (content/ship.js). A loss turns you toward the seal form (the source of the seal species). Placeholder text and numbers.
+FS.card("Blubber Bump", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 3 }], text: "Deal 8 damage. Gain 3 block." });
+FS.card("Warm Roll", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust", n: 10 }, { k: "tf", form: "seal", n: 1, chance: 0.3 }], text: "Deal 12 damage. Apply 10 lust. A 3 in 10 chance a part turns seal. Wound up a turn ahead. Cooldown 3." });
+FS.card("Seal Hug", { replaces: "Flirt", fx: [{ k: "lust", n: 11 }, { k: "block", n: 4 }], text: "Apply 11 lust. Gain 4 block." });
+FS.enemy("seal_matron", { name: "Seal Matron", species: "seal", archetype: "sunning matron", sex: "f", hp: 42, reason: "converter", size: "large",
+    nums: { vag: 3.2, ass: 2.4, mouth: 2.2 },
+    body: { form: "seal", sex: "f", pro: "she", height: 168, coin: 18 },
+    tags: ["seal", "fat", "aquatic"], kinkTags: ["fat", "musky", "wet", "big"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "seal", n: 1 },
+    lust: { max: 45, resist: 0.05, likes: ["fat", "slow"], dislikes: ["thin"], note: "[placeholder] Soft, slick and in no hurry." },
+    desc: `[placeholder: a huge, slick, grey seal-woman sprawled across a wet rock, belly rolling, tail thick as a barrel, [if fat]giving your own soft shape a long, approving look[else]giving you a long, hungry look[/if].]`,
+    mental: 24, weak: "lust", goal: "lust", moves: ["Blubber Bump", "Warm Roll", "Seal Hug"] });
+FS.scene("win_seal_matron", { npc: "seal_matron", text: `[placeholder: win scene, Seal Matron. She flops back on her rock, laughing, and pats the wet stone beside her.]`,
+  choices: [{ text: "Take her pearls", fx: [{ k: "coin", n: 14 }] }, { text: "Lie down in the warm with her", fx: [{ k: "lust", n: -40 }, { k: "tf", form: "seal", n: 1 }], next: "seal_matron_lie" }, { text: "Leave her to her rock" }] });
+FS.scene("seal_matron_lie", { npc: "seal_matron", text: `[placeholder: you lie against her blubber and the rock goes warm. [if fat]You fit against her as if you'd been cast from the same mould.[else]She gathers you in, soft on every side.[/if] [if size:tiny]You are tiny against her, a pup against a barrel.[/if]]` });
+FS.scene("lose_seal_matron", { npc: "seal_matron", text: `[placeholder: loss scene, Seal Matron. She rolls on top of you, slick and heavy, and the sea slaps the rock. [if bigger_than_npc]You are bigger than she is, and it makes no difference.[else]She is a lot of seal and you are not very much.[/if] [if toobig:mouth]There's more of her than your mouth can take, and she keeps going until it does.[/if]]`,
+  fx: [{ k: "coin", n: -6 }, { k: "lust", n: 20 }] });
+CUR_FILE = "content/enemies/size_thief.js";
+// The Size-Thief: Rughar, the buff orc from the Underdock gloryhole (p_gloryhole outcome size_thief, flag met_size_orc), now roaming Perryn's Underdock
+// (content/areas/perryn.js ambush list: needs flag met_size_orc, cooldown 36 hours). Placeholder text and numbers: Writer fills the prose in.
+// His deck is about taking size: Siphon and Take a Little More shrink your cock (or your bust, with no cock), Measure Up guards. A loss: the Size-Drained curse (src/combat.js sizeThief).
+// Win scenes are size-aware (conds on your size and capacity); the loss scene has a variant per size and per body.
+FS.card("Greedy Grip", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 6 }], text: "Deal 7 damage. Apply 6 lust." });
+FS.card("Siphon", { fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 8 }, { k: "grow", what: "auto", n: -1 }], text: "Deal 4 damage. Apply 8 lust. Take an inch from your cock (or a bit of your bust)." });
+FS.card("Measure Up", { replaces: "Guard", fx: [{ k: "block", n: 8 }, { k: "weaken" }], text: "Gain 8 block. The target's next attack deals half." });
+FS.card("Take a Little More", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "grow", what: "auto", n: -2 }], text: "Deal 12 damage. Take two inches from your cock (or your bust). Wound up a turn ahead. Cooldown 3." });
+FS.enemy("size_thief", { name: "Buff orc", species: "human", archetype: "greedy heavy", sex: "m", hp: 46, reason: "contagious", size: "huge",
+    nums: { cockLen: 14, girth: 3.6, ass: 2.6, mouth: 3.4 },
+    body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 230, torso: "stocky", coin: 20, numbers: { cockLen: 14 } },
+    tags: ["orc", "muscle", "big"], kinkTags: ["big", "huge", "sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 45, resist: 0.1, likes: ["small"], dislikes: [], note: "[placeholder] Likes them small, and smaller after." },
+    desc: `[placeholder: the buff orc from the gloryhole, tusks and a gold ring, [if cock][if tiny]looking you over like a snack[else]looking you up and down and stopping at your crotch[/if][else]looking you up and down and stopping at your chest[/if]. He cracks his knuckles and smiles.]`,
+    mental: 24, weak: "lust", goal: "lust", moves: ["Greedy Grip", "Siphon", "Measure Up", "Take a Little More"] });
+
+FS.scene("win_size_thief", { npc: "size_thief", text: `[placeholder: win scene, the buff orc. He ends up on his back against the planks, tusks showing, [pick]breathing hard[|]laughing at himself[/pick].]
+[if much_smaller_than_npc]He is a lot bigger than you are, and he knows it hasn't helped.[else][if bigger_than_npc]You are no bigger than he is, but you won.[else]You are the bigger one, for once, and he goes quiet about it.[/if][/if]
+"Take it," he says, and waves a hand at his own crotch. "That's how it works, isn't it?"`,
+  choices: [
+    { text: "Take back what he took", cond: { flag: "stolen_inches" }, fx: [{ k: "returnInches" }] },
+    { text: "Take a little of his size for yourself", cond: { tag: "cock" }, fx: [{ k: "grow", what: "cock", n: 2 }, { k: "grow", what: "balls", n: 1 }] },
+    { text: "Take a little of his size for yourself", cond: { notTag: "cock" }, fx: [{ k: "grow", what: "bust", n: 1 }, { k: "grow", what: "ass", n: 1 }] },
+    { text: "Make him take you instead (it will stretch you)", cond: { fitsStretch: "ass", tooBig: "ass" }, fx: [{ k: "stretch", n: 2, hole: "ass" }, { k: "lust", n: -40 }], next: "win_size_thief_ass" },
+    { text: "Make him take you", cond: { fits: "ass" }, fx: [{ k: "lust", n: -40 }], next: "win_size_thief_ass" },
+    { text: "Take his purse", fx: [{ k: "coin", n: 24 }] },
+    { text: "Walk away" }] });
+FS.scene("win_size_thief_ass", { npc: "size_thief", text: `[placeholder: you make him go slow. [if toobig:ass]He is far too much for you, and you stop him halfway until your body gives.[else][if fits:ass]He fits you, just, and he is careful.[/if][/if] [if gaped]You are still open from before.[/if]]` });
+
+FS.scene("lose_size_thief", { npc: "size_thief", text: `[placeholder: loss scene, the buff orc. He pins you against the Underdock wall and takes his time.]
+[if much_smaller_than_npc]You are so much smaller than he is that he barely has to hold you.[else][if smaller_than_npc]He is bigger than you, and he lets you feel it.[else]He has a size on you, but not much of one, and he makes up for it.[/if][/if]
+[if cock][if tiny]He looks at what you've got and laughs, kindly, and takes it anyway.[else][if sizegte:large]There's plenty of you to take, and he takes it by the handful.[else]He takes a long, slow, sure pull, and you feel the inches leave.[/if][/if][if bigcock] You are well hung, and you are not by the end.[/if][else]There's nothing to pull from your crotch, so he takes it from your chest instead, one deep suck at a time.[/if]
+[if toobig:ass]He turns you round and tries to fit himself in, and fails, and keeps trying until your body gives and the planks are wet.[else][if fits:ass]He takes you from behind, slow and sure, and you take all of it.[/if][/if]
+[placeholder: he leaves a mark on you, a gold ring pressed to your skin, and walks off with his hands in his pockets.]`,
+  fx: [{ k: "sizeThief" }, { k: "lust", n: -60 }, { k: "coin", n: -12 }, { k: "flag", f: "met_size_orc" }] });
+CUR_FILE = "content/enemies/walrus_bull.js";
+// The Walrus Bull: a huge tusked bull hauled out on a wreck-spit, a sea ambush (content/ship.js). A loss turns you toward the walrus form (the source of the walrus species). Placeholder text and numbers.
+FS.card("Tusk Charge", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Crushing Roll", { tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }, { k: "lust", n: 8 }, { k: "tf", form: "walrus", n: 1, chance: 0.3 }], text: "Deal 18 damage. Apply 8 lust. A 3 in 10 chance a part turns walrus. Wound up a turn ahead. Cooldown 3." });
+FS.card("Bull Bellow", { replaces: "Guard", fx: [{ k: "block", n: 10 }, { k: "weaken" }], text: "Gain 10 block. The target's next attack deals half." });
+FS.enemy("walrus_bull", { name: "Walrus Bull", species: "walrus", archetype: "tusked bruiser", sex: "m", hp: 52, reason: "converter", size: "giant",
+    nums: { cockLen: 12, girth: 3.4, ass: 2.8, mouth: 3.0 },
+    body: { form: "walrus", sex: "m", pro: "he", height: 215, coin: 20, numbers: { cockLen: 12 } },
+    tags: ["walrus", "fat", "aquatic", "big", "muscle"], kinkTags: ["huge", "big", "musky", "fat"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "walrus", n: 1 },
+    lust: { max: 50, resist: 0.15, likes: ["small"], dislikes: [], note: "[placeholder] Huge, slow, and very sure of himself." },
+    desc: `[placeholder: a vast tusked bull walrus on a wet spit, whiskers bristling, flippers like hams, [if tiny]looking at you the way you'd look at a fish[else]looking you over without hurry[/if].]`,
+    mental: 28, weak: "lust", goal: "hp", moves: ["Tusk Charge", "Crushing Roll", "Bull Bellow"] });
+FS.scene("win_walrus_bull", { npc: "walrus_bull", text: `[placeholder: win scene, Walrus Bull. He heaves himself back with a groan and a rumbling laugh.]`,
+  choices: [{ text: "Take his ivory chips", fx: [{ k: "coin", n: 22 }] }, { text: "Take what he offers (it will stretch you)", cond: { fitsStretch: "ass", tooBig: "ass" }, fx: [{ k: "stretch", n: 2, hole: "ass" }, { k: "lust", n: -40 }] }, { text: "Take what he offers", cond: { fits: "ass" }, fx: [{ k: "lust", n: -40 }] }, { text: "Leave him on his spit" }] });
+FS.scene("lose_walrus_bull", { npc: "walrus_bull", text: `[placeholder: loss scene, Walrus Bull. He pins you under his bulk. [if much_smaller_than_npc]Next to him you are tiny, and he can't help noticing.[/if] [if toobig:ass]He is far too big for you, and he is not gentle about finding out.[else][if fits:ass]You are barely big enough for him, and he is careful about it, for a walrus.[/if][/if]]`,
+  fx: [{ k: "coin", n: -8 }, { k: "lust", n: 20 }] });
 CUR_FILE = "content/islands/jungle.js";
 // PLACEHOLDER island: a very large jungle, the next island to write. Locked until found (sea event sea_jungle_smoke, or f_jungle_view on Scalefall).
 FS.island("jungle", { name: "(Jungle Isle)", short: "(Jungle Isle)", dock: "landing",
@@ -3012,6 +3333,9 @@ FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
         ] } }
     },
     services: [
+      { text: "Try the shell game on the pier", scene: "svc_shells", h: 1 },
+      { text: "Sit down in the tanuki parlour", scene: "svc_chohan", h: 1 },
+      { text: "Take a seat at Nuki's table", scene: "svc_nuki_table", h: 1, reqs: [{ cond: { debtLt: NUKI_DEBT_CAP }, why: "You owe Nuki too much. The clerk won't seat you until you settle your tab." }] },
       { text: "Browse the curio stall", scene: "svc_curios", h: 1 },
       { text: "Book a room (10 coin)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
     ] });
@@ -3041,6 +3365,7 @@ FS.areas("perryn", {
           { enemy: "goblin_f", w: 2, escape: { text: "Shove past her", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } },
           { enemy: "otter", w: 2, escape: { text: "Talk him down", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
           { enemy: "fennec", w: 2, escape: { text: "Out-think her", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
+          { enemy: "size_thief", w: 1, cooldown: 36, cond: { flag: "met_size_orc" }, escape: { text: "Slip him in the crowd", cond: { anyOf: [{ statGte: { grace: 7 } }, { statGte: { wit: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
           { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
         ] } },
   fishery: { name: "Fishery", danger: "rough",
@@ -3488,6 +3813,10 @@ FS.event("sea_jungle_smoke", { r: "local", w: 3, at: "sea", cond: { notFlag: "fo
 CUR_FILE = "content/sea_events/sea_lights.js";
 FS.event("sea_lights", { r: "timed", at: "sea", time: ["night"], blurb: "Pale lights under the water.", title: "Lights Under the Water", h: 1, text: `[placeholder: pale lights drift under the keel]`,
     choices: [{ text: "Lean over and look", fx: [{ k: "mental", n: 3 }, { k: "lust", n: 5 }] }, { text: "Keep away from the side" }] });
+CUR_FILE = "content/sea_events/sea_seal_rock.js";
+// A sea event (blue card): a rock of basking seals. A second, gentler source of the seal species. Placeholder text.
+FS.event("sea_seal_rock", { r: "local", at: "sea", blurb: "A rock of basking seals.", title: "Seal Rock", h: 2, warn: "tf", text: `[placeholder: a flat rock crowded with basking seals, grey and fat and shining wet. [if fat]They shuffle over to make room for you.[else]They watch you without much interest.[/if]]`,
+    choices: [{ text: "Row in and lie among them", fx: [{ k: "tf", form: "seal", n: 1 }, { k: "lust", n: -10 }] }, { text: "Toss them a fish", fx: [{ k: "mental", n: 2 }] }, { text: "Row on" }] });
 CUR_FILE = "content/sea_events/sea_squall.js";
 FS.event("sea_squall", { r: "common", at: "sea", blurb: "A squall is coming.", title: "A Squall", h: 1, text: `[placeholder: a squall comes down on the ship]`,
     choices: [{ text: "Ride it out", check: { stat: "grace", dc: 8 }, pass: { text: `[placeholder: you keep the ship steady]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: the sea throws you across the deck]`, fx: [{ k: "hp", n: -6 }] } }] });
@@ -3508,7 +3837,10 @@ FS.sea({ name: "At sea", desc: `Open water; [if night]the stars are out in their
     { enemy: "goblin_m", w: 2, escape: { text: "Outrun them", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
     { enemy: "goblin_f", w: 1, escape: { text: "Outrun them", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
     { enemy: "otter", w: 2, escape: { text: "Bluff them off", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
-    { enemy: "fennec", w: 1, escape: { text: "Out-sail her", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
+    { enemy: "fennec", w: 1, escape: { text: "Out-sail her", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
+    { enemy: "seal_matron", w: 1, escape: { text: "Steer wide of the rock", cond: { anyOf: [{ statGte: { wit: 5 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
+    { enemy: "moray", w: 1, escape: { text: "Keep clear of the wreck-water", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
+    { enemy: "walrus_bull", w: 1, escape: { text: "Row past his spit", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } }
   ] } });
 
 FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9, "perryn-jungle": 14, "stangus-jungle": 12, "tsuzumi-jungle": 12, "scalefall-jungle": 10 });
@@ -3551,7 +3883,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, debt: 0, ambushAt: {}, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -3716,7 +4048,8 @@ const MIGRATIONS = [
     return s; } },
   { from: 30, note: "v0.14: lasting effects (curses with durations, daily body fx, ticks) and worn gear with tags, stats, fit and cursed locks: every body gets curseT / tickAt clocks; curses you already carry start their clock now", run: s => {
     saveBodies(s).forEach(c => { fillWearDefaults(c); });
-    return s; } }
+    return s; } },
+  { from: 31, note: "v0.15: gambling debt (state.debt) and per-enemy ambush cooldown clocks (state.ambushAt)", run: s => { s.debt = s.debt || 0; s.ambushAt = s.ambushAt || {}; return s; } }
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // the v0.13 body numbers and their defaults (migration 29 and validate): belly by build, cock girth x1, no stretch, no gape
@@ -3736,6 +4069,7 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
+  s.debt = Math.max(0, s.debt || 0); s.ambushAt = s.ambushAt || {};
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
     c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; fillBodyDefaults(c); fillWearDefaults(c); syncChest(c);
@@ -4047,6 +4381,8 @@ function checkCond(k, c) {
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
+  if (k.debtGte != null && (state.debt || 0) < k.debtGte) return false;   // debt to Nuki (fx debt)
+  if (k.debtLt != null && (state.debt || 0) >= k.debtLt) return false;
   // bounty (on the body) and rep: bountyGte / bountyLt: N (Crown) or { faction: N }; wanted / notWanted: faction; bountyAfford: faction (you can pay it off); repGte: { faction: N }
   { const fv = v => (typeof v === "object" ? Object.entries(v) : [["crown", v]]);
     if (k.bountyGte != null && !fv(k.bountyGte).every(([f, n]) => bountyOf(f, c) >= n)) return false;
@@ -5039,7 +5375,8 @@ function removeKink(id) {
 // ---------------------------------------------------------------- body-changing event effects (the Gloryhole and its comebacks)
 // Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches (the big orc who took them recurs in other events; flag met_size_orc).
 function sizeThief() {
-  const p = state.player, b = p.body; if (!derive(p).tags.has("cock") || p.hex) return;
+  const p = state.player, b = p.body; if (p.hex) return;
+  if (!derive(p).tags.has("cock")) { if (growBody(p, "bust", -1)) log(`*He takes a size off you. It comes out of your chest.*`); return; }   // no cock: the drain takes from the bust instead (the Size-Drained curse is cock-only)
   if (!p.curses.includes("Size-Drained")) addCurse("Size-Drained");   // the orc leaves a drain on you for a few days (content/curses/size_drained.js)
   if (b.cockLen < 3) {
     const sp = PARTS.genitals[p.parts.genitals].species || "human", f = PARTS.genitals[sp + "_f"] ? sp + "_f" : "human_f";
@@ -5746,8 +6083,9 @@ function sceneChoices() {
   return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: prose(c.text), ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
     check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
-function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
+function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry; game: <id> lists that table's stakes)
   const out = [];
+  if (s.game && GAMES[s.game]) GAMES[s.game].stakes.forEach(st => out.push(betChoice(GAMES[s.game], st)));
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { if (CURSES[id].noRemove) return; const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
     if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
     else out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
@@ -5776,6 +6114,7 @@ function chooseScene0(i) {
     if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
     return true;
   }
+  if (ch.bet) { playBet(ch, sid); return true; }
   const cn = nextScene(ch.next);   // branch lists are decided as you choose, before the fx change anything
   applyFx(ch.fx || [], "choice");
   if (ch.xp) gainXpOnce(sid + ":" + i, ch.xp);   // xp: N on a choice: one-time XP for the run
@@ -5797,6 +6136,30 @@ function rollOutcome(list) {
   applyFx(pick.fx || [], "choice");
   if (pick.xp) gainXpOnce("roll:" + pick.id, pick.xp);   // xp: N on an outcome: one-time XP
   if (pn && state.mode !== "combat" && state.mode !== "end") runScene(pn, null, true);
+}
+// ---- Gambling (Phase C). A scene with game: "<id>" lists that table's stakes (content/games/*.js) as choices; each carries bet: { game, stake }.
+// Chance = the stake's (or table's) base + (stat - 5) x statPer + streak x wins in a row (capped at 3), kept between BET_MIN and BET_MAX. The choice shows the odds in WORDS only.
+// A coin stake wins pay x its coin (net coin x (pay - 1)) or loses it; win / lose carry { text, fx, next }. After a bet you stay at the table (the same scene) unless an outcome says next.
+const oddsWords = c => (ODDS_WORDS.find(o => c < o[0]) || ODDS_WORDS[ODDS_WORDS.length - 1])[1];
+function betChance(g, st) {
+  let c = st.chance != null ? st.chance : g.chance;
+  if (g.stat) c += (statOf(state.player, g.stat) - 5) * (g.statPer || 0.02);
+  if (g.streak) c += Math.min(3, state.flags["streak_" + g.id] || 0) * g.streak;
+  return clamp(c, BET_MIN, BET_MAX);
+}
+function betChoice(g, st) {
+  const cond = { allOf: [st.cond || {}].concat(st.coin ? [{ coinGte: st.coin }] : [], st.needDebtLt ? [{ debtLt: st.needDebtLt }] : []) };
+  return { text: `${st.text} (${oddsWords(betChance(g, st))})`, cond, why: st.why || (st.coin ? `You need ${st.coin} coin.` : "You can't put that up."), bet: { game: g.id, stake: st.id }, h: st.h || g.h || 1 };
+}
+function playBet(ch, sid) {
+  const g = GAMES[ch.bet.game], st = g.stakes.find(x => x.id === ch.bet.stake), won = rand() < betChance(g, st), O = (won ? st.win : st.lose) || {};
+  const k = "streak_" + g.id; state.flags[k] = won ? (state.flags[k] || 0) + 1 : 0;
+  if (st.coin) state.player.coin = Math.max(0, state.player.coin + (won ? st.coin * ((st.pay || 2) - 1) : -st.coin));
+  log(prose(O.text || (won ? g.win : g.lose) || ""));
+  applyFx(O.fx || [], "choice");
+  const pn = nextScene(O.next);
+  if (state.mode === "combat" || state.mode === "end") return;
+  runScene(pn || g.again || sid, null, true);
 }
 function applyFx(list, src) {
   list.forEach(f => {
@@ -5839,6 +6202,7 @@ function applyFx(list, src) {
       case "hexGenitals": hexGenitals(f); break;
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;
+      case "debt": { state.debt = Math.max(0, (state.debt || 0) + f.n); log(`*${state.debt ? US.debtNow(state.debt) : US.debtClear}*`); break; }   // fx { k: "debt", n }: what you owe Nuki (cond debtGte / debtLt)
       case "capacity": growHole(p, f.hole, f.n == null ? 1 : f.n); break;   // fx { k: "capacity", hole: "vag" | "ass" | "mouth", n }: the hole's permanent capacity +n steps (negative tightens), clamped
       case "curse": addCurse(f.pool || f.id); break;
       case "learn": if (learnCard(p, f.card)) log(`*New card: ${f.card}.*`); break;   // a card written into your deck for good (keepOnSwap cards stay with you in a swap)
@@ -6015,6 +6379,20 @@ function speechRule(rule, s) {
       .replace(/\s{2,}/g, " ").trim();
     const giggles = out.split(" ").map((w, i) => (i > 0 && lineRand(s, i + 13) < sc * 0.25 ? "*hehe* " + w : w)).join(" ");
     return giggles.replace(/[.!?]?$/, m => (m || ".") + " Hehehe."); }
+  // seal: slow and round. Long vowels, soft "mm" and "arf" in the gaps, a sleepy trail-off.
+  if (rule === "seal") {
+    const out = swap(w => w.length > 3 && /[aeiou]/.test(w) ? w.replace(/[aeiou]/, v => v + v) : null, 0.2 + sc * 0.4);
+    const arfs = out.split(" ").map((w, i) => (i > 0 && lineRand(s, i + 17) < sc * 0.2 ? "*arf* " + w : w)).join(" ");
+    return arfs.replace(/[.!?]?$/, m => (m || ".") + (lineRand(s, 6) < 0.3 + sc * 0.4 ? " Mmm..." : "")); }
+  // eel: sibilant and sliding. Esses stretch, sentences end in a hiss, a slow "ssso".
+  if (rule === "eel") {
+    const out = swap(w => /s/.test(w) && w.length > 2 ? w.replace(/s/, "ss") : null, 0.3 + sc * 0.6);
+    return (lineRand(s, 4) < 0.3 + sc * 0.4 ? "Ssso... " : "") + out.replace(/[.!?]?$/, m => (m || ".") + (lineRand(s, 8) < sc * 0.5 ? " *hss*" : "")); }
+  // walrus: gruff and heavy. Short words, "hrm" between them, a rumbling laugh.
+  if (rule === "walrus") {
+    const out = swap(w => w === "i" ? "this walrus" : w === "you" ? "you, little one" : null, 0.15 + sc * 0.3);
+    const hr = out.split(" ").map((w, i) => (i > 0 && lineRand(s, i + 19) < sc * 0.18 ? "*hrm* " + w : w)).join(" ");
+    return hr.replace(/[.!?]?$/, m => (m || ".") + (lineRand(s, 9) < 0.3 + sc * 0.3 ? " Har." : "")); }
   if (rule === "feral") { const N = SPECIES_NOISE[mainSpecies(state.player)] || SPECIES_NOISE._;
     return mapWords((w, i) => (lineRand(s, i) < sc * 0.6 ? N[Math.floor(lineRand(w, i) * N.length)] : w)); }
   return s;
@@ -6098,9 +6476,9 @@ function drawHand() {
   else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
   const A = area.ambush;
   if (A && !state.noAmbush && rand() < A.chance) {
-    const list = A.list.filter(x => checkCond(x.cond));
+    const list = A.list.filter(x => checkCond(x.cond) && !(x.cooldown && state.ambushAt && state.ambushAt[x.enemy] != null && state.clock - state.ambushAt[x.enemy] < x.cooldown));   // cooldown: hours before this foe can roam in again
     if (list.length) {
-      const pick = weightedPick(list);
+      const pick = weightedPick(list); if (pick.cooldown) (state.ambushAt = state.ambushAt || {})[pick.enemy] = state.clock;
       return (state.hand = { kind: "ambush", enemy: pick.enemy, body: makeAmbushBody(pick.enemy), escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });
     }
   }
@@ -6225,7 +6603,7 @@ function seaOptions() {
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 // A curse with noLeave: "<island>" (Herd-Bound) keeps you from sailing away from that island.
-function leaveLock() { if (state.flags.ship_impounded) return US.impounded; return curseLeaveLock(); }
+function leaveLock() { if (state.flags.ship_impounded) return US.impounded; if (state.flags.ship_wagered) return US.shipWagered; return curseLeaveLock(); }
 function curseLeaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
 function sail(dest) {
   if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock() || state.flags.ship_stolen) return false;
@@ -6444,6 +6822,9 @@ const UI_STRINGS = {
   notorietyLbl: "Notoriety", notoriety: ["known", "wanted", "notorious", "infamous"], notorietyLine: (fac, word, n) => `${fac}: ${word} (${n} coin)`,
   tamGave: (n, f, g) => `You give Tam ${n} coin, and he drops it in his tin: ${f} of ${g}.`, incomePaid: (src, n) => `${src} sends you ${n} coin.`,
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
+  shipWagered: "You lost your ship to Nuki at the high table. Buy it back at Nuki's House, or work it off.",
+  debtNow: n => `You owe Nuki ${n} coin.`, debtClear: "Your tab with Nuki is clear.",
+  seaWave: "\u2248", seaBand: "Sea",
   noRelieveWorn: w => `(placeholder) The ${w} won't let you.`, gearNoFit: "(placeholder) It doesn't fit your body.", gearBursts: n => `(placeholder) Your ${n} gives way at the seams and falls off in pieces.`,
   gearSlips: n => `(placeholder) Your ${n} no longer fits and slips off.`, cursedHeld: n => `(placeholder) The ${n} will not come off. Something is holding it on.`, slotHeld: n => `The ${n} is stuck there.`,
   curseEnds: id => `(placeholder) ${id} fades.`,
@@ -6574,7 +6955,7 @@ function renderSheet() {
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     ${levelHtml(p)}
-    <div class="small">${US.coin}: <b>${p.coin}</b> &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
+    <div class="small">${US.coin}: <b>${p.coin}</b>${state.debt ? ` (${US.debtNow(state.debt)})` : ""} &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
     ${notorietyHtml(p)}${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
@@ -6792,8 +7173,8 @@ const titleFit = t => (String(t || "").length > 22 ? " xlong" : String(t || "").
 const WARN_GLYPH = { tf: "\u25C8", badend: "\u2620", kink: "\u2665" };
 function eventCardEl(opts) {
   const d = document.createElement("div");
-  d.className = "ecard " + opts.cls + (opts.warn ? " warn" : "") + (opts.disabled ? " cant" : "");
-  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div>${opts.warn ? `<div class="ewarn" title="${esc(US.warnTip[opts.warn] || "")}">${WARN_GLYPH[opts.warn] || "!"}</div>` : ""}<div class="eband">${esc(opts.label)}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart">${RARITY_GLYPH[opts.cls] || ""}</div>
+  d.className = "ecard " + opts.cls + (opts.sea ? " sea" : "") + (opts.warn ? " warn" : "") + (opts.disabled ? " cant" : "");   // sea: a blue frame, a wave glyph and a Sea label (events at sea, an event with sea: true, a fight at sea)
+  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div>${opts.warn ? `<div class="ewarn" title="${esc(US.warnTip[opts.warn] || "")}">${WARN_GLYPH[opts.warn] || "!"}</div>` : ""}<div class="eband">${opts.sea ? US.seaWave + " " : ""}${esc(opts.label || (opts.sea ? US.seaBand : ""))}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart">${opts.sea ? US.seaWave : RARITY_GLYPH[opts.cls] || ""}</div>
     <div class="etx">${esc(opts.text)}</div><div class="ebad">${(opts.badges || []).map(b => `<span class="${/Corruption/.test(b) ? "corr" : ""}">${esc(b)}</span>`).join("")}</div><div class="esrc">${esc(opts.src)}</div>`;
   d.title = opts.h == null ? opts.title : opts.title + " (" + (opts.label ? opts.label + ", " : "") + opts.h + " hours)" + (opts.warn ? " " + (US.warnTip[opts.warn] || "") : "");
   d.onclick = opts.onclick; return d;
@@ -6823,12 +7204,12 @@ function renderEvents() {
     $("eventExtra").innerHTML = "";
   } else if (h.kind === "ambush") {
     const def = ENEMIES[h.enemy];
-    box.appendChild(eventCardEl({ cls: "ambush", label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(unlore(def.desc)), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
+    box.appendChild(eventCardEl({ cls: "ambush", sea, label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(unlore(def.desc)), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
     if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: US.escape, title: h.escape.text, h: h.escape.h || 1, text: US.escapeText, badges: [], src: srcName, onclick: () => { escapeAmbush(); render(); } }));
     $("eventExtra").innerHTML = "";   // no "Look at" on the Trouble card (it is in the fight's foe panel)
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
-      box.appendChild(eventCardEl({ cls: e.r, label: dbgView() ? RARITY_LABEL[e.r] : "", warn: e.warn, title: e.title, h: e.h || 1, text: e.blurb ? unlore(e.blurb) : clip(unlore(e.text).replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
+      box.appendChild(eventCardEl({ cls: e.r, sea: sea || e.at === "sea" || !!e.sea, label: dbgView() ? RARITY_LABEL[e.r] : "", warn: e.warn, title: e.title, h: e.h || 1, text: e.blurb ? unlore(e.blurb) : clip(unlore(e.text).replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
         src: e.r === "common" ? (sea ? US.atSea : US.anywhere) : sea ? US.onRoute : I.areas[e.area || state.area].name + (e.area ? "" : US.island), onclick: () => { pickEvent(i); render(); } })); });
     if (!h.cards.length) box.appendChild(eventCardEl({ cls: "empty", label: "", title: US.emptyTitle, h: null, text: US.emptyText, badges: [], src: srcName, disabled: true, onclick: () => {} }));   // nothing left here: the wait / rest button below still works
     if (isPc98()) {   // PC-98: a small corner button that lets an hour pass (REST stays in the COMMAND strip)

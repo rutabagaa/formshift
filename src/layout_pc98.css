@@ -112,6 +112,7 @@
   .theme-pc98 #endTurn { box-shadow: none; padding: 6px 18px; }
   .theme-pc98 #eventbar { border: 1px solid var(--pc-line); background: var(--pc-panel); }
   .theme-pc98 .ecard { background: var(--pc-panel2); }
+  .theme-pc98 .ecard.sea { border-color: #3a8fd0; background: var(--pc-panel2); box-shadow: none; } .theme-pc98 .ecard.sea .eband { background: #1c4a72; color: #cfe8ff; } .theme-pc98 .ecard.sea .eart { color: #5fb0ee; }
   .theme-pc98 .ecard.unique, .theme-pc98 .ecard.ambush { background: var(--pc-panel2); box-shadow: none; }
   .theme-pc98 .ecard .eband, .theme-pc98 .ecard .esrc { font-family: var(--font-ui); font-weight: normal; } .theme-pc98 .ecard .et { font-weight: normal; }
   /* hits: one short flash, nothing else moves */

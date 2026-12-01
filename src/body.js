@@ -256,6 +256,8 @@ function checkCond(k, c) {
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
+  if (k.debtGte != null && (state.debt || 0) < k.debtGte) return false;   // debt to Nuki (fx debt)
+  if (k.debtLt != null && (state.debt || 0) >= k.debtLt) return false;
   // bounty (on the body) and rep: bountyGte / bountyLt: N (Crown) or { faction: N }; wanted / notWanted: faction; bountyAfford: faction (you can pay it off); repGte: { faction: N }
   { const fv = v => (typeof v === "object" ? Object.entries(v) : [["crown", v]]);
     if (k.bountyGte != null && !fv(k.bountyGte).every(([f, n]) => bountyOf(f, c) >= n)) return false;

@@ -1,0 +1,3 @@
+// A sea event (blue card): a rock of basking seals. A second, gentler source of the seal species. Placeholder text.
+FS.event("sea_seal_rock", { r: "local", at: "sea", blurb: "A rock of basking seals.", title: "Seal Rock", h: 2, warn: "tf", text: `[placeholder: a flat rock crowded with basking seals, grey and fat and shining wet. [if fat]They shuffle over to make room for you.[else]They watch you without much interest.[/if]]`,
+    choices: [{ text: "Row in and lie among them", fx: [{ k: "tf", form: "seal", n: 1 }, { k: "lust", n: -10 }] }, { text: "Toss them a fish", fx: [{ k: "mental", n: 2 }] }, { text: "Row on" }] });

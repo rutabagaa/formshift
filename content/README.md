@@ -19,6 +19,7 @@ Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No em dashes.
 | `kinks/<id>.js` | one kink (its card is made for you) | `FS.kink` |
 | `curses/<id>.js` | one curse (file name is the id, lower case with underscores) | `FS.curse` |
 | `parts/<species>.js` | one species: its parts, genitals, form preset, relief text | `FS.part`, `FS.genitals`, `FS.species` |
+| `games/<id>.js` | one gambling table (stakes, odds, outcomes) | `FS.game` |
 | `islands/<id>.js` | one island, its areas, ambush lists, services, notes | `FS.island`, `FS.note`, `FS.relieveWhere` |
 | `cards/*.js` | a group of ordinary cards | `FS.card` |
 | `items/<id>.js` | one item | `FS.item` |
@@ -51,7 +52,7 @@ FS.scene("win_crab_matron", { text: `[placeholder: win scene]`, choices: [{ text
 FS.scene("lose_crab_matron", { text: `[placeholder: loss scene]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -2 }] });
 ```
 
-Then put it somewhere it can appear: add `{ enemy: "crab_matron", w: 2 }` to an area's `ambush.list` in `content/islands/<id>.js` (or `content/ship.js` for the sea). `reason` is `none`, `contagious` or `converter`; only the last two may transform, corrupt or swap you on a loss (see docs/COMBAT_AUDIT.md). Body `form` is a form id from `parts/` (`human`, `otter`, ...); `origin` is a human variant label.
+An ambush entry may carry `cooldown: <hours>` (a roaming foe that cannot repeat at once). Then put it somewhere it can appear: add `{ enemy: "crab_matron", w: 2 }` to an area's `ambush.list` in `content/islands/<id>.js` (or `content/ship.js` for the sea). `reason` is `none`, `contagious` or `converter`; only the last two may transform, corrupt or swap you on a loss (see docs/COMBAT_AUDIT.md). Body `form` is a form id from `parts/` (`human`, `otter`, ...); `origin` is a human variant label.
 
 ### Event
 

@@ -164,11 +164,16 @@ After any change, run `node scripts/build.js` and open the HTML file to check it
 
 ## Lasting effects, gear and TF cards (engine map)
 
-Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. TF cards: `content/cards/form_tf.js`, rules in `DECK_RULES` (`src/constants.js`), the `pressure` card effect in `src/combat.js`. Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
+Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js
+content/scenes/gambling.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. TF cards: `content/cards/form_tf.js`, rules in `DECK_RULES` (`src/constants.js`), the `pressure` card effect in `src/combat.js`. Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
 
 ## Body numbers, size and capacity (engine map)
 
 Open only these for a body-size change. `src/constants.js`: `SIZES`, `LOOSE_CAP`, `HOLES`, `ADJ` (descriptor words), `ENDOW_LIMITS`. `src/body.js`: `sizeOf`, `holeCap`, `modsOf` / `npcMods`, `holeState`, `stretchHole`, `growHole`, `growBody`, `measurements` (the sheet, with units), cond keys in `checkCond`. `src/prose.js`: size / capacity `[if]` names (in `condTrue`) and the body-word tags. `src/ui.js`: `compareLines` (Compare) and the Units setting. `src/state.js`: migration 29 and `fillBodyDefaults`. Time recovery of gape: `advance` in `src/player.js`. Lint: `scripts/lint_content.js` (cond keys, `size`, `nums`). Docs: [FORMATS.md](FORMATS.md) "Size categories", [BODY_TAGS.md](BODY_TAGS.md).
+
+## Roaming foe, sea look, sea species, gambling (engine map)
+
+Open only these. Roaming foe: ambush entry `cooldown` (`drawHand`, `src/world.js`; `state.ambushAt`), the Size-Thief in `content/enemies/size_thief.js`. Sea look: `eventCardEl` (`src/ui.js`), `.ecard.sea` in the CSS; an event needs `at: "sea"` or `sea: true`. Species: `content/parts/{seal,eel,walrus}.js`, cards `content/cards/sea_tf.js`, pools `content/pools/sea.js`, sources `content/enemies/{seal_matron,moray,walrus_bull}.js` and `content/sea_events/sea_seal_rock.js`; also `SPECIES_STATS`, `GENITAL_COLORS`, `DECK_RULES`, `SPEECH_FILTERS`, `SPECIES_NOISE` (`src/constants.js`), voices in `src/dialogue.js`. Gambling: tables in `content/games/*.js`, scenes in `content/scenes/gambling.js` (`game: "<id>"`), services in `content/islands/tsuzumi.js`; engine `betChance`, `betChoice`, `playBet`, `oddsWords` (`src/scenes.js`), fx `debt`, conds `debtGte` / `debtLt`, constants `ODDS_WORDS`, `NUKI_DEBT_CAP`, `NUKI_SHIP_REDEEM`. Details: FORMATS.md "Roaming foes, sea cards, sea species and gambling".
 
 ## File map
 
@@ -183,6 +188,7 @@ content/cards/convicts.js
 content/cards/cow.js
 content/cards/form_tf.js
 content/cards/gear.js
+content/cards/sea_tf.js
 content/cards/lasting.js
 content/cards/mutations.js
 content/cards/takeover.js
@@ -197,6 +203,7 @@ content/curses/herd_bound.js
 content/curses/hog_hungry.js
 content/curses/honest_to_a_fault.js
 content/curses/hypersensitive.js
+content/curses/nukis_servant.js
 content/curses/milk_swollen.js
 content/curses/musk_aura.js
 content/curses/needy.js
@@ -219,6 +226,10 @@ content/enemies/cowgirl.js
 content/enemies/crown_patrol.js
 content/enemies/fennec.js
 content/enemies/gnoll.js
+content/enemies/moray.js
+content/enemies/seal_matron.js
+content/enemies/size_thief.js
+content/enemies/walrus_bull.js
 content/enemies/goblin_f.js
 content/enemies/goblin_m.js
 content/enemies/herd_bull.js
@@ -304,6 +315,9 @@ content/events/tsuzumi/t_porters.js
 content/events/tsuzumi/t_show.js
 content/events/tsuzumi/t_shrine.js
 content/events/tsuzumi/t_springs.js
+content/games/chohan.js
+content/games/nuki_table.js
+content/games/shells.js
 content/islands/jungle.js
 content/islands/perryn.js
 content/islands/scalefall.js
@@ -362,6 +376,9 @@ content/parts/goblin.js
 content/parts/human.js
 content/parts/otter.js
 content/parts/pig.js
+content/parts/seal.js
+content/parts/eel.js
+content/parts/walrus.js
 content/parts/pig_pirate.js
 content/parts/rat.js
 content/parts/stag.js
@@ -370,6 +387,7 @@ content/pools/bimbo.js
 content/pools/cow.js
 content/pools/demon.js
 content/pools/lust.js
+content/pools/sea.js
 content/scenes/convict_forms.js
 content/scenes/core.js
 content/scenes/gear_shops.js
@@ -386,6 +404,7 @@ content/sea_events/sea_fog.js
 content/sea_events/sea_jungle_smoke.js
 content/sea_events/sea_lights.js
 content/sea_events/sea_squall.js
+content/sea_events/sea_seal_rock.js
 content/sea_events/sea_wreck.js
 content/ship.js
 content/tags/tags.js

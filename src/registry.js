@@ -7,7 +7,7 @@ const FS = {};                    // the public API object; ui.js fills in the r
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
-const POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
+const GAMES = {}, POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {}, TRAITS = {};
@@ -26,6 +26,7 @@ FS.lore = (id, def) => { reg("lore", LORE, id, def); (def.aka || []).forEach(a =
 const LORE_AKA = {};
 FS.curse = (id, def) => reg("curse", CURSES, id, def);
 // FS.pool("cow", { need, form, cards: ["Moo", { card, need }], becomes: { Strike: "Hoof Stamp" }, revert }): form-gated cards a mutation can turn a deck card into (content/pools/).
+FS.game = (id, def) => reg("game", GAMES, id, Object.assign({ stakes: [] }, def, { id }));
 FS.pool = (id, def) => reg("pool", POOLS, id, Object.assign({ cards: [] }, def));
 // FS.item: a consumable with a `card` also makes its item card (named like the item): one copy joins your draw pile in a fight while you carry it (the Pack).
 // An item with `equip` is gear: each copy is its own instance. equip.pool / equip.skill: the cards it can give (one at a time) and the default; equip.protect: a charm.

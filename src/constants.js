@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 31;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 32;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -69,7 +69,7 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
 const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 2, luck: 2, might: -2 }, fennec: { wit: 3, grace: 2, might: -3 }, gnoll: { might: 4, will: 1, wit: -3, charm: -2 },
   otter: { grace: 2, charm: 1, will: -1 }, bull: { might: 4, grace: -2, wit: -1 }, stag: { grace: 2, will: 1, charm: -1 }, demon: { charm: 3, will: -2, luck: 1 },
-  rat: { luck: 3, grace: 1, might: -2 }, corvid: { wit: 2, luck: 2, might: -2 }, pig: { might: 2, will: 2, charm: -2 }, canine: { will: 2, charm: 1 }, equine: { might: 3, grace: 1, wit: -2 } };
+  rat: { luck: 3, grace: 1, might: -2 }, corvid: { wit: 2, luck: 2, might: -2 }, pig: { might: 2, will: 2, charm: -2 }, seal: { will: 1, charm: 1, grace: -2, luck: 1 }, eel: { grace: 3, wit: 1, might: -2 }, walrus: { might: 3, will: 2, grace: -3, charm: -1 }, canine: { will: 2, charm: 1 }, equine: { might: 3, grace: 1, wit: -2 } };
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
@@ -176,6 +176,9 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
   { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
   { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
+  { card: "Seal Strike", cond: { spGte: ["seal", 2] } }, { card: "Seal Surge", cond: { spGte: ["seal", 4] } },
+  { card: "Eel Strike", cond: { spGte: ["eel", 2] } }, { card: "Eel Surge", cond: { spGte: ["eel", 4] } },
+  { card: "Walrus Strike", cond: { spGte: ["walrus", 2] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
   { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Pig Surge", cond: { spGte: ["pig", 4] } },
   { card: "Take Their Shape", cond: { corrGte: 20 } }, { card: "Settle Into It", cond: { tag: "mixed" } }, { card: "Wicked Pull", cond: { corrGte: 40 } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
@@ -287,7 +290,7 @@ const MASTURBATE_MIN_PCT = 0.3, LUST_MAX = 100;
 const FLEE_FOE_STAT = 3;
 // Colours for [cockcolor] [skincolor] [furcolor]. A genitals / covering part may carry its own `color`; otherwise the species default here; otherwise DEFAULT_COLORS.
 // A character may override with c.colors = { cock, skin, fur }.
-const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
+const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", seal: "grey", eel: "dark", walrus: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
 const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown" };
 // Presentation: what a body reads as, from its visible parts: masculine, feminine or neutral. score = the sum of tag weights over the body's derived tags
 // plus number rows ([max exclusive, weight], first row the value is under); score >= threshold: masculine (he), <= -threshold: feminine (she), else neutral (they).
@@ -323,6 +326,11 @@ const TALK_HOURS = 1;   // a conversation costs this many hours unless the conve
 // Speech filters rewrite the player's dialogue lines (the original is shown struck through). First match wins; a hand-written choice `alt` always beats them.
 // Only quoted (spoken) choice labels are filtered, inside the quotes. rule: stammer | bimbo | drunk | goblin | fennec | gnoll | feral (src/dialogue.js). The species voices and feral scale with how many visible parts are non-human.
 // The three convict species have their own voices (cond mainSpecies); any other mostly-beast body gets feral, with its species' noises (SPECIES_NOISE). Plain humans: none.
+// Gambling (Phase C, content/games/): the odds are shown in words, never numbers. A table's chance is its base + a stat bonus + a streak bonus (see betChance in src/scenes.js).
+const ODDS_WORDS = [[0.2, "long odds"], [0.36, "against you"], [0.46, "a little against you"], [0.54, "close to even"], [0.64, "in your favour"], [1, "good odds"]];
+const BET_MIN = 0.08, BET_MAX = 0.92;   // no bet is ever a sure thing, or hopeless
+const NUKI_SHIP_REDEEM = 300;   // coin to buy back a ship you wagered (flag ship_wagered), or work it off at Nuki's House
+const NUKI_DEBT_CAP = 150;   // the high table will not seat you while you owe Nuki this much or more
 const SPEECH_FILTERS = [
   { id: "stammer", cond: { curse: "Hair Trigger" }, rule: "stammer" },
   { id: "drunk", cond: { status: "drunk" }, rule: "drunk" },
@@ -330,7 +338,10 @@ const SPEECH_FILTERS = [
   { id: "goblin", cond: { mainSpecies: "goblin" }, rule: "goblin" },
   { id: "fennec", cond: { mainSpecies: "fennec" }, rule: "fennec" },
   { id: "gnoll", cond: { mainSpecies: "gnoll" }, rule: "gnoll" },
+  { id: "seal", cond: { mainSpecies: "seal" }, rule: "seal" },
+  { id: "eel", cond: { mainSpecies: "eel" }, rule: "eel" },
+  { id: "walrus", cond: { mainSpecies: "walrus" }, rule: "walrus" },
   { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
 ];
 const SPECIES_NOISE = { canine: ["*wuff*", "*arf*"], rat: ["*squeak*", "*chitter*"], pig: ["*oink*", "*snort*"], bull: ["*snort*", "*mmrf*"], equine: ["*nicker*", "*whinny*"],
-  corvid: ["*caw*", "*krr*"], otter: ["*chirp*", "*squeak*"], stag: ["*snort*", "*bell*"], demon: ["*hss*"], _: ["*grr*", "*huff*"] };
+  corvid: ["*caw*", "*krr*"], otter: ["*chirp*", "*squeak*"], seal: ["*arf*", "*orrk*"], eel: ["*hiss*", "*glub*"], walrus: ["*bellow*", "*hroo*"], stag: ["*snort*", "*bell*"], demon: ["*hss*"], _: ["*grr*", "*huff*"] };

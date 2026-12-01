@@ -34,8 +34,9 @@ function sceneChoices() {
   return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: prose(c.text), ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
     check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
-function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
+function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry; game: <id> lists that table's stakes)
   const out = [];
+  if (s.game && GAMES[s.game]) GAMES[s.game].stakes.forEach(st => out.push(betChoice(GAMES[s.game], st)));
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { if (CURSES[id].noRemove) return; const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
     if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
     else out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
@@ -64,6 +65,7 @@ function chooseScene0(i) {
     if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
     return true;
   }
+  if (ch.bet) { playBet(ch, sid); return true; }
   const cn = nextScene(ch.next);   // branch lists are decided as you choose, before the fx change anything
   applyFx(ch.fx || [], "choice");
   if (ch.xp) gainXpOnce(sid + ":" + i, ch.xp);   // xp: N on a choice: one-time XP for the run
@@ -85,6 +87,30 @@ function rollOutcome(list) {
   applyFx(pick.fx || [], "choice");
   if (pick.xp) gainXpOnce("roll:" + pick.id, pick.xp);   // xp: N on an outcome: one-time XP
   if (pn && state.mode !== "combat" && state.mode !== "end") runScene(pn, null, true);
+}
+// ---- Gambling (Phase C). A scene with game: "<id>" lists that table's stakes (content/games/*.js) as choices; each carries bet: { game, stake }.
+// Chance = the stake's (or table's) base + (stat - 5) x statPer + streak x wins in a row (capped at 3), kept between BET_MIN and BET_MAX. The choice shows the odds in WORDS only.
+// A coin stake wins pay x its coin (net coin x (pay - 1)) or loses it; win / lose carry { text, fx, next }. After a bet you stay at the table (the same scene) unless an outcome says next.
+const oddsWords = c => (ODDS_WORDS.find(o => c < o[0]) || ODDS_WORDS[ODDS_WORDS.length - 1])[1];
+function betChance(g, st) {
+  let c = st.chance != null ? st.chance : g.chance;
+  if (g.stat) c += (statOf(state.player, g.stat) - 5) * (g.statPer || 0.02);
+  if (g.streak) c += Math.min(3, state.flags["streak_" + g.id] || 0) * g.streak;
+  return clamp(c, BET_MIN, BET_MAX);
+}
+function betChoice(g, st) {
+  const cond = { allOf: [st.cond || {}].concat(st.coin ? [{ coinGte: st.coin }] : [], st.needDebtLt ? [{ debtLt: st.needDebtLt }] : []) };
+  return { text: `${st.text} (${oddsWords(betChance(g, st))})`, cond, why: st.why || (st.coin ? `You need ${st.coin} coin.` : "You can't put that up."), bet: { game: g.id, stake: st.id }, h: st.h || g.h || 1 };
+}
+function playBet(ch, sid) {
+  const g = GAMES[ch.bet.game], st = g.stakes.find(x => x.id === ch.bet.stake), won = rand() < betChance(g, st), O = (won ? st.win : st.lose) || {};
+  const k = "streak_" + g.id; state.flags[k] = won ? (state.flags[k] || 0) + 1 : 0;
+  if (st.coin) state.player.coin = Math.max(0, state.player.coin + (won ? st.coin * ((st.pay || 2) - 1) : -st.coin));
+  log(prose(O.text || (won ? g.win : g.lose) || ""));
+  applyFx(O.fx || [], "choice");
+  const pn = nextScene(O.next);
+  if (state.mode === "combat" || state.mode === "end") return;
+  runScene(pn || g.again || sid, null, true);
 }
 function applyFx(list, src) {
   list.forEach(f => {
@@ -127,6 +153,7 @@ function applyFx(list, src) {
       case "hexGenitals": hexGenitals(f); break;
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;
+      case "debt": { state.debt = Math.max(0, (state.debt || 0) + f.n); log(`*${state.debt ? US.debtNow(state.debt) : US.debtClear}*`); break; }   // fx { k: "debt", n }: what you owe Nuki (cond debtGte / debtLt)
       case "capacity": growHole(p, f.hole, f.n == null ? 1 : f.n); break;   // fx { k: "capacity", hole: "vag" | "ass" | "mouth", n }: the hole's permanent capacity +n steps (negative tightens), clamped
       case "curse": addCurse(f.pool || f.id); break;
       case "learn": if (learnCard(p, f.card)) log(`*New card: ${f.card}.*`); break;   // a card written into your deck for good (keepOnSwap cards stay with you in a swap)

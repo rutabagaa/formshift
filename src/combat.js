@@ -139,7 +139,8 @@ function removeKink(id) {
 // ---------------------------------------------------------------- body-changing event effects (the Gloryhole and its comebacks)
 // Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches (the big orc who took them recurs in other events; flag met_size_orc).
 function sizeThief() {
-  const p = state.player, b = p.body; if (!derive(p).tags.has("cock") || p.hex) return;
+  const p = state.player, b = p.body; if (p.hex) return;
+  if (!derive(p).tags.has("cock")) { if (growBody(p, "bust", -1)) log(`*He takes a size off you. It comes out of your chest.*`); return; }   // no cock: the drain takes from the bust instead (the Size-Drained curse is cock-only)
   if (!p.curses.includes("Size-Drained")) addCurse("Size-Drained");   // the orc leaves a drain on you for a few days (content/curses/size_drained.js)
   if (b.cockLen < 3) {
     const sp = PARTS.genitals[p.parts.genitals].species || "human", f = PARTS.genitals[sp + "_f"] ? sp + "_f" : "human_f";

@@ -13,6 +13,9 @@ FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
         ] } }
     },
     services: [
+      { text: "Try the shell game on the pier", scene: "svc_shells", h: 1 },
+      { text: "Sit down in the tanuki parlour", scene: "svc_chohan", h: 1 },
+      { text: "Take a seat at Nuki's table", scene: "svc_nuki_table", h: 1, reqs: [{ cond: { debtLt: NUKI_DEBT_CAP }, why: "You owe Nuki too much. The clerk won't seat you until you settle your tab." }] },
       { text: "Browse the curio stall", scene: "svc_curios", h: 1 },
       { text: "Book a room (10 coin)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
     ] });

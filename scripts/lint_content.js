@@ -3,19 +3,19 @@
 // Used by scripts/build.js (a failing lint stops the build); run on its own with: node scripts/lint_content.js
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
-const TABLES = ["TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "MENTAL_FLIPS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
+const TABLES = ["GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "MENTAL_FLIPS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
   "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "DECK_RULES", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "WEEKDAYS", "DIALOGUE", "AREA_SETS", "DANGER", "SPEECH_FILTERS"];
 const RARITIES = ["common", "local", "timed", "unique", "fixed"], REASONS = ["none", "contagious", "converter"];
-const SCENE_FX = ["shipReport", "unlockNpc", "loseNpc", "correctName", "bred", "stocksDecline", "stripClothes", "stocksReport", "trait", "untrait", "bounty", "clearBounty", "payBounty", "sentence", "escapeSentence", "prison", "stocksSwap", "income", "incomeSet", "incomeStop", "tamFund", "rep", "recruit", "deckFrom", "climax", "xp", "stretch", "capacity", "pro", "deckRoll", "cleanseCard", "gearSkill", "cowgirl", "roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "flagPart", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk"];
+const SCENE_FX = ["shipReport", "unlockNpc", "loseNpc", "correctName", "bred", "stocksDecline", "stripClothes", "stocksReport", "trait", "untrait", "bounty", "clearBounty", "payBounty", "sentence", "escapeSentence", "prison", "stocksSwap", "income", "incomeSet", "incomeStop", "tamFund", "rep", "recruit", "deckFrom", "climax", "xp", "stretch", "capacity", "pro", "deckRoll", "cleanseCard", "gearSkill", "cowgirl", "roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "debt", "flagPart", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk"];
 const CARD_FX = ["selfStat", "foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mental", "selfMental", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow", "cowgirl"];
 const CARD_KEYS = ["text", "tags", "fx", "trig", "replaces", "cd", "tele", "keepOnSwap", "exhaust", "unplayable", "clear", "junk", "filler", "tf", "sp", "takeover", "level", "needAny", "needTag", "notTag", "kink", "item", "flavor", "dumbAs"];
 const COND_KEYS = ["incomeActive", "notIncome", "presents", "hasCock", "hasPussy", "npcWants", "npcAway", "npcHere", "tamFundGte", "tamFundLt", "tamFundAfford", "part", "mutCard", "tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
-  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "blocked", "notBlocked", "fit", "fitVag", "fitAss", "fits", "fitsStretch", "tooBig", "npcFits", "npcFitsStretch", "npcTooBig", "insert", "size", "sizeGte", "sizeLte", "biggerThanNpc", "smallerThanNpc", "sameSizeNpc", "gaped", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "mainSpecies", "shipReported", "npcUnlocked", "npcLost", "not", "inHeat", "bred", "wearing", "notWearing"];
+  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "blocked", "notBlocked", "fit", "fitVag", "fitAss", "fits", "fitsStretch", "tooBig", "npcFits", "npcFitsStretch", "npcTooBig", "insert", "size", "sizeGte", "sizeLte", "biggerThanNpc", "smallerThanNpc", "sameSizeNpc", "gaped", "debtGte", "debtLt", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "mainSpecies", "shipReported", "npcUnlocked", "npcLost", "not", "inHeat", "bred", "wearing", "notWearing"];
 const ENEMY_KEYS = ["level", "deck", "name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mental", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "size", "nums"];
 const SIZE_IDS = ["tiny", "small", "average", "large", "huge", "giant"];   // keep in step with SIZES in src/constants.js
 const BLURB_MAX = 60;   // event card line length
-const EVENT_KEYS = ["blurb", "warn", "r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique", "sentence", "meets"];
-const CHOICE_KEYS = ["xp", "text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show", "ifUnmet", "gates"];
+const EVENT_KEYS = ["sea", "blurb", "warn", "r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique", "sentence", "meets"];
+const CHOICE_KEYS = ["bet", "xp", "text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show", "ifUnmet", "gates"];
 const BODY_FX = ["sizeThief", "setGenitals", "hexGenitals"];   // effects that change your body in a way a foe would need a TF reason for: a roll outcome using one must say reason: "contagious" or "converter"
 const PART_KEYS = ["name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color", "stats"];
 const slug = s => s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -50,6 +50,7 @@ function check(ctx) {
   const npcOk = id => has(T.NPCS, id) || has(T.ENEMIES, id);
   const tagRef = (kind, id, tg, where) => {   // a body tag, or "slot:part id"
     if (typeof tg !== "string") return;
+    if (/^(fits|fitsstretch|toobig|npcfits|npcfitsstretch|npctoobig|size|sizegte|sizelte|npcsize|gaped|insert|bigger_than_npc|smaller_than_npc|same_size_npc|much_bigger_than_npc|much_smaller_than_npc)(:|$)/.test(tg)) return;   // engine conds (Phase A, src/prose.js condTrue)
     if (tg.indexOf(":") > 0) { const [s, pid] = tg.split(":"); if (!(T.PARTS[s] && T.PARTS[s][pid])) W(kind, id, `${where}: tag "${tg}" names part ${s}.${pid}, which does not exist`); }
     else if (!knownTags.has(tg)) W(kind, id, `${where}: tag "${tg}" is not carried by any part or derived by the engine`);
   };
@@ -340,6 +341,17 @@ function check(ctx) {
   Object.keys(T.SCENES).forEach(id => { const s = T.SCENES[id]; if (s.npc && !has(T.NPCS, s.npc) && !has(T.ENEMIES, s.npc)) E(/^ev_/.test(id) ? "event" : "scene", id.replace(/^ev_/, ""), `npc "${s.npc}" is not an npc or enemy`); if (s.scenario && !has(T.ENEMIES, s.scenario)) E("scene", id, `scenario "${s.scenario}" is not a swap scenario (an enemy id)`); });
   // ---- scenes and events
   Object.keys(T.SCENES).forEach(id => { if (/^ev_/.test(id) && has(T.EVENTS, id.slice(3))) return; walkScene("scene", id, T.SCENES[id]); });
+  // gambling tables (content/games/*.js): { name, tier, chance, stat, statPer, streak, win, lose, again, stakes: [{ id, text, coin, pay, chance, cond, win: { text, fx, next }, lose: {...} }] }
+  Object.keys(T.GAMES).forEach(id => { const g = T.GAMES[id];
+    if (typeof g.chance !== "number" || g.chance <= 0 || g.chance >= 1) E("game", id, "chance must be between 0 and 1");
+    if (!Array.isArray(g.stakes) || !g.stakes.length) E("game", id, "needs stakes");
+    if (g.stat && !has(T.STATS, g.stat) && !["might", "will", "grace", "wit", "charm", "luck"].includes(g.stat)) E("game", id, `stat "${g.stat}" is not a stat`);
+    (g.stakes || []).forEach((st, i) => { const w = `stake ${i + 1} ("${st.id}")`; if (!st.id || !st.text) E("game", id, `${w}: needs id and text`);
+      if (st.cond) walkCond("game", id, st.cond, w);
+      ["win", "lose"].forEach(k => { const o = st[k]; if (o) { if (o.fx) walkFx("game", id, o.fx, `${w} ${k}`); if (o.next && !has(T.SCENES, o.next)) E("game", id, `${w} ${k}: next scene "${o.next}" does not exist`); } });
+      if (!st.coin && !st.lose) E("game", id, `${w}: a stake with no coin needs a lose outcome`); });
+    if (g.again && !has(T.SCENES, g.again)) E("game", id, `again scene "${g.again}" does not exist`); });
+  Object.keys(T.SCENES).forEach(id => { const s = T.SCENES[id]; if (s.game && !has(T.GAMES, s.game)) E("scene", id, `game "${s.game}" does not exist`); });
   Object.keys(T.EVENTS).forEach(id => { const ev = T.EVENTS[id]; const e = m => E("event", id, m);
     unknownKeys("event", id, ev, EVENT_KEYS); if (typeof ev.blurb !== "string" || !ev.blurb) W("event", id, "needs a blurb: the one-line card description (the scene text holds the detail)"); else if (ev.blurb.length > BLURB_MAX || /\n/.test(ev.blurb)) W("event", id, `blurb is ${ev.blurb.length} chars: keep the card line to one short sentence (${BLURB_MAX} max); put the detail in the scene`);
     if (ev.warn != null && !["tf", "badend", "kink"].includes(ev.warn)) e(`warn must be tf, badend or kink`); if (!RARITIES.includes(ev.r)) e(`r must be one of ${RARITIES.join(", ")}`); if (typeof ev.title !== "string" || !ev.title) e("needs a title"); if (typeof ev.h !== "number") e("needs h (hours it takes)"); if (ev.cooldown != null && !(ev.cooldown > 0)) e("cooldown must be a number of hours above 0");
@@ -439,7 +451,7 @@ function check(ctx) {
       });
     });
   });
-  T.SPEECH_FILTERS.forEach(f => { if (!["stammer", "bimbo", "feral", "drunk", "goblin", "fennec", "gnoll"].includes(f.rule)) errors.push(`src/constants.js: SPEECH_FILTERS "${f.id}": unknown rule "${f.rule}"`); });
+  T.SPEECH_FILTERS.forEach(f => { if (!["stammer", "bimbo", "feral", "drunk", "goblin", "fennec", "gnoll", "seal", "eel", "walrus"].includes(f.rule)) errors.push(`src/constants.js: SPEECH_FILTERS "${f.id}": unknown rule "${f.rule}"`); });
   // ---- prose cross-references (warnings): [if ...] conds and scoped tags in every content string
   const PROSE_WORDS = new Set(["first", "likesmen", "likeswomen", "scaled", "day", "morning", "afternoon", "evening", "night", "prej", "firstvisit", "likes", "dislikes", "formchanged", "prejfirst"]);
   const FIT_WORDS = ["small", "big", "ok", "prefer"];
