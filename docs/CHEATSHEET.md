@@ -164,8 +164,7 @@ After any change, run `node scripts/build.js` and open the HTML file to check it
 
 ## Lasting effects, gear and TF cards (engine map)
 
-Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js
-content/scenes/gambling.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. TF cards: `content/cards/form_tf.js`, rules in `DECK_RULES` (`src/constants.js`), the `pressure` card effect in `src/combat.js`. Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
+Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. TF cards: `content/cards/form_tf.js`, rules in `DECK_RULES` (`src/constants.js`), the `pressure` card effect in `src/combat.js`. Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
 
 ## Body numbers, size and capacity (engine map)
 
@@ -174,6 +173,18 @@ Open only these for a body-size change. `src/constants.js`: `SIZES`, `LOOSE_CAP`
 ## Roaming foe, sea look, sea species, gambling (engine map)
 
 Open only these. Roaming foe: ambush entry `cooldown` (`drawHand`, `src/world.js`; `state.ambushAt`), the Size-Thief in `content/enemies/size_thief.js`. Sea look: `eventCardEl` (`src/ui.js`), `.ecard.sea` in the CSS; an event needs `at: "sea"` or `sea: true`. Species: `content/parts/{seal,eel,walrus}.js`, cards `content/cards/sea_tf.js`, pools `content/pools/sea.js`, sources `content/enemies/{seal_matron,moray,walrus_bull}.js` and `content/sea_events/sea_seal_rock.js`; also `SPECIES_STATS`, `GENITAL_COLORS`, `DECK_RULES`, `SPEECH_FILTERS`, `SPECIES_NOISE` (`src/constants.js`), voices in `src/dialogue.js`. Gambling: tables in `content/games/*.js`, scenes in `content/scenes/gambling.js` (`game: "<id>"`), services in `content/islands/tsuzumi.js`; engine `betChance`, `betChoice`, `playBet`, `oddsWords` (`src/scenes.js`), fx `debt`, conds `debtGte` / `debtLt`, constants `ODDS_WORDS`, `NUKI_DEBT_CAP`, `NUKI_SHIP_REDEEM`. Details: FORMATS.md "Roaming foes, sea cards, sea species and gambling".
+
+## Places, weather, rumours (engine map)
+
+Open only these. `src/places.js`: `weatherAt`, `discover`, `explore`, `directTargets`, `flavourLine`, `npcAround`, `boardRumours`, `readRumour`, `mapData`. Hooks: `areaOptions`, `serviceActions`, `quickSail`, `rollArea` / `eventW` / eligibility (`src/world.js`), `showMap` (`src/ui.js`), the board gen in `allChoices` (`src/scenes.js`), conds in `checkCond` (`src/body.js`). Constants (`src/constants.js`): `WEATHER*`, `EXPLORE_*`, `LANDMARK_TRAVEL_H`, `FLAVOUR_CHANCE`, `BOARD_MAX`, `CARD_PITY`, `AUTO_LAND`. Content: area fields in `content/areas/perryn.js` and `content/islands/*.js`, rumours in `content/rumours/`, the board scene in `content/scenes/gambling.js`. Details: FORMATS.md "Places, weather, rumours and flow".
+
+## Adding a location (recipe)
+
+1. **The place.** In the island's areas (`content/areas/<island>.js` for Perryn, else `areas:` in `content/islands/<island>.js`) add `my_place: { name, desc, brief, danger, landmark: true, discover: { from: ["some_area"], cond }, found: `...`, flavour: [...] }`. Drop `landmark` / `discover` for an always-open area and give it `links` from a neighbour instead (Perryn style; other islands reach every area for free).
+2. **Make it findable.** Explore finds it from the `from` areas. Or add a rumour (`content/rumours/<island>.js`, `fx: [{ k: "discover", area: "my_place", island: "<island>" }]`), or an event fx `discover`.
+3. **Give it things to do.** Events: a file `content/events/<island>/<id>.js` with `at: "<island>", area: "my_place"` (the file name must be the event id). Services: `services: [{ text, scene, h, area: "my_place" }]` on the area or island. People: an NPC `schedule: [{ at: "<island>:my_place", tod: [...] }]`.
+4. **Texture.** `flavour` lines (with `tod` / `weather`), `weather: [..]` or `boost: [{ cond, mult }]` on events, `once: true` for one-offs.
+5. **Check.** `node scripts/build.js` (lint runs first). Add the file to the file map below if new.
 
 ## File map
 
@@ -188,9 +199,9 @@ content/cards/convicts.js
 content/cards/cow.js
 content/cards/form_tf.js
 content/cards/gear.js
-content/cards/sea_tf.js
 content/cards/lasting.js
 content/cards/mutations.js
+content/cards/sea_tf.js
 content/cards/takeover.js
 content/curses/broodmother.js
 content/curses/bull_broken.js
@@ -203,12 +214,12 @@ content/curses/herd_bound.js
 content/curses/hog_hungry.js
 content/curses/honest_to_a_fault.js
 content/curses/hypersensitive.js
-content/curses/nukis_servant.js
 content/curses/milk_swollen.js
 content/curses/musk_aura.js
 content/curses/needy.js
 content/curses/nipple_rings.js
 content/curses/nose_ring.js
+content/curses/nukis_servant.js
 content/curses/rut.js
 content/curses/sensitive_spot.js
 content/curses/size_drained.js
@@ -226,18 +237,18 @@ content/enemies/cowgirl.js
 content/enemies/crown_patrol.js
 content/enemies/fennec.js
 content/enemies/gnoll.js
-content/enemies/moray.js
-content/enemies/seal_matron.js
-content/enemies/size_thief.js
-content/enemies/walrus_bull.js
 content/enemies/goblin_f.js
 content/enemies/goblin_m.js
 content/enemies/herd_bull.js
 content/enemies/imp.js
 content/enemies/minotaur.js
+content/enemies/moray.js
 content/enemies/orc.js
 content/enemies/otter.js
 content/enemies/pig_pirate.js
+content/enemies/seal_matron.js
+content/enemies/size_thief.js
+content/enemies/walrus_bull.js
 content/events/common/c_curse_itch.js
 content/events/common/c_driftwood.js
 content/events/common/c_drink.js
@@ -246,6 +257,7 @@ content/events/common/c_odd_job.js
 content/events/common/c_quiet.js
 content/events/common/c_taur_squeeze.js
 content/events/common/c_wing_loop.js
+content/events/jungle/j_fig_hollow.js
 content/events/perryn/meet_krayne.js
 content/events/perryn/meet_marrow.js
 content/events/perryn/meet_ned.js
@@ -253,20 +265,26 @@ content/events/perryn/meet_tam.js
 content/events/perryn/p_agent.js
 content/events/perryn/p_brand.js
 content/events/perryn/p_bridge.js
+content/events/perryn/p_cistern_drip.js
 content/events/perryn/p_dice.js
+content/events/perryn/p_dock_fog.js
 content/events/perryn/p_gloryhole.js
 content/events/perryn/p_goblins.js
 content/events/perryn/p_grunt_reaction.js
+content/events/perryn/p_lamp_stair.js
 content/events/perryn/p_market.js
 content/events/perryn/p_nets.js
 content/events/perryn/p_poster.js
+content/events/perryn/p_rain_market.js
 content/events/perryn/p_ropes.js
 content/events/perryn/p_rumour_angus.js
 content/events/perryn/p_rumour_tsuzumi.js
+content/events/perryn/p_steps_deal.js
 content/events/perryn/p_stocks.js
 content/events/perryn/p_toll.js
 content/events/perryn/p_wall.js
 content/events/scalefall/f_ash.js
+content/events/scalefall/f_cinder_cave.js
 content/events/scalefall/f_door.js
 content/events/scalefall/f_egg.js
 content/events/scalefall/f_ember.js
@@ -301,11 +319,14 @@ content/events/stangus/s_herd_breakfast.js
 content/events/stangus/s_night_lights.js
 content/events/stangus/s_orchard.js
 content/events/stangus/s_scarecrow.js
+content/events/stangus/s_standing_stone.js
 content/events/stangus/s_well.js
 content/events/tsuzumi/t_dragon.js
 content/events/tsuzumi/t_dragon_home.js
 content/events/tsuzumi/t_floor.js
+content/events/tsuzumi/t_fox_shrine.js
 content/events/tsuzumi/t_greet.js
+content/events/tsuzumi/t_kitchen_staff.js
 content/events/tsuzumi/t_kitsune.js
 content/events/tsuzumi/t_lanterns.js
 content/events/tsuzumi/t_ledger.js
@@ -370,26 +391,28 @@ content/parts/body.js
 content/parts/bull.js
 content/parts/corvid.js
 content/parts/demon.js
+content/parts/eel.js
 content/parts/fennec.js
 content/parts/gnoll.js
 content/parts/goblin.js
 content/parts/human.js
 content/parts/otter.js
 content/parts/pig.js
-content/parts/seal.js
-content/parts/eel.js
-content/parts/walrus.js
 content/parts/pig_pirate.js
 content/parts/rat.js
+content/parts/seal.js
 content/parts/stag.js
 content/parts/traits.js
+content/parts/walrus.js
 content/pools/bimbo.js
 content/pools/cow.js
 content/pools/demon.js
 content/pools/lust.js
 content/pools/sea.js
+content/rumours/perryn.js
 content/scenes/convict_forms.js
 content/scenes/core.js
+content/scenes/gambling.js
 content/scenes/gear_shops.js
 content/scenes/harbour_office.js
 content/scenes/hunt.js
@@ -403,8 +426,8 @@ content/sea_events/sea_flotsam.js
 content/sea_events/sea_fog.js
 content/sea_events/sea_jungle_smoke.js
 content/sea_events/sea_lights.js
-content/sea_events/sea_squall.js
 content/sea_events/sea_seal_rock.js
+content/sea_events/sea_squall.js
 content/sea_events/sea_wreck.js
 content/ship.js
 content/tags/tags.js
@@ -417,8 +440,12 @@ docs/LORE.md
 docs/RESEARCH.md
 docs/ROADMAP.md
 docs/STYLE.md
+docs/banned_phrases.txt
+scripts/ai.sh
 scripts/build.js
 scripts/lint_body.js
 scripts/lint_content.js
+scripts/make_dither.py
 scripts/shot.js
+scripts/watch.sh
 ```

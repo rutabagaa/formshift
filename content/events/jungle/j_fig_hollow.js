@@ -1,0 +1,1 @@
+FS.event("j_fig_hollow", { r: "local", at: "jungle", area: "fig_hollow", once: true, blurb: "A green room in the roots.", title: "The Fig Hollow", h: 1, text: `[placeholder: a room of living wood, with a stone bowl in it, and in the bowl, clear water that is warm to the touch.]`, choices: [{ text: "Drink", fx: [{ k: "hp", n: 5 }] }, { text: "Leave" }] });

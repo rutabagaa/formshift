@@ -58,9 +58,10 @@ function renderSide() {
     const dgHere = dangerText(A); places = `<div class="here">${esc(A.name)}${dgHere ? ` <span class="danger">${esc(dgHere)}</span>` : ""}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("") : `<div class="small">${US.noPlaces}</div>`); }
   let people = "";
   if (pcAshore()) { const ids = npcsHere();
-    people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(npcName(n))}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
+    const away = npcAround().filter(n => !n.here).map(n => `<div class="small">${esc(US.elsewhere(n.name, n.areaName))}</div>`).join("");   // the ones you know who are elsewhere on the island now
+    people = (ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(npcName(n))}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`) + away; }
   else people = `<div class="small">${US.nobody}</div>`;
-  const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
+  const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "explore" ? "explore" : a.kind === "voy" ? "voy:" + a.dest : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
   S.innerHTML = pcSec("places", US.placesH, places) + pcSec("people", US.peopleH, people) + (here ? pcSec("here", US.hereH, here) : "");
   S.querySelectorAll("button[data-id]").forEach(x => { x.onclick = () => { pcPerson = null; onAction(x.getAttribute("data-id")); }; });
   S.querySelectorAll("button[data-person]").forEach(x => { x.onclick = () => pcOpenPerson(x.getAttribute("data-person")); }); pcWireFold(S);
@@ -70,6 +71,7 @@ function renderCmd() {
   const restOk = free && (state.aboard || (ashore && h && h.kind !== "ship" && h.kind !== "ambush"));
   const V = [
     ["look", US.vLook, ashore ? null : US.pcNotNow],
+    ["map", US.mapBtn.toUpperCase(), ashore ? null : US.pcNotNow],
     ["move", US.vMove, free && !state.voyage ? null : US.pcNotNow],
     ["rest", state.aboard ? US.vSleep : US.vRest, restOk ? null : US.pcNotNow],
     ["items", US.vItems, null], ["self", US.vSelf, null],
@@ -91,6 +93,7 @@ function pcVerb(v) {
   if (v === "self") return showLook("body");
   if (v === "move") { pcTab = "places"; if ((settings.collapsed || {}).places) { delete settings.collapsed.places; saveSettings(); } render(); pcPing("side"); return; }
   if (v === "look") return onAction("lookaround");
+  if (v === "map") { showMap(); return; }
   if (v === "relieve") return onAction("relieve");
   if (v === "rest") { if (state.aboard) return onAction("shipsleep"); rest(); render(); return; }
   if (v === "ship") return onAction(state.aboard ? "disembark" : "board");

@@ -3,18 +3,18 @@
 // Used by scripts/build.js (a failing lint stops the build); run on its own with: node scripts/lint_content.js
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
-const TABLES = ["GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "MENTAL_FLIPS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
+const TABLES = ["WEATHER", "RUMOURS", "GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "MENTAL_FLIPS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
   "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "DECK_RULES", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "WEEKDAYS", "DIALOGUE", "AREA_SETS", "DANGER", "SPEECH_FILTERS"];
 const RARITIES = ["common", "local", "timed", "unique", "fixed"], REASONS = ["none", "contagious", "converter"];
-const SCENE_FX = ["shipReport", "unlockNpc", "loseNpc", "correctName", "bred", "stocksDecline", "stripClothes", "stocksReport", "trait", "untrait", "bounty", "clearBounty", "payBounty", "sentence", "escapeSentence", "prison", "stocksSwap", "income", "incomeSet", "incomeStop", "tamFund", "rep", "recruit", "deckFrom", "climax", "xp", "stretch", "capacity", "pro", "deckRoll", "cleanseCard", "gearSkill", "cowgirl", "roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "debt", "flagPart", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk"];
+const SCENE_FX = ["shipReport", "unlockNpc", "loseNpc", "correctName", "bred", "stocksDecline", "stripClothes", "stocksReport", "trait", "untrait", "bounty", "clearBounty", "payBounty", "sentence", "escapeSentence", "prison", "stocksSwap", "income", "incomeSet", "incomeStop", "tamFund", "rep", "recruit", "deckFrom", "climax", "xp", "stretch", "capacity", "pro", "deckRoll", "cleanseCard", "gearSkill", "cowgirl", "roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "debt", "discover", "rumour", "poster", "flagPart", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk"];
 const CARD_FX = ["selfStat", "foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mental", "selfMental", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow", "cowgirl"];
 const CARD_KEYS = ["text", "tags", "fx", "trig", "replaces", "cd", "tele", "keepOnSwap", "exhaust", "unplayable", "clear", "junk", "filler", "tf", "sp", "takeover", "level", "needAny", "needTag", "notTag", "kink", "item", "flavor", "dumbAs"];
 const COND_KEYS = ["incomeActive", "notIncome", "presents", "hasCock", "hasPussy", "npcWants", "npcAway", "npcHere", "tamFundGte", "tamFundLt", "tamFundAfford", "part", "mutCard", "tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
-  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "blocked", "notBlocked", "fit", "fitVag", "fitAss", "fits", "fitsStretch", "tooBig", "npcFits", "npcFitsStretch", "npcTooBig", "insert", "size", "sizeGte", "sizeLte", "biggerThanNpc", "smallerThanNpc", "sameSizeNpc", "gaped", "debtGte", "debtLt", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "mainSpecies", "shipReported", "npcUnlocked", "npcLost", "not", "inHeat", "bred", "wearing", "notWearing"];
+  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "blocked", "notBlocked", "fit", "fitVag", "fitAss", "fits", "fitsStretch", "tooBig", "npcFits", "npcFitsStretch", "npcTooBig", "insert", "size", "sizeGte", "sizeLte", "biggerThanNpc", "smallerThanNpc", "sameSizeNpc", "gaped", "weather", "notWeather", "found", "rumour", "debtGte", "debtLt", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "mainSpecies", "shipReported", "npcUnlocked", "npcLost", "not", "inHeat", "bred", "wearing", "notWearing"];
 const ENEMY_KEYS = ["level", "deck", "name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mental", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "size", "nums"];
 const SIZE_IDS = ["tiny", "small", "average", "large", "huge", "giant"];   // keep in step with SIZES in src/constants.js
 const BLURB_MAX = 60;   // event card line length
-const EVENT_KEYS = ["sea", "blurb", "warn", "r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique", "sentence", "meets"];
+const EVENT_KEYS = ["once", "weather", "boost", "sea", "blurb", "warn", "r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique", "sentence", "meets"];
 const CHOICE_KEYS = ["bet", "xp", "text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show", "ifUnmet", "gates"];
 const BODY_FX = ["sizeThief", "setGenitals", "hexGenitals"];   // effects that change your body in a way a foe would need a TF reason for: a roll outcome using one must say reason: "contagious" or "converter"
 const PART_KEYS = ["name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color", "stats"];
@@ -50,7 +50,7 @@ function check(ctx) {
   const npcOk = id => has(T.NPCS, id) || has(T.ENEMIES, id);
   const tagRef = (kind, id, tg, where) => {   // a body tag, or "slot:part id"
     if (typeof tg !== "string") return;
-    if (/^(fits|fitsstretch|toobig|npcfits|npcfitsstretch|npctoobig|size|sizegte|sizelte|npcsize|gaped|insert|bigger_than_npc|smaller_than_npc|same_size_npc|much_bigger_than_npc|much_smaller_than_npc)(:|$)/.test(tg)) return;   // engine conds (Phase A, src/prose.js condTrue)
+    if (/^(rain|fog|storm|overcast|clear|fits|fitsstretch|toobig|npcfits|npcfitsstretch|npctoobig|size|sizegte|sizelte|npcsize|gaped|insert|bigger_than_npc|smaller_than_npc|same_size_npc|much_bigger_than_npc|much_smaller_than_npc)(:|$)/.test(tg)) return;   // engine conds (Phase A, src/prose.js condTrue)
     if (tg.indexOf(":") > 0) { const [s, pid] = tg.split(":"); if (!(T.PARTS[s] && T.PARTS[s][pid])) W(kind, id, `${where}: tag "${tg}" names part ${s}.${pid}, which does not exist`); }
     else if (!knownTags.has(tg)) W(kind, id, `${where}: tag "${tg}" is not carried by any part or derived by the engine`);
   };
@@ -99,6 +99,8 @@ function check(ctx) {
       if ((f.k === "kink" || f.k === "unkink") && f.id && !has(T.KINKS, f.id) && !["random", "any"].includes(f.id)) E(kind, id, `${w}: kink "${f.id}" does not exist`);
       if (f.k === "learn" && !has(T.CARDS, f.card)) E(kind, id, `${w}: learn card "${f.card}" does not exist`);
       if (f.k === "item" && !has(T.ITEMS, f.id)) E(kind, id, `${w}: item "${f.id}" does not exist`);
+      if (f.k === "discover") { const I2 = T.ISLANDS[f.island || ""]; if (f.island && !I2) E(kind, id, `${w}: discover island "${f.island}" does not exist`); else if (!f.island && !Object.values(T.ISLANDS).some(X => X.areas[f.area])) E(kind, id, `${w}: discover area "${f.area}" is not an area of any island`); else if (I2 && !I2.areas[f.area]) E(kind, id, `${w}: "${f.area}" is not an area of ${f.island}`); }
+      if (f.k === "rumour" && !has(T.RUMOURS, f.id)) E(kind, id, `${w}: rumour "${f.id}" does not exist`);
       if (f.k === "unlock" && !(f.f && has(T.ISLANDS, f.island) && T.ISLANDS[f.island].lock && T.ISLANDS[f.island].lock.cond.flag === f.f)) E(kind, id, `${w}: unlock needs { f, island } where f is the flag in that island's lock cond`);
       if (f.k === "status" && !has(T.STATUSES, f.id)) E(kind, id, `${w}: status "${f.id}" does not exist (STATUSES in src/constants.js)`);
       if (f.k === "setGenitals" && f.sex != null && f.sex !== "m" && f.sex !== "f") E(kind, id, `${w}: setGenitals sex must be "m" or "f"`);
@@ -396,8 +398,22 @@ function check(ctx) {
   Object.keys(T.ISLANDS).forEach(isl => Object.keys(T.ISLANDS[isl].areas).forEach(a => { const A = T.ISLANDS[isl].areas[a];   // card draw settings (any island)
     if (A.drawChance != null && !(A.drawChance >= 0 && A.drawChance <= 1)) E("island", isl, `area "${a}": drawChance must be between 0 and 1`);
     if (A.cap != null && !(Number.isInteger(A.cap) && A.cap >= 0)) E("island", isl, `area "${a}": cap must be a whole number`); }));
+  // ---- places (Phase D): landmarks, flavour, weather, rumours
+  Object.keys(T.ISLANDS).forEach(isl => { const I = T.ISLANDS[isl];
+    Object.keys(I.weather || {}).forEach(w => { if (!has(T.WEATHER, w)) E("island", isl, `weather "${w}" is not one of ${Object.keys(T.WEATHER).join(", ")}`); });
+    const flav = (A, w) => (A.flavour || []).forEach((f, i) => { if (typeof f === "string") return; if (!isObj(f) || typeof f.text !== "string") E("island", isl, `${w}: flavour ${i + 1} must be a string or { text, tod, weather, cond }`); else { if (f.cond) walkCond("island", isl, f.cond, `${w} flavour ${i + 1}`); [].concat(f.weather || []).forEach(x => { if (!has(T.WEATHER, x)) E("island", isl, `${w}: flavour weather "${x}" unknown`); }); } });
+    flav(I, "island");
+    Object.keys(I.areas).forEach(a => { const A = I.areas[a], w = `area "${a}"`; flav(A, w);
+      if (A.landmark) { if (!A.discover && !JSON.stringify([T.SCENES, T.RUMOURS]).includes(`"discover"`)) W("island", isl, `${w}: landmark with no discover rule`);
+        if (A.discover) { (A.discover.from || []).forEach(f => { if (!I.areas[f]) E("island", isl, `${w}: discover.from "${f}" is not an area`); }); if (A.discover.cond) walkCond("island", isl, A.discover.cond, `${w} discover`); } }
+      if (A.discover && !A.landmark) E("island", isl, `${w}: discover needs landmark: true`);
+      if (A.landmark && A.dock) E("island", isl, `${w}: the dock cannot be a landmark`); }); });
+  Object.keys(T.RUMOURS).forEach(id => { const R = T.RUMOURS[id];
+    if (typeof R.text !== "string") E("rumour", id, "needs a text"); if (!R.title) E("rumour", id, "needs a title (the line on the board)"); if (R.at && !has(T.ISLANDS, R.at)) E("rumour", id, `at "${R.at}" is not an island`);
+    if (R.cond) walkCond("rumour", id, R.cond, "cond"); if (R.until) walkCond("rumour", id, R.until, "until"); if (R.fx) walkFx("rumour", id, R.fx, "fx");
+    Object.keys(R).forEach(k => { if (!["title", "text", "at", "cond", "fx", "lead", "until"].includes(k)) E("rumour", id, `unknown field "${k}"`); }); });
   // ---- sub-areas (FS.areas: content/areas/<island>.js)
-  const AREA_KEYS = ["name", "desc", "brief", "danger", "dangerLabel", "links", "encounters", "services", "events", "dock", "lock", "drawChance", "cap"];
+  const AREA_KEYS = ["name", "desc", "brief", "danger", "dangerLabel", "links", "encounters", "services", "events", "dock", "lock", "drawChance", "cap", "landmark", "discover", "found", "travelH", "hub", "flavour"];
   Object.keys(T.AREA_SETS).forEach(isl => { const set = T.AREA_SETS[isl], e = m => E("areas", isl, m);
     if (!has(T.ISLANDS, isl)) { e("is not an island"); return; }
     if (path.basename(file("areas", isl), ".js") !== isl) e(`file name must be "${isl}.js" (found ${file("areas", isl)})`);
@@ -412,7 +428,7 @@ function check(ctx) {
       if (A.lock) { if (!isObj(A.lock) || !A.lock.cond) e(`${w}: lock needs { cond, why }`); else walkCond("areas", isl, A.lock.cond, `${w} lock`); }
       if (A.dock && A.encounters) e(`${w}: the dock sub-area should not have encounters`); });
     const reach = new Set([docks[0]]), q = [docks[0]], I = T.ISLANDS[isl]; while (q.length) { const a = q.shift(); Object.keys((I.areas[a] || {}).links || {}).forEach(b => { if (!reach.has(b)) { reach.add(b); q.push(b); } }); }
-    Object.keys(set).forEach(a => { if (!reach.has(a)) W("areas", isl, `sub-area "${a}" cannot be reached on foot from the dock`); });
+    Object.keys(set).forEach(a => { if (!reach.has(a) && !set[a].landmark) W("areas", isl, `sub-area "${a}" cannot be reached on foot from the dock`); });
   });
   Object.keys(T.EVENTS).forEach(id => { const ev = T.EVENTS[id]; if (ev.area && ev.at && T.ISLANDS[ev.at] && !T.ISLANDS[ev.at].areas[ev.area]) E("event", id, `area "${ev.area}" is not an area of ${ev.at}`); });
   // ---- dialogue (FS.dialogue: content/dialogue/<npc>.js)

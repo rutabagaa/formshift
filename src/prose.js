@@ -66,6 +66,7 @@ function condTrue(name, c, first, th) {
     const d = derive(c), cov = PARTS.covering && PARTS.covering[c.parts.covering];
     return /scale/i.test(c.parts.covering || "") || !!(cov && ((cov.tags || []).includes("scales") || /scale/i.test(cov.name || ""))) || SCALED_SPECIES.some(sp => d.species[sp] || d.tags.has(sp));
   }
+  if (name === "rain" || name === "fog" || name === "storm" || name === "overcast" || name === "clear") return weatherNow() === name;   // [if rain] [if fog] [if storm] [if overcast] [if clear]
   if (name === "day") return ["morning", "afternoon"].includes(todNow());
   if (["morning", "afternoon", "evening", "night"].includes(name)) return todNow() === name;
   return hasTag(c, name);

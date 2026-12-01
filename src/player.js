@@ -68,7 +68,7 @@ const hourNow = () => state.clock % 24;
 function todOf(h) { for (const [n, a, b] of TOD) if (h >= a && h < b) return n; return "night"; }
 const todNow = () => todOf(hourNow());
 const pad2 = n => (n < 10 ? "0" : "") + n;
-function timeText() { return `Day ${dayNow()}, ${todNow()} (${pad2(hourNow())}:00)`; }
+function timeText() { const w = typeof weatherNow === "function" && state && (state.loc || state.voyage) ? weatherNow() : "clear"; return `Day ${dayNow()}, ${todNow()} (${pad2(hourNow())}:00)` + (w !== "clear" ? ", " + WEATHER[w] : ""); }
 function dateText(day) {   // placeholder calendar: real month names, no year
   let m = START_DATE.month, d = START_DATE.day + (day - 1);
   while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }

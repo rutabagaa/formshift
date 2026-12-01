@@ -19,6 +19,7 @@ Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No em dashes.
 | `kinks/<id>.js` | one kink (its card is made for you) | `FS.kink` |
 | `curses/<id>.js` | one curse (file name is the id, lower case with underscores) | `FS.curse` |
 | `parts/<species>.js` | one species: its parts, genitals, form preset, relief text | `FS.part`, `FS.genitals`, `FS.species` |
+| `rumours/<island>.js` | notice-board rumours (title, text, cond, fx, lead) | `FS.rumour` |
 | `games/<id>.js` | one gambling table (stakes, odds, outcomes) | `FS.game` |
 | `islands/<id>.js` | one island, its areas, ambush lists, services, notes | `FS.island`, `FS.note`, `FS.relieveWhere` |
 | `cards/*.js` | a group of ordinary cards | `FS.card` |

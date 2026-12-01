@@ -293,6 +293,15 @@ function eventCardEl(opts) {
   d.title = opts.h == null ? opts.title : opts.title + " (" + (opts.label ? opts.label + ", " : "") + opts.h + " hours)" + (opts.warn ? " " + (US.warnTip[opts.warn] || "") : "");
   d.onclick = opts.onclick; return d;
 }
+function showMap() {   // the island map (Phase D): places you know, where people are, what is left to find, your leads. A place you can walk to has a Go button.
+  if (!state.loc || state.voyage) return; const M = mapData();
+  overlay(`<h2>${esc(M.island)}</h2><div class="small">${esc(US.mapWeather(M.weather))}</div>` +
+    M.rows.map(r => `<div class="mrow"><span>${esc(r.name)}${r.danger ? ` <span class="danger">${esc(r.danger)}</span>` : ""}${r.people.length ? ` &middot; ${esc(r.people.join(", "))}` : ""}</span>${r.here ? `<b>${US.mapHere}</b>` : r.go ? `<button data-go="${r.id}">${US.mapGo}${r.h ? ` (${r.h}h)` : ""}</button>` : `<b class="small">${esc(r.why || "")}</b>`}</div>`).join("") +
+    (M.hidden ? `<p class="small">${esc(US.mapHidden(M.hidden))}</p>` : "") +
+    (M.leads.length ? `<h3>${US.mapLeads}</h3>` + M.leads.map(l => `<p class="small">${fmt(l)}</p>`).join("") : "") +
+    `<button id="ovClose" style="margin-top:6px">${US.close}</button>`, () => { $("ovClose").onclick = closeOverlay;
+      document.querySelectorAll("#overlayBox [data-go]").forEach(b => { b.onclick = () => { closeOverlay(); goArea(b.getAttribute("data-go")); render(); }; }); });
+}
 function showFoeLook(id, body) {   // "Look at" a foe: third person, the same part model as you
   const L = foeLook(id, body);
   overlay(`<h2>${esc(L.name)}</h2><div class="small" style="font-family:var(--font-inline)" id="foeSub">${esc(L.species)}, ${esc(L.archetype)}, ${esc(L.sex)}</div>
@@ -325,7 +334,7 @@ function renderEvents() {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
       box.appendChild(eventCardEl({ cls: e.r, sea: sea || e.at === "sea" || !!e.sea, label: dbgView() ? RARITY_LABEL[e.r] : "", warn: e.warn, title: e.title, h: e.h || 1, text: e.blurb ? unlore(e.blurb) : clip(unlore(e.text).replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
         src: e.r === "common" ? (sea ? US.atSea : US.anywhere) : sea ? US.onRoute : I.areas[e.area || state.area].name + (e.area ? "" : US.island), onclick: () => { pickEvent(i); render(); } })); });
-    if (!h.cards.length) box.appendChild(eventCardEl({ cls: "empty", label: "", title: US.emptyTitle, h: null, text: US.emptyText, badges: [], src: srcName, disabled: true, onclick: () => {} }));   // nothing left here: the wait / rest button below still works
+    if (!h.cards.length) box.appendChild(eventCardEl({ cls: "empty", label: "", title: US.emptyTitle, h: null, text: (!sea && flavourLine(true)) || US.emptyText, badges: [], src: srcName, disabled: true, onclick: () => {} }));   // nothing left here: the wait / rest button below still works
     if (isPc98()) {   // PC-98: a small corner button that lets an hour pass (REST stays in the COMMAND strip)
       $("eventExtra").innerHTML = sea ? "" : `<button id="btnWait" class="waitbtn" title="${esc(US.waitTip)}" aria-label="${esc(US.waitTip)}">${esc(US.waitIcon)}</button>`;
       if (!sea) $("btnWait").onclick = () => { pcPerson = null; waitHour(); render(); };
@@ -371,9 +380,10 @@ function renderActions() {
       `<h3 style="margin-top:12px">${US.ashore}</h3>` + btn(US.disembark(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase()), null, "disembark");
   } else {
     const sv = serviceActions(), ar = areaOptions();
-    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i)).join("") : "") +
+    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : a.kind === "explore" ? "explore" : a.kind === "voy" ? "voy:" + a.dest : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i)).join("") : "") +
       (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => btn(US.goTo(a.name, a.h) + (a.danger ? " · " + a.danger : ""), a.why || null, "g" + a.id)).join("") : "") +
-      (ISLANDS[state.loc].subAreas ? btn(US.lookAround, null, "lookaround") : "") +
+      btn(US.lookAround, null, "lookaround") + btn(US.mapBtn, null, "map") +
+      (npcAround().length ? `<h3 style="margin-top:12px">${US.aroundH}</h3>` + npcAround().map(n => `<div class="small">${esc(n.here ? n.name : US.elsewhere(n.name, n.areaName))}</div>`).join("") : "") +
       `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
   }
   if (isPc98() && state.mode === "combat") A.innerHTML = dbgView() ? `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}` : "";   // flee and surrender sit by End Turn
@@ -391,6 +401,9 @@ function onAction(id) {
   else if (id.startsWith("charter:")) charter(id.slice(8));
   else if (id.startsWith("talk:")) { const [, n, cv] = id.split(":"); startTalk(n, cv); }
   else if (id === "lookaround") lookAround();
+  else if (id === "map") { showMap(); return; }
+  else if (id === "explore") explore();
+  else if (id.startsWith("voy:")) quickSail(id.slice(4));
   else if (id[0] === "d" && /^d\d+$/.test(id)) chooseTalk(+id.slice(1));
   else if (id === "relieve") doRelieve();
   else if (id === "board") boardShip();

@@ -337,6 +337,10 @@ function checkCond(k, c) {
   if (k.notCurse && (c.curses || []).includes(k.notCurse)) return false;
   if (k.orient && !arr(k.orient).includes(c.orient)) return false;
   if (k.notOrient && arr(k.notOrient).includes(c.orient)) return false;
+  if (k.weather && !arr(k.weather).includes(weatherNow())) return false;   // Phase D: weather (src/places.js)
+  if (k.notWeather && arr(k.notWeather).includes(weatherNow())) return false;
+  if (k.found && !(() => { const [l, a] = String(k.found).split(":"); return ISLANDS[l] && isFound(l, a); })()) return false;   // found: "island:area" (a landmark you know)
+  if (k.rumour && !(state.rumours || {})[k.rumour]) return false;   // you have read that rumour
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;

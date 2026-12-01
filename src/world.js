@@ -12,7 +12,8 @@ const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea"; if (e.at === "sentence") return false; if (meetDone(e)) return false;   // sentence cards are only dealt while you serve one (drawHand)
   if (sea !== !!state.voyage) return false;   // sea events (and only they) are dealt while you are sailing
-  if (e.r === "unique" && state.flags["done_" + id]) return false;
+  if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;
+  if (e.weather && ![].concat(e.weather).includes(weatherNow())) return false;
   if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
   else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
@@ -25,24 +26,28 @@ function eventEligible(id) {
 // Fixed cards (r: "fixed", hours: { from, to }, optional days and cond) are simply there in that window every day; picking one hides it until the next day's window.
 function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) ashore card at this place and hour; roll: also respect cooldowns
   const e = EVENTS[id]; if (e.at === "sea" || e.at === "sentence" || e.r === "fixed" || meetDone(e)) return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
-  if (e.r === "unique" && state.flags["done_" + id]) return false;
+  if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;   // once: true drops any event after it has been picked once (unique does the same for the rarity)
+  if (e.weather && ![].concat(e.weather).includes(weatherAt(loc, hr))) return false;
   if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
   if (roll && e.cooldown && state.dealt[id] != null && hr - state.dealt[id] < e.cooldown) return false;
   return !npcGone(e) && checkCond(e.cond);
 }
+const eventW = id => { const e = EVENTS[id]; let w = e.w || RARITY_W[e.r]; (e.boost || []).forEach(b => { if (checkCond(b.cond)) w *= b.mult; }); return w; };   // boost: [{ cond, mult }] makes a card likelier (or, below 1, rarer) while its cond holds
 const areaCfg = (loc, area) => { const A = ISLANDS[loc].areas[area] || {}; return { chance: A.drawChance == null ? DRAW_CHANCE : A.drawChance, cap: A.cap == null ? CARD_CAP : A.cap }; };
 function rollArea(loc, area) {
   const key = loc + ":" + area, cfg = areaCfg(loc, area);
-  const rec = state.areaCards[key] || (state.areaCards[key] = { cards: [], rolled: state.clock - EVENT_LASTS });   // a new place starts as if it had been rolling for a while
+  const fresh = !state.areaCards[key], rec = state.areaCards[key] || (state.areaCards[key] = { cards: [], rolled: state.clock - EVENT_LASTS });   // a new place starts as if it had been rolling for a while
   for (let hr = Math.max(rec.rolled + 1, state.clock - CARD_CATCHUP + 1); hr <= state.clock; hr++) {
     rec.cards = rec.cards.filter(c => c.until > hr);
-    if (rec.cards.length >= cfg.cap || !(rand() < cfg.chance)) continue;
-    const pool = Object.keys(EVENTS).filter(id => !rec.cards.some(c => c.id === id) && eventEligibleAt(id, loc, area, hr, true)).map(id => ({ id, w: EVENTS[id].w || RARITY_W[EVENTS[id].r] }));
+    if (rec.cards.length >= cfg.cap || !(rand() < (rec.cards.length ? cfg.chance : Math.min(0.9, cfg.chance * CARD_PITY)))) continue;
+    const pool = Object.keys(EVENTS).filter(id => !rec.cards.some(c => c.id === id) && eventEligibleAt(id, loc, area, hr, true)).map(id => ({ id, w: eventW(id) }));
     if (!pool.length) continue;
     const x = weightedPick(pool); rec.cards.push({ id: x.id, until: hr + (EVENTS[x.id].lasts || EVENT_LASTS) }); if (EVENTS[x.id].cooldown) state.dealt[x.id] = hr;
   }
   rec.rolled = Math.max(rec.rolled, state.clock); rec.cards = rec.cards.filter(c => c.until > state.clock);
+  if (fresh && !rec.cards.length) { const pool = Object.keys(EVENTS).filter(id => eventEligibleAt(id, loc, area, state.clock, true)).map(id => ({ id, w: eventW(id) }));   // a place you have never looked at opens with one card
+    if (pool.length) { const x = weightedPick(pool); rec.cards.push({ id: x.id, until: state.clock + (EVENTS[x.id].lasts || EVENT_LASTS) }); if (EVENTS[x.id].cooldown) state.dealt[x.id] = state.clock; } }
   return rec;
 }
 const weekdayOf = day => WEEKDAYS[(START_WEEKDAY + day - 1) % 7];
@@ -55,7 +60,8 @@ function fixedCards(loc, area) {
   return Object.keys(EVENTS).filter(id => { const e = EVENTS[id]; if (e.r !== "fixed" || e.at !== loc || (e.area && e.area !== area) || meetDone(e)) return false;
     const d = fixedWindowDay(e); if (d == null || state.fixedTaken[id] === d) return false;
     if (e.days && e.days.indexOf(weekdayOf(d)) < 0) return false;
-    if (e.unique && state.flags["done_" + id]) return false;
+    if ((e.unique || e.once) && state.flags["done_" + id]) return false;
+    if (e.weather && ![].concat(e.weather).includes(weatherNow())) return false;
     return !npcGone(e) && checkCond(e.cond); });
 }
 function liveHand() {   // what is on the table here now: fixed cards first, then the area's random cards still eligible
@@ -85,7 +91,7 @@ function drawHand() {
   }
   state.noAmbush = false;
   if (!state.voyage) return (state.hand = { kind: "events", live: true });   // ashore: the cards themselves live in state.areaCards (liveHand)
-  const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: EVENTS[id].w || RARITY_W[EVENTS[id].r] })), cards = [];
+  const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: eventW(id) })), cards = [];
   while (cards.length < EVENT_HAND_SIZE && pool.length) { const x = weightedPick(pool); cards.push(x.id); pool.splice(pool.indexOf(x), 1); }
   if (cards.length < EVENT_HAND_SIZE) {   // thin deck: repeatable cards may appear twice in one hand (uniques never do)
     const rep = Object.keys(EVENTS).filter(id => eventEligible(id) && EVENTS[id].r !== "unique" && !EVENTS[id].cooldown);
@@ -115,7 +121,8 @@ function pickEvent(i) {
     else { const rec = state.areaCards[state.loc + ":" + state.area]; rec.cards.splice(rec.cards.findIndex(c => c.id === id), 1); } }
   state.hand = null; state.turnCount++; advance(EVENTS[id].h || 1);
   if (state.voyage) state.voyage.stage = 1;
-  if (EVENTS[id].r === "unique" || EVENTS[id].unique) state.flags["done_" + id] = true;
+  if (EVENTS[id].r === "unique" || EVENTS[id].unique || EVENTS[id].once) state.flags["done_" + id] = true;
+  state.flags["seen_" + id] = true;   // every picked event leaves seen_<id> (cond flag, or boost / cond on what you have seen)
   runScene("ev_" + id); return true;
 }
 function fightAmbush() {
@@ -129,12 +136,12 @@ function escapeAmbush() {
 }
 function rest() {   // wait: costs hours and heals a little; the hours roll new cards like any others (not at sea, not aboard)
   if (!ashore()) return false;
-  state.hand = null; state.turnCount++; advance(REST_HOURS); runScene("rest"); return true;
+  state.hand = null; state.turnCount++; advance(REST_HOURS); runScene("rest"); quietLine(); return true;
 }
 const REST_HOURS = 2;
 function waitHour() {   // the card view's corner button: let an hour pass (new cards may turn up); no healing, no scene
   const h0 = curHand(); if (!(h0 && h0.kind === "events" && !state.voyage)) return false;
-  state.hand = null; state.turnCount++; advance(1); log("*You wait an hour.*"); return true;
+  state.hand = null; state.turnCount++; advance(1); log("*You wait an hour.*"); quietLine(); return true;
 }
 function goArea(id) {
   if (!ashore()) return false;
@@ -149,9 +156,9 @@ function goArea(id) {
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
 function areaOptions() {
   const I = ISLANDS[state.loc]; if (state.sentence) return [];
-  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
-  const L = I.areas[state.area].links || {};
-  return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]) }));
+  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area && isFound(state.loc, a)).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
+  const L = I.areas[state.area].links || {}, own = Object.keys(L).filter(a => I.areas[a] && isFound(state.loc, a) && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]) }));
+  return own.concat(directTargets().filter(t => !own.some(o => o.id === t.id) && !(I.areas[t.id].lock && I.areas[t.id].lock.hidden && areaLock(t.id))).map(t => ({ id: t.id, name: I.areas[t.id].name, h: t.h, why: areaLock(t.id), danger: dangerText(I.areas[t.id]), direct: true })));   // links, then found landmarks (and, from a landmark, the dock and hubs)
 }
 // Local moves cost nothing unless the link sets hours; a "slow" body (heavy taur, or a part tagged slow) takes the link's hours or 1.
 const moveHours = set => (set != null ? set : hasTag(state.player, "slow") ? 1 : 0);
@@ -170,8 +177,10 @@ function serviceActions() {
   const I = ISLANDS[state.loc], out = [];
   curServices().forEach((s, i) => (s.area && s.area !== state.area) || (s.cond && !checkCond(s.cond)) ? null : out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : convName(cv), h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
+  if (exploreCandidates().length) out.push({ kind: "explore", text: US.explore, h: EXPLORE_HOURS, why: null });
   if (state.area === I.dock) { out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });
-    charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
+    if (!state.flags.ship_stolen) seaOptions().forEach(t => out.push({ kind: "voy", dest: t.dest, text: US.sailDirect(t.name, t.h), h: 0, why: t.why }));   // one click: cast off straight from the dock
+    if (state.flags.ship_stolen || leaveLock()) charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
   thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
@@ -235,7 +244,11 @@ function startVoyage(dest, chartered) {
 }
 function finishVoyage() {
   const v = state.voyage; if (!v) return;
-  advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, !v.charter);
+  advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, !v.charter && !AUTO_LAND);
+}
+function quickSail(dest) {   // sail from the dock without boarding first
+  if (!ashore() || state.area !== ISLANDS[state.loc].dock || state.flags.ship_stolen) return false;
+  state.aboard = true; if (sail(dest)) return true; state.aboard = false; return false;
 }
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;

@@ -7,7 +7,7 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   $("btnLook").onclick = () => state && showAppearance();
   $("btnSave").onclick = () => showSaves(null);   // the slots screen (save / load / export / delete)
   $("btnLoad").onclick = () => showSaves(null);
-  $("btnNew").onclick = () => { if (!state || state.mode === "end" || confirm(US.confirmMenu)) showMenu(); };   // back to the main menu
+  $("btnNew").onclick = () => { showMenu(); };   // back to the main menu
   $("btnSettings").onclick = showSettings;
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
   const dev = /^#dev(?:=(.+))?$/.exec(location.hash || "");

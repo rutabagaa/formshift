@@ -36,6 +36,9 @@ function sceneChoices() {
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry; game: <id> lists that table's stakes)
   const out = [];
+  if (s.gen === "board") { const p = posterText();   // the notice board: the Crown poster (if there is a bounty), then today's unread rumours
+    if (p) out.push({ text: US.boardPoster, fx: [{ k: "poster" }], next: state.scene.id });
+    boardRumours().forEach(id => out.push({ text: (RUMOURS[id].title || "Read a notice"), fx: [{ k: "rumour", id }], next: state.scene.id })); }
   if (s.game && GAMES[s.game]) GAMES[s.game].stakes.forEach(st => out.push(betChoice(GAMES[s.game], st)));
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { if (CURSES[id].noRemove) return; const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
     if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
@@ -153,6 +156,9 @@ function applyFx(list, src) {
       case "hexGenitals": hexGenitals(f); break;
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;
+      case "discover": discover(f.area, f.island); break;   // fx { k: "discover", area, island? }: a landmark becomes known (and walkable)
+      case "rumour": readRumour(f.id); break;
+      case "poster": log(posterText() || US.boardEmpty); break;
       case "debt": { state.debt = Math.max(0, (state.debt || 0) + f.n); log(`*${state.debt ? US.debtNow(state.debt) : US.debtClear}*`); break; }   // fx { k: "debt", n }: what you owe Nuki (cond debtGte / debtLt)
       case "capacity": growHole(p, f.hole, f.n == null ? 1 : f.n); break;   // fx { k: "capacity", hole: "vag" | "ass" | "mouth", n }: the hole's permanent capacity +n steps (negative tightens), clamped
       case "curse": addCurse(f.pool || f.id); break;

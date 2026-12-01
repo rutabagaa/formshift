@@ -13,3 +13,8 @@ FS.scene("svc_nuki_table", { game: "nuki_table", text: `[placeholder: Nuki's Hou
     { text: "Buy your ship back (300 coin)", cond: { flag: "ship_wagered", coinGte: 300 }, ifUnmet: "hide", fx: [{ k: "coin", n: -300 }, { k: "unflag", f: "ship_wagered" }], next: "svc_nuki_table" },
     { text: "Work off your ship (a day in Nuki's service)", cond: { flag: "ship_wagered" }, ifUnmet: "hide", fx: [{ k: "unflag", f: "ship_wagered" }, { k: "curse", id: "Nuki's Servant" }] },
     { text: "Leave the table", decline: true }] });
+
+// The notice board (Phase D): a service on each island's dock (content/islands/*.js, content/areas/perryn.js). It lists the Crown poster if there is a bounty on you, then today's unread
+// rumours (gen: "board", src/scenes.js). Reading one logs it and runs its fx; you stay at the board.
+FS.scene("svc_board", { gen: "board", text: `[placeholder: the notice board, a slab of planks thick with pins, tacks and layers of old paper. [if rain]The rain has made it all run.[/if]]`,
+  choices: [{ text: "Walk away", decline: true }] });

@@ -677,7 +677,7 @@ const FS = {};                    // the public API object; ui.js fills in the r
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
 const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
-const GAMES = {}, POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
+const RUMOURS = {}, GAMES = {}, POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {}, TRAITS = {};
@@ -696,6 +696,7 @@ FS.lore = (id, def) => { reg("lore", LORE, id, def); (def.aka || []).forEach(a =
 const LORE_AKA = {};
 FS.curse = (id, def) => reg("curse", CURSES, id, def);
 // FS.pool("cow", { need, form, cards: ["Moo", { card, need }], becomes: { Strike: "Hoof Stamp" }, revert }): form-gated cards a mutation can turn a deck card into (content/pools/).
+FS.rumour = (id, def) => reg("rumour", RUMOURS, id, Object.assign({}, def));   // a notice-board rumour: { at: island, cond, text, lead, until, fx } (content/rumours/)
 FS.game = (id, def) => reg("game", GAMES, id, Object.assign({ stakes: [] }, def, { id }));
 FS.pool = (id, def) => reg("pool", POOLS, id, Object.assign({ cards: [] }, def));
 // FS.item: a consumable with a `card` also makes its item card (named like the item): one copy joins your draw pile in a fight while you carry it (the Pack).
@@ -785,7 +786,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 32;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 33;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -1095,6 +1096,14 @@ const TALK_HOURS = 1;   // a conversation costs this many hours unless the conve
 // Speech filters rewrite the player's dialogue lines (the original is shown struck through). First match wins; a hand-written choice `alt` always beats them.
 // Only quoted (spoken) choice labels are filtered, inside the quotes. rule: stammer | bimbo | drunk | goblin | fennec | gnoll | feral (src/dialogue.js). The species voices and feral scale with how many visible parts are non-human.
 // The three convict species have their own voices (cond mainSpecies); any other mostly-beast body gets feral, with its species' noises (SPECIES_NOISE). Plain humans: none.
+// Places (Phase D, src/places.js): weather is derived from place and time. Weights are per kind; an island field weather: { rain: 4 } overrides entries.
+const WEATHER = { clear: "clear", overcast: "overcast", rain: "rain", fog: "fog", storm: "storm" };
+const WEATHER_DEFAULT = { clear: 5, overcast: 3, rain: 2, fog: 1, storm: 0.5 }, WEATHER_BLOCK_H = 6;
+const EXPLORE_HOURS = 2, EXPLORE_FIND = 0.55, EXPLORE_PITY = 2;   // an explore finds a landmark 55% of the time, and always after 2 misses in the same place
+const LANDMARK_TRAVEL_H = 1;   // hours to walk to a found landmark directly (area field travelH overrides)
+const FLAVOUR_CHANCE = 0.6, BOARD_MAX = 4;   // a quiet moment logs an ambient line 60% of the time; the notice board posts at most 4 unread rumours a day
+const CARD_PITY = 1.6;   // an area with an empty table rolls its draw chance x this (so waiting is not a dead end); a brand-new area always opens with one card if any is eligible
+const AUTO_LAND = true;   // arriving on your own ship puts you on the dock, not aboard (Board your ship is one click away)
 // Gambling (Phase C, content/games/): the odds are shown in words, never numbers. A table's chance is its base + a stat bonus + a streak bonus (see betChance in src/scenes.js).
 const ODDS_WORDS = [[0.2, "long odds"], [0.36, "against you"], [0.46, "a little against you"], [0.54, "close to even"], [0.64, "in your favour"], [1, "good odds"]];
 const BET_MIN = 0.08, BET_MAX = 0.92;   // no bet is ever a sure thing, or hopeless
@@ -2181,6 +2190,28 @@ FS.game("shells", { name: "Shell Game", tier: "street", chance: 0.38, stat: "wit
     { id: "s3", text: "Bet 3 coin", coin: 3, pay: 2 },
     { id: "s10", text: "Bet 10 coin", coin: 10, pay: 2, chance: 0.34, win: { text: `[placeholder] A small crowd cheers you. The dealer, less so.` } }
   ] });
+CUR_FILE = "content/rumours/perryn.js";
+// Notice-board rumours (Phase D). FS.rumour(id, { title, text, at, cond, fx, lead, until }): `title` is the line on the board, `text` is shown when you read it, `at` an island id (omit for any),
+// `cond` when it is posted, `fx` what reading does (discover a landmark, set a flag, ...), `lead` a line kept under Leads on the map until `until` (a cond) holds. Unread ones are posted a few at a time each day.
+// Placeholder text: Writer fills it in.
+FS.rumour("r_cistern", { at: "perryn", title: "Scrawl: \"WATER GOES DOWN\"", text: `[placeholder: a note scratched in the board: if you go down under the bridge and lift a loose plank, there is a stair to somewhere dry.]`,
+  fx: [{ k: "discover", area: "old_cistern", island: "perryn" }], lead: `[placeholder] Someone says there is a stair down under the bridge.`, until: { found: "perryn:old_cistern" } });
+FS.rumour("r_lamp", { at: "perryn", title: "Notice: lamp-keeper wanted", text: `[placeholder: the old harbour lamp needs a keeper. Ask at the Fishery. Pay in fish.]`,
+  fx: [{ k: "discover", area: "lamp_stair", island: "perryn" }], lead: `[placeholder] The old lamp past the Fishery wants a keeper.`, until: { found: "perryn:lamp_stair" } });
+FS.rumour("r_thief", { at: "perryn", cond: { flag: "met_size_orc" }, title: "Warning: a big orc under the bridge", text: `[placeholder: a hand-lettered warning: a big orc has been taking more than coin from folk under the bridge. Travel in company. [if cock]He seems to prefer a certain kind of customer.[/if]]`,
+  lead: `[placeholder] The Size-Thief is said to roam the Underdock. Beat him and he gives some back.`, until: { notFlag: "met_size_orc" } });
+FS.rumour("r_seals", { at: "perryn", title: "Fishwives' talk: seals", text: `[placeholder: the fishwives say a rock out at sea is crowded with seals so fat they can't be bothered to dive, and that some folk who go to lie among them come back changed.]`,
+  lead: `[placeholder] A rock of fat seals at sea. Sailing has a chance to find it.` });
+FS.rumour("r_bounty", { at: "perryn", cond: { bountyGte: 1 }, title: "Crown notice: reward offered", text: `[placeholder: the Crown has put up a reward for a person who matches a description. You read it twice. [if wanted]It is you.[else]It is almost certainly not you.[/if]]`,
+  lead: `[placeholder] The Crown is looking for someone like you. Pay it off at the harbour office or lie low.` });
+FS.rumour("r_nuki", { at: "tsuzumi", title: "Card on the pier: \"Stay, stay\"", text: `[placeholder: a card in lovely brush-work: Nuki's House keeps a high table, and the stakes are, it says, whatever you can bear to lose.]`,
+  lead: `[placeholder] Nuki's high table takes more than coin. Mind your tab.`, until: { debtGte: 1 } });
+FS.rumour("r_fox", { at: "tsuzumi", title: "Gossip: the fox steps", text: `[placeholder: the porters say there is a shrine up the Lantern Path that only shows at dusk.]`,
+  fx: [{ k: "discover", area: "fox_steps", island: "tsuzumi" }], lead: `[placeholder] A shrine on the Lantern Path, at dusk.`, until: { found: "tsuzumi:fox_steps" } });
+FS.rumour("r_stone", { at: "stangus", title: "Overheard: the old stone", text: `[placeholder: the herders say the big stone in the back fields is warm all year, and that the herd will not go near it after dark.]`,
+  fx: [{ k: "discover", area: "standing_stone", island: "stangus" }], lead: `[placeholder] A warm stone in the back fields.`, until: { found: "stangus:standing_stone" } });
+FS.rumour("r_cinder", { at: "scalefall", title: "Scratched in the ash: a cave", text: `[placeholder: someone has scratched a crude map in the ash by the beach: a cave, and a warning.]`,
+  fx: [{ k: "discover", area: "cinder_cave", island: "scalefall" }], lead: `[placeholder] A cave on the Ash Flats.`, until: { found: "scalefall:cinder_cave" } });
 CUR_FILE = "content/curses/broodmother.js";
 // Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.curse("Broodmother", { noRemove: true, tags: ["Curse", "Instinct"], icon: "\u2665", brief: "Built to breed", needTag: "pussy", bodyTags: ["brooding"], stats: { will: 1, grace: -1 }, mods: { startBlock: 1 }, cards: ["Mother's Ward"],
@@ -2470,6 +2501,11 @@ FS.scene("svc_nuki_table", { game: "nuki_table", text: `[placeholder: Nuki's Hou
     { text: "Buy your ship back (300 coin)", cond: { flag: "ship_wagered", coinGte: 300 }, ifUnmet: "hide", fx: [{ k: "coin", n: -300 }, { k: "unflag", f: "ship_wagered" }], next: "svc_nuki_table" },
     { text: "Work off your ship (a day in Nuki's service)", cond: { flag: "ship_wagered" }, ifUnmet: "hide", fx: [{ k: "unflag", f: "ship_wagered" }, { k: "curse", id: "Nuki's Servant" }] },
     { text: "Leave the table", decline: true }] });
+
+// The notice board (Phase D): a service on each island's dock (content/islands/*.js, content/areas/perryn.js). It lists the Crown poster if there is a bounty on you, then today's unread
+// rumours (gen: "board", src/scenes.js). Reading one logs it and runs its fx; you stay at the board.
+FS.scene("svc_board", { gen: "board", text: `[placeholder: the notice board, a slab of planks thick with pins, tacks and layers of old paper. [if rain]The rain has made it all run.[/if]]`,
+  choices: [{ text: "Walk away", decline: true }] });
 CUR_FILE = "content/scenes/gear_shops.js";
 // Gear shops (Phase B). Prices are placeholders: gear is a sidegrade (a stat up, another down, or a card), so none of it is a must-buy.
 FS.scene("svc_outfitter", { text: `[placeholder: a cramped outfitter's stall, racks of vests and gloves and one dress form with a corset laced on it. The outfitter eyes your frame before your coin. NPC name TBD]`,
@@ -2647,7 +2683,7 @@ FS.npc("krayne", { size: "average", nums: { cockLen: 5, girth: 1.2, ass: 1.3, mo
     unlock: "meet_krayne", name: "Elias Krayne", unknownName: "Harbour-master", pro: "he", species: "heron", sex: "m",
   intro: `The harbour office is a cramped little shack, packed floor to ceiling with ledgers, maps, and loose papers weighed down with stones against the wind. Behind the desk sits Elias Krayne, a thin grey heron in a waistcoat, quill scratching away.`, note: "Harbourmaster. Counts everything, trusts nothing he hasn't counted.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
-    schedule: [{ at: "perryn:southern_docks" }] });   // always there: a place you visit (the talk shows as a service), never a random card
+    schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });   // at the harbour by day, on Market Street in the evening, and off the sidebar at night
 CUR_FILE = "content/npcs/lantern_fixer.js";
 // The Lantern Guild's fixer: a female goblin, she/her, in the Underdock (the Underbridge). The name is a PLACEHOLDER. Flagged as a future crew recruit (crew: "future").
 FS.npc("lantern_fixer", { size: "tiny", nums: { girth: 0, vag: 1.1, ass: 0.8, mouth: 1.1 }, desc: "(placeholder) A goblin who fixes lamps, and other things.", level: 2, height: 105, build: "small and scrappy",
@@ -3237,10 +3273,15 @@ FS.scene("lose_walrus_bull", { npc: "walrus_bull", text: `[placeholder: loss sce
 CUR_FILE = "content/islands/jungle.js";
 // PLACEHOLDER island: a very large jungle, the next island to write. Locked until found (sea event sea_jungle_smoke, or f_jungle_view on Scalefall).
 FS.island("jungle", { name: "(Jungle Isle)", short: "(Jungle Isle)", dock: "landing",
+    flavour: [`[placeholder] Something calls in the canopy and is answered.`, `[placeholder] Water drips from every leaf, all the time.`, { text: `[placeholder] The rain comes down in a solid roar.`, weather: ["rain", "storm"] }],
+    weather: { clear: 3, overcast: 3, rain: 4, fog: 1, storm: 1 },
     lock: { cond: { flag: "found_jungle" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
     desc: `[placeholder: describe (Jungle Isle), a very large jungle island, far bigger than the others]`,
     arrive: `[placeholder: you arrive at (Jungle Isle)]`,
     areas: {
+      fig_hollow: { name: "Strangler Fig Hollow", landmark: true, discover: { from: ["canopy"], w: 1 }, travelH: 1,
+        found: `[placeholder: the roots of a huge fig have grown into a room, with a way in if you squeeze]`,
+        desc: `[placeholder: a hollow in the roots of a strangler fig, green-lit and damp.]`, brief: `[placeholder: the Fig Hollow, green and damp.]` },
       landing: { name: "Landing", desc: `[placeholder: describe the landing where the jungle meets the water]` },
       canopy: { name: "Canopy Trail", desc: `[placeholder: describe the trail under the canopy]` }
     },
@@ -3253,10 +3294,11 @@ FS.island("perryn", { name: "Port Perryn", short: "Perryn",
     desc: `Port Perryn floats on a bright, shallow lagoon, a town of stilt houses and moored rafts strung together by plank bridges at every height. The hulls and shutters are painted red, yellow, and sea-green, the bunting is always out, and [if night]lanterns are lit on every railing, so the whole town doubles itself in the water[else]somebody somewhere is always [pick]playing an accordion[|]singing badly[|]hammering something[/pick][/if]. Everyone ends up here sooner or later: sailors, traders, castaways, and anyone with a reason not to be found.`,
     arrive: `You tie up at Port Perryn, and [pick]a seal-person[|]an otter-person[/pick] on the next jetty looks up from his fishing line[if taur], then all the way along the rest of you[/if][if corrupt], and his whiskers go flat[/if]. Then he goes back to fishing.`,
     services: [
+      { text: "Read the notice board", scene: "svc_board", h: 0, area: "southern_docks" },
       { text: "Visit the healer", scene: "svc_healer", h: 1 },
-      { text: "Browse the tonic stall", scene: "svc_tonics", h: 1 },
-      { text: "Visit the gunsmith", scene: "svc_gunsmith", h: 1 },
-      { text: "Visit the outfitter", scene: "svc_outfitter", h: 1 },
+      { text: "Browse the tonic stall", scene: "svc_tonics", h: 0 },
+      { text: "Visit the gunsmith", scene: "svc_gunsmith", h: 0 },
+      { text: "Visit the outfitter", scene: "svc_outfitter", h: 0 },
       { text: "Rent a bunk (5 coin)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] },
       // the harbour office's Crown business, through the clerk, while Krayne himself is not met (or lost): area-only, hidden once he is unlocked
       { text: "Visit the harbour office", scene: "svc_harbour_office", h: 1, area: "southern_docks", cond: { not: { npcUnlocked: "krayne" } } }
@@ -3269,10 +3311,15 @@ FS.note("bridge_fixed", { at: "perryn", text: "The broken bridge is mended." });
 FS.relieveWhere("perryn", "You find a quiet corner out of sight on the planks and get your hand on yourself.");
 CUR_FILE = "content/islands/scalefall.js";
 FS.island("scalefall", { name: "Scalefall", short: "Scalefall", dock: "beach",
+    flavour: [`[placeholder] Ash drifts down in a thin, silent snow.`, `[placeholder] The ground ticks as it cools.`, { text: `[placeholder] Something very large shifts in its sleep, a long way off.`, tod: ["night"] }],
+    weather: { clear: 3, overcast: 4, rain: 0.5, fog: 2, storm: 1 },
     desc: `[placeholder: describe Scalefall, a scorched dragon homeland]`,
     lock: { cond: { flag: "scalefall_open" }, hidden: true, why: `[placeholder: you do not know the way yet. The dragon at Tsuzumi Isle might]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at Scalefall]`,
     areas: {
+      cinder_cave: { name: "Cinder Cave", landmark: true, discover: { from: ["flats"], w: 1 }, travelH: 1,
+        found: `[placeholder: a draught of warm air leads you to a crack in the rock, big enough to walk into]`,
+        desc: `[placeholder: a warm cave floored with soft grey ash, and old scratches on the walls too high to be yours.]`, brief: `[placeholder: the Cinder Cave, warm and close.]` },
       beach: { name: "Black Beach", desc: `[placeholder: describe the black beach where your ship is pulled up]` },
       flats: { name: "Ash Flats", desc: `[placeholder: describe the ash flats]`,
         ambush: { chance: 0.45, list: [
@@ -3282,6 +3329,7 @@ FS.island("scalefall", { name: "Scalefall", short: "Scalefall", dock: "beach",
       roost: { name: "Roost", desc: `[placeholder: describe the dragon roost]` }
     },
     services: [
+      { text: "Read the notice board", scene: "svc_board", h: 0, area: "beach" },
       { text: "Sleep in the warm stone", scene: "svc_warm", h: 8 }
     ] });
 
@@ -3292,10 +3340,15 @@ FS.note("egg_found", { at: "scalefall", text: "[placeholder] You found the crack
 FS.relieveWhere("scalefall", "You find a warm ledge out of the wind and get your hand on yourself.");
 CUR_FILE = "content/islands/stangus.js";
 FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
+    flavour: [`[placeholder] A cow lows, long and low, somewhere out of sight.`, `[placeholder] The wind brings hay and dung and, faintly, the sea.`, { text: `[placeholder] A bell rings across the fields for milking.`, tod: ["morning"] }],
+    weather: { clear: 4, overcast: 3, rain: 3, fog: 1, storm: 0.3 },
     desc: `[placeholder: describe {{St. Angus}}, fertile idyllic farmland. The cows and bulls of {{Hollis Farm}} work the pasture; the sheep of the {{Temperance Flock}} keep the chapel]`,
     lock: { cond: { flag: "found_angus" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at St. Angus]`,
     areas: {
+      standing_stone: { name: "Standing Stone", landmark: true, discover: { from: ["backfields", "farmlands"], w: 1 }, travelH: 1,
+        found: `[placeholder: at the far edge of the back fields, the grass has been worn flat around a tall grey stone]`,
+        desc: `[placeholder: a tall standing stone, polished by generations of cattle rubbing against it. [if rain]Rain runs down the grooves.[/if]]`, brief: `[placeholder: the Standing Stone, [if fog]a shape in the fog[else]warm in the sun[/if].]` },
       landing: { name: "Landing", desc: `[placeholder: describe the landing stage where the ferries and cattle barges come in]` },
       farmlands: { name: "Farmlands", drawChance: 0.33, desc: `[placeholder: describe the farmlands]`,
         ambush: { chance: 0.25, list: [
@@ -3309,6 +3362,7 @@ FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
         ] } }
     },
     services: [
+      { text: "Read the notice board", scene: "svc_board", h: 0, area: "landing" },
       { text: "Rent a hay-loft bed (3 coin)", scene: "svc_loft", h: 8, reqs: [{ cond: { coinGte: 3 }, why: "You need 3 coin." }] }
     ] });
 
@@ -3319,10 +3373,17 @@ FS.note("scarecrow_gone", { at: "stangus", text: "[placeholder] The scarecrow is
 FS.relieveWhere("stangus", "You find a hollow in the hay and get your hand on yourself.");
 CUR_FILE = "content/islands/tsuzumi.js";
 FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
+    flavour: [`[placeholder] Lanterns sway though there is no wind.`, `[placeholder] A tanuki attendant passes with a tray, and does not look at you, politely.`, { text: `[placeholder] The lanterns come on all at once, as if someone had clapped.`, tod: ["evening"] }, { text: `[placeholder] Steam hangs over the springs in the rain.`, weather: ["rain"] }],
     desc: `[placeholder: describe Tsuzumi Isle, Nuki's resort-casino. Yokai and spirit content lives here]`,
     lock: { cond: { flag: "found_tsuzumi" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at Tsuzumi Isle]`,
     areas: {
+      fox_steps: { name: "Fox Shrine Steps", landmark: true, discover: { from: ["path"], cond: { tod: ["evening", "night"] }, w: 1 }, travelH: 1,
+        found: `[placeholder: off the Lantern Path, a stair of small red gates climbs into the trees, each with a stone fox]`,
+        desc: `[placeholder: a long stair of small red gates, and at the top a shrine with offerings of fried tofu.]`, brief: `[placeholder: the Fox Shrine Steps, red gates in the dusk.]` },
+      back_kitchen: { name: "Back Kitchen", landmark: true, discover: { from: ["veranda"], w: 1 }, travelH: 0,
+        found: `[placeholder: a door marked STAFF ONLY is, on inspection, not locked]`,
+        desc: `[placeholder: a hot, loud kitchen of tanuki cooks, and nobody asks what you are doing there.]`, brief: `[placeholder: the Back Kitchen, steam and shouting.]` },
       pier: { name: "Pier", desc: `[placeholder: describe the resort pier and its lanterns]` },
       veranda: { name: "Veranda", drawChance: 0.38, cap: 4, desc: `[placeholder: describe the veranda and the casino floor]` },
       springs: { name: "Hot Springs", desc: `[placeholder: describe the hot springs]` },
@@ -3333,10 +3394,11 @@ FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
         ] } }
     },
     services: [
+      { text: "Read the notice board", scene: "svc_board", h: 0, area: "pier" },
       { text: "Try the shell game on the pier", scene: "svc_shells", h: 1 },
       { text: "Sit down in the tanuki parlour", scene: "svc_chohan", h: 1 },
       { text: "Take a seat at Nuki's table", scene: "svc_nuki_table", h: 1, reqs: [{ cond: { debtLt: NUKI_DEBT_CAP }, why: "You owe Nuki too much. The clerk won't seat you until you settle your tab." }] },
-      { text: "Browse the curio stall", scene: "svc_curios", h: 1 },
+      { text: "Browse the curio stall", scene: "svc_curios", h: 0 },
       { text: "Book a room (10 coin)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
     ] });
 
@@ -3349,15 +3411,18 @@ CUR_FILE = "content/areas/perryn.js";
 // Port Perryn as sub-areas (docs/FORMATS.md, sub-areas). Southern Docks and Underdock are the old Docks and Underbridge (same text, events and encounters).
 // Market Street and Fishery are new, with placeholder text. Events keep their own area: (southern_docks / underdock).
 FS.areas("perryn", {
-  southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.38,   // busy: more cards turn up
+  southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.38, hub: true,
+    flavour: [`[placeholder] A deckhand coils a rope that was already coiled.`, { text: `[placeholder] Fog lies on the water and the foghorn answers itself.`, weather: ["fog"] }, { text: `[placeholder] A gull walks off with somebody's lunch.`, tod: ["morning", "afternoon"] }, { text: `[placeholder] The docks are quiet but for rigging ticking on the masts.`, tod: ["night"] }],   // busy: more cards turn up
     desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otter- and seal-folk haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
     brief: `The docks are [if night]quiet, save for the creak of rigging[else]as busy as ever, all crates and gulls and shouting[/if]; your skiff is still tied up at the end of the jetty.`,
     links: { market_street: true, underdock: true, fishery: true } },
-  market_street: { name: "Market Street", danger: "safe", drawChance: 0.38,
+  market_street: { name: "Market Street", danger: "safe", drawChance: 0.38, hub: true,
+    flavour: [`[placeholder] A stallholder shouts a price, then a lower one.`, { text: `[placeholder] Rain drums on the awnings and everyone crowds under them.`, weather: ["rain", "storm"] }, { text: `[placeholder] Lamps come on along the rafts, one at a time.`, tod: ["evening"] }],
     desc: `Market Street isn't really a street at all - it's a long row of rafts lashed together under patched awnings, rising and falling gently with the lagoon. Stalls sell everything from dried fish and rope to [pick]charms of questionable use[|]bottled tonics in every colour[|]shells carved into very rude shapes[/pick], and the stallholders shout over each other to be heard[if large]; the raft dips under you with every step, and more than one of them eyes you nervously[/if]. [if night]Most of the awnings are rolled down for the night, though a few lantern-lit stalls stay open for anyone with coin and odd hours.[else]Somewhere in the crush, a tonic seller is hawking something that smells of burnt sugar, and a healer's sign hangs over an awning at the far end.[/if][if firstvisit] You learn quickly to watch your feet; the gaps between rafts are just wide enough to swallow one.[/if]`,
     brief: `Market Street sways under your feet, [if night]mostly shuttered for the night[else]loud with stallholders calling out their prices[/if].`,
     links: { underdock: true } },
-  underdock: { name: "Underdock", danger: "dangerous",
+  underdock: { name: "Underdock", danger: "dangerous", hub: true,
+    flavour: [`[placeholder] Somebody coughs in the dark, once, and stops.`, `[placeholder] Water laps at the underside of the planks.`, { text: `[placeholder] Footsteps on the bridge above, slow, then fast.`, tod: ["night"] }],
     desc: `Below the bridges, the colour drains out of Perryn. The walkways are narrow and slick, barely above the waterline, and [if night]the only light comes from doorways[else]the light comes down in stripes between the planks[/if]. The doors down here open onto rooms nobody rents twice[if corrupt], and something in the dark seems to know you[/if]. People pass close enough to touch you, and some of them do.`,
     brief: `The Underdock is as dark and narrow as you remember, and [pick]somebody brushes past you a little too closely[|]a door creaks shut just as you glance at it[|]water drips steadily from the bridges overhead[/pick].`,
     encounters: { chance: 0.4, list: [
@@ -3368,9 +3433,25 @@ FS.areas("perryn", {
           { enemy: "size_thief", w: 1, cooldown: 36, cond: { flag: "met_size_orc" }, escape: { text: "Slip him in the crowd", cond: { anyOf: [{ statGte: { grace: 7 } }, { statGte: { wit: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
           { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
         ] } },
-  fishery: { name: "Fishery", danger: "rough",
+  fishery: { name: "Fishery", danger: "rough", hub: true,
+    flavour: [`[placeholder] A knife goes through a fish with a wet crack.`, `[placeholder] Gulls argue over a barrel of heads.`, { text: `[placeholder] The fog makes the gutting tables look like an altar.`, weather: ["fog"] }],
     desc: `The Fishery sits on the far side of the lagoon, where the water turns cloudy and the gulls gather thickest. Long gutting tables run the length of the boardwalk, slick with scales, and crews of seal- and otter-folk work through the day's catch with short, quick knives. The smell reaches you long before any of it comes into view. [if night]At night the tables are scrubbed down and empty, and the crews drink in a loose huddle around a brazier, watching you without much warmth.[else]Nobody stops working when you pass, but they all look, and nobody seems especially pleased to have a visitor.[/if]`,
-    brief: `The Fishery stinks of fish guts, as always, and the crews [if night]huddle around their brazier[else]keep gutting[/if] without giving you more than a glance.` }
+    brief: `The Fishery stinks of fish guts, as always, and the crews [if night]huddle around their brazier[else]keep gutting[/if] without giving you more than a glance.` },
+  // Landmarks (Phase D): hidden until found by exploring, a rumour or an event; then you can walk to them directly from anywhere on the island. Placeholder text.
+  old_cistern: { name: "Old Cistern", landmark: true, discover: { from: ["underdock"], w: 2 }, travelH: 1, danger: "safe",
+    found: `[placeholder: behind a loose plank under the bridge you find a stair going down to an old rainwater cistern]`,
+    desc: `[placeholder: a vaulted stone cistern below the Underdock, half full of black water. [if rain]Rain drums on the grating above.[else]Water drips somewhere in the dark.[/if]]`,
+    brief: `[placeholder: the Old Cistern, [if rain]loud with rain[else]cool and echoing[/if].]`,
+    flavour: [`[placeholder] Your footsteps come back to you a moment late.`, { text: `[placeholder] Rain runs down the walls in long, dark sheets.`, weather: ["rain", "storm"] }, `[placeholder] Something small plops into the water.`] },
+  lamp_stair: { name: "Lamp Stair", landmark: true, discover: { from: ["fishery", "market_street"], w: 1 }, travelH: 1, danger: "safe",
+    found: `[placeholder: past the last gutting table, an iron stair climbs the old harbour lamp, and nobody has painted over the arrow]`,
+    desc: `[placeholder: a spiral iron stair up the dead harbour lamp, with the whole lagoon spread below. [if night]The lamp itself has been lit by someone.[/if]]`,
+    brief: `[placeholder: the Lamp Stair, [if fog]lost in fog[else]high over the lagoon[/if].]`,
+    flavour: [`[placeholder] The iron hums faintly in the wind.`, { text: `[placeholder] Far below, a lantern bobs along the water.`, tod: ["evening", "night"] }] },
+  smugglers_steps: { name: "Smugglers' Steps", landmark: true, discover: { from: ["southern_docks", "underdock"], cond: { tod: ["evening", "night"] }, w: 1 }, travelH: 1, danger: "dangerous",
+    found: `[placeholder: you notice a stair cut into the seawall, wet and green, where the lamplight doesn't reach]`,
+    desc: `[placeholder: slick steps down the seawall to a landing where boats come in without lamps.]`, brief: `[placeholder: the Smugglers' Steps, wet and quiet.]`,
+    encounters: { chance: 0.3, list: [{ enemy: "goblin_m", w: 2 }, { enemy: "otter", w: 2 }, { enemy: "size_thief", w: 1, cooldown: 36, cond: { flag: "met_size_orc" } }] } }
 });
 CUR_FILE = "content/events/common/c_curse_itch.js";
 FS.event("c_curse_itch", { r: "common", blurb: "Your curse stirs.", title: "Your Curse Acts Up", h: 1, cond: { hasCurse: true }, text: `[placeholder: your curse acts up]`,
@@ -3414,6 +3495,8 @@ FS.event("c_taur_squeeze", { r: "common", blurb: "The way ahead is narrow.", tit
     choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 8 }, pass: { text: `[placeholder: you make it]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you scrape yourself]`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] });
 CUR_FILE = "content/events/common/c_wing_loop.js";
 FS.event("c_wing_loop", { r: "common", blurb: "Open sky, and room to stretch your wings.", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `[placeholder: you stretch your wings and take a short flight]`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] });
+CUR_FILE = "content/events/jungle/j_fig_hollow.js";
+FS.event("j_fig_hollow", { r: "local", at: "jungle", area: "fig_hollow", once: true, blurb: "A green room in the roots.", title: "The Fig Hollow", h: 1, text: `[placeholder: a room of living wood, with a stone bowl in it, and in the bowl, clear water that is warm to the touch.]`, choices: [{ text: "Drink", fx: [{ k: "hp", n: 5 }] }, { text: "Leave" }] });
 CUR_FILE = "content/events/perryn/meet_krayne.js";
 // Meeting Krayne in person. Refuse and he won't see you personally; the harbour office (bounty, impound, stolen ship) stays open through his clerk (svc_harbour_office).
 FS.event("meet_krayne", { r: "local", at: "perryn", area: "southern_docks", meets: "krayne", npc: "krayne", h: 1,
@@ -3470,9 +3553,17 @@ FS.event("p_brand", { r: "local", at: "perryn", area: "southern_docks", cond: { 
 CUR_FILE = "content/events/perryn/p_bridge.js";
 FS.event("p_bridge", { r: "unique", at: "perryn", area: "underdock", blurb: "A bridge is broken.", title: "A Broken Bridge", h: 3, text: `One of the plank bridges that crosses the Underdock has given way in the middle, and the two halves hang down into the water like a pair of broken arms. Folk have been jumping the gap, or going the long way round, or falling in, from the look of the wet footprints, and nobody seems to think it's their job to fix it. A pile of old planks and a coil of rope sit on the walkway beside it.`,
     choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { xp: 15, text: `It takes you most of the afternoon, up to your knees in black water, hauling planks and lashing them tight, but when you're done, the bridge holds. A goblin trots across it to test it, stamps twice in the middle, and tosses you a few coins on the way past. "Not bad. Somebody'll put a toll on that by tomorrow, see if they don't."`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `You do what you can, which isn't much: a plank slips, the rope burns through your grip, and you take a hard knock on the edge of a piling before you get it lashed together at all. It's crooked, and it creaks, but people can get across it, mostly.`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "hp", n: -4 }] } }, { text: "Leave it" }] });
+CUR_FILE = "content/events/perryn/p_cistern_drip.js";
+FS.event("p_cistern_drip", { r: "local", at: "perryn", area: "old_cistern", blurb: "Something moves in the black water.", title: "The Black Water", h: 1, boost: [{ cond: { weather: ["rain", "storm"] }, mult: 3 }],
+    text: `[placeholder: something pale turns over in the cistern's black water. [if rain]The rain has raised the level to your ankles.[/if]]`,
+    choices: [{ text: "Look closer", check: { stat: "wit", dc: 8 }, pass: { text: `[placeholder: it is a drowned lamp, still burning, with a coin tied to it]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: it was only a fish. A big one.]` } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/perryn/p_dice.js";
 FS.event("p_dice", { r: "local", at: "perryn", area: "southern_docks", blurb: "Some otter sailors are playing dice.", title: "Otter Dice Game", h: 1, cond: { coinGte: 5 }, text: `Down at the end of a jetty, a handful of otter-folk sailors have turned a barrel on its end and are rolling bone dice across the top, cheering and groaning by turns. Coins change hands faster than you can follow. One of them, a scruffy fellow with a notched ear, spots you watching and shoves a stool your way with his foot. "Five coin to sit in, [pick]mate[|]friend[|]sweetheart[/pick]. Unless you're scared."`,
     choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `The dice tumble, wobble, and land your way. The table erupts; the notched-ear otter swears loudly, claps you on the back hard enough to hurt, and pushes a little pile of coin across the barrel to you.`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `The dice land badly - very badly, judging by the cheer that goes up. The notched-ear otter sweeps your coin off the barrel with a grin. "Better luck next tide."`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
+CUR_FILE = "content/events/perryn/p_dock_fog.js";
+FS.event("p_dock_fog", { r: "local", at: "perryn", area: "southern_docks", weather: ["fog"], once: true, blurb: "A ship sounds its horn in the fog.", title: "Horn in the Fog", h: 1,
+    text: `[placeholder: the fog is so thick the water has gone. A ship sounds its horn somewhere near and doesn't appear.]`,
+    choices: [{ text: "Listen", fx: [{ k: "mental", n: 2 }] }, { text: "Go back inside" }] });
 CUR_FILE = "content/events/perryn/p_gloryhole.js";
 // The Gloryhole: repeatable, Perryn underbridge. Using it relieves Lust (to 0) and rolls a hidden weighted outcome with the seeded RNG (odds shown in dev mode only).
 // Outcomes whose cond fails are skipped and the rest renormalise (so a player with no cock never rolls the size thief). Weights: normal 45 + 25, size thief 10, canine 3 oral + 3 ride, equine 3 oral + 3 ride, cursed 8. The event needs the cock tag, so the pussy and neither branches in the text are never reached.
@@ -3525,6 +3616,10 @@ He wipes his hand on the ropes and climbs back down the ladder, still laughing.`
     choices: [
       { text: "Continue", fx: [{ k: "lust", n: -100 }] }
     ] });
+CUR_FILE = "content/events/perryn/p_lamp_stair.js";
+FS.event("p_lamp_stair", { r: "local", at: "perryn", area: "lamp_stair", once: true, blurb: "Someone has lit the lamp.", title: "A Lit Lamp", h: 1, time: ["evening", "night"],
+    text: `[placeholder: at the top of the stair, someone has lit the old harbour lamp. A kettle sits beside it, still warm, and a note: DON'T.]`,
+    choices: [{ text: "Put out the lamp", fx: [{ k: "mental", n: 2 }] }, { text: "Leave it burning", fx: [{ k: "flag", f: "lamp_left_lit" }] }] });
 CUR_FILE = "content/events/perryn/p_market.js";
 FS.event("p_market", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 18, to: 24 }, blurb: "Lantern stalls open along the docks.", title: "Lantern Market", h: 2, text: `After dark, the stallholders come out along the docks and hang their lanterns from poles and railings, until the whole waterfront is strung with little lights, every one of them doubled in the water. There are trays of polished sea-glass charms, bottles of grog stacked in crates, and parcels of rations wrapped in oilcloth, and [pick]an old otter frying fish in a pan the size of a cartwheel[|]a seal-woman haggling over a single charm as if her life hangs on it[|]somebody playing a fiddle, badly, at the far end[/pick]. It smells of fried fish and lamp oil, and it's loud, and warm, and busy.`,
     choices: [
@@ -3546,6 +3641,10 @@ FS.event("p_poster", { r: "fixed", at: "perryn", area: "southern_docks", hours: 
 [pick]A pair of seal-folk are reading it, and they look from the poster to you, and back again.[|]Somebody has already drawn a moustache on it.[|]A gull is sitting on the post above it, and has not been kind to it.[/pick]`,
     choices: [{ text: "Tear it down.", fx: [{ k: "bounty", f: "crown", n: 50 }], next: "poster_torn" }, { text: "Leave" }] });
 FS.scene("poster_torn", { text: `You rip the poster off its nail, screw it up into a ball, and toss it in the water, and you've only just turned round when somebody shouts "Oi!" Half the dock is looking at you, and one of them is already off up the steps toward the harbour office at a run. By morning there'll be a new poster on that post, and a bigger number on it.` });
+CUR_FILE = "content/events/perryn/p_rain_market.js";
+FS.event("p_rain_market", { r: "local", at: "perryn", area: "market_street", weather: ["rain", "storm"], w: 3, blurb: "Rain drives everyone under the awnings.", title: "Rain on the Awnings", h: 1,
+    text: `[placeholder: rain hammers the awnings and the whole market squeezes together under them, wet and warm and elbow to elbow. [if tiny]You are wedged between two barrels and a fishwife.[/if]]`,
+    choices: [{ text: "Squeeze in and wait it out", fx: [{ k: "lust", n: 6 }, { k: "mental", n: 1 }] }, { text: "Run for it" }] });
 CUR_FILE = "content/events/perryn/p_ropes.js";
 FS.event("p_ropes", { r: "local", at: "perryn", area: "underdock", blurb: "Rope bridges sway between the houses.", title: "The Rope Bridges", h: 2, text: `Above the Underdock walkways, old rope bridges sway between the stilt houses, sagging and frayed, half of them missing planks. Nobody uses them anymore, and whatever's been dropped or hidden up there has likely stayed there.`,
     choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `You go up hand over hand, and the ropes creak and swing, but they hold, and halfway across you find a little leather purse tied tight to one of the posts, green with damp. Whoever hid it hasn't come back for it.`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `A plank snaps under your foot, the rope twists out of your hands, and you go down hard onto the walkway below, to the great amusement of everybody on it.`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });
@@ -3559,6 +3658,10 @@ CUR_FILE = "content/events/perryn/p_rumour_tsuzumi.js";
 FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "southern_docks", cond: { notFlag: "found_tsuzumi" }, blurb: "Two sailors argue about an island.", title: "Sailors' Gossip", h: 1,
     text: `A pair of sailors are lounging on the crates by the water, comparing notes on the best places to drink, and it isn't long before one of them brings up an island a few miles out east. "Casino, proper beds, food brought right to you - best hospitality you'll find out here," he says, then pulls a face. "Bit weird, mind. The folk there." His friend nods along like that settles it; when you ask, they point you the right way easily enough.`,
     fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }] });
+CUR_FILE = "content/events/perryn/p_steps_deal.js";
+FS.event("p_steps_deal", { r: "local", at: "perryn", area: "smugglers_steps", blurb: "A boat comes in without lamps.", title: "A Quiet Landing", h: 1, boost: [{ cond: { wanted: "crown" }, mult: 2 }],
+    text: `[placeholder: a boat noses in without lamps. A voice from the dark asks whether you are the one who asks no questions. [if wanted]You suspect they know exactly who you are.[/if]]`,
+    choices: [{ text: "Buy something, no questions (10 coin)", cond: { coinGte: 10 }, fx: [{ k: "coin", n: -10 }, { k: "mental", n: 1 }] }, { text: "Walk away" }] });
 CUR_FILE = "content/events/perryn/p_stocks.js";
 // The Crown stocks (homage to Dormaus Valley's Otterton rat stocks). A Crown officer keeps one of three named convicts (convict_goblin Trixie, convict_fennec Alyssa, convict_gnoll Mudge; one at a time, in random stints from day 5,
 // see stocksTick) in two-hole stocks with a sentence board (STOCKS_HOURS). Touch the sigil: a full body swap (scenario stocks_<npc>), you serve the sentence in her
@@ -3589,6 +3692,8 @@ There is a rusty nail lying on the ledge, as if it were left there for you. You 
 CUR_FILE = "content/events/scalefall/f_ash.js";
 FS.event("f_ash", { r: "local", at: "scalefall", area: "flats", blurb: "Ash flats under a red sky.", title: "Walk the Ash", h: 3, text: `[placeholder: you walk the ash flats under a red sky]`,
     choices: [{ text: "Push on", check: { stat: "will", dc: 9 }, pass: { text: `[placeholder: you find coin in the ash]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "will", n: 1 }] }, fail: { text: `[placeholder: the heat wears you down]`, fx: [{ k: "hp", n: -6 }] } }, { text: "Turn back" }] });
+CUR_FILE = "content/events/scalefall/f_cinder_cave.js";
+FS.event("f_cinder_cave", { r: "local", at: "scalefall", area: "cinder_cave", once: true, blurb: "Scratches too high to be yours.", title: "The Cinder Cave", h: 1, text: `[placeholder: the scratches on the walls are claw marks, and the lowest are at head height. [if tiny]You could walk under them.[else]You would not need to jump.[/if]]`, choices: [{ text: "Trace them with a hand", fx: [{ k: "mental", n: 2 }] }, { text: "Leave quietly" }] });
 CUR_FILE = "content/events/scalefall/f_door.js";
 FS.event("f_door", { r: "unique", at: "scalefall", area: "roost", blurb: "A sealed door in the rock.", title: "The Sealed Door", h: 3, text: `[placeholder: a sealed door in the rock]`,
     choices: [{ text: "Force it", check: { stat: "might", dc: 11 }, pass: { xp: 20, text: `[placeholder: it opens on a store room]`, fx: [{ k: "flag", f: "hoard_open" }, { k: "coin", n: 40 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: it does not open, and you hurt your shoulder]`, fx: [{ k: "hp", n: -8 }] } }, { text: "Leave it" }] });
@@ -3737,6 +3842,8 @@ FS.event("s_orchard", { r: "local", at: "stangus", area: "farmlands", blurb: "Fr
 CUR_FILE = "content/events/stangus/s_scarecrow.js";
 FS.event("s_scarecrow", { r: "unique", at: "stangus", area: "backfields", blurb: "A scarecrow in the back fields.", warn: "tf", title: "The Scarecrow", h: 2, text: `[placeholder: a scarecrow stands in the back fields wearing feathers]`,
     choices: [{ text: "Touch it", fx: [{ k: "pressure", form: "corvid", n: 3 }, { k: "flag", f: "scarecrow_gone" }] }, { text: "Take its coat", fx: [{ k: "coin", n: 8 }, { k: "flag", f: "scarecrow_gone" }] }, { text: "Leave it" }] });
+CUR_FILE = "content/events/stangus/s_standing_stone.js";
+FS.event("s_standing_stone", { r: "local", at: "stangus", area: "standing_stone", once: true, blurb: "The stone is warm and worn.", title: "The Standing Stone", h: 1, text: `[placeholder: the stone is warm under your palm, and worn smooth at exactly the height of a cow's flank. [if tiny]You would have to climb it to reach the smooth part.[/if]]`, choices: [{ text: "Lean against it", fx: [{ k: "lust", n: 5 }] }, { text: "Leave it" }] });
 CUR_FILE = "content/events/stangus/s_well.js";
 FS.event("s_well", { r: "unique", at: "stangus", area: "farmlands", blurb: "An old well choked with weeds.", title: "The Old Well", h: 2, text: `[placeholder: the old well is choked with weeds]`,
     choices: [{ text: "Clear it", check: { stat: "wit", dc: 9 }, pass: { xp: 15, text: `[placeholder: you clear it and find coin at the bottom]`, fx: [{ k: "flag", f: "well_cleared" }, { k: "coin", n: 15 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you clear it badly]`, fx: [{ k: "flag", f: "well_cleared" }] } }, { text: "Leave it" }] });
@@ -3752,10 +3859,14 @@ CUR_FILE = "content/events/tsuzumi/t_floor.js";
 FS.event("t_floor", { r: "fixed", at: "tsuzumi", area: "veranda", hours: { from: 18, to: 4 }, blurb: "The gaming floor is busy.", title: "The Gaming Floor", h: 1, cond: { coinGte: 5 },
     text: `[placeholder: describe the gaming floor. Gambling as a transformation mechanic is not designed yet; this is a plain coin bet]`,
     choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `"Oho, a lucky streak! There are good things in store for you tonight, my friend, I can certainly tell."`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "luck", n: 1 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
+CUR_FILE = "content/events/tsuzumi/t_fox_shrine.js";
+FS.event("t_fox_shrine", { r: "local", at: "tsuzumi", area: "fox_steps", once: true, blurb: "A shrine with fried tofu offerings.", title: "The Fox Shrine", h: 1, text: `[placeholder: at the top of the steps, a small shrine, a bowl of fried tofu, and a stone fox that is watching you rather closely.]`, choices: [{ text: "Leave an offering (3 coin)", cond: { coinGte: 3 }, fx: [{ k: "coin", n: -3 }, { k: "stat", s: "luck", n: 1 }] }, { text: "Eat the tofu", fx: [{ k: "curse", id: "Honest to a Fault" }] }, { text: "Leave" }] });
 CUR_FILE = "content/events/tsuzumi/t_greet.js";
 FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", blurb: "A tanuki comes out to meet you.", title: "Nuki Greets You", h: 1,
     text: `A tanuki waddles out from behind the bar to meet you. He stands about 4'4", round in the face and rounder in the tummy, in a moss-green haori over a waistcoat that strains at its bottom button. Under it, his fundoshi does its best with a heavy pair of balls. His bushy tail sways behind him. He looks you over from head to toe, slow, the way a shopkeeper looks over stock, and grins with all his teeth.\n"Well, well! Always a pleasure to see a new guest... tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
     choices: [{ text: "\"I'll have a pear cider, thank you.\"", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] });
+CUR_FILE = "content/events/tsuzumi/t_kitchen_staff.js";
+FS.event("t_kitchen_staff", { r: "local", at: "tsuzumi", area: "back_kitchen", blurb: "The cooks are shouting about a missing ladle.", title: "Back Kitchen", h: 1, text: `[placeholder: the cooks are shouting about a missing ladle. One of them hands you a tray without looking, as if you worked there.]`, choices: [{ text: "Carry the tray out", fx: [{ k: "coin", n: 4 }] }, { text: "Slip out the back" }] });
 CUR_FILE = "content/events/tsuzumi/t_kitsune.js";
 FS.event("t_kitsune", { r: "local", at: "tsuzumi", area: "veranda", blurb: "A snooty kitsune guest.", title: "A Snooty Kitsune", h: 1, text: `[placeholder: describe the snooty kitsune guest. Romanceable]`,
     choices: [{ text: "\"Excuse me. Might I sit with you?\"", check: { stat: "charm", dc: 11 }, pass: { text: `[placeholder: she is amused]`, fx: [{ k: "flag", f: "kitsune_amused" }, { k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: she is not amused]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Leave her be" }] });
@@ -3883,7 +3994,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, debt: 0, ambushAt: {}, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, debt: 0, ambushAt: {}, found: {}, explored: {}, rumours: {}, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -4049,7 +4160,8 @@ const MIGRATIONS = [
   { from: 30, note: "v0.14: lasting effects (curses with durations, daily body fx, ticks) and worn gear with tags, stats, fit and cursed locks: every body gets curseT / tickAt clocks; curses you already carry start their clock now", run: s => {
     saveBodies(s).forEach(c => { fillWearDefaults(c); });
     return s; } },
-  { from: 31, note: "v0.15: gambling debt (state.debt) and per-enemy ambush cooldown clocks (state.ambushAt)", run: s => { s.debt = s.debt || 0; s.ambushAt = s.ambushAt || {}; return s; } }
+  { from: 31, note: "v0.15: gambling debt (state.debt) and per-enemy ambush cooldown clocks (state.ambushAt)", run: s => { s.debt = s.debt || 0; s.ambushAt = s.ambushAt || {}; return s; } },
+  { from: 32, note: "v0.16: places (found landmarks, explore counters) and read rumours", run: s => { s.found = s.found || {}; s.explored = s.explored || {}; s.rumours = s.rumours || {}; return s; } }
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // the v0.13 body numbers and their defaults (migration 29 and validate): belly by build, cock girth x1, no stretch, no gape
@@ -4069,7 +4181,7 @@ function migrate(s) {
   return validate(s);
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
-  s.debt = Math.max(0, s.debt || 0); s.ambushAt = s.ambushAt || {};
+  s.debt = Math.max(0, s.debt || 0); s.ambushAt = s.ambushAt || {}; s.found = s.found || {}; s.explored = s.explored || {}; s.rumours = s.rumours || {};
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
     c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; fillBodyDefaults(c); fillWearDefaults(c); syncChest(c);
@@ -4462,6 +4574,10 @@ function checkCond(k, c) {
   if (k.notCurse && (c.curses || []).includes(k.notCurse)) return false;
   if (k.orient && !arr(k.orient).includes(c.orient)) return false;
   if (k.notOrient && arr(k.notOrient).includes(c.orient)) return false;
+  if (k.weather && !arr(k.weather).includes(weatherNow())) return false;   // Phase D: weather (src/places.js)
+  if (k.notWeather && arr(k.notWeather).includes(weatherNow())) return false;
+  if (k.found && !(() => { const [l, a] = String(k.found).split(":"); return ISLANDS[l] && isFound(l, a); })()) return false;   // found: "island:area" (a landmark you know)
+  if (k.rumour && !(state.rumours || {})[k.rumour]) return false;   // you have read that rumour
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
@@ -4647,7 +4763,7 @@ const hourNow = () => state.clock % 24;
 function todOf(h) { for (const [n, a, b] of TOD) if (h >= a && h < b) return n; return "night"; }
 const todNow = () => todOf(hourNow());
 const pad2 = n => (n < 10 ? "0" : "") + n;
-function timeText() { return `Day ${dayNow()}, ${todNow()} (${pad2(hourNow())}:00)`; }
+function timeText() { const w = typeof weatherNow === "function" && state && (state.loc || state.voyage) ? weatherNow() : "clear"; return `Day ${dayNow()}, ${todNow()} (${pad2(hourNow())}:00)` + (w !== "clear" ? ", " + WEATHER[w] : ""); }
 function dateText(day) {   // placeholder calendar: real month names, no year
   let m = START_DATE.month, d = START_DATE.day + (day - 1);
   while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }
@@ -5044,6 +5160,7 @@ function condTrue(name, c, first, th) {
     const d = derive(c), cov = PARTS.covering && PARTS.covering[c.parts.covering];
     return /scale/i.test(c.parts.covering || "") || !!(cov && ((cov.tags || []).includes("scales") || /scale/i.test(cov.name || ""))) || SCALED_SPECIES.some(sp => d.species[sp] || d.tags.has(sp));
   }
+  if (name === "rain" || name === "fog" || name === "storm" || name === "overcast" || name === "clear") return weatherNow() === name;   // [if rain] [if fog] [if storm] [if overcast] [if clear]
   if (name === "day") return ["morning", "afternoon"].includes(todNow());
   if (["morning", "afternoon", "evening", "night"].includes(name)) return todNow() === name;
   return hasTag(c, name);
@@ -6085,6 +6202,9 @@ function sceneChoices() {
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry; game: <id> lists that table's stakes)
   const out = [];
+  if (s.gen === "board") { const p = posterText();   // the notice board: the Crown poster (if there is a bounty), then today's unread rumours
+    if (p) out.push({ text: US.boardPoster, fx: [{ k: "poster" }], next: state.scene.id });
+    boardRumours().forEach(id => out.push({ text: (RUMOURS[id].title || "Read a notice"), fx: [{ k: "rumour", id }], next: state.scene.id })); }
   if (s.game && GAMES[s.game]) GAMES[s.game].stakes.forEach(st => out.push(betChoice(GAMES[s.game], st)));
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { if (CURSES[id].noRemove) return; const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
     if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
@@ -6202,6 +6322,9 @@ function applyFx(list, src) {
       case "hexGenitals": hexGenitals(f); break;
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;
+      case "discover": discover(f.area, f.island); break;   // fx { k: "discover", area, island? }: a landmark becomes known (and walkable)
+      case "rumour": readRumour(f.id); break;
+      case "poster": log(posterText() || US.boardEmpty); break;
       case "debt": { state.debt = Math.max(0, (state.debt || 0) + f.n); log(`*${state.debt ? US.debtNow(state.debt) : US.debtClear}*`); break; }   // fx { k: "debt", n }: what you owe Nuki (cond debtGte / debtLt)
       case "capacity": growHole(p, f.hole, f.n == null ? 1 : f.n); break;   // fx { k: "capacity", hole: "vag" | "ass" | "mouth", n }: the hole's permanent capacity +n steps (negative tightens), clamped
       case "curse": addCurse(f.pool || f.id); break;
@@ -6411,7 +6534,8 @@ const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea"; if (e.at === "sentence") return false; if (meetDone(e)) return false;   // sentence cards are only dealt while you serve one (drawHand)
   if (sea !== !!state.voyage) return false;   // sea events (and only they) are dealt while you are sailing
-  if (e.r === "unique" && state.flags["done_" + id]) return false;
+  if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;
+  if (e.weather && ![].concat(e.weather).includes(weatherNow())) return false;
   if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
   else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
@@ -6424,24 +6548,28 @@ function eventEligible(id) {
 // Fixed cards (r: "fixed", hours: { from, to }, optional days and cond) are simply there in that window every day; picking one hides it until the next day's window.
 function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) ashore card at this place and hour; roll: also respect cooldowns
   const e = EVENTS[id]; if (e.at === "sea" || e.at === "sentence" || e.r === "fixed" || meetDone(e)) return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
-  if (e.r === "unique" && state.flags["done_" + id]) return false;
+  if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;   // once: true drops any event after it has been picked once (unique does the same for the rarity)
+  if (e.weather && ![].concat(e.weather).includes(weatherAt(loc, hr))) return false;
   if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
   if (roll && e.cooldown && state.dealt[id] != null && hr - state.dealt[id] < e.cooldown) return false;
   return !npcGone(e) && checkCond(e.cond);
 }
+const eventW = id => { const e = EVENTS[id]; let w = e.w || RARITY_W[e.r]; (e.boost || []).forEach(b => { if (checkCond(b.cond)) w *= b.mult; }); return w; };   // boost: [{ cond, mult }] makes a card likelier (or, below 1, rarer) while its cond holds
 const areaCfg = (loc, area) => { const A = ISLANDS[loc].areas[area] || {}; return { chance: A.drawChance == null ? DRAW_CHANCE : A.drawChance, cap: A.cap == null ? CARD_CAP : A.cap }; };
 function rollArea(loc, area) {
   const key = loc + ":" + area, cfg = areaCfg(loc, area);
-  const rec = state.areaCards[key] || (state.areaCards[key] = { cards: [], rolled: state.clock - EVENT_LASTS });   // a new place starts as if it had been rolling for a while
+  const fresh = !state.areaCards[key], rec = state.areaCards[key] || (state.areaCards[key] = { cards: [], rolled: state.clock - EVENT_LASTS });   // a new place starts as if it had been rolling for a while
   for (let hr = Math.max(rec.rolled + 1, state.clock - CARD_CATCHUP + 1); hr <= state.clock; hr++) {
     rec.cards = rec.cards.filter(c => c.until > hr);
-    if (rec.cards.length >= cfg.cap || !(rand() < cfg.chance)) continue;
-    const pool = Object.keys(EVENTS).filter(id => !rec.cards.some(c => c.id === id) && eventEligibleAt(id, loc, area, hr, true)).map(id => ({ id, w: EVENTS[id].w || RARITY_W[EVENTS[id].r] }));
+    if (rec.cards.length >= cfg.cap || !(rand() < (rec.cards.length ? cfg.chance : Math.min(0.9, cfg.chance * CARD_PITY)))) continue;
+    const pool = Object.keys(EVENTS).filter(id => !rec.cards.some(c => c.id === id) && eventEligibleAt(id, loc, area, hr, true)).map(id => ({ id, w: eventW(id) }));
     if (!pool.length) continue;
     const x = weightedPick(pool); rec.cards.push({ id: x.id, until: hr + (EVENTS[x.id].lasts || EVENT_LASTS) }); if (EVENTS[x.id].cooldown) state.dealt[x.id] = hr;
   }
   rec.rolled = Math.max(rec.rolled, state.clock); rec.cards = rec.cards.filter(c => c.until > state.clock);
+  if (fresh && !rec.cards.length) { const pool = Object.keys(EVENTS).filter(id => eventEligibleAt(id, loc, area, state.clock, true)).map(id => ({ id, w: eventW(id) }));   // a place you have never looked at opens with one card
+    if (pool.length) { const x = weightedPick(pool); rec.cards.push({ id: x.id, until: state.clock + (EVENTS[x.id].lasts || EVENT_LASTS) }); if (EVENTS[x.id].cooldown) state.dealt[x.id] = state.clock; } }
   return rec;
 }
 const weekdayOf = day => WEEKDAYS[(START_WEEKDAY + day - 1) % 7];
@@ -6454,7 +6582,8 @@ function fixedCards(loc, area) {
   return Object.keys(EVENTS).filter(id => { const e = EVENTS[id]; if (e.r !== "fixed" || e.at !== loc || (e.area && e.area !== area) || meetDone(e)) return false;
     const d = fixedWindowDay(e); if (d == null || state.fixedTaken[id] === d) return false;
     if (e.days && e.days.indexOf(weekdayOf(d)) < 0) return false;
-    if (e.unique && state.flags["done_" + id]) return false;
+    if ((e.unique || e.once) && state.flags["done_" + id]) return false;
+    if (e.weather && ![].concat(e.weather).includes(weatherNow())) return false;
     return !npcGone(e) && checkCond(e.cond); });
 }
 function liveHand() {   // what is on the table here now: fixed cards first, then the area's random cards still eligible
@@ -6484,7 +6613,7 @@ function drawHand() {
   }
   state.noAmbush = false;
   if (!state.voyage) return (state.hand = { kind: "events", live: true });   // ashore: the cards themselves live in state.areaCards (liveHand)
-  const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: EVENTS[id].w || RARITY_W[EVENTS[id].r] })), cards = [];
+  const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: eventW(id) })), cards = [];
   while (cards.length < EVENT_HAND_SIZE && pool.length) { const x = weightedPick(pool); cards.push(x.id); pool.splice(pool.indexOf(x), 1); }
   if (cards.length < EVENT_HAND_SIZE) {   // thin deck: repeatable cards may appear twice in one hand (uniques never do)
     const rep = Object.keys(EVENTS).filter(id => eventEligible(id) && EVENTS[id].r !== "unique" && !EVENTS[id].cooldown);
@@ -6514,7 +6643,8 @@ function pickEvent(i) {
     else { const rec = state.areaCards[state.loc + ":" + state.area]; rec.cards.splice(rec.cards.findIndex(c => c.id === id), 1); } }
   state.hand = null; state.turnCount++; advance(EVENTS[id].h || 1);
   if (state.voyage) state.voyage.stage = 1;
-  if (EVENTS[id].r === "unique" || EVENTS[id].unique) state.flags["done_" + id] = true;
+  if (EVENTS[id].r === "unique" || EVENTS[id].unique || EVENTS[id].once) state.flags["done_" + id] = true;
+  state.flags["seen_" + id] = true;   // every picked event leaves seen_<id> (cond flag, or boost / cond on what you have seen)
   runScene("ev_" + id); return true;
 }
 function fightAmbush() {
@@ -6528,12 +6658,12 @@ function escapeAmbush() {
 }
 function rest() {   // wait: costs hours and heals a little; the hours roll new cards like any others (not at sea, not aboard)
   if (!ashore()) return false;
-  state.hand = null; state.turnCount++; advance(REST_HOURS); runScene("rest"); return true;
+  state.hand = null; state.turnCount++; advance(REST_HOURS); runScene("rest"); quietLine(); return true;
 }
 const REST_HOURS = 2;
 function waitHour() {   // the card view's corner button: let an hour pass (new cards may turn up); no healing, no scene
   const h0 = curHand(); if (!(h0 && h0.kind === "events" && !state.voyage)) return false;
-  state.hand = null; state.turnCount++; advance(1); log("*You wait an hour.*"); return true;
+  state.hand = null; state.turnCount++; advance(1); log("*You wait an hour.*"); quietLine(); return true;
 }
 function goArea(id) {
   if (!ashore()) return false;
@@ -6548,9 +6678,9 @@ function goArea(id) {
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
 function areaOptions() {
   const I = ISLANDS[state.loc]; if (state.sentence) return [];
-  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
-  const L = I.areas[state.area].links || {};
-  return Object.keys(L).filter(a => I.areas[a] && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]) }));
+  if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area && isFound(state.loc, a)).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
+  const L = I.areas[state.area].links || {}, own = Object.keys(L).filter(a => I.areas[a] && isFound(state.loc, a) && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]) }));
+  return own.concat(directTargets().filter(t => !own.some(o => o.id === t.id) && !(I.areas[t.id].lock && I.areas[t.id].lock.hidden && areaLock(t.id))).map(t => ({ id: t.id, name: I.areas[t.id].name, h: t.h, why: areaLock(t.id), danger: dangerText(I.areas[t.id]), direct: true })));   // links, then found landmarks (and, from a landmark, the dock and hubs)
 }
 // Local moves cost nothing unless the link sets hours; a "slow" body (heavy taur, or a part tagged slow) takes the link's hours or 1.
 const moveHours = set => (set != null ? set : hasTag(state.player, "slow") ? 1 : 0);
@@ -6569,8 +6699,10 @@ function serviceActions() {
   const I = ISLANDS[state.loc], out = [];
   curServices().forEach((s, i) => (s.area && s.area !== state.area) || (s.cond && !checkCond(s.cond)) ? null : out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : convName(cv), h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
+  if (exploreCandidates().length) out.push({ kind: "explore", text: US.explore, h: EXPLORE_HOURS, why: null });
   if (state.area === I.dock) { out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });
-    charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
+    if (!state.flags.ship_stolen) seaOptions().forEach(t => out.push({ kind: "voy", dest: t.dest, text: US.sailDirect(t.name, t.h), h: 0, why: t.why }));   // one click: cast off straight from the dock
+    if (state.flags.ship_stolen || leaveLock()) charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
   thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
@@ -6634,7 +6766,11 @@ function startVoyage(dest, chartered) {
 }
 function finishVoyage() {
   const v = state.voyage; if (!v) return;
-  advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, !v.charter);
+  advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, !v.charter && !AUTO_LAND);
+}
+function quickSail(dest) {   // sail from the dock without boarding first
+  if (!ashore() || state.area !== ISLANDS[state.loc].dock || state.flags.ship_stolen) return false;
+  state.aboard = true; if (sail(dest)) return true; state.aboard = false; return false;
 }
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
@@ -6776,6 +6912,80 @@ function recoverShip(how) {
   Object.values(state.thieves || {}).forEach(t => { if (t.withShip) { t.withShip = false; if (!t.loc) t.loc = pickThiefLoc(); } });
   log("*" + prose(how === "hunt" ? US.shipBackHunt : US.shipBackOffice) + "*"); return true;
 }
+// Phase D: landmarks and exploring, weather, ambient flavour lines, who is around, the notice board (rumours) and the island map. Data lives in content/: area fields
+// (landmark, discover, found, travelH, hub, flavour), island fields (weather, flavour), content/rumours/. Format: docs/FORMATS.md "Places, weather, rumours".
+const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };   // a stable 0..1 from a string (no RNG use)
+// ---- weather: a pure function of place and time (a new weather every WEATHER_BLOCK_H hours), so it needs no save data. Island field weather: { rain: 4, ... } overrides WEATHER_DEFAULT weights.
+function weatherAt(loc, clock) {
+  const w = Object.assign({}, WEATHER_DEFAULT, (loc && ISLANDS[loc] && ISLANDS[loc].weather) || {}), ids = Object.keys(w);
+  let r = hashStr((loc || "sea") + ":" + Math.floor(clock / WEATHER_BLOCK_H)) * ids.reduce((a, id) => a + w[id], 0);
+  for (const id of ids) { r -= w[id]; if (r < 0) return id; } return "clear";
+}
+const weatherNow = () => weatherAt(state.loc || (state.voyage && state.voyage.from) || null, state.clock);
+// ---- landmarks: an area with landmark: true is hidden until found (explore, an fx discover, a rumour) or visited; once found you can walk to it directly from anywhere on the island.
+const foundKey = (loc, a) => loc + ":" + a;
+const isFound = (loc, a) => { const A = ISLANDS[loc] && ISLANDS[loc].areas[a]; return !!A && (!A.landmark || !!(state.found && state.found[foundKey(loc, a)])); };
+function discover(a, loc) {
+  loc = loc || state.loc; const A = ISLANDS[loc] && ISLANDS[loc].areas[a]; if (!A || isFound(loc, a)) return false;
+  (state.found = state.found || {})[foundKey(loc, a)] = true; log("*" + (A.found ? prose(A.found) : US.foundPlace(A.name)) + "*"); return true;
+}
+function exploreCandidates() {
+  if (!state.loc) return []; const I = ISLANDS[state.loc];
+  return Object.keys(I.areas).filter(a => { const A = I.areas[a], D = A.landmark && A.discover; return D && !isFound(state.loc, a) && (!D.from || D.from.includes(state.area)) && checkCond(D.cond); });
+}
+function explore() {   // costs EXPLORE_HOURS; EXPLORE_FIND chance to find one (a sure find after EXPLORE_PITY misses in the same place); a miss gives an ambient line
+  if (!ashore()) return false; const c = exploreCandidates(); if (!c.length) return false;
+  state.hand = null; state.turnCount++; advance(EXPLORE_HOURS);
+  const key = state.loc + ":" + state.area, ex = (state.explored = state.explored || {}), miss = ex[key] || 0;
+  if (rand() < EXPLORE_FIND || miss >= EXPLORE_PITY) { ex[key] = 0; discover(weightedPick(c.map(a => ({ id: a, w: ISLANDS[state.loc].areas[a].discover.w || 1 }))).id); }
+  else { ex[key] = miss + 1; log(US.exploreNothing + " " + (flavourLine() || "")); }
+  return true;
+}
+// Extra places you can walk to besides the links: every found landmark, and (from a landmark) the dock and every hub area. Hours: the landmark's travelH, else LANDMARK_TRAVEL_H.
+function directTargets() {
+  const I = ISLANDS[state.loc], cur = I.areas[state.area], out = [];
+  Object.keys(I.areas).forEach(a => { const A = I.areas[a]; if (a === state.area) return;
+    if ((A.landmark && isFound(state.loc, a)) || (cur && cur.landmark && (a === I.dock || A.hub))) out.push({ id: a, h: A.travelH != null ? A.travelH : LANDMARK_TRAVEL_H, direct: true }); });
+  return out;
+}
+// ---- ambient flavour: short lines for a quiet moment (waiting, resting, an empty table, a failed explore). Area field flavour, then the island's. Entry: "text" or { text, tod, weather, cond }.
+function flavourLine(stable) {
+  if (!state.loc || state.voyage) return ""; const I = ISLANDS[state.loc], A = I.areas[state.area] || {};
+  const L = [].concat(A.flavour || [], I.flavour || []).filter(e => typeof e === "string" || ((!e.tod || e.tod.includes(todNow())) && (!e.weather || [].concat(e.weather).includes(weatherNow())) && checkCond(e.cond)));
+  if (!L.length) return ""; let i = stable ? Math.floor(hashStr(state.loc + state.area + state.clock) * L.length) : randInt(L.length);
+  if (!stable && L.length > 1 && L[i] === state.lastFlavour) i = (i + 1) % L.length;
+  const e = L[i]; if (!stable) state.lastFlavour = e; return prose(typeof e === "string" ? e : e.text);
+}
+const quietLine = () => { if (rand() < FLAVOUR_CHANCE) { const f = flavourLine(); if (f) log("*" + f + "*"); } };
+// ---- who is around: NPCs with a schedule that are on this island now (and, for the ones you have met, where)
+function npcAround() {
+  if (!state.loc || state.voyage) return [];
+  return Object.keys(NPCS).map(id => { const w = npcWhere(id); if (!w || w === "away") return null; const [loc, area] = w.split(":"); if (loc !== state.loc || !ISLANDS[loc].areas[area]) return null;
+    return { id, name: npcName(id), area, areaName: ISLANDS[loc].areas[area].name, here: area === state.area }; }).filter(x => x && (x.here || npcRec(x.id).met > 0));
+}
+// ---- the notice board: rumours (content/rumours/, FS.rumour). Up to BOARD_MAX unread, eligible ones are posted each day (a stable pick by day). Reading one logs it, runs its fx and may leave a lead.
+const rumourOk = (id, loc) => { const R = RUMOURS[id]; return !(state.rumours || {})[id] && (!R.at || R.at === loc) && checkCond(R.cond); };
+function boardRumours() {
+  if (!state.loc) return [];
+  return Object.keys(RUMOURS).filter(id => rumourOk(id, state.loc)).sort((a, b) => hashStr(a + dayNow()) - hashStr(b + dayNow())).slice(0, BOARD_MAX);
+}
+function posterText() {
+  const b = bountyOf("crown"); if (!b) return "";
+  return US.posterLine(b, isWanted("crown"));
+}
+function readRumour(id) {
+  const R = RUMOURS[id]; if (!R) return; (state.rumours = state.rumours || {})[id] = dayNow();
+  log(prose(R.text)); applyFx(R.fx || [], "choice");
+}
+function leads() { return Object.keys(state.rumours || {}).filter(id => RUMOURS[id] && RUMOURS[id].lead && !(RUMOURS[id].until && checkCond(RUMOURS[id].until))).map(id => prose(RUMOURS[id].lead)); }
+// ---- the map: this island's places you know, where people are, how to get there, what is left to find, and your leads
+function mapData() {
+  const I = ISLANDS[state.loc], opts = areaOptions(), around = npcAround();
+  const rows = Object.keys(I.areas).filter(a => isFound(state.loc, a)).map(a => { const A = I.areas[a], o = opts.find(x => x.id === a);
+    return { id: a, name: A.name, here: a === state.area, danger: dangerText(A), landmark: !!A.landmark, h: o ? o.h : null, go: !!o && !o.why, why: o && o.why, people: around.filter(n => n.area === a).map(n => n.name) }; });
+  const hidden = Object.keys(I.areas).filter(a => I.areas[a].landmark && !isFound(state.loc, a)).length;
+  return { island: I.name, weather: WEATHER[weatherNow()], rows, hidden, leads: leads() };
+}
 // ======================================================================
 // UI STRINGS: every fixed label, heading and button of the interface (not prose: prose lives in content/). Functions take the numbers they show.
 // A reskin or a rewording edits this table only. US is the short name used in src/ui.js, src/boot.js.
@@ -6824,6 +7034,10 @@ const UI_STRINGS = {
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
   shipWagered: "You lost your ship to Nuki at the high table. Buy it back at Nuki's House, or work it off.",
   debtNow: n => `You owe Nuki ${n} coin.`, debtClear: "Your tab with Nuki is clear.",
+  foundPlace: n => `You have found a new place: ${n}.`, explore: "Explore", exploreNothing: "You wander about for a while and find nothing new.", mapBtn: "Map", mapTitle: "Map", mapHere: "you are here", mapHidden: n => n === 1 ? "One place here is still to find. Explore to look." : `${n} places here are still to find. Explore to look.`,
+  mapLeads: "Leads", mapGo: "Go", mapNobody: "", notice: "Read the notice board", boardEmpty: "Nothing new is posted today.", boardPoster: "Read the Crown poster", mapWeather: w => `Weather: ${w}.`,
+  posterLine: (n, close) => `WANTED by the Crown Maritime Company: ${n} coin. ${close ? "The likeness is close enough to worry you." : "The likeness doesn't look much like you at all."}`, aroundH: "Around", elsewhere: (n, a) => `${n} (${a})`,
+  sailDirect: (n, h) => `Sail to ${n} (${h}h)`,
   seaWave: "\u2248", seaBand: "Sea",
   noRelieveWorn: w => `(placeholder) The ${w} won't let you.`, gearNoFit: "(placeholder) It doesn't fit your body.", gearBursts: n => `(placeholder) Your ${n} gives way at the seams and falls off in pieces.`,
   gearSlips: n => `(placeholder) Your ${n} no longer fits and slips off.`, cursedHeld: n => `(placeholder) The ${n} will not come off. Something is holding it on.`, slotHeld: n => `The ${n} is stuck there.`,
@@ -7179,6 +7393,15 @@ function eventCardEl(opts) {
   d.title = opts.h == null ? opts.title : opts.title + " (" + (opts.label ? opts.label + ", " : "") + opts.h + " hours)" + (opts.warn ? " " + (US.warnTip[opts.warn] || "") : "");
   d.onclick = opts.onclick; return d;
 }
+function showMap() {   // the island map (Phase D): places you know, where people are, what is left to find, your leads. A place you can walk to has a Go button.
+  if (!state.loc || state.voyage) return; const M = mapData();
+  overlay(`<h2>${esc(M.island)}</h2><div class="small">${esc(US.mapWeather(M.weather))}</div>` +
+    M.rows.map(r => `<div class="mrow"><span>${esc(r.name)}${r.danger ? ` <span class="danger">${esc(r.danger)}</span>` : ""}${r.people.length ? ` &middot; ${esc(r.people.join(", "))}` : ""}</span>${r.here ? `<b>${US.mapHere}</b>` : r.go ? `<button data-go="${r.id}">${US.mapGo}${r.h ? ` (${r.h}h)` : ""}</button>` : `<b class="small">${esc(r.why || "")}</b>`}</div>`).join("") +
+    (M.hidden ? `<p class="small">${esc(US.mapHidden(M.hidden))}</p>` : "") +
+    (M.leads.length ? `<h3>${US.mapLeads}</h3>` + M.leads.map(l => `<p class="small">${fmt(l)}</p>`).join("") : "") +
+    `<button id="ovClose" style="margin-top:6px">${US.close}</button>`, () => { $("ovClose").onclick = closeOverlay;
+      document.querySelectorAll("#overlayBox [data-go]").forEach(b => { b.onclick = () => { closeOverlay(); goArea(b.getAttribute("data-go")); render(); }; }); });
+}
 function showFoeLook(id, body) {   // "Look at" a foe: third person, the same part model as you
   const L = foeLook(id, body);
   overlay(`<h2>${esc(L.name)}</h2><div class="small" style="font-family:var(--font-inline)" id="foeSub">${esc(L.species)}, ${esc(L.archetype)}, ${esc(L.sex)}</div>
@@ -7211,7 +7434,7 @@ function renderEvents() {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
       box.appendChild(eventCardEl({ cls: e.r, sea: sea || e.at === "sea" || !!e.sea, label: dbgView() ? RARITY_LABEL[e.r] : "", warn: e.warn, title: e.title, h: e.h || 1, text: e.blurb ? unlore(e.blurb) : clip(unlore(e.text).replace(/\n[\s\S]*$/, "").replace(/^"[\s\S]*$/, "")), badges: (e.hours ? [US.openHours(e.hours.from, e.hours.to)] : e.time ? [e.time.join("/") + US.only] : []).concat(h.left && h.left[i] != null ? [US.leavesIn(h.left[i])] : [], eventBadges(id)),
         src: e.r === "common" ? (sea ? US.atSea : US.anywhere) : sea ? US.onRoute : I.areas[e.area || state.area].name + (e.area ? "" : US.island), onclick: () => { pickEvent(i); render(); } })); });
-    if (!h.cards.length) box.appendChild(eventCardEl({ cls: "empty", label: "", title: US.emptyTitle, h: null, text: US.emptyText, badges: [], src: srcName, disabled: true, onclick: () => {} }));   // nothing left here: the wait / rest button below still works
+    if (!h.cards.length) box.appendChild(eventCardEl({ cls: "empty", label: "", title: US.emptyTitle, h: null, text: (!sea && flavourLine(true)) || US.emptyText, badges: [], src: srcName, disabled: true, onclick: () => {} }));   // nothing left here: the wait / rest button below still works
     if (isPc98()) {   // PC-98: a small corner button that lets an hour pass (REST stays in the COMMAND strip)
       $("eventExtra").innerHTML = sea ? "" : `<button id="btnWait" class="waitbtn" title="${esc(US.waitTip)}" aria-label="${esc(US.waitTip)}">${esc(US.waitIcon)}</button>`;
       if (!sea) $("btnWait").onclick = () => { pcPerson = null; waitHour(); render(); };
@@ -7257,9 +7480,10 @@ function renderActions() {
       `<h3 style="margin-top:12px">${US.ashore}</h3>` + btn(US.disembark(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name.toLowerCase()), null, "disembark");
   } else {
     const sv = serviceActions(), ar = areaOptions();
-    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i)).join("") : "") +
+    A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : a.kind === "explore" ? "explore" : a.kind === "voy" ? "voy:" + a.dest : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i)).join("") : "") +
       (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => btn(US.goTo(a.name, a.h) + (a.danger ? " · " + a.danger : ""), a.why || null, "g" + a.id)).join("") : "") +
-      (ISLANDS[state.loc].subAreas ? btn(US.lookAround, null, "lookaround") : "") +
+      btn(US.lookAround, null, "lookaround") + btn(US.mapBtn, null, "map") +
+      (npcAround().length ? `<h3 style="margin-top:12px">${US.aroundH}</h3>` + npcAround().map(n => `<div class="small">${esc(n.here ? n.name : US.elsewhere(n.name, n.areaName))}</div>`).join("") : "") +
       `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
   }
   if (isPc98() && state.mode === "combat") A.innerHTML = dbgView() ? `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}` : "";   // flee and surrender sit by End Turn
@@ -7277,6 +7501,9 @@ function onAction(id) {
   else if (id.startsWith("charter:")) charter(id.slice(8));
   else if (id.startsWith("talk:")) { const [, n, cv] = id.split(":"); startTalk(n, cv); }
   else if (id === "lookaround") lookAround();
+  else if (id === "map") { showMap(); return; }
+  else if (id === "explore") explore();
+  else if (id.startsWith("voy:")) quickSail(id.slice(4));
   else if (id[0] === "d" && /^d\d+$/.test(id)) chooseTalk(+id.slice(1));
   else if (id === "relieve") doRelieve();
   else if (id === "board") boardShip();
@@ -7498,9 +7725,10 @@ function renderSide() {
     const dgHere = dangerText(A); places = `<div class="here">${esc(A.name)}${dgHere ? ` <span class="danger">${esc(dgHere)}</span>` : ""}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("") : `<div class="small">${US.noPlaces}</div>`); }
   let people = "";
   if (pcAshore()) { const ids = npcsHere();
-    people = ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(npcName(n))}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`; }
+    const away = npcAround().filter(n => !n.here).map(n => `<div class="small">${esc(US.elsewhere(n.name, n.areaName))}</div>`).join("");   // the ones you know who are elsewhere on the island now
+    people = (ids.length ? ids.map(n => `<button class="plink person${pcPerson === n ? " on" : ""}" data-person="${n}"${off ? " disabled" : ""}><span class="pn">${esc(npcName(n))}</span></button>`).join("") : `<div class="small">${US.nobody}</div>`) + away; }
   else people = `<div class="small">${US.nobody}</div>`;
-  const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
+  const here = sv.filter(a => a.kind !== "talk" && a.kind !== "board").map(a => b(esc(a.text), off || a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "explore" ? "explore" : a.kind === "voy" ? "voy:" + a.dest : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("");
   S.innerHTML = pcSec("places", US.placesH, places) + pcSec("people", US.peopleH, people) + (here ? pcSec("here", US.hereH, here) : "");
   S.querySelectorAll("button[data-id]").forEach(x => { x.onclick = () => { pcPerson = null; onAction(x.getAttribute("data-id")); }; });
   S.querySelectorAll("button[data-person]").forEach(x => { x.onclick = () => pcOpenPerson(x.getAttribute("data-person")); }); pcWireFold(S);
@@ -7510,6 +7738,7 @@ function renderCmd() {
   const restOk = free && (state.aboard || (ashore && h && h.kind !== "ship" && h.kind !== "ambush"));
   const V = [
     ["look", US.vLook, ashore ? null : US.pcNotNow],
+    ["map", US.mapBtn.toUpperCase(), ashore ? null : US.pcNotNow],
     ["move", US.vMove, free && !state.voyage ? null : US.pcNotNow],
     ["rest", state.aboard ? US.vSleep : US.vRest, restOk ? null : US.pcNotNow],
     ["items", US.vItems, null], ["self", US.vSelf, null],
@@ -7531,6 +7760,7 @@ function pcVerb(v) {
   if (v === "self") return showLook("body");
   if (v === "move") { pcTab = "places"; if ((settings.collapsed || {}).places) { delete settings.collapsed.places; saveSettings(); } render(); pcPing("side"); return; }
   if (v === "look") return onAction("lookaround");
+  if (v === "map") { showMap(); return; }
   if (v === "relieve") return onAction("relieve");
   if (v === "rest") { if (state.aboard) return onAction("shipsleep"); rest(); render(); return; }
   if (v === "ship") return onAction(state.aboard ? "disembark" : "board");
@@ -7864,7 +8094,7 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   $("btnLook").onclick = () => state && showAppearance();
   $("btnSave").onclick = () => showSaves(null);   // the slots screen (save / load / export / delete)
   $("btnLoad").onclick = () => showSaves(null);
-  $("btnNew").onclick = () => { if (!state || state.mode === "end" || confirm(US.confirmMenu)) showMenu(); };   // back to the main menu
+  $("btnNew").onclick = () => { showMenu(); };   // back to the main menu
   $("btnSettings").onclick = showSettings;
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
   const dev = /^#dev(?:=(.+))?$/.exec(location.hash || "");
