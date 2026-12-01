@@ -14,6 +14,13 @@ node scripts/build.js
 
 To try a new scene or event quickly, open the built file, turn on Settings > Developer mode, then Debug > Open dev launcher.
 
+## Cheap AI edits (`scripts/ai.sh`)
+
+With `OPENROUTER_API_KEY` set in the environment (never put the key in the repo), run `scripts/ai.sh "<instruction>" file1 file2...` from the project folder.
+Only the named files are editable; this cheat sheet is always read-only context.
+Default model: `openrouter/deepseek/deepseek-v4-pro` (~$0.86/$1.52 per million input/output tokens). Cheaper fallback (repo map and commit messages): `openrouter/deepseek/deepseek-v4-flash` (~$0.09/$0.18). Settings: `.aider.conf.yml`.
+
+
 ## Where things live
 
 One file per thing. The file name must equal the id: lower case, underscores (`meet_ned.js`, id `meet_ned`). Drop a new `.js` file into an existing folder and the build picks it up. You do **not** have to register it anywhere else.

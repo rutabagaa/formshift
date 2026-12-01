@@ -1,1 +1,5 @@
 node_modules/
+.aider*
+!.aider.conf.yml
+!.aider.model.settings.yml
+!.aider.model.metadata.json

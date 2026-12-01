@@ -1,0 +1,12 @@
+# Aider settings for Formshift. Never put API keys in this file or anywhere in the repo.
+model: openrouter/deepseek/deepseek-v4-pro
+weak-model: openrouter/deepseek/deepseek-v4-flash
+edit-format: udiff
+map-tokens: 1024
+read: docs/CHEATSHEET.md
+# Auto-commits of Aider's own edits are fine; identity comes from git config / scripts/ai.sh env vars.
+# Do not scoop up unrelated dirty files in the working tree.
+dirty-commits: false
+attribute-author: false
+attribute-committer: false
+attribute-co-authored-by: false

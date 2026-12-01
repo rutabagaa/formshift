@@ -1,0 +1,17 @@
+# Shared Aider model settings. Never put API keys here.
+# Cap max_tokens so OpenRouter's reservation fits a modest credit balance.
+# Use udiff so the model patches files instead of rewriting them.
+- name: aider/extra_params
+  extra_params:
+    max_tokens: 8192
+
+- name: openrouter/deepseek/deepseek-v4-pro
+  edit_format: udiff
+  weak_model_name: openrouter/deepseek/deepseek-v4-flash
+  extra_params:
+    max_tokens: 8192
+
+- name: openrouter/deepseek/deepseek-v4-flash
+  edit_format: udiff
+  extra_params:
+    max_tokens: 8192
