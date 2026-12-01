@@ -2,7 +2,7 @@
 
 Draft to iterate slowly with the owner. Tone and voice are decided together, line by line.
 **[canon]** = owner said it. **[proposal]** = my suggestion. **[TBD]** = open, not yet decided.
-No dialogue and no voice lines in this file. The old long draft is in `docs/archive/LORE_v1_long.md` for reference only.
+No dialogue and no voice lines in this file.
 
 ## 1. Premise
 - [canon] Every few years an unending storm hits Pencreak, the home port. The only answer anyone has found is a tribute, sent out into the storm to end it. None have returned.

@@ -15,7 +15,7 @@ content/    one file per thing, self-registering (see content/README.md for a te
   islands/<id>.js            an island, its areas, ambush lists, services       cards/   scenes/   ship.js
 scripts/    build.js (the build), lint_content.js (the content lint), watch.sh (rebuild on change), shot.js (headless screenshot)
 test/       smoke.js (headless suite), balance.js (bot sanity sim)
-docs/       CHEATSHEET.md (hobbyist content guide), STYLE.md, LORE.md, COMBAT_AUDIT.md, RESEARCH.md, screens/
+docs/       CHEATSHEET.md (hobbyist content guide), STYLE.md, LORE.md, COMBAT_AUDIT.md, RESEARCH.md
 ```
 
 - **Add content by hand**: short guide in [docs/CHEATSHEET.md](docs/CHEATSHEET.md).

@@ -166,7 +166,6 @@ After any change, run `node scripts/build.js` and open the HTML file to check it
 
 ```
 content/README.md
-content/areas/README.md
 content/areas/perryn.js
 content/bad_ends/fallen.js
 content/bad_ends/herd.js
@@ -190,7 +189,6 @@ content/curses/nipple_rings.js
 content/curses/nose_ring.js
 content/curses/rut.js
 content/curses/sensitive_spot.js
-content/dialogue/README.md
 content/dialogue/clydesdale.js
 content/dialogue/crown_officer.js
 content/dialogue/krayne.js
@@ -372,19 +370,6 @@ docs/LORE.md
 docs/RESEARCH.md
 docs/ROADMAP.md
 docs/STYLE.md
-docs/archive/LORE_v1_long.md
-docs/voice/INDEX.md
-docs/voice/README.md
-docs/voice/VOICE_NOTES.md
-docs/voice/classic/dwarf_fortress.md
-docs/voice/classic/jrpg_and_text_games.md
-docs/voice/classic/nethack.md
-docs/voice/classic/zork.md
-docs/voice/dormaus/caverns.md
-docs/voice/dormaus/horse_swap.md
-docs/voice/dormaus/lion_quest.md
-docs/voice/tits/poe_a_centaur_suit.md
-docs/voice/tits/poe_a_metal_reptile.md
 scripts/build.js
 scripts/lint_body.js
 scripts/lint_content.js
