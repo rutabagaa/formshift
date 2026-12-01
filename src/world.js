@@ -213,7 +213,7 @@ function seaOptions() {
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 // A curse with noLeave: "<island>" (Herd-Bound) keeps you from sailing away from that island.
-function leaveLock() { if (state.flags.ship_impounded) return US.impounded; if (state.flags.ship_wagered) return US.shipWagered; return curseLeaveLock(); }
+function leaveLock() { if (state.flags.ship_impounded) return US.impounded; return curseLeaveLock(); }
 function curseLeaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
 function sail(dest) {
   if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock() || state.flags.ship_stolen) return false;

@@ -2,7 +2,7 @@
 // A curse (content/curses/) and a worn item's `equip` block share one vocabulary. Fields (all optional, FORMATS.md "Lasting effects and gear"):
 //   mods, stats, cards          (curses always had these; gear now has mods and stats, and a `card` through `pool`)
 //   bodyTags: [..]              derived tags while it applies: [if musky], { tag: "musky" }, NPC prejudice { musky: "disgust" }
-//   needTag: "<tag>"            it only applies while the body has this tag (a broodmother needs a pussy)
+//   needTag: "<tag>"            it only applies while the body has this tag (lactation_placeholder needs breasts)
 //   blocks: ["relieve", "cock", "pussy"]   acts it shuts off: relieveWhy, and the cond `blocked`
 //   look: "<prose>"             a line in the body description while it applies
 //   days: N / until: <cond>     a curse that ends by itself after N days, or as soon as the cond holds (checked as time passes)

@@ -164,7 +164,7 @@ After any change, run `node scripts/build.js` and open the HTML file to check it
 
 ## Lasting effects, gear and TF cards (engine map)
 
-Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. TF cards: `content/cards/form_tf.js`, rules in `DECK_RULES` (`src/constants.js`), the `pressure` card effect in `src/combat.js`. Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
+Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). The kept sample is `lactation_placeholder` (`[milk effect]`). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. TF cards: `content/cards/form_tf.js` and `content/cards/sea_tf.js` (one Strike per later species, `mainSpecies`; rat / demon / stag / corvid sets unchanged), rules in `DECK_RULES` (`src/constants.js`), the `pressure` card effect in `src/combat.js`. Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
 
 ## Body numbers, size and capacity (engine map)
 
@@ -172,7 +172,7 @@ Open only these for a body-size change. `src/constants.js`: `SIZES`, `LOOSE_CAP`
 
 ## Roaming foe, sea look, sea species, gambling (engine map)
 
-Open only these. Roaming foe: ambush entry `cooldown` (`drawHand`, `src/world.js`; `state.ambushAt`), the Size-Thief in `content/enemies/size_thief.js`. Sea look: `eventCardEl` (`src/ui.js`), `.ecard.sea` in the CSS; an event needs `at: "sea"` or `sea: true`. Species: `content/parts/{seal,eel,walrus}.js`, cards `content/cards/sea_tf.js`, pools `content/pools/sea.js`, sources `content/enemies/{seal_matron,moray,walrus_bull}.js` and `content/sea_events/sea_seal_rock.js`; also `SPECIES_STATS`, `GENITAL_COLORS`, `DECK_RULES`, `SPEECH_FILTERS`, `SPECIES_NOISE` (`src/constants.js`), voices in `src/dialogue.js`. Gambling: tables in `content/games/*.js`, scenes in `content/scenes/gambling.js` (`game: "<id>"`), services in `content/islands/tsuzumi.js`; engine `betChance`, `betChoice`, `playBet`, `oddsWords` (`src/scenes.js`), fx `debt`, conds `debtGte` / `debtLt`, constants `ODDS_WORDS`, `NUKI_DEBT_CAP`, `NUKI_SHIP_REDEEM`. Details: FORMATS.md "Roaming foes, sea cards, sea species and gambling".
+Open only these. Roaming foe: ambush entry `cooldown` (`drawHand`, `src/world.js`; `state.ambushAt`), the Size-Thief in `content/enemies/size_thief.js`. Sea look: `eventCardEl` (`src/ui.js`), `.ecard.sea` in the CSS; an event needs `at: "sea"` or `sea: true`. Species: `content/parts/{seal,eel,walrus}.js`, cards `content/cards/sea_tf.js`, pools `content/pools/sea.js`, sources `content/enemies/{seal_matron,moray,walrus_bull}.js` and `content/sea_events/sea_seal_rock.js`; also `SPECIES_STATS`, `GENITAL_COLORS`, `DECK_RULES`, `SPEECH_FILTERS`, `SPECIES_NOISE` (`src/constants.js`), voices in `src/dialogue.js`. Gambling: tables in `content/games/*.js`, scenes in `content/scenes/gambling.js` (`game: "<id>"`), services in `content/islands/tsuzumi.js`; engine `betChance`, `betChoice`, `playBet`, `oddsWords` (`src/scenes.js`), fx `debt`, conds `debtGte` / `debtLt`, constants `ODDS_WORDS`, `NUKI_DEBT_CAP`. Nuki's table is coin only. Details: FORMATS.md "Roaming foes, sea cards, sea species and gambling".
 
 ## Places, weather, rumours (engine map)
 
@@ -203,27 +203,19 @@ content/cards/lasting.js
 content/cards/mutations.js
 content/cards/sea_tf.js
 content/cards/takeover.js
-content/curses/broodmother.js
 content/curses/bull_broken.js
 content/curses/cowbell.js
-content/curses/crown_brand.js
 content/curses/demons_brand.js
 content/curses/ear_tag.js
 content/curses/hair_trigger.js
+content/curses/lactation_placeholder.js
 content/curses/herd_bound.js
 content/curses/hog_hungry.js
-content/curses/honest_to_a_fault.js
-content/curses/hypersensitive.js
-content/curses/milk_swollen.js
-content/curses/musk_aura.js
 content/curses/needy.js
 content/curses/nipple_rings.js
 content/curses/nose_ring.js
-content/curses/nukis_servant.js
 content/curses/rut.js
 content/curses/sensitive_spot.js
-content/curses/size_drained.js
-content/curses/swelling_belly.js
 content/dialogue/clydesdale.js
 content/dialogue/crown_officer.js
 content/dialogue/krayne.js
@@ -267,6 +259,10 @@ content/events/perryn/p_brand.js
 content/events/perryn/p_bridge.js
 content/events/perryn/p_cistern_drip.js
 content/events/perryn/p_dice.js
+content/events/perryn/p_dropped_gloves.js
+content/events/perryn/p_cast_off_vest.js
+content/events/perryn/p_left_collar.js
+content/events/perryn/p_left_spectacles.js
 content/events/perryn/p_dock_fog.js
 content/events/perryn/p_gloryhole.js
 content/events/perryn/p_goblins.js
@@ -330,6 +326,8 @@ content/events/tsuzumi/t_kitchen_staff.js
 content/events/tsuzumi/t_kitsune.js
 content/events/tsuzumi/t_lanterns.js
 content/events/tsuzumi/t_ledger.js
+content/events/tsuzumi/t_curious_box.js
+content/events/tsuzumi/t_lucky_coin.js
 content/events/tsuzumi/t_midnight.js
 content/events/tsuzumi/t_passage.js
 content/events/tsuzumi/t_porters.js
@@ -357,11 +355,13 @@ content/items/hammer.js
 content/items/handlers_collar.js
 content/items/healing_ration.js
 content/items/lace_corset.js
+content/items/linen_skirt.js
 content/items/parrying_dagger.js
 content/items/pickpocket_gloves.js
 content/items/pistol.js
 content/items/scholars_spectacles.js
 content/items/sea_charm.js
+content/items/sailor_jersey.js
 content/items/smallclothes.js
 content/items/travel_clothes.js
 content/items/travel_trousers.js

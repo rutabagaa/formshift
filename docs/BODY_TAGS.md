@@ -37,7 +37,7 @@ Part nouns (whatever part is equipped): `[face]` `[covering]` `[hands]` `[legs]`
 - Covering: `[if furred]` `[if scaled]` `[if feathered]`
 - Size category: `[if size:large]` (exact) `[if sizegte:large]` `[if sizelte:small]` (yours); `[if npcsize:small]`; `[if bigger_than_npc]` `[if smaller_than_npc]` `[if same_size_npc]` `[if much_bigger_than_npc]` `[if much_smaller_than_npc]` (also `:<npc>`). Categories: tiny small average large huge giant.
 - Capacity (holes: `vag` `ass` `mouth`): `[if fits:ass]` (the scene NPC's insertion fits you) `[if fitsstretch:ass]` (fits if stretched) `[if toobig:ass]` (blocked unless the scene stretches) and `npcfits:` `npcfitsstretch:` `npctoobig:` for YOUR insertion into THEIR hole; name the NPC as `[if fits:rughar:ass]`. `[if gaped:ass]` `[if gaped:vag]`: visibly stretched out right now.
-- Sea forms (Phase C): `[if seal]` `[if eel]` `[if walrus]` (species tags), `[if aquatic]`, `[if slow]` (seal and walrus legs: heavy on land), `[if fat]`, `[if slick]`, `[if tusked]`, `[if flippered]`, `[if whiskered]`, `[if thicktail]`, `[if servant]` (the Nuki's Servant curse).
+- Sea forms (Phase C): `[if seal]` `[if eel]` `[if walrus]` (species tags), `[if aquatic]`, `[if slow]` (seal and walrus legs: heavy on land), `[if fat]`, `[if slick]`, `[if tusked]`, `[if flippered]`, `[if whiskered]`, `[if thicktail]`.
 - Size and shape: `[if tiny] `[if small]` `[if large]` `[if taur]` `[if slow]` `[if fat]` `[if bigcock]` `[if tinycock]` `[if bigbust]` `[if bigass]`
 - Species: `[if species:goblin]` (the species most of the body is) or `[if goblin]` (any goblin part). Ids: `human`, `goblin`, `fennec`, `gnoll`, `otter`, `rat`, `pig`, `stag`, `bull`, `corvid`, `demon`.
 - Clothes: `[if naked]` `[if topless]` `[if bare_below]`

@@ -1,6 +1,6 @@
 // The Size-Thief: Rughar, the buff orc from the Underdock gloryhole (p_gloryhole outcome size_thief, flag met_size_orc), now roaming Perryn's Underdock
 // (content/areas/perryn.js ambush list: needs flag met_size_orc, cooldown 36 hours). Placeholder text and numbers: Writer fills the prose in.
-// His deck is about taking size: Siphon and Take a Little More shrink your cock (or your bust, with no cock), Measure Up guards. A loss: the Size-Drained curse (src/combat.js sizeThief).
+// His deck is about taking size: Siphon and Take a Little More shrink your cock (or your bust, with no cock), Measure Up guards. A loss: sizeThief in src/combat.js shrinks you through the ordinary grow/shrink path (no curse).
 // Win scenes are size-aware (conds on your size and capacity); the loss scene has a variant per size and per body.
 FS.card("Greedy Grip", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 6 }], text: "Deal 7 damage. Apply 6 lust." });
 FS.card("Siphon", { fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 8 }, { k: "grow", what: "auto", n: -1 }], text: "Deal 4 damage. Apply 8 lust. Take an inch from your cock (or a bit of your bust)." });

@@ -25,8 +25,7 @@ FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bott
       { text: "A plumping oil (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: 1 }] },
       { text: "A warming tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: 10 }] },
       { text: "A cooling tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: -10 }] },
-      { text: "A cloudy bottle with no label (15 coin)", cond: { coinGte: 15 }, why: "You need 15 coin.", fx: [{ k: "coin", n: -15 }, { k: "curse", pool: ["Hypersensitive", "Musk Aura", "Honest to a Fault", "Milk-Swollen"] }] },
-      { text: "A fertility cordial (20 coin)", cond: { coinGte: 20, tag: "pussy" }, why: "Needs a pussy and 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "curse", id: "Swelling Belly" }] },
+      { text: "A milky draught (20 coin)", cond: { coinGte: 20, tag: "breasts" }, why: "Needs a chest and 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "curse", id: "lactation_placeholder" }] },
       { text: "A slimming oil (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: -1 }] },
       { text: "Leave" }
     ] });

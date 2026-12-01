@@ -140,15 +140,16 @@ function removeKink(id) {
 // Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches (the big orc who took them recurs in other events; flag met_size_orc).
 function sizeThief() {
   const p = state.player, b = p.body; if (p.hex) return;
-  if (!derive(p).tags.has("cock")) { if (growBody(p, "bust", -1)) log(`*He takes a size off you. It comes out of your chest.*`); return; }   // no cock: the drain takes from the bust instead (the Size-Drained curse is cock-only)
-  if (!p.curses.includes("Size-Drained")) addCurse("Size-Drained");   // the orc leaves a drain on you for a few days (content/curses/size_drained.js)
+  if (!derive(p).tags.has("cock")) { growBody(p, "bust", -1); return; }   // no cock: the drain takes from the bust instead (grow/shrink, no curse)
   if (b.cockLen < 3) {
     const sp = PARTS.genitals[p.parts.genitals].species || "human", f = PARTS.genitals[sp + "_f"] ? sp + "_f" : "human_f";
     state.stolen = { genitals: p.parts.genitals, cockLen: b.cockLen }; state.flags.stolen_inches = b.cockLen; setPart(p, "genitals", f);
     log(`*Your cock is gone, and you have a pussy where it was. (It is stored with the orc, for now.)*`);
   } else {
-    const lost = Math.round((b.cockLen - 1) * 10) / 10; b.cockLen = 1; state.flags.stolen_inches = Math.round(((state.flags.stolen_inches || 0) + lost) * 10) / 10;
-    log(`*Your cock is now a nub. (The rest is stolen.)*`);
+    const before = b.cockLen; growBody(p, "cock", 1 - before);   // shrink through the ordinary grow/shrink path
+    const lost = Math.round((before - b.cockLen) * 10) / 10;
+    state.flags.stolen_inches = Math.round(((state.flags.stolen_inches || 0) + lost) * 10) / 10;
+    log(`*(The rest is stolen.)*`);
   }
 }
 function returnInches() {
@@ -461,7 +462,7 @@ function applyCard(A, id) {
       case "weaken": T.weak = 1; msg.push(`${T.me ? "your" : T.name + "'s"} next attack is halved`); break;
       case "expose": { const tr = weakTrack(T); T.expose = tr; if (!T.me) cb.enemy.seen = tr; msg.push(`weak spot: ${US.trackName[tr]}`); break; }
       case "pressure": if (A.me) {   // form: a species id, "foe" (what most of the opponent's body is) or "self" (what most of yours is); lustGte / corrGte add `bonus` pressure
-        const pl = state.player; let form = f.form === "foe" ? (cb.body ? mainSpecies(cb.body) : null) : f.form === "self" ? mainSpecies(pl) : f.form, n = f.n || 1;
+        const pl = state.player; let form = f.form, n = f.n || 1;   // form is a species / form id; shapeshifter foe/self pressure comes later
         if (f.lustGte != null && pl.lust >= maxLust(pl) * f.lustGte / 100) n += f.bonus || 1; if (f.corrGte != null && pl.corruption >= f.corrGte) n += f.bonus || 1;
         if (!form || !FORMS[form] || form === "human") { msg.push("nothing to push toward"); break; }
         applyPressure(form, n * ((derive(pl).species[form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${form} pressure`); tfDone = true; } break;

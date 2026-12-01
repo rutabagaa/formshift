@@ -389,11 +389,12 @@ function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId
 function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && c.parts[slot] !== formTarget(c, formId, slot)); }
 // ---- curses (permanent, carried in c.curses; swapped with the body)
 function curseAllowed(id) { return !!CURSES[id]; }
+const curseName = id => (CURSES[id] && CURSES[id].name) || id;   // display name (a placeholder id may have a separate name)
 function addCurse(pool) {
   const p = state.player, ids = (Array.isArray(pool) ? pool : [pool]).filter(id => curseAllowed(id, p) && p.curses.indexOf(id) < 0);
   if (!ids.length) return null;
   if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
-  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CURSES[id].text})*`); return id;
+  const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${curseName(id)}. (${CURSES[id].text})*`); return id;
 }
 const curseLocked = id => !!(CURSES[id] && (CURSES[id].dispel || CURSES[id].noRemove)) || !!(state.player && state.player.hex && (state.player.hex.curses || []).includes(id));   // a curse with a dispel, or one a hex brought, goes only with the dispel (dispelHex), never by an ordinary lift
 function removeCurse(id, force) {

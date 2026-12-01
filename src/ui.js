@@ -44,7 +44,7 @@ const curseBrief = id => CURSES[id].brief || CURSES[id].text;
 const kinkBrief = k => KINKS[k].brief || String(KINKS[k].text).split(/(?<=\.)\s/)[0];
 function cursesHtml(p) {
   const cs = shownCurses(p);
-  return cs.length ? `<h3 style="margin-top:12px">${US.curses}</h3>` + cs.map(id => `<div class="small curse" data-tip="curse:${esc(id)}"><b>${esc(id)}</b>: ${esc(curseBrief(id))}${dbgView() && (CURSES[id].tags || []).length ? ` <span class="ctags">[${esc(CURSES[id].tags.join(", "))}]</span>` : ""}</div>`).join("") : "";
+  return cs.length ? `<h3 style="margin-top:12px">${US.curses}</h3>` + cs.map(id => `<div class="small curse" data-tip="curse:${esc(id)}"><b>${esc(curseName(id))}</b>: ${esc(curseBrief(id))}${dbgView() && (CURSES[id].tags || []).length ? ` <span class="ctags">[${esc(CURSES[id].tags.join(", "))}]</span>` : ""}</div>`).join("") : "";
 }
 function kinksHtml(p) {
   const ks = shownKinks(p);
@@ -149,7 +149,7 @@ function tipHtml(el) {
   if (kind === "card" && CARDS[id]) { const c = CARDS[id], T = cardTip(id), kf = c.kink ? cardFlavor(id) : "";
     return `<b>${esc(id)}</b> <span class="small">${esc(TYPE_LABEL[cardType(id)])}${c.cd ? " · " + esc(US.cdTag(c.cd)) : ""}</span><div>${fmt(c.text)}</div>${kf ? `<div class="small"><i>${esc(kf)}</i></div>` : ""}${x ? `<div class="small">${esc(x)}</div>` : ""}
       ${tagsHtml(T.tags)}${T.stat.length ? `<div class="tipstat"><b>${US.tipStats}</b>${T.stat.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<div class="small">${US.tipFrom}: ${corr(esc(cardSource(id)))}</div>`; }
-  if (kind === "curse" && CURSES[id]) return dbgView() ? `<b>${esc(id)}</b><div>${fmt(CURSES[id].text)}</div>${tagsHtml((CURSES[id].tags || []).map(t => ({ t, text: TAGS[t].text })))}` : `<b>${esc(id)}</b><div>${esc(curseBrief(id))}</div>`;
+  if (kind === "curse" && CURSES[id]) return dbgView() ? `<b>${esc(curseName(id))}</b><div>${fmt(CURSES[id].text)}</div>${tagsHtml((CURSES[id].tags || []).map(t => ({ t, text: TAGS[t].text })))}` : `<b>${esc(curseName(id))}</b><div>${esc(curseBrief(id))}</div>`;
   if (kind === "text") return fmt(id);
   return "";
 }

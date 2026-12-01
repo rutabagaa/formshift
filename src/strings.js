@@ -44,7 +44,6 @@ const UI_STRINGS = {
   notorietyLbl: "Notoriety", notoriety: ["known", "wanted", "notorious", "infamous"], notorietyLine: (fac, word, n) => `${fac}: ${word} (${n} coin)`,
   tamGave: (n, f, g) => `You give Tam ${n} coin, and he drops it in his tin: ${f} of ${g}.`, incomePaid: (src, n) => `${src} sends you ${n} coin.`,
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
-  shipWagered: "You lost your ship to Nuki at the high table. Buy it back at Nuki's House, or work it off.",
   debtNow: n => `You owe Nuki ${n} coin.`, debtClear: "Your tab with Nuki is clear.",
   foundPlace: n => `You have found a new place: ${n}.`, explore: "Explore", exploreNothing: "You wander about for a while and find nothing new.", mapBtn: "Map", mapTitle: "Map", mapHere: "you are here", mapHidden: n => n === 1 ? "One place here is still to find. Explore to look." : `${n} places here are still to find. Explore to look.`,
   mapLeads: "Leads", mapGo: "Go", mapNobody: "", notice: "Read the notice board", boardEmpty: "Nothing new is posted today.", boardPoster: "Read the Crown poster", mapWeather: w => `Weather: ${w}.`,

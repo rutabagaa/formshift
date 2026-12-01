@@ -202,7 +202,22 @@ const MIGRATIONS = [
     saveBodies(s).forEach(c => { fillWearDefaults(c); });
     return s; } },
   { from: 31, note: "v0.15: gambling debt (state.debt) and per-enemy ambush cooldown clocks (state.ambushAt)", run: s => { s.debt = s.debt || 0; s.ambushAt = s.ambushAt || {}; return s; } },
-  { from: 32, note: "v0.16: places (found landmarks, explore counters) and read rumours", run: s => { s.found = s.found || {}; s.explored = s.explored || {}; s.rumours = s.rumours || {}; return s; } }
+  { from: 32, note: "v0.16: places (found landmarks, explore counters) and read rumours", run: s => { s.found = s.found || {}; s.explored = s.explored || {}; s.rumours = s.rumours || {}; return s; } },
+  { from: 33, note: "v0.17: drop the cut Phase B/C curses and generic TF cards; rename Milk-Swollen; clear a wagered ship (those stakes are gone)", run: s => {
+    const dropC = new Set(["Size-Drained", "Hypersensitive", "Musk Aura", "Honest to a Fault", "Swelling Belly", "Broodmother", "Crown Brand", "Nuki's Servant"]);
+    const renameC = { "Milk-Swollen": "lactation_placeholder" };
+    const dropK = new Set(["Take Their Shape", "Settle Into It", "Feverish Change", "Wicked Pull", "Goblin Surge", "Fennec Surge", "Gnoll Surge", "Otter Surge", "Pig Surge", "Seal Surge", "Eel Surge", "Walrus Surge", "Shiver", "Mother's Ward"]);
+    const clean = c => {
+      if (!c) return;
+      if (Array.isArray(c.curses)) c.curses = c.curses.map(id => renameC[id] || id).filter(id => !dropC.has(id));
+      if (c.curseT) Object.keys(c.curseT).forEach(id => { if (renameC[id]) { c.curseT[renameC[id]] = c.curseT[id]; delete c.curseT[id]; } else if (dropC.has(id)) delete c.curseT[id]; });
+      if (Array.isArray(c.deck)) c.deck = c.deck.filter(i => i && !dropK.has(i.id));
+      if (Array.isArray(c.moves)) c.moves = c.moves.filter(id => !dropK.has(id));
+      if (Array.isArray(c.learned)) c.learned = c.learned.filter(id => !dropK.has(id));
+    };
+    saveBodies(s).forEach(clean);
+    if (s.flags) delete s.flags.ship_wagered;
+    return s; } }
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // the v0.13 body numbers and their defaults (migration 29 and validate): belly by build, cock girth x1, no stretch, no gape
