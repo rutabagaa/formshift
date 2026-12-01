@@ -72,7 +72,7 @@ function announcePairs(pairs, whose) {
 function noteDeckChanges() {   // out of combat (and on load): compare your deck with the one you last saw
   if (!state || !state.player) return; const p = state.player;
   if (state.combat) return syncDeck(state.combat.me);
-  deckSync(p); const now = deckIds(p);
+  gearSweep(p); deckSync(p); const now = deckIds(p);
   if (!Array.isArray(p.deckSeen) || p.deckSeen.length !== now.length) { p.deckSeen = now; return; }
   const pairs = deckPairs(p.deckSeen, now); p.deckSeen = now; if (!pairs.length) return;
   if (p.deckWhy) { log("*" + p.deckWhy + "*"); delete p.deckWhy; }
@@ -140,6 +140,7 @@ function removeKink(id) {
 // Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches (the big orc who took them recurs in other events; flag met_size_orc).
 function sizeThief() {
   const p = state.player, b = p.body; if (!derive(p).tags.has("cock") || p.hex) return;
+  if (!p.curses.includes("Size-Drained")) addCurse("Size-Drained");   // the orc leaves a drain on you for a few days (content/curses/size_drained.js)
   if (b.cockLen < 3) {
     const sp = PARTS.genitals[p.parts.genitals].species || "human", f = PARTS.genitals[sp + "_f"] ? sp + "_f" : "human_f";
     state.stolen = { genitals: p.parts.genitals, cockLen: b.cockLen }; state.flags.stolen_inches = b.cockLen; setPart(p, "genitals", f);
@@ -458,7 +459,11 @@ function applyCard(A, id) {
       case "skip": T.skip = 1; msg.push(`${T.me ? "you lose" : T.name + " loses"} the next move`); break;
       case "weaken": T.weak = 1; msg.push(`${T.me ? "your" : T.name + "'s"} next attack is halved`); break;
       case "expose": { const tr = weakTrack(T); T.expose = tr; if (!T.me) cb.enemy.seen = tr; msg.push(`weak spot: ${US.trackName[tr]}`); break; }
-      case "pressure": if (A.me) { applyPressure(f.form, f.n * ((derive(state.player).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); tfDone = true; } break;
+      case "pressure": if (A.me) {   // form: a species id, "foe" (what most of the opponent's body is) or "self" (what most of yours is); lustGte / corrGte add `bonus` pressure
+        const pl = state.player; let form = f.form === "foe" ? (cb.body ? mainSpecies(cb.body) : null) : f.form === "self" ? mainSpecies(pl) : f.form, n = f.n || 1;
+        if (f.lustGte != null && pl.lust >= maxLust(pl) * f.lustGte / 100) n += f.bonus || 1; if (f.corrGte != null && pl.corruption >= f.corrGte) n += f.bonus || 1;
+        if (!form || !FORMS[form] || form === "human") { msg.push("nothing to push toward"); break; }
+        applyPressure(form, n * ((derive(pl).species[form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${form} pressure`); tfDone = true; } break;
       case "corr": if (A.me) gainCorruption(f.n, "choice:" + id); else cb.body.corruption = clamp((cb.body.corruption || 0) + f.n, 0, 100); msg.push(`+${f.n} Corruption to ${A.me ? "you" : A.name}`); break;
       case "tf": { const ch = transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
       case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }

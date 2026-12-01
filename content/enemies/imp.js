@@ -19,7 +19,7 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
     mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print"],
     deck: ["Brimstone Kiss", "Brimstone Kiss", "Seduce", "Flirt", "Flirt", "Fine Print", "Fine Print", "Hellfire", "Guard", "Strike"] });   // a stored deck: mostly lewd Hexes
 
-FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
+FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 10 }] }, { text: "Take the red studs from his ears", cond: { notItem: "demon_earrings" }, ifUnmet: "hide", fx: [{ k: "item", id: "demon_earrings" }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
 
 // The Deal is offered with chance IMP_DEAL_CHANCE each time you lose to an imp (rolled when this scene opens), until you sign it (flag imp_deal_signed, set on signing, not on offering).
 // Declining (the other choice) just means it can turn up again after a later imp fight. Signing swaps you into that imp's body and deck, and he takes your name (state.thieves.imp, see content/README.md).

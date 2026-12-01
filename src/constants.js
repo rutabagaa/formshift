@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 30;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 31;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -172,6 +172,12 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } },
   { card: "Rat Surge", cond: { spGte: ["rat", 4] } }, { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
   { card: "Stag Surge", cond: { spGte: ["stag", 4] } }, { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
+  { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Goblin Surge", cond: { spGte: ["goblin", 4] } },
+  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
+  { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
+  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
+  { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Pig Surge", cond: { spGte: ["pig", 4] } },
+  { card: "Take Their Shape", cond: { corrGte: 20 } }, { card: "Settle Into It", cond: { tag: "mixed" } }, { card: "Wicked Pull", cond: { corrGte: 40 } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
   { card: "Herd Call", cond: { spGte: ["bull", 4] } },
   { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }

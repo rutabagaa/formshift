@@ -10,7 +10,7 @@ const SCENE_FX = ["shipReport", "unlockNpc", "loseNpc", "correctName", "bred", "
 const CARD_FX = ["selfStat", "foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mental", "selfMental", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow", "cowgirl"];
 const CARD_KEYS = ["text", "tags", "fx", "trig", "replaces", "cd", "tele", "keepOnSwap", "exhaust", "unplayable", "clear", "junk", "filler", "tf", "sp", "takeover", "level", "needAny", "needTag", "notTag", "kink", "item", "flavor", "dumbAs"];
 const COND_KEYS = ["incomeActive", "notIncome", "presents", "hasCock", "hasPussy", "npcWants", "npcAway", "npcHere", "tamFundGte", "tamFundLt", "tamFundAfford", "part", "mutCard", "tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
-  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "fit", "fitVag", "fitAss", "fits", "fitsStretch", "tooBig", "npcFits", "npcFitsStretch", "npcTooBig", "insert", "size", "sizeGte", "sizeLte", "biggerThanNpc", "smallerThanNpc", "sameSizeNpc", "gaped", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "mainSpecies", "shipReported", "npcUnlocked", "npcLost", "not", "inHeat", "bred", "wearing", "notWearing"];
+  "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "blocked", "notBlocked", "fit", "fitVag", "fitAss", "fits", "fitsStretch", "tooBig", "npcFits", "npcFitsStretch", "npcTooBig", "insert", "size", "sizeGte", "sizeLte", "biggerThanNpc", "smallerThanNpc", "sameSizeNpc", "gaped", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "mainSpecies", "shipReported", "npcUnlocked", "npcLost", "not", "inHeat", "bred", "wearing", "notWearing"];
 const ENEMY_KEYS = ["level", "deck", "name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mental", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "size", "nums"];
 const SIZE_IDS = ["tiny", "small", "average", "large", "huge", "giant"];   // keep in step with SIZES in src/constants.js
 const BLURB_MAX = 60;   // event card line length
@@ -44,6 +44,8 @@ function check(ctx) {
   const knownTags = new Set(["passing", "supernatural", "mixed", "monstrous", "large", "small", "tiny", "corrupt", "bigcock", "tinycock", "bigbust", "bigass", "byLust", "byHp", "byMental", "bySubmit", "naked", "topless", "bare_below"]);
   Object.keys(T.PARTS).forEach(s => Object.keys(T.PARTS[s]).forEach(p => (T.PARTS[s][p].tags || []).concat(T.PARTS[s][p].species || []).forEach(x => knownTags.add(x))));
   Object.keys(T.SPECIES_LABEL).forEach(x => knownTags.add(x));
+  Object.keys(T.CURSES).forEach(id => (T.CURSES[id].bodyTags || []).forEach(x => knownTags.add(x)));   // lasting effects and worn gear read as tags (src/wear.js)
+  Object.keys(T.ITEMS).forEach(id => ((T.ITEMS[id].equip || {}).tags || []).forEach(x => knownTags.add(x)));
   Object.keys(T.TRAITS || {}).forEach(x => { knownTags.add(x); ((T.TRAITS[x] || {}).tags || []).forEach(t => knownTags.add(t)); });   // body traits read as tags ([if stank])
   const npcOk = id => has(T.NPCS, id) || has(T.ENEMIES, id);
   const tagRef = (kind, id, tg, where) => {   // a body tag, or "slot:part id"
@@ -89,7 +91,7 @@ function check(ctx) {
       if (!isObj(f) || typeof f.k !== "string") { E(kind, id, `${w}: each effect needs a "k" (kind)`); return; }
       if (!(cardFx ? CARD_FX : SCENE_FX).includes(f.k)) { E(kind, id, `${w}: unknown effect kind "${f.k}"`); return; }
       if ((f.k === "capacity" || (f.k === "stretch" && f.hole)) && !["vag", "ass", "mouth"].includes(f.hole)) E(kind, id, `${w}: ${f.k} hole "${f.hole}" must be vag, ass or mouth`);
-      if ((f.k === "tf" || f.k === "pressure") && !has(T.FORMS, f.form)) E(kind, id, `${w}: ${f.k} form "${f.form}" does not exist`);
+      if ((f.k === "tf" || f.k === "pressure") && !(f.k === "pressure" && (f.form === "foe" || f.form === "self")) && !has(T.FORMS, f.form)) E(kind, id, `${w}: ${f.k} form "${f.form}" does not exist`);
       if (f.k === "tfPart" && !(T.PARTS[f.slot] && T.PARTS[f.slot][f.id])) E(kind, id, `${w}: tfPart part "${f.slot}.${f.id}" does not exist`);
       if (f.k === "curse") (f.pool || (f.id ? [f.id] : [])).forEach(c => { if (!has(T.CURSES, c)) E(kind, id, `${w}: curse "${c}" does not exist`); });
       if (f.k === "uncurse" && f.id && f.id !== "any" && !has(T.CURSES, f.id)) E(kind, id, `${w}: uncurse "${f.id}" does not exist`);
@@ -216,14 +218,28 @@ function check(ctx) {
     [].concat(c.mutate || []).forEach(x => { if (!has(T.CARDS, x)) E("curse", id, `mutate card "${x}" does not exist`); });
     if (c.noLeave && !has(T.ISLANDS, c.noLeave)) E("curse", id, `noLeave "${c.noLeave}" is not an island`);
     ((c.cards || [])).forEach(x => { if (!has(T.CARDS, x)) E("curse", id, `card "${x}" does not exist`); });
+    lintWear("curse", id, c, false);
     if (c.onLustGain && (typeof c.onLustGain.chance !== "number" || typeof c.onLustGain.text !== "string")) E("curse", id, "onLustGain needs { chance, needs, text }");
     if (c.dispel && (typeof c.dispel.coin !== "number" || !has(T.ITEMS, c.dispel.item) || typeof c.dispel.why !== "string")) E("curse", id, "dispel needs { coin, item (an item id), why }"); if (c.removeCost != null && typeof c.removeCost !== "number") E("curse", id, "removeCost must be a number"); });
+  // lasting effects and gear (src/wear.js): shared fields
+  function lintWear(kind, id, d, gear) {
+    const ACTS = ["relieve", "cock", "pussy"], hole = h => ["vag", "ass", "mouth"].includes(h);
+    (d.blocks || []).forEach(a => { if (!ACTS.includes(a)) E(kind, id, `blocks "${a}" must be one of ${ACTS.join(", ")}`); });
+    if (d.needTag != null && typeof d.needTag !== "string") E(kind, id, "needTag must be one tag name");
+    if (d.until) walkCond(kind, id, d.until, "until");
+    if (d.days != null && !(d.days > 0)) E(kind, id, "days must be a number above 0");
+    (d.daily || []).forEach((f, i) => { if (!["grow", "capacity", "corr", "libido", "lust", "mental"].includes(f.k)) E(kind, id, `daily[${i}]: unknown kind "${f.k}" (grow, capacity, corr, libido, lust, mental)`); if (f.k === "capacity" && !hole(f.hole)) E(kind, id, `daily[${i}]: hole must be vag, ass or mouth`); });
+    if (d.tick) { if (!(d.tick.every > 0)) E(kind, id, "tick needs every (hours)"); if (d.tick.pressure && !has(T.FORMS, d.tick.pressure.form)) E(kind, id, `tick pressure form "${d.tick.pressure.form}" does not exist`); }
+    if (gear) { const F = d.fit; if (F) { [F.sizeMin, F.sizeMax].forEach(z => { if (z && !SIZE_IDS.includes(z)) E(kind, id, `fit size "${z}" must be one of ${SIZE_IDS.join(", ")}`); }); }
+      if (d.cursed) { if (!d.cursed.release) E(kind, id, "cursed needs a release cond"); else walkCond(kind, id, d.cursed.release, "cursed.release"); if (d.cursed.consume && d.cursed.consume.item && !has(T.ITEMS, d.cursed.consume.item)) E(kind, id, `cursed consume item "${d.cursed.consume.item}" does not exist`); }
+      if (d.slot && !["upper", "lower", "under", "acc"].includes(d.slot)) E(kind, id, `slot "${d.slot}" must be upper, lower, under or acc`); } }
   T.TF_CURSES.forEach(t => (t.pool || []).forEach(c => { if (!has(T.CURSES, c)) errors.push(`src/constants.js: TF_CURSES names unknown curse "${c}"`); }));
   Object.keys(T.ITEMS).forEach(id => { const c = T.ITEMS[id]; if (!c.name || !c.text) E("item", id, "needs a name and a text");
     unknownKeys("item", id, c, ["name", "text", "use", "card", "cardId", "equip"]);
     if (c.equip) { if (c.card || c.use) E("item", id, "gear (equip) can't also be a consumable (card / use)");
       if (!c.equip.protect && typeof c.equip.wear !== "string" && (!Array.isArray(c.equip.pool) || !c.equip.pool.length)) E("item", id, "equip needs a pool of cards (or protect: true, or wear: its description line)");
       (c.equip.pool || []).forEach(x => { if (!has(T.CARDS, x)) E("item", id, `equip pool card "${x}" does not exist`); });
+      lintWear("item", id, c.equip, true);
       if (c.equip.skill && !(c.equip.pool || []).includes(c.equip.skill)) E("item", id, `equip skill "${c.equip.skill}" is not in its pool`); }
     if (c.use) walkFx("item", id, c.use, "use");
     if (c.card && (!Array.isArray(c.card.fx) || !c.card.fx.length || typeof c.card.text !== "string")) E("item", id, "card needs { fx, text } (the in-combat effect; replaces is optional)"); });

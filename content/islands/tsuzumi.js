@@ -13,6 +13,7 @@ FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
         ] } }
     },
     services: [
+      { text: "Browse the curio stall", scene: "svc_curios", h: 1 },
       { text: "Book a room (10 coin)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
     ] });
 

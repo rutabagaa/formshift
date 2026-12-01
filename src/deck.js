@@ -156,12 +156,14 @@ function clothSlotFor(c, g) { const s = ITEMS[g.id].equip.slot || "upper"; if (s
   const used = wornClothes(c).filter(x => x !== g).map(x => x.slot); return ["acc1", "acc2", "acc3"].find(a => !used.includes(a)) || "acc1"; }
 // Shed one worn item (a random one, or the one in `slot`): it goes back in the pack. Mudge's body (trait strips) and fx stripClothes.
 function stripOne(c, slot, text) {
-  const cand = wornClothes(c).filter(x => !slot || x.slot === slot); if (!cand.length) return false;
+  const cand = wornClothes(c).filter(x => (!slot || x.slot === slot) && !curseLockOf(c, x)); if (!cand.length) return false;
   const g = cand[randInt(cand.length)]; g.on = false; g.slot = null;
   if (c === state.player) log("*" + prose(String(text || US.stripped).split("[item]").join(ITEMS[g.id].name.toLowerCase())) + "*"); return true;
 }
 function equipWhy(c, g) {
   if (state.mode === "combat") return US.notNow;
+  { const E = ITEMS[g.id].equip, fw = !g.on && gearFitWhy(c, E); if (fw) return fw;   // does not fit this body (src/wear.js)
+    if (!g.on && E.wear) { const s = clothSlotFor(c, g), held = wornClothes(c).find(x => x !== g && x.slot === s && curseLockOf(c, x)); if (held) return US.slotHeld(ITEMS[held.id].name); } }
   if (g.on || !g.card) return null;
   return c.deck.some(x => !x.item && !x.from && x.src === "Baseline" && (x.id === "Strike" || x.id === "Guard")) ? null : US.noFreeSlot;
 }
@@ -173,11 +175,14 @@ function equipGear(c, u, quiet) {
     g.card.was = c.deck[i].id; g.card.item = g.u; c.deck[i] = g.card; g.card = null;
   }
   const wear = ITEMS[g.id].equip.wear; if (wear) { const s = clothSlotFor(c, g); wornClothes(c).forEach(x => { if (x !== g && x.slot === s) { x.on = false; x.slot = null; } }); g.slot = s; }   // one item per slot
+  if (ITEMS[g.id].equip.cursed && c === state.player && ITEMS[g.id].equip.cursed.onWear) log(`*${prose(ITEMS[g.id].equip.cursed.onWear)}*`);
   g.on = true; if (c === state.player) { c.deckSeen = deckIds(c); if (!quiet) log(wear ? `*You put on the ${ITEMS[g.id].name}.*` : `*You take up the ${ITEMS[g.id].name}.*`); }
   return true;
 }
 function unequipGear(c, u) {
   const g = gearOf(c, u); if (!g || !g.on || state.mode === "combat") return false;
+  { const K = curseLockOf(c, g); if (K) { if (c === state.player) log(`*${prose(K.why || US.cursedHeld(ITEMS[g.id].name))}*`); return false; }
+    const K2 = ITEMS[g.id].equip.cursed; if (K2 && K2.consume) { if (K2.consume.item) c.items[K2.consume.item] = Math.max(0, (c.items[K2.consume.item] || 0) - 1); if (K2.consume.coin) c.coin = Math.max(0, c.coin - K2.consume.coin); } }
   const i = c.deck.findIndex(x => x.item === g.u);
   if (i >= 0) { g.card = c.deck[i]; c.deck[i] = mkInst(g.card.was || "Strike", "Baseline"); }
   g.on = false; g.protect = null; g.slot = null; if (c === state.player) { c.deckSeen = deckIds(c); log(ITEMS[g.id].equip.wear ? `*You take off the ${ITEMS[g.id].name}.*` : `*You put the ${ITEMS[g.id].name} away.*`); }

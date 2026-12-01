@@ -147,7 +147,7 @@ Player-body details must use a tag or an `[if]`; do not hardcode green skin, paw
 
 **On a choice, `cond`.** `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `status`. Size and capacity: `size` / `sizeGte` / `biggerThanNpc`, `fits` / `fitsStretch` / `tooBig` (+ `npcFits` ...), hole `"vag" | "ass" | "mouth"`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 8 }` with `pass` and `fail` blocks.
 
-**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 1 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_TAGS.md](BODY_TAGS.md). NPC / enemy `size` and `nums` (absolute inches) drive Compare.
+**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 1 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Curses: `{ k: "curse", id: "Musk Aura" }` or `pool: [..]`; cond `blocked: "relieve"`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_TAGS.md](BODY_TAGS.md). NPC / enemy `size` and `nums` (absolute inches) drive Compare.
 
 The rest of the tags, conds and effects are in [FORMATS.md](FORMATS.md).
 
@@ -161,6 +161,10 @@ You do not need to send the whole project. One feature per ask is enough, and ch
 - For new prose, a cheaper writing assistant is enough. Save a stronger coding assistant for new mechanics.
 
 After any change, run `node scripts/build.js` and open the HTML file to check it.
+
+## Lasting effects, gear and TF cards (engine map)
+
+Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. TF cards: `content/cards/form_tf.js`, rules in `DECK_RULES` (`src/constants.js`), the `pressure` card effect in `src/combat.js`. Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
 
 ## Body numbers, size and capacity (engine map)
 
@@ -179,20 +183,29 @@ content/cards/convicts.js
 content/cards/cow.js
 content/cards/form_tf.js
 content/cards/gear.js
+content/cards/lasting.js
 content/cards/mutations.js
 content/cards/takeover.js
+content/curses/broodmother.js
 content/curses/bull_broken.js
 content/curses/cowbell.js
+content/curses/crown_brand.js
 content/curses/demons_brand.js
 content/curses/ear_tag.js
 content/curses/hair_trigger.js
 content/curses/herd_bound.js
 content/curses/hog_hungry.js
+content/curses/honest_to_a_fault.js
+content/curses/hypersensitive.js
+content/curses/milk_swollen.js
+content/curses/musk_aura.js
 content/curses/needy.js
 content/curses/nipple_rings.js
 content/curses/nose_ring.js
 content/curses/rut.js
 content/curses/sensitive_spot.js
+content/curses/size_drained.js
+content/curses/swelling_belly.js
 content/dialogue/clydesdale.js
 content/dialogue/crown_officer.js
 content/dialogue/krayne.js
@@ -297,12 +310,22 @@ content/islands/scalefall.js
 content/islands/stangus.js
 content/islands/tsuzumi.js
 content/items/binding_salt.js
+content/items/brigandine.js
+content/items/chastity_belt.js
+content/items/chastity_key.js
 content/items/cooling_tonic.js
+content/items/demon_earrings.js
 content/items/dragon_token.js
+content/items/gamblers_coin.js
 content/items/grog_bottle.js
 content/items/hammer.js
+content/items/handlers_collar.js
 content/items/healing_ration.js
+content/items/lace_corset.js
+content/items/parrying_dagger.js
+content/items/pickpocket_gloves.js
 content/items/pistol.js
+content/items/scholars_spectacles.js
 content/items/sea_charm.js
 content/items/smallclothes.js
 content/items/travel_clothes.js
@@ -349,6 +372,7 @@ content/pools/demon.js
 content/pools/lust.js
 content/scenes/convict_forms.js
 content/scenes/core.js
+content/scenes/gear_shops.js
 content/scenes/harbour_office.js
 content/scenes/hunt.js
 content/scenes/intro.js

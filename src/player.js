@@ -89,7 +89,7 @@ function advance(h) {
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; feel(p, id); } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
   // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
-  bodyNatures(p, h, day0);
+  bodyNatures(p, h, day0); wearTick(p, h, day0); gearSweep(p);
   const H = inHeat(p) && traitRule(p, "heat");
   const add = (H ? H.libido : p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h + (H ? H.lustHourly * h : 0);
   const top = maxLust(p); p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, top);
@@ -105,7 +105,8 @@ function bodyNatures(p, h, day0) {
 }
 function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
   c = c || state.player; let v = (c.stats || {})[s] || 0;
-  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
+  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s] && activeCurse(c, id)) v += k.stats[s]; });
+  v += gearStat(c, s);   // worn gear (equip.stats): a sidegrade, one stat up and another down
   v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
   v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
   if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });

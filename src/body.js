@@ -189,6 +189,8 @@ function derive(c) {
     if (VISIBLE.includes(slot) && def.species) { species[def.species] = (species[def.species] || 0) + 1; if (def.species !== "human") nonhuman++; }
   });
   (c.traits || []).forEach(t => { tags.add(t); ((TRAITS[t] || {}).tags || []).forEach(x => tags.add(x)); });   // body traits read as tags: [if stank], { tag: "stank" }
+  (c.curses || []).forEach(id => { const C = CURSES[id]; if (C && C.bodyTags && (!C.needTag || tags.has(C.needTag))) C.bodyTags.forEach(t => tags.add(t)); });   // lasting effects that read as tags (src/wear.js)
+  (c.gear || []).forEach(g => { const E = g.on && ITEMS[g.id] && ITEMS[g.id].equip; if (E && E.tags && (!E.needTag || tags.has(E.needTag))) E.tags.forEach(t => tags.add(t)); });   // worn gear's tags: [if chaste]
   if (nonhuman === 0) tags.add("passing"); else tags.add("supernatural");
   if (nonhuman >= 1 && nonhuman <= 2) tags.add("mixed");
   if (nonhuman >= 3) tags.add("monstrous");
@@ -226,7 +228,8 @@ function hasTag(c, t) {
 function getMods(c) {
   const m = {}, add = mods => Object.keys(mods || {}).forEach(k => { m[k] = (m[k] || 0) + mods[k]; });
   derive(c).passives.forEach(p => { if (checkCond(p.cond, c)) add(p.mods); });
-  (c.curses || []).forEach(id => { if (CURSES[id]) add(CURSES[id].mods); });   // curses are persistent conditions with real effects
+  (c.curses || []).forEach(id => { if (CURSES[id] && activeCurse(c, id)) add(CURSES[id].mods); });   // curses are persistent conditions with real effects
+  gearMods(c).forEach(add);   // worn gear (equip.mods)
   return m;
 }
 // Choice gates (scene, event and dialogue choices). A choice's `cond` is a gate; its `ifUnmet` says what happens while the cond fails:
@@ -283,6 +286,8 @@ function checkCond(k, c) {
   if (k.item && !(c.items[k.item] > 0) && !gearCount(c, k.item)) return false;
   if (k.notItem && (c.items[k.notItem] > 0 || gearCount(c, k.notItem))) return false;
   if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
+  if (k.blocked && !arr(k.blocked).every(a => blockedBy(c, a))) return false;   // an act a curse or worn item shuts off: "relieve", "cock", "pussy"
+  if (k.notBlocked && arr(k.notBlocked).some(a => blockedBy(c, a))) return false;
   if (k.hasKink && !((c.kinks || []).length > 0)) return false;
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
   if (k.canSwap && ((typeof k.canSwap === "string" ? (state.thieves || {})[k.canSwap] : curThief()) || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body (canSwap: "<scenario>" checks that scenario's thief), and swaps are not disabled
@@ -384,7 +389,7 @@ function addCurse(pool) {
   if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
   const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CURSES[id].text})*`); return id;
 }
-const curseLocked = id => !!(CURSES[id] && CURSES[id].dispel) || !!(state.player && state.player.hex && (state.player.hex.curses || []).includes(id));   // a curse with a dispel, or one a hex brought, goes only with the dispel (dispelHex), never by an ordinary lift
+const curseLocked = id => !!(CURSES[id] && (CURSES[id].dispel || CURSES[id].noRemove)) || !!(state.player && state.player.hex && (state.player.hex.curses || []).includes(id));   // a curse with a dispel, or one a hex brought, goes only with the dispel (dispelHex), never by an ordinary lift
 function removeCurse(id, force) {
   const cs = state.player.curses.filter(x => force || !curseLocked(x)); if (!cs.length) return null;
   if (id !== "any" && !cs.includes(id)) id = "any";

@@ -355,6 +355,29 @@ Island and area services take `area` (only in that sub-area) and `cond` (hidden 
 { text: "He won't fit", cond: { tooBig: "ass" }, next: "scene_wont_fit" }
 ```
 
+## Lasting effects and gear
+
+A curse (`content/curses/<id>.js`, `FS.curse`) and a worn item's `equip` block share one vocabulary (all optional; code in `src/wear.js`). Curses are lasting conditions: some end by themselves, some are passives, some are marks.
+
+- `mods`, `stats`, `cards`: as before (stats and mods only apply while the effect does).
+- `bodyTags: ["musky"]`: derived tags while it applies, so `[if musky]`, cond `{ tag: "musky" }`, NPC `prejudice: { musky: "wary" }` and dialogue conds all work. Gear uses `tags`.
+- `needTag: "pussy"`: it only applies while the body has that tag (a Broodmother needs a pussy; Milk-Swollen needs a chest).
+- `days: N`: ends after N days (the clock starts the first time time passes). `until: <cond>`: ends as soon as the cond holds (checked as time passes). `endText` is its last line.
+- `daily: [fx]`: body fx once a morning: `grow` (with `min` / `max` so it stops), `capacity`, `corr` (player-choice kind), `libido`, `lust`, `mental`.
+- `tick: { every, corr, lust, pressure: { form, n }, text }`: every N hours, for the time that has passed. Corruption comes in as `choice:wear:<id>`: wearing it was your choice.
+- `blocks: ["relieve", "cock", "pussy"]`: acts it shuts off. `relieveWhy` reads `relieve`; scenes use cond `{ blocked: "cock" }`, `{ notBlocked: "pussy" }` or `[if blocked:cock]`.
+- `look: "<prose>"`: a line in the body description while it applies. `noRemove: true`: a passive or mark that healers cannot lift. `removeCost` and `dispel` work as before.
+- Sources: fx `{ k: "curse", id }` / `pool: [..]`, shop choices, enemies' loss curses. Shipped: Size-Drained (the Size-Thief), Hypersensitive, Musk Aura, Honest to a Fault, Milk-Swollen, Swelling Belly, Broodmother (passive), Crown Brand (mark).
+
+**Gear** (`FS.item(..., { equip: { ... } })`). Clothing and accessories need `slot` (`upper`, `lower`, `under`, `acc`) and `wear` (the description line). Weapons give a card through `pool` / `skill` and use up a baseline Strike or Guard slot. Gear may add `stats` (one up, another down), `mods`, `tags`, `blocks`, `tick`, `look`, and:
+
+- `fit: { tag, notTag, sizeMin, sizeMax, burst, why, burstText }`: whether it fits this body (a taur, a giant, a big chest). It cannot be put on if it does not fit. If a TF or growth breaks the fit, it slips off to the pack, or with `burst: true` it is destroyed.
+- `cursed: { release: <cond>, consume: { item } | { coin }, onWear, why }`: it cannot be taken off, stripped or swapped out until `release` holds; `consume` is spent on release. A cursed item skips the fit check once worn.
+
+## TF pressure cards
+
+Species cards (`<Species> Strike` at 2 parts, `Surge` at 4: `DECK_RULES`) deal an effect and add `{ k: "pressure", form: "<species>", n }`. Three pressure converts one more part. A card may also aim pressure with `form: "foe"` (the species most of the opponent's body is) or `form: "self"` (the species most of yours is). `lustGte: <percent of max Lust>` and `corrGte: <Corruption>` on the effect add `bonus` (default 1) pressure. Corruption and high Lust also unlock cards through `DECK_RULES` (Take Their Shape, Wicked Pull) and the sticky `lust` pool (Feverish Change). The body's own cards still come first (mutPool).
+
 ## Talk screen
 
 A dialogue opens its own central screen, like combat: the main log hides, and the screen has a header, its own log (`state.talk.lines`, everything logged while talking) with the choices inline at its end; the bottom bar stays. Ending it logs one short line to the main log. The header shows the NPC's name, `desc`, `faction` (`FACTIONS` id) with your rep as a word, how they feel about you as a word (from affection), their `level`, and tags (wanted, calls you X / knows your name, attracted, interested). The Look, Smell and Compare buttons take no time.

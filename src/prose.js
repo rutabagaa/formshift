@@ -32,6 +32,7 @@ function condTrue(name, c, first, th) {
     if (["fits", "fitsstretch", "toobig", "npcfits", "npcfitsstretch", "npctoobig"].includes(p[0]) && p.length >= 2 && HOLES[last]) {
       const kind = p[0].replace(/^npc/, "").replace(/^fitsstretch$/, "stretch"); return holeOk(holeState(p[0].startsWith("npc") ? "out" : "in", last, who()), kind);
     }
+    if (p[0] === "blocked" && p.length >= 2) return !!blockedBy(c, last);   // [if blocked:relieve] / [if blocked:cock]: a chastity device or curse shuts that act off
     if (p[0] === "gaped" && p.length >= 2) return last === "ass" ? (c.body.analLoose || 1) >= 3 : last === "vag" ? (c.body.gapeV || 0) >= 2 : false;   // [if gaped:ass] / [if gaped:vag]: visibly stretched out right now
     if (p[0] === "size" && p.length >= 2) return sizeOf(c).id === last;   // [if size:large]: your size category
     if (p[0] === "sizegte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] >= SIZE_IDX[last];   // [if sizegte:large]: large or bigger
@@ -173,6 +174,7 @@ function describeBody(c) {
   paras.push(r([P("head").desc, P("horns").desc, P("covering").desc].filter(Boolean).join(" ")));
   paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
   paras.push(r(P("chest").desc));
+  { const L = wearSources(c).map(s => s.def.look).filter(Boolean); if (L.length) paras.push(r(L.join(" "))); }   // lasting effects and worn gear that show (curse / equip `look`)
   if ((c.body.belly || 0) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r(`(placeholder) ${(c.body.belly || 0) >= 3 ? "Your belly is [bellyadj] and shows it. " : ""}${d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? "Whoever has been in you has left you [vloose] and used to it. " : ""}`.trim()));
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   const g = settings.hideExplicit

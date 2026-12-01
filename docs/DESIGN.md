@@ -43,3 +43,8 @@ All of these get tied into TF, swaps and lewdness:
 - **OSRS and NetHack:** exploration, self-set goals, light attrition.
 - **Flexible Survival MUCK:** dedications, feats that alter everything, look/smell.
 - **CoC** and **Dormaus Valley**.
+
+
+## Gear balance
+
+Gear is a sidegrade, never flat power. Every item that raises a stat lowers another (Grace +1, Might -1), or gives a card in exchange for a deck slot (a weapon replaces a baseline Strike or Guard), or trades safety for lust (a corset's Charm costs more lust taken). Three limits keep it relevant without making it a must-buy: slots (one item per clothing slot, three accessories, and a weapon uses a card slot), body fit (a taur, a giant or a big chest cannot wear some things, and a TF or growth can burst or shed what no longer fits, so your build decides your kit), and cursed gear, which gives a bigger bonus for a lock: you cannot take it off until a key, a salt or a buyout opens it, and it builds Lust or Corruption while worn. Prices are low on purpose: the choice is the trade-off, not the cost. New gear should keep to the rule: no item is strictly better than what it replaces for every body.

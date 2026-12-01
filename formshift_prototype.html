@@ -782,7 +782,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 30;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 31;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -938,6 +938,12 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } },
   { card: "Rat Surge", cond: { spGte: ["rat", 4] } }, { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
   { card: "Stag Surge", cond: { spGte: ["stag", 4] } }, { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
+  { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Goblin Surge", cond: { spGte: ["goblin", 4] } },
+  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
+  { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
+  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
+  { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Pig Surge", cond: { spGte: ["pig", 4] } },
+  { card: "Take Their Shape", cond: { corrGte: 20 } }, { card: "Settle Into It", cond: { tag: "mixed" } }, { card: "Wicked Pull", cond: { corrGte: 40 } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
   { card: "Herd Call", cond: { spGte: ["bull", 4] } },
   { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }
@@ -1894,6 +1900,25 @@ FS.card("Rat Surge", { tf: true, sp: "rat", replaces: "Guard", cd: 2, fx: [{ k: 
 FS.card("Demon Surge", { tags: ["Hex"], tf: true, sp: "demon", replaces: "Guard", cd: 2, fx: [{ k: "lust", n: 14, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 14 lust, +1 per demon part (up to +4). Gain 5 lust. +1 demon pressure. Cooldown 2." });
 FS.card("Stag Surge", { tf: true, sp: "stag", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 16, scale: { sp: "stag", n: 1 } }, { k: "block", n: 5 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 16 damage, +1 per stag part (up to +4). Gain 5 block. +1 stag pressure. Cooldown 2." });
 FS.card("Corvid Surge", { tf: true, sp: "corvid", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 8, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 2 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 8 damage, +1 per corvid part (up to +4). Draw 2. +1 corvid pressure. Cooldown 2." });
+
+// ---- v0.13 (Phase B): TF cards for the rest of the species (same DECK_RULES: Strike at 2 parts, Surge at 4). Placeholder numbers. +1 pressure on that form each play.
+FS.card("Goblin Strike", { tf: true, sp: "goblin", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "goblin", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "goblin", n: 1 }], text: "Deal 9 damage, +1 per goblin part (up to +4). Draw 1. +1 goblin pressure." });
+FS.card("Goblin Surge", { tf: true, sp: "goblin", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 12, scale: { sp: "goblin", n: 1 } }, { k: "block", n: 4 }, { k: "pressure", form: "goblin", n: 1 }], text: "Deal 12 damage, +1 per goblin part (up to +4). Gain 4 block. +1 goblin pressure. Cooldown 2." });
+FS.card("Fennec Strike", { tf: true, sp: "fennec", replaces: "Strike", fx: [{ k: "dmg", n: 7, scale: { sp: "fennec", n: 1 } }, { k: "lust", n: 4 }, { k: "pressure", form: "fennec", n: 1 }], text: "Deal 7 damage, +1 per fennec part (up to +4). Apply 4 lust. +1 fennec pressure." });
+FS.card("Fennec Surge", { tf: true, sp: "fennec", replaces: "Guard", cd: 2, fx: [{ k: "lust", n: 14, scale: { sp: "fennec", n: 1 } }, { k: "selfLust", n: 4 }, { k: "pressure", form: "fennec", n: 1 }], text: "Apply 14 lust, +1 per fennec part (up to +4). Gain 4 lust. +1 fennec pressure. Cooldown 2." });
+FS.card("Gnoll Strike", { tf: true, sp: "gnoll", replaces: "Strike", fx: [{ k: "dmg", n: 12, scale: { sp: "gnoll", n: 1 } }, { k: "selfLust", n: 2 }, { k: "pressure", form: "gnoll", n: 1 }], text: "Deal 12 damage, +1 per gnoll part (up to +4). Gain 2 lust. +1 gnoll pressure." });
+FS.card("Gnoll Surge", { tf: true, sp: "gnoll", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 17, scale: { sp: "gnoll", n: 1 } }, { k: "selfLust", n: 4 }, { k: "pressure", form: "gnoll", n: 1 }], text: "Deal 17 damage, +1 per gnoll part (up to +4). Gain 4 lust. +1 gnoll pressure. Cooldown 2." });
+FS.card("Otter Strike", { tf: true, sp: "otter", replaces: "Strike", fx: [{ k: "dmg", n: 8, scale: { sp: "otter", n: 1 } }, { k: "block", n: 3 }, { k: "pressure", form: "otter", n: 1 }], text: "Deal 8 damage, +1 per otter part (up to +4). Gain 3 block. +1 otter pressure." });
+FS.card("Otter Surge", { tf: true, sp: "otter", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 11, scale: { sp: "otter", n: 1 } }, { k: "block", n: 6 }, { k: "pressure", form: "otter", n: 1 }], text: "Deal 11 damage, +1 per otter part (up to +4). Gain 6 block. +1 otter pressure. Cooldown 2." });
+FS.card("Pig Strike", { tf: true, sp: "pig", replaces: "Strike", fx: [{ k: "dmg", n: 10, scale: { sp: "pig", n: 1 } }, { k: "lust", n: 3 }, { k: "pressure", form: "pig", n: 1 }], text: "Deal 10 damage, +1 per pig part (up to +4). Apply 3 lust. +1 pig pressure." });
+FS.card("Pig Surge", { tf: true, sp: "pig", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 13, scale: { sp: "pig", n: 1 } }, { k: "lust", n: 7 }, { k: "pressure", form: "pig", n: 1 }], text: "Deal 13 damage, +1 per pig part (up to +4). Apply 7 lust. +1 pig pressure. Cooldown 2." });
+
+// ---- TF pressure aimed at a form, not a species set: "foe" = the species most of your opponent's body is, "self" = the species most of YOURS is.
+// A fx's lustGte (percent of max Lust) or corrGte adds `bonus` (default 1) to its pressure: lust and corruption make you easier to push.
+FS.card("Take Their Shape", { tf: true, tags: ["Hex"], replaces: "Focus", fx: [{ k: "dmg", n: 5 }, { k: "selfLust", n: 3 }, { k: "pressure", form: "foe", n: 1, lustGte: 60 }], text: "[placeholder] Deal 5 damage. Gain 3 lust. +1 pressure toward your opponent's form (+1 more while your Lust is 60% or more)." });
+FS.card("Settle Into It", { tf: true, replaces: "Guard", fx: [{ k: "block", n: 5 }, { k: "dmg", n: 4 }, { k: "pressure", form: "self", n: 1 }], text: "[placeholder] Gain 5 block. Deal 4 damage. +1 pressure toward the form you already mostly are." });
+FS.card("Feverish Change", { tf: true, tags: ["Hex"], fx: [{ k: "lust", n: 9 }, { k: "selfLust", n: 5 }, { k: "pressure", form: "foe", n: 1, lustGte: 80, bonus: 2 }], text: "[placeholder] Apply 9 lust. Gain 5 lust. +1 pressure toward your opponent's form (+2 more while your Lust is 80% or more). Unwanted when it sticks." });
+FS.card("Wicked Pull", { tf: true, tags: ["Hex", "Demon"], replaces: "Flirt", fx: [{ k: "lust", n: 10 }, { k: "selfLust", n: 4 }, { k: "corr", n: 1 }, { k: "pressure", form: "demon", n: 1, corrGte: 60 }], text: "[placeholder] Apply 10 lust. Gain 4 lust. +1 Corruption. +1 demon pressure (+1 more at Corruption 60+)." });
 CUR_FILE = "content/cards/gear.js";
 // Gear cards: each item's skill pool (content/items/). Ranged uses Luck for damage; the hammer's are Physical (Might).
 FS.card("Perfect Shot", { tags: ["Ranged"], fx: [{ k: "dmg", n: 10, pierce: true }], text: "Deal 10 damage. Ignores block." });
@@ -1902,6 +1927,11 @@ FS.card("Pistol-Whip", { tags: ["Physical"], fx: [{ k: "dmg", n: 7 }, { k: "bloc
 FS.card("Hammer Blow", { tags: ["Physical"], fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
 FS.card("Crushing Swing", { tags: ["Physical"], cd: 2, fx: [{ k: "dmg", n: 17 }], text: "Deal 17 damage. Cooldown 2." });
 FS.card("Anvil Stance", { tags: ["Physical"], fx: [{ k: "block", n: 8 }, { k: "dmg", n: 4 }], text: "Gain 8 block. Deal 4 damage." });
+CUR_FILE = "content/cards/lasting.js";
+// Cards that lasting effects (curses, passives) and worn gear bring. Placeholder text and numbers.
+FS.card("Shiver", { junk: true, tags: ["Unwanted"], fx: [{ k: "selfLust", n: 4 }], text: "[placeholder] You shiver at nothing. Gain 4 lust." });
+FS.card("Mother's Ward", { tags: ["Instinct"], fx: [{ k: "block", n: 8 }, { k: "selfLust", n: 2 }], text: "[placeholder] Gain 8 block. Gain 2 lust." });
+FS.card("Parry", { tags: ["Physical"], fx: [{ k: "block", n: 6 }, { k: "dmg", n: 3 }], text: "[placeholder] Gain 6 block. Deal 3 damage." });
 CUR_FILE = "content/cards/mutations.js";
 // Mutation pool cards (content/pools/): placeholder text and numbers. The cow, bimbo and lust ones are mostly unwanted.
 FS.card("Udder Sway", { tags: ["Cow", "Milk"], fx: [{ k: "block", n: 5 }, { k: "lust", n: 5 }, { k: "selfLust", n: 2 }], text: "[placeholder] Gain 5 block. Apply 5 lust. Gain 2 lust." });
@@ -1938,7 +1968,14 @@ FS.pool("demon", { need: { spGte: ["demon", 1] }, form: "demon",
   cards: ["Seduce", "Brimstone Kiss"], becomes: { Flirt: "Seduce", Strike: "Lustful Strike" } });
 CUR_FILE = "content/pools/lust.js";
 // The lust pool: anyone, while Lust runs high (so a max-Lust break can drop Throb in). Sticky: it stays until cleansed.
-FS.pool("lust", { need: { lustGte: 60 }, form: null, revert: false, cards: ["Throb"] });
+FS.pool("lust", { need: { lustGte: 60 }, form: null, revert: false, cards: ["Throb", "Feverish Change"] });
+CUR_FILE = "content/curses/broodmother.js";
+// Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.curse("Broodmother", { noRemove: true, tags: ["Curse", "Instinct"], icon: "\u2665", brief: "Built to breed", needTag: "pussy", bodyTags: ["brooding"], stats: { will: 1, grace: -1 }, mods: { startBlock: 1 }, cards: ["Mother's Ward"],
+    daily: [{ k: "grow", what: "belly", n: 1, max: 6 }, { k: "libido", n: 3 }],
+    tick: { every: 24, lust: 5 },
+    look: `(placeholder) You carry yourself like someone who is expecting, and a body that knows it is.`,
+    text: "[placeholder] A passive. While you have a pussy: your belly grows a step a day (up to round-big), Libido +3 a day, Lust +5 a day, +1 block at the start of each turn. Will +1, Grace -1. It cannot be lifted at a healer." });
 CUR_FILE = "content/curses/bull_broken.js";
 // One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
 FS.curse("Bull-Broken", { removeCost: 80, tags: ["Curse", "Herd", "Instinct"], icon: "\u2649", brief: "Bulls take the fight out of you", autoLoseVs: "bull",
@@ -1949,6 +1986,12 @@ CUR_FILE = "content/curses/cowbell.js";
 // A lock accessory: locks (slots) + lockSp "bull" hold every cow part in those slots as it is (other parts can still turn cow); lockGrowth stops a size shrinking.
 FS.curse("Cowbell", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u266A", brief: "A bell you cannot take off", locks: ["head", "covering"], lockSp: "bull", lockForm: "bull", mutate: "Moo", stats: { wit: -1 },
   text: "[placeholder] A brass bell on a leather collar. Your cow head and hide stay as they are. A Moo gets into your deck, and no cow card can be cleansed while you wear it. Wit -1." });
+CUR_FILE = "content/curses/crown_brand.js";
+// Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.curse("Crown Brand", { noRemove: true, tags: ["Curse", "Brand"], icon: "\u2691", brief: "Property of the Crown", bodyTags: ["branded", "crown_owned"], stats: { will: -1 }, until: { repGte: { crown: 10 } },
+    look: `(placeholder) A small Crown mark is burned into your skin where anyone can read it.`,
+    endText: `(placeholder) The Crown strikes you off its books. The mark stays, but it means nothing now.`,
+    text: "[placeholder] A faction mark: Crown NPCs and guards can check the crown_owned tag. Will -1. It cannot be lifted at a healer; it fades once your Crown standing is high enough." });
 CUR_FILE = "content/curses/demons_brand.js";
 FS.curse("Demon's Brand", { removeCost: 35, tags: ["Curse", "Brand", "Demon"], icon: "\u26E7", brief: "A mark that answers to demons", mods: { lustTakenVs_demon: 25, lustTakenTag_Hex: 25, cardBonus_Demon: 3 }, stats: { will: -2 },
   text: "You take 25% more lust from Demon foes, and 25% more from Hexes (they stack). Your own Demon cards hit 3 harder. Will -2." });
@@ -1990,6 +2033,28 @@ CUR_FILE = "content/curses/hog_hungry.js";
 // Bonus lust taken from male foes. It came with the hex, so it goes only when the hex is broken.
 FS.curse("Hog-Hungry", { removeCost: 120, tags: ["Curse", "Hex"], icon: "\u2642", brief: "Men get under your skin", mods: { lustTakenSex_m: 25 },
   text: "You take 25% more lust from male foes. It came with the pig hex and goes when the hex is broken." });
+CUR_FILE = "content/curses/honest_to_a_fault.js";
+// Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.curse("Honest to a Fault", { removeCost: 20, tags: ["Curse"], icon: "\u201C", brief: "You cannot lie", bodyTags: ["honest"], days: 2, stats: { charm: 1, will: -1 },
+    look: `(placeholder) Your mouth keeps getting ahead of you, and everything it says is true.`,
+    text: "[placeholder] For two days you cannot lie: scenes and talk can check the honest tag to take lying and bluffing options away, and to add blurted truths. Charm +1, Will -1." });
+CUR_FILE = "content/curses/hypersensitive.js";
+// Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.curse("Hypersensitive", { removeCost: 30, tags: ["Curse"], icon: "\u2736", brief: "Every touch lands", bodyTags: ["sensitive"], days: 3, mods: { lustTakenPct: 50 }, stats: { grace: -1 }, cards: ["Shiver"],
+    tick: { every: 6, lust: 3, text: `(placeholder) The brush of your own clothes sets you tingling.` },
+    look: `(placeholder) Your skin is flushed and twitchy; even the air seems to be touching you on purpose.`,
+    text: "[placeholder] For three days you take 50% more lust, and gain 3 Lust every six hours. Grace -1. An unwanted Shiver takes a slot in your deck." });
+CUR_FILE = "content/curses/milk_swollen.js";
+// Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.curse("Milk-Swollen", { removeCost: 25, tags: ["Curse", "Milk"], icon: "\u2740", brief: "Heavy and leaking", needTag: "breasts", bodyTags: ["lactating"], days: 6, cards: ["Udder Sway"],
+    daily: [{ k: "grow", what: "bust", n: 1, max: 12 }, { k: "libido", n: 2 }],
+    look: `(placeholder) Your breasts are full to aching, and damp patches spread through anything you wear.`,
+    text: "[placeholder] For six days your chest swells a cup each morning (up to a point) and you leak. Needs a chest. Libido +2 a day. A Udder Sway takes a slot in your deck." });
+CUR_FILE = "content/curses/musk_aura.js";
+// Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.curse("Musk Aura", { removeCost: 25, tags: ["Curse", "Musk"], icon: "\u2740", brief: "You can be smelled coming", bodyTags: ["musky"], days: 4, mods: { cardBonus_Musk: 2 }, stats: { charm: -1 },
+    look: `(placeholder) A heavy, warm scent hangs around you, and people notice it before they notice you.`,
+    text: "[placeholder] For four days a musk clings to you: you read as musky to NPCs (prejudice and talk lines can react), and your Musk cards hit 2 harder. Charm -1." });
 CUR_FILE = "content/curses/needy.js";
 FS.curse("Needy", { removeCost: 20, tags: ["Curse", "Demon", "Instinct"], cards: ["Throb"], hourLust: 1, hourLustCap: 50, icon: "\u2766", brief: "Always wanting", mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier (once Lust is 5+). An unwanted Throb takes a slot in your deck." });
 CUR_FILE = "content/curses/nipple_rings.js";
@@ -2007,14 +2072,52 @@ FS.curse("Rut", { removeCost: 15, tags: ["Curse", "Instinct"], compelLust: 50, i
 FS.card("Rutting Shove", { tags: ["Instinct"], replaces: "Guard", fx: [{ k: "dmg", n: 11 }, { k: "lust", n: 4 }, { k: "selfLust", n: 5 }], text: "Deal 11 damage. Apply 4 lust. Gain 5 lust." });
 CUR_FILE = "content/curses/sensitive_spot.js";
 FS.curse("Sensitive Spot", { removeCost: 15, tags: ["Curse"], icon: "\u2737", brief: "Too sensitive by half", mods: { lustTakenPct: 25 }, stats: { grace: -1 }, text: "You take 25% more lust. Grace -1." });
+CUR_FILE = "content/curses/size_drained.js";
+// Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.curse("Size-Drained", { removeCost: 40, tags: ["Curse"], icon: "\u2193", brief: "Drained, a little each day", needTag: "cock", bodyTags: ["drained"], days: 5, stats: { might: -1 },
+    daily: [{ k: "grow", what: "cock", n: -1, min: 2 }],
+    look: `(placeholder) Something has been taken from you, and it keeps going: you are a little smaller down there every morning.`,
+    endText: `(placeholder) The drain finally lets go. What is left is yours to keep.`,
+    text: "[placeholder] The Size-Thief left a drain on you. For five days your cock loses an inch each morning (never below a nub). Might -1." });
+CUR_FILE = "content/curses/swelling_belly.js";
+// Lasting effect (Phase B). Fields are described in src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.curse("Swelling Belly", { removeCost: 50, tags: ["Curse"], icon: "\u25CF", brief: "Rounder every day", bodyTags: ["swollen"], days: 8, stats: { grace: -1 },
+    daily: [{ k: "grow", what: "belly", n: 1, max: 8 }],
+    look: `(placeholder) Your belly is round and getting rounder, tight as a drum under your hands.`,
+    text: "[placeholder] For eight days your belly grows a step each morning, up to big. Grace -1." });
 CUR_FILE = "content/items/binding_salt.js";
 FS.item("binding_salt", { name: "Binding Salt", text: "A pinch of grey salt in a twist of paper, cold to the touch. Healers use it to break hexes that won't lift." });
+CUR_FILE = "content/items/brigandine.js";
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.item("brigandine", { name: "Brigandine Vest", text: "[placeholder item] A stiff leather vest with riveted plates, heavy and hot.",
+    equip: { slot: "upper", wear: "(placeholder) You are wearing a stiff brigandine vest, plates riveted under the leather.", stats: { might: 1, grace: -1 }, mods: { openBlock: 2 },
+      fit: { notTag: ["taur"], sizeMin: "small", sizeMax: "large", why: "(placeholder) It was cut for a body between small and large, on two legs. Yours is not." } } });
+CUR_FILE = "content/items/chastity_belt.js";
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.item("chastity_belt", { name: "Chastity Belt", text: "[placeholder item] A narrow iron belt with a lock, sold as a curiosity. It locks itself.",
+    equip: { slot: "under", wear: "(placeholder) A narrow iron chastity belt is locked around your hips.", stats: { will: -1 }, mods: { lustTakenPct: 15 }, tags: ["chaste"], blocks: ["relieve", "cock", "pussy"],
+      tick: { every: 4, lust: 2, text: `(placeholder) The iron is cool and unyielding, and you cannot do a thing about it.` },
+      cursed: { release: { item: "chastity_key" }, consume: { item: "chastity_key" }, onWear: `(placeholder) The lock snaps shut by itself. Of course it does.`, why: "(placeholder) The lock is shut and the keyhole is tiny. You need the key." },
+      fit: { notTag: ["taur"], sizeMax: "huge" }, look: `(placeholder) An iron belt sits snug around your hips, and the little lock swings when you move.` } });
+CUR_FILE = "content/items/chastity_key.js";
+FS.item("chastity_key", { name: "Small Iron Key", text: "[placeholder item] A small iron key. It opens a chastity belt, and only that." });
 CUR_FILE = "content/items/cooling_tonic.js";
 FS.item("cooling_tonic", { name: "Cooling Tonic", text: "A little blue bottle of cold, bitter tonic. One swallow takes the heat out of you.",
     use: [{ k: "lust", n: -25 }],
     card: { tags: ["Potion"], fx: [{ k: "selfLust", n: -20 }, { k: "selfMental", n: 4 }], text: "Lose 20 lust. Win back up to 4 Mental." } });
+CUR_FILE = "content/items/demon_earrings.js";
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.item("demon_earrings", { name: "Demon's Earrings", text: "[placeholder item] A pair of dark red studs that hum faintly. They go on easily. They come off only with salt.",
+    equip: { slot: "acc", wear: "(placeholder) A pair of dark red studs gleams in your ears.", stats: { charm: 2, will: -2 }, tags: ["earringed"],
+      tick: { every: 8, corr: 1, pressure: { form: "demon", n: 1 }, text: `(placeholder) The studs warm against your ears, and something under your skin leans a little toward them.` },
+      cursed: { release: { item: "binding_salt" }, consume: { item: "binding_salt" }, onWear: `(placeholder) The studs slide in and click, and when you reach up to feel them, they are not coming out.`, why: "(placeholder) The studs will not budge. A pinch of binding salt might loosen them." },
+      look: `(placeholder) Two dark red studs glow in your ears, and your eyes look a little too bright.` } });
 CUR_FILE = "content/items/dragon_token.js";
 FS.item("dragon_token", { name: "Dragon Token", text: "[placeholder item] A scale on a cord. Proof you have been to Scalefall." });
+CUR_FILE = "content/items/gamblers_coin.js";
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.item("gamblers_coin", { name: "Gambler's Coin", text: "[placeholder item] A worn coin on a cord. Lucky, they say. It costs you your nerve.",
+    equip: { slot: "acc", wear: "(placeholder) A worn gambler's coin hangs from a cord at your neck.", stats: { luck: 2, will: -1 } } });
 CUR_FILE = "content/items/grog_bottle.js";
 FS.item("grog_bottle", { name: "Grog Bottle", text: "A corked bottle of rough grog. It smells strong enough to strip paint.",
     use: [{ k: "status", id: "drunk" }],                                                   // used from the pack, outside combat
@@ -2023,14 +2126,39 @@ CUR_FILE = "content/items/hammer.js";
 // A smith's hammer (the Port Perryn gunsmith sells it). Gear with a Might-flavoured pool.
 FS.item("hammer", { name: "Smith's Hammer", text: "[placeholder item] A heavy cross-peen hammer, the handle dark with other people's sweat.",
     equip: { pool: ["Hammer Blow", "Crushing Swing", "Anvil Stance"], skill: "Hammer Blow" } });
+CUR_FILE = "content/items/handlers_collar.js";
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.item("handlers_collar", { name: "Handler's Collar", text: "[placeholder item] A heavy leather collar with a brass ring and a lock. Whoever fits it to you owns the key; here, that is the price of your freedom.",
+    equip: { slot: "acc", wear: "(placeholder) A heavy leather collar with a brass ring is locked around your neck.", stats: { charm: 1, will: -2 }, tags: ["collared"],
+      cursed: { release: { coinGte: 300 }, consume: { coin: 300 }, onWear: `(placeholder) The collar locks with a small, final sound.`, why: "(placeholder) The collar is locked. A buyout of 300 coin would open it." },
+      look: `(placeholder) A heavy collar sits at your throat, and the ring on it begs to be pulled.` } });
 CUR_FILE = "content/items/healing_ration.js";
 FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hardtack and salt fish. It tastes awful, and it mends you.",
     use: [{ k: "hp", n: 15 }],
     card: { fx: [{ k: "heal", n: 16 }], text: "Heal 16." } });
+CUR_FILE = "content/items/lace_corset.js";
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.item("lace_corset", { name: "Lace Corset", text: "[placeholder item] A tight laced corset. It does wonders for the figure and nothing for the lungs. It will not survive growth.",
+    equip: { slot: "upper", wear: "(placeholder) You are laced into a tight corset that cinches your waist.", stats: { charm: 2, might: -1 }, mods: { lustTakenPct: 10 },
+      fit: { notTag: ["bigbust", "fat", "taur"], sizeMax: "average", burst: true, why: "(placeholder) There is not enough of the corset to go around you.", burstText: "(placeholder) The laces snap with a crack like a pistol shot and the corset flies off in two pieces." } } });
+CUR_FILE = "content/items/parrying_dagger.js";
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.item("parrying_dagger", { name: "Parrying Dagger", text: "[placeholder item] A long dagger with a swept guard. Gives you a Parry card in place of a Strike or Guard.",
+    equip: { pool: ["Parry"], skill: "Parry", stats: { grace: 1, might: -1 } } });
+CUR_FILE = "content/items/pickpocket_gloves.js";
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.item("pickpocket_gloves", { name: "Pickpocket's Gloves", text: "[placeholder item] Thin black gloves with the fingertips cut away. Quick hands, weaker grip.",
+    equip: { slot: "acc", wear: "(placeholder) You are wearing thin black gloves with the fingertips cut away.", stats: { grace: 1, might: -1 },
+      fit: { notTag: ["clawed"], why: "(placeholder) Your claws tear straight through the fingertips. They are not made for hands like yours." } } });
 CUR_FILE = "content/items/pistol.js";
 // The starting fantasy pistol (START_GEAR). Gear: each pistol is its own instance and owns its card, mutations and all. The gunsmith changes which card it gives.
 FS.item("pistol", { name: "Pistol", text: "[placeholder item] A short flintlock with a brass-capped grip. It has never once misfired, which is its own kind of strange.",
     equip: { pool: ["Perfect Shot", "Lucky Shot", "Pistol-Whip"], skill: "Perfect Shot" } });
+CUR_FILE = "content/items/scholars_spectacles.js";
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
+FS.item("scholars_spectacles", { name: "Scholar's Spectacles", text: "[placeholder item] Round lenses in a wire frame. You see more; people see less of you.",
+    equip: { slot: "acc", wear: "(placeholder) A pair of round wire spectacles sits on your nose.", stats: { wit: 2, charm: -1 },
+      fit: { notTag: ["tiny"], why: "(placeholder) The frames are made for a bigger face." } } });
 CUR_FILE = "content/items/sea_charm.js";
 FS.item("sea_charm", { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." });
 CUR_FILE = "content/items/smallclothes.js";
@@ -2106,10 +2234,30 @@ CUR_FILE = "content/scenes/core.js";
 FS.scene("escape", { text: `You get clear of the trouble, and you keep [pick]moving[|]walking[|]going[/pick] until you're sure it isn't following.` });
 
 FS.scene("rest", { text: `You find somewhere to sit and stay there a while, until your [legs] stop aching.`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }, { k: "lust", n: -4 }] });
+CUR_FILE = "content/scenes/gear_shops.js";
+// Gear shops (Phase B). Prices are placeholders: gear is a sidegrade (a stat up, another down, or a card), so none of it is a must-buy.
+FS.scene("svc_outfitter", { text: `[placeholder: a cramped outfitter's stall, racks of vests and gloves and one dress form with a corset laced on it. The outfitter eyes your frame before your coin. NPC name TBD]`,
+    choices: [
+      { text: "Pickpocket's Gloves (25 coin): Grace +1, Might -1", cond: { coinGte: 25, notItem: "pickpocket_gloves" }, why: "You need 25 coin (and only want one pair).", fx: [{ k: "coin", n: -25 }, { k: "item", id: "pickpocket_gloves" }] },
+      { text: "Brigandine Vest (40 coin): Might +1, Grace -1, a little block", cond: { coinGte: 40, notItem: "brigandine" }, why: "You need 40 coin.", fx: [{ k: "coin", n: -40 }, { k: "item", id: "brigandine" }] },
+      { text: "Gambler's Coin (35 coin): Luck +2, Will -1", cond: { coinGte: 35, notItem: "gamblers_coin" }, why: "You need 35 coin.", fx: [{ k: "coin", n: -35 }, { k: "item", id: "gamblers_coin" }] },
+      { text: "Scholar's Spectacles (30 coin): Wit +2, Charm -1", cond: { coinGte: 30, notItem: "scholars_spectacles" }, why: "You need 30 coin.", fx: [{ k: "coin", n: -30 }, { k: "item", id: "scholars_spectacles" }] },
+      { text: "Parrying Dagger (25 coin): a Parry card, Grace +1, Might -1", cond: { coinGte: 25, notItem: "parrying_dagger" }, why: "You need 25 coin.", fx: [{ k: "coin", n: -25 }, { k: "item", id: "parrying_dagger" }] },
+      { text: "Lace Corset (30 coin): Charm +2, Might -1, a slim fit only", cond: { coinGte: 30, notItem: "lace_corset" }, why: "You need 30 coin.", fx: [{ k: "coin", n: -30 }, { k: "item", id: "lace_corset" }] },
+      { text: "Leave" }
+    ] });
+FS.scene("svc_curios", { text: `[placeholder: a curio stall wedged in beside the springs. Everything here is "a novelty", and the tanuki behind the counter smiles a little too long when you pick something up. NPC name TBD]`,
+    choices: [
+      { text: "A chastity belt, \"a novelty\" (30 coin)", cond: { coinGte: 30, notItem: "chastity_belt" }, why: "You need 30 coin.", fx: [{ k: "coin", n: -30 }, { k: "item", id: "chastity_belt" }] },
+      { text: "The key to it (120 coin)", cond: { coinGte: 120, tag: "chaste", notItem: "chastity_key" }, ifUnmet: "hide", why: "You need 120 coin.", fx: [{ k: "coin", n: -120 }, { k: "item", id: "chastity_key" }] },
+      { text: "A handler's collar (15 coin)", cond: { coinGte: 15, notItem: "handlers_collar" }, why: "You need 15 coin.", fx: [{ k: "coin", n: -15 }, { k: "item", id: "handlers_collar" }] },
+      { text: "Leave" }
+    ] });
 CUR_FILE = "content/scenes/harbour_office.js";
 // The harbour office without Krayne (not met, or lost): his clerk handles Crown business. Same effects as Krayne's own office choices. Placeholder text.
 FS.scene("svc_harbour_office", { text: `(placeholder) A tired clerk behind the counter looks up. "Crown business?"`,
     choices: [
+      { text: "\"I'll take a Crown contract mark for 40 coin.\"", cond: { notCurse: "Crown Brand", notWanted: "crown" }, ifUnmet: "hide", fx: [{ k: "coin", n: 40 }, { k: "curse", id: "Crown Brand" }], next: "svc_harbour_done" },
       { text: "Settle your bounty ([bounty] coin).", cond: { bountyAfford: "crown" }, fx: [{ k: "payBounty", f: "crown" }], next: "svc_harbour_done" },
       { text: "\"Is there any chance of a pardon?\"", cond: { bountyGte: 1, repGte: { crown: PARDON_REP } }, fx: [{ k: "clearBounty", f: "crown" }], next: "svc_harbour_done" },
       { text: "\"I'm turning myself in.\"", cond: { bountyGte: 1 }, fx: [{ k: "prison" }] },
@@ -2173,6 +2321,8 @@ FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bott
       { text: "A plumping oil (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: 1 }] },
       { text: "A warming tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: 10 }] },
       { text: "A cooling tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: -10 }] },
+      { text: "A cloudy bottle with no label (15 coin)", cond: { coinGte: 15 }, why: "You need 15 coin.", fx: [{ k: "coin", n: -15 }, { k: "curse", pool: ["Hypersensitive", "Musk Aura", "Honest to a Fault", "Milk-Swollen"] }] },
+      { text: "A fertility cordial (20 coin)", cond: { coinGte: 20, tag: "pussy" }, why: "Needs a pussy and 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "curse", id: "Swelling Belly" }] },
       { text: "A slimming oil (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: -1 }] },
       { text: "Leave" }
     ] });
@@ -2336,7 +2486,7 @@ CUR_FILE = "content/npcs/tanuki_porter.js";
 // The tanuki porter at Nuki's resort (svc_room, t_porters). Placeholder numbers (cock AREA = length x girth in inches).
 FS.npc("tanuki_porter", { size: "small", nums: { girth: 1.1, ass: 1.1, mouth: 1.6 }, name: "Tanuki Porter", note: "[placeholder] Small, plump and professional. Trusts nobody who looks like a monster.",
     fit: { max: 28 }, fitVag: { max: 28 }, fitAss: { min: 4, max: 20 }, prefer: { min: 5, max: 16 },
-    prejudice: { monstrous: "disgust", taur: "wary" } });
+    prejudice: { monstrous: "disgust", taur: "wary", musky: "wary" } });
 CUR_FILE = "content/dialogue/clydesdale.js";
 // The Clydesdale (placeholder text: Writer fills it in). Prose tags: see the npc file and docs/FORMATS.md (Gloryhole partners).
 FS.dialogue("clydesdale", {
@@ -2681,7 +2831,7 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
     mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print"],
     deck: ["Brimstone Kiss", "Brimstone Kiss", "Seduce", "Flirt", "Flirt", "Fine Print", "Fine Print", "Hellfire", "Guard", "Strike"] });   // a stored deck: mostly lewd Hexes
 
-FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 10 }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
+FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 10 }] }, { text: "Take the red studs from his ears", cond: { notItem: "demon_earrings" }, ifUnmet: "hide", fx: [{ k: "item", id: "demon_earrings" }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
 
 // The Deal is offered with chance IMP_DEAL_CHANCE each time you lose to an imp (rolled when this scene opens), until you sign it (flag imp_deal_signed, set on signing, not on offering).
 // Declining (the other choice) just means it can turn up again after a later imp fight. Signing swaps you into that imp's body and deck, and he takes your name (state.thieves.imp, see content/README.md).
@@ -2785,6 +2935,7 @@ FS.island("perryn", { name: "Port Perryn", short: "Perryn",
       { text: "Visit the healer", scene: "svc_healer", h: 1 },
       { text: "Browse the tonic stall", scene: "svc_tonics", h: 1 },
       { text: "Visit the gunsmith", scene: "svc_gunsmith", h: 1 },
+      { text: "Visit the outfitter", scene: "svc_outfitter", h: 1 },
       { text: "Rent a bunk (5 coin)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] },
       // the harbour office's Crown business, through the clerk, while Krayne himself is not met (or lost): area-only, hidden once he is unlocked
       { text: "Visit the harbour office", scene: "svc_harbour_office", h: 1, area: "southern_docks", cond: { not: { npcUnlocked: "krayne" } } }
@@ -2861,6 +3012,7 @@ FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
         ] } }
     },
     services: [
+      { text: "Browse the curio stall", scene: "svc_curios", h: 1 },
       { text: "Book a room (10 coin)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
     ] });
 
@@ -3561,8 +3713,12 @@ const MIGRATIONS = [
     return s; } },
   { from: 29, note: "v0.13: numeric body values (belly, cock girth, ball multiplier, permanent hole stretch, temporary gape) on every body; size categories read from height; units setting", run: s => {
     saveBodies(s).forEach(c => { if (c.body) fillBodyDefaults(c); });
+    return s; } },
+  { from: 30, note: "v0.14: lasting effects (curses with durations, daily body fx, ticks) and worn gear with tags, stats, fit and cursed locks: every body gets curseT / tickAt clocks; curses you already carry start their clock now", run: s => {
+    saveBodies(s).forEach(c => { fillWearDefaults(c); });
     return s; } }
 ];
+function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // the v0.13 body numbers and their defaults (migration 29 and validate): belly by build, cock girth x1, no stretch, no gape
 function fillBodyDefaults(c) {
   const b = c.body, t = c.parts && c.parts.torso;
@@ -3582,7 +3738,7 @@ function migrate(s) {
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
-    c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; fillBodyDefaults(c); syncChest(c);
+    c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; fillBodyDefaults(c); fillWearDefaults(c); syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   s.thieves = s.thieves || {}; s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
   Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
@@ -3824,6 +3980,8 @@ function derive(c) {
     if (VISIBLE.includes(slot) && def.species) { species[def.species] = (species[def.species] || 0) + 1; if (def.species !== "human") nonhuman++; }
   });
   (c.traits || []).forEach(t => { tags.add(t); ((TRAITS[t] || {}).tags || []).forEach(x => tags.add(x)); });   // body traits read as tags: [if stank], { tag: "stank" }
+  (c.curses || []).forEach(id => { const C = CURSES[id]; if (C && C.bodyTags && (!C.needTag || tags.has(C.needTag))) C.bodyTags.forEach(t => tags.add(t)); });   // lasting effects that read as tags (src/wear.js)
+  (c.gear || []).forEach(g => { const E = g.on && ITEMS[g.id] && ITEMS[g.id].equip; if (E && E.tags && (!E.needTag || tags.has(E.needTag))) E.tags.forEach(t => tags.add(t)); });   // worn gear's tags: [if chaste]
   if (nonhuman === 0) tags.add("passing"); else tags.add("supernatural");
   if (nonhuman >= 1 && nonhuman <= 2) tags.add("mixed");
   if (nonhuman >= 3) tags.add("monstrous");
@@ -3861,7 +4019,8 @@ function hasTag(c, t) {
 function getMods(c) {
   const m = {}, add = mods => Object.keys(mods || {}).forEach(k => { m[k] = (m[k] || 0) + mods[k]; });
   derive(c).passives.forEach(p => { if (checkCond(p.cond, c)) add(p.mods); });
-  (c.curses || []).forEach(id => { if (CURSES[id]) add(CURSES[id].mods); });   // curses are persistent conditions with real effects
+  (c.curses || []).forEach(id => { if (CURSES[id] && activeCurse(c, id)) add(CURSES[id].mods); });   // curses are persistent conditions with real effects
+  gearMods(c).forEach(add);   // worn gear (equip.mods)
   return m;
 }
 // Choice gates (scene, event and dialogue choices). A choice's `cond` is a gate; its `ifUnmet` says what happens while the cond fails:
@@ -3918,6 +4077,8 @@ function checkCond(k, c) {
   if (k.item && !(c.items[k.item] > 0) && !gearCount(c, k.item)) return false;
   if (k.notItem && (c.items[k.notItem] > 0 || gearCount(c, k.notItem))) return false;
   if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
+  if (k.blocked && !arr(k.blocked).every(a => blockedBy(c, a))) return false;   // an act a curse or worn item shuts off: "relieve", "cock", "pussy"
+  if (k.notBlocked && arr(k.notBlocked).some(a => blockedBy(c, a))) return false;
   if (k.hasKink && !((c.kinks || []).length > 0)) return false;
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
   if (k.canSwap && ((typeof k.canSwap === "string" ? (state.thieves || {})[k.canSwap] : curThief()) || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body (canSwap: "<scenario>" checks that scenario's thief), and swaps are not disabled
@@ -4019,7 +4180,7 @@ function addCurse(pool) {
   if (p.curses.length >= MAX_CURSES) { log("*You are carrying as many curses as a body can hold; this one slides off.*"); return null; }
   const id = ids[randInt(ids.length)]; p.curses.push(id); log(`*Curse gained: ${id}. (${CURSES[id].text})*`); return id;
 }
-const curseLocked = id => !!(CURSES[id] && CURSES[id].dispel) || !!(state.player && state.player.hex && (state.player.hex.curses || []).includes(id));   // a curse with a dispel, or one a hex brought, goes only with the dispel (dispelHex), never by an ordinary lift
+const curseLocked = id => !!(CURSES[id] && (CURSES[id].dispel || CURSES[id].noRemove)) || !!(state.player && state.player.hex && (state.player.hex.curses || []).includes(id));   // a curse with a dispel, or one a hex brought, goes only with the dispel (dispelHex), never by an ordinary lift
 function removeCurse(id, force) {
   const cs = state.player.curses.filter(x => force || !curseLocked(x)); if (!cs.length) return null;
   if (id !== "any" && !cs.includes(id)) id = "any";
@@ -4171,7 +4332,7 @@ function advance(h) {
   (p.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.hourLust && p.lust < k.hourLustCap) { const n = Math.min(k.hourLustCap - p.lust, k.hourLust * h); p.lust += n; gain += n; feel(p, id); } });
   if (gain) log(`*Your curse keeps your Lust climbing: +${Math.round(gain)}.*`);
   // CoC hourlyCheck(): lust += lib * 0.04 per hour, unscaled (see the LIBIDO note in constants.js). Held to one decimal so it stays tidy.
-  bodyNatures(p, h, day0);
+  bodyNatures(p, h, day0); wearTick(p, h, day0); gearSweep(p);
   const H = inHeat(p) && traitRule(p, "heat");
   const add = (H ? H.libido : p.libido == null ? LIBIDO_BASE : p.libido) * LIB_HOURLY * h + (H ? H.lustHourly * h : 0);
   const top = maxLust(p); p.lust = clamp(Math.round((p.lust + add) * 10) / 10, 0, top);
@@ -4187,7 +4348,8 @@ function bodyNatures(p, h, day0) {
 }
 function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
   c = c || state.player; let v = (c.stats || {})[s] || 0;
-  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s]) v += k.stats[s]; });
+  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s] && activeCurse(c, id)) v += k.stats[s]; });
+  v += gearStat(c, s);   // worn gear (equip.stats): a sidegrade, one stat up and another down
   v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
   v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
   if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
@@ -4260,6 +4422,70 @@ function bodyStatMod(c, s) {
 }
 // A body trait rule: the first trait on this body with that field (relief, heat, strips, forceWin, libidoFloor, maxLust)
 const traitRule = (c, k) => { const t = (c.traits || []).find(x => TRAITS[x] && TRAITS[x][k]); return t ? TRAITS[t][k] : null; };
+// ---------------------------------------------------------------- src/wear.js: lasting effects (curses, marks, passives) and worn gear: tags, mods, stats, blocks, fit, cursed items, ticks
+// A curse (content/curses/) and a worn item's `equip` block share one vocabulary. Fields (all optional, FORMATS.md "Lasting effects and gear"):
+//   mods, stats, cards          (curses always had these; gear now has mods and stats, and a `card` through `pool`)
+//   bodyTags: [..]              derived tags while it applies: [if musky], { tag: "musky" }, NPC prejudice { musky: "disgust" }
+//   needTag: "<tag>"            it only applies while the body has this tag (a broodmother needs a pussy)
+//   blocks: ["relieve", "cock", "pussy"]   acts it shuts off: relieveWhy, and the cond `blocked`
+//   look: "<prose>"             a line in the body description while it applies
+//   days: N / until: <cond>     a curse that ends by itself after N days, or as soon as the cond holds (checked as time passes)
+//   daily: [fx]                 body fx once a day (grow with min / max, capacity, corr, libido, lust, mental)
+//   tick: { every, corr, lust, pressure: { form, n }, text }   every N hours: Corruption (player-choice kind), Lust, TF pressure
+// Gear only: fit { tag, notTag, sizeMin, sizeMax, burst, why } (does it fit this body; burst: a TF that breaks the fit destroys it), cursed { release: cond, consume, text, why }
+// (cannot be taken off until the cond holds; consume: { item } | { coin } is spent on release).
+const activeCurse = (c, id) => { const C = CURSES[id]; return !!C && (!C.needTag || derive(c).tags.has(C.needTag)); };
+const wornGear = c => ((c && c.gear) || []).filter(g => g.on && ITEMS[g.id] && ITEMS[g.id].equip);
+// every lasting source on a body right now: { id, name, def } (an active curse, or a worn item's equip block)
+function wearSources(c) {
+  const out = []; (c.curses || []).forEach(id => { if (activeCurse(c, id)) out.push({ id, name: id, def: CURSES[id], curse: true }); });
+  wornGear(c).forEach(g => out.push({ id: g.id, name: ITEMS[g.id].name, def: ITEMS[g.id].equip, gear: g })); return out;
+}
+const gearMods = c => wornGear(c).map(g => ITEMS[g.id].equip.mods).filter(Boolean);
+const gearStat = (c, s) => wornGear(c).reduce((v, g) => v + (((ITEMS[g.id].equip.stats) || {})[s] || 0), 0);
+function blockedBy(c, act) { const s = wearSources(c).find(x => (x.def.blocks || []).includes(act)); return s ? s.name : null; }
+// ---- fit: gear may not fit a taur, a giant, a tiny body; a TF can break the fit
+function gearFitWhy(c, E) {
+  const F = E && E.fit; if (!F) return null; const t = derive(c).tags, z = SIZE_IDX[sizeOf(c).id];
+  const bad = (F.tag && [].concat(F.tag).some(x => !t.has(x))) || (F.notTag && [].concat(F.notTag).some(x => t.has(x))) || (F.sizeMin && z < SIZE_IDX[F.sizeMin]) || (F.sizeMax && z > SIZE_IDX[F.sizeMax]);
+  return bad ? (F.why || US.gearNoFit) : null;
+}
+function curseLockOf(c, g) { const K = ITEMS[g.id].equip.cursed; return K && !checkCond(K.release || {}, c) ? K : null; }
+function gearSweep(c) {   // after the body changed: what no longer fits comes off (or bursts)
+  if (!c || state.mode === "combat") return;
+  wornGear(c).forEach(g => { const E = ITEMS[g.id].equip, why = E.cursed ? null : gearFitWhy(c, E); if (!why) return;
+    if (E.fit.burst) { c.gear = c.gear.filter(x => x !== g); if (g.u) c.deck = c.deck.map(i => i.item === g.u ? mkInst(i.was || "Strike", "Baseline") : i); log(`*${prose(E.fit.burstText || US.gearBursts(ITEMS[g.id].name))}*`); }
+    else { unequipGear(c, g.u); log(`*${prose(US.gearSlips(ITEMS[g.id].name))}*`); } if (c === state.player) c.deckSeen = deckIds(c); });
+}
+// ---- fx a lasting effect applies to the body
+const GROW_KEY = { bust: "breasts", belly: "belly", ass: "ass", cock: "cockLen", girth: "girthMult", balls: "ballMult" };
+function bodyFx(p, list, why) {
+  list.forEach(f => { const key = GROW_KEY[f.what];
+    switch (f.k) {
+      case "grow": if (key && f.n > 0 && f.max != null && (p.body[key] || 0) >= f.max) break; if (key && f.n < 0 && f.min != null && (p.body[key] || 0) <= f.min) break; growBody(p, f.what, f.n); break;
+      case "capacity": growHole(p, f.hole, f.n); break;
+      case "corr": gainCorruption(f.n, "choice:" + why); break;
+      case "libido": addLibido(f.n); break;
+      case "lust": addLust(p, f.n); break;
+      case "mental": addMental(f.n); break; } });
+}
+// ---- time: expiry, daily body fx, hourly ticks (called from advance)
+function wearTick(p, h, day0) {
+  if (!h) return; p.curseT = p.curseT || {}; p.tickAt = p.tickAt || {};
+  (p.curses || []).slice().forEach(id => { const C = CURSES[id]; if (!C) return;
+    if (C.days && p.curseT[id] == null) p.curseT[id] = state.clock - h;
+    if ((C.days && state.clock - p.curseT[id] >= C.days * 24) || (C.until && checkCond(C.until, p))) {
+      p.curses = p.curses.filter(x => x !== id); delete p.curseT[id]; log(`*${prose(C.endText || US.curseEnds(id))}*`); } });
+  const days = dayNow() - day0;
+  wearSources(p).forEach(s => { const D = s.def;
+    if (days > 0 && D.daily) for (let i = 0; i < days; i++) { feel(p, s.id); bodyFx(p, D.daily, "wear:" + s.id); }
+    const T = D.tick; if (!T) return; const key = s.id, last = p.tickAt[key] == null ? state.clock - h : p.tickAt[key], n = Math.floor((state.clock - last) / T.every);
+    if (n <= 0) return; p.tickAt[key] = last + n * T.every; feel(p, s.id);
+    if (T.text) log(`*${prose(T.text)}*`);
+    if (T.corr) gainCorruption(T.corr * n, "choice:wear:" + s.id); if (T.lust) addLust(p, T.lust * n);
+    if (T.pressure) applyPressure(T.pressure.form, T.pressure.n * n); });
+  Object.keys(p.tickAt).forEach(k => { if (!wearSources(p).some(s => s.id === k)) delete p.tickAt[k]; });   // a source that is gone stops its clock
+}
 // ---------------------------------------------------------------- src/npc.js: scene scope, NPC fit and prejudice, branch lists
 
 // ---------------------------------------------------------------- scene scope, NPC fit and prejudice
@@ -4448,6 +4674,7 @@ function condTrue(name, c, first, th) {
     if (["fits", "fitsstretch", "toobig", "npcfits", "npcfitsstretch", "npctoobig"].includes(p[0]) && p.length >= 2 && HOLES[last]) {
       const kind = p[0].replace(/^npc/, "").replace(/^fitsstretch$/, "stretch"); return holeOk(holeState(p[0].startsWith("npc") ? "out" : "in", last, who()), kind);
     }
+    if (p[0] === "blocked" && p.length >= 2) return !!blockedBy(c, last);   // [if blocked:relieve] / [if blocked:cock]: a chastity device or curse shuts that act off
     if (p[0] === "gaped" && p.length >= 2) return last === "ass" ? (c.body.analLoose || 1) >= 3 : last === "vag" ? (c.body.gapeV || 0) >= 2 : false;   // [if gaped:ass] / [if gaped:vag]: visibly stretched out right now
     if (p[0] === "size" && p.length >= 2) return sizeOf(c).id === last;   // [if size:large]: your size category
     if (p[0] === "sizegte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] >= SIZE_IDX[last];   // [if sizegte:large]: large or bigger
@@ -4589,6 +4816,7 @@ function describeBody(c) {
   paras.push(r([P("head").desc, P("horns").desc, P("covering").desc].filter(Boolean).join(" ")));
   paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
   paras.push(r(P("chest").desc));
+  { const L = wearSources(c).map(s => s.def.look).filter(Boolean); if (L.length) paras.push(r(L.join(" "))); }   // lasting effects and worn gear that show (curse / equip `look`)
   if ((c.body.belly || 0) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r(`(placeholder) ${(c.body.belly || 0) >= 3 ? "Your belly is [bellyadj] and shows it. " : ""}${d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? "Whoever has been in you has left you [vloose] and used to it. " : ""}`.trim()));
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   const g = settings.hideExplicit
@@ -4744,7 +4972,7 @@ function announcePairs(pairs, whose) {
 function noteDeckChanges() {   // out of combat (and on load): compare your deck with the one you last saw
   if (!state || !state.player) return; const p = state.player;
   if (state.combat) return syncDeck(state.combat.me);
-  deckSync(p); const now = deckIds(p);
+  gearSweep(p); deckSync(p); const now = deckIds(p);
   if (!Array.isArray(p.deckSeen) || p.deckSeen.length !== now.length) { p.deckSeen = now; return; }
   const pairs = deckPairs(p.deckSeen, now); p.deckSeen = now; if (!pairs.length) return;
   if (p.deckWhy) { log("*" + p.deckWhy + "*"); delete p.deckWhy; }
@@ -4812,6 +5040,7 @@ function removeKink(id) {
 // Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches (the big orc who took them recurs in other events; flag met_size_orc).
 function sizeThief() {
   const p = state.player, b = p.body; if (!derive(p).tags.has("cock") || p.hex) return;
+  if (!p.curses.includes("Size-Drained")) addCurse("Size-Drained");   // the orc leaves a drain on you for a few days (content/curses/size_drained.js)
   if (b.cockLen < 3) {
     const sp = PARTS.genitals[p.parts.genitals].species || "human", f = PARTS.genitals[sp + "_f"] ? sp + "_f" : "human_f";
     state.stolen = { genitals: p.parts.genitals, cockLen: b.cockLen }; state.flags.stolen_inches = b.cockLen; setPart(p, "genitals", f);
@@ -5130,7 +5359,11 @@ function applyCard(A, id) {
       case "skip": T.skip = 1; msg.push(`${T.me ? "you lose" : T.name + " loses"} the next move`); break;
       case "weaken": T.weak = 1; msg.push(`${T.me ? "your" : T.name + "'s"} next attack is halved`); break;
       case "expose": { const tr = weakTrack(T); T.expose = tr; if (!T.me) cb.enemy.seen = tr; msg.push(`weak spot: ${US.trackName[tr]}`); break; }
-      case "pressure": if (A.me) { applyPressure(f.form, f.n * ((derive(state.player).species[f.form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${f.form} pressure`); tfDone = true; } break;
+      case "pressure": if (A.me) {   // form: a species id, "foe" (what most of the opponent's body is) or "self" (what most of yours is); lustGte / corrGte add `bonus` pressure
+        const pl = state.player; let form = f.form === "foe" ? (cb.body ? mainSpecies(cb.body) : null) : f.form === "self" ? mainSpecies(pl) : f.form, n = f.n || 1;
+        if (f.lustGte != null && pl.lust >= maxLust(pl) * f.lustGte / 100) n += f.bonus || 1; if (f.corrGte != null && pl.corruption >= f.corrGte) n += f.bonus || 1;
+        if (!form || !FORMS[form] || form === "human") { msg.push("nothing to push toward"); break; }
+        applyPressure(form, n * ((derive(pl).species[form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${form} pressure`); tfDone = true; } break;
       case "corr": if (A.me) gainCorruption(f.n, "choice:" + id); else cb.body.corruption = clamp((cb.body.corruption || 0) + f.n, 0, 100); msg.push(`+${f.n} Corruption to ${A.me ? "you" : A.name}`); break;
       case "tf": { const ch = transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
       case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }
@@ -5426,12 +5659,14 @@ function clothSlotFor(c, g) { const s = ITEMS[g.id].equip.slot || "upper"; if (s
   const used = wornClothes(c).filter(x => x !== g).map(x => x.slot); return ["acc1", "acc2", "acc3"].find(a => !used.includes(a)) || "acc1"; }
 // Shed one worn item (a random one, or the one in `slot`): it goes back in the pack. Mudge's body (trait strips) and fx stripClothes.
 function stripOne(c, slot, text) {
-  const cand = wornClothes(c).filter(x => !slot || x.slot === slot); if (!cand.length) return false;
+  const cand = wornClothes(c).filter(x => (!slot || x.slot === slot) && !curseLockOf(c, x)); if (!cand.length) return false;
   const g = cand[randInt(cand.length)]; g.on = false; g.slot = null;
   if (c === state.player) log("*" + prose(String(text || US.stripped).split("[item]").join(ITEMS[g.id].name.toLowerCase())) + "*"); return true;
 }
 function equipWhy(c, g) {
   if (state.mode === "combat") return US.notNow;
+  { const E = ITEMS[g.id].equip, fw = !g.on && gearFitWhy(c, E); if (fw) return fw;   // does not fit this body (src/wear.js)
+    if (!g.on && E.wear) { const s = clothSlotFor(c, g), held = wornClothes(c).find(x => x !== g && x.slot === s && curseLockOf(c, x)); if (held) return US.slotHeld(ITEMS[held.id].name); } }
   if (g.on || !g.card) return null;
   return c.deck.some(x => !x.item && !x.from && x.src === "Baseline" && (x.id === "Strike" || x.id === "Guard")) ? null : US.noFreeSlot;
 }
@@ -5443,11 +5678,14 @@ function equipGear(c, u, quiet) {
     g.card.was = c.deck[i].id; g.card.item = g.u; c.deck[i] = g.card; g.card = null;
   }
   const wear = ITEMS[g.id].equip.wear; if (wear) { const s = clothSlotFor(c, g); wornClothes(c).forEach(x => { if (x !== g && x.slot === s) { x.on = false; x.slot = null; } }); g.slot = s; }   // one item per slot
+  if (ITEMS[g.id].equip.cursed && c === state.player && ITEMS[g.id].equip.cursed.onWear) log(`*${prose(ITEMS[g.id].equip.cursed.onWear)}*`);
   g.on = true; if (c === state.player) { c.deckSeen = deckIds(c); if (!quiet) log(wear ? `*You put on the ${ITEMS[g.id].name}.*` : `*You take up the ${ITEMS[g.id].name}.*`); }
   return true;
 }
 function unequipGear(c, u) {
   const g = gearOf(c, u); if (!g || !g.on || state.mode === "combat") return false;
+  { const K = curseLockOf(c, g); if (K) { if (c === state.player) log(`*${prose(K.why || US.cursedHeld(ITEMS[g.id].name))}*`); return false; }
+    const K2 = ITEMS[g.id].equip.cursed; if (K2 && K2.consume) { if (K2.consume.item) c.items[K2.consume.item] = Math.max(0, (c.items[K2.consume.item] || 0) - 1); if (K2.consume.coin) c.coin = Math.max(0, c.coin - K2.consume.coin); } }
   const i = c.deck.findIndex(x => x.item === g.u);
   if (i >= 0) { g.card = c.deck[i]; c.deck[i] = mkInst(g.card.was || "Strike", "Baseline"); }
   g.on = false; g.protect = null; g.slot = null; if (c === state.player) { c.deckSeen = deckIds(c); log(ITEMS[g.id].equip.wear ? `*You take off the ${ITEMS[g.id].name}.*` : `*You put the ${ITEMS[g.id].name} away.*`); }
@@ -5510,7 +5748,7 @@ function sceneChoices() {
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry)
   const out = [];
-  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
+  if (s.gen === "curseRemoval") state.player.curses.forEach(id => { if (CURSES[id].noRemove) return; const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
     if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
     else out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
   if (s.gen === "curseRemoval") state.player.kinks.filter(id => !(state.player.hex && state.player.hex.kinkLocked === id)).forEach(id => { const cost = KINK_REMOVE_COST;
@@ -6058,6 +6296,7 @@ function relieveText(c) {
 }
 function relieveWhy(c) {   // why you cannot masturbate right now (null if you can): needs MASTURBATE_MIN_PCT of max Lust
   if (state.sentence) return US.noRelieveLocked;   // locked in the stocks or a cell: hands are not free
+  { const bb = blockedBy(c, "relieve"); if (bb) return US.noRelieveWorn(bb); }   // a chastity device or curse (src/wear.js)
   if (c.reliefLockUntil && state.clock < c.reliefLockUntil) return US.noRelieveBody;   // a body trait (reliefLock) shut it off for a while
   const need = Math.ceil(maxLust(c) * MASTURBATE_MIN_PCT); if (c.lust >= need) return null;
   const g = PARTS.genitals[c.parts.genitals];
@@ -6205,6 +6444,9 @@ const UI_STRINGS = {
   notorietyLbl: "Notoriety", notoriety: ["known", "wanted", "notorious", "infamous"], notorietyLine: (fac, word, n) => `${fac}: ${word} (${n} coin)`,
   tamGave: (n, f, g) => `You give Tam ${n} coin, and he drops it in his tin: ${f} of ${g}.`, incomePaid: (src, n) => `${src} sends you ${n} coin.`,
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
+  noRelieveWorn: w => `(placeholder) The ${w} won't let you.`, gearNoFit: "(placeholder) It doesn't fit your body.", gearBursts: n => `(placeholder) Your ${n} gives way at the seams and falls off in pieces.`,
+  gearSlips: n => `(placeholder) Your ${n} no longer fits and slips off.`, cursedHeld: n => `(placeholder) The ${n} will not come off. Something is holding it on.`, slotHeld: n => `The ${n} is stuck there.`,
+  curseEnds: id => `(placeholder) ${id} fades.`,
   holeStretch: (hole, w) => `(placeholder) Your ${hole} is left ${w} and aching.`,
   holeLoosen: hole => `(placeholder) Your ${hole} feels looser, as if it has learned to give.`,
   holeTighten: hole => `(placeholder) Your ${hole} feels tighter, snug and a little shy.`,
