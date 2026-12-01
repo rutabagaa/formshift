@@ -1,6 +1,6 @@
 # Adding content by hand
 
-A short guide for adding scenes, events, NPCs, cards, parts, traits and items without an assistant. Fuller templates live in [content/README.md](../content/README.md). Every field is in [FORMATS.md](FORMATS.md). Prose style: [STYLE.md](STYLE.md).
+A short guide for adding scenes, events, NPCs, cards, parts, traits and items without an assistant. Fuller templates live in [content/README.md](../content/README.md). Every field is in [FORMATS.md](FORMATS.md). Prose style: [STYLE.md](STYLE.md). Player-body tags and the no-hardcoding rule: [BODY_TAGS.md](BODY_TAGS.md).
 
 ## Build
 
@@ -11,6 +11,8 @@ node scripts/build.js
 ```
 
 (`./build.sh` does the same thing.) That checks your files, then writes `formshift_prototype.html`. Open that file in a browser. If the check fails, it names the file, the kind and the id; fix that and run the build again.
+
+To flag hardcoded player-body words in scene and event prose (it does not fail the build): `node scripts/lint_body.js`. See [BODY_TAGS.md](BODY_TAGS.md).
 
 To try a new scene or event quickly, open the built file, turn on Settings > Developer mode, then Debug > Open dev launcher.
 
@@ -140,6 +142,8 @@ FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hard
 ## Text tags, conds and effects (the usual ones)
 
 **In prose.** `[he]` `[him]` `[his]` `[hers]` `[himself]` (write `[He]` to capitalise). `[name]` is the name people call you; `[truename]` is always yours. `[height]` `[race]`. `[if cock]` `[if pussy]` `[if tailed]` `[if female]` and other body tags, closed with `[/if]`; `[else]` is allowed. `[npcname]` `[npche]` `[npchim]` `[npchis]`. `[pick]one[|]or the other[/pick]`. Time: `[if night]`, `[if day]`.
+
+Player-body details must use a tag or an `[if]`; do not hardcode green skin, paws, a pussy, and so on. The compact list, the forced-form exception, and a paste-ready briefing for a drafting model are in [BODY_TAGS.md](BODY_TAGS.md).
 
 **On a choice, `cond`.** `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `status`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 8 }` with `pass` and `fail` blocks.
 
@@ -359,6 +363,7 @@ content/sea_events/sea_squall.js
 content/sea_events/sea_wreck.js
 content/ship.js
 content/tags/tags.js
+docs/BODY_TAGS.md
 docs/CHEATSHEET.md
 docs/COMBAT_AUDIT.md
 docs/DESIGN.md
@@ -381,6 +386,7 @@ docs/voice/dormaus/lion_quest.md
 docs/voice/tits/poe_a_centaur_suit.md
 docs/voice/tits/poe_a_metal_reptile.md
 scripts/build.js
+scripts/lint_body.js
 scripts/lint_content.js
 scripts/shot.js
 ```
