@@ -12,7 +12,7 @@ FS.tag("Hex", { boosts: ["dmg", "lust"], stat: "will", overrides: true, resist: 
 FS.tag("Ranged", { boosts: ["dmg"], stat: "luck", overrides: true, text: "A shot from range. +1 damage per 4 Luck instead of Might." });
 FS.tag("Potion", { boosts: ["dmg", "lust"], stat: null, overrides: true, plusNoBlock: 2, text: "Thrown or drunk. No stat bonus. Splash: +2 against a target with no block." });
 FS.tag("Hypnosis", { plusMentalBelow: [30, 2], text: "A trance trick. +2 against a target whose Mental is under 30." });
-FS.tag("Transformation", { text: "Changes a body. A changed body may change your cards." });
+FS.tag("Transformation", { text: "A rare TF card: it progresses your form or your affinity for it, or transforms you further. Marked with a Transformation frame." });
 FS.tag("Unwanted", { text: "You didn't pick this card. It took a slot, and it is not doing you any favours." });
 FS.tag("Item", { text: "From your pack. Playing it uses one up." });
 FS.tag("Gear", { text: "This card belongs to an item. Put the item away and the card goes with it, just as it is." });
@@ -31,6 +31,14 @@ FS.tag("Demon", { text: "Demonic. Demon's Brand makes these hit you harder, and 
 FS.tag("Rat", { text: "Rat-kind. Quick and dirty." });
 FS.tag("Stag", { text: "Stag-kind. Antlers and pride." });
 FS.tag("Corvid", { text: "Corvid-kind. Clever and grabby." });
+FS.tag("Goblin", { text: "Goblin-kind. Swarms and dirty tricks." });
+FS.tag("Fennec", { text: "Fennec-kind. Cunning and hypnotic." });
+FS.tag("Gnoll", { text: "Gnoll-kind. A laughing pack." });
+FS.tag("Otter", { text: "Otter-kind. Slippery and playful." });
+FS.tag("Pig", { text: "Pig-kind. Mud, snout and rush." });
+FS.tag("Seal", { text: "Seal-kind. Blubber and slick dodge." });
+FS.tag("Eel", { text: "Eel-kind. Coil and shock." });
+FS.tag("Walrus", { text: "Walrus-kind. Tusks and bulk." });
 FS.tag("Cow", { scaleSp: "bull", per: 2, cap: 2, text: "Of the herd. +1 per 2 cow parts the user has (up to +2)." });
 FS.tag("Musk", { text: "A scent. Lust that hangs in the air." });
 FS.tag("Bimbo", { text: "Empty-headed and pleased about it." });

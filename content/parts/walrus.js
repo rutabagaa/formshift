@@ -1,4 +1,6 @@
-// The walrus species (Phase C): a walrus bull, huge, tusked, wrinkled, with a thick blubbery build. Source: the Walrus Bull (content/enemies/walrus_bull.js), a sea ambush near the wrecks.
+// The walrus species: a walrus bull, huge and tusked. It reuses seal parts for skin, flippers, body and tail (weighted CoC-style odds: lowerBody is usually
+// seal legs, sometimes unique walrus bulk). Unique walrus bits are the head, tusks, bulk legs, obese torso and walrus (bull) genitals. The covering / arms / tail
+// walrus part defs stay so old saves don't break; new TFs and the form preset use seal. Source: the Walrus Bull (content/enemies/walrus_bull.js).
 // Placeholder descs. The tusks sit in the horns slot but are NOT tagged horned (no horn scenes fire). Slow on land ("slow" tag), fat, strong.
 FS.part("head", "walrus", { name: "walrus head", noun: "face", species: "walrus", tags: ["walrus", "whiskered"],
     desc: `[placeholder] Your face is broad and heavy, with a bristling whiskered muzzle, small deep-set eyes and a thick, wrinkled brow.`,
@@ -6,14 +8,14 @@ FS.part("head", "walrus", { name: "walrus head", noun: "face", species: "walrus"
 FS.part("covering", "walrus", { name: "wrinkled hide", noun: "hide", color: "pink-brown", species: "walrus", tags: ["walrus", "slick", "furred"],
     desc: `[placeholder] Thick, wrinkled, pink-brown hide, sparsely furred, lies over a deep layer of blubber.`,
     tf: `[placeholder] Your skin thickens into a wrinkled pink-brown hide, the fur thinning to a short bristle.` });
-FS.part("arms", "walrus", { name: "walrus flippers", noun: "flippers", species: "walrus", tags: ["walrus", "flippered"], cards: ["Tusk Jab"],
+FS.part("arms", "walrus", { name: "walrus flippers", noun: "flippers", species: "walrus", tags: ["walrus", "flippered"],
     desc: `[placeholder] Your arms are thick and strong and end in broad, wrinkled flippers.`,
     tf: `[placeholder] Your arms thicken and your hands spread into broad, wrinkled flippers.` });
-FS.part("lowerBody", "walrus", { name: "walrus legs", noun: "legs", species: "walrus", tags: ["walrus", "aquatic", "slow", "fat"], heightMod: 0,
-    desc: `[placeholder] Your legs are thick, short and heavy, ending in broad flipper-feet; on land you lumber.`,
-    tf: `[placeholder] Your legs thicken and shorten, your feet spreading into heavy flippers.`,
+FS.part("lowerBody", "walrus", { name: "walrus bulk legs", noun: "legs", species: "walrus", tags: ["walrus", "aquatic", "slow", "fat"], heightMod: 0, hpMod: 4,
+    desc: `[placeholder] Your legs are massively thick and short, packed with bulk, ending in broad flipper-feet; on land you lumber.`,
+    tf: `[placeholder] Your legs thicken into heavy walrus bulk, shortening, your feet spreading into huge flippers.`,
     passives: [{ id: "bulk", text: "Bulk: start every combat with 4 block.", mods: { openBlock: 4 } }] });
-FS.part("horns", "walrus", { name: "walrus tusks", noun: "tusks", species: "walrus", tags: ["walrus", "tusked"],
+FS.part("horns", "walrus", { name: "walrus tusks", noun: "tusks", species: "walrus", tags: ["walrus", "tusked"], cards: ["Tusk Jab"],
     desc: `[placeholder] Two long ivory tusks curve down from your upper lip.`,
     tf: `[placeholder] Two long ivory tusks push down out of your upper lip.` });
 FS.part("tail", "walrus", { name: "walrus tail", noun: "tail", species: "walrus", tags: ["walrus", "tailed"],
@@ -30,8 +32,9 @@ FS.species("walrus", {
   shape: {"girth":0.3,"ball":0.35,"flare":1,"flareName":""},
   tfPriority: ["horns","head","covering","arms","lowerBody","tail","wings","genitals"],
   form: { name: "Walrus-morph", species: "walrus", height: 200, torso: "obese",
-            parts: { head: "walrus", covering: "walrus", arms: "walrus", lowerBody: "walrus", tail: "walrus", horns: "walrus", wings: "none" },
-            desc: "Huge, tusked and slow on land." },
+            parts: { head: "walrus", covering: "seal", arms: "seal", lowerBody: "seal", tail: "seal", horns: "walrus", wings: "none" },
+            partOdds: { lowerBody: [{ id: "seal", w: 3 }, { id: "walrus", w: 1 }] },
+            desc: "Huge, tusked and slow on land. A seal body with walrus tusks, bulk and bull genitals." },
   relieve: {
     cock: ["[placeholder] You work your thick walrus cock out of its sheath and stroke it slow and heavy, [cockadj] and [girthadj]."],
     pussy: ["[placeholder] You rub your thick-lipped walrus pussy with a flipper until your belly shakes."],

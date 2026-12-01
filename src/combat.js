@@ -15,7 +15,7 @@ function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.
 const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Unwanted", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mental: "Mental" };
 const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8", mental: "\u2735" };
 // ---- card tags (keywords): the card's own `tags`, then tags read off what it does. Each has a rules line in TAGS (content/tags/); a few change numbers (tagRiders).
-const SP_TAG = { demon: "Demon", rat: "Rat", stag: "Stag", corvid: "Corvid", bull: "Cow", human: "Human" };
+const SP_TAG = { demon: "Demon", rat: "Rat", stag: "Stag", corvid: "Corvid", bull: "Cow", human: "Human", goblin: "Goblin", fennec: "Fennec", gnoll: "Gnoll", otter: "Otter", pig: "Pig", seal: "Seal", eel: "Eel", walrus: "Walrus" };
 function cardTags(id) {
   const c = CARDS[id], t = (c.tags || []).slice(), has = k => c.fx.some(f => f.k === k), add = x => { if (TAGS[x] && !t.includes(x)) t.push(x); };
   if (c.sp && SP_TAG[c.sp]) add(SP_TAG[c.sp]);

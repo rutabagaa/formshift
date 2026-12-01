@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 34;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 35;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -165,23 +165,60 @@ const CARD_CLEANSE_COST = 15;   // the healer, per mutated card (a lock accessor
 const GEAR_SKILL_COST = 20;     // the Port Perryn gunsmith: change which card from its pool an item gives
 // Temporary combat flips from Mental (never stored; they end with the fight): the card takes `over`, else a baseline Strike / Guard.
 const MENTAL_FLIPS = [{ card: "Cold Logic", cond: { mentalGte: 70 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 30 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 15 }, over: "Focus" }];
-const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, Corruption, Mental)
+const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, rare TF cards, Corruption, Mental)
   { card: "Swipe", cond: { tag: "clawed" } }, { card: "Stomp", cond: { tag: "hooved" } },
+  // Species attack / utility: unlocked by part count (not only mainSpecies). These must not add pressure.
   { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
+  { card: "Gutter Bite", cond: { spGte: ["rat", 2] } }, { card: "Swarm Scurry", cond: { spGte: ["rat", 3] } },
+  { card: "Rat Surge", cond: { spGte: ["rat", 4] } },
   { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } },
-  { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } },
-  { card: "Rat Surge", cond: { spGte: ["rat", 4] } }, { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
-  { card: "Stag Surge", cond: { spGte: ["stag", 4] } }, { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
-  { card: "Goblin Strike", cond: { mainSpecies: "goblin" } },
-  { card: "Fennec Strike", cond: { mainSpecies: "fennec" } },
-  { card: "Gnoll Strike", cond: { mainSpecies: "gnoll" } },
-  { card: "Otter Strike", cond: { mainSpecies: "otter" } },
-  { card: "Seal Strike", cond: { mainSpecies: "seal" } },
-  { card: "Eel Strike", cond: { mainSpecies: "eel" } },
-  { card: "Walrus Strike", cond: { mainSpecies: "walrus" } },
-  { card: "Pig Strike", cond: { mainSpecies: "pig" } },
+  { card: "Spade Lash", cond: { spGte: ["demon", 2] } }, { card: "Soul Hook", cond: { spGte: ["demon", 3] } },
+  { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
+  { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Rut Display", cond: { spGte: ["stag", 2] } },
+  { card: "Antler Catch", cond: { spGte: ["stag", 3] } }, { card: "Stag Surge", cond: { spGte: ["stag", 4] } },
+  { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } }, { card: "Beak Pick", cond: { spGte: ["corvid", 2] } },
+  { card: "Mocking Call", cond: { spGte: ["corvid", 3] } }, { card: "Wing Buffet", cond: { spGte: ["corvid", 3] } },
+  { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
+  { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Dirty Trick", cond: { spGte: ["goblin", 2] } },
+  { card: "Nasty Flask", cond: { spGte: ["goblin", 2] } }, { card: "Swarm Poke", cond: { spGte: ["goblin", 3] } },
+  { card: "Goblin Surge", cond: { spGte: ["goblin", 4] } },
+  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fox Stare", cond: { spGte: ["fennec", 2] } },
+  { card: "Ear Flick", cond: { spGte: ["fennec", 2] } }, { card: "Dust Charm", cond: { spGte: ["fennec", 3] } },
+  { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
+  { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Hyena Laugh", cond: { spGte: ["gnoll", 2] } },
+  { card: "Pack Bite", cond: { spGte: ["gnoll", 2] } }, { card: "Carrion Grin", cond: { spGte: ["gnoll", 3] } },
+  { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
+  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "River Twist", cond: { spGte: ["otter", 2] } },
+  { card: "Playful Tumble", cond: { spGte: ["otter", 2] } }, { card: "Otter Slide", cond: { spGte: ["otter", 3] } },
+  { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
+  { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Mud Wallow", cond: { spGte: ["pig", 2] } },
+  { card: "Truffle Snuff", cond: { spGte: ["pig", 2] } }, { card: "Hog Slam", cond: { spGte: ["pig", 3] } },
+  { card: "Pig Surge", cond: { spGte: ["pig", 4] } },
+  { card: "Seal Strike", cond: { spGte: ["seal", 2] } }, { card: "Flipper Slap", cond: { spGte: ["seal", 1] } },
+  { card: "Blubber Wall", cond: { spGte: ["seal", 1] } }, { card: "Slick Slide", cond: { spGte: ["seal", 2] } },
+  { card: "Seal Bark", cond: { spGte: ["seal", 2] } }, { card: "Seal Surge", cond: { spGte: ["seal", 4] } },
+  { card: "Eel Strike", cond: { spGte: ["eel", 2] } }, { card: "Coil", cond: { spGte: ["eel", 1] } },
+  { card: "Static Kiss", cond: { spGte: ["eel", 1] } }, { card: "Spark Lash", cond: { spGte: ["eel", 2] } },
+  { card: "Slip Through", cond: { spGte: ["eel", 3] } }, { card: "Eel Surge", cond: { spGte: ["eel", 4] } },
+  { card: "Walrus Strike", cond: { spGte: ["walrus", 2] } }, { card: "Tusk Jab", cond: { spGte: ["walrus", 1] } },
+  { card: "Tusk Bellow", cond: { spGte: ["walrus", 1] } }, { card: "Haul Out", cond: { spGte: ["walrus", 2] } },
+  { card: "Beach Slam", cond: { spGte: ["walrus", 3] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
-  { card: "Herd Call", cond: { spGte: ["bull", 4] } },
+  { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
+  // Rare TF cards: pressure / further change. Marked tf:true (Transformation frame). Unlock at 3+ parts.
+  { card: "TF: Nest Urge", cond: { spGte: ["rat", 3] } },
+  { card: "TF: Hellward", cond: { spGte: ["demon", 3] } },
+  { card: "TF: Rut Deepens", cond: { spGte: ["stag", 3] } },
+  { card: "TF: Molting Urge", cond: { spGte: ["corvid", 3] } },
+  { card: "TF: Green Spread", cond: { spGte: ["goblin", 3] } },
+  { card: "TF: Foxfire", cond: { spGte: ["fennec", 3] } },
+  { card: "TF: Pack Mark", cond: { spGte: ["gnoll", 3] } },
+  { card: "TF: River Take", cond: { spGte: ["otter", 3] } },
+  { card: "TF: Stybound", cond: { spGte: ["pig", 3] } },
+  { card: "TF: Blubber In", cond: { spGte: ["seal", 3] } },
+  { card: "TF: Current Pull", cond: { spGte: ["eel", 3] } },
+  { card: "TF: Tusk Growth", cond: { spGte: ["walrus", 3] } },
+  { card: "TF: Herd Deepens", cond: { spGte: ["bull", 3] } },
   { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }
 ];
 // Hand size from Wit: 3 + Wit/3 (Wit 3 = 4 cards), held to 3..5 before modifiers (mods.handSize), at least 2. Mental under 15: one fewer.
@@ -196,6 +233,7 @@ const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a 
 const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the foe's weak track lands x1.5
 const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
+const SPECIES_KIN = { walrus: ["seal"] };  // once you have a unique part of the key, these species' parts also count toward it (walrus reuses seal body parts)
 const MAX_CURSES = 8;             // persistent curses carried at once (the St. Angus herd can stack several)
 const HEIGHT_STEP = 8, HEIGHT_MAX = 260;
 const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2

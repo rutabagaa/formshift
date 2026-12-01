@@ -786,7 +786,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 34;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 35;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -935,23 +935,60 @@ const CARD_CLEANSE_COST = 15;   // the healer, per mutated card (a lock accessor
 const GEAR_SKILL_COST = 20;     // the Port Perryn gunsmith: change which card from its pool an item gives
 // Temporary combat flips from Mental (never stored; they end with the fight): the card takes `over`, else a baseline Strike / Guard.
 const MENTAL_FLIPS = [{ card: "Cold Logic", cond: { mentalGte: 70 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 30 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 15 }, over: "Focus" }];
-const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, Corruption, Mental)
+const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, rare TF cards, Corruption, Mental)
   { card: "Swipe", cond: { tag: "clawed" } }, { card: "Stomp", cond: { tag: "hooved" } },
+  // Species attack / utility: unlocked by part count (not only mainSpecies). These must not add pressure.
   { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
+  { card: "Gutter Bite", cond: { spGte: ["rat", 2] } }, { card: "Swarm Scurry", cond: { spGte: ["rat", 3] } },
+  { card: "Rat Surge", cond: { spGte: ["rat", 4] } },
   { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } },
-  { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } },
-  { card: "Rat Surge", cond: { spGte: ["rat", 4] } }, { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
-  { card: "Stag Surge", cond: { spGte: ["stag", 4] } }, { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
-  { card: "Goblin Strike", cond: { mainSpecies: "goblin" } },
-  { card: "Fennec Strike", cond: { mainSpecies: "fennec" } },
-  { card: "Gnoll Strike", cond: { mainSpecies: "gnoll" } },
-  { card: "Otter Strike", cond: { mainSpecies: "otter" } },
-  { card: "Seal Strike", cond: { mainSpecies: "seal" } },
-  { card: "Eel Strike", cond: { mainSpecies: "eel" } },
-  { card: "Walrus Strike", cond: { mainSpecies: "walrus" } },
-  { card: "Pig Strike", cond: { mainSpecies: "pig" } },
+  { card: "Spade Lash", cond: { spGte: ["demon", 2] } }, { card: "Soul Hook", cond: { spGte: ["demon", 3] } },
+  { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
+  { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Rut Display", cond: { spGte: ["stag", 2] } },
+  { card: "Antler Catch", cond: { spGte: ["stag", 3] } }, { card: "Stag Surge", cond: { spGte: ["stag", 4] } },
+  { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } }, { card: "Beak Pick", cond: { spGte: ["corvid", 2] } },
+  { card: "Mocking Call", cond: { spGte: ["corvid", 3] } }, { card: "Wing Buffet", cond: { spGte: ["corvid", 3] } },
+  { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
+  { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Dirty Trick", cond: { spGte: ["goblin", 2] } },
+  { card: "Nasty Flask", cond: { spGte: ["goblin", 2] } }, { card: "Swarm Poke", cond: { spGte: ["goblin", 3] } },
+  { card: "Goblin Surge", cond: { spGte: ["goblin", 4] } },
+  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fox Stare", cond: { spGte: ["fennec", 2] } },
+  { card: "Ear Flick", cond: { spGte: ["fennec", 2] } }, { card: "Dust Charm", cond: { spGte: ["fennec", 3] } },
+  { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
+  { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Hyena Laugh", cond: { spGte: ["gnoll", 2] } },
+  { card: "Pack Bite", cond: { spGte: ["gnoll", 2] } }, { card: "Carrion Grin", cond: { spGte: ["gnoll", 3] } },
+  { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
+  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "River Twist", cond: { spGte: ["otter", 2] } },
+  { card: "Playful Tumble", cond: { spGte: ["otter", 2] } }, { card: "Otter Slide", cond: { spGte: ["otter", 3] } },
+  { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
+  { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Mud Wallow", cond: { spGte: ["pig", 2] } },
+  { card: "Truffle Snuff", cond: { spGte: ["pig", 2] } }, { card: "Hog Slam", cond: { spGte: ["pig", 3] } },
+  { card: "Pig Surge", cond: { spGte: ["pig", 4] } },
+  { card: "Seal Strike", cond: { spGte: ["seal", 2] } }, { card: "Flipper Slap", cond: { spGte: ["seal", 1] } },
+  { card: "Blubber Wall", cond: { spGte: ["seal", 1] } }, { card: "Slick Slide", cond: { spGte: ["seal", 2] } },
+  { card: "Seal Bark", cond: { spGte: ["seal", 2] } }, { card: "Seal Surge", cond: { spGte: ["seal", 4] } },
+  { card: "Eel Strike", cond: { spGte: ["eel", 2] } }, { card: "Coil", cond: { spGte: ["eel", 1] } },
+  { card: "Static Kiss", cond: { spGte: ["eel", 1] } }, { card: "Spark Lash", cond: { spGte: ["eel", 2] } },
+  { card: "Slip Through", cond: { spGte: ["eel", 3] } }, { card: "Eel Surge", cond: { spGte: ["eel", 4] } },
+  { card: "Walrus Strike", cond: { spGte: ["walrus", 2] } }, { card: "Tusk Jab", cond: { spGte: ["walrus", 1] } },
+  { card: "Tusk Bellow", cond: { spGte: ["walrus", 1] } }, { card: "Haul Out", cond: { spGte: ["walrus", 2] } },
+  { card: "Beach Slam", cond: { spGte: ["walrus", 3] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
-  { card: "Herd Call", cond: { spGte: ["bull", 4] } },
+  { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
+  // Rare TF cards: pressure / further change. Marked tf:true (Transformation frame). Unlock at 3+ parts.
+  { card: "TF: Nest Urge", cond: { spGte: ["rat", 3] } },
+  { card: "TF: Hellward", cond: { spGte: ["demon", 3] } },
+  { card: "TF: Rut Deepens", cond: { spGte: ["stag", 3] } },
+  { card: "TF: Molting Urge", cond: { spGte: ["corvid", 3] } },
+  { card: "TF: Green Spread", cond: { spGte: ["goblin", 3] } },
+  { card: "TF: Foxfire", cond: { spGte: ["fennec", 3] } },
+  { card: "TF: Pack Mark", cond: { spGte: ["gnoll", 3] } },
+  { card: "TF: River Take", cond: { spGte: ["otter", 3] } },
+  { card: "TF: Stybound", cond: { spGte: ["pig", 3] } },
+  { card: "TF: Blubber In", cond: { spGte: ["seal", 3] } },
+  { card: "TF: Current Pull", cond: { spGte: ["eel", 3] } },
+  { card: "TF: Tusk Growth", cond: { spGte: ["walrus", 3] } },
+  { card: "TF: Herd Deepens", cond: { spGte: ["bull", 3] } },
   { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }
 ];
 // Hand size from Wit: 3 + Wit/3 (Wit 3 = 4 cards), held to 3..5 before modifiers (mods.handSize), at least 2. Mental under 15: one fewer.
@@ -966,6 +1003,7 @@ const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a 
 const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the foe's weak track lands x1.5
 const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
+const SPECIES_KIN = { walrus: ["seal"] };  // once you have a unique part of the key, these species' parts also count toward it (walrus reuses seal body parts)
 const MAX_CURSES = 8;             // persistent curses carried at once (the St. Angus herd can stack several)
 const HEIGHT_STEP = 8, HEIGHT_MAX = 260;
 const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2
@@ -1136,7 +1174,7 @@ FS.tag("Hex", { boosts: ["dmg", "lust"], stat: "will", overrides: true, resist: 
 FS.tag("Ranged", { boosts: ["dmg"], stat: "luck", overrides: true, text: "A shot from range. +1 damage per 4 Luck instead of Might." });
 FS.tag("Potion", { boosts: ["dmg", "lust"], stat: null, overrides: true, plusNoBlock: 2, text: "Thrown or drunk. No stat bonus. Splash: +2 against a target with no block." });
 FS.tag("Hypnosis", { plusMentalBelow: [30, 2], text: "A trance trick. +2 against a target whose Mental is under 30." });
-FS.tag("Transformation", { text: "Changes a body. A changed body may change your cards." });
+FS.tag("Transformation", { text: "A rare TF card: it progresses your form or your affinity for it, or transforms you further. Marked with a Transformation frame." });
 FS.tag("Unwanted", { text: "You didn't pick this card. It took a slot, and it is not doing you any favours." });
 FS.tag("Item", { text: "From your pack. Playing it uses one up." });
 FS.tag("Gear", { text: "This card belongs to an item. Put the item away and the card goes with it, just as it is." });
@@ -1155,6 +1193,14 @@ FS.tag("Demon", { text: "Demonic. Demon's Brand makes these hit you harder, and 
 FS.tag("Rat", { text: "Rat-kind. Quick and dirty." });
 FS.tag("Stag", { text: "Stag-kind. Antlers and pride." });
 FS.tag("Corvid", { text: "Corvid-kind. Clever and grabby." });
+FS.tag("Goblin", { text: "Goblin-kind. Swarms and dirty tricks." });
+FS.tag("Fennec", { text: "Fennec-kind. Cunning and hypnotic." });
+FS.tag("Gnoll", { text: "Gnoll-kind. A laughing pack." });
+FS.tag("Otter", { text: "Otter-kind. Slippery and playful." });
+FS.tag("Pig", { text: "Pig-kind. Mud, snout and rush." });
+FS.tag("Seal", { text: "Seal-kind. Blubber and slick dodge." });
+FS.tag("Eel", { text: "Eel-kind. Coil and shock." });
+FS.tag("Walrus", { text: "Walrus-kind. Tusks and bulk." });
 FS.tag("Cow", { scaleSp: "bull", per: 2, cap: 2, text: "Of the herd. +1 per 2 cow parts the user has (up to +2)." });
 FS.tag("Musk", { text: "A scent. Lust that hangs in the air." });
 FS.tag("Bimbo", { text: "Empty-headed and pleased about it." });
@@ -1908,7 +1954,9 @@ FS.trait("gold_ring", { name: "gold ring", desc: `(placeholder) A small gold rin
 FS.trait("slob", { name: "slob", stats: { charm: -1 }, desc: `(placeholder) Clothes never stay on this body for long.`,
   strips: { chance: 0.03, text: "(placeholder) You absently peel off your [item] and leave it in your pack. It's too hot for it anyway." } });
 CUR_FILE = "content/parts/walrus.js";
-// The walrus species (Phase C): a walrus bull, huge, tusked, wrinkled, with a thick blubbery build. Source: the Walrus Bull (content/enemies/walrus_bull.js), a sea ambush near the wrecks.
+// The walrus species: a walrus bull, huge and tusked. It reuses seal parts for skin, flippers, body and tail (weighted CoC-style odds: lowerBody is usually
+// seal legs, sometimes unique walrus bulk). Unique walrus bits are the head, tusks, bulk legs, obese torso and walrus (bull) genitals. The covering / arms / tail
+// walrus part defs stay so old saves don't break; new TFs and the form preset use seal. Source: the Walrus Bull (content/enemies/walrus_bull.js).
 // Placeholder descs. The tusks sit in the horns slot but are NOT tagged horned (no horn scenes fire). Slow on land ("slow" tag), fat, strong.
 FS.part("head", "walrus", { name: "walrus head", noun: "face", species: "walrus", tags: ["walrus", "whiskered"],
     desc: `[placeholder] Your face is broad and heavy, with a bristling whiskered muzzle, small deep-set eyes and a thick, wrinkled brow.`,
@@ -1916,14 +1964,14 @@ FS.part("head", "walrus", { name: "walrus head", noun: "face", species: "walrus"
 FS.part("covering", "walrus", { name: "wrinkled hide", noun: "hide", color: "pink-brown", species: "walrus", tags: ["walrus", "slick", "furred"],
     desc: `[placeholder] Thick, wrinkled, pink-brown hide, sparsely furred, lies over a deep layer of blubber.`,
     tf: `[placeholder] Your skin thickens into a wrinkled pink-brown hide, the fur thinning to a short bristle.` });
-FS.part("arms", "walrus", { name: "walrus flippers", noun: "flippers", species: "walrus", tags: ["walrus", "flippered"], cards: ["Tusk Jab"],
+FS.part("arms", "walrus", { name: "walrus flippers", noun: "flippers", species: "walrus", tags: ["walrus", "flippered"],
     desc: `[placeholder] Your arms are thick and strong and end in broad, wrinkled flippers.`,
     tf: `[placeholder] Your arms thicken and your hands spread into broad, wrinkled flippers.` });
-FS.part("lowerBody", "walrus", { name: "walrus legs", noun: "legs", species: "walrus", tags: ["walrus", "aquatic", "slow", "fat"], heightMod: 0,
-    desc: `[placeholder] Your legs are thick, short and heavy, ending in broad flipper-feet; on land you lumber.`,
-    tf: `[placeholder] Your legs thicken and shorten, your feet spreading into heavy flippers.`,
+FS.part("lowerBody", "walrus", { name: "walrus bulk legs", noun: "legs", species: "walrus", tags: ["walrus", "aquatic", "slow", "fat"], heightMod: 0, hpMod: 4,
+    desc: `[placeholder] Your legs are massively thick and short, packed with bulk, ending in broad flipper-feet; on land you lumber.`,
+    tf: `[placeholder] Your legs thicken into heavy walrus bulk, shortening, your feet spreading into huge flippers.`,
     passives: [{ id: "bulk", text: "Bulk: start every combat with 4 block.", mods: { openBlock: 4 } }] });
-FS.part("horns", "walrus", { name: "walrus tusks", noun: "tusks", species: "walrus", tags: ["walrus", "tusked"],
+FS.part("horns", "walrus", { name: "walrus tusks", noun: "tusks", species: "walrus", tags: ["walrus", "tusked"], cards: ["Tusk Jab"],
     desc: `[placeholder] Two long ivory tusks curve down from your upper lip.`,
     tf: `[placeholder] Two long ivory tusks push down out of your upper lip.` });
 FS.part("tail", "walrus", { name: "walrus tail", noun: "tail", species: "walrus", tags: ["walrus", "tailed"],
@@ -1940,8 +1988,9 @@ FS.species("walrus", {
   shape: {"girth":0.3,"ball":0.35,"flare":1,"flareName":""},
   tfPriority: ["horns","head","covering","arms","lowerBody","tail","wings","genitals"],
   form: { name: "Walrus-morph", species: "walrus", height: 200, torso: "obese",
-            parts: { head: "walrus", covering: "walrus", arms: "walrus", lowerBody: "walrus", tail: "walrus", horns: "walrus", wings: "none" },
-            desc: "Huge, tusked and slow on land." },
+            parts: { head: "walrus", covering: "seal", arms: "seal", lowerBody: "seal", tail: "seal", horns: "walrus", wings: "none" },
+            partOdds: { lowerBody: [{ id: "seal", w: 3 }, { id: "walrus", w: 1 }] },
+            desc: "Huge, tusked and slow on land. A seal body with walrus tusks, bulk and bull genitals." },
   relieve: {
     cock: ["[placeholder] You work your thick walrus cock out of its sheath and stroke it slow and heavy, [cockadj] and [girthadj]."],
     pussy: ["[placeholder] You rub your thick-lipped walrus pussy with a flipper until your belly shakes."],
@@ -2029,26 +2078,24 @@ FS.card("Hoof Stamp", { tags: ["Cow"], replaces: "Guard", fx: [{ k: "dmg", n: 8 
 FS.card("Titty Squeeze", { tags: ["Cow", "Milk"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }, { k: "selfLust", n: 3 }, { k: "heal", n: 4 }], text: "Apply 12 lust. Gain 3 lust. Heal 4." });
 FS.card("Herd Call", { tags: ["Cow", "Conditioning"], replaces: "Focus", cd: 2, fx: [{ k: "mental", n: 7 }, { k: "lust", n: 5 }], text: "Erode 7 Mental. Apply 5 lust. Cooldown 2." });
 CUR_FILE = "content/cards/form_tf.js";
-// Species-set cards (DECK_RULES: 2 parts of a species, Surges at 4): effect + TF pressure on that form. 3 pressure converts one more part.
-// sp: the species these belong to (curse mods like cardBonus_demon add to their first number).
+// Rare TF cards: they progress your state in a form (pressure toward that species; 3 pressure converts another part) or deepen affinity.
+// Marked with tf: true (Transformation frame, band and tag). Names are prefixed "TF:" so they read clearly in the deck.
+// Species attack and utility cards must not add pressure; those live in content/cards/species.js and content/cards/sea_tf.js.
+// Unlock at 3+ parts of the species (DECK_RULES). Placeholder numbers and text.
 
-FS.card("Rat Strike", { tf: true, sp: "rat", replaces: "Strike", fx: [{ k: "dmg", n: 10, scale: { sp: "rat", n: 1 } }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 10 damage, +1 per rat part (up to +4). +1 rat pressure." });
-FS.card("Rat Tease", { tf: true, sp: "rat", replaces: "Flirt", fx: [{ k: "lust", n: 8, scale: { sp: "rat", n: 1 } }, { k: "selfLust", n: 3 }, { k: "pressure", form: "rat", n: 1 }], text: "Apply 8 lust, +1 per rat part (up to +4). Gain 3 lust. +1 rat pressure." });
-FS.card("Demon Strike", { tf: true, sp: "demon", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "demon", n: 1 } }, { k: "block", n: 3 }, { k: "pressure", form: "demon", n: 1 }], text: "Deal 9 damage, +1 per demon part (up to +4). Gain 3 block. +1 demon pressure." });
-FS.card("Demon Tease", { tags: ["Hex"], tf: true, sp: "demon", replaces: "Flirt", fx: [{ k: "lust", n: 12, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 4 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 12 lust, +1 per demon part (up to +4). Gain 4 lust. +1 demon pressure." });
-FS.card("Stag Strike", { tf: true, sp: "stag", replaces: "Strike", fx: [{ k: "dmg", n: 12, scale: { sp: "stag", n: 1 } }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 12 damage, +1 per stag part (up to +4). +1 stag pressure." });
-FS.card("Corvid Strike", { tf: true, sp: "corvid", replaces: "Strike", fx: [{ k: "dmg", n: 7, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 7 damage, +1 per corvid part (up to +4). Draw 1. +1 corvid pressure." });
-FS.card("Rat Surge", { tf: true, sp: "rat", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 14, scale: { sp: "rat", n: 1 } }, { k: "lust", n: 6 }, { k: "pressure", form: "rat", n: 1 }], text: "Deal 14 damage, +1 per rat part (up to +4). Apply 6 lust. +1 rat pressure. Cooldown 2." });
-FS.card("Demon Surge", { tags: ["Hex"], tf: true, sp: "demon", replaces: "Guard", cd: 2, fx: [{ k: "lust", n: 14, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }, { k: "pressure", form: "demon", n: 1 }], text: "Apply 14 lust, +1 per demon part (up to +4). Gain 5 lust. +1 demon pressure. Cooldown 2." });
-FS.card("Stag Surge", { tf: true, sp: "stag", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 16, scale: { sp: "stag", n: 1 } }, { k: "block", n: 5 }, { k: "pressure", form: "stag", n: 1 }], text: "Deal 16 damage, +1 per stag part (up to +4). Gain 5 block. +1 stag pressure. Cooldown 2." });
-FS.card("Corvid Surge", { tf: true, sp: "corvid", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 8, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 2 }, { k: "pressure", form: "corvid", n: 1 }], text: "Deal 8 damage, +1 per corvid part (up to +4). Draw 2. +1 corvid pressure. Cooldown 2." });
-
-// One TF card per later species, and only while that species is the body's main one (DECK_RULES cond mainSpecies). The older rat, demon, stag and corvid sets (Strike, Tease, Surge above) are unchanged. Generic foe/self pressure cards were removed: shapeshifting comes later through a dedicated form.
-FS.card("Goblin Strike", { tf: true, sp: "goblin", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "goblin", n: 1 } }, { k: "draw", n: 1 }, { k: "pressure", form: "goblin", n: 1 }], text: "Deal 9 damage, +1 per goblin part (up to +4). Draw 1. +1 goblin pressure." });
-FS.card("Fennec Strike", { tf: true, sp: "fennec", replaces: "Strike", fx: [{ k: "dmg", n: 7, scale: { sp: "fennec", n: 1 } }, { k: "lust", n: 4 }, { k: "pressure", form: "fennec", n: 1 }], text: "Deal 7 damage, +1 per fennec part (up to +4). Apply 4 lust. +1 fennec pressure." });
-FS.card("Gnoll Strike", { tf: true, sp: "gnoll", replaces: "Strike", fx: [{ k: "dmg", n: 12, scale: { sp: "gnoll", n: 1 } }, { k: "selfLust", n: 2 }, { k: "pressure", form: "gnoll", n: 1 }], text: "Deal 12 damage, +1 per gnoll part (up to +4). Gain 2 lust. +1 gnoll pressure." });
-FS.card("Otter Strike", { tf: true, sp: "otter", replaces: "Strike", fx: [{ k: "dmg", n: 8, scale: { sp: "otter", n: 1 } }, { k: "block", n: 3 }, { k: "pressure", form: "otter", n: 1 }], text: "Deal 8 damage, +1 per otter part (up to +4). Gain 3 block. +1 otter pressure." });
-FS.card("Pig Strike", { tf: true, sp: "pig", replaces: "Strike", fx: [{ k: "dmg", n: 10, scale: { sp: "pig", n: 1 } }, { k: "lust", n: 3 }, { k: "pressure", form: "pig", n: 1 }], text: "Deal 10 damage, +1 per pig part (up to +4). Apply 3 lust. +1 pig pressure." });
+FS.card("TF: Nest Urge", { tf: true, sp: "rat", replaces: "Focus", fx: [{ k: "lust", n: 5 }, { k: "pressure", form: "rat", n: 2 }], text: "[placeholder] Apply 5 lust. +2 rat pressure." });
+FS.card("TF: Hellward", { tf: true, tags: ["Hex"], sp: "demon", replaces: "Focus", fx: [{ k: "selfLust", n: 4 }, { k: "pressure", form: "demon", n: 2 }], text: "[placeholder] Gain 4 lust. +2 demon pressure." });
+FS.card("TF: Rut Deepens", { tf: true, sp: "stag", replaces: "Focus", fx: [{ k: "block", n: 5 }, { k: "pressure", form: "stag", n: 2 }], text: "[placeholder] Gain 5 block. +2 stag pressure." });
+FS.card("TF: Molting Urge", { tf: true, sp: "corvid", replaces: "Focus", fx: [{ k: "draw", n: 1 }, { k: "pressure", form: "corvid", n: 2 }], text: "[placeholder] Draw 1. +2 corvid pressure." });
+FS.card("TF: Green Spread", { tf: true, sp: "goblin", replaces: "Focus", fx: [{ k: "draw", n: 1 }, { k: "pressure", form: "goblin", n: 2 }], text: "[placeholder] Draw 1. +2 goblin pressure." });
+FS.card("TF: Foxfire", { tf: true, tags: ["Hypnosis"], sp: "fennec", replaces: "Focus", fx: [{ k: "mental", n: 4 }, { k: "pressure", form: "fennec", n: 2 }], text: "[placeholder] Erode 4 Mental. +2 fennec pressure." });
+FS.card("TF: Pack Mark", { tf: true, sp: "gnoll", replaces: "Focus", fx: [{ k: "lust", n: 5 }, { k: "selfLust", n: 3 }, { k: "pressure", form: "gnoll", n: 2 }], text: "[placeholder] Apply 5 lust. Gain 3 lust. +2 gnoll pressure." });
+FS.card("TF: River Take", { tf: true, sp: "otter", replaces: "Focus", fx: [{ k: "block", n: 5 }, { k: "pressure", form: "otter", n: 2 }], text: "[placeholder] Gain 5 block. +2 otter pressure." });
+FS.card("TF: Stybound", { tf: true, sp: "pig", replaces: "Focus", fx: [{ k: "lust", n: 6 }, { k: "pressure", form: "pig", n: 2 }], text: "[placeholder] Apply 6 lust. +2 pig pressure." });
+FS.card("TF: Blubber In", { tf: true, sp: "seal", replaces: "Focus", fx: [{ k: "block", n: 6 }, { k: "pressure", form: "seal", n: 2 }], text: "[placeholder] Gain 6 block. +2 seal pressure." });
+FS.card("TF: Current Pull", { tf: true, sp: "eel", replaces: "Focus", fx: [{ k: "lust", n: 5 }, { k: "pressure", form: "eel", n: 2 }], text: "[placeholder] Apply 5 lust. +2 eel pressure." });
+FS.card("TF: Tusk Growth", { tf: true, sp: "walrus", replaces: "Focus", fx: [{ k: "block", n: 6 }, { k: "pressure", form: "walrus", n: 2 }], text: "[placeholder] Gain 6 block. +2 walrus pressure." });
+FS.card("TF: Herd Deepens", { tf: true, tags: ["Cow"], sp: "bull", replaces: "Focus", fx: [{ k: "lust", n: 5 }, { k: "pressure", form: "bull", n: 2 }], text: "[placeholder] Apply 5 lust. +2 cow pressure." });
 CUR_FILE = "content/cards/gear.js";
 // Gear cards: each item's skill pool (content/items/). Ranged uses Luck for damage; the hammer's are Physical (Might).
 FS.card("Perfect Shot", { tags: ["Ranged"], fx: [{ k: "dmg", n: 10, pierce: true }], text: "Deal 10 damage. Ignores block." });
@@ -2067,19 +2114,98 @@ FS.card("Giggle", { junk: true, tags: ["Bimbo"], fx: [{ k: "selfLust", n: 3 }, {
 FS.card("Blow a Kiss", { tags: ["Bimbo"], fx: [{ k: "lust", n: 9 }, { k: "selfLust", n: 2 }], text: "[placeholder] Apply 9 lust. Gain 2 lust." });
 FS.card("Airhead", { junk: true, tags: ["Bimbo"], fx: [{ k: "block", n: 2 }, { k: "selfMental", n: -3 }], text: "[placeholder] Gain 2 block. Lose 3 Mental. What were you doing?" });
 CUR_FILE = "content/cards/sea_tf.js";
-// Phase C species cards: Strike (one card per species, DECK_RULES cond mainSpecies; Surges were dropped) and the pool cards (content/pools/seal.js, eel.js, walrus.js). Placeholder numbers.
-FS.card("Seal Strike", { tf: true, sp: "seal", replaces: "Strike", fx: [{ k: "dmg", n: 6, scale: { sp: "seal", n: 1 } }, { k: "block", n: 5 }, { k: "pressure", form: "seal", n: 1 }], text: "Deal 6 damage, +1 per seal part (up to +4). Gain 5 block. +1 seal pressure." });
-FS.card("Eel Strike", { tf: true, sp: "eel", replaces: "Strike", fx: [{ k: "dmg", n: 8, scale: { sp: "eel", n: 1 } }, { k: "lust", n: 3 }, { k: "pressure", form: "eel", n: 1 }], text: "Deal 8 damage, +1 per eel part (up to +4). Apply 3 lust. +1 eel pressure." });
-FS.card("Walrus Strike", { tf: true, sp: "walrus", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "walrus", n: 1 } }, { k: "block", n: 4 }, { k: "pressure", form: "walrus", n: 1 }], text: "Deal 9 damage, +1 per walrus part (up to +4). Gain 4 block. +1 walrus pressure." });
-// pool cards (mutations a seal / eel / walrus body turns your cards into)
-FS.card("Flipper Slap", { fx: [{ k: "dmg", n: 8 }, { k: "lust", n: 3 }], text: "[placeholder] Deal 8 damage. Apply 3 lust." });
-FS.card("Blubber Wall", { fx: [{ k: "block", n: 11 }], text: "[placeholder] Gain 11 block." });
-FS.card("Slick Slide", { fx: [{ k: "block", n: 5 }, { k: "draw", n: 1 }], text: "[placeholder] Gain 5 block. Draw 1." });
-FS.card("Coil", { fx: [{ k: "block", n: 6 }, { k: "weaken" }], text: "[placeholder] Gain 6 block. The target's next attack deals half." });
-FS.card("Static Kiss", { fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 9 }], text: "[placeholder] Deal 5 damage. Apply 9 lust." });
-FS.card("Tusk Jab", { fx: [{ k: "dmg", n: 11 }], text: "[placeholder] Deal 11 damage." });
-FS.card("Tusk Bellow", { fx: [{ k: "block", n: 5 }, { k: "weaken" }], text: "[placeholder] Gain 5 block. The target's next attack deals half." });
-FS.card("Haul Out", { cd: 2, fx: [{ k: "block", n: 12 }, { k: "heal", n: 3 }], text: "[placeholder] Gain 12 block. Heal 3. Cooldown 2." });
+// Sea species utility cards (seal / eel / walrus pools). Strikes, Surges and TF cards live in content/cards/species.js and form_tf.js.
+// Placeholder numbers. These are attack / utility: no tf flag, no pressure.
+
+FS.card("Flipper Slap", { sp: "seal", fx: [{ k: "dmg", n: 8 }, { k: "lust", n: 3 }], text: "[placeholder] Deal 8 damage. Apply 3 lust." });
+FS.card("Blubber Wall", { sp: "seal", fx: [{ k: "block", n: 11 }], text: "[placeholder] Gain 11 block." });
+FS.card("Slick Slide", { sp: "seal", fx: [{ k: "block", n: 5 }, { k: "draw", n: 1 }], text: "[placeholder] Gain 5 block. Draw 1." });
+FS.card("Seal Bark", { tags: ["Mental"], sp: "seal", fx: [{ k: "mental", n: 6 }, { k: "block", n: 5 }], text: "[placeholder] Erode 6 Mental. Gain 5 block." });
+FS.card("Coil", { sp: "eel", fx: [{ k: "block", n: 6 }, { k: "weaken" }], text: "[placeholder] Gain 6 block. The target's next attack deals half." });
+FS.card("Static Kiss", { sp: "eel", fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 9 }], text: "[placeholder] Deal 5 damage. Apply 9 lust." });
+FS.card("Spark Lash", { sp: "eel", fx: [{ k: "dmg", n: 9 }, { k: "weaken" }], text: "[placeholder] Deal 9 damage. The target's next attack deals half." });
+FS.card("Slip Through", { sp: "eel", fx: [{ k: "block", n: 6 }, { k: "skip" }], text: "[placeholder] Gain 6 block. The target skips their next move." });
+FS.card("Tusk Jab", { sp: "walrus", fx: [{ k: "dmg", n: 11 }], text: "[placeholder] Deal 11 damage." });
+FS.card("Tusk Bellow", { sp: "walrus", fx: [{ k: "block", n: 5 }, { k: "weaken" }], text: "[placeholder] Gain 5 block. The target's next attack deals half." });
+FS.card("Haul Out", { sp: "walrus", cd: 2, fx: [{ k: "block", n: 12 }, { k: "heal", n: 3 }], text: "[placeholder] Gain 12 block. Heal 3. Cooldown 2." });
+FS.card("Beach Slam", { sp: "walrus", fx: [{ k: "dmg", n: 10 }, { k: "block", n: 5 }, { k: "selfLust", n: 2 }], text: "[placeholder] Deal 10 damage. Gain 5 block. Gain 2 lust." });
+CUR_FILE = "content/cards/species.js";
+// Species attack and utility sets (about 4–6 themed cards each). Unlocked by part count (DECK_RULES / pools), not only when the species is your main one.
+// These are NOT TF cards: no tf flag, no pressure. Rare form-progress cards live in content/cards/form_tf.js.
+// Surges replace Guard at 4 parts. Placeholder text on new cards; Strike / Surge numbers match the restored sets.
+
+// ---- rat
+FS.card("Rat Strike", { sp: "rat", replaces: "Strike", fx: [{ k: "dmg", n: 10, scale: { sp: "rat", n: 1 } }], text: "Deal 10 damage, +1 per rat part (up to +4)." });
+FS.card("Rat Tease", { sp: "rat", replaces: "Flirt", fx: [{ k: "lust", n: 8, scale: { sp: "rat", n: 1 } }, { k: "selfLust", n: 3 }], text: "Apply 8 lust, +1 per rat part (up to +4). Gain 3 lust." });
+FS.card("Gutter Bite", { sp: "rat", fx: [{ k: "dmg", n: 8 }, { k: "draw", n: 1 }], text: "[placeholder] Deal 8 damage. Draw 1." });
+FS.card("Swarm Scurry", { sp: "rat", fx: [{ k: "block", n: 4 }, { k: "draw", n: 2 }], text: "[placeholder] Gain 4 block. Draw 2." });
+FS.card("Rat Surge", { sp: "rat", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 14, scale: { sp: "rat", n: 1 } }, { k: "lust", n: 6 }], text: "Deal 14 damage, +1 per rat part (up to +4). Apply 6 lust. Cooldown 2." });
+
+// ---- demon
+FS.card("Demon Strike", { sp: "demon", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "demon", n: 1 } }, { k: "block", n: 3 }], text: "Deal 9 damage, +1 per demon part (up to +4). Gain 3 block." });
+FS.card("Demon Tease", { tags: ["Hex"], sp: "demon", replaces: "Flirt", fx: [{ k: "lust", n: 12, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 4 }], text: "Apply 12 lust, +1 per demon part (up to +4). Gain 4 lust." });
+FS.card("Spade Lash", { tags: ["Hex"], sp: "demon", fx: [{ k: "dmg", n: 8 }, { k: "weaken" }], text: "[placeholder] Deal 8 damage. The target's next attack deals half." });
+FS.card("Soul Hook", { tags: ["Hex", "Mental"], sp: "demon", fx: [{ k: "mental", n: 6 }, { k: "lust", n: 5 }, { k: "selfLust", n: 3 }], text: "[placeholder] Erode 6 Mental. Apply 5 lust. Gain 3 lust." });
+FS.card("Demon Surge", { tags: ["Hex"], sp: "demon", replaces: "Guard", cd: 2, fx: [{ k: "lust", n: 14, scale: { sp: "demon", n: 1 } }, { k: "selfLust", n: 5 }], text: "Apply 14 lust, +1 per demon part (up to +4). Gain 5 lust. Cooldown 2." });
+
+// ---- stag
+FS.card("Stag Strike", { sp: "stag", replaces: "Strike", fx: [{ k: "dmg", n: 12, scale: { sp: "stag", n: 1 } }], text: "Deal 12 damage, +1 per stag part (up to +4)." });
+FS.card("Rut Display", { sp: "stag", replaces: "Flirt", fx: [{ k: "lust", n: 8, scale: { sp: "stag", n: 1 } }, { k: "block", n: 4 }], text: "[placeholder] Apply 8 lust, +1 per stag part (up to +4). Gain 4 block." });
+FS.card("Antler Catch", { sp: "stag", fx: [{ k: "dmg", n: 10 }, { k: "weaken" }], text: "[placeholder] Deal 10 damage. The target's next attack deals half." });
+FS.card("Stag Surge", { sp: "stag", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 16, scale: { sp: "stag", n: 1 } }, { k: "block", n: 5 }], text: "Deal 16 damage, +1 per stag part (up to +4). Gain 5 block. Cooldown 2." });
+
+// ---- corvid
+FS.card("Corvid Strike", { sp: "corvid", replaces: "Strike", fx: [{ k: "dmg", n: 7, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 1 }], text: "Deal 7 damage, +1 per corvid part (up to +4). Draw 1." });
+FS.card("Beak Pick", { sp: "corvid", fx: [{ k: "dmg", n: 6 }, { k: "draw", n: 1 }], text: "[placeholder] Deal 6 damage. Draw 1." });
+FS.card("Mocking Call", { tags: ["Mental"], sp: "corvid", fx: [{ k: "mental", n: 6 }, { k: "lust", n: 4 }], text: "[placeholder] Erode 6 Mental. Apply 4 lust." });
+FS.card("Wing Buffet", { sp: "corvid", fx: [{ k: "block", n: 8 }, { k: "weaken" }], text: "[placeholder] Gain 8 block. The target's next attack deals half." });
+FS.card("Corvid Surge", { sp: "corvid", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 8, scale: { sp: "corvid", n: 1 } }, { k: "draw", n: 2 }], text: "Deal 8 damage, +1 per corvid part (up to +4). Draw 2. Cooldown 2." });
+
+// ---- goblin (swarm and dirty tricks)
+FS.card("Goblin Strike", { sp: "goblin", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "goblin", n: 1 } }, { k: "draw", n: 1 }], text: "Deal 9 damage, +1 per goblin part (up to +4). Draw 1." });
+FS.card("Dirty Trick", { sp: "goblin", fx: [{ k: "dmg", n: 6 }, { k: "weaken" }, { k: "draw", n: 1 }], text: "[placeholder] Deal 6 damage. The target's next attack deals half. Draw 1." });
+FS.card("Nasty Flask", { tags: ["Potion"], sp: "goblin", fx: [{ k: "dmg", n: 9 }, { k: "lust", n: 3 }], text: "[placeholder] Deal 9 damage. Apply 3 lust." });
+FS.card("Swarm Poke", { sp: "goblin", fx: [{ k: "dmg", n: 7, scale: { sp: "goblin", n: 1 } }, { k: "draw", n: 1 }], text: "[placeholder] Deal 7 damage, +1 per goblin part (up to +4). Draw 1." });
+FS.card("Goblin Surge", { sp: "goblin", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 12, scale: { sp: "goblin", n: 1 } }, { k: "block", n: 4 }], text: "Deal 12 damage, +1 per goblin part (up to +4). Gain 4 block. Cooldown 2." });
+
+// ---- fennec (hypnosis and cunning)
+FS.card("Fennec Strike", { sp: "fennec", replaces: "Strike", fx: [{ k: "dmg", n: 7, scale: { sp: "fennec", n: 1 } }, { k: "lust", n: 4 }], text: "Deal 7 damage, +1 per fennec part (up to +4). Apply 4 lust." });
+FS.card("Fox Stare", { tags: ["Hypnosis", "Mental"], sp: "fennec", fx: [{ k: "mental", n: 7 }, { k: "lust", n: 5 }], text: "[placeholder] Erode 7 Mental. Apply 5 lust." });
+FS.card("Ear Flick", { sp: "fennec", fx: [{ k: "block", n: 5 }, { k: "draw", n: 1 }], text: "[placeholder] Gain 5 block. Draw 1." });
+FS.card("Dust Charm", { tags: ["Hypnosis"], sp: "fennec", fx: [{ k: "lust", n: 8 }, { k: "skip" }], text: "[placeholder] Apply 8 lust. The target skips their next move." });
+FS.card("Fennec Surge", { sp: "fennec", replaces: "Guard", cd: 2, fx: [{ k: "lust", n: 14, scale: { sp: "fennec", n: 1 } }, { k: "selfLust", n: 4 }], text: "Apply 14 lust, +1 per fennec part (up to +4). Gain 4 lust. Cooldown 2." });
+
+// ---- gnoll (hyena laugh and pack bite)
+FS.card("Gnoll Strike", { sp: "gnoll", replaces: "Strike", fx: [{ k: "dmg", n: 12, scale: { sp: "gnoll", n: 1 } }, { k: "selfLust", n: 2 }], text: "Deal 12 damage, +1 per gnoll part (up to +4). Gain 2 lust." });
+FS.card("Hyena Laugh", { tags: ["Mental"], sp: "gnoll", fx: [{ k: "mental", n: 7 }, { k: "weaken" }, { k: "selfLust", n: 2 }], text: "[placeholder] Erode 7 Mental. The target's next attack deals half. Gain 2 lust." });
+FS.card("Pack Bite", { sp: "gnoll", fx: [{ k: "dmg", n: 11 }, { k: "lust", n: 4 }], text: "[placeholder] Deal 11 damage. Apply 4 lust." });
+FS.card("Carrion Grin", { sp: "gnoll", fx: [{ k: "heal", n: 5 }, { k: "lust", n: 6 }], text: "[placeholder] Heal 5. Apply 6 lust." });
+FS.card("Gnoll Surge", { sp: "gnoll", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 17, scale: { sp: "gnoll", n: 1 } }, { k: "selfLust", n: 4 }], text: "Deal 17 damage, +1 per gnoll part (up to +4). Gain 4 lust. Cooldown 2." });
+
+// ---- otter
+FS.card("Otter Strike", { sp: "otter", replaces: "Strike", fx: [{ k: "dmg", n: 8, scale: { sp: "otter", n: 1 } }, { k: "block", n: 3 }], text: "Deal 8 damage, +1 per otter part (up to +4). Gain 3 block." });
+FS.card("River Twist", { sp: "otter", fx: [{ k: "block", n: 6 }, { k: "draw", n: 1 }], text: "[placeholder] Gain 6 block. Draw 1." });
+FS.card("Playful Tumble", { sp: "otter", replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 4 }], text: "[placeholder] Apply 8 lust. Gain 4 block." });
+FS.card("Otter Slide", { sp: "otter", fx: [{ k: "block", n: 7 }, { k: "weaken" }], text: "[placeholder] Gain 7 block. The target's next attack deals half." });
+FS.card("Otter Surge", { sp: "otter", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 11, scale: { sp: "otter", n: 1 } }, { k: "block", n: 6 }], text: "Deal 11 damage, +1 per otter part (up to +4). Gain 6 block. Cooldown 2." });
+
+// ---- pig
+FS.card("Pig Strike", { sp: "pig", replaces: "Strike", fx: [{ k: "dmg", n: 10, scale: { sp: "pig", n: 1 } }, { k: "lust", n: 3 }], text: "Deal 10 damage, +1 per pig part (up to +4). Apply 3 lust." });
+FS.card("Mud Wallow", { sp: "pig", fx: [{ k: "block", n: 8 }, { k: "heal", n: 3 }, { k: "selfLust", n: 2 }], text: "[placeholder] Gain 8 block. Heal 3. Gain 2 lust." });
+FS.card("Truffle Snuff", { sp: "pig", fx: [{ k: "draw", n: 2 }, { k: "lust", n: 4 }], text: "[placeholder] Draw 2. Apply 4 lust." });
+FS.card("Hog Slam", { sp: "pig", fx: [{ k: "dmg", n: 12 }, { k: "weaken" }], text: "[placeholder] Deal 12 damage. The target's next attack deals half." });
+FS.card("Pig Surge", { sp: "pig", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 13, scale: { sp: "pig", n: 1 } }, { k: "lust", n: 7 }], text: "Deal 13 damage, +1 per pig part (up to +4). Apply 7 lust. Cooldown 2." });
+
+// ---- bull / cow (Horn Sweep is new; Hoof Stamp, Titty Squeeze, Herd Call stay in content/cards/cow.js)
+FS.card("Horn Sweep", { tags: ["Cow"], sp: "bull", fx: [{ k: "dmg", n: 10 }, { k: "weaken" }], text: "[placeholder] Deal 10 damage. The target's next attack deals half." });
+
+// ---- sea strikes and surges (pool utilities stay in content/cards/sea_tf.js)
+FS.card("Seal Strike", { sp: "seal", replaces: "Strike", fx: [{ k: "dmg", n: 6, scale: { sp: "seal", n: 1 } }, { k: "block", n: 5 }], text: "Deal 6 damage, +1 per seal part (up to +4). Gain 5 block." });
+FS.card("Seal Surge", { sp: "seal", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 9, scale: { sp: "seal", n: 1 } }, { k: "block", n: 9 }], text: "Deal 9 damage, +1 per seal part (up to +4). Gain 9 block. Cooldown 2." });
+FS.card("Eel Strike", { sp: "eel", replaces: "Strike", fx: [{ k: "dmg", n: 8, scale: { sp: "eel", n: 1 } }, { k: "lust", n: 3 }], text: "Deal 8 damage, +1 per eel part (up to +4). Apply 3 lust." });
+FS.card("Eel Surge", { sp: "eel", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 10, scale: { sp: "eel", n: 1 } }, { k: "block", n: 5 }, { k: "weaken" }], text: "Deal 10 damage, +1 per eel part (up to +4). Gain 5 block. The target's next attack deals half. Cooldown 2." });
+FS.card("Walrus Strike", { sp: "walrus", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "walrus", n: 1 } }, { k: "block", n: 4 }], text: "Deal 9 damage, +1 per walrus part (up to +4). Gain 4 block." });
+FS.card("Walrus Surge", { sp: "walrus", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 13, scale: { sp: "walrus", n: 1 } }, { k: "block", n: 7 }], text: "Deal 13 damage, +1 per walrus part (up to +4). Gain 7 block. Cooldown 2." });
 CUR_FILE = "content/cards/takeover.js";
 // LUST TAKEOVER cards: never in the deck. As Lust climbs during a fight, ordinary cards in the hand and draw pile are swapped for these (see updateTakeover).
 // They revert when the fight ends. level = first takeover level that can produce it. needAny: only appears if the body has one of those tags.
@@ -2102,7 +2228,7 @@ CUR_FILE = "content/pools/cow.js";
 // The cow pool: cards a cow body can mutate your cards into (each card has its own need on top of the pool's). Hoof Stamp, Titty Squeeze and Herd Call are
 // DECK_RULES entries (src/constants.js) and join the same rolls; `becomes` names hand-written transitions that win when that card is hit.
 FS.pool("cow", { need: { spGte: ["bull", 1] }, form: "bull",
-  cards: [{ card: "Moo", need: { part: ["head", "bull"] } }, { card: "Udder Sway", need: { tag: "bigbust" } }],
+  cards: [{ card: "Moo", need: { part: ["head", "bull"] } }, { card: "Udder Sway", need: { tag: "bigbust" } }, "Horn Sweep"],
   becomes: { Focus: "Moo", Guard: "Udder Sway", Strike: "Hoof Stamp" } });
 CUR_FILE = "content/pools/demon.js";
 // The demon pool: lewd Hexes for a demon body. Demon Strike / Tease / Surge are DECK_RULES entries and join the same rolls.
@@ -2112,10 +2238,35 @@ CUR_FILE = "content/pools/lust.js";
 // The lust pool: anyone, while Lust runs high (so a max-Lust break can drop Throb in). Sticky: it stays until cleansed.
 FS.pool("lust", { need: { lustGte: 60 }, form: null, revert: false, cards: ["Throb"] });
 CUR_FILE = "content/pools/sea.js";
-// The seal, eel and walrus mutation pools (Phase C): what those bodies turn your cards into. Strike / Surge for each are DECK_RULES entries (src/constants.js).
-FS.pool("seal", { need: { spGte: ["seal", 1] }, form: "seal", cards: ["Flipper Slap", "Blubber Wall", "Slick Slide"], becomes: { Strike: "Flipper Slap", Guard: "Blubber Wall", Focus: "Slick Slide" } });
-FS.pool("eel", { need: { spGte: ["eel", 1] }, form: "eel", cards: ["Coil", "Static Kiss"], becomes: { Guard: "Coil", Flirt: "Static Kiss" } });
-FS.pool("walrus", { need: { spGte: ["walrus", 1] }, form: "walrus", cards: ["Tusk Jab", "Tusk Bellow", "Haul Out"], becomes: { Strike: "Tusk Jab", Focus: "Tusk Bellow", Guard: "Haul Out" } });
+// The seal, eel and walrus mutation pools: what those bodies turn your cards into. Strike / Surge / TF cards are DECK_RULES entries too.
+FS.pool("seal", { need: { spGte: ["seal", 1] }, form: "seal",
+  cards: ["Flipper Slap", "Blubber Wall", "Slick Slide", "Seal Bark"],
+  becomes: { Strike: "Flipper Slap", Guard: "Blubber Wall", Focus: "Slick Slide", Flirt: "Seal Bark" } });
+FS.pool("eel", { need: { spGte: ["eel", 1] }, form: "eel",
+  cards: ["Coil", "Static Kiss", "Spark Lash", "Slip Through"],
+  becomes: { Guard: "Coil", Flirt: "Static Kiss", Strike: "Spark Lash", Focus: "Slip Through" } });
+FS.pool("walrus", { need: { spGte: ["walrus", 1] }, form: "walrus",
+  cards: ["Tusk Jab", "Tusk Bellow", "Haul Out", "Beach Slam"],
+  becomes: { Strike: "Tusk Jab", Focus: "Tusk Bellow", Guard: "Haul Out" } });
+CUR_FILE = "content/pools/species.js";
+// Mutation pools for species-themed attack / utility cards. The body's own pool (c.sigPool) is rolled first (src/deck.js).
+// Strike / Surge / TF cards are also DECK_RULES entries and join the same rolls. need: 1+ part of the species.
+FS.pool("rat", { need: { spGte: ["rat", 1] }, form: "rat",
+  cards: ["Gutter Bite", "Swarm Scurry"], becomes: { Strike: "Gutter Bite", Focus: "Swarm Scurry" } });
+FS.pool("stag", { need: { spGte: ["stag", 1] }, form: "stag",
+  cards: ["Rut Display", "Antler Catch"], becomes: { Flirt: "Rut Display", Strike: "Antler Catch" } });
+FS.pool("corvid", { need: { spGte: ["corvid", 1] }, form: "corvid",
+  cards: ["Beak Pick", "Mocking Call", "Wing Buffet"], becomes: { Strike: "Beak Pick", Focus: "Mocking Call", Guard: "Wing Buffet" } });
+FS.pool("goblin", { need: { spGte: ["goblin", 1] }, form: "goblin",
+  cards: ["Dirty Trick", "Nasty Flask", "Swarm Poke"], becomes: { Strike: "Dirty Trick", Focus: "Nasty Flask" } });
+FS.pool("fennec", { need: { spGte: ["fennec", 1] }, form: "fennec",
+  cards: ["Fox Stare", "Ear Flick", "Dust Charm"], becomes: { Focus: "Fox Stare", Guard: "Ear Flick", Flirt: "Dust Charm" } });
+FS.pool("gnoll", { need: { spGte: ["gnoll", 1] }, form: "gnoll",
+  cards: ["Hyena Laugh", "Pack Bite", "Carrion Grin"], becomes: { Focus: "Hyena Laugh", Strike: "Pack Bite" } });
+FS.pool("otter", { need: { spGte: ["otter", 1] }, form: "otter",
+  cards: ["River Twist", "Playful Tumble", "Otter Slide"], becomes: { Guard: "River Twist", Flirt: "Playful Tumble" } });
+FS.pool("pig", { need: { spGte: ["pig", 1] }, form: "pig",
+  cards: ["Mud Wallow", "Truffle Snuff", "Hog Slam"], becomes: { Guard: "Mud Wallow", Focus: "Truffle Snuff", Strike: "Hog Slam" } });
 CUR_FILE = "content/games/chohan.js";
 // Gambling tier 2 (Phase C): cho-han in the tanuki parlour on the veranda. Call even (cho) or odd (han). Light mechanic: a streak (up to +3 wins in a row, +4 chance each) and "watch the dealer" (a free
 // scene choice that sets flag streak_chohan to 2 so the next call is a little better). Luck helps. One stake is on credit: a loss adds debt to Nuki (fx debt, cond debtGte).
@@ -4136,6 +4287,14 @@ const MIGRATIONS = [
     };
     saveBodies(s).forEach(clean);
     if (s.flags) delete s.flags.ship_wagered;
+    return s; } },
+  { from: 34, note: "v0.18: walrus shared slots (covering, arms, tail) become seal parts on a walrus-ish body; lowerBody stays if already walrus bulk", run: s => {
+    const map = { covering: "seal", arms: "seal", tail: "seal" };
+    saveBodies(s).forEach(c => {
+      if (!c || !c.parts) return;
+      if (c.parts.head !== "walrus" && c.parts.horns !== "walrus") return;
+      Object.keys(map).forEach(sl => { if (c.parts[sl] === "walrus") c.parts[sl] = map[sl]; });
+    });
     return s; } }
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
@@ -4420,6 +4579,9 @@ function derive(c) {
   if (tags.has("cock") && b.cockLen >= 10) passives.push({ id: "endow_cock", source: "endowments", text: "Impressive endowments: your lust attacks deal 10% more.", mods: { lustDealtPct: 10 } });
   if (b.breasts >= 7) passives.push({ id: "endow_bust", source: "endowments", text: "Heavy chest: lust attacks deal 10% more, but you take 10% more lust.", mods: { lustDealtPct: 10, lustTakenPct: 10 } });
   if ((tags.has("cock") && b.cockLen >= 16) || b.breasts >= 14 || b.ass >= 9) passives.push({ id: "unwieldy", source: "endowments", text: "Unwieldy: -1 block at the start of each turn.", mods: { startBlock: -1 } });
+  Object.keys(SPECIES_KIN).forEach(sp => {   // a form that reuses another species' parts (walrus uses seal body) counts those toward its total once it has a unique part
+    if ((species[sp] || 0) > 0) (SPECIES_KIN[sp] || []).forEach(k => { species[sp] += species[k] || 0; });
+  });
   Object.keys(species).forEach(sp => { if (sp !== "human" && species[sp] >= ATTUNE_PARTS) passives.push({ id: "attuned_" + sp, source: "attunement", text: `Attuned to the ${SPECIES_LABEL[sp]}: your ${sp} transformation cards add double pressure.`, mods: {} }); });
   const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
   return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus + LEVEL_HP * ((c.level || 1) - 1), bodyType: tags.has("taur") ? "taur" : "biped" };
@@ -4597,8 +4759,24 @@ function transformPart(c, slot, id, announce) {
   if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
   if (c === state.player) checkTfThresholds();
 }
-function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : (FORMS[formId].parts[slot] || (slot === "horns" ? "none" : undefined)); }   // a form with no horns entry has none
-function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && c.parts[slot] !== formTarget(c, formId, slot)); }
+// A form's target for a slot: form.parts[slot], or a weighted CoC-style list in form.partOdds[slot] ([{ id, w }, ...]). Genitals use the form's species.
+function formSlotOptions(c, formId, slot) {
+  const F = FORMS[formId]; if (!F) return [];
+  if (slot === "genitals") return [{ id: F.species + "_" + sexOf(c), w: 1 }];
+  if (F.partOdds && F.partOdds[slot] && F.partOdds[slot].length) return F.partOdds[slot];
+  const id = F.parts && F.parts[slot];
+  if (id) return [{ id, w: 1 }];
+  if (slot === "horns") return [{ id: "none", w: 1 }];
+  return [];
+}
+function formTarget(c, formId, slot) {
+  const opts = formSlotOptions(c, formId, slot).filter(o => o && PARTS[slot] && PARTS[slot][o.id]);
+  if (!opts.length) return slot === "horns" ? "none" : undefined;
+  if (opts.some(o => o.id === c.parts[slot])) return c.parts[slot];   // already a valid part for this form
+  const pick = weightedPick(opts);
+  return (pick && pick.id) || opts[0].id;
+}
+function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && !formSlotOptions(c, formId, slot).some(o => o.id === c.parts[slot])); }
 // ---- curses (permanent, carried in c.curses; swapped with the body)
 function curseAllowed(id) { return !!CURSES[id]; }
 const curseName = id => (CURSES[id] && CURSES[id].name) || id;   // display name (a placeholder id may have a separate name)
@@ -5344,7 +5522,7 @@ function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.
 const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Unwanted", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mental: "Mental" };
 const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8", mental: "\u2735" };
 // ---- card tags (keywords): the card's own `tags`, then tags read off what it does. Each has a rules line in TAGS (content/tags/); a few change numbers (tagRiders).
-const SP_TAG = { demon: "Demon", rat: "Rat", stag: "Stag", corvid: "Corvid", bull: "Cow", human: "Human" };
+const SP_TAG = { demon: "Demon", rat: "Rat", stag: "Stag", corvid: "Corvid", bull: "Cow", human: "Human", goblin: "Goblin", fennec: "Fennec", gnoll: "Gnoll", otter: "Otter", pig: "Pig", seal: "Seal", eel: "Eel", walrus: "Walrus" };
 function cardTags(id) {
   const c = CARDS[id], t = (c.tags || []).slice(), has = k => c.fx.some(f => f.k === k), add = x => { if (TAGS[x] && !t.includes(x)) t.push(x); };
   if (c.sp && SP_TAG[c.sp]) add(SP_TAG[c.sp]);

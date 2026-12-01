@@ -217,6 +217,14 @@ const MIGRATIONS = [
     };
     saveBodies(s).forEach(clean);
     if (s.flags) delete s.flags.ship_wagered;
+    return s; } },
+  { from: 34, note: "v0.18: walrus shared slots (covering, arms, tail) become seal parts on a walrus-ish body; lowerBody stays if already walrus bulk", run: s => {
+    const map = { covering: "seal", arms: "seal", tail: "seal" };
+    saveBodies(s).forEach(c => {
+      if (!c || !c.parts) return;
+      if (c.parts.head !== "walrus" && c.parts.horns !== "walrus") return;
+      Object.keys(map).forEach(sl => { if (c.parts[sl] === "walrus") c.parts[sl] = map[sl]; });
+    });
     return s; } }
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }

@@ -208,6 +208,9 @@ function derive(c) {
   if (tags.has("cock") && b.cockLen >= 10) passives.push({ id: "endow_cock", source: "endowments", text: "Impressive endowments: your lust attacks deal 10% more.", mods: { lustDealtPct: 10 } });
   if (b.breasts >= 7) passives.push({ id: "endow_bust", source: "endowments", text: "Heavy chest: lust attacks deal 10% more, but you take 10% more lust.", mods: { lustDealtPct: 10, lustTakenPct: 10 } });
   if ((tags.has("cock") && b.cockLen >= 16) || b.breasts >= 14 || b.ass >= 9) passives.push({ id: "unwieldy", source: "endowments", text: "Unwieldy: -1 block at the start of each turn.", mods: { startBlock: -1 } });
+  Object.keys(SPECIES_KIN).forEach(sp => {   // a form that reuses another species' parts (walrus uses seal body) counts those toward its total once it has a unique part
+    if ((species[sp] || 0) > 0) (SPECIES_KIN[sp] || []).forEach(k => { species[sp] += species[k] || 0; });
+  });
   Object.keys(species).forEach(sp => { if (sp !== "human" && species[sp] >= ATTUNE_PARTS) passives.push({ id: "attuned_" + sp, source: "attunement", text: `Attuned to the ${SPECIES_LABEL[sp]}: your ${sp} transformation cards add double pressure.`, mods: {} }); });
   const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
   return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus + LEVEL_HP * ((c.level || 1) - 1), bodyType: tags.has("taur") ? "taur" : "biped" };
@@ -385,8 +388,24 @@ function transformPart(c, slot, id, announce) {
   if (announce !== false) log("*" + prose(PARTS[slot][id].tf, { c }) + "*");
   if (c === state.player) checkTfThresholds();
 }
-function formTarget(c, formId, slot) { return slot === "genitals" ? FORMS[formId].species + "_" + sexOf(c) : (FORMS[formId].parts[slot] || (slot === "horns" ? "none" : undefined)); }   // a form with no horns entry has none
-function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && c.parts[slot] !== formTarget(c, formId, slot)); }
+// A form's target for a slot: form.parts[slot], or a weighted CoC-style list in form.partOdds[slot] ([{ id, w }, ...]). Genitals use the form's species.
+function formSlotOptions(c, formId, slot) {
+  const F = FORMS[formId]; if (!F) return [];
+  if (slot === "genitals") return [{ id: F.species + "_" + sexOf(c), w: 1 }];
+  if (F.partOdds && F.partOdds[slot] && F.partOdds[slot].length) return F.partOdds[slot];
+  const id = F.parts && F.parts[slot];
+  if (id) return [{ id, w: 1 }];
+  if (slot === "horns") return [{ id: "none", w: 1 }];
+  return [];
+}
+function formTarget(c, formId, slot) {
+  const opts = formSlotOptions(c, formId, slot).filter(o => o && PARTS[slot] && PARTS[slot][o.id]);
+  if (!opts.length) return slot === "horns" ? "none" : undefined;
+  if (opts.some(o => o.id === c.parts[slot])) return c.parts[slot];   // already a valid part for this form
+  const pick = weightedPick(opts);
+  return (pick && pick.id) || opts[0].id;
+}
+function differingSlots(c, formId) { return TF_PRIORITY[formId].filter(slot => !slotLocked(c, slot) && !formSlotOptions(c, formId, slot).some(o => o.id === c.parts[slot])); }
 // ---- curses (permanent, carried in c.curses; swapped with the body)
 function curseAllowed(id) { return !!CURSES[id]; }
 const curseName = id => (CURSES[id] && CURSES[id].name) || id;   // display name (a placeholder id may have a separate name)
