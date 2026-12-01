@@ -31,17 +31,17 @@ FS.part("tail", "stag", { name: "short flag tail", noun: "tail", species: "stag"
       tf: `A short, fluffy tail sprouts above your rump, white on its underside, and flicks up the instant you notice it.`, passives: [], cards: [] });
 
 FS.genitals("stag", {
-  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] thick, tapered, [cockadj], and flaring to [flare] inches across at the tip. Behind it hangs a heavy pair of balls the size of [ballobj].`],
-  f: ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] inches deep and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
+  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cockadj] and [girthadj], tapered, and flaring at the tip. Behind it hangs a heavy pair of balls the size of [ballobj].`],
+  f: ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
   cards: ["Show Off"]
 });
 
 // Equine genitals set (used by the Gloryhole's "picky equine" outcome): sheath and flare, with balls.
 FS.part("genitals", "equine_m", { color: "mottled black", name: "equine cock", noun: "cock", species: "stag", tags: ["cock", "male", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine cock in a sheath, [cocklen] inches long, flaring to [flare] inches at the tip, over heavy balls the size of [ballobj]]`,
+  desc: `[placeholder: an equine cock in a sheath, [cockadj], flaring at the tip, over heavy balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is an equine one now: sheath, flare and a heavy pair of balls]` });
 FS.part("genitals", "equine_f", { color: "dark", name: "equine pussy", noun: "pussy", species: "stag", tags: ["pussy", "female", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] inches deep and [vloose]]`,
+  desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] and [vloose]]`,
   tf: `[placeholder: your pussy is an equine one now, dark-lipped and wide]` });
 
 FS.species("stag", {
@@ -53,8 +53,8 @@ FS.species("stag", {
             parts: { head: "stag", horns: "antlers", covering: "stag", arms: "stag", lowerBody: "stag", tail: "stag", wings: "none" },
             desc: "Four-legged, antlered, and far too much animal for a human boat." },
   relieve: {
-    cock: ["[x]Your stag-cock is [cocklen] inches long, [cockgirth] thick and flaring to [flare] across at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]Your stag-cock comes out of its sheath thick and slick, [cocklen] inches of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
-    pussy: ["[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth] inches deep, hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
+    cock: ["[x]Your stag-cock is [cockadj], [girthadj] and flaring at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]Your stag-cock comes out of its sheath thick and slick, the whole [cockadj] length of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
+    pussy: ["[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth], hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
     climaxCock: "[x]You come with a deep bugling groan, hips jerking, shot after heavy shot.[|]You finish with a long, low breath.[/x]",
     climaxPussy: "[x]You come with a deep bugling groan, thighs shaking, soaking the ground under you.[|]You finish with a long, low breath.[/x]"
   }

@@ -6,7 +6,7 @@
 // canine_oral / equine_oral: the unseen partner goes down on you and you end up with that species' PUSSY. canine_ride / equine_ride: you end up with that species' COCK set (setGenitals sex "f" / "m").
 FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underdock", cond: { tag: "cock" }, cooldown: 8, blurb: "A hole in a wall under the bridge.", warn: "tf", title: "A Gloryhole", h: 1,
     text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.[if tiny]
-The hole is at hip height for most folk, and at [height], you'd need a crate to get anywhere near it. You look about, but there isn't one.[/if]`,
+The hole is at hip height for most folk, and at your size, you'd need a crate to get anywhere near it. You look about, but there isn't one.[/if]`,
     choices: [
       // Height gate: under 4'0" (the "tiny" tag) you cannot reach the hole, and there is no outcome. The line is a placeholder for Writer: call out the player's form and height.
       { text: "Use it", cond: { notTag: "tiny" }, why: "You cannot reach it.", fx: [{ k: "lust", n: -100 }], roll: [

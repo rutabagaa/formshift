@@ -143,10 +143,10 @@ function sizeThief() {
   if (b.cockLen < 3) {
     const sp = PARTS.genitals[p.parts.genitals].species || "human", f = PARTS.genitals[sp + "_f"] ? sp + "_f" : "human_f";
     state.stolen = { genitals: p.parts.genitals, cockLen: b.cockLen }; state.flags.stolen_inches = b.cockLen; setPart(p, "genitals", f);
-    log(`*Your cock is gone, and you have a pussy where it was. (${state.stolen.cockLen} inches stolen.)*`);
+    log(`*Your cock is gone, and you have a pussy where it was. (It is stored with the orc, for now.)*`);
   } else {
     const lost = Math.round((b.cockLen - 1) * 10) / 10; b.cockLen = 1; state.flags.stolen_inches = Math.round(((state.flags.stolen_inches || 0) + lost) * 10) / 10;
-    log(`*Your cock is now 1 inch long. (${lost} inches stolen.)*`);
+    log(`*Your cock is now a nub. (The rest is stolen.)*`);
   }
 }
 function returnInches() {
@@ -154,7 +154,7 @@ function returnInches() {
   if (state.stolen && !derive(p).tags.has("cock") && !p.hex) { setPart(p, "genitals", state.stolen.genitals); p.body.cockLen = clampEndow("cockLen", state.stolen.cockLen); }
   else if (derive(p).tags.has("cock")) p.body.cockLen = clampEndow("cockLen", p.body.cockLen + n);
   else return;
-  delete state.stolen; delete state.flags.stolen_inches; log(`*Your cock is back, with the ${n} stolen inches.*`);
+  delete state.stolen; delete state.flags.stolen_inches; log(`*Your cock is back, with every stolen inch.*`);
 }
 // Canine / equine: the whole genitals set of the species (sheath and knot or flare, with balls). `sex` ("m" cock set, "f" pussy set) forces which one; without it the set matches you. A hex blocks it.
 function setGenitalsSet(set, sex) {
@@ -262,7 +262,7 @@ function enemyLustMult(e, c) {
 // { id, label, desc, parts, numbers, kinkTags }: one is rolled (or chosen with variantId) and stored on the body as c.variant, so Look shows it and a body swap uses it.
 function makeFoeBody(id, variantId) {   // a real creature in the same part model as the player
   const def = ENEMIES[id]; if (!def.body) return null;
-  const spec = Object.assign({}, def.body, { name: def.name, level: def.level || 1 }), vs = def.variants || [];
+  const spec = Object.assign({ size: def.size }, def.body, { name: def.name, level: def.level || 1 }), vs = def.variants || [];
   const v = vs.length ? (variantId ? vs.find(x => x.id === variantId) : vs[randInt(vs.length)]) : null;
   if (variantId && vs.length && !v) throw new Error(`${id} has no variant "${variantId}" (${vs.map(x => x.id).join(", ")})`);
   if (v && v.numbers) spec.numbers = Object.assign({}, spec.numbers, v.numbers);
@@ -281,10 +281,10 @@ function foeLook(id, body) {
   const P = slot => PARTS[slot][c.parts[slot]], build = P("torso").name.replace(" build", "");
   const partRows = [["Head", "head"], ["Covering", "covering"], ["Arms", "arms"], ["Legs", "lowerBody"], ["Tail", "tail"], ["Wings", "wings"], ["Horns", "horns"], ["Sex", "genitals"]]
     .filter(r => P(r[1]).species !== null || r[1] === "genitals").map(r => [r[0], P(r[1]).name]);
-  const rows = measurements(c).filter(r => !settings.hideExplicit || ["Height", "Weight", "Build"].includes(r[0]));
+  const rows = measurements(c).filter(r => !settings.hideExplicit || ["Size", "Height", "Weight", "Build"].includes(r[0]));
   const flags = kinkTagsOf(def, c).slice(), vr = c.variant && (def.variants || []).find(x => x.id === c.variant);
   return { id, name: def.name, species: speciesLabel(def.species, c), archetype: def.archetype, sex: sexOf(c) === "f" ? "female" : "male", reason: def.reason,
-    paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${heightText(c)} tall, about ${weightLb(c)} lb.`.replace(/^./, m => m.toUpperCase())].concat(vr ? [prose(vr.desc, { c })] : []),
+    paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${sizeOf(c).id} in size.`.replace(/^./, m => m.toUpperCase())].concat(vr ? [prose(vr.desc, { c })] : []),
     parts: partRows, rows, flags, tags: Array.from(d.tags) };
 }
 

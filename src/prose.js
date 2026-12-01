@@ -27,6 +27,18 @@ function condTrue(name, c, first, th) {
   { const p = name.split(":");
     if (FIT_KEYS[p[0]] && p.length >= 2) return fitState(p[0], p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if fit:big] / [if fit:<npc>:big]; fitvag, fitass the same
     const who = () => (p.length >= 3 ? p[1] : curScope().npc), last = p[p.length - 1];
+    // Size and capacity (src/body.js). Holes: vag | ass | mouth. fits:<hole> = the scene NPC's insertion fits YOUR hole; npcfits:<hole> = yours fits theirs. "Fits" with no stretch;
+    // fitsstretch:/npcfitsstretch: = fits if the scene stretches; toobig:/npctoobig: = blocked unless the scene stretches. [if fits:<npc>:<hole>] names the NPC.
+    if (["fits", "fitsstretch", "toobig", "npcfits", "npcfitsstretch", "npctoobig"].includes(p[0]) && p.length >= 2 && HOLES[last]) {
+      const kind = p[0].replace(/^npc/, "").replace(/^fitsstretch$/, "stretch"); return holeOk(holeState(p[0].startsWith("npc") ? "out" : "in", last, who()), kind);
+    }
+    if (p[0] === "gaped" && p.length >= 2) return last === "ass" ? (c.body.analLoose || 1) >= 3 : last === "vag" ? (c.body.gapeV || 0) >= 2 : false;   // [if gaped:ass] / [if gaped:vag]: visibly stretched out right now
+    if (p[0] === "size" && p.length >= 2) return sizeOf(c).id === last;   // [if size:large]: your size category
+    if (p[0] === "sizegte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] >= SIZE_IDX[last];   // [if sizegte:large]: large or bigger
+    if (p[0] === "sizelte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] <= SIZE_IDX[last];
+    if (p[0] === "npcsize" && p.length >= 2) { const m = npcMods(p.length >= 3 ? p[1] : curScope().npc); return !!m && m.cat === last; }   // [if npcsize:small] / [if npcsize:<npc>:small]
+    if (p[0] === "bigger_than_npc" || p[0] === "smaller_than_npc" || p[0] === "same_size_npc") { const n = p.length >= 2 ? last : curScope().npc, d = npcMods(n) ? sizeCmp(c, n) : null; return d != null && (p[0] === "bigger_than_npc" ? d > 0 : p[0] === "smaller_than_npc" ? d < 0 : d === 0); }
+    if (p[0] === "much_bigger_than_npc" || p[0] === "much_smaller_than_npc") { const n = p.length >= 2 ? last : curScope().npc, d = npcMods(n) ? sizeCmp(c, n) : 0; return p[0] === "much_bigger_than_npc" ? d >= 2 : d <= -2; }   // two or more categories apart
     if (p[0] === "stage" && p.length >= 2) return stageIs(who(), "affection", last);   // [if stage:friendly] / [if stage:<npc>:friendly]
     if (p[0] === "lust" && p.length >= 2) return stageIs(who(), "lust", last);         // [if lust:<stage>] / [if lust:<npc>:<stage>]
     if (p[0] === "npcflag" && p.length >= 2) { const n = who(); return !!(n && npcDef(n) && npcRec(n).flags[last]); }
@@ -96,9 +108,13 @@ function prose(s, ctx) {
   let out = proseTags(String(s), c, first, th);
   if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const b = c.body || {};
-  const num = { cocklen: fmtNum(b.cockLen), cockadj: c.body && derive(c).tags.has("cock") ? adjFor("cock", b.cockLen) : "", cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
-    cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
-  out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
+  // Prose never shows a body number: [cocklen] [cockgirth] [flare] [balls] [vdepth] are kept only so old text still reads (they now give the same words as [cockadj] [girthadj] [ballsadj] [depthadj]).
+  const num = { cocklen: c.body ? adjFor("cock", b.cockLen) : "", girthadj: c.body ? adjFor("girth", girthOf(c)) : "", cockgirth: c.body ? adjFor("girth", girthOf(c)) : "", flare: c.body ? adjFor("girth", flareOf(c) || girthOf(c)) : "", balls: c.body ? adjFor("ball", ballOf(c)) : "",
+    bellyadj: adjFor("belly", b.belly || 0), hipsadj: c.body ? adjFor("hips", hipsOf(c) - waistOf(c)) : "", mouthadj: c.body ? adjFor("mouth", holeCap(c, "mouth")) : "", aloose: ANAL_WORDS[b.analLoose || 1] || "tight",
+    size: c.body ? sizeOf(c).id : "", npcsize: ((m) => (m ? m.cat : ""))(c === (state && state.player) && curScope().npc ? npcMods(curScope().npc) : null), depthadj: adjFor("depth", b.vagDepth),
+    ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
+    cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: adjFor("depth", b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
+  out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj|girthadj|bellyadj|hipsadj|mouthadj|depthadj|cocklen|cockgirth|flare|balls|vdepth|size|npcsize)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
   const gp = PARTS.genitals[c.parts.genitals], cv = PARTS.covering[c.parts.covering], co = c.colors || {};
   num.cockcolor = co.cock || (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock;
   num.skincolor = co.skin || (cv && cv.color) || DEFAULT_COLORS.skin; num.furcolor = co.fur || (cv && cv.color) || DEFAULT_COLORS.fur;
@@ -128,7 +144,7 @@ function prose(s, ctx) {
     else if (/^(npc(name|he|him|his|hers|himself)|liketag|disliketag)$/.test(lower)) v = npcVals(curScope().npc)[lower];   // the scene's NPC
     else if (pro[lower]) v = pro[lower];
     else if (nouns[t]) v = PARTS[nouns[t]][c.parts[nouns[t]]].noun;
-    else if (t === "height") v = heightText(c);
+    else if (t === "height") v = c.body ? sizeOf(c).id : "";   // a size WORD (tiny ... giant), never a number
     else if (num[lower] !== undefined) v = num[lower];
     else if (t === "build") v = PARTS.torso[c.parts.torso].name.replace(" build", "");
     else if (t === "race") v = raceLabel(c);
@@ -151,12 +167,13 @@ function describeBody(c) {
   c = c || state.player;
   const P = slot => PARTS[slot][c.parts[slot]], r = s => prose(s, { c }), d = derive(c);
   const race = raceLabel(c), art = /^[aeiou]/i.test(race) ? "an" : "a";
-  const taurLine = d.tags.has("taur") ? ` Your animal half stretches about ${lengthText(d.heightCm * 1.15)} from chest to rump.` : "";
+  const taurLine = d.tags.has("taur") ? ` Your animal half is a long way from chest to rump.` : "";
   const paras = [];
-  paras.push(r(`You are ${art} ${race}, standing [height] tall and weighing in around ${weightLb(c)} lb.${taurLine} ${P("torso").desc}`));
+  paras.push(r(`You are ${art} ${race}, [height] in size.${taurLine} ${P("torso").desc}`));
   paras.push(r([P("head").desc, P("horns").desc, P("covering").desc].filter(Boolean).join(" ")));
   paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
   paras.push(r(P("chest").desc));
+  if ((c.body.belly || 0) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r(`(placeholder) ${(c.body.belly || 0) >= 3 ? "Your belly is [bellyadj] and shows it. " : ""}${d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? "Whoever has been in you has left you [vloose] and used to it. " : ""}`.trim()));
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   const g = settings.hideExplicit
     ? `Below the waist you are [if male]male[else]female[/if]-bodied, ${speciesLabel(P("genitals").species, c)} in shape, and you will leave the details to yourself.`

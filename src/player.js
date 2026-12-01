@@ -79,7 +79,8 @@ function advance(h) {
   if (state.mode === "combat" || !h) return;
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
-  { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H
+  { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; }
+    while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
   stocksTick();   // the Crown stocks: stints come and go with the hours
   if (state.flags.ship_stolen && state.shipRecoverAt && state.clock >= state.shipRecoverAt) recoverShip("office");   // a reported ship, brought in
@@ -144,7 +145,7 @@ function recordLines() {
   const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
   const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
     `Name: ${p.name || "(none)"}. Pronouns: ${proLabel(p.pro)}. Attracted to: ${ORIENTATIONS[p.orient]}.`].concat(perceivedName(p) !== (p.name || "") ? [US.knownAs(perceivedName(p))] : []);   // the record keeps your true name
-  const now = [`You are ${artOf(raceLabel(p))}, ${heightText(p)} tall. It is ${timeText()}.`];
+  const now = [`You are ${artOf(raceLabel(p))}, ${sizeOf(p).id} in size. It is ${timeText()}.`];
   return { record: rec, now };
 }
 function setCurrentRecord(o) {   // the current record is free to change at any time

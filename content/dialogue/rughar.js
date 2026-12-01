@@ -2,7 +2,7 @@
 FS.dialogue("rughar", {
   talk: { label: "Talk to the orc", start: "hello",
     nodes: {
-      hello: { say: `He looks down at you, all the way down, and grins around his tusks. "You. From the wall." He gives his crotch a slow, proud pat, and something heavy shifts under the cloth. [if flag:stolen_inches]"Still got your [stoleninches] inches, if you're wondering. Fit right in. Biggest on Perryn, now."[else]"You came and took them back, didn't you?" He doesn't seem very bothered. "Plenty more where they came from. Still biggest on Perryn."[/if]`, again: `"What?"`,
+      hello: { say: `He looks down at you, all the way down, and grins around his tusks. "You. From the wall." He gives his crotch a slow, proud pat, and something heavy shifts under the cloth. [if flag:stolen_inches]"Still got what I took off you, if you're wondering. Fit right in. Biggest on Perryn, now."[else]"You came and took them back, didn't you?" He doesn't seem very bothered. "Plenty more where they came from. Still biggest on Perryn."[/if]`, again: `"What?"`,
         choices: [
           { text: "\"That wall. What's it for?\"", next: "wall" },
           { text: "\"What's your name?\"", once: true, fx: [{ k: "flag", f: "rughar_named" }], next: "name" },

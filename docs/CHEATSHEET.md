@@ -141,13 +141,13 @@ FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hard
 
 ## Text tags, conds and effects (the usual ones)
 
-**In prose.** `[he]` `[him]` `[his]` `[hers]` `[himself]` (write `[He]` to capitalise). `[name]` is the name people call you; `[truename]` is always yours. `[height]` `[race]`. `[if cock]` `[if pussy]` `[if tailed]` `[if female]` and other body tags, closed with `[/if]`; `[else]` is allowed. `[npcname]` `[npche]` `[npchim]` `[npchis]`. `[pick]one[|]or the other[/pick]`. Time: `[if night]`, `[if day]`.
+**In prose.** `[he]` `[him]` `[his]` `[hers]` `[himself]` (write `[He]` to capitalise). `[name]` is the name people call you; `[truename]` is always yours. `[height]` / `[size]` (a size word) `[race]`. Body sizes in prose are always words (`[cockadj]` `[girthadj]` `[bustadj]` `[bellyadj]` `[vdepth]`), never numbers. `[if cock]` `[if pussy]` `[if tailed]` `[if female]` and other body tags, closed with `[/if]`; `[else]` is allowed. `[npcname]` `[npche]` `[npchim]` `[npchis]`. `[pick]one[|]or the other[/pick]`. Time: `[if night]`, `[if day]`.
 
 Player-body details must use a tag or an `[if]`; do not hardcode green skin, paws, a pussy, and so on. The compact list, the forced-form exception, and a paste-ready briefing for a drafting model are in [BODY_TAGS.md](BODY_TAGS.md).
 
-**On a choice, `cond`.** `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `status`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 8 }` with `pass` and `fail` blocks.
+**On a choice, `cond`.** `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `status`. Size and capacity: `size` / `sizeGte` / `biggerThanNpc`, `fits` / `fitsStretch` / `tooBig` (+ `npcFits` ...), hole `"vag" | "ass" | "mouth"`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 8 }` with `pass` and `fail` blocks.
 
-**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 1 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`.
+**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 1 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_TAGS.md](BODY_TAGS.md). NPC / enemy `size` and `nums` (absolute inches) drive Compare.
 
 The rest of the tags, conds and effects are in [FORMATS.md](FORMATS.md).
 
@@ -161,6 +161,10 @@ You do not need to send the whole project. One feature per ask is enough, and ch
 - For new prose, a cheaper writing assistant is enough. Save a stronger coding assistant for new mechanics.
 
 After any change, run `node scripts/build.js` and open the HTML file to check it.
+
+## Body numbers, size and capacity (engine map)
+
+Open only these for a body-size change. `src/constants.js`: `SIZES`, `LOOSE_CAP`, `HOLES`, `ADJ` (descriptor words), `ENDOW_LIMITS`. `src/body.js`: `sizeOf`, `holeCap`, `modsOf` / `npcMods`, `holeState`, `stretchHole`, `growHole`, `growBody`, `measurements` (the sheet, with units), cond keys in `checkCond`. `src/prose.js`: size / capacity `[if]` names (in `condTrue`) and the body-word tags. `src/ui.js`: `compareLines` (Compare) and the Units setting. `src/state.js`: migration 29 and `fillBodyDefaults`. Time recovery of gape: `advance` in `src/player.js`. Lint: `scripts/lint_content.js` (cond keys, `size`, `nums`). Docs: [FORMATS.md](FORMATS.md) "Size categories", [BODY_TAGS.md](BODY_TAGS.md).
 
 ## File map
 

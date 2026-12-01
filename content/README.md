@@ -177,7 +177,7 @@ Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fi
 - **Islands start locked and hidden.** Only Perryn is known. An island's `lock: { cond: { flag: X }, hidden: true, why }` hides it as a ship destination until flag X is set. Discover one with the fx `{ k: "unlock", f: X, island: id }` (it logs "New destination: ..."; the lint checks the flag matches the island's lock). Found by: `p_rumour_tsuzumi` / `p_rumour_angus` (Perryn docks, `w: 8`), `t_dragon_home` (WIP, unlocks Scalefall via flag `scalefall_open`), and the jungle (`sea_jungle_smoke` at sea or `f_jungle_view` on Scalefall). Events take an optional draw weight `w`. Old saves keep every island they had. Dev: `#dev=unlock`; `#dev=island:<id>` also discovers it.
 - **Masturbate** needs Lust of at least `MASTURBATE_MIN_PCT` (30%) of `maxLust(c)`; the greyed-out reason names your genitals (`relieveWhy`).
 - **Flee** (combat side panel): your Grace + Luck + d10 against the foe's (enemy `grace` / `luck`, default `FLEE_FOE_STAT`); success ends the fight with no loss, failure loses the turn. Enemy `unfleeable: true`, or `unfleeable: true` on a `combat` fx, turns it off.
-- **Balls**: the backend size is `ballOf(c)` (inches across). Appearance says `balls the size of [ballobj]`, from the `BALL_OBJECTS` table in `src/constants.js` (marbles ... beach balls); Measurements keeps the number.
+- **Balls**: the backend size is `ballOf(c)` (inches across). Appearance says `balls the size of [ballobj]`, from the `BALL_OBJECTS` table in `src/constants.js` (marbles ... beach balls); Measurements (the character sheet) keeps the number; prose uses words only.
 
 ## Prose tags added (v0.9.3)
 
@@ -211,7 +211,7 @@ Any thief tag takes `:<scenario>` to read that scenario's thief anywhere, regard
 
 ## Cock-length words
 
-`[cockadj]` is picked at render from a list per length tier (inches): under 3 tiny, under 5 small, under 7 modest, under 9 healthy, under 13 huge, under 18 massive, under 30 enormous, 30+ monstrous (`ADJ.cock` in `src/constants.js`: `[max, [words]]`, the tier word first). Cosmetic random, so it never touches the seeded RNG. The adjective *monstrous* is only a word: the `monstrous` body tag (3+ non-human visible parts) is separate and no cond reads an adjective. The older tags `tinycock` (under 3") and `bigcock` (10" and over) are unchanged and do not follow the tiers.
+`[cockadj]` is picked at render from a list per length tier (inches; prose shows the word, never the number): under 3 tiny, under 5 small, under 7 modest, under 9 healthy, under 13 huge, under 18 massive, under 30 enormous, 30+ monstrous (`ADJ.cock` in `src/constants.js`: `[max, [words]]`, the tier word first). Cosmetic random, so it never touches the seeded RNG. The adjective *monstrous* is only a word: the `monstrous` body tag (3+ non-human visible parts) is separate and no cond reads an adjective. The older tags `tinycock` (under 3") and `bigcock` (10" and over) are unchanged and do not follow the tiers.
 
 ## Fit and prejudice
 

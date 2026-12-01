@@ -1,5 +1,5 @@
 // A human Perryn local. The name is a PLACEHOLDER (Writer picks the real one). Human, male, he/him. Market Street by day.
-FS.npc("perryn_local", { desc: "(placeholder) Sells skewers on Market Street.", faction: "freeholders", level: 1, height: 175, build: "stocky",
+FS.npc("perryn_local", { size: "average", nums: { cockLen: 6, girth: 1.5, ass: 1.4, mouth: 2.0 }, desc: "(placeholder) Sells skewers on Market Street.", faction: "freeholders", level: 1, height: 175, build: "stocky",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     unlock: "meet_ned", name: "Ned Pike", unknownName: "Skewer seller", pro: "he", species: "human", sex: "m",

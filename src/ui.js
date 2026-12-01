@@ -213,7 +213,12 @@ function compareLines(id) {
   const r = derive(state.player).heightCm / npcHeightCm(id);
   const h = r >= 3 ? US.cmp.palmThem : r >= 1.6 ? US.cmp.tower : r >= 1.15 ? US.cmp.taller : r > 0.87 ? US.cmp.even : r > 0.62 ? US.cmp.shorter : r > 0.34 ? US.cmp.towered : US.cmp.palmYou;
   const b = npcBody(id), nb = d.build || (b && PARTS.torso[b.parts.torso] ? PARTS.torso[b.parts.torso].name : null), pb = PARTS.torso[state.player.parts.torso];
-  return prose(h + (nb && pb ? " " + US.cmp.build(pb.name.replace(/ build$/, ""), String(nb).replace(/ build$/, "")) : ""));
+  let sz = ""; const nm = npcMods(id);   // size category and (unless explicit text is hidden) how you would fit each other: words only
+  if (nm) { const me = modsOf(state.player); sz = " " + US.cmp.size(me.cat, nm.cat, SIZE_IDX[me.cat] - SIZE_IDX[nm.cat]);
+    if (!settings.hideExplicit) {
+      const hin = me.hasPussy ? "vag" : "ass", st = holeState("in", hin, id); if (US.cmp.fitIn[st]) sz += " " + US.cmp.fitIn[st];
+      if (me.hasCock) { const hout = nm.hasPussy ? "vag" : "ass", st2 = holeState("out", hout, id); if (US.cmp.fitOut[st2]) sz += " " + US.cmp.fitOut[st2]; } } }
+  return prose(h + (nb && pb ? " " + US.cmp.build(pb.name.replace(/ build$/, ""), String(nb).replace(/ build$/, "")) : "") + sz);
 }
 function talkPeek(kind) {   // Look / Smell / Compare: a line in the log, no time
   const t = state.talk; if (!t) return; const d = npcDef(t.npc);
@@ -470,14 +475,15 @@ function showLook(tab) {
 }
 const showAppearance = () => showLook("body");
 function settingsHtml() {
-  return `<label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> ${US.setHide}</label>
+  return `<label>${US.setUnits} ${sel("sUnits", [["imperial", US.unitsImperial], ["metric", US.unitsMetric]], settings.units === "metric" ? "metric" : "imperial")} <span class="small">${US.unitsNote}</span></label>
+    <label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> ${US.setHide}</label>
     <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> ${US.setTheft}</label>
     <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> ${US.setBad}</label>
     <label><input type="checkbox" id="sDev" ${settings.dev ? "checked" : ""}> ${US.setDev}</label>
     <label>${US.setTheme} ${sel("sTheme", [["pc98", US.themePc98], ["classic", US.themeClassic]], isPc98() ? "pc98" : "classic")}</label>
     <label>${US.setProse} ${sel("sProse", [["pixel", US.prosePixel], ["plain", US.prosePlain]], settings.proseFont === "plain" ? "plain" : "pixel")} <span class="small">${US.proseNote}</span></label>`;
 }
-function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; settings.dev = $("sDev").checked; settings.theme = $("sTheme").value; settings.proseFont = $("sProse").value; saveSettings(); applyTheme(); }
+function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; settings.dev = $("sDev").checked; settings.theme = $("sTheme").value; settings.proseFont = $("sProse").value; settings.units = $("sUnits").value; saveSettings(); applyTheme(); }
 function showSettings() {
   overlay(`<h2>${US.settingsTitle}</h2>${settingsHtml()}<button id="ovClose">${US.done}</button>`,
     () => { $("ovClose").onclick = () => { readSettings(); closeOverlay(); render(); }; });

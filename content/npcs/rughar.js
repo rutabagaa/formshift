@@ -1,5 +1,5 @@
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_size_orc is set. Placeholder: Writer fills it in.
-FS.npc("rughar", { desc: "(placeholder) A very big orc.", level: 5, height: 230, build: "huge",
+FS.npc("rughar", { size: "huge", nums: { cockLen: 14, girth: 3.6, ass: 2.6, mouth: 3.4 }, desc: "(placeholder) A very big orc.", level: 5, height: 230, build: "huge",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     name: "Buff orc", stubbornName: true, trueName: SIZE_ORC_NAME, knownFlag: "rughar_named",   // "Buff orc" until he names himself (flag rughar_named)

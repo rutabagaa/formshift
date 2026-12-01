@@ -1,5 +1,5 @@
 // Elias Krayne: heron, male, he/him. Port Perryn's harbourmaster, a Dickensian accountant who keeps the harbour ledgers. Harbour office, Southern Docks. Placeholder: Writer fills it in.
-FS.npc("krayne", { desc: "(placeholder) The harbour-master. Ledgers, stamps, spectacles.", faction: "crown", level: 3, height: 200, build: "tall and spindly",
+FS.npc("krayne", { size: "average", nums: { cockLen: 5, girth: 1.2, ass: 1.3, mouth: 1.8 }, desc: "(placeholder) The harbour-master. Ledgers, stamps, spectacles.", faction: "crown", level: 3, height: 200, build: "tall and spindly",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     unlock: "meet_krayne", name: "Elias Krayne", unknownName: "Harbour-master", pro: "he", species: "heron", sex: "m",

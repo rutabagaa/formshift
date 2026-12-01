@@ -8,7 +8,7 @@
 //   Cond-object keys (choice cond etc.): fit: "ok" | ["small","ok"], fitVag, fitAss, prej: true | "wary", notPrej, npc: "<id>" (names the NPC for these keys).  `next` may be a branch list [{ cond, scene }, ..., "fallback"].  Scene / event keys npc, scenario set the scope.
 //   Thief tags: [thief] [thiefreal] [thiefhe] [thiefhim] [thiefhis] [thiefhers] [thiefhimself], and [if thief:<tag or part id>] (the current swap thief, state.thieves[state.thiefKey])
 //   Slots: head covering arms lowerBody tail wings horns (none by default) torso chest ass genitals. Horn parts: bull_horns demon_horns imp_horns antlers; [if horns] is true with any
-//   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
+//   body words (never numbers): [cockadj] [girthadj] [ballsadj] [ballobj] [cup] [bustadj] [assadj] [bellyadj] [hipsadj] [vdepth] [vloose] [aloose] [mouthadj] [size] [npcsize] ([cocklen] [cockgirth] [flare] [balls] are old names for the same words)
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]   [pick]a[|]b[|]c[/pick] (random each render, nests with [if] and [x])
 //   Time conds for [if]: morning afternoon evening night, day (morning or afternoon);  likesmen likeswomen (attractedTo, incl. imposed straight/gay);  scaled (scales covering, or reptile/dragon/kobold);  [if first]: first render of this text id (scene:<id>, area:<island>:<area>, arrive:<island>)
 //   Conditions: derived tags (taur winged tailed tinycock bigcock passing mixed monstrous
@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 29;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 30;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -32,14 +32,29 @@ const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"
 
 const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
 const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
-const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10] };
+const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10], belly: [0, 10], girthMult: [0.6, 2.5], ballMult: [0.3, 4], stretchV: [0, 1.2], stretchA: [0, 1.2], stretchM: [0, 1.2] };
 const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
-const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
+const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass", belly: "belly", girthMult: "cock girth", ballMult: "balls" };
 const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
 // The rear hole: body.analLoose 1 (tight) to 5. Sex scenes raise it (fx { k: "stretch", n }); it closes back up one step every ANAL_RECOVER_H hours, down to 1.
 const ANAL_LIMITS = [1, 5];
 const ANAL_RECOVER_H = 48;
 const ANAL_WORDS = ["", "tight", "snug", "relaxed", "loose", "gaping"];
+
+// ---- Size categories (Flexible Survival style). A body's category comes from its height (an NPC or enemy may set `size: "<id>"`); `mult` scales its ABSOLUTE
+// measurements (cock, balls, depth, hole capacity) on the character sheet and in capacity checks. Prose never shows numbers: it says the category word.
+// Body numbers (cockLen, vagDepth, ...) are "relative to the body": descriptor words ([cockadj], [bustadj]) read them unscaled.
+const SIZES = [{ id: "tiny", mult: 0.55, maxCm: 125 }, { id: "small", mult: 0.8, maxCm: 155 }, { id: "average", mult: 1, maxCm: 190 },
+  { id: "large", mult: 1.25, maxCm: 225 }, { id: "huge", mult: 1.6, maxCm: 290 }, { id: "giant", mult: 2.2, maxCm: 99999 }];
+const SIZE_IDX = {}; SIZES.forEach((z, i) => { SIZE_IDX[z.id] = i; });
+// ---- Capacity (inches across, at average size). Vagina: from looseness (vagLoose 1-5) + permanent stretch (body.stretchV) + a temporary gape (body.gapeV steps).
+// Rear: a base + body.stretchA + the existing temporary gape (analLoose 1-5). Mouth/throat: a base + body.stretchM.
+// An insertion of girth g (absolute inches; a flare counts FLARE_FIT of its width) FITS if g <= capacity, STRETCHES if g <= capacity x STRETCH_RATIO (only scenes that opt in
+// to stretch allow it), else is TOO BIG. A stretch scene adds STRETCH_STEP per step to the permanent stretch (up to STRETCH_PERM_MAX) and a temporary gape that recovers.
+const LOOSE_CAP = [0, 1.5, 2, 2.4, 2.9, 3.6], ANAL_CAP = 1.4, MOUTH_CAP = 2, GAPE_CAP = { vag: 0.2, ass: 0.25 };
+const STRETCH_RATIO = 1.5, FLARE_FIT = 0.8, STRETCH_STEP = 0.12, GAPE_RECOVER_H = 48;
+const HOLES = { vag: { name: "pussy", key: "stretchV" }, ass: { name: "rear", key: "stretchA" }, mouth: { name: "mouth", key: "stretchM" } };
+const UNIT_NOTE = "settings.units: imperial (default) or metric; only the character sheet shows numbers";
 // Levels (placeholder, gentle): XP to the next level is XP_BASE + XP_STEP per level above 1. Each level: +LEVEL_HP max HP and +1 to the next stat in LEVEL_STATS.
 const XP_BASE = 30, XP_STEP = 15, LEVEL_MAX = 20, LEVEL_HP = 4;
 const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"];
@@ -84,7 +99,12 @@ const ADJ = {   // [threshold, word] ascending: the first row whose threshold ex
     [18, ["massive", "hulking", "imposing"]], [30, ["enormous", "gargantuan", "colossal"]], [999, ["monstrous", "mammoth", "titanic"]]],
   ball: [[1.3, "tiny"], [2, "neat"], [3, "heavy"], [4.5, "swollen"], [7, "ridiculous"], [99, "wheelbarrow-grade"]],
   bust: [[1, "non-existent"], [3, "small"], [5, "modest"], [7, "generous"], [10, "heavy"], [14, "enormous"], [99, "absurd"]],
-  ass:  [[2, "slim"], [4, "tidy"], [6, "round"], [8, "generous"], [99, "enormous"]]
+  ass:  [[2, "slim"], [4, "tidy"], [6, "round"], [8, "generous"], [99, "enormous"]],
+  girth: [[1, "thin"], [1.35, "slim"], [1.8, "thick"], [2.4, "very thick"], [3.2, "fat"], [99, "outrageously thick"]],   // cock girth (inches across, unscaled)
+  depth: [[4, "shallow"], [6.5, "moderately deep"], [9, "deep"], [13, "very deep"], [99, "bottomless"]],
+  belly: [[1, "flat"], [3, "soft"], [5, "rounded"], [7, "big"], [9, "huge"], [99, "enormous"]],
+  hips:  [[5, "narrow"], [8, "trim"], [11, "wide"], [99, "sweeping"]],               // hipsOf - waistOf, inches
+  mouth: [[1.9, "small"], [2.3, "average"], [2.8, "wide"], [99, "stretched-wide"]]    // mouth capacity, unscaled
 };
 
 
@@ -188,7 +208,7 @@ const COMBAT_MENTAL_FLOOR = 10;   // a Mental defeat costs some Mental, but neve
 // hand, more often as Lust climbs. The card's line is generated from the foe you are fighting: the first of KINKS[id].tags (in order) that the
 // foe's kinkTags has picks the line. No matching tag = no card at all (there is no fallback line). Straight / gay are different: they pick the line by the
 // foe's sex vs. yours and fixate on the matching body parts with real measurements.  Lines are short placeholder prose, no dialogue.
-// Line tags: [race] [his] [him] [hands] [covering] [chest] [cocklen] [cockgirth] [cup] [height] and [if cock]..[else]..[/if].
+// Line tags: [race] [his] [him] [hands] [covering] [chest] [cockadj] [girthadj] [cup] [height] (a size word) and [if cock]..[else]..[/if].
 const MAX_KINKS = 3;
 const KINK_REMOVE_COST = 25;
 const KINK_CARD_LUST = 3;
@@ -226,10 +246,10 @@ const RELIEVE = {
     wings: `[x]Your [wings] flare out and shake. One wingtip drags down your side and you gasp.[|]Your [wings] twitch along with you.[/x]`,
     bust: `[x]With your other hand you squeeze one of your [cup] cup breasts and roll the nipple under your thumb until it goes hard.[|]You give your chest some attention while you're at it.[/x]`,
     flat: `[x]With your other hand you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
-    bigcock: `[x]At [cocklen] inches it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
-    smallcock: `[x]At [cocklen] inches there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
+    bigcock: `[x]It is [cockadj], and it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
+    smallcock: `[x]It is [cockadj], so there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
     bigballs: `[x]Your balls are the size of [ballobj] and heavy, and your hand is slick with precum by the time you squeeze them.[|]There's a lot of tension to work out.[/x]`,
-    deeppussy: `[x]Your pussy is [vdepth] inches deep, so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
+    deeppussy: `[x]Your pussy is [vdepth], so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
   },
   climax: { cock: {}, pussy: {} },
   after: [
@@ -244,7 +264,7 @@ const RELIEVE = {
 // ---------------------------------------------------------------- TAKEOVER LOSS (shown when a fight ends by lust after deep takeover)
 // Body-aware; goes through prose(). The enemy's own loss scene follows.
 const TAKEOVER_LOSS = [
-  `[x]You stopped reading your cards a while ago. Your hand is between your legs, [if cock]around your [cocklen] inch cock[/if][if pussy]rubbing at your wet pussy[/if], and your knees are already on the ground. You don't decide to finish. You just do.[|]Your hands move on their own, your knees give out, and you stop trying to fight.[/x]`,
+  `[x]You stopped reading your cards a while ago. Your hand is between your legs, [if cock]around your [cockadj] cock[/if][if pussy]rubbing at your wet pussy[/if], and your knees are already on the ground. You don't decide to finish. You just do.[|]Your hands move on their own, your knees give out, and you stop trying to fight.[/x]`,
   `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you come, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
   `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
 ];

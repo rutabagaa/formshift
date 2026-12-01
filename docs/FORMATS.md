@@ -331,8 +331,32 @@ NPC field `unlock: "<event id or flag>"`. The NPC stays off the sidebar until fx
 Event field `meets: "<npc>"`: the event stops being dealt once that NPC is unlocked or lost.
 Island and area services take `area` (only in that sub-area) and `cond` (hidden when unmet). Krayne's Crown business stays open as `svc_harbour_office` while he is locked or lost.
 
+## Size categories, body numbers and capacity
+
+**Numbers never show in prose.** Body sizes in text are words (`[cockadj]` `[girthadj]` `[bustadj]` `[size]` ...). Numbers appear only on the character sheet (Look > Measurements), in inches by default or centimetres with Settings > Units. Old tags `[cocklen]` `[cockgirth]` `[flare]` `[balls]` `[vdepth]` still work but now print words.
+
+**Body numbers** (`c.body`, set by the species `endow`, a body spec's `numbers`, TF effects): `cockLen`, `girthMult` (x the species girth), `ballMult`, `breasts` (cup 0-19), `ass` (1-10), `belly` (0-10), `vagDepth`, `vagLoose` (1-5, base looseness), and hole capacity: permanent `stretchV` / `stretchA` / `stretchM` (0-1.2 inches added, from scenes and `capacity` fx) plus temporary gape (`gapeV` steps for the pussy, `analLoose` for the rear; both recover GAPE_RECOVER_H = 48 hours a step). They are "relative to the body": descriptor words read them unscaled.
+
+**Size categories** (`SIZES` in `src/constants.js`): tiny x0.55, small x0.8, average x1, large x1.25, huge x1.6, giant x2.2. A body's category comes from its height (cm: under 125, 155, 190, 225, 290); a body spec `size: "huge"` (or an NPC / enemy `size`) pins it. The multiplier scales ABSOLUTE measurements: the sheet's inches and capacity checks. Change yours with fx `{ k: "grow", what: "size", n: 1 }` (steps up or down).
+
+**Capacity.** Hole capacity = (base + stretch + gape) x size multiplier. Insertion size = the widest part (girth, or 0.8 x flare) x its owner's multiplier. Result: `fits`, `stretch` (only if the scene opts in to stretching), or `toobig`. Default rule: a too-big act is BLOCKED; give the choice a fallback.
+
+**Conds** (choice `cond`; `holes` are `"vag" | "ass" | "mouth"`, or a list for any): `fits` (the scene NPC's insertion fits YOUR hole), `fitsStretch` (fits only if the scene stretches), `tooBig` (blocked by default: needs stretching or will not go), `npcFits` / `npcFitsStretch` / `npcTooBig` (YOUR insertion into THEIR hole), `insert: <abs inches>` (a fixed girth: a toy, a tentacle), `npc: "<id>"` (names the NPC), `size`, `sizeGte`, `sizeLte` (your category), `biggerThanNpc` / `smallerThanNpc` / `sameSizeNpc`, `gaped: "ass" | "vag"`. A stretch scene pairs `fitsStretch` with `tooBig`: `{ fitsStretch: "ass", tooBig: "ass" }`.
+
+**Effects.** `{ k: "stretch", n, hole: "vag" | "ass" | "mouth" }` (permanent capacity +0.12" per n, and a gape that recovers; with no `hole` it is the old temporary rear stretch). `{ k: "capacity", hole, n }` (permanent capacity +n steps, negative tightens; TF-style, clamped). `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass" | "pussy" | "height", n }`.
+
+**NPCs and enemies.** `size: "<category>"` and `nums: { cockLen, girth, vag, ass, mouth }` (ABSOLUTE inches; `girth: 0` = no cock, `vag: 0` = no pussy; `nums` beats what a `body` gives). With a `body` the numbers come from it; with neither, a male NPC gets a size-scaled default. Compare on the talk screen reads these: a size line and (unless explicit text is hidden) how each of you would fit the other.
+
+**Block, stretch, fallback.** Typical shape:
+
+```js
+{ text: "Take him", cond: { fits: "ass" }, next: "scene_take" },
+{ text: "Try to take him (it will stretch you)", cond: { fitsStretch: "ass", tooBig: "ass" }, fx: [{ k: "stretch", n: 2, hole: "ass" }], next: "scene_take" },
+{ text: "He won't fit", cond: { tooBig: "ass" }, next: "scene_wont_fit" }
+```
+
 ## Talk screen
 
 A dialogue opens its own central screen, like combat: the main log hides, and the screen has a header, its own log (`state.talk.lines`, everything logged while talking) with the choices inline at its end; the bottom bar stays. Ending it logs one short line to the main log. The header shows the NPC's name, `desc`, `faction` (`FACTIONS` id) with your rep as a word, how they feel about you as a word (from affection), their `level`, and tags (wanted, calls you X / knows your name, attracted, interested). The Look, Smell and Compare buttons take no time.
-NPC fields: `look`, `smell` (prose; `[if]` tags work for both sides), `compare` (overrides the generated line), `height` (cm, used by Compare), `build` (a word).
+NPC fields: `look`, `smell` (prose; `[if]` tags work for both sides), `compare` (overrides the generated line), `height` (cm, used by Compare), `build` (a word), `size` and `nums` (Compare and capacity; see Size categories above).
 

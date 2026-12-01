@@ -19,8 +19,8 @@ FS.part("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "go
     passives: [{ id: "scurry", text: "Scurrying: start every combat with 2 block.", mods: { openBlock: 2 } }] });
 
 FS.genitals("goblin", {
-  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `You have a stubby green goblin cock, [cocklen] inches long and [cockgirth] inches thick, with a heavy pair of balls the size of [ballobj] under it.`],
-  f: ["goblin pussy", "pussy", ["pussy", "female", "goblin"], `Your goblin pussy is green-lipped and always damp, [vdepth] inches deep and [vloose], and it wants attention all the time.`],
+  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `You have a stubby green goblin cock, [cockadj] and [girthadj], with a heavy pair of balls the size of [ballobj] under it.`],
+  f: ["goblin pussy", "pussy", ["pussy", "female", "goblin"], `Your goblin pussy is green-lipped and always damp, [vdepth] and [vloose], and it wants attention all the time.`],
   cards: ["Wink"]
 });
 
@@ -33,7 +33,7 @@ FS.species("goblin", {
             parts: { head: "goblin", covering: "goblin", arms: "goblin", lowerBody: "goblin", tail: "none", wings: "none" },
             desc: "Small, green and pushy." },
   relieve: {
-    cock: ["[x]You grip your stubby goblin cock, [cocklen] inches of it, and work it fast, the way a goblin does everything.[|]You take the edge off with a few quick strokes.[/x]"],
+    cock: ["[x]You grip your stubby goblin cock, the whole [cockadj] length of it, and work it fast, the way a goblin does everything.[|]You take the edge off with a few quick strokes.[/x]"],
     pussy: ["[x]You rub your green goblin pussy with two fingers, then three, and it is already wet.[|]You take the edge off with a few quick touches.[/x]"],
     climaxCock: "[x]You come with a cackle, spurting all over your fist.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a cackle, clenching and soaking your hand.[|]You finish with a long breath out.[/x]"

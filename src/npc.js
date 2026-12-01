@@ -111,7 +111,7 @@ const NPC_BODY = {};   // built once per load from the NPC's `body` spec (not sa
 function npcBody(id) {
   const d = npcDef(id); if (!d) return null;
   if (state.combat && state.combat.enemyId === id && state.combat.body) return state.combat.body;
-  if (!NPC_BODY[id]) NPC_BODY[id] = NPCS[id] ? (d.body ? makeCreature(Object.assign({ name: d.name }, d.body)) : null) : (d.body ? makeCreature(Object.assign({}, d.body, { name: d.name })) : null);
+  if (!NPC_BODY[id]) NPC_BODY[id] = NPCS[id] ? (d.body ? makeCreature(Object.assign({ name: d.name, size: d.size }, d.body)) : null) : (d.body ? makeCreature(Object.assign({ size: d.size }, d.body, { name: d.name })) : null);
   return NPC_BODY[id];
 }
 function npcPro(id) {

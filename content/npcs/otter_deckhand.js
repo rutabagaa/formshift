@@ -1,6 +1,6 @@
 // Tam, the otter deckhand (id kept as otter_deckhand so saves carry over): a lewd otter who is into guys. Male, he/him. Seen in p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { desc: "(placeholder) Otterfolk deckhand, quick hands and a quicker grin.", faction: "freeholders", level: 2, height: 160, build: "wiry",
+FS.npc("otter_deckhand", { size: "small", nums: { cockLen: 5, girth: 1.2, ass: 1.1, mouth: 1.6 }, desc: "(placeholder) Otterfolk deckhand, quick hands and a quicker grin.", faction: "freeholders", level: 2, height: 160, build: "wiry",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     unlock: "meet_tam", name: "Tam", unknownName: "Otterfolk sailor", pro: "he", attracted: { presents: "masc" },   // only warms to masc-presenting players

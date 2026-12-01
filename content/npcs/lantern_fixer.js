@@ -1,5 +1,5 @@
 // The Lantern Guild's fixer: a female goblin, she/her, in the Underdock (the Underbridge). The name is a PLACEHOLDER. Flagged as a future crew recruit (crew: "future").
-FS.npc("lantern_fixer", { desc: "(placeholder) A goblin who fixes lamps, and other things.", level: 2, height: 105, build: "small and scrappy",
+FS.npc("lantern_fixer", { size: "tiny", nums: { girth: 0, vag: 1.1, ass: 0.8, mouth: 1.1 }, desc: "(placeholder) A goblin who fixes lamps, and other things.", level: 2, height: 105, build: "small and scrappy",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     name: "Pell", unknownName: "Goblin fixer", stubbornName: true, pro: "she", attracted: { hasCock: true },   // only wants players with a cock

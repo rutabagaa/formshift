@@ -24,8 +24,8 @@ FS.part("tail", "pigpirate", { name: "pig pirate's tail", noun: "tail", species:
       tf: `[placeholder] Something itches above your ass, then twists out into a short pink corkscrew tail.` });
 
 FS.genitals("pig", {
-  m: ["pig cock", "cock", ["cock", "male", "pig"], `[placeholder] Your cock is a pink, corkscrewed pig's cock, [cocklen] inches long, with a heavy pair of balls the size of [ballobj] under it.`],
-  f: ["pig pussy", "pussy", ["pussy", "female", "pig"], `[placeholder] Your pig pussy is pink and puffy, [vdepth] inches deep and [vloose].`],
+  m: ["pig cock", "cock", ["cock", "male", "pig"], `[placeholder] Your cock is a pink, corkscrewed pig's cock, [cockadj] and [girthadj], with a heavy pair of balls the size of [ballobj] under it.`],
+  f: ["pig pussy", "pussy", ["pussy", "female", "pig"], `[placeholder] Your pig pussy is pink and puffy, [vdepth] and [vloose].`],
   cards: ["Tempt"]
 });
 

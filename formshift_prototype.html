@@ -774,7 +774,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   Cond-object keys (choice cond etc.): fit: "ok" | ["small","ok"], fitVag, fitAss, prej: true | "wary", notPrej, npc: "<id>" (names the NPC for these keys).  `next` may be a branch list [{ cond, scene }, ..., "fallback"].  Scene / event keys npc, scenario set the scope.
 //   Thief tags: [thief] [thiefreal] [thiefhe] [thiefhim] [thiefhis] [thiefhers] [thiefhimself], and [if thief:<tag or part id>] (the current swap thief, state.thieves[state.thiefKey])
 //   Slots: head covering arms lowerBody tail wings horns (none by default) torso chest ass genitals. Horn parts: bull_horns demon_horns imp_horns antlers; [if horns] is true with any
-//   numbers: [cocklen] [cockgirth] [flare] [balls] [ballobj] [cockadj] [ballsadj] [cup] [bustadj] [vdepth] [vloose] [assadj]
+//   body words (never numbers): [cockadj] [girthadj] [ballsadj] [ballobj] [cup] [bustadj] [assadj] [bellyadj] [hipsadj] [vdepth] [vloose] [aloose] [mouthadj] [size] [npcsize] ([cocklen] [cockgirth] [flare] [balls] are old names for the same words)
 //   [if tag]..[else]..[/if]  (nestable, [if !tag] negates)   [x]explicit[|]soft[/x]   [pick]a[|]b[|]c[/pick] (random each render, nests with [if] and [x])
 //   Time conds for [if]: morning afternoon evening night, day (morning or afternoon);  likesmen likeswomen (attractedTo, incl. imposed straight/gay);  scaled (scales covering, or reptile/dragon/kobold);  [if first]: first render of this text id (scene:<id>, area:<island>:<area>, arrive:<island>)
 //   Conditions: derived tags (taur winged tailed tinycock bigcock passing mixed monstrous
@@ -782,7 +782,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 29;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 30;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -798,14 +798,29 @@ const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"
 
 const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
 const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
-const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10] };
+const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10], belly: [0, 10], girthMult: [0.6, 2.5], ballMult: [0.3, 4], stretchV: [0, 1.2], stretchA: [0, 1.2], stretchM: [0, 1.2] };
 const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
-const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass" };
+const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass", belly: "belly", girthMult: "cock girth", ballMult: "balls" };
 const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
 // The rear hole: body.analLoose 1 (tight) to 5. Sex scenes raise it (fx { k: "stretch", n }); it closes back up one step every ANAL_RECOVER_H hours, down to 1.
 const ANAL_LIMITS = [1, 5];
 const ANAL_RECOVER_H = 48;
 const ANAL_WORDS = ["", "tight", "snug", "relaxed", "loose", "gaping"];
+
+// ---- Size categories (Flexible Survival style). A body's category comes from its height (an NPC or enemy may set `size: "<id>"`); `mult` scales its ABSOLUTE
+// measurements (cock, balls, depth, hole capacity) on the character sheet and in capacity checks. Prose never shows numbers: it says the category word.
+// Body numbers (cockLen, vagDepth, ...) are "relative to the body": descriptor words ([cockadj], [bustadj]) read them unscaled.
+const SIZES = [{ id: "tiny", mult: 0.55, maxCm: 125 }, { id: "small", mult: 0.8, maxCm: 155 }, { id: "average", mult: 1, maxCm: 190 },
+  { id: "large", mult: 1.25, maxCm: 225 }, { id: "huge", mult: 1.6, maxCm: 290 }, { id: "giant", mult: 2.2, maxCm: 99999 }];
+const SIZE_IDX = {}; SIZES.forEach((z, i) => { SIZE_IDX[z.id] = i; });
+// ---- Capacity (inches across, at average size). Vagina: from looseness (vagLoose 1-5) + permanent stretch (body.stretchV) + a temporary gape (body.gapeV steps).
+// Rear: a base + body.stretchA + the existing temporary gape (analLoose 1-5). Mouth/throat: a base + body.stretchM.
+// An insertion of girth g (absolute inches; a flare counts FLARE_FIT of its width) FITS if g <= capacity, STRETCHES if g <= capacity x STRETCH_RATIO (only scenes that opt in
+// to stretch allow it), else is TOO BIG. A stretch scene adds STRETCH_STEP per step to the permanent stretch (up to STRETCH_PERM_MAX) and a temporary gape that recovers.
+const LOOSE_CAP = [0, 1.5, 2, 2.4, 2.9, 3.6], ANAL_CAP = 1.4, MOUTH_CAP = 2, GAPE_CAP = { vag: 0.2, ass: 0.25 };
+const STRETCH_RATIO = 1.5, FLARE_FIT = 0.8, STRETCH_STEP = 0.12, GAPE_RECOVER_H = 48;
+const HOLES = { vag: { name: "pussy", key: "stretchV" }, ass: { name: "rear", key: "stretchA" }, mouth: { name: "mouth", key: "stretchM" } };
+const UNIT_NOTE = "settings.units: imperial (default) or metric; only the character sheet shows numbers";
 // Levels (placeholder, gentle): XP to the next level is XP_BASE + XP_STEP per level above 1. Each level: +LEVEL_HP max HP and +1 to the next stat in LEVEL_STATS.
 const XP_BASE = 30, XP_STEP = 15, LEVEL_MAX = 20, LEVEL_HP = 4;
 const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"];
@@ -850,7 +865,12 @@ const ADJ = {   // [threshold, word] ascending: the first row whose threshold ex
     [18, ["massive", "hulking", "imposing"]], [30, ["enormous", "gargantuan", "colossal"]], [999, ["monstrous", "mammoth", "titanic"]]],
   ball: [[1.3, "tiny"], [2, "neat"], [3, "heavy"], [4.5, "swollen"], [7, "ridiculous"], [99, "wheelbarrow-grade"]],
   bust: [[1, "non-existent"], [3, "small"], [5, "modest"], [7, "generous"], [10, "heavy"], [14, "enormous"], [99, "absurd"]],
-  ass:  [[2, "slim"], [4, "tidy"], [6, "round"], [8, "generous"], [99, "enormous"]]
+  ass:  [[2, "slim"], [4, "tidy"], [6, "round"], [8, "generous"], [99, "enormous"]],
+  girth: [[1, "thin"], [1.35, "slim"], [1.8, "thick"], [2.4, "very thick"], [3.2, "fat"], [99, "outrageously thick"]],   // cock girth (inches across, unscaled)
+  depth: [[4, "shallow"], [6.5, "moderately deep"], [9, "deep"], [13, "very deep"], [99, "bottomless"]],
+  belly: [[1, "flat"], [3, "soft"], [5, "rounded"], [7, "big"], [9, "huge"], [99, "enormous"]],
+  hips:  [[5, "narrow"], [8, "trim"], [11, "wide"], [99, "sweeping"]],               // hipsOf - waistOf, inches
+  mouth: [[1.9, "small"], [2.3, "average"], [2.8, "wide"], [99, "stretched-wide"]]    // mouth capacity, unscaled
 };
 
 
@@ -954,7 +974,7 @@ const COMBAT_MENTAL_FLOOR = 10;   // a Mental defeat costs some Mental, but neve
 // hand, more often as Lust climbs. The card's line is generated from the foe you are fighting: the first of KINKS[id].tags (in order) that the
 // foe's kinkTags has picks the line. No matching tag = no card at all (there is no fallback line). Straight / gay are different: they pick the line by the
 // foe's sex vs. yours and fixate on the matching body parts with real measurements.  Lines are short placeholder prose, no dialogue.
-// Line tags: [race] [his] [him] [hands] [covering] [chest] [cocklen] [cockgirth] [cup] [height] and [if cock]..[else]..[/if].
+// Line tags: [race] [his] [him] [hands] [covering] [chest] [cockadj] [girthadj] [cup] [height] (a size word) and [if cock]..[else]..[/if].
 const MAX_KINKS = 3;
 const KINK_REMOVE_COST = 25;
 const KINK_CARD_LUST = 3;
@@ -992,10 +1012,10 @@ const RELIEVE = {
     wings: `[x]Your [wings] flare out and shake. One wingtip drags down your side and you gasp.[|]Your [wings] twitch along with you.[/x]`,
     bust: `[x]With your other hand you squeeze one of your [cup] cup breasts and roll the nipple under your thumb until it goes hard.[|]You give your chest some attention while you're at it.[/x]`,
     flat: `[x]With your other hand you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
-    bigcock: `[x]At [cocklen] inches it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
-    smallcock: `[x]At [cocklen] inches there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
+    bigcock: `[x]It is [cockadj], and it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
+    smallcock: `[x]It is [cockadj], so there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
     bigballs: `[x]Your balls are the size of [ballobj] and heavy, and your hand is slick with precum by the time you squeeze them.[|]There's a lot of tension to work out.[/x]`,
-    deeppussy: `[x]Your pussy is [vdepth] inches deep, so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
+    deeppussy: `[x]Your pussy is [vdepth], so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
   },
   climax: { cock: {}, pussy: {} },
   after: [
@@ -1010,7 +1030,7 @@ const RELIEVE = {
 // ---------------------------------------------------------------- TAKEOVER LOSS (shown when a fight ends by lust after deep takeover)
 // Body-aware; goes through prose(). The enemy's own loss scene follows.
 const TAKEOVER_LOSS = [
-  `[x]You stopped reading your cards a while ago. Your hand is between your legs, [if cock]around your [cocklen] inch cock[/if][if pussy]rubbing at your wet pussy[/if], and your knees are already on the ground. You don't decide to finish. You just do.[|]Your hands move on their own, your knees give out, and you stop trying to fight.[/x]`,
+  `[x]You stopped reading your cards a while ago. Your hand is between your legs, [if cock]around your [cockadj] cock[/if][if pussy]rubbing at your wet pussy[/if], and your knees are already on the ground. You don't decide to finish. You just do.[|]Your hands move on their own, your knees give out, and you stop trying to fight.[/x]`,
   `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you come, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
   `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
 ];
@@ -1192,8 +1212,8 @@ FS.part("tail", "bull", { name: "bull tail", noun: "tail", species: "bull", tags
     tf: `A ropy tail with a tuft at the end pushes out above your rump.` });
 
 FS.genitals("bull", {
-  m: ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cocklen] inches long and [cockgirth] inches thick, over a heavy sack of balls the size of [ballobj]. It is always a little wet at the tip.`],
-  f: ["cow pussy", "pussy", ["pussy", "female", "bull"], `Your cow pussy is dark-lipped and deep, [vdepth] inches and [vloose], and it smells strongly of you.`],
+  m: ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cockadj] and [girthadj], over a heavy sack of balls the size of [ballobj]. It is always a little wet at the tip.`],
+  f: ["cow pussy", "pussy", ["pussy", "female", "bull"], `Your cow pussy is dark-lipped and deep, [vdepth] and [vloose], and it smells strongly of you.`],
   cards: ["Show Off"]
 });
 
@@ -1206,7 +1226,7 @@ FS.species("bull", {
             parts: { horns: "bull_horns", head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
             desc: "Huge, horned and rutting." },
   relieve: {
-    cock: ["[x]You wrap a hand around your bull cock, [cocklen] inches long, and stroke it slow and heavy. It leaks onto your wrist.[|]You take the edge off with a few quick strokes.[/x]"],
+    cock: ["[x]You wrap a hand around your bull cock, [cockadj], and stroke it slow and heavy. It leaks onto your wrist.[|]You take the edge off with a few quick strokes.[/x]"],
     pussy: ["[x]You push two fingers into your deep cow pussy and rub until your thighs shake.[|]You take the edge off with a few quick touches.[/x]"],
     climaxCock: "[x]You come with a bellow, in thick, heavy ropes.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a low moo, clenching hard around your fingers.[|]You finish with a long breath out.[/x]"
@@ -1244,8 +1264,8 @@ FS.part("wings", "corvid", { name: "black wings", noun: "wings", species: "corvi
       tf: `Your shoulder blades heave and sprout; black wings unfold, aching to be used, and immediately knock a lamp off a nearby table.`, passives: [], cards: ["Finisher"] });
 
 FS.genitals("corvid", {
-  m: ["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cocklen] inches long and [cockgirth] thick corkscrews out, followed by two swellings the size of [ballobj] no feather can hide.`],
-  f: ["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] inches deep and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`],
+  m: ["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cockadj] and [girthadj] corkscrews out, followed by two swellings the size of [ballobj] no feather can hide.`],
+  f: ["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`],
   cards: ["Wink"]
 });
 
@@ -1258,8 +1278,8 @@ FS.species("corvid", {
             parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
             desc: "Black-feathered and winged." },
   relieve: {
-    cock: ["[x]Your corvid cock is a [cocklen] inch curve of slick warmth, and it throbs and clicks in your fingers. You trace along the curve with one fingertip and your breath stutters.[|]You tease yourself with a bird's curiosity, and it works.[/x]","[x]Your curved corvid cock jumps when you touch it, [cocklen] inches of oversensitive nerve. You stroke it, tickle it, squeeze it, and it makes you chirp.[|]You take the edge off in a quick, jittery session.[/x]"],
-    pussy: ["[x]Your corvid pussy is sleek, warm, and very sensitive. You slip a fingertip in, [vdepth] inches of [vloose] channel, and your whole body clicks and trembles. You rub slow circles and chitter.[|]You tease yourself with a bird's curiosity, and it works.[/x]","[x]You spread your corvid pussy with both hands and rub, press, and probe until you find the spot that makes you jerk and chirp.[|]You take the edge off in a quick, jittery session.[/x]"],
+    cock: ["[x]Your corvid cock is a [cockadj] curve of slick warmth, and it throbs and clicks in your fingers. You trace along the curve with one fingertip and your breath stutters.[|]You tease yourself with a bird's curiosity, and it works.[/x]","[x]Your curved corvid cock jumps when you touch it, the whole [cockadj] length of oversensitive nerve. You stroke it, tickle it, squeeze it, and it makes you chirp.[|]You take the edge off in a quick, jittery session.[/x]"],
+    pussy: ["[x]Your corvid pussy is sleek, warm, and very sensitive. You slip a fingertip in, a [vdepth] [vloose] channel, and your whole body clicks and trembles. You rub slow circles and chitter.[|]You tease yourself with a bird's curiosity, and it works.[/x]","[x]You spread your corvid pussy with both hands and rub, press, and probe until you find the spot that makes you jerk and chirp.[|]You take the edge off in a quick, jittery session.[/x]"],
     climaxCock: "[x]You come with a loud caw, a thin spatter, and a full body flutter.[|]You finish with a startled chirp.[/x]",
     climaxPussy: "[x]You come with a loud caw and a full body flutter, slick all down your hand.[|]You finish with a startled chirp.[/x]"
   }
@@ -1328,8 +1348,8 @@ FS.part("wings", "imp", { name: "small imp wings", noun: "wings", species: "demo
       tf: `[placeholder: two small bat wings sprout from your shoulder blades]` });
 
 FS.genitals("demon", {
-  m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a plain, humanlike [cockadj] [cocklen]-incher, [cockgirth] inches thick, a little redder and warmer than the rest of you, with balls the size of [ballobj] under it.`],
-  f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, [vdepth] inches of velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
+  m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a plain, humanlike cock, [cockadj] and [girthadj], a little redder and warmer than the rest of you, with balls the size of [ballobj] under it.`],
+  f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, a [vdepth] velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
   cards: ["Full Tease"],
   passives: [{"id":"sensitive","text":"Hypersensitive: you take 20% more lust.","mods":{"lustTakenPct":20}}]
 });
@@ -1343,8 +1363,8 @@ FS.species("demon", {
             parts: { head: "demon", horns: "demon_horns", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
             desc: "Horned, winged and warm to the touch." },
   relieve: {
-    cock: ["[x]Your demon cock is [cocklen] inches long and runs warm in your hand. You stroke it slowly and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip all [cocklen] inches of your cock and squeeze, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]"],
-    pussy: ["[x]Your demon pussy is flushed and hot to the touch, and it glows faintly orange between the folds. You work two fingers into the [vdepth] inches of [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You stroke the slick, glowing lips of your demon pussy and steam curls off your fingers. You dip in to the knuckle, then deeper, [vdepth] inches of heat gripping you.[|]You spend a long hot minute taking the edge off.[/x]"],
+    cock: ["[x]Your demon cock is [cockadj] and runs warm in your hand. You stroke it slowly and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip the whole [cockadj] length of your cock and squeeze, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]"],
+    pussy: ["[x]Your demon pussy is flushed and hot to the touch, and it glows faintly orange between the folds. You work two fingers into the [vdepth], [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You stroke the slick, glowing lips of your demon pussy and steam curls off your fingers. You dip in to the knuckle, then deeper, a [vdepth] heat gripping you.[|]You spend a long hot minute taking the edge off.[/x]"],
     climaxCock: "[x]You come with a low groan, and warm cum spatters the stones.[|]You finish with a low, warm shudder.[/x]",
     climaxPussy: "[x]You come with a roar. The glow flares and wet heat floods your hand.[|]You finish with a low, warm shudder.[/x]"
   }
@@ -1375,20 +1395,20 @@ FS.part("tail", "fennec", { name: "fennec tail", noun: "tail", species: "fennec"
     tf: `A bushy, dark-tipped tail grows out above your rump.` });
 
 FS.genitals("fennec", {
-  m: ["fennec cock", "cock", ["cock", "male", "fennec"], `Your fennec cock slides out of its sheath when you are worked up: [cocklen] inches long and [cockgirth] inches thick, swelling to [flare] inches across at the knot.`],
-  f: ["fennec pussy", "pussy", ["pussy", "female", "fennec"], `Your fennec pussy is a small, neat slit in pale fur, [vdepth] inches deep and [vloose].`],
+  m: ["fennec cock", "cock", ["cock", "male", "fennec"], `Your fennec cock slides out of its sheath when you are worked up: [cockadj] and [girthadj], swelling at the knot.`],
+  f: ["fennec pussy", "pussy", ["pussy", "female", "fennec"], `Your fennec pussy is a small, neat slit in pale fur, [vdepth] and [vloose].`],
   cards: ["Wink"]
 });
 // Alyssa's own (npc body field genitals: "fennec_vulpine_f"): placeholder desc for Writer.
 FS.part("genitals", "fennec_vulpine_f", { name: "vulpine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec", "vulpine", "pierced"],
-  desc: `(placeholder) Your vulpine pussy is dark and puffy, [vdepth] inches deep and [vloose], with a little gold ring through it.`, cards: ["Wink"] });
+  desc: `(placeholder) Your vulpine pussy is dark and puffy, [vdepth] and [vloose], with a little gold ring through it.`, cards: ["Wink"] });
 
 // Canine genitals set (used by the Gloryhole's "picky canine" outcome): sheath and knot, with balls. Same species numbers as the fennec parts.
 FS.part("genitals", "canine_m", { color: "red", name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
-  desc: `[placeholder: a canine cock in a furred sheath, [cocklen] inches long, swelling to [flare] inches at the knot, over balls the size of [ballobj]]`,
+  desc: `[placeholder: a canine cock in a furred sheath, [cockadj], swelling at the knot, over balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is a canine one now: sheath, knot and a heavy pair of balls]` });
 FS.part("genitals", "canine_f", { color: "red", name: "canine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec"], cards: ["Wink"],
-  desc: `[placeholder: a canine pussy in pale fur, [vdepth] inches deep and [vloose]]`,
+  desc: `[placeholder: a canine pussy in pale fur, [vdepth] and [vloose]]`,
   tf: `[placeholder: your pussy is a canine one now, furred and warm]` });
 
 FS.species("fennec", {
@@ -1400,7 +1420,7 @@ FS.species("fennec", {
             parts: { head: "fennec", covering: "fennec", arms: "fennec", lowerBody: "fennec", tail: "fennec", wings: "none" },
             desc: "Small, quick and big-eared." },
   relieve: {
-    cock: ["[x]Your fennec cock slides out of its sheath into your paw, [cocklen] inches of it, with the knot swelling at the base. You stroke it quick and hard.[|]You take the edge off with a few quick strokes.[/x]"],
+    cock: ["[x]Your fennec cock slides out of its sheath into your paw, the whole [cockadj] length of it, with the knot swelling at the base. You stroke it quick and hard.[|]You take the edge off with a few quick strokes.[/x]"],
     pussy: ["[x]You rub your small fennec pussy and slip a finger in, then two.[|]You take the edge off with a few quick touches.[/x]"],
     climaxCock: "[x]You come with a yip, knot swollen, spurting in pulses.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a yip, clenching hard, ears flat.[|]You finish with a long breath out.[/x]"
@@ -1424,8 +1444,8 @@ FS.part("tail", "gnoll", { name: "gnoll tail", noun: "tail", species: "gnoll", t
     desc: `A short, scruffy, dark-tipped tail hangs over your rump.`,
     tf: `A short, scruffy tail sprouts above your rump.` });
 FS.genitals("gnoll", {
-  m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `You have a thick gnoll cock, dark and blunt-tipped, [cocklen] inches long and [cockgirth] inches thick, with a pair of heavy, furry balls the size of [ballobj] swinging under it.`],
-  f: ["gnoll pussy", "pussy", ["pussy", "female", "gnoll"], `Your gnoll pussy is dark, plump, and fur-lipped, [vdepth] inches deep and [vloose].`],
+  m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `You have a thick gnoll cock, dark and blunt-tipped, [cockadj] and [girthadj], with a pair of heavy, furry balls the size of [ballobj] swinging under it.`],
+  f: ["gnoll pussy", "pussy", ["pussy", "female", "gnoll"], `Your gnoll pussy is dark, plump, and fur-lipped, [vdepth] and [vloose].`],
   cards: ["Wink"]
 });
 FS.species("gnoll", {
@@ -1465,8 +1485,8 @@ FS.part("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "go
     passives: [{ id: "scurry", text: "Scurrying: start every combat with 2 block.", mods: { openBlock: 2 } }] });
 
 FS.genitals("goblin", {
-  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `You have a stubby green goblin cock, [cocklen] inches long and [cockgirth] inches thick, with a heavy pair of balls the size of [ballobj] under it.`],
-  f: ["goblin pussy", "pussy", ["pussy", "female", "goblin"], `Your goblin pussy is green-lipped and always damp, [vdepth] inches deep and [vloose], and it wants attention all the time.`],
+  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `You have a stubby green goblin cock, [cockadj] and [girthadj], with a heavy pair of balls the size of [ballobj] under it.`],
+  f: ["goblin pussy", "pussy", ["pussy", "female", "goblin"], `Your goblin pussy is green-lipped and always damp, [vdepth] and [vloose], and it wants attention all the time.`],
   cards: ["Wink"]
 });
 
@@ -1479,7 +1499,7 @@ FS.species("goblin", {
             parts: { head: "goblin", covering: "goblin", arms: "goblin", lowerBody: "goblin", tail: "none", wings: "none" },
             desc: "Small, green and pushy." },
   relieve: {
-    cock: ["[x]You grip your stubby goblin cock, [cocklen] inches of it, and work it fast, the way a goblin does everything.[|]You take the edge off with a few quick strokes.[/x]"],
+    cock: ["[x]You grip your stubby goblin cock, the whole [cockadj] length of it, and work it fast, the way a goblin does everything.[|]You take the edge off with a few quick strokes.[/x]"],
     pussy: ["[x]You rub your green goblin pussy with two fingers, then three, and it is already wet.[|]You take the edge off with a few quick touches.[/x]"],
     climaxCock: "[x]You come with a cackle, spurting all over your fist.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a cackle, clenching and soaking your hand.[|]You finish with a long breath out.[/x]"
@@ -1524,8 +1544,8 @@ FS.part("lowerBody", "human", { name: "human legs", noun: "legs", species: "huma
       tf: `Your lower body shortens and settles onto two plain human legs with a tidy little *thunk*.`, passives: [{ id: "sure", text: "Sure-footed: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: [] });
 
 FS.genitals("human", {
-  m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a [cockadj] human cock, [cocklen] inches long and [cockgirth] inches thick, uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes. Underneath hang a pair of [ballsadj] balls the size of [ballobj] in a tight, wrinkly sack that has absolutely no sense of discretion.`],
-  f: ["human pussy", "pussy", ["pussy", "female", "human"], `Between your thighs sits a human pussy, soft-lipped and [if furred]nested in a neat patch of [covering][else]neatly trimmed[/if], a wet pink cleft that runs [vdepth] inches deep and feels [vloose] around anything you invite in. Your clit pokes out the instant anyone so much as looks at it, and it has opinions about being looked at.`],
+  m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a human cock, [cockadj] and [girthadj], uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes. Underneath hang a pair of [ballsadj] balls the size of [ballobj] in a tight, wrinkly sack that has absolutely no sense of discretion.`],
+  f: ["human pussy", "pussy", ["pussy", "female", "human"], `Between your thighs sits a human pussy, soft-lipped and [if furred]nested in a neat patch of [covering][else]neatly trimmed[/if], a wet pink cleft that runs [vdepth] and feels [vloose] around anything you invite in. Your clit pokes out the instant anyone so much as looks at it, and it has opinions about being looked at.`],
   cards: []
 });
 
@@ -1538,8 +1558,8 @@ FS.species("human", {
             parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
             desc: "Baseline human. The default body." },
   relieve: {
-    cock: ["[x]You wrap your hand around your [cocklen] inch cock and stroke it from root to tip, thumb over the head on every upstroke. Your balls, the size of [ballobj], pull up tight as you speed up.[|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, [cocklen] inches of cock in your fist, [cockgirth] inches thick. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
-    pussy: ["[x]You slide a hand between your thighs and find yourself already wet. Two fingers go into your [vloose] pussy and curl at the [vdepth] inch depth you know by heart, while your thumb circles your clit.[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]","[x]You stroke along your folds, wet and hot, and ease a finger in. Your pussy is [vloose] and [vdepth] inches deep, and it closes around the finger and holds on. Your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure.[/x]"],
+    cock: ["[x]You wrap your hand around your [cockadj] cock and stroke it from root to tip, thumb over the head on every upstroke. Your balls, the size of [ballobj], pull up tight as you speed up.[|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, a [cockadj] length of cock in your fist, [cockgirth] inches thick. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
+    pussy: ["[x]You slide a hand between your thighs and find yourself already wet. Two fingers go into your [vloose] pussy and curl at the [vdepth] depth you know by heart, while your thumb circles your clit.[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]","[x]You stroke along your folds, wet and hot, and ease a finger in. Your pussy is [vloose] and [vdepth], and it closes around the finger and holds on. Your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure.[/x]"],
     climaxCock: "[x]You come with a groan, thick ropes of cum hitting the ground.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a gasp, clenching around your fingers in long pulses.[|]You finish with a long breath out.[/x]"
   }
@@ -1570,8 +1590,8 @@ FS.part("tail", "otter", { name: "otter tail", noun: "tail", species: "otter", t
     tf: `A thick, muscular tail grows out above your rump.` });
 
 FS.genitals("otter", {
-  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cocklen] inches long and [cockgirth] inches thick, with balls the size of [ballobj] under it.`],
-  f: ["otter pussy", "pussy", ["pussy", "female", "otter"], `Your otter pussy is a damp slit in dark fur, [vdepth] inches deep and [vloose].`],
+  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cockadj] and [girthadj], with balls the size of [ballobj] under it.`],
+  f: ["otter pussy", "pussy", ["pussy", "female", "otter"], `Your otter pussy is a damp slit in dark fur, [vdepth] and [vloose].`],
   cards: ["Charm"]
 });
 
@@ -1584,8 +1604,8 @@ FS.species("otter", {
             parts: { head: "otter", covering: "otter", arms: "otter", lowerBody: "otter", tail: "otter", wings: "none" },
             desc: "Sleek, wet and salty." },
   relieve: {
-    cock: ["[x]Your otter cock slides out of its sheath into your paw, [cocklen] inches of it, and you work it with quick, wet strokes.[|]You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x]You rub your damp otter pussy through the fur and slip two fingers in, [vdepth] inches deep.[|]You take the edge off with a few quick touches.[/x]"],
+    cock: ["[x]Your otter cock slides out of its sheath into your paw, the whole [cockadj] length of it, and you work it with quick, wet strokes.[|]You take the edge off with a few quick strokes.[/x]"],
+    pussy: ["[x]You rub your damp otter pussy through the fur and slip two fingers in, [vdepth].[|]You take the edge off with a few quick touches.[/x]"],
     climaxCock: "[x]You come with a chirp, hips twitching, and the fur at your belly gets sticky.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a chirp, thighs shaking, soaking the fur.[|]You finish with a long breath out.[/x]"
   }
@@ -1617,8 +1637,8 @@ FS.part("tail", "pigpirate", { name: "pig pirate's tail", noun: "tail", species:
       tf: `[placeholder] Something itches above your ass, then twists out into a short pink corkscrew tail.` });
 
 FS.genitals("pig", {
-  m: ["pig cock", "cock", ["cock", "male", "pig"], `[placeholder] Your cock is a pink, corkscrewed pig's cock, [cocklen] inches long, with a heavy pair of balls the size of [ballobj] under it.`],
-  f: ["pig pussy", "pussy", ["pussy", "female", "pig"], `[placeholder] Your pig pussy is pink and puffy, [vdepth] inches deep and [vloose].`],
+  m: ["pig cock", "cock", ["cock", "male", "pig"], `[placeholder] Your cock is a pink, corkscrewed pig's cock, [cockadj] and [girthadj], with a heavy pair of balls the size of [ballobj] under it.`],
+  f: ["pig pussy", "pussy", ["pussy", "female", "pig"], `[placeholder] Your pig pussy is pink and puffy, [vdepth] and [vloose].`],
   cards: ["Tempt"]
 });
 
@@ -1642,7 +1662,7 @@ CUR_FILE = "content/parts/pig_pirate.js";
 // It carries its own shape (a very thick chode) instead of a species one: PART.shape = { girth, ball, flare, flareName } as ratios of cock length.
 FS.part("genitals", "pigpirate_m", { color: "sweaty pink", name: "pig pirate's chode", noun: "cock", species: "pig", tags: ["cock", "male", "pig"],
   shape: { girth: 0.5, ball: 0.3, flare: 1, flareName: "" },
-  desc: `Between your legs hangs a pierced, circumcised chode, [cocklen] inches long and [cockgirth] inches thick, with a steel ring through the tip. Your balls the size of [ballobj] hang fat and heavy under it. They are always sweaty, however often you wash.`,
+  desc: `Between your legs hangs a pierced, circumcised chode, [cockadj] and [girthadj], with a steel ring through the tip. Your balls the size of [ballobj] hang fat and heavy under it. They are always sweaty, however often you wash.`,
   tf: `Your genitals are gone, and a stubby, pierced chode and a pair of big sweaty balls hang in their place.` });
 CUR_FILE = "content/parts/rat.js";
 // The rat species: its label, body numbers, parts, genitals, form preset and relief text.
@@ -1665,7 +1685,7 @@ FS.part("arms", "rat", { name: "rat paws", noun: "paws", species: "rat", tags: [
 
 FS.part("lowerBody", "rat", { name: "rat legs", noun: "legs", species: "rat", tags: ["rat", "biped", "nimble", "small"], heightMod: -20,
       desc: `You walk on digitigrade rat legs, a little hunched, thighs lean and springy, your feet long, bare-soled, and clawed. You always seem to be on your toes, about to bolt, or about to steal something.`,
-      tf: `Your legs fold backward at the ankle, thin out, and stretch into the long, clawed feet of a rat. You drop six inches in height and gain, somehow, six inches of attitude.`,
+      tf: `Your legs fold backward at the ankle, thin out, and stretch into the long, clawed feet of a rat. You drop a good deal of height and gain, somehow, a good deal of attitude.`,
       passives: [{ id: "skitter", text: "Skittering: start every combat with 4 block.", mods: { openBlock: 4 } }], cards: ["Sidestep"] });
 
 FS.part("tail", "rat", { name: "rat tail", noun: "tail", species: "rat", tags: ["rat", "tailed"],
@@ -1673,8 +1693,8 @@ FS.part("tail", "rat", { name: "rat tail", noun: "tail", species: "rat", tags: [
       tf: `A tail pushes out at the base of your spine, scaled, bare, and eager to coil around the nearest thing. It finds your own leg. You pretend that didn't happen.`, passives: [], cards: [] });
 
 FS.genitals("rat", {
-  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: [cocklen] inches of squirmy enthusiasm, [cockgirth] inches thick, glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] balls the size of [ballobj] ride behind it, twitchy and never, ever bored.`],
-  f: ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with [vdepth] inches of [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
+  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: the whole [cockadj] length of squirmy enthusiasm, [girthadj], glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] balls the size of [ballobj] ride behind it, twitchy and never, ever bored.`],
+  f: ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with a [vdepth], [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
   cards: ["Tempt"]
 });
 
@@ -1687,8 +1707,8 @@ FS.species("rat", {
             parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
             desc: "Small, quick and musky." },
   relieve: {
-    cock: ["[x]Your rat-cock is [cocklen] inches of ridged, slick, twitching cock, and it jumps the moment you touch it. You work it fast and sloppy, [if tailed]tail lashing behind you, [/if]balls slapping your wrist.[|]You get things going quickly and finish quickly.[/x]","[x]You run your thumb up the underside of your rat-cock, over every ridge, and your whole body squirms. [if tailed]Your tail-tip flicks. [/if]You squeak, and keep going.[|]You work it out of your system in a fast, flustered rush.[/x]"],
-    pussy: ["[x]Your rat-pussy is hot, tight, and already slick. You push two fingers in and work them fast, [if tailed]tail curling, [/if]hips jerking, [vdepth] inches of tight channel clamping down on every thrust.[|]You get things going quickly and finish quickly.[/x]","[x]You reach down and your rat-pussy is soaked and twitching round your fingertips. You rub quick circles on your clit, [if tailed]tail lashing, [/if]and a thin whine builds in your throat until you bite your own knuckle to keep it down.[|]You work it out of your system in a fast, flustered rush.[/x]"],
+    cock: ["[x]Your rat-cock is the whole [cockadj] length of ridged, slick, twitching cock, and it jumps the moment you touch it. You work it fast and sloppy, [if tailed]tail lashing behind you, [/if]balls slapping your wrist.[|]You get things going quickly and finish quickly.[/x]","[x]You run your thumb up the underside of your rat-cock, over every ridge, and your whole body squirms. [if tailed]Your tail-tip flicks. [/if]You squeak, and keep going.[|]You work it out of your system in a fast, flustered rush.[/x]"],
+    pussy: ["[x]Your rat-pussy is hot, tight, and already slick. You push two fingers in and work them fast, [if tailed]tail curling, [/if]hips jerking, a [vdepth] tight channel clamping down on every thrust.[|]You get things going quickly and finish quickly.[/x]","[x]You reach down and your rat-pussy is soaked and twitching round your fingertips. You rub quick circles on your clit, [if tailed]tail lashing, [/if]and a thin whine builds in your throat until you bite your own knuckle to keep it down.[|]You work it out of your system in a fast, flustered rush.[/x]"],
     climaxCock: "[x]You come with a squeak that echoes down the tunnel, jerking and spurting in sticky pulses.[|]You finish with a quick, high squeak.[/x]",
     climaxPussy: "[x]You come with a squeak that echoes down the tunnel, soaking your hand, heels kicking.[|]You finish with a quick, high squeak.[/x]"
   }
@@ -1727,17 +1747,17 @@ FS.part("tail", "stag", { name: "short flag tail", noun: "tail", species: "stag"
       tf: `A short, fluffy tail sprouts above your rump, white on its underside, and flicks up the instant you notice it.`, passives: [], cards: [] });
 
 FS.genitals("stag", {
-  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cocklen] inches long and [cockgirth] thick, tapered, [cockadj], and flaring to [flare] inches across at the tip. Behind it hangs a heavy pair of balls the size of [ballobj].`],
-  f: ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] inches deep and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
+  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cockadj] and [girthadj], tapered, and flaring at the tip. Behind it hangs a heavy pair of balls the size of [ballobj].`],
+  f: ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
   cards: ["Show Off"]
 });
 
 // Equine genitals set (used by the Gloryhole's "picky equine" outcome): sheath and flare, with balls.
 FS.part("genitals", "equine_m", { color: "mottled black", name: "equine cock", noun: "cock", species: "stag", tags: ["cock", "male", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine cock in a sheath, [cocklen] inches long, flaring to [flare] inches at the tip, over heavy balls the size of [ballobj]]`,
+  desc: `[placeholder: an equine cock in a sheath, [cockadj], flaring at the tip, over heavy balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is an equine one now: sheath, flare and a heavy pair of balls]` });
 FS.part("genitals", "equine_f", { color: "dark", name: "equine pussy", noun: "pussy", species: "stag", tags: ["pussy", "female", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] inches deep and [vloose]]`,
+  desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] and [vloose]]`,
   tf: `[placeholder: your pussy is an equine one now, dark-lipped and wide]` });
 
 FS.species("stag", {
@@ -1749,8 +1769,8 @@ FS.species("stag", {
             parts: { head: "stag", horns: "antlers", covering: "stag", arms: "stag", lowerBody: "stag", tail: "stag", wings: "none" },
             desc: "Four-legged, antlered, and far too much animal for a human boat." },
   relieve: {
-    cock: ["[x]Your stag-cock is [cocklen] inches long, [cockgirth] thick and flaring to [flare] across at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]Your stag-cock comes out of its sheath thick and slick, [cocklen] inches of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
-    pussy: ["[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth] inches deep, hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
+    cock: ["[x]Your stag-cock is [cockadj], [girthadj] and flaring at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]Your stag-cock comes out of its sheath thick and slick, the whole [cockadj] length of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
+    pussy: ["[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth], hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
     climaxCock: "[x]You come with a deep bugling groan, hips jerking, shot after heavy shot.[|]You finish with a long, low breath.[/x]",
     climaxPussy: "[x]You come with a deep bugling groan, thighs shaking, soaking the ground under you.[|]You finish with a long, low breath.[/x]"
   }
@@ -2039,7 +2059,7 @@ FS.kink("feet", { name: "Feet", card: "Fantasize: Feet", text: "Bare feet fix yo
 CUR_FILE = "content/kinks/gay.js";
 FS.kink("gay", { name: "Gay (imposed)", card: "Fixate: Gay", orient: "gay", text: "You are only drawn to your own sex, and badly. Fixation cards appear as Lust climbs, against foes who fit.",
     lines: {
-      m: `Your eyes keep dropping to the [race]'s [if cock][cocklen] inch cock[else]hips[/if].`,
+      m: `Your eyes keep dropping to the [race]'s [if cock][cockadj] cock[else]hips[/if].`,
       f: `Your eyes keep dropping to the [race]'s [if breasts][cup]-cup chest[else]hips[/if].`
     } });
 CUR_FILE = "content/kinks/musk.js";
@@ -2061,13 +2081,13 @@ CUR_FILE = "content/kinks/size.js";
 FS.kink("size", { name: "Size", card: "Fantasize: Size", text: "Big bodies get to you. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["huge", "big"],
     lines: {
-      huge: `[if cock]The [race]'s cock is [cocklen] inches long and [cockgirth] inches thick. You keep doing the maths.[else]The [race] is huge, and you keep picturing being underneath [him].[/if]`,
-      big: `The [race] stands [height] tall. You picture being picked up.`
+      huge: `[if cock]The [race]'s cock is [cockadj] and [girthadj]. You keep doing the maths.[else]The [race] is huge, and you keep picturing being underneath [him].[/if]`,
+      big: `The [race] is huge. You picture being picked up.`
     } });
 CUR_FILE = "content/kinks/straight.js";
 FS.kink("straight", { name: "Straight (imposed)", card: "Fixate: Straight", orient: "straight", text: "You are only drawn to the opposite sex, and badly. Fixation cards appear as Lust climbs, against foes who fit.",
     lines: {
-      m: `Your eyes keep dropping to the [race]'s [if cock][cocklen] inch cock[else]hips[/if].`,
+      m: `Your eyes keep dropping to the [race]'s [if cock][cockadj] cock[else]hips[/if].`,
       f: `Your eyes keep dropping to the [race]'s [if breasts][cup]-cup chest[else]hips[/if].`
     } });
 CUR_FILE = "content/bad_ends/fallen.js";
@@ -2184,7 +2204,7 @@ FS.scene("svc_gunsmith", { text: `[placeholder: a cramped shop of oiled steel an
     ] });
 CUR_FILE = "content/npcs/clydesdale.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_clydesdale is set. Placeholder: Writer fills it in.
-FS.npc("clydesdale", { desc: "(placeholder) A huge, slow-spoken draft horse.", level: 4, height: 240, build: "massive",
+FS.npc("clydesdale", { size: "huge", nums: { cockLen: 18, girth: 3.4, ass: 2.4, mouth: 3.2 }, desc: "(placeholder) A huge, slow-spoken draft horse.", level: 4, height: 240, build: "massive",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     name: "The Clydesdale", unknownName: "Big Clydesdale", stubbornName: true, pro: "he", species: "equine", sex: "m",
@@ -2195,7 +2215,7 @@ CUR_FILE = "content/npcs/convict_fennec.js";
 // Alyssa: the fennec pirate, a named, returning convict who does time in the Crown stocks (p_stocks). A deliberately femme body: a hard one to be stuck in.
 // Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the fennec enemy's. Then Alyssa walks off in your body
 // (thief scenario "stocks_convict_fennec", flags stocks_swapped_convict_fennec, convict_fennec_has_your_body). No schedule: met in the stocks.
-FS.npc("convict_fennec", { name: "Alyssa", pro: "she", species: "fennec", sex: "f", enemy: "fennec",
+FS.npc("convict_fennec", { size: "tiny", nums: { girth: 0, vag: 1.2, ass: 0.9, mouth: 1.2 }, name: "Alyssa", pro: "she", species: "fennec", sex: "f", enemy: "fennec",
   body: { form: "fennec", sex: "f", pro: "she", height: 94, torso: "soft", numbers: { breasts: 4, ass: 7 }, libido: 70, genitals: "fennec_vulpine_f",
     traits: ["vixen_heat", "small_paws", "gold_ring"], bodyStats: { wit: 4, charm: 3, might: -4, will: -2 } },
   mutPool: ["Paw Tease", "Toe Curl", "Worship Me", "Flick of the Tail", "Whisper", "Hypnotise", "Pocket Watch"],
@@ -2206,7 +2226,7 @@ CUR_FILE = "content/npcs/convict_gnoll.js";
 // Mudge: a gnoll, a named, returning convict who does time in the Crown stocks (p_stocks). Locked up for indecency. Very fat, hairy (pits and butt) and permanently stanky: his body carries traits stank, pithair, butthair.
 // Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the gnoll enemy's. Then Mudge walks off in your body
 // (thief scenario "stocks_convict_gnoll", flags stocks_swapped_convict_gnoll, convict_gnoll_has_your_body). No schedule: met in the stocks.
-FS.npc("convict_gnoll", { name: "Mudge", pro: "he", species: "gnoll", sex: "m", enemy: "gnoll",
+FS.npc("convict_gnoll", { size: "large", nums: { cockLen: 7, girth: 2.1, ass: 2.2, mouth: 2.8 }, name: "Mudge", pro: "he", species: "gnoll", sex: "m", enemy: "gnoll",
   body: { form: "gnoll", sex: "m", pro: "he", height: 190, torso: "obese", numbers: { ass: 10 }, libido: 75,
     traits: ["stank", "pithair", "butthair", "slob"], bodyStats: { might: 5, will: 2, wit: -4, grace: -2, charm: -3 } },
   mutPool: ["Pit Stuff", "Sit On Them", "Belly Flop", "Meathead", "Brain Rattle", "Wild Swing", "Gnoll Haymaker", "Belch"],
@@ -2217,7 +2237,7 @@ CUR_FILE = "content/npcs/convict_goblin.js";
 // Trixie: the goblin pirate, a named, returning convict who does time in the Crown stocks (p_stocks). A deliberately femme body: a hard one to be stuck in.
 // Her/his body (field body) is the one you get if you touch the sigil; the moves and deck are the goblin_f enemy's. Then Trixie walks off in your body
 // (thief scenario "stocks_convict_goblin", flags stocks_swapped_convict_goblin, convict_goblin_has_your_body). No schedule: met in the stocks.
-FS.npc("convict_goblin", { name: "Trixie", pro: "she", species: "goblin", sex: "f", enemy: "goblin_f",
+FS.npc("convict_goblin", { size: "tiny", nums: { girth: 0, vag: 1.1, ass: 0.8, mouth: 1.1 }, name: "Trixie", pro: "she", species: "goblin", sex: "f", enemy: "goblin_f",
   body: { form: "goblin", sex: "f", pro: "she", height: 124, torso: "soft", numbers: { breasts: 5, ass: 9 }, libido: 95,
     traits: ["goblin_breeder"], bodyStats: { might: -2, grace: 3, will: -3, charm: 3, luck: 2 } },
   mutPool: ["Jiggle", "Grab and Grind", "Breeding Press", "Lust Draught", "Big Jug", "Squeal", "Bratty Pout"],   // what her body turns cards into (mutations prefer these)
@@ -2226,7 +2246,7 @@ FS.npc("convict_goblin", { name: "Trixie", pro: "she", species: "goblin", sex: "
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/crown_officer.js";
 // The Crown Maritime officer who keeps the stocks on the Southern Docks (p_stocks). Placeholder: Writer fills it in.
-FS.npc("crown_officer", { desc: "(placeholder) A lion in a white Crown coat, keeping the stocks.", faction: "crown", level: 4, height: 195, build: "broad",
+FS.npc("crown_officer", { size: "average", nums: { cockLen: 6, girth: 1.5, ass: 1.4, mouth: 2.0 }, desc: "(placeholder) A lion in a white Crown coat, keeping the stocks.", faction: "crown", level: 4, height: 195, build: "broad",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     name: "Crown officer", pro: "he", species: "human", sex: "m",
@@ -2235,7 +2255,7 @@ FS.npc("crown_officer", { desc: "(placeholder) A lion in a white Crown coat, kee
     schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/krayne.js";
 // Elias Krayne: heron, male, he/him. Port Perryn's harbourmaster, a Dickensian accountant who keeps the harbour ledgers. Harbour office, Southern Docks. Placeholder: Writer fills it in.
-FS.npc("krayne", { desc: "(placeholder) The harbour-master. Ledgers, stamps, spectacles.", faction: "crown", level: 3, height: 200, build: "tall and spindly",
+FS.npc("krayne", { size: "average", nums: { cockLen: 5, girth: 1.2, ass: 1.3, mouth: 1.8 }, desc: "(placeholder) The harbour-master. Ledgers, stamps, spectacles.", faction: "crown", level: 3, height: 200, build: "tall and spindly",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     unlock: "meet_krayne", name: "Elias Krayne", unknownName: "Harbour-master", pro: "he", species: "heron", sex: "m",
@@ -2244,7 +2264,7 @@ FS.npc("krayne", { desc: "(placeholder) The harbour-master. Ledgers, stamps, spe
     schedule: [{ at: "perryn:southern_docks" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/lantern_fixer.js";
 // The Lantern Guild's fixer: a female goblin, she/her, in the Underdock (the Underbridge). The name is a PLACEHOLDER. Flagged as a future crew recruit (crew: "future").
-FS.npc("lantern_fixer", { desc: "(placeholder) A goblin who fixes lamps, and other things.", level: 2, height: 105, build: "small and scrappy",
+FS.npc("lantern_fixer", { size: "tiny", nums: { girth: 0, vag: 1.1, ass: 0.8, mouth: 1.1 }, desc: "(placeholder) A goblin who fixes lamps, and other things.", level: 2, height: 105, build: "small and scrappy",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     name: "Pell", unknownName: "Goblin fixer", stubbornName: true, pro: "she", attracted: { hasCock: true },   // only wants players with a cock
@@ -2254,7 +2274,7 @@ FS.npc("lantern_fixer", { desc: "(placeholder) A goblin who fixes lamps, and oth
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"] }] });
 CUR_FILE = "content/npcs/marrow.js";
 // Marrow: seal, female, she/her. Forewoman of the Fishery (the seal-woman in p_nets). Placeholder: Writer fills it in.
-FS.npc("marrow", { desc: "(placeholder) Forewoman of the fishery. Loud, broad and wet.", faction: "freeholders", level: 3, height: 185, build: "heavyset",
+FS.npc("marrow", { size: "large", nums: { girth: 0, vag: 3.0, ass: 1.8, mouth: 2.6 }, desc: "(placeholder) Forewoman of the fishery. Loud, broad and wet.", faction: "freeholders", level: 3, height: 185, build: "heavyset",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     unlock: "meet_marrow", name: "Marrow", unknownName: "Seal forewoman", pro: "she", species: "seal", sex: "f",
@@ -2263,13 +2283,13 @@ FS.npc("marrow", { desc: "(placeholder) Forewoman of the fishery. Loud, broad an
     schedule: [{ at: "perryn:fishery" }] });   // always there: a place you visit (the talk shows as a service), never a random card
 CUR_FILE = "content/npcs/nuki.js";
 // Nuki, the resort owner (t_greet, t_ledger). Placeholder numbers (cock AREA = length x girth in inches).
-FS.npc("nuki", { name: "Nuki", unknownName: "Tanuki host", note: "[placeholder] A shopkeeper's eye for stock. Hard to impress, harder to put off.",
+FS.npc("nuki", { size: "small", nums: { girth: 1.2, ass: 1.1, mouth: 1.6 }, name: "Nuki", unknownName: "Tanuki host", note: "[placeholder] A shopkeeper's eye for stock. Hard to impress, harder to put off.",
     fit: { min: 10 }, prefer: { min: 20, max: 60 },
     prejudice: { demon: "wary" } });
 CUR_FILE = "content/npcs/otter_deckhand.js";
 // Tam, the otter deckhand (id kept as otter_deckhand so saves carry over): a lewd otter who is into guys. Male, he/him. Seen in p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { desc: "(placeholder) Otterfolk deckhand, quick hands and a quicker grin.", faction: "freeholders", level: 2, height: 160, build: "wiry",
+FS.npc("otter_deckhand", { size: "small", nums: { cockLen: 5, girth: 1.2, ass: 1.1, mouth: 1.6 }, desc: "(placeholder) Otterfolk deckhand, quick hands and a quicker grin.", faction: "freeholders", level: 2, height: 160, build: "wiry",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     unlock: "meet_tam", name: "Tam", unknownName: "Otterfolk sailor", pro: "he", attracted: { presents: "masc" },   // only warms to masc-presenting players
@@ -2286,7 +2306,7 @@ FS.npc("otter_deckhand", { desc: "(placeholder) Otterfolk deckhand, quick hands 
       { at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });
 CUR_FILE = "content/npcs/perryn_local.js";
 // A human Perryn local. The name is a PLACEHOLDER (Writer picks the real one). Human, male, he/him. Market Street by day.
-FS.npc("perryn_local", { desc: "(placeholder) Sells skewers on Market Street.", faction: "freeholders", level: 1, height: 175, build: "stocky",
+FS.npc("perryn_local", { size: "average", nums: { cockLen: 6, girth: 1.5, ass: 1.4, mouth: 2.0 }, desc: "(placeholder) Sells skewers on Market Street.", faction: "freeholders", level: 1, height: 175, build: "stocky",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     unlock: "meet_ned", name: "Ned Pike", unknownName: "Skewer seller", pro: "he", species: "human", sex: "m",
@@ -2295,7 +2315,7 @@ FS.npc("perryn_local", { desc: "(placeholder) Sells skewers on Market Street.", 
     schedule: [{ at: "perryn:market_street", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/retriever.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_retriever is set. Placeholder: Writer fills it in.
-FS.npc("retriever", { desc: "(placeholder) An eager golden retriever.", level: 2, height: 180, build: "athletic",
+FS.npc("retriever", { size: "average", nums: { cockLen: 7, girth: 1.9, ass: 1.6, mouth: 2.3 }, desc: "(placeholder) An eager golden retriever.", level: 2, height: 180, build: "athletic",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     name: "The retriever", unknownName: "Golden retriever", stubbornName: true, pro: "he", species: "canine", sex: "m",
@@ -2304,7 +2324,7 @@ FS.npc("retriever", { desc: "(placeholder) An eager golden retriever.", level: 2
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"], cond: { flag: "met_retriever" } }] });
 CUR_FILE = "content/npcs/rughar.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_size_orc is set. Placeholder: Writer fills it in.
-FS.npc("rughar", { desc: "(placeholder) A very big orc.", level: 5, height: 230, build: "huge",
+FS.npc("rughar", { size: "huge", nums: { cockLen: 14, girth: 3.6, ass: 2.6, mouth: 3.4 }, desc: "(placeholder) A very big orc.", level: 5, height: 230, build: "huge",
     look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
     smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
     name: "Buff orc", stubbornName: true, trueName: SIZE_ORC_NAME, knownFlag: "rughar_named",   // "Buff orc" until he names himself (flag rughar_named)
@@ -2314,7 +2334,7 @@ FS.npc("rughar", { desc: "(placeholder) A very big orc.", level: 5, height: 230,
     schedule: [{ at: "perryn:underdock", tod: ["night"], cond: { flag: "met_size_orc" } }] });
 CUR_FILE = "content/npcs/tanuki_porter.js";
 // The tanuki porter at Nuki's resort (svc_room, t_porters). Placeholder numbers (cock AREA = length x girth in inches).
-FS.npc("tanuki_porter", { name: "Tanuki Porter", note: "[placeholder] Small, plump and professional. Trusts nobody who looks like a monster.",
+FS.npc("tanuki_porter", { size: "small", nums: { girth: 1.1, ass: 1.1, mouth: 1.6 }, name: "Tanuki Porter", note: "[placeholder] Small, plump and professional. Trusts nobody who looks like a monster.",
     fit: { max: 28 }, fitVag: { max: 28 }, fitAss: { min: 4, max: 20 }, prefer: { min: 5, max: 16 },
     prejudice: { monstrous: "disgust", taur: "wary" } });
 CUR_FILE = "content/dialogue/clydesdale.js";
@@ -2495,7 +2515,7 @@ CUR_FILE = "content/dialogue/rughar.js";
 FS.dialogue("rughar", {
   talk: { label: "Talk to the orc", start: "hello",
     nodes: {
-      hello: { say: `He looks down at you, all the way down, and grins around his tusks. "You. From the wall." He gives his crotch a slow, proud pat, and something heavy shifts under the cloth. [if flag:stolen_inches]"Still got your [stoleninches] inches, if you're wondering. Fit right in. Biggest on Perryn, now."[else]"You came and took them back, didn't you?" He doesn't seem very bothered. "Plenty more where they came from. Still biggest on Perryn."[/if]`, again: `"What?"`,
+      hello: { say: `He looks down at you, all the way down, and grins around his tusks. "You. From the wall." He gives his crotch a slow, proud pat, and something heavy shifts under the cloth. [if flag:stolen_inches]"Still got what I took off you, if you're wondering. Fit right in. Biggest on Perryn, now."[else]"You came and took them back, didn't you?" He doesn't seem very bothered. "Plenty more where they came from. Still biggest on Perryn."[/if]`, again: `"What?"`,
         choices: [
           { text: "\"That wall. What's it for?\"", next: "wall" },
           { text: "\"What's your name?\"", once: true, fx: [{ k: "flag", f: "rughar_named" }], next: "name" },
@@ -2587,7 +2607,7 @@ FS.scene("win_goblin_f", { text: `[placeholder: win scene, Goblin Pirate (F)]`, 
 
 FS.scene("lose_goblin_f", { text: `Your legs go out from under you, and the goblin is on you before you hit the deck, all green thighs and elbows. She plants her rump on your chest and cackles.
 "Gotcha! Don't squirm, sweetie. This'll be quick. Probably."
-[x][if tinycock]She shuffles back, yanks your clothes down, and stops. She squints at your cock and flicks it with one finger. "[cocklen] inches? That's it? Can't breed with that." She shuffles back up and sits on your face instead, grinding her soaking pussy on your tongue until she squeals. Your little cock twitches the whole time and she doesn't touch it once. "Grow something next time."[else][if cock]She shuffles back, yanks your clothes down and wraps her fingers around your cock. "[cocklen] inches. That'll do." She sinks down on it in one go. Her pussy is soaking and hot, and she squeezes on purpose. She bounces on you hard and fast, tits slapping, one hand pinning your wrists over your head. "Come on, come on, fill me up!" You do. She grinds down and keeps you inside her until you stop twitching, then hops off and pats her belly.[else]She looks between your legs and clicks her tongue. "No cock? Ugh. Fine." She shuffles up and sits on your face. Her pussy is soaking and smells strong and salty, and she grinds it on your tongue with her thick thighs clamped over your ears until she squeals and soaks your chin. "Grow something useful next time." She hops off before you get anything for yourself. [if pussy]You're left on your back with your own pussy dripping onto the deck, clenching on nothing.[else]You're left on your back, flushed and aching, with nothing to show for it but the taste of her.[/if][/if][/if][|]She grinds on you through your clothes until she squeals, then hops off.[/x]
+[x][if tinycock]She shuffles back, yanks your clothes down, and stops. She squints at your cock and flicks it with one finger. "That's it? Can't breed with that." She shuffles back up and sits on your face instead, grinding her soaking pussy on your tongue until she squeals. Your little cock twitches the whole time and she doesn't touch it once. "Grow something next time."[else][if cock]She shuffles back, yanks your clothes down and wraps her fingers around your cock. "Hm. That'll do." She sinks down on it in one go. Her pussy is soaking and hot, and she squeezes on purpose. She bounces on you hard and fast, tits slapping, one hand pinning your wrists over your head. "Come on, come on, fill me up!" You do. She grinds down and keeps you inside her until you stop twitching, then hops off and pats her belly.[else]She looks between your legs and clicks her tongue. "No cock? Ugh. Fine." She shuffles up and sits on your face. Her pussy is soaking and smells strong and salty, and she grinds it on your tongue with her thick thighs clamped over your ears until she squeals and soaks your chin. "Grow something useful next time." She hops off before you get anything for yourself. [if pussy]You're left on your back with your own pussy dripping onto the deck, clenching on nothing.[else]You're left on your back, flushed and aching, with nothing to show for it but the taste of her.[/if][/if][/if][|]She grinds on you through your clothes until she squeals, then hops off.[/x]
 She digs through your pockets on the way up and comes out with a fistful of coin. "Breeding fee," she says, and swaggers off, still dripping.`, fx: [{ k: "coin", n: -6 }, { k: "mental", n: -4 }] });
 CUR_FILE = "content/enemies/goblin_m.js";
 // Male goblins fight: cutlass work, a telegraphed lunge, and jeering.
@@ -2685,15 +2705,15 @@ FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bu
     body: { form: "bull", sex: "m", pro: "he", height: 204, coin: 8, numbers: { cockLen: 15 } },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
     lust: { max: 50, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
-    desc: `The minotaur stands 6'8" before you count the horns: a wall of brown hide and muscle with a brass ring through his nose. He wears a leather belt with a purse on it and nothing else. His 15 inch cock hangs half-hard between his thighs, dark and wet at the tip, over a pair of balls as big as your fists. You smell him before you see him. Hot musk, sweat and hay, carried on the wind across the whole field. He snorts, scrapes the dirt with a hoof, and lowers his horns.`,
+    desc: `The minotaur is huge before you count the horns: a wall of brown hide and muscle with a brass ring through his nose. He wears a leather belt with a purse on it and nothing else. His enormous cock hangs half-hard between his thighs, dark and wet at the tip, over a pair of balls as big as your fists. You smell him before you see him. Hot musk, sweat and hay, carried on the wind across the whole field. He snorts, scrapes the dirt with a hoof, and lowers his horns.`,
     mental: 30, weak: "lust", goal: "hp", moves: ["Gore", "Bull Rush", "Snort", "Rut Musk", "Pin Down"] });
 
-FS.scene("win_minotaur", { text: `The minotaur drops to one knee, then onto his back in the grass, chest heaving. His cock hasn't softened at all. It lies up along his belly, all 15 inches, leaking a clear puddle into his hide.
+FS.scene("win_minotaur", { text: `The minotaur drops to one knee, then onto his back in the grass, chest heaving. His cock hasn't softened at all. It lies up along his belly, all of it, leaking a clear puddle into his hide.
 "Hrrn. Good fight," he rumbles. "You want something, take it. Purse is on the belt."
 He doesn't get up. He watches you and lets his thighs fall a little wider.`, choices: [{ text: "Take his coin", fx: [{ k: "coin", n: 8 }] }, { text: "Spend time with him", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
 FS.scene("lose_minotaur", { text: `You hit the dirt and stay there. The minotaur's hand closes over the back of your neck and rolls you onto your front, easy as turning a sack of feed. He drops his weight on you. His musk is everywhere now, in your nose and your mouth, so thick you can taste it.
-[x]He spits in his palm, slicks his cock and lines up. [if pussy]He finds your pussy and shoves in, 15 inches of hot bull stretching you open until his balls slap against you.[else]He pushes against your ass until it gives, then works himself in an inch at a time, grunting, until his balls press against you.[/if] Then he ruts. No rhythm, no care, only long hard strokes that shove you forward through the grass. He snorts hot breath on your neck. When he comes he bellows and holds himself deep, and you feel it pump into you, more and more, until it leaks out around him and runs down your thighs.
+[x]He spits in his palm, slicks his cock and lines up. [if pussy]He finds your pussy and shoves in, all that hot bull stretching you open until his balls slap against you.[else]He pushes against your ass until it gives, then works himself in an inch at a time, grunting, until his balls press against you.[/if] Then he ruts. No rhythm, no care, only long hard strokes that shove you forward through the grass. He snorts hot breath on your neck. When he comes he bellows and holds himself deep, and you feel it pump into you, more and more, until it leaks out around him and runs down your thighs.
 He pulls out with a wet sound and pats your rump. "Good," he says, and walks off.[|]He grinds against you, slow and heavy, until he bellows and soaks your back. Then he pats your rump and walks off.[/x]
 You lie there a long while. Your skin is hot all over. When you sniff your wrist, the musk is coming off you too.`, fx: [{ k: "mental", n: -4 }, { k: "stretch", n: 2, unless: "pussy" }] });
 CUR_FILE = "content/enemies/orc.js";
@@ -2985,7 +3005,7 @@ CUR_FILE = "content/events/perryn/p_gloryhole.js";
 // canine_oral / equine_oral: the unseen partner goes down on you and you end up with that species' PUSSY. canine_ride / equine_ride: you end up with that species' COCK set (setGenitals sex "f" / "m").
 FS.event("p_gloryhole", { r: "local", at: "perryn", area: "underdock", cond: { tag: "cock" }, cooldown: 8, blurb: "A hole in a wall under the bridge.", warn: "tf", title: "A Gloryhole", h: 1,
     text: `Under the bridge, where the planks never dry, someone has cut a round hole in a plank wall at hip height. The edges are sanded smooth. A hand-painted sign above it says OPEN. Under that, in someone else's letters: MOSTLY.[if tiny]
-The hole is at hip height for most folk, and at [height], you'd need a crate to get anywhere near it. You look about, but there isn't one.[/if]`,
+The hole is at hip height for most folk, and at your size, you'd need a crate to get anywhere near it. You look about, but there isn't one.[/if]`,
     choices: [
       // Height gate: under 4'0" (the "tiny" tag) you cannot reach the hole, and there is no outcome. The line is a placeholder for Writer: call out the player's form and height.
       { text: "Use it", cond: { notTag: "tiny" }, why: "You cannot reach it.", fx: [{ k: "lust", n: -100 }], roll: [
@@ -3201,7 +3221,7 @@ FS.event("s_cart", { r: "local", at: "stangus", area: "landing", blurb: "A farme
 CUR_FILE = "content/events/stangus/s_cowgirl_feed.js";
 // A doting cowgirl wants to feed you up until you are a fitting member of the herd. Fighting her (and winning) is what makes the Herd Bull hostile.
 FS.event("s_cowgirl_feed", { r: "local", w: 4, at: "stangus", area: "farmlands", blurb: "A big cowgirl leans over the fence.", warn: "tf", title: "A Doting Cowgirl", h: 1,
-    text: `[placeholder: a huge cowgirl leans over the fence and coos at you. You're [height], and she has to bend a long way down. "Look at you, all skin and bone! Come here and let Mama fix that."]`,
+    text: `[placeholder: a huge cowgirl leans over the fence and coos at you. You're [height] in size, and she has to bend a long way down. "Look at you, all skin and bone! Come here and let Mama fix that."]`,
     choices: [
       { text: "Let her feed you", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 8 }, { k: "mental", n: -2 }, { k: "hp", n: 10 }] },
       { text: "Fight her off", fx: [{ k: "combat", enemy: "cowgirl" }] },
@@ -3347,7 +3367,7 @@ FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yours
 // ENGINE  (fixed mechanics: no content lives below this line)
 // ======================================================================
 let state = null;
-let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
+let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", units: "imperial", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
 const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
@@ -3538,8 +3558,17 @@ const MIGRATIONS = [
     s.npcGate = s.npcGate || {};
     ["crown_officer", "lantern_fixer"].forEach(id => { delete s.npcGate[id]; });   // no gate at all now
     if (s.npcGate.perryn_local === "lost") delete s.npcGate.perryn_local;   // can meet him again
+    return s; } },
+  { from: 29, note: "v0.13: numeric body values (belly, cock girth, ball multiplier, permanent hole stretch, temporary gape) on every body; size categories read from height; units setting", run: s => {
+    saveBodies(s).forEach(c => { if (c.body) fillBodyDefaults(c); });
     return s; } }
 ];
+// the v0.13 body numbers and their defaults (migration 29 and validate): belly by build, cock girth x1, no stretch, no gape
+function fillBodyDefaults(c) {
+  const b = c.body, t = c.parts && c.parts.torso;
+  if (b.belly == null) b.belly = bellyFor(t); if (b.girthMult == null) b.girthMult = 1; if (b.gapeV == null) b.gapeV = 0;
+  ["stretchV", "stretchA", "stretchM"].forEach(k => { if (b[k] == null) b[k] = 0; });
+}
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
 const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
 const defaultPart = slot => FORMS.human.parts[slot] || DEFAULT_PARTS[slot] || Object.keys(PARTS[slot])[0];
@@ -3553,7 +3582,7 @@ function migrate(s) {
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
-    c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; syncChest(c);
+    c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; fillBodyDefaults(c); syncChest(c);
     c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   s.thieves = s.thieves || {}; s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
   Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
@@ -3606,13 +3635,14 @@ function loadGame(id) { id = id || latestSlot(); const raw = id && readSlot(id);
 const autosave = () => { if (state && state.mode === "explore") writeSlot("auto", true); };
 // ---------------------------------------------------------------- src/body.js: creatures, body numbers, derived tags, conds, transformation
 // ---------------------------------------------------------------- creatures & bodies
+const bellyFor = torso => ({ obese: 6, soft: 2 })[torso] || 0;   // starting belly (0 flat .. 10) by build
 function sexOf(c) { return c.parts.genitals.endsWith("_f") ? "f" : "m"; }
 function fmtNum(n) { return (Math.round(n * 10) / 10).toString(); }
 function adjFor(table, n) {   // a row's word may be a list: pick one (cosmetic random, never the seeded RNG)
   const rows = ADJ[table], row = rows.find(r => n < r[0]) || rows[rows.length - 1], w = row[1];
   return Array.isArray(w) ? w[Math.floor(Math.random() * w.length)] : w;
 }
-function clampEndow(k, v) { const [lo, hi] = ENDOW_LIMITS[k]; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" ? Math.round(v) : Math.round(v * 10) / 10, lo, hi); }
+function clampEndow(k, v) { const [lo, hi] = ENDOW_LIMITS[k]; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" || k === "belly" ? Math.round(v) : (f => Math.round(v * f) / f)(/Mult$|^stretch/.test(k) ? 100 : 10), lo, hi); }
 function syncChest(c) { const b = c.body.breasts; c.parts.chest = b <= 0 ? "flat" : b <= 4 ? "modest" : "full"; }
 function makeCreature(o) {
   const f = FORMS[o.form], sex = o.sex || "m", base = ENDOW_BASE[f.species], og = ORIGINS[o.origin || "human"];
@@ -3621,7 +3651,7 @@ function makeCreature(o) {
     torso: o.torso || (useOrigin ? og.torso : f.torso), chest: "flat",
     genitals: o.genitals && PARTS.genitals[o.genitals] ? o.genitals : f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
-  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1,
+  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1, belly: bellyFor(o.torso || (useOrigin ? og.torso : f.torso)), girthMult: 1, stretchV: 0, stretchA: 0, stretchM: 0, gapeV: 0,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
   const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
     stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
@@ -3629,6 +3659,7 @@ function makeCreature(o) {
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
   if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName; if (o.genitals && PARTS.genitals[o.genitals]) c.parts.genitals = o.genitals; if (o.bodyStats) c.bodyStats = Object.assign({}, o.bodyStats); if (o.libido != null) c.libido = o.libido;
+  if (o.size && SIZE_IDX[o.size] != null) c.sizeCat = o.size;   // an NPC / enemy body may pin its size category instead of reading its height
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
@@ -3641,8 +3672,8 @@ function growBody(c, what, n, quiet) {
   if (what === "cock") {
     if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
     b.cockLen = clampEndow("cockLen", b.cockLen + n);
-    msg = up ? `Your cock swells with a hot, tingling rush and gains ${fmtNum(b.cockLen - before.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick, and your balls have grown to ${fmtNum(ballOf(c))} inches across to match.`
-      : `Your cock shrinks back, losing ${fmtNum(before.cockLen - b.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick.`;
+    msg = up ? `Your cock swells with a hot, tingling rush and grows longer and thicker. It is ${adjFor("cock", b.cockLen)} now, and ${adjFor("girth", girthOf(c))}, and your balls have grown to match.`
+      : `Your cock shrinks back, shorter and slimmer. It is ${adjFor("cock", b.cockLen)} now, and ${adjFor("girth", girthOf(c))}.`;
   } else if (what === "bust") {
     b.breasts = clampEndow("breasts", b.breasts + n); syncChest(c);
     msg = up ? `A heavy tingle runs through your chest and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"}, to ${b.breasts ? bandOf(c) + CUPS[b.breasts] : "barely there"}. Nothing you own fits the same.`
@@ -3650,11 +3681,28 @@ function growBody(c, what, n, quiet) {
   } else if (what === "pussy") {
     if (!d.tags.has("pussy")) { if (!quiet && me) log("*Nothing much happens: you'd need a pussy for that.*"); return 0; }
     b.vagDepth = clampEndow("vagDepth", b.vagDepth + n); b.vagLoose = clampEndow("vagLoose", b.vagLoose + (ab >= 2 ? (up ? 1 : -1) : 0));
-    msg = up ? `Warmth spreads through your pussy, deepening and softening it: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.` : `Your pussy tightens with a slow, delicious squeeze: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.`;
+    msg = up ? `Warmth spreads through your pussy, deepening and softening it: it is ${adjFor("depth", b.vagDepth)} now, and ${LOOSE_WORDS[b.vagLoose]}.` : `Your pussy tightens with a slow, delicious squeeze: it is ${adjFor("depth", b.vagDepth)} now, and ${LOOSE_WORDS[b.vagLoose]}.`;
   } else if (what === "height") {   // n steps of HEIGHT_STEP cm, up to HEIGHT_MAX
     const before = c.height; c.height = clamp(c.height + n * HEIGHT_STEP, 90, HEIGHT_MAX);
-    if (c.height === before) return 0; msg = up ? `You grow taller with a long, aching stretch. You are ${heightText(c)} now.` : `You shrink down with a dizzy lurch. You are ${heightText(c)} now.`;
+    if (c.height === before) return 0; msg = up ? `You grow taller with a long, aching stretch. You are ${sizeOf(c).id} now.` : `You shrink down with a dizzy lurch. You are ${sizeOf(c).id} now.`;
     if (!quiet && me) log("*" + msg + "*"); return n;
+  } else if (what === "size") {   // n size categories up or down (the height moves to the middle of the new category)
+    const i0 = SIZE_IDX[sizeOf(c).id], i1 = clamp(i0 + n, 0, SIZES.length - 1); if (i1 === i0) return 0;
+    const lo = i1 ? SIZES[i1 - 1].maxCm : 90, hi = Math.min(SIZES[i1].maxCm, HEIGHT_MAX + 30), mid = Math.round((lo + hi) / 2), cur = derive(c).heightCm;
+    c.height = clamp(c.height + (mid - cur), 60, 400); delete c.sizeCat;
+    msg = up ? `Everything stretches at once, a long, dizzying pull, and the world drops away below you. You are ${sizeOf(c).id} now.` : `The world rushes upward and you shrink down into it. You are ${sizeOf(c).id} now.`;
+    if (!quiet && me) log("*" + msg + "*"); return n;
+  } else if (what === "girth") {
+    if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
+    b.girthMult = clampEndow("girthMult", (b.girthMult || 1) + n * 0.1);
+    msg = up ? `Your cock thickens with a hot, stretching throb. It is ${adjFor("girth", girthOf(c))} now.` : `Your cock slims down with a slow, tingling shrink. It is ${adjFor("girth", girthOf(c))} now.`;
+  } else if (what === "balls") {
+    if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a heavy tingle where balls would be, if you had any. You do not, and it goes away, a little sulkily.*"); return 0; }
+    b.ballMult = clampEndow("ballMult", (b.ballMult || 1) + n * 0.15);
+    msg = up ? `A heavy, warm swell rolls through your balls. They hang like ${BALL_OBJECTS.find(r => ballOf(c) < r[0])[1]} now.` : `Your balls draw up and shrink with a cold little shiver. They are like ${BALL_OBJECTS.find(r => ballOf(c) < r[0])[1]} now.`;
+  } else if (what === "belly") {
+    b.belly = clampEndow("belly", (b.belly || 0) + n);
+    msg = up ? `Your belly swells out with a soft, warm weight. It is ${adjFor("belly", b.belly)} now.` : `Your belly draws in and tightens. It is ${adjFor("belly", b.belly)} now.`;
   } else if (what === "ass") {
     b.ass = clampEndow("ass", b.ass + n);
     msg = up ? `Your ass plumps out with a soft, warm *poof*: it's now ${adjFor("ass", b.ass)}.` : `Your ass tightens up and trims down; it's now ${adjFor("ass", b.ass)}.`;
@@ -3667,7 +3715,7 @@ function growBody(c, what, n, quiet) {
 }
 // ---- derived proportions (never stored; always consistent with the driving numbers)
 function shapeOf(c) { const gp = PARTS.genitals[c.parts.genitals]; if (gp && gp.shape) return gp.shape; return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
-function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * 10) / 10; }
+function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * (c.body.girthMult || 1) * 10) / 10; }
 function flareOf(c) { const s = shapeOf(c); return s.flare > 1 ? Math.round(girthOf(c) * s.flare * 10) / 10 : 0; }
 function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * (c.body.ballMult || 1) * 10) / 10; }   // body.ballMult: a body whose balls do not follow its cock (some imps)
 function bandOf(c) {   // chest band in inches: build + height, even numbers, 26-50
@@ -3678,26 +3726,90 @@ function waistOf(c) { return bandOf(c) - 2 + (c.parts.torso === "soft" ? 2 : 0);
 function hipsOf(c) { return Math.round(waistOf(c) + 6 + c.body.ass * 1.5); }
 function bustOf(c) { return bandOf(c) + c.body.breasts; }
 // ---- measurements (shown on the sheet and the Appearance screen)
-function heightText(c) { const inches = Math.round(derive(c).heightCm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
+function heightText(c) { if (metric()) return Math.round(derive(c).heightCm) + " cm"; const inches = Math.round(derive(c).heightCm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }   // sheet only
+function weightText(c) { const lb = weightLb(c); return metric() ? Math.round(lb * 0.4536) + " kg" : lb + " lb"; }
 function lengthText(cm) { const inches = Math.round(cm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function weightLb(c) {
   const d = derive(c), inch = d.heightCm / 2.54, bmi = { lean: 21, stocky: 26, soft: 27, wiry: 19.5, obese: 58 }[c.parts.torso] || 22;   // obese: about 450 lb at a gnoll's height
   let w = inch * inch * bmi / 703; if (d.tags.has("taur")) w *= 3.4; w += c.body.breasts * 1.2 + (d.tags.has("cock") ? ballOf(c) * 0.4 : 0);
   return Math.round(w / 5) * 5;
 }
+// ---- size categories and capacity (constants.js: SIZES, LOOSE_CAP, HOLES). Numbers here are only ever shown on the character sheet.
+function sizeOf(c) {
+  if (c.sizeCat && SIZE_IDX[c.sizeCat] != null) return SIZES[SIZE_IDX[c.sizeCat]];
+  const cm = derive(c).heightCm; return SIZES.find(z => cm < z.maxCm) || SIZES[SIZES.length - 1];
+}
+const sizeMult = c => sizeOf(c).mult;
+function holeCap(c, hole) {   // unscaled capacity (inches across, at average size) of a hole right now: base + permanent stretch + temporary gape
+  const b = c.body;
+  if (hole === "vag") return LOOSE_CAP[clamp(Math.round(b.vagLoose || 1), 1, 5)] + (b.stretchV || 0) + GAPE_CAP.vag * (b.gapeV || 0);
+  if (hole === "ass") return ANAL_CAP + (b.stretchA || 0) + GAPE_CAP.ass * ((b.analLoose || 1) - 1);
+  return MOUTH_CAP + (b.stretchM || 0);
+}
+const holeCapAbs = (c, hole) => Math.round(holeCap(c, hole) * sizeMult(c) * 100) / 100;
+const insertGirth = c => (c && c.body && derive(c).tags.has("cock") ? Math.max(girthOf(c), flareOf(c) * FLARE_FIT) : 0);   // the widest part that has to go in, unscaled
+const insertGirthAbs = c => Math.round(insertGirth(c) * sizeMult(c) * 100) / 100;
+// Size facts of a body (player, enemy body) or an NPC id: { mult, cat, girth, hasCock, caps: { vag, ass, mouth } } with ABSOLUTE inches. An NPC def may give `size` and `nums`
+// ({ cockLen, girth, vag, ass, mouth }, absolute inches); `nums` wins over what the body gives. No body and no nums: size-scaled defaults (a male NPC has a cock).
+function modsOf(c) {
+  const z = sizeOf(c), has = derive(c).tags;
+  return { mult: z.mult, cat: z.id, girth: insertGirthAbs(c), hasCock: has.has("cock"), hasPussy: has.has("pussy"), caps: { vag: has.has("pussy") ? holeCapAbs(c, "vag") : 0, ass: holeCapAbs(c, "ass"), mouth: holeCapAbs(c, "mouth") } };
+}
+function npcMods(id) {
+  const d = npcDef(id); if (!d) return null; const b = npcBody(id);
+  let m;
+  if (b) m = modsOf(b);
+  else { const z = SIZES[SIZE_IDX[d.size]] || SIZES.find(x => npcHeightCm(id) < x.maxCm) || SIZES[2], male = d.sex === "m";
+    m = { mult: z.mult, cat: z.id, girth: male ? Math.round(1.4 * z.mult * 100) / 100 : 0, hasCock: male, hasPussy: d.sex === "f", caps: { vag: d.sex === "f" ? Math.round(2 * z.mult * 100) / 100 : 0, ass: Math.round(ANAL_CAP * z.mult * 100) / 100, mouth: Math.round(MOUTH_CAP * z.mult * 100) / 100 } }; }
+  if (d.size && SIZE_IDX[d.size] != null && b) { m.cat = d.size; }
+  const n = d.nums; if (n) { if (n.girth != null) { m.girth = n.girth; m.hasCock = n.girth > 0; } ["vag", "ass", "mouth"].forEach(h => { if (n[h] != null) m.caps[h] = n[h]; }); if (n.cockLen != null) m.cockLen = n.cockLen; }
+  if (n && n.vag != null) m.hasPussy = n.vag > 0;
+  return m;
+}
+// holeFit(inserter girth, hole capacity) -> "none" (nothing to insert / no such hole), "fits", "stretch" (fits only if stretched) or "toobig"
+function holeFit(girth, cap) { if (!(girth > 0) || !(cap > 0)) return "none"; return girth <= cap + 0.001 ? "fits" : girth <= cap * STRETCH_RATIO ? "stretch" : "toobig"; }
+// Cond core. dir "in": the NPC's insertion into YOUR hole; dir "out": YOUR insertion into the NPC's hole. girth: a fixed insertion size (absolute inches) instead.
+function holeState(dir, hole, npcId, girth) {
+  const p = state.player, N = npcId ? npcMods(npcId) : null;
+  if (dir === "in") { const g = girth != null ? girth : N && N.girth; return holeFit(g, modsOf(p).caps[hole]); }
+  return holeFit(girth != null ? girth : modsOf(p).girth, N ? N.caps[hole] : 0);
+}
+const holeOk = (st, kind) => kind === "fits" ? st === "fits" : kind === "stretch" ? st === "fits" || st === "stretch" : kind === "toobig" ? st === "stretch" || st === "toobig" : false;   // fits | stretch (fits if the scene stretches) | toobig (blocked by default)
+const sizeCmp = (c, npcId) => { const n = npcMods(npcId); return n ? SIZE_IDX[sizeOf(c).id] - SIZE_IDX[n.cat] : 0; };   // > 0: bigger than the NPC (by categories)
+// A scene's stretch: the hole's permanent stretch rises by n steps (to STRETCH_PERM_MAX) and it gapes for a while (gape recovers GAPE_RECOVER_H hours a step).
+function stretchHole(c, hole, n) {
+  n = n || 1; const b = c.body, H = HOLES[hole] || HOLES.ass, was = holeCap(c, hole);
+  b[H.key] = clampEndow(H.key, (b[H.key] || 0) + n * STRETCH_STEP);
+  if (hole === "ass") { b.analLoose = clamp((b.analLoose || 1) + n, ANAL_LIMITS[0], ANAL_LIMITS[1]); b.analT = state.clock; }
+  if (hole === "vag") { b.gapeV = clamp((b.gapeV || 0) + n, 0, 4); b.gapeVT = state.clock; }
+  if (c === state.player && holeCap(c, hole) > was) log(`*${US.holeStretch(H.name, hole === "ass" ? ANAL_WORDS[b.analLoose] : hole === "vag" ? LOOSE_WORDS[clamp(b.vagLoose, 1, 5)] : adjFor("mouth", holeCap(c, "mouth")))}*`);
+}
+// Capacity as a TF delta: n steps of STRETCH_STEP on the permanent stretch (negative to tighten), clamped. Returns the real change in steps.
+function growHole(c, hole, n, quiet) {
+  const H = HOLES[hole]; if (!H) return 0; const b = c.body, was = b[H.key] || 0;
+  b[H.key] = clampEndow(H.key, was + n * STRETCH_STEP); const dn = Math.round((b[H.key] - was) / STRETCH_STEP);
+  if (dn && !quiet && c === state.player) log(`*${n > 0 ? US.holeLoosen(H.name) : US.holeTighten(H.name)}*`);
+  return dn;
+}
+// ---- units: the character sheet shows inches (imperial, default) or centimetres (settings.units "metric"). Prose never does.
+const metric = () => typeof settings !== "undefined" && settings.units === "metric";
+const unitLen = (inches, dp) => metric() ? `${fmtNum(inches * 2.54)} cm` : `${fmtNum(inches)}"`;
 function measurements(c) {
-  c = c || state.player; const d = derive(c), b = c.body, rows = [];
-  rows.push(["Height", heightText(c)]); rows.push(["Weight", weightLb(c) + " lb"]); rows.push(["Build", PARTS.torso[c.parts.torso].name.replace(" build", "")]);
-  rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${bustOf(c)}")` : `flat (band ${bandOf(c)}")`]);
-  rows.push(["Waist / hips", `${waistOf(c)}" / ${hipsOf(c)}"`]);
+  c = c || state.player; const d = derive(c), b = c.body, rows = [], m = sizeMult(c), z = sizeOf(c);
+  rows.push(["Size", `${z.id} (x${m})`]);
+  rows.push(["Height", heightText(c)]); rows.push(["Weight", weightText(c)]); rows.push(["Build", PARTS.torso[c.parts.torso].name.replace(" build", "")]);
+  rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${unitLen(bustOf(c))})` : `flat (band ${unitLen(bandOf(c))})`]);
+  rows.push(["Waist / hips", `${unitLen(waistOf(c))} / ${unitLen(hipsOf(c))}`]);
+  rows.push(["Belly", `${adjFor("belly", b.belly || 0)} (${b.belly || 0}/10)`]);
   if (d.tags.has("cock")) {
-    const s = shapeOf(c); rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(girthOf(c))}" across`]);
-    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${fmtNum(flareOf(c))}" across`]);
-    rows.push(["Balls", `${fmtNum(ballOf(c))}" each`]);
+    const s = shapeOf(c); rows.push(["Cock", `${unitLen(b.cockLen * m)} long, ${unitLen(girthOf(c) * m)} across`]);
+    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${unitLen(flareOf(c) * m)} across`]);
+    rows.push(["Balls", `${unitLen(ballOf(c) * m)} each`]);
   }
-  if (d.tags.has("pussy")) rows.push(["Pussy", `${fmtNum(b.vagDepth)}" deep, ${LOOSE_WORDS[b.vagLoose]}`]);
+  if (d.tags.has("pussy")) rows.push(["Pussy", `${unitLen(b.vagDepth * m)} deep, ${LOOSE_WORDS[b.vagLoose]}, takes ${unitLen(holeCapAbs(c, "vag"))} across`]);
   rows.push(["Ass", `${adjFor("ass", b.ass)} (${b.ass}/10)`]);
-  rows.push(["Rear", ANAL_WORDS[b.analLoose || 1]]);
+  rows.push(["Rear", `${ANAL_WORDS[b.analLoose || 1]}, takes ${unitLen(holeCapAbs(c, "ass"))} across`]);
+  rows.push(["Mouth / throat", `takes ${unitLen(holeCapAbs(c, "mouth"))} across`]);
   return rows;
 }
 function derive(c) {
@@ -3810,6 +3922,23 @@ function checkCond(k, c) {
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
   if (k.canSwap && ((typeof k.canSwap === "string" ? (state.thieves || {})[k.canSwap] : curThief()) || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body (canSwap: "<scenario>" checks that scenario's thief), and swaps are not disabled
   { const npc = k.npc || curScope().npc, anyOf = (v, f) => arr(v).some(f);   // npc: explicit NPC id for the fit / prej keys of this cond (else the scene's NPC)
+    // Size and capacity (holes: "vag" | "ass" | "mouth"; a list means any of them). fits: the NPC's insertion fits YOUR hole as it is; fitsStretch: it fits if the scene stretches
+    // (use with `tooBig` for the stretch branch); tooBig: blocked by default. npcFits / npcFitsStretch / npcTooBig: YOUR insertion into THEIR hole. insert: a fixed girth in
+    // absolute inches (a toy, a tentacle) instead of the NPC's / your own. Not true when there is nothing to insert or no such hole.
+    { const ins = k.insert;
+      if (k.fits && !anyOf(k.fits, h => holeOk(holeState("in", h, npc, ins), "fits"))) return false;
+      if (k.fitsStretch && !anyOf(k.fitsStretch, h => holeOk(holeState("in", h, npc, ins), "stretch"))) return false;
+      if (k.tooBig && !anyOf(k.tooBig, h => holeOk(holeState("in", h, npc, ins), "toobig"))) return false;
+      if (k.npcFits && !anyOf(k.npcFits, h => holeOk(holeState("out", h, npc, ins), "fits"))) return false;
+      if (k.npcFitsStretch && !anyOf(k.npcFitsStretch, h => holeOk(holeState("out", h, npc, ins), "stretch"))) return false;
+      if (k.npcTooBig && !anyOf(k.npcTooBig, h => holeOk(holeState("out", h, npc, ins), "toobig"))) return false; }
+    if (k.size && !anyOf(k.size, z => sizeOf(c).id === z)) return false;   // your size category (any of)
+    if (k.sizeGte && !(SIZE_IDX[sizeOf(c).id] >= SIZE_IDX[k.sizeGte])) return false;
+    if (k.sizeLte && !(SIZE_IDX[sizeOf(c).id] <= SIZE_IDX[k.sizeLte])) return false;
+    if (k.biggerThanNpc && !(npcMods(npc) && sizeCmp(c, npc) > 0)) return false;
+    if (k.smallerThanNpc && !(npcMods(npc) && sizeCmp(c, npc) < 0)) return false;
+    if (k.sameSizeNpc && !(npcMods(npc) && sizeCmp(c, npc) === 0)) return false;
+    if (k.gaped && !anyOf(k.gaped, h => (h === "ass" ? (c.body.analLoose || 1) >= 3 : h === "vag" ? (c.body.gapeV || 0) >= 2 : false))) return false;
     if (k.fit && !anyOf(k.fit, w => fitState("fit", npc, null, w))) return false;
     if (k.fitVag && !anyOf(k.fitVag, w => fitState("fitvag", npc, null, w))) return false;
     if (k.fitAss && !anyOf(k.fitAss, w => fitState("fitass", npc, null, w))) return false;
@@ -4032,7 +4161,8 @@ function advance(h) {
   if (state.mode === "combat" || !h) return;
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
-  { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H
+  { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; }
+    while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
   stocksTick();   // the Crown stocks: stints come and go with the hours
   if (state.flags.ship_stolen && state.shipRecoverAt && state.clock >= state.shipRecoverAt) recoverShip("office");   // a reported ship, brought in
@@ -4097,7 +4227,7 @@ function recordLines() {
   const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
   const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
     `Name: ${p.name || "(none)"}. Pronouns: ${proLabel(p.pro)}. Attracted to: ${ORIENTATIONS[p.orient]}.`].concat(perceivedName(p) !== (p.name || "") ? [US.knownAs(perceivedName(p))] : []);   // the record keeps your true name
-  const now = [`You are ${artOf(raceLabel(p))}, ${heightText(p)} tall. It is ${timeText()}.`];
+  const now = [`You are ${artOf(raceLabel(p))}, ${sizeOf(p).id} in size. It is ${timeText()}.`];
   return { record: rec, now };
 }
 function setCurrentRecord(o) {   // the current record is free to change at any time
@@ -4243,7 +4373,7 @@ const NPC_BODY = {};   // built once per load from the NPC's `body` spec (not sa
 function npcBody(id) {
   const d = npcDef(id); if (!d) return null;
   if (state.combat && state.combat.enemyId === id && state.combat.body) return state.combat.body;
-  if (!NPC_BODY[id]) NPC_BODY[id] = NPCS[id] ? (d.body ? makeCreature(Object.assign({ name: d.name }, d.body)) : null) : (d.body ? makeCreature(Object.assign({}, d.body, { name: d.name })) : null);
+  if (!NPC_BODY[id]) NPC_BODY[id] = NPCS[id] ? (d.body ? makeCreature(Object.assign({ name: d.name, size: d.size }, d.body)) : null) : (d.body ? makeCreature(Object.assign({ size: d.size }, d.body, { name: d.name })) : null);
   return NPC_BODY[id];
 }
 function npcPro(id) {
@@ -4313,6 +4443,18 @@ function condTrue(name, c, first, th) {
   { const p = name.split(":");
     if (FIT_KEYS[p[0]] && p.length >= 2) return fitState(p[0], p.length >= 3 ? p[1] : curScope().npc, state.player, p[p.length - 1]);   // [if fit:big] / [if fit:<npc>:big]; fitvag, fitass the same
     const who = () => (p.length >= 3 ? p[1] : curScope().npc), last = p[p.length - 1];
+    // Size and capacity (src/body.js). Holes: vag | ass | mouth. fits:<hole> = the scene NPC's insertion fits YOUR hole; npcfits:<hole> = yours fits theirs. "Fits" with no stretch;
+    // fitsstretch:/npcfitsstretch: = fits if the scene stretches; toobig:/npctoobig: = blocked unless the scene stretches. [if fits:<npc>:<hole>] names the NPC.
+    if (["fits", "fitsstretch", "toobig", "npcfits", "npcfitsstretch", "npctoobig"].includes(p[0]) && p.length >= 2 && HOLES[last]) {
+      const kind = p[0].replace(/^npc/, "").replace(/^fitsstretch$/, "stretch"); return holeOk(holeState(p[0].startsWith("npc") ? "out" : "in", last, who()), kind);
+    }
+    if (p[0] === "gaped" && p.length >= 2) return last === "ass" ? (c.body.analLoose || 1) >= 3 : last === "vag" ? (c.body.gapeV || 0) >= 2 : false;   // [if gaped:ass] / [if gaped:vag]: visibly stretched out right now
+    if (p[0] === "size" && p.length >= 2) return sizeOf(c).id === last;   // [if size:large]: your size category
+    if (p[0] === "sizegte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] >= SIZE_IDX[last];   // [if sizegte:large]: large or bigger
+    if (p[0] === "sizelte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] <= SIZE_IDX[last];
+    if (p[0] === "npcsize" && p.length >= 2) { const m = npcMods(p.length >= 3 ? p[1] : curScope().npc); return !!m && m.cat === last; }   // [if npcsize:small] / [if npcsize:<npc>:small]
+    if (p[0] === "bigger_than_npc" || p[0] === "smaller_than_npc" || p[0] === "same_size_npc") { const n = p.length >= 2 ? last : curScope().npc, d = npcMods(n) ? sizeCmp(c, n) : null; return d != null && (p[0] === "bigger_than_npc" ? d > 0 : p[0] === "smaller_than_npc" ? d < 0 : d === 0); }
+    if (p[0] === "much_bigger_than_npc" || p[0] === "much_smaller_than_npc") { const n = p.length >= 2 ? last : curScope().npc, d = npcMods(n) ? sizeCmp(c, n) : 0; return p[0] === "much_bigger_than_npc" ? d >= 2 : d <= -2; }   // two or more categories apart
     if (p[0] === "stage" && p.length >= 2) return stageIs(who(), "affection", last);   // [if stage:friendly] / [if stage:<npc>:friendly]
     if (p[0] === "lust" && p.length >= 2) return stageIs(who(), "lust", last);         // [if lust:<stage>] / [if lust:<npc>:<stage>]
     if (p[0] === "npcflag" && p.length >= 2) { const n = who(); return !!(n && npcDef(n) && npcRec(n).flags[last]); }
@@ -4382,9 +4524,13 @@ function prose(s, ctx) {
   let out = proseTags(String(s), c, first, th);
   if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const b = c.body || {};
-  const num = { cocklen: fmtNum(b.cockLen), cockadj: c.body && derive(c).tags.has("cock") ? adjFor("cock", b.cockLen) : "", cockgirth: c.body ? fmtNum(girthOf(c)) : "", flare: c.body ? fmtNum(flareOf(c) || girthOf(c)) : "", balls: c.body ? fmtNum(ballOf(c)) : "", ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
-    cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: fmtNum(b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
-  out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
+  // Prose never shows a body number: [cocklen] [cockgirth] [flare] [balls] [vdepth] are kept only so old text still reads (they now give the same words as [cockadj] [girthadj] [ballsadj] [depthadj]).
+  const num = { cocklen: c.body ? adjFor("cock", b.cockLen) : "", girthadj: c.body ? adjFor("girth", girthOf(c)) : "", cockgirth: c.body ? adjFor("girth", girthOf(c)) : "", flare: c.body ? adjFor("girth", flareOf(c) || girthOf(c)) : "", balls: c.body ? adjFor("ball", ballOf(c)) : "",
+    bellyadj: adjFor("belly", b.belly || 0), hipsadj: c.body ? adjFor("hips", hipsOf(c) - waistOf(c)) : "", mouthadj: c.body ? adjFor("mouth", holeCap(c, "mouth")) : "", aloose: ANAL_WORDS[b.analLoose || 1] || "tight",
+    size: c.body ? sizeOf(c).id : "", npcsize: ((m) => (m ? m.cat : ""))(c === (state && state.player) && curScope().npc ? npcMods(curScope().npc) : null), depthadj: adjFor("depth", b.vagDepth),
+    ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
+    cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: adjFor("depth", b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
+  out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj|girthadj|bellyadj|hipsadj|mouthadj|depthadj|cocklen|cockgirth|flare|balls|vdepth|size|npcsize)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
   const gp = PARTS.genitals[c.parts.genitals], cv = PARTS.covering[c.parts.covering], co = c.colors || {};
   num.cockcolor = co.cock || (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock;
   num.skincolor = co.skin || (cv && cv.color) || DEFAULT_COLORS.skin; num.furcolor = co.fur || (cv && cv.color) || DEFAULT_COLORS.fur;
@@ -4414,7 +4560,7 @@ function prose(s, ctx) {
     else if (/^(npc(name|he|him|his|hers|himself)|liketag|disliketag)$/.test(lower)) v = npcVals(curScope().npc)[lower];   // the scene's NPC
     else if (pro[lower]) v = pro[lower];
     else if (nouns[t]) v = PARTS[nouns[t]][c.parts[nouns[t]]].noun;
-    else if (t === "height") v = heightText(c);
+    else if (t === "height") v = c.body ? sizeOf(c).id : "";   // a size WORD (tiny ... giant), never a number
     else if (num[lower] !== undefined) v = num[lower];
     else if (t === "build") v = PARTS.torso[c.parts.torso].name.replace(" build", "");
     else if (t === "race") v = raceLabel(c);
@@ -4437,12 +4583,13 @@ function describeBody(c) {
   c = c || state.player;
   const P = slot => PARTS[slot][c.parts[slot]], r = s => prose(s, { c }), d = derive(c);
   const race = raceLabel(c), art = /^[aeiou]/i.test(race) ? "an" : "a";
-  const taurLine = d.tags.has("taur") ? ` Your animal half stretches about ${lengthText(d.heightCm * 1.15)} from chest to rump.` : "";
+  const taurLine = d.tags.has("taur") ? ` Your animal half is a long way from chest to rump.` : "";
   const paras = [];
-  paras.push(r(`You are ${art} ${race}, standing [height] tall and weighing in around ${weightLb(c)} lb.${taurLine} ${P("torso").desc}`));
+  paras.push(r(`You are ${art} ${race}, [height] in size.${taurLine} ${P("torso").desc}`));
   paras.push(r([P("head").desc, P("horns").desc, P("covering").desc].filter(Boolean).join(" ")));
   paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
   paras.push(r(P("chest").desc));
+  if ((c.body.belly || 0) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r(`(placeholder) ${(c.body.belly || 0) >= 3 ? "Your belly is [bellyadj] and shows it. " : ""}${d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? "Whoever has been in you has left you [vloose] and used to it. " : ""}`.trim()));
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   const g = settings.hideExplicit
     ? `Below the waist you are [if male]male[else]female[/if]-bodied, ${speciesLabel(P("genitals").species, c)} in shape, and you will leave the details to yourself.`
@@ -4668,10 +4815,10 @@ function sizeThief() {
   if (b.cockLen < 3) {
     const sp = PARTS.genitals[p.parts.genitals].species || "human", f = PARTS.genitals[sp + "_f"] ? sp + "_f" : "human_f";
     state.stolen = { genitals: p.parts.genitals, cockLen: b.cockLen }; state.flags.stolen_inches = b.cockLen; setPart(p, "genitals", f);
-    log(`*Your cock is gone, and you have a pussy where it was. (${state.stolen.cockLen} inches stolen.)*`);
+    log(`*Your cock is gone, and you have a pussy where it was. (It is stored with the orc, for now.)*`);
   } else {
     const lost = Math.round((b.cockLen - 1) * 10) / 10; b.cockLen = 1; state.flags.stolen_inches = Math.round(((state.flags.stolen_inches || 0) + lost) * 10) / 10;
-    log(`*Your cock is now 1 inch long. (${lost} inches stolen.)*`);
+    log(`*Your cock is now a nub. (The rest is stolen.)*`);
   }
 }
 function returnInches() {
@@ -4679,7 +4826,7 @@ function returnInches() {
   if (state.stolen && !derive(p).tags.has("cock") && !p.hex) { setPart(p, "genitals", state.stolen.genitals); p.body.cockLen = clampEndow("cockLen", state.stolen.cockLen); }
   else if (derive(p).tags.has("cock")) p.body.cockLen = clampEndow("cockLen", p.body.cockLen + n);
   else return;
-  delete state.stolen; delete state.flags.stolen_inches; log(`*Your cock is back, with the ${n} stolen inches.*`);
+  delete state.stolen; delete state.flags.stolen_inches; log(`*Your cock is back, with every stolen inch.*`);
 }
 // Canine / equine: the whole genitals set of the species (sheath and knot or flare, with balls). `sex` ("m" cock set, "f" pussy set) forces which one; without it the set matches you. A hex blocks it.
 function setGenitalsSet(set, sex) {
@@ -4787,7 +4934,7 @@ function enemyLustMult(e, c) {
 // { id, label, desc, parts, numbers, kinkTags }: one is rolled (or chosen with variantId) and stored on the body as c.variant, so Look shows it and a body swap uses it.
 function makeFoeBody(id, variantId) {   // a real creature in the same part model as the player
   const def = ENEMIES[id]; if (!def.body) return null;
-  const spec = Object.assign({}, def.body, { name: def.name, level: def.level || 1 }), vs = def.variants || [];
+  const spec = Object.assign({ size: def.size }, def.body, { name: def.name, level: def.level || 1 }), vs = def.variants || [];
   const v = vs.length ? (variantId ? vs.find(x => x.id === variantId) : vs[randInt(vs.length)]) : null;
   if (variantId && vs.length && !v) throw new Error(`${id} has no variant "${variantId}" (${vs.map(x => x.id).join(", ")})`);
   if (v && v.numbers) spec.numbers = Object.assign({}, spec.numbers, v.numbers);
@@ -4806,10 +4953,10 @@ function foeLook(id, body) {
   const P = slot => PARTS[slot][c.parts[slot]], build = P("torso").name.replace(" build", "");
   const partRows = [["Head", "head"], ["Covering", "covering"], ["Arms", "arms"], ["Legs", "lowerBody"], ["Tail", "tail"], ["Wings", "wings"], ["Horns", "horns"], ["Sex", "genitals"]]
     .filter(r => P(r[1]).species !== null || r[1] === "genitals").map(r => [r[0], P(r[1]).name]);
-  const rows = measurements(c).filter(r => !settings.hideExplicit || ["Height", "Weight", "Build"].includes(r[0]));
+  const rows = measurements(c).filter(r => !settings.hideExplicit || ["Size", "Height", "Weight", "Build"].includes(r[0]));
   const flags = kinkTagsOf(def, c).slice(), vr = c.variant && (def.variants || []).find(x => x.id === c.variant);
   return { id, name: def.name, species: speciesLabel(def.species, c), archetype: def.archetype, sex: sexOf(c) === "f" ? "female" : "male", reason: def.reason,
-    paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${heightText(c)} tall, about ${weightLb(c)} lb.`.replace(/^./, m => m.toUpperCase())].concat(vr ? [prose(vr.desc, { c })] : []),
+    paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${sizeOf(c).id} in size.`.replace(/^./, m => m.toUpperCase())].concat(vr ? [prose(vr.desc, { c })] : []),
     parts: partRows, rows, flags, tags: Array.from(d.tags) };
 }
 
@@ -5446,7 +5593,7 @@ function applyFx(list, src) {
           log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Gave up: ${ITEMS[f.id].name}.*`); break; }
         { const n = f.n == null ? 1 : f.n; p.items[f.id] = Math.max(0, (p.items[f.id] || 0) + n); log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Used: ${ITEMS[f.id].name}.*`); break; }
       case "status": addStatus(f.id); break;
-      case "stretch": if (!f.unless || !derive(p).tags.has(f.unless)) stretchRear(p, f.n || 1); break;   // a sex scene that stretches your rear: looseness +n steps (it recovers with time); unless: a tag that means the scene used something else
+      case "stretch": if (!f.unless || !derive(p).tags.has(f.unless)) { if (f.hole) stretchHole(p, f.hole, f.n || 1); else stretchRear(p, f.n || 1); } break;   // fx { k: "stretch", n, hole: "vag" | "ass" | "mouth" } also raises that hole's capacity for good (STRETCH_STEP per n) and gapes it for a while; with no hole it is the old temporary rear stretch   // a sex scene that stretches your rear: looseness +n steps (it recovers with time); unless: a tag that means the scene used something else
       case "pro": setPro(p, f.pro, f.text ? prose(f.text) : ""); break;   // a TF or curse that changes your pronouns (logged)
       case "sizeThief": sizeThief(); break;
       case "returnInches": returnInches(); break;
@@ -5454,6 +5601,7 @@ function applyFx(list, src) {
       case "hexGenitals": hexGenitals(f); break;
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;
+      case "capacity": growHole(p, f.hole, f.n == null ? 1 : f.n); break;   // fx { k: "capacity", hole: "vag" | "ass" | "mouth", n }: the hole's permanent capacity +n steps (negative tightens), clamped
       case "curse": addCurse(f.pool || f.id); break;
       case "learn": if (learnCard(p, f.card)) log(`*New card: ${f.card}.*`); break;   // a card written into your deck for good (keepOnSwap cards stay with you in a swap)
       case "deckRoll": deckRoll(p, f.chance == null ? MUT_TICK : f.chance, null, f.why ? prose(f.why) : US.deckWhy.event); break;   // an event's mutation roll: each mutable card rolls `chance`
@@ -6026,7 +6174,7 @@ const UI_STRINGS = {
   continueTip: "Continue (Space, Enter or 1)", waitTip: "Wait an hour", waitIcon: "zzz",
   pcNotNow: "Not now.", chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
   tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
-  setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",
+  setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setUnits: "Units:", unitsImperial: "Imperial (inches)", unitsMetric: "Metric (cm)", unitsNote: "Numbers show on the character sheet only.", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",
   // character sheet
   you: "You", coin: "Coin", libido: "Libido", libidoTip: n => `Libido makes Lust build faster as the hours pass (${n} an hour out of combat).`, body: "Body", pronouns: "Pronouns",
   hp: "HP", lust: "Lust", corruption: "Corruption", mental: "Mental",
@@ -6057,6 +6205,9 @@ const UI_STRINGS = {
   notorietyLbl: "Notoriety", notoriety: ["known", "wanted", "notorious", "infamous"], notorietyLine: (fac, word, n) => `${fac}: ${word} (${n} coin)`,
   tamGave: (n, f, g) => `You give Tam ${n} coin, and he drops it in his tin: ${f} of ${g}.`, incomePaid: (src, n) => `${src} sends you ${n} coin.`,
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
+  holeStretch: (hole, w) => `(placeholder) Your ${hole} is left ${w} and aching.`,
+  holeLoosen: hole => `(placeholder) Your ${hole} feels looser, as if it has learned to give.`,
+  holeTighten: hole => `(placeholder) Your ${hole} feels tighter, snug and a little shy.`,
   rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,
   naked: "You are not wearing a stitch. (placeholder)",
   clothSlot: { upper: "upper body", lower: "lower body", under: "underwear", acc: "accessory", acc1: "accessory 1", acc2: "accessory 2", acc3: "accessory 3" },
@@ -6094,7 +6245,11 @@ const UI_STRINGS = {
   peek: { look: "Look", smell: "Smell", compare: "Compare" },
   peekNone: { look: "(placeholder) You look them over.", smell: "(placeholder) You catch their scent." },
   cmp: { palmThem: "[Npche] could fit in your palm.", tower: "You tower over [npchim].", taller: "You're a head taller than [npchim].", even: "You're about eye to eye.",
-    shorter: "[Npche] has a head on you.", towered: "[Npche] towers over you.", palmYou: "You could fit in [npchis] palm.", build: (p, n) => `You're ${p}; [npche] is ${n}.` },
+    shorter: "[Npche] has a head on you.", towered: "[Npche] towers over you.", palmYou: "You could fit in [npchis] palm.", build: (p, n) => `You're ${p}; [npche] is ${n}.`,
+    // size category and capacity (words only; the numbers live on the character sheet). d = your category minus theirs.
+    size: (p, n, d) => d === 0 ? `You're both ${p} in size.` : `You're ${p} in size; [npche] is ${n}.`,
+    fitIn: { fits: "[Npche] looks like [npche] would fit you without trouble.", stretch: "[Npche] looks like a stretch for you, but you could take it.", toobig: "[Npche] looks like far more than you could take." },
+    fitOut: { fits: "You'd fit [npchim] easily enough.", stretch: "You'd be a stretch for [npchim], but [npche] could take it.", toobig: "You'd be far more than [npche] could take." } },
   shipStolen: "Your ship is gone. Someone sailed off in her.", charterTo: (n, c) => `Charter passage to ${n} (${c} coin)`, charterPoor: "You can't afford the passage.",
   charterBooked: n => `(placeholder) You pay for passage to ${n} and wait on the dock for the boat to leave.`,
   shipTaken: "(placeholder) Over the boards you watch your old body stroll down the jetty, cast off your ship's lines, and sail out of the harbour in her.",
@@ -6321,7 +6476,12 @@ function compareLines(id) {
   const r = derive(state.player).heightCm / npcHeightCm(id);
   const h = r >= 3 ? US.cmp.palmThem : r >= 1.6 ? US.cmp.tower : r >= 1.15 ? US.cmp.taller : r > 0.87 ? US.cmp.even : r > 0.62 ? US.cmp.shorter : r > 0.34 ? US.cmp.towered : US.cmp.palmYou;
   const b = npcBody(id), nb = d.build || (b && PARTS.torso[b.parts.torso] ? PARTS.torso[b.parts.torso].name : null), pb = PARTS.torso[state.player.parts.torso];
-  return prose(h + (nb && pb ? " " + US.cmp.build(pb.name.replace(/ build$/, ""), String(nb).replace(/ build$/, "")) : ""));
+  let sz = ""; const nm = npcMods(id);   // size category and (unless explicit text is hidden) how you would fit each other: words only
+  if (nm) { const me = modsOf(state.player); sz = " " + US.cmp.size(me.cat, nm.cat, SIZE_IDX[me.cat] - SIZE_IDX[nm.cat]);
+    if (!settings.hideExplicit) {
+      const hin = me.hasPussy ? "vag" : "ass", st = holeState("in", hin, id); if (US.cmp.fitIn[st]) sz += " " + US.cmp.fitIn[st];
+      if (me.hasCock) { const hout = nm.hasPussy ? "vag" : "ass", st2 = holeState("out", hout, id); if (US.cmp.fitOut[st2]) sz += " " + US.cmp.fitOut[st2]; } } }
+  return prose(h + (nb && pb ? " " + US.cmp.build(pb.name.replace(/ build$/, ""), String(nb).replace(/ build$/, "")) : "") + sz);
 }
 function talkPeek(kind) {   // Look / Smell / Compare: a line in the log, no time
   const t = state.talk; if (!t) return; const d = npcDef(t.npc);
@@ -6578,14 +6738,15 @@ function showLook(tab) {
 }
 const showAppearance = () => showLook("body");
 function settingsHtml() {
-  return `<label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> ${US.setHide}</label>
+  return `<label>${US.setUnits} ${sel("sUnits", [["imperial", US.unitsImperial], ["metric", US.unitsMetric]], settings.units === "metric" ? "metric" : "imperial")} <span class="small">${US.unitsNote}</span></label>
+    <label><input type="checkbox" id="sHide" ${settings.hideExplicit ? "checked" : ""}> ${US.setHide}</label>
     <label><input type="checkbox" id="sTheft" ${settings.noTheft ? "checked" : ""}> ${US.setTheft}</label>
     <label><input type="checkbox" id="sBad" ${settings.noBadEnds ? "checked" : ""}> ${US.setBad}</label>
     <label><input type="checkbox" id="sDev" ${settings.dev ? "checked" : ""}> ${US.setDev}</label>
     <label>${US.setTheme} ${sel("sTheme", [["pc98", US.themePc98], ["classic", US.themeClassic]], isPc98() ? "pc98" : "classic")}</label>
     <label>${US.setProse} ${sel("sProse", [["pixel", US.prosePixel], ["plain", US.prosePlain]], settings.proseFont === "plain" ? "plain" : "pixel")} <span class="small">${US.proseNote}</span></label>`;
 }
-function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; settings.dev = $("sDev").checked; settings.theme = $("sTheme").value; settings.proseFont = $("sProse").value; saveSettings(); applyTheme(); }
+function readSettings() { settings.hideExplicit = $("sHide").checked; settings.noTheft = $("sTheft").checked; settings.noBadEnds = $("sBad").checked; settings.dev = $("sDev").checked; settings.theme = $("sTheme").value; settings.proseFont = $("sProse").value; settings.units = $("sUnits").value; saveSettings(); applyTheme(); }
 function showSettings() {
   overlay(`<h2>${US.settingsTitle}</h2>${settingsHtml()}<button id="ovClose">${US.done}</button>`,
     () => { $("ovClose").onclick = () => { readSettings(); closeOverlay(); render(); }; });

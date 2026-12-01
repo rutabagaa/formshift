@@ -1,12 +1,13 @@
 // ---------------------------------------------------------------- src/body.js: creatures, body numbers, derived tags, conds, transformation
 // ---------------------------------------------------------------- creatures & bodies
+const bellyFor = torso => ({ obese: 6, soft: 2 })[torso] || 0;   // starting belly (0 flat .. 10) by build
 function sexOf(c) { return c.parts.genitals.endsWith("_f") ? "f" : "m"; }
 function fmtNum(n) { return (Math.round(n * 10) / 10).toString(); }
 function adjFor(table, n) {   // a row's word may be a list: pick one (cosmetic random, never the seeded RNG)
   const rows = ADJ[table], row = rows.find(r => n < r[0]) || rows[rows.length - 1], w = row[1];
   return Array.isArray(w) ? w[Math.floor(Math.random() * w.length)] : w;
 }
-function clampEndow(k, v) { const [lo, hi] = ENDOW_LIMITS[k]; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" ? Math.round(v) : Math.round(v * 10) / 10, lo, hi); }
+function clampEndow(k, v) { const [lo, hi] = ENDOW_LIMITS[k]; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" || k === "belly" ? Math.round(v) : (f => Math.round(v * f) / f)(/Mult$|^stretch/.test(k) ? 100 : 10), lo, hi); }
 function syncChest(c) { const b = c.body.breasts; c.parts.chest = b <= 0 ? "flat" : b <= 4 ? "modest" : "full"; }
 function makeCreature(o) {
   const f = FORMS[o.form], sex = o.sex || "m", base = ENDOW_BASE[f.species], og = ORIGINS[o.origin || "human"];
@@ -15,7 +16,7 @@ function makeCreature(o) {
     torso: o.torso || (useOrigin ? og.torso : f.torso), chest: "flat",
     genitals: o.genitals && PARTS.genitals[o.genitals] ? o.genitals : f.species + "_" + sex, ass: f.parts.lowerBody === "stag" ? "taur" : "biped"
   });
-  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1,
+  const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1, belly: bellyFor(o.torso || (useOrigin ? og.torso : f.torso)), girthMult: 1, stretchV: 0, stretchA: 0, stretchM: 0, gapeV: 0,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
   const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
     stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
@@ -23,6 +24,7 @@ function makeCreature(o) {
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
   if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName; if (o.genitals && PARTS.genitals[o.genitals]) c.parts.genitals = o.genitals; if (o.bodyStats) c.bodyStats = Object.assign({}, o.bodyStats); if (o.libido != null) c.libido = o.libido;
+  if (o.size && SIZE_IDX[o.size] != null) c.sizeCat = o.size;   // an NPC / enemy body may pin its size category instead of reading its height
   syncChest(c);
   c.hp = Math.round(derive(c).maxHp * (o.hpFrac || 1));
   return c;
@@ -35,8 +37,8 @@ function growBody(c, what, n, quiet) {
   if (what === "cock") {
     if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
     b.cockLen = clampEndow("cockLen", b.cockLen + n);
-    msg = up ? `Your cock swells with a hot, tingling rush and gains ${fmtNum(b.cockLen - before.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick, and your balls have grown to ${fmtNum(ballOf(c))} inches across to match.`
-      : `Your cock shrinks back, losing ${fmtNum(before.cockLen - b.cockLen)} inches. It is now ${fmtNum(b.cockLen)} inches long and ${fmtNum(girthOf(c))} thick.`;
+    msg = up ? `Your cock swells with a hot, tingling rush and grows longer and thicker. It is ${adjFor("cock", b.cockLen)} now, and ${adjFor("girth", girthOf(c))}, and your balls have grown to match.`
+      : `Your cock shrinks back, shorter and slimmer. It is ${adjFor("cock", b.cockLen)} now, and ${adjFor("girth", girthOf(c))}.`;
   } else if (what === "bust") {
     b.breasts = clampEndow("breasts", b.breasts + n); syncChest(c);
     msg = up ? `A heavy tingle runs through your chest and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"}, to ${b.breasts ? bandOf(c) + CUPS[b.breasts] : "barely there"}. Nothing you own fits the same.`
@@ -44,11 +46,28 @@ function growBody(c, what, n, quiet) {
   } else if (what === "pussy") {
     if (!d.tags.has("pussy")) { if (!quiet && me) log("*Nothing much happens: you'd need a pussy for that.*"); return 0; }
     b.vagDepth = clampEndow("vagDepth", b.vagDepth + n); b.vagLoose = clampEndow("vagLoose", b.vagLoose + (ab >= 2 ? (up ? 1 : -1) : 0));
-    msg = up ? `Warmth spreads through your pussy, deepening and softening it: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.` : `Your pussy tightens with a slow, delicious squeeze: ${fmtNum(b.vagDepth)} inches deep now, and ${LOOSE_WORDS[b.vagLoose]}.`;
+    msg = up ? `Warmth spreads through your pussy, deepening and softening it: it is ${adjFor("depth", b.vagDepth)} now, and ${LOOSE_WORDS[b.vagLoose]}.` : `Your pussy tightens with a slow, delicious squeeze: it is ${adjFor("depth", b.vagDepth)} now, and ${LOOSE_WORDS[b.vagLoose]}.`;
   } else if (what === "height") {   // n steps of HEIGHT_STEP cm, up to HEIGHT_MAX
     const before = c.height; c.height = clamp(c.height + n * HEIGHT_STEP, 90, HEIGHT_MAX);
-    if (c.height === before) return 0; msg = up ? `You grow taller with a long, aching stretch. You are ${heightText(c)} now.` : `You shrink down with a dizzy lurch. You are ${heightText(c)} now.`;
+    if (c.height === before) return 0; msg = up ? `You grow taller with a long, aching stretch. You are ${sizeOf(c).id} now.` : `You shrink down with a dizzy lurch. You are ${sizeOf(c).id} now.`;
     if (!quiet && me) log("*" + msg + "*"); return n;
+  } else if (what === "size") {   // n size categories up or down (the height moves to the middle of the new category)
+    const i0 = SIZE_IDX[sizeOf(c).id], i1 = clamp(i0 + n, 0, SIZES.length - 1); if (i1 === i0) return 0;
+    const lo = i1 ? SIZES[i1 - 1].maxCm : 90, hi = Math.min(SIZES[i1].maxCm, HEIGHT_MAX + 30), mid = Math.round((lo + hi) / 2), cur = derive(c).heightCm;
+    c.height = clamp(c.height + (mid - cur), 60, 400); delete c.sizeCat;
+    msg = up ? `Everything stretches at once, a long, dizzying pull, and the world drops away below you. You are ${sizeOf(c).id} now.` : `The world rushes upward and you shrink down into it. You are ${sizeOf(c).id} now.`;
+    if (!quiet && me) log("*" + msg + "*"); return n;
+  } else if (what === "girth") {
+    if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a tingle where a cock would be, if you had one. You do not, and it goes away, a little sulkily.*"); return 0; }
+    b.girthMult = clampEndow("girthMult", (b.girthMult || 1) + n * 0.1);
+    msg = up ? `Your cock thickens with a hot, stretching throb. It is ${adjFor("girth", girthOf(c))} now.` : `Your cock slims down with a slow, tingling shrink. It is ${adjFor("girth", girthOf(c))} now.`;
+  } else if (what === "balls") {
+    if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a heavy tingle where balls would be, if you had any. You do not, and it goes away, a little sulkily.*"); return 0; }
+    b.ballMult = clampEndow("ballMult", (b.ballMult || 1) + n * 0.15);
+    msg = up ? `A heavy, warm swell rolls through your balls. They hang like ${BALL_OBJECTS.find(r => ballOf(c) < r[0])[1]} now.` : `Your balls draw up and shrink with a cold little shiver. They are like ${BALL_OBJECTS.find(r => ballOf(c) < r[0])[1]} now.`;
+  } else if (what === "belly") {
+    b.belly = clampEndow("belly", (b.belly || 0) + n);
+    msg = up ? `Your belly swells out with a soft, warm weight. It is ${adjFor("belly", b.belly)} now.` : `Your belly draws in and tightens. It is ${adjFor("belly", b.belly)} now.`;
   } else if (what === "ass") {
     b.ass = clampEndow("ass", b.ass + n);
     msg = up ? `Your ass plumps out with a soft, warm *poof*: it's now ${adjFor("ass", b.ass)}.` : `Your ass tightens up and trims down; it's now ${adjFor("ass", b.ass)}.`;
@@ -61,7 +80,7 @@ function growBody(c, what, n, quiet) {
 }
 // ---- derived proportions (never stored; always consistent with the driving numbers)
 function shapeOf(c) { const gp = PARTS.genitals[c.parts.genitals]; if (gp && gp.shape) return gp.shape; return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
-function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * 10) / 10; }
+function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * (c.body.girthMult || 1) * 10) / 10; }
 function flareOf(c) { const s = shapeOf(c); return s.flare > 1 ? Math.round(girthOf(c) * s.flare * 10) / 10 : 0; }
 function ballOf(c) { return Math.round(c.body.cockLen * shapeOf(c).ball * (c.body.ballMult || 1) * 10) / 10; }   // body.ballMult: a body whose balls do not follow its cock (some imps)
 function bandOf(c) {   // chest band in inches: build + height, even numbers, 26-50
@@ -72,26 +91,90 @@ function waistOf(c) { return bandOf(c) - 2 + (c.parts.torso === "soft" ? 2 : 0);
 function hipsOf(c) { return Math.round(waistOf(c) + 6 + c.body.ass * 1.5); }
 function bustOf(c) { return bandOf(c) + c.body.breasts; }
 // ---- measurements (shown on the sheet and the Appearance screen)
-function heightText(c) { const inches = Math.round(derive(c).heightCm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
+function heightText(c) { if (metric()) return Math.round(derive(c).heightCm) + " cm"; const inches = Math.round(derive(c).heightCm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }   // sheet only
+function weightText(c) { const lb = weightLb(c); return metric() ? Math.round(lb * 0.4536) + " kg" : lb + " lb"; }
 function lengthText(cm) { const inches = Math.round(cm / 2.54); return Math.floor(inches / 12) + "'" + (inches % 12) + '"'; }
 function weightLb(c) {
   const d = derive(c), inch = d.heightCm / 2.54, bmi = { lean: 21, stocky: 26, soft: 27, wiry: 19.5, obese: 58 }[c.parts.torso] || 22;   // obese: about 450 lb at a gnoll's height
   let w = inch * inch * bmi / 703; if (d.tags.has("taur")) w *= 3.4; w += c.body.breasts * 1.2 + (d.tags.has("cock") ? ballOf(c) * 0.4 : 0);
   return Math.round(w / 5) * 5;
 }
+// ---- size categories and capacity (constants.js: SIZES, LOOSE_CAP, HOLES). Numbers here are only ever shown on the character sheet.
+function sizeOf(c) {
+  if (c.sizeCat && SIZE_IDX[c.sizeCat] != null) return SIZES[SIZE_IDX[c.sizeCat]];
+  const cm = derive(c).heightCm; return SIZES.find(z => cm < z.maxCm) || SIZES[SIZES.length - 1];
+}
+const sizeMult = c => sizeOf(c).mult;
+function holeCap(c, hole) {   // unscaled capacity (inches across, at average size) of a hole right now: base + permanent stretch + temporary gape
+  const b = c.body;
+  if (hole === "vag") return LOOSE_CAP[clamp(Math.round(b.vagLoose || 1), 1, 5)] + (b.stretchV || 0) + GAPE_CAP.vag * (b.gapeV || 0);
+  if (hole === "ass") return ANAL_CAP + (b.stretchA || 0) + GAPE_CAP.ass * ((b.analLoose || 1) - 1);
+  return MOUTH_CAP + (b.stretchM || 0);
+}
+const holeCapAbs = (c, hole) => Math.round(holeCap(c, hole) * sizeMult(c) * 100) / 100;
+const insertGirth = c => (c && c.body && derive(c).tags.has("cock") ? Math.max(girthOf(c), flareOf(c) * FLARE_FIT) : 0);   // the widest part that has to go in, unscaled
+const insertGirthAbs = c => Math.round(insertGirth(c) * sizeMult(c) * 100) / 100;
+// Size facts of a body (player, enemy body) or an NPC id: { mult, cat, girth, hasCock, caps: { vag, ass, mouth } } with ABSOLUTE inches. An NPC def may give `size` and `nums`
+// ({ cockLen, girth, vag, ass, mouth }, absolute inches); `nums` wins over what the body gives. No body and no nums: size-scaled defaults (a male NPC has a cock).
+function modsOf(c) {
+  const z = sizeOf(c), has = derive(c).tags;
+  return { mult: z.mult, cat: z.id, girth: insertGirthAbs(c), hasCock: has.has("cock"), hasPussy: has.has("pussy"), caps: { vag: has.has("pussy") ? holeCapAbs(c, "vag") : 0, ass: holeCapAbs(c, "ass"), mouth: holeCapAbs(c, "mouth") } };
+}
+function npcMods(id) {
+  const d = npcDef(id); if (!d) return null; const b = npcBody(id);
+  let m;
+  if (b) m = modsOf(b);
+  else { const z = SIZES[SIZE_IDX[d.size]] || SIZES.find(x => npcHeightCm(id) < x.maxCm) || SIZES[2], male = d.sex === "m";
+    m = { mult: z.mult, cat: z.id, girth: male ? Math.round(1.4 * z.mult * 100) / 100 : 0, hasCock: male, hasPussy: d.sex === "f", caps: { vag: d.sex === "f" ? Math.round(2 * z.mult * 100) / 100 : 0, ass: Math.round(ANAL_CAP * z.mult * 100) / 100, mouth: Math.round(MOUTH_CAP * z.mult * 100) / 100 } }; }
+  if (d.size && SIZE_IDX[d.size] != null && b) { m.cat = d.size; }
+  const n = d.nums; if (n) { if (n.girth != null) { m.girth = n.girth; m.hasCock = n.girth > 0; } ["vag", "ass", "mouth"].forEach(h => { if (n[h] != null) m.caps[h] = n[h]; }); if (n.cockLen != null) m.cockLen = n.cockLen; }
+  if (n && n.vag != null) m.hasPussy = n.vag > 0;
+  return m;
+}
+// holeFit(inserter girth, hole capacity) -> "none" (nothing to insert / no such hole), "fits", "stretch" (fits only if stretched) or "toobig"
+function holeFit(girth, cap) { if (!(girth > 0) || !(cap > 0)) return "none"; return girth <= cap + 0.001 ? "fits" : girth <= cap * STRETCH_RATIO ? "stretch" : "toobig"; }
+// Cond core. dir "in": the NPC's insertion into YOUR hole; dir "out": YOUR insertion into the NPC's hole. girth: a fixed insertion size (absolute inches) instead.
+function holeState(dir, hole, npcId, girth) {
+  const p = state.player, N = npcId ? npcMods(npcId) : null;
+  if (dir === "in") { const g = girth != null ? girth : N && N.girth; return holeFit(g, modsOf(p).caps[hole]); }
+  return holeFit(girth != null ? girth : modsOf(p).girth, N ? N.caps[hole] : 0);
+}
+const holeOk = (st, kind) => kind === "fits" ? st === "fits" : kind === "stretch" ? st === "fits" || st === "stretch" : kind === "toobig" ? st === "stretch" || st === "toobig" : false;   // fits | stretch (fits if the scene stretches) | toobig (blocked by default)
+const sizeCmp = (c, npcId) => { const n = npcMods(npcId); return n ? SIZE_IDX[sizeOf(c).id] - SIZE_IDX[n.cat] : 0; };   // > 0: bigger than the NPC (by categories)
+// A scene's stretch: the hole's permanent stretch rises by n steps (to STRETCH_PERM_MAX) and it gapes for a while (gape recovers GAPE_RECOVER_H hours a step).
+function stretchHole(c, hole, n) {
+  n = n || 1; const b = c.body, H = HOLES[hole] || HOLES.ass, was = holeCap(c, hole);
+  b[H.key] = clampEndow(H.key, (b[H.key] || 0) + n * STRETCH_STEP);
+  if (hole === "ass") { b.analLoose = clamp((b.analLoose || 1) + n, ANAL_LIMITS[0], ANAL_LIMITS[1]); b.analT = state.clock; }
+  if (hole === "vag") { b.gapeV = clamp((b.gapeV || 0) + n, 0, 4); b.gapeVT = state.clock; }
+  if (c === state.player && holeCap(c, hole) > was) log(`*${US.holeStretch(H.name, hole === "ass" ? ANAL_WORDS[b.analLoose] : hole === "vag" ? LOOSE_WORDS[clamp(b.vagLoose, 1, 5)] : adjFor("mouth", holeCap(c, "mouth")))}*`);
+}
+// Capacity as a TF delta: n steps of STRETCH_STEP on the permanent stretch (negative to tighten), clamped. Returns the real change in steps.
+function growHole(c, hole, n, quiet) {
+  const H = HOLES[hole]; if (!H) return 0; const b = c.body, was = b[H.key] || 0;
+  b[H.key] = clampEndow(H.key, was + n * STRETCH_STEP); const dn = Math.round((b[H.key] - was) / STRETCH_STEP);
+  if (dn && !quiet && c === state.player) log(`*${n > 0 ? US.holeLoosen(H.name) : US.holeTighten(H.name)}*`);
+  return dn;
+}
+// ---- units: the character sheet shows inches (imperial, default) or centimetres (settings.units "metric"). Prose never does.
+const metric = () => typeof settings !== "undefined" && settings.units === "metric";
+const unitLen = (inches, dp) => metric() ? `${fmtNum(inches * 2.54)} cm` : `${fmtNum(inches)}"`;
 function measurements(c) {
-  c = c || state.player; const d = derive(c), b = c.body, rows = [];
-  rows.push(["Height", heightText(c)]); rows.push(["Weight", weightLb(c) + " lb"]); rows.push(["Build", PARTS.torso[c.parts.torso].name.replace(" build", "")]);
-  rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${bustOf(c)}")` : `flat (band ${bandOf(c)}")`]);
-  rows.push(["Waist / hips", `${waistOf(c)}" / ${hipsOf(c)}"`]);
+  c = c || state.player; const d = derive(c), b = c.body, rows = [], m = sizeMult(c), z = sizeOf(c);
+  rows.push(["Size", `${z.id} (x${m})`]);
+  rows.push(["Height", heightText(c)]); rows.push(["Weight", weightText(c)]); rows.push(["Build", PARTS.torso[c.parts.torso].name.replace(" build", "")]);
+  rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${unitLen(bustOf(c))})` : `flat (band ${unitLen(bandOf(c))})`]);
+  rows.push(["Waist / hips", `${unitLen(waistOf(c))} / ${unitLen(hipsOf(c))}`]);
+  rows.push(["Belly", `${adjFor("belly", b.belly || 0)} (${b.belly || 0}/10)`]);
   if (d.tags.has("cock")) {
-    const s = shapeOf(c); rows.push(["Cock", `${fmtNum(b.cockLen)}" long, ${fmtNum(girthOf(c))}" across`]);
-    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${fmtNum(flareOf(c))}" across`]);
-    rows.push(["Balls", `${fmtNum(ballOf(c))}" each`]);
+    const s = shapeOf(c); rows.push(["Cock", `${unitLen(b.cockLen * m)} long, ${unitLen(girthOf(c) * m)} across`]);
+    if (flareOf(c)) rows.push([s.flareName[0].toUpperCase() + s.flareName.slice(1), `${unitLen(flareOf(c) * m)} across`]);
+    rows.push(["Balls", `${unitLen(ballOf(c) * m)} each`]);
   }
-  if (d.tags.has("pussy")) rows.push(["Pussy", `${fmtNum(b.vagDepth)}" deep, ${LOOSE_WORDS[b.vagLoose]}`]);
+  if (d.tags.has("pussy")) rows.push(["Pussy", `${unitLen(b.vagDepth * m)} deep, ${LOOSE_WORDS[b.vagLoose]}, takes ${unitLen(holeCapAbs(c, "vag"))} across`]);
   rows.push(["Ass", `${adjFor("ass", b.ass)} (${b.ass}/10)`]);
-  rows.push(["Rear", ANAL_WORDS[b.analLoose || 1]]);
+  rows.push(["Rear", `${ANAL_WORDS[b.analLoose || 1]}, takes ${unitLen(holeCapAbs(c, "ass"))} across`]);
+  rows.push(["Mouth / throat", `takes ${unitLen(holeCapAbs(c, "mouth"))} across`]);
   return rows;
 }
 function derive(c) {
@@ -204,6 +287,23 @@ function checkCond(k, c) {
   if (k.kink && !(c.kinks || []).includes(k.kink)) return false;
   if (k.canSwap && ((typeof k.canSwap === "string" ? (state.thieves || {})[k.canSwap] : curThief()) || settings.noTheft)) return false;   // a body swap is possible: nobody is wearing your old body (canSwap: "<scenario>" checks that scenario's thief), and swaps are not disabled
   { const npc = k.npc || curScope().npc, anyOf = (v, f) => arr(v).some(f);   // npc: explicit NPC id for the fit / prej keys of this cond (else the scene's NPC)
+    // Size and capacity (holes: "vag" | "ass" | "mouth"; a list means any of them). fits: the NPC's insertion fits YOUR hole as it is; fitsStretch: it fits if the scene stretches
+    // (use with `tooBig` for the stretch branch); tooBig: blocked by default. npcFits / npcFitsStretch / npcTooBig: YOUR insertion into THEIR hole. insert: a fixed girth in
+    // absolute inches (a toy, a tentacle) instead of the NPC's / your own. Not true when there is nothing to insert or no such hole.
+    { const ins = k.insert;
+      if (k.fits && !anyOf(k.fits, h => holeOk(holeState("in", h, npc, ins), "fits"))) return false;
+      if (k.fitsStretch && !anyOf(k.fitsStretch, h => holeOk(holeState("in", h, npc, ins), "stretch"))) return false;
+      if (k.tooBig && !anyOf(k.tooBig, h => holeOk(holeState("in", h, npc, ins), "toobig"))) return false;
+      if (k.npcFits && !anyOf(k.npcFits, h => holeOk(holeState("out", h, npc, ins), "fits"))) return false;
+      if (k.npcFitsStretch && !anyOf(k.npcFitsStretch, h => holeOk(holeState("out", h, npc, ins), "stretch"))) return false;
+      if (k.npcTooBig && !anyOf(k.npcTooBig, h => holeOk(holeState("out", h, npc, ins), "toobig"))) return false; }
+    if (k.size && !anyOf(k.size, z => sizeOf(c).id === z)) return false;   // your size category (any of)
+    if (k.sizeGte && !(SIZE_IDX[sizeOf(c).id] >= SIZE_IDX[k.sizeGte])) return false;
+    if (k.sizeLte && !(SIZE_IDX[sizeOf(c).id] <= SIZE_IDX[k.sizeLte])) return false;
+    if (k.biggerThanNpc && !(npcMods(npc) && sizeCmp(c, npc) > 0)) return false;
+    if (k.smallerThanNpc && !(npcMods(npc) && sizeCmp(c, npc) < 0)) return false;
+    if (k.sameSizeNpc && !(npcMods(npc) && sizeCmp(c, npc) === 0)) return false;
+    if (k.gaped && !anyOf(k.gaped, h => (h === "ass" ? (c.body.analLoose || 1) >= 3 : h === "vag" ? (c.body.gapeV || 0) >= 2 : false))) return false;
     if (k.fit && !anyOf(k.fit, w => fitState("fit", npc, null, w))) return false;
     if (k.fitVag && !anyOf(k.fitVag, w => fitState("fitvag", npc, null, w))) return false;
     if (k.fitAss && !anyOf(k.fitAss, w => fitState("fitass", npc, null, w))) return false;
