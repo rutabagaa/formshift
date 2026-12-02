@@ -14,7 +14,7 @@ FS.part("arms", "horse", { name: "horse hands", noun: "hands", species: "horse",
     desc: `(placeholder) Your hands are broad and blunt-nailed, hard as hoof.`,
     tf: `(placeholder) Your nails thicken and darken into blunt little hooves.` });
 
-FS.part("lowerBody", "horse", { name: "horse legs", noun: "legs", species: "horse", tags: ["horse", "biped", "hooved"],
+FS.part("lowerBody", "horse", { name: "horse legs", noun: "legs", feet: "hooves", species: "horse", tags: ["horse", "biped", "hooved"],
     desc: `(placeholder) You stand on long, strong legs that end in hooves.`,
     tf: `(placeholder) Your legs lengthen and your feet harden into hooves.` });
 

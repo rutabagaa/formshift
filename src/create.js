@@ -2,52 +2,38 @@
 // Replaces the floating overlay. One short prompt per step, a running summary, Back, and a final confirm that reuses describeBody.
 // state.mode === "create"; state.create = { step, opts }. The existing intro (intro_pencreak / intro_currents) starts only after confirm.
 // Writer copy lives on US.create (src/strings.js).
-const CREATE_DEFAULTS = { name: "", pro: "she", orient: "both", origin: "human", sex: "f", torso: "lean", height: "average",
-  breasts: "average", ass: "average", cock: "average", girth: "average", balls: "average", vagDepth: "average", vagLoose: "average",
-  skin: "pale", background: null };
+// The options are DATA (content/creation/presets.js -> CREATE.sex / CREATE.background / CREATE.prompt); this file only walks them.
+// Steps: origin (species), name + pronouns, build, height, sex (a flavoured preset), shape (that sex's few size presets), skin, orientation, background (origin story), confirm.
+const CREATE_DEFAULTS = { name: "", pro: "she", orient: "both", origin: "human", sex: "f", shape: null, torso: "lean", height: "average", skin: "pale", background: null };
 const CREATE_HEIGHT = { short: -28, average: 0, tall: 25 };   // added to the origin's height, enough to land in small / average / large
-const CREATE_NUMS = {   // creation picks (body numbers have floors only: ENDOW_FLOORS)
-  breasts: { small: 1, average: 3, large: 6 },
-  ass: { small: 3, average: 5, large: 7 },
-  cock: { small: 3.5, average: 6, large: 8 },
-  girth: { slim: 0.85, average: 1, thick: 1.15 },
-  balls: { small: 0.7, average: 1, heavy: 1.4 },
-  vagDepth: { shallow: 4, average: 6, deep: 8 },
-  vagLoose: { tight: 1, average: 2, loose: 3 }
-};
 const CREATE_SKINS = ["pale", "fair", "tan", "brown", "dark"];
-const CREATE_BG = {
-  harbour:   { stats: { might: 5, grace: 5 }, coin: 5, flag: "bg_harbour" },
-  clerk:     { stats: { wit: 5, will: 5 }, coin: 8, flag: "bg_clerk" },
-  busker:    { stats: { charm: 5, luck: 5 }, coin: 5, flag: "bg_busker" },
-  runner:    { stats: { luck: 5, grace: 5 }, coin: 10, flag: "bg_runner" }
-};
-const createName = o => (o && o.name && String(o.name).trim()) ? String(o.name).trim().slice(0, 24) : "Wanderer";
+const CREATE_NAME_FALLBACK = "Wanderer";   // no name typed: this one
+const createName = o => (o && o.name && String(o.name).trim()) ? String(o.name).trim().slice(0, 24) : CREATE_NAME_FALLBACK;
+const createSexOf = o => CREATE.sex[o && o.sex] || (o && o.sex === "m" ? CREATE.sex.m : CREATE.sex.f);   // old opts: sex "m" | "f"
+const createShapeOf = o => { const sx = createSexOf(o); return sx.shapes[o && o.shape] || sx.shapes[sx.def] || sx.shapes[Object.keys(sx.shapes)[0]]; };
 function createSteps(o) {
-  const steps = ["origin", "name", "build", "height", "sex"];
-  steps.push("ass");
-  if (o.sex === "f") steps.push("breasts", "vagDepth", "vagLoose");
-  else steps.push("cock", "girth", "balls");
+  const steps = ["origin", "name", "build", "height", "sex", "shape"];
   if ((ORIGINS[o.origin] || {}).covering !== "orc") steps.push("skin");
   steps.push("orient", "background", "confirm");
   return steps;
 }
 function createHeightCm(o) { return (ORIGINS[o.origin] || ORIGINS.human).height + (CREATE_HEIGHT[o.height] || 0); }
-// The creation picks as body-spec overrides (src/anatomy.js makeCreature): frame ass / hips and the organs for the chosen sex.
-// girth / balls picks are multipliers on the human shape for that length.
+// The sex + shape picks as body-spec overrides (src/anatomy.js makeCreature): frame ass / hips and the organs the shape names.
+// Cock girth and balls are multipliers on the human shape for that length.
 function createSpec(o) {
-  const n = CREATE_NUMS, S = GENITAL_SHAPE.human, frame = { ass: n.ass[o.ass], hips: n.ass[o.ass] }, organs = {};
-  if (o.sex === "m") { const len = n.cock[o.cock]; organs.cock = { len, girth: Math.round(len * S.girth * n.girth[o.girth] * 10) / 10 }; organs.balls = { size: Math.round(len * S.ball * n.balls[o.balls] * 10) / 10 }; }
-  else { organs.breasts = n.breasts[o.breasts]; organs.pussy = { depth: n.vagDepth[o.vagDepth], loose: n.vagLoose[o.vagLoose] }; }
+  const S = GENITAL_SHAPE.human, sx = createSexOf(o), sh = createShapeOf(o), frame = { ass: sh.ass, hips: sh.ass }, organs = {};
+  if (sh.len != null) { organs.cock = { len: sh.len, girth: Math.round(sh.len * S.girth * (sh.thick || 1) * 10) / 10 }; organs.balls = { size: Math.round(sh.len * S.ball * (sh.balls || 1) * 10) / 10 }; }
+  if (sh.depth != null) organs.pussy = { depth: sh.depth, loose: sh.loose != null ? sh.loose : 2 };
+  if (sx.flat) organs.breasts = BREAST_START.m; else if (sh.breasts != null) organs.breasts = sh.breasts;
   return { frame, organs };
 }
 function characterFromOpts(opts) {   // the starting body for a new run (creation confirm, skipIntro, a New run after a bad end)
   const raw = opts || {}, o = Object.assign({}, CREATE_DEFAULTS, raw);
   if (!raw.background) o.background = null;   // skipIntro / an old New run has no background unless one was confirmed
-  const bg = CREATE_BG[o.background], origin = ORIGINS[o.origin] ? o.origin : "human";
-  const c = makeCreature({ form: "human", sex: o.sex === "m" ? "m" : "f", origin, orient: ORIENTATIONS[o.orient] ? o.orient : "both",
+  const bg = CREATE.background[o.background], origin = ORIGINS[o.origin] ? o.origin : "human", spec = createSpec(o);
+  const c = makeCreature({ form: "human", sex: createSexOf(o).base, origin, orient: ORIENTATIONS[o.orient] ? o.orient : "both",
     name: createName(o), pro: PRONOUNS[o.pro] ? o.pro : null, build: BUILD_PRESETS[o.torso] ? o.torso : (ORIGINS[origin] || {}).build, height: createHeightCm(o),
-    frame: createSpec(o).frame, organs: createSpec(o).organs, hpFrac: 1, mental: 70, coin: 20 + ((bg && bg.coin) || 0) });
+    frame: spec.frame, organs: spec.organs, hpFrac: 1, mental: 70, coin: 20 + ((bg && bg.coin) || 0) });
   if (o.skin && CREATE_SKINS.indexOf(o.skin) >= 0 && (ORIGINS[origin] || {}).covering !== "orc") c.colors = Object.assign({}, c.colors || {}, { skin: o.skin });
   if (bg && bg.stats) Object.keys(bg.stats).forEach(s => { c.stats[s] = Math.max(0, (c.stats[s] || 0) + bg.stats[s]); });
   return c;
@@ -65,12 +51,10 @@ function createSummary(o) {   // a short running preview of what has been picked
   bits.push((PRONOUNS[o.pro] ? (US.proOpts.find(p => p[0] === o.pro) || [o.pro, o.pro])[1] : o.pro));
   if (o.torso) bits.push(o.torso);
   if (o.height) bits.push(L.heightSize[o.height] || o.height);
-  bits.push(o.sex === "m" ? L.sexM : L.sexF);
-  if (o.sex === "f") bits.push(L.bust[o.breasts], L.ass[o.ass]);
-  else bits.push(L.cock[o.cock], L.ass[o.ass]);
+  { const sx = createSexOf(o); bits.push(sx.label, createShapeOf(o).label); }
   if ((ORIGINS[o.origin] || {}).covering !== "orc" && o.skin) bits.push(o.skin + " skin");
   bits.push(L.into[o.orient] || o.orient);
-  if (o.background && L.bg[o.background]) bits.push(L.bg[o.background]);
+  if (CREATE.background[o.background]) bits.push(CREATE.background[o.background].label);
   const nm = (o.name || "").trim();
   return (nm ? nm + " — " : "") + bits.join(", ");
 }
@@ -81,9 +65,11 @@ function logCreateStep() {
   if (id === "confirm") {
     log(L.confirmAsk);
     describeBody(state.player).forEach(p => log(p));
-    if (o.background && L.bgLine[o.background]) log(L.bgLine[o.background]);
+    if (CREATE.background[o.background]) log(CREATE.background[o.background].line);
   } else {
-    log(L.prompt[id] || id);
+    log((CREATE.prompt[id] && CREATE.prompt[id].text) || L.prompt[id] || id);
+    if (id === "sex") Object.keys(CREATE.sex).forEach(k => log(CREATE.sex[k].label + ": " + CREATE.sex[k].line));
+    if (id === "shape") { log(createSexOf(o).line); Object.keys(createSexOf(o).shapes).forEach(k => log(createSexOf(o).shapes[k].label + ": " + createSexOf(o).shapes[k].line)); }
     log("*" + createSummary(o) + "*");
   }
 }
@@ -103,17 +89,11 @@ function createChoices() {
   else if (id === "name") US.proOpts.forEach(([k, lab]) => add("pro:" + k, lab));
   else if (id === "build") ["lean", "wiry", "soft", "stocky"].forEach(k => add("torso:" + k, L.build[k]));
   else if (id === "height") ["short", "average", "tall"].forEach(k => add("height:" + k, L.height[k]));
-  else if (id === "sex") { add("sex:f", L.sexF); add("sex:m", L.sexM); }
-  else if (id === "ass") ["small", "average", "large"].forEach(k => add("ass:" + k, L.ass[k]));
-  else if (id === "breasts") ["small", "average", "large"].forEach(k => add("breasts:" + k, L.bust[k]));
-  else if (id === "cock") ["small", "average", "large"].forEach(k => add("cock:" + k, L.cock[k]));
-  else if (id === "girth") ["slim", "average", "thick"].forEach(k => add("girth:" + k, L.girth[k]));
-  else if (id === "balls") ["small", "average", "heavy"].forEach(k => add("balls:" + k, L.balls[k]));
-  else if (id === "vagDepth") ["shallow", "average", "deep"].forEach(k => add("vagDepth:" + k, L.vagDepth[k]));
-  else if (id === "vagLoose") ["tight", "average", "loose"].forEach(k => add("vagLoose:" + k, L.vagLoose[k]));
+  else if (id === "sex") Object.keys(CREATE.sex).forEach(k => add("sex:" + k, CREATE.sex[k].label));
+  else if (id === "shape") Object.keys(createSexOf(o).shapes).forEach(k => add("shape:" + k, createSexOf(o).shapes[k].label));
   else if (id === "skin") CREATE_SKINS.forEach(k => add("skin:" + k, L.skin[k]));
   else if (id === "orient") Object.keys(ORIENTATIONS).forEach(k => add("orient:" + k, L.orient[k]));
-  else if (id === "background") Object.keys(CREATE_BG).forEach(k => add("background:" + k, L.bg[k]));
+  else if (id === "background") Object.keys(CREATE.background).forEach(k => add("background:" + k, CREATE.background[k].label));
   else if (id === "confirm") add("confirm", L.confirmYes);
   if (state.create.step > 0) add("back", L.back);
   return out;
@@ -135,7 +115,8 @@ function chooseCreate(id) {
   const [field, value] = id.split(":");
   if (field === "pro") { createReadName(); state.create.opts.pro = value; }
   else if (field === "origin") { state.create.opts.origin = value; if (ORIGINS[value] && ORIGINS[value].build) state.create.opts.torso = ORIGINS[value].build; }
-  else if (field === "torso" || field === "height" || field === "sex" || field === "ass" || field === "breasts" || field === "cock" || field === "girth" || field === "balls" || field === "vagDepth" || field === "vagLoose" || field === "skin" || field === "orient" || field === "background") {
+  else if (field === "sex") { state.create.opts.sex = value; state.create.opts.shape = null; }   // a new sex: back to its default shape until one is picked
+  else if (field === "torso" || field === "height" || field === "shape" || field === "skin" || field === "orient" || field === "background") {
     state.create.opts[field] = value;
   } else return;
   const steps = createSteps(state.create.opts), cur = field === "pro" ? "name" : field, i = steps.indexOf(cur);
@@ -144,17 +125,17 @@ function chooseCreate(id) {
   applyCreateBody(); logCreateStep();
 }
 function finishCreate() {
-  const o = state.create.opts, bg = CREATE_BG[o.background];
+  const o = state.create.opts, bg = CREATE.background[o.background];
   applyCreateBody();
   const p = state.player;
   sessionOpts = Object.assign({}, o, { name: p.name, create: false, skipIntro: false });
   if (bg) state.flags[bg.flag] = true;
-  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin: o.origin, sex: o.sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin: o.origin, sex: createSexOf(o).base, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
   state.create = null;
   state.log = [];
   log(`*Formshift v${GAME_VERSION}.*`);
   runScene("intro_pencreak");
 }
 function applyCreateFlags(opts) {   // used by newGame when skipIntro or a New run already has a finished character
-  if (opts && opts.background && CREATE_BG[opts.background]) state.flags[CREATE_BG[opts.background].flag] = true;
+  if (opts && opts.background && CREATE.background[opts.background]) state.flags[CREATE.background[opts.background].flag] = true;
 }

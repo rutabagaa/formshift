@@ -181,8 +181,9 @@ function attractedTo(c, target) {
   if (target == null) return null;
   const f = typeof target === "object" ? femOf(target) : typeof target === "number" ? target : FEM_OF_SEX[target]; if (f == null) return null;
   const kk = c.kinks || [], mine = femOf(c) < 0 ? ORIENT_FEM.men : ORIENT_FEM.women, other = femOf(c) < 0 ? ORIENT_FEM.women : ORIENT_FEM.men;
-  if (kk.includes("straight")) return femRange(f, other);
-  if (kk.includes("gay")) return femRange(f, mine);
+  const fx = kk.map(x => KINKS[x] && KINKS[x].orient).find(Boolean);   // an imposed fixation kink (fixate_same / fixate_opposite) sets the orientation
+  if (fx === "straight") return femRange(f, other);
+  if (fx === "gay") return femRange(f, mine);
   return femRange(f, ORIENT_FEM[c.orient] === undefined ? null : ORIENT_FEM[c.orient]);
 }
 // A foe's / NPC's side for kink-line lookups (K.lines.m / .f): "m" or "f" by its score, null without a body.

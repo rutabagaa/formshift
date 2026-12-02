@@ -14,7 +14,7 @@ FS.part("arms", "lion", { name: "lion paws", noun: "paws", species: "lion", tags
     desc: `(placeholder) Your hands are heavy padded paws with blunt, retractable claws.`,
     tf: `(placeholder) Your hands swell into heavy padded paws.` });
 
-FS.part("lowerBody", "lion", { name: "lion legs", noun: "legs", species: "lion", tags: ["lion", "biped"],
+FS.part("lowerBody", "lion", { name: "lion legs", noun: "legs", feet: "paws", species: "lion", tags: ["lion", "biped"],
     desc: `(placeholder) You stand on strong, padded cat's legs.`,
     tf: `(placeholder) Your legs thicken and your feet pad out.` });
 

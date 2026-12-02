@@ -13,7 +13,7 @@ FS.part("arms", "fennec", { name: "fennec paws", noun: "paws", species: "fennec"
     desc: `Your hands are small padded paws with neat black claws.`,
     tf: `Your hands shrink into small padded paws.` });
 
-FS.part("lowerBody", "fennec", { name: "fennec legs", noun: "legs", species: "fennec", tags: ["fennec", "biped"], heightMod: -10,
+FS.part("lowerBody", "fennec", { name: "fennec legs", noun: "legs", feet: "paws", species: "fennec", tags: ["fennec", "biped"], heightMod: -10,
     desc: `You stand on light legs that bend backward at the ankle, with padded feet.`,
     tf: `Your legs go light and your feet pad out.`,
     passives: [{ id: "fleet", text: "Fleet: +1 block at the start of each turn.", mods: { startBlock: 1 } }] });

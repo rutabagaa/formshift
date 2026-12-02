@@ -3,7 +3,7 @@
 // Open the launcher: Settings > Dev mode, then the Debug button > "Dev launcher", or load the file with #dev=launcher.
 // URL hooks (commands joined with &, arguments with :):
 //   #dev=fight:orc            fight any enemy (id, or its name with underscores: orc_brute)
-//   #dev=island:tsuzumi:path  jump to an island (and an area, or "ship")      #dev=area:underbridge
+//   #dev=island:tsuzumi:swamp jump to an island (and an area, or "ship")      #dev=area:underbridge
 //   #dev=event:t_shrine       start any event (land events jump to their island first)      #dev=scene:lose_fennec
 //   #dev=form:otter           whole-body form      #dev=part:tail:otter   one part (slot:part id)
 //   #dev=set:lust=70,libido=40,corr=30,mental=60,coin=99,hp=20,might=8,day=3,hour=14   set numbers
@@ -11,9 +11,9 @@
 //   #dev=unlock (every island found)   #dev=status:drunk   itemcards (every carried item becomes a card: #dev=item:grog_bottle:2&itemcards&fight:orc)   look:pack
 //   #dev=event:p_gloryhole&roll:cursed&choose:0   force the next hidden roll, then pick choice 0 (gloryhole ids: normal normal_coin size_thief canine equine cursed; c_drink: grog cider seawater dud corvid)
 //   #dev=status:drunk
-//   #dev=kink:paws  unkink:paws  curse:Rut  uncurse:Rut  item:sea_charm  advance:6  ambush:imp  ship  launcher
+//   #dev=kink:footpaws  unkink:footpaws  curse:Rut  uncurse:Rut  item:sea_charm  advance:6  ambush:imp  ship  launcher
 //   #dev=look:body|measure|records|pack   lookenemy:fennec   (an enemy with variants takes one: fight:imp:smooth, lookenemy:imp:hooved)
-//   e.g. #dev=island:perryn:underbridge&set:lust=60,libido=30&kink:paws&fight:fennec
+//   e.g. #dev=island:perryn:underbridge&set:lust=60,libido=30&kink:footpaws&fight:fennec
 // Older preset names still work: creation hand ambush combat look lookmeasure lookrecords ship kink lookenemy.
 // ======================================================================
 function devSlug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
@@ -111,7 +111,8 @@ function devCommand(cmd) {   // one "name:arg:arg" command
     case "roll": need(); state.devRoll = a[0]; return;   // force the next hidden roll to this outcome id (ignores conds)
     case "choose": return chooseScene(+a[0] || 0);        // pick choice N (0-based) of the open scene
     case "status": return addStatus(a[0]);
-    case "unlock": Object.keys(ISLANDS).forEach(i => { const L = ISLANDS[i].lock; if (L && L.cond && L.cond.flag) state.flags[L.cond.flag] = true; }); log("*(dev) every island is unlocked.*"); return;   // #dev=unlock
+    case "unlock": Object.keys(ISLANDS).forEach(i => { const L = ISLANDS[i].lock; if (L && L.cond && L.cond.flag) state.flags[L.cond.flag] = true; });
+      RANGE_FLAGS.concat(["hull_reinforced", "sea_plane", "nuki_direct", "nuki_task_1", "nuki_task_2"]).forEach(f => { state.flags[f] = true; }); log("*(dev) every island is unlocked.*"); return;   // #dev=unlock
     case "itemcards": state.devItemCards = true; return;   // every item you carry becomes a card in the next fights
     case "launcher": return;   // handled after render
     case "look": case "lookenemy": return;   // handled after render
@@ -124,7 +125,7 @@ function devPreset(mode) {   // the older fixed screenshot states
   if (mode === "ambush") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
   if (mode === "combat") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
   if (mode === "ship") { state.clock = 24 + 17; boardShip(); }
-  if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 24; startCombat("orc"); }
+  if (mode === "kink") { moveTo("tsuzumi"); state.area = "swamp"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "fixate_opposite"]; p.stats.charm = 24; startCombat("orc"); }
   if (mode === "lookenemy") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("fennec"); }
 }
 const DEV_PRESETS = ["hand", "ambush", "combat", "ship", "kink", "lookenemy", "look", "lookmeasure", "lookrecords"];

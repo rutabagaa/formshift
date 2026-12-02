@@ -6,7 +6,7 @@ FS.card("Sand Toss", { replaces: "Guard", fx: [{ k: "dmg", n: 4 }, { k: "weaken"
 FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", hp: 36, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
    
     body: { form: "fennec", sex: "f", pro: "she", coin: 18 },
-    tags: ["fennec", "pirate", "furred"], kinkTags: ["paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["fennec", "pirate", "furred"], kinkTags: ["footpaws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "Small, quick and flirty, and too clever by half." },
     desc: `A fennec pirate, small and quick and sand-coloured, with ears very nearly as big as the rest of her head and a battered tricorn perched between them. She goes barefoot, and her little paws are never still on the boards; a brass charm twirls on a chain round one finger, and her eyes follow you everywhere.`,
     mental: 34, weak: "lust", goal: "mental", moves: ["Hypnotise", "Whisper", "Pocket Watch", "Sand Toss"] });
@@ -17,4 +17,4 @@ FS.scene("win_fennec_take", { npc: "fennec", text: `You sit, and she puts both h
 
 // PINNED: the only source of a kink for now (a placeholder). Hypnosis plus pawplay: she dangles a charm, counts you down, and plants the paw fixation.
 FS.scene("lose_fennec", { text: `She's on you before you've caught your breath, light as a cat, perched on your chest with her charm swinging on its chain an inch from your nose. "Shh. Look at it. Just look." It turns, catching the light, and her voice goes soft and slow, counting backwards from ten. Somewhere around four you stop hearing the numbers. When you come round, your purse is lighter, and her bare paws are resting in your lap, small and soft-padded and warm, toes curling. "There," she says, very pleased with herself. "Now you'll think of me." She hops off and saunters away, and you watch her paws all the way round the corner, and you go on thinking about them for a good while after.`,
-    fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }, { k: "kink", id: "paws" }] });
+    fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }, { k: "kink", id: "footpaws" }] });

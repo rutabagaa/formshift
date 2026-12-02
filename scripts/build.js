@@ -3,7 +3,7 @@
 // Order is fixed and stable: head, registry, constants, content (dirs in CONTENT_ORDER, files sorted by name), engine (ENGINE_FILES), ui, tail.
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), rd = p => fs.readFileSync(path.join(root, p), "utf8");
-const CONTENT_ORDER = ["tags", "lore", "parts", "variants", "goals", "cards", "pools", "games", "rumours", "curses", "items", "kinks", "bad_ends", "scenes", "npcs", "dialogue", "enemies", "islands", "areas", "events", "sea_events", "ship.js"];
+const CONTENT_ORDER = ["tags", "lore", "parts", "variants", "goals", "cards", "pools", "games", "rumours", "curses", "items", "kinks", "creation", "bad_ends", "scenes", "npcs", "dialogue", "enemies", "islands", "areas", "zones", "events", "sea_events", "ship.js"];
 // engine files in load order (all one script: declarations only, plus the init call at the end of world.js)
 const ENGINE_FILES = ["state.js", "anatomy.js", "body.js", "goals.js", "player.js", "wear.js", "npc.js", "prose.js", "create.js", "swap.js", "combat.js", "deck.js", "scenes.js", "dialogue.js", "world.js", "places.js"];
 const args = process.argv.slice(2), quiet = args.includes("--quiet");
@@ -22,7 +22,7 @@ function listContent() {   // [{rel, text}] in stable order; sub-folders (events
 }
 const wrap = f => `CUR_FILE = ${JSON.stringify(f.rel)};\n${f.text}`;
 function collect() {   // everything the lint and the build need; the lint gets one entry per file so errors can name it
-  const content = listContent();
+  const content = listContent(); content.push({ rel: "(finish)", text: "FS.finish();\n" });   // resolves zone aliases / links after every content file (registry.js FS.finish)
   const lintParts = [{ file: "src/registry.js", text: rd("src/registry.js") }, { file: "src/constants.js", text: rd("src/constants.js") }, ...content.map(f => ({ file: f.rel, text: wrap(f) }))];
   return { content, lintParts };
 }

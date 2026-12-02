@@ -275,6 +275,19 @@ const MIGRATIONS = [
     run(s) {
       Object.keys(s.npcs || {}).forEach(id => { const r = s.npcs[id]; if (r && r.talks) r.named = true; });
       return s; } },
+  { from: 41, note: "v0.25: kinks renamed (paws -> footpaws; gay / straight fixations -> fixate_same / fixate_opposite); areas became zones (old area ids map to the new ones through AREA_ALIAS); the placeholder core upgrades (island range) and the Scalefall hull follow what an old save had already reached",
+    run(s) {
+      const KR = { paws: "footpaws", gay: "fixate_same", straight: "fixate_opposite" }, kr = a => (a || []).map(k => KR[k] || k).filter((k, i, arr) => arr.indexOf(k) === i);
+      saveBodies(s).forEach(c => { if (c.kinks) c.kinks = kr(c.kinks); });
+      Object.keys(s.thieves || {}).forEach(k => { if (s.thieves[k].kinks) s.thieves[k].kinks = kr(s.thieves[k].kinks); });
+      const fix = k => { const [i, a] = String(k).split(":"); return a && AREA_ALIAS[i] && AREA_ALIAS[i][a] ? i + ":" + AREA_ALIAS[i][a] : k; };
+      ["found", "explored", "visited", "areaCards"].forEach(t => { const old = s[t] || {}, n = {}; Object.keys(old).forEach(k => { const f = fix(k); if (!(f in n) || f === k) n[f] = old[k]; }); s[t] = n; });
+      if (s.loc && s.area && AREA_ALIAS[s.loc] && AREA_ALIAS[s.loc][s.area]) s.area = AREA_ALIAS[s.loc][s.area];
+      s.hand = null;
+      const f = s.flags = s.flags || {};
+      if (f.found_jungle) f.core_upgrade_1 = true;   // the jungle is range 1: a save that already knew it keeps the way
+      if (f.scalefall_open) f.hull_reinforced = true;   // Scalefall needs a reinforced hull: a save that already knew the way has one
+      return s; } },
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // LEGACY (migration 29 only, old-shape bodies): the v0.13 body numbers and their defaults. validate uses fixOrgans.

@@ -16,6 +16,7 @@ const RUMOURS = {}, GAMES = {}, POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CU
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {}, TRAITS = {};
+const CREATE = { sex: {}, background: {}, prompt: {} };   // character creation options (FS.createOpt, content/creation/)
 function reg(kind, table, id, def) {
   if (typeof id !== "string" || !id) throw new Error(`content: ${kind} needs a string id (${CUR_FILE})`);
   if (!def || typeof def !== "object") throw new Error(`content: ${kind} "${id}" needs an object (${CUR_FILE})`);
@@ -47,17 +48,60 @@ FS.npc = (id, def) => reg("npc", NPCS, id, def);
 FS.dialogue = (npcId, def) => reg("dialogue", DIALOGUE, npcId, def);
 // FS.areas("<island id>", { <area id>: { name, desc, brief, danger, dangerLabel, links, encounters, services, events, dock, lock }, ... }): the island's sub-areas (content/areas/<island>.js).
 // They REPLACE the island's own `areas` block. links: { other: true (no set time) | hours | { h, oneway } }; a move costs its set hours, else 0 (1 with the "slow" tag), two-way unless oneway. encounters: today's ambush list; its chance defaults by danger.
+const ZONES = {}, AREA_ALIAS = {};   // ZONES: "island:area" -> def (FS.zone); AREA_ALIAS: island -> { old area id: area id } (built by FS.finish; migrations and old event / NPC area ids use it)
+function prepArea(I, a, def) {   // an area def -> the runtime area: links wait for FS.finish (linkSpec); encounters become ambush (its chance defaults by danger level at runtime: ambushChance)
+  const A = Object.assign({}, def, { links: {}, linkSpec: def.links || {} });
+  if (A.encounters) { A.ambush = Object.assign({}, A.encounters); delete A.encounters; }
+  if (A.dock) I.dock = a; I.areas[a] = A; return A;
+}
+// FS.areas("<island id>", { <area id>: {...}, ... }): a whole island's sub-areas in one file (content/areas/<island>.js). They REPLACE the island's own `areas` block. Fields: docs/FORMATS.md.
 FS.areas = (islandId, def) => {
   const I = ISLANDS[islandId]; if (!I) throw new Error(`content: FS.areas("${islandId}") names an island that is not registered (${CUR_FILE})`);
   reg("areas", AREA_SETS, islandId, def); I.areas = {}; I.subAreas = true;
-  Object.keys(def).forEach(a => { const A = Object.assign({}, def[a], { links: {} });
-    if (A.encounters) { A.ambush = Object.assign({ chance: (DANGER[A.danger] || DANGER.safe).chance }, A.encounters); delete A.encounters; }
-    if (A.dock) I.dock = a; I.areas[a] = A; });
-  Object.keys(def).forEach(a => Object.keys(def[a].links || {}).forEach(b => { const L = def[a].links[b], h = typeof L === "number" ? L : L && typeof L.h === "number" ? L.h : null;
-    I.areas[a].links[b] = h; if (!(L && L.oneway) && I.areas[b]) { if (!(a in I.areas[b].links)) I.areas[b].links[a] = h; } }));
-};   // a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice (see content/README.md). Enemies can carry the same fields.
+  Object.keys(def).forEach(a => prepArea(I, a, def[a]));
+};
+// FS.zone("<island id>", "<area id>", { name, desc?, danger?, links, encounters?, services?, dock?, lock?, aliases?, absorbs?, air?, accost?, kind?, ... }): ONE area, the way to add a place (content/zones/<island>.js).
+// aliases: old area ids that now mean this zone (events / NPCs / saves that named them still work). absorbs: aliases + merges that old area's services / flavour / links into this one (and drops it).
+FS.zone = (islandId, id, def) => {
+  const I = ISLANDS[islandId]; if (!I) throw new Error(`content: FS.zone("${islandId}", "${id}") names an island that is not registered (${CUR_FILE})`);
+  reg("zone", ZONES, islandId + ":" + id, def); if (I.areas[id]) throw new Error(`content: zone "${islandId}:${id}" is already an area of that island (${CUR_FILE})`);
+  I.subAreas = true; prepArea(I, id, def);
+};
+// FS.finish(): runs once after all content (the build appends it). Resolves aliases / absorbs, merges, remaps old area ids in links, events and NPC schedules, and builds the symmetric links.
+FS.finish = () => {
+  const canon = (isl, a) => (AREA_ALIAS[isl] && AREA_ALIAS[isl][a]) || a;
+  Object.keys(ISLANDS).forEach(isl => {
+    const I = ISLANDS[isl], al = AREA_ALIAS[isl] = {}, ids = Object.keys(I.areas);
+    ids.forEach(z => { const Z = I.areas[z]; (Z.aliases || []).concat(Z.absorbs || []).forEach(o => { al[o] = z; }); });
+    ids.forEach(z => { const Z = I.areas[z]; if (!Z) return;
+      (Z.absorbs || []).forEach(o => { const O = I.areas[o]; if (!O) return;
+        ["desc", "brief", "drawChance", "cap", "hub", "dangerLabel", "ambush"].forEach(k => { if (Z[k] == null && O[k] != null) Z[k] = O[k]; });
+        if (O.flavour) Z.flavour = (Z.flavour || []).concat(O.flavour);
+        if (O.services) Z.services = (Z.services || []).concat(O.services);
+        if (O.dock) { Z.dock = true; I.dock = z; }
+        Object.keys(O.linkSpec || {}).forEach(b => { if (!(b in Z.linkSpec)) Z.linkSpec[b] = O.linkSpec[b]; });
+        delete I.areas[o]; }); });
+    const R = a => al[a] || a;
+    if (I.dock) I.dock = R(I.dock);
+    Object.keys(I.areas).forEach(z => { const A = I.areas[z], spec = {};
+      Object.keys(A.linkSpec || {}).forEach(b => { const t = R(b); if (t !== z && !(t in spec)) spec[t] = A.linkSpec[b]; }); A.linkSpec = spec;
+      if (A.discover && A.discover.from) A.discover.from = A.discover.from.map(R).filter((x, i, arr) => arr.indexOf(x) === i);
+      if (A.desc == null) A.desc = `[placeholder: describe ${A.name}]`;
+      A.links = {}; A.linkMeta = {}; });
+    if (I.subAreas) Object.keys(I.areas).forEach(a => { const S = I.areas[a].linkSpec || {};   // links: true | hours | { h, oneway, trek }; two-way unless oneway; trek defaults to the island's travel: "trek"
+      Object.keys(S).forEach(b => { if (!I.areas[b]) return; const L = S[b], obj = !!L && typeof L === "object", h = typeof L === "number" ? L : obj && typeof L.h === "number" ? L.h : null, trek = obj && L.trek != null ? !!L.trek : I.travel === "trek";
+        const put = (x, y) => { if (!(y in I.areas[x].links)) { I.areas[x].links[y] = h; if (trek) I.areas[x].linkMeta[y] = { trek: true }; } };
+        put(a, b); if (!(obj && L.oneway)) put(b, a); }); });
+    (I.services || []).forEach(s => { if (s.area) s.area = R(s.area); });
+  });
+  Object.keys(EVENTS).forEach(id => { const e = EVENTS[id]; if (e.at && e.area && ISLANDS[e.at]) e.area = canon(e.at, e.area); });
+  Object.keys(NPCS).forEach(id => ((NPCS[id].schedule) || []).forEach(s => { if (s.at) { const [l, a] = s.at.split(":"); if (ISLANDS[l]) s.at = l + ":" + canon(l, a); } }));
+};
+// (FS.npc: a non-combat NPC: name, fit / prefer / fitVag / fitAss, prejudice; see content/README.md. Enemies can carry the same fields.)
+// FS.createOpt(kind, id, def): a character-creation option (kind: sex | background | prompt); see content/creation/presets.js.
+FS.createOpt = (kind, id, def) => { if (!CREATE[kind]) throw new Error(`content: createOpt "${id}" has unknown kind "${kind}" (${CUR_FILE}); kinds are ${Object.keys(CREATE).join(", ")}`); return reg("createOpt " + kind, CREATE[kind], id, def); };
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
-FS.island = (id, def) => reg("island", ISLANDS, id, def);
+FS.island = (id, def) => reg("island", ISLANDS, id, Object.assign({ areas: {} }, def));   // areas: inline (old flat style) or none, with the zones in content/zones/
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
 FS.scene = (id, def) => reg("scene", SCENES, id, def);
 FS.form = (id, def) => reg("form", FORMS, id, def);

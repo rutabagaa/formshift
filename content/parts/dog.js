@@ -13,7 +13,7 @@ FS.part("arms", "dog", { name: "dog paws", noun: "paws", species: "dog", tags: [
     desc: `(placeholder) Your hands are padded paws with blunt claws.`,
     tf: `(placeholder) Your hands pad out into paws.` });
 
-FS.part("lowerBody", "dog", { name: "dog legs", noun: "legs", species: "dog", tags: ["dog", "biped"],
+FS.part("lowerBody", "dog", { name: "dog legs", noun: "legs", feet: "paws", species: "dog", tags: ["dog", "biped"],
     desc: `(placeholder) You stand on strong legs that bend back at the ankle.`,
     tf: `(placeholder) Your legs reshape and your feet pad out.` });
 

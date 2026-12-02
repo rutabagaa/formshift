@@ -160,6 +160,7 @@ function prose(s, ctx) {
     if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(curScope().npc, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }   // what you carry that triggered the NPC's prejudice (empty if none)
     else if (/^(npc(name|he|him|his|hers|himself)|liketag|disliketag)$/.test(lower)) v = npcVals(curScope().npc)[lower];   // the scene's NPC
     else if (pro[lower]) v = pro[lower];
+    else if (t === "feet") { const lp = PARTS.lowerBody[partOf(c, "lowerBody")]; v = (lp && lp.feet) || "feet"; }   // the lowerBody part's own `feet` noun (paws, hooves), else "feet"
     else if (nouns[t]) v = PARTS[nouns[t]][partOf(c, nouns[t])].noun;
     else if (/^npc/.test(lower) && npcBodyWords(curScope().npc)[lower.slice(3)] !== undefined) v = npcBodyWords(curScope().npc)[lower.slice(3)];   // [npccockadj] [npccup] [npcbuild] ...: the scene NPC's body, same words as yours
     else if (t === "height") v = c.body ? sizeOf(c).id : "";   // a size WORD (tiny ... giant), never a number

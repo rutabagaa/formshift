@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 41;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 42;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -393,6 +393,12 @@ const STATUSES = {
 // ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.
 const NPC_TRACKS = { affection: { start: 0, min: -100, max: 100 }, lust: { start: 0, min: 0, max: 100 } };   // an NPC's own `affection` / `lust` fields override these
 const DANGER = { safe: { chance: 0, label: "Safe" }, rough: { chance: 0.25, label: "Rough" }, dangerous: { chance: 0.45, label: "Dangerous" } };   // sub-area danger: default encounter chance and label
+// ---- Island reach (docs/FORMATS.md "Islands and zones"). `range`: the tier an island needs (0 at the start; 1 after the first core upgrade, 2 after the second, 3 maxed). The upgrades are PLACEHOLDER flags a ship system will set.
+// `access`: [{ cond, why }] extra requirements (e.g. hull_reinforced for Scalefall). `travel`: "sail" (default), "trek" (zone links are treks), "plane" (needs the sea_plane flag). `noCharter`: no passage on other people's boats.
+const RANGE_FLAGS = ["core_upgrade_1", "core_upgrade_2", "core_upgrade_3"];
+const RANGE_WHY = "[placeholder: your ship's core cannot make that crossing yet]", PLANE_WHY = "[placeholder: that island is only reached by sea-plane]";
+const TREK = { h: 6, hp: 3, text: "[placeholder] The crossing is long and dry, and it takes it out of you." };   // a trek link: hours (unless the link sets them) and a small HP drain; later: fewer choices, stat drain
+const EXILE = { bounty: 1500, island: "glacea", area: "prison" };   // PLACEHOLDER threshold: a Crown bounty this big sends you to Glacea's prison instead of Perryn's cells
 const STAGE_RATCHET = true;   // true: NPC stages at or above 0 never drop once reached (only negative stages can take over); false: stages follow the value both ways
 const TALK_HOURS = 1;   // a conversation costs this many hours unless the conversation sets h
 // Speech filters rewrite the player's dialogue lines (the original is shown struck through). First match wins; a hand-written choice `alt` always beats them.

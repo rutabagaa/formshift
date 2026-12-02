@@ -28,7 +28,7 @@ Holes: `[vdepth]` (depth word) `[vloose]` (pussy looseness) `[aloose]` (rear loo
 
 Colours: `[skincolor]` `[furcolor]` `[haircolor]` `[eyecolor]` `[cockcolor]` (fx `color`, conds `color`/`notColor`; see docs/BODY_SYSTEM.md).
 
-Part nouns (whatever part is equipped): `[face]` `[covering]` `[hands]` `[legs]` `[tail]` `[wings]` `[horns]` `[sex]` (primary genital noun) `[chest]` `[ass]`.
+Part nouns (whatever part is equipped; `[feet]` reads the lowerBody part's `feet` field: paws, hooves, default "feet"): `[face]` `[covering]` `[hands]` `[legs]` `[feet]` `[tail]` `[wings]` `[horns]` `[sex]` (primary genital noun) `[chest]` `[ass]`.
 
 The scene NPC: the same words with `npc` in front read THEIR body: `[npccock]` `[npccockadj]` `[npccup]` `[npcbuild]` `[npcgender]` ...; `[if npctag:cock]` / `[if npctag:<npc>:herm]`.
 

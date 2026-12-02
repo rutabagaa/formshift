@@ -190,7 +190,7 @@ Open only these. Roaming foe: ambush entry `cooldown` (`drawHand`, `src/world.js
 
 Stats (0-100, caps): `statOf`, `capOf`, `capModOf`, `addStat`, `addCap`, `checkChance`, `rollCheck` (`src/player.js`); `maxLust` (`src/body.js`); constants `STAT_CAP_DEFAULT`, `SPECIES_CAPS`, `FLAG_CAPS`, `STAT_CARD_DIV`, `CHECK_DIE`, `BET_STAT_*`, `HAND_*` (`src/constants.js`); fx `cap`; content field `capMods` (parts, traits, curses, `equip`, statuses). Fight drain/buff: `applyFightStat`, `carryFightDrain` (`src/combat.js`); card fx `drain` / `buff`; enemy or fx field `lasting`; statuses `drain_*`; scene fx `clearDrain`. Hand size min 1, max 5. Sheet: `statsHtml` (`src/ui.js`). Writer guide and the old-to-new conversion: FORMATS.md "Stats".
 
-Character creation (clinical, in the main UI): `src/create.js` (`beginCreation`, `createChoices`, `chooseCreate`, `characterFromOpts`). Menu > New starts it; confirm writes `identity.orig` and runs `intro_pencreak`. Copy: `US.create` in `src/strings.js`. The old overlay is gone. Dev `skipIntro` is unchanged.
+Character creation (clinical, in the main UI): `src/create.js` (`beginCreation`, `createChoices`, `chooseCreate`, `characterFromOpts`) walks the data in `content/creation/presets.js` (`FS.createOpt`: sex options with 3 shapes each, origin stories; docs/FORMATS.md creation). Menu > New starts it; confirm writes `identity.orig` and runs `intro_pencreak`. Step prompts: that file (or `US.create.prompt`). The old overlay is gone. Dev `skipIntro` skips it.
 
 The PC-98 BODY section (`bodyFormLine` in `src/ui_pc98.js`): size word, build, and the single dominant species (the origin label if the body is still human). Pronouns and attraction are on Look > Appearance and Records (`lookContent`, `recordLines`).
 
@@ -198,17 +198,19 @@ XP: `gainXp`, `gainXpOnce`, `firstXp` (`src/player.js`; `XP_FIRST` in constants;
 
 ## Adding a location (recipe)
 
-1. **The place.** In the island's areas (`content/areas/<island>.js` for Perryn, else `areas:` in `content/islands/<island>.js`) add `my_place: { name, desc, brief, danger, landmark: true, discover: { from: ["some_area"], cond }, found: `...`, flavour: [...] }`. Drop `landmark` / `discover` for an always-open area and give it `links` from a neighbour instead (Perryn style; other islands reach every area for free).
-2. **Make it findable.** Explore finds it from the `from` areas. Or add a rumour (`content/rumours/<island>.js`, `fx: [{ k: "discover", area: "my_place", island: "<island>" }]`), or an event fx `discover`.
-3. **Give it things to do.** Events: a file `content/events/<island>/<id>.js` with `at: "<island>", area: "my_place"` (the file name must be the event id). **Here** (right-menu) services belong on the *area*: `services: [{ text, scene, h, cond, reqs }]`. Island `services` appear in every area only with `everywhere: true` (or `area: "my_place"` to pin one). There is no fallback to the whole island's list. People: an NPC `schedule: [{ at: "<island>:my_place", tod: [...] }]`.
-4. **Texture.** `flavour` lines (with `tod` / `weather`, and optional `{gull|cormorant|kite}`, `{tod}`, `{weather}` word picks). A wait or rest only logs one about 18% of the time, in the small muted time-pass style. `weather: [..]` or `boost: [{ cond, mult }]` on events, `once: true` for one-offs.
-5. **Check.** `node scripts/build.js` (lint runs first). Add the file to the file map below if new.
+**One line: add one `FS.zone("<island>", "<id>", { name, kind, desc, danger, links: { <neighbour>: true } , services?, encounters?, lock? })` to `content/zones/<island>.js`, and it is walkable.** (A new island: `content/islands/<id>.js` with `range` / `access` / `travel` / `lock`, plus a zone with `dock: true`.) Fields and hooks (conditional danger, `accost`, `air`, `trek`, `aliases`/`absorbs`): docs/FORMATS.md (g). Placeholder service scene: `svc_stub`.
+
+1. **The place.** The one entry above. Make it hidden with `landmark: true, discover: { from: ["some_zone"], cond }, found: `...`` (then Explore finds it, or a rumour fx `{ k: "discover", area, island }`, or an event fx).
+2. **Give it things to do.** Events: `content/events/<island>/<id>.js` with `at: "<island>", area: "<zone>"` (the file name must be the event id). **Here** services belong on the *zone*: `services: [{ text, scene, h, cond, reqs }]` (island `services` need `everywhere: true`).
+3. **Texture.** `flavour` lines (with `tod` / `weather`, `{gull|cormorant|kite}` picks); `weather: [..]` or `boost` on events, `once: true`.
+4. **Check.** `node scripts/build.js` (lint first). Add new files to the file map below.
 
 ## File map
 
 ```
 content/README.md
 content/areas/perryn.js
+content/creation/presets.js
 content/bad_ends/fallen.js
 content/bad_ends/herd.js
 content/bad_ends/hollow.js
@@ -361,7 +363,13 @@ content/goals/dog.js
 content/goals/horse.js
 content/goals/lion.js
 content/goals/tanuki.js
+content/islands/cavalier_wreck.js
+content/islands/desert.js
+content/islands/erdwyl.js
+content/islands/glacea.js
 content/islands/jungle.js
+content/islands/kirr_vashah.js
+content/islands/pencreak.js
 content/islands/perryn.js
 content/islands/scalefall.js
 content/islands/stangus.js
@@ -391,11 +399,11 @@ content/items/travel_clothes.js
 content/items/travel_trousers.js
 content/items/ward_charm.js
 content/kinks/feet.js
-content/kinks/gay.js
+content/kinks/fixate_opposite.js
+content/kinks/fixate_same.js
+content/kinks/footpaws.js
 content/kinks/musk.js
-content/kinks/paws.js
 content/kinks/size.js
-content/kinks/straight.js
 content/lore/lore.js
 content/npcs/clydesdale.js
 content/npcs/convict_fennec.js
@@ -405,9 +413,11 @@ content/npcs/crown_officer.js
 content/npcs/krayne.js
 content/npcs/lantern_fixer.js
 content/npcs/marrow.js
+content/npcs/nokot.js
 content/npcs/nuki.js
 content/npcs/otter_deckhand.js
 content/npcs/perryn_local.js
+content/npcs/ren.js
 content/npcs/retriever.js
 content/npcs/rughar.js
 content/npcs/tanuki_porter.js
@@ -447,6 +457,7 @@ content/scenes/harbour_office.js
 content/scenes/hunt.js
 content/scenes/intro.js
 content/scenes/services.js
+content/scenes/zones.js
 content/sea_events/sea_barge.js
 content/sea_events/sea_boat.js
 content/sea_events/sea_bottle.js
@@ -462,7 +473,17 @@ content/ship.js
 content/tags/tags.js
 content/variants/foes.js
 content/variants/npcs.js
-content/variants/species.js
+content/zones/cavalier_wreck.js
+content/zones/desert.js
+content/zones/erdwyl.js
+content/zones/glacea.js
+content/zones/jungle.js
+content/zones/kirr_vashah.js
+content/zones/pencreak.js
+content/zones/perryn.js
+content/zones/scalefall.js
+content/zones/stangus.js
+content/zones/tsuzumi.js
 docs/BODY_SYSTEM.md
 docs/BODY_TAGS.md
 docs/CHEATSHEET.md

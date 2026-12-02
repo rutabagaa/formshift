@@ -4,7 +4,7 @@
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
 const TABLES = ["WEATHER", "RUMOURS", "GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "MENTAL_FLIPS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE", "ORGANS", "SPECIES_ORGAN", "VARIANTS", "GOALS", "BUILD_PRESETS", "ORIENT_FEM",
-  "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "DECK_RULES", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "WEEKDAYS", "DIALOGUE", "AREA_SETS", "DANGER", "SPEECH_FILTERS"];
+  "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "DECK_RULES", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "WEEKDAYS", "DIALOGUE", "AREA_SETS", "ZONES", "AREA_ALIAS", "CREATE", "RANGE_FLAGS", "DANGER", "SPEECH_FILTERS"];
 const RARITIES = ["common", "local", "timed", "unique", "fixed"], REASONS = ["none", "contagious", "converter"];
 const SCENE_FX = ["organ", "cap", "shipReport", "unlockNpc", "loseNpc", "learnName", "correctName", "bred", "stocksDecline", "stripClothes", "stocksReport", "trait", "untrait", "bounty", "clearBounty", "payBounty", "sentence", "escapeSentence", "prison", "stocksSwap", "income", "incomeSet", "incomeStop", "tamFund", "rep", "recruit", "deckFrom", "climax", "xp", "stretch", "capacity", "pro", "deckRoll", "cleanseCard", "gearSkill", "cowgirl", "roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "debt", "discover", "rumour", "poster", "flagPart", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk", "clearDrain", "color"];
 const CARD_FX = ["selfStat", "foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mental", "selfMental", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow", "cowgirl", "drain", "buff", "organ", "color"];
@@ -17,7 +17,7 @@ const BLURB_MAX = 60;   // event card line length
 const EVENT_KEYS = ["once", "weather", "boost", "sea", "blurb", "warn", "r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique", "sentence", "meets"];
 const CHOICE_KEYS = ["bet", "xp", "text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show", "ifUnmet", "gates"];
 const BODY_FX = ["sizeThief", "setGenitals", "hexGenitals"];   // effects that change your body in a way a foe would need a TF reason for: a roll outcome using one must say reason: "contagious" or "converter"
-const PART_KEYS = ["femMod", "name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color", "stats", "capMods"];
+const PART_KEYS = ["femMod", "name", "noun", "feet", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color", "stats", "capMods"];
 const slug = s => s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 function load(bundleParts) {   // bundleParts: [{file, text}]; returns {ctx, errors}
@@ -170,7 +170,8 @@ function check(ctx) {
   }
   function walkAmbush(kind, id, A, where) {
     if (!A) return;
-    if (typeof A.chance !== "number" || A.chance < 0 || A.chance > 1) E(kind, id, `${where}: ambush chance must be 0 to 1`);
+    if (A.chance != null && (typeof A.chance !== "number" || A.chance < 0 || A.chance > 1)) E(kind, id, `${where}: ambush chance must be 0 to 1 (or omitted: the danger level sets it)`);
+    if (A.chance == null && kind === "sea") E(kind, id, `${where}: the sea ambush needs a chance`);
     if (!Array.isArray(A.list) || !A.list.length) { E(kind, id, `${where}: ambush needs a list`); return; }
     A.list.forEach((x, i) => {
       if (!has(T.ENEMIES, x.enemy)) E(kind, id, `${where}: ambush entry ${i + 1} names unknown enemy "${x.enemy}"`);
@@ -438,6 +439,9 @@ function check(ctx) {
     (I.services || []).forEach((s, i) => { if (s.scene && !sceneOk(s.scene)) e(`service ${i + 1} scene "${s.scene}" does not exist`); if (s.cond) walkCond("island", id, s.cond, `service ${i + 1}`); });
     Object.keys(I.areas).forEach(a => (I.areas[a].services || []).forEach((s, i) => { if (s.scene && !sceneOk(s.scene)) e(`area "${a}" service ${i + 1} scene "${s.scene}" does not exist`); if (s.cond) walkCond("island", id, s.cond, `area "${a}" service ${i + 1}`); }));
     if (I.lock && I.lock.cond) walkCond("island", id, I.lock.cond, "lock");
+    if (I.range != null && !(Number.isInteger(I.range) && I.range >= 0 && I.range <= T.RANGE_FLAGS.length)) e(`range must be a whole number 0 to ${T.RANGE_FLAGS.length}`);
+    if (I.travel != null && !["sail", "trek", "plane"].includes(I.travel)) e('travel must be "sail", "trek" or "plane"');
+    (I.access || []).forEach((r, i) => { if (!r.cond || !r.why) e(`access ${i + 1} needs { cond, why }`); else walkCond("island", id, r.cond, `access ${i + 1}`); });
     if (path.basename(file("island", id), ".js") !== id) e(`file name must match the id (found ${file("island", id)})`);
     if (typeof T.RELIEVE.where[id] !== "string") e(`needs FS.relieveWhere("${id}", ...) in its file`);
   });
@@ -445,7 +449,7 @@ function check(ctx) {
   Object.keys(T.NOTES).forEach(f => { const n = T.NOTES[f]; if (!has(T.ISLANDS, n.at) || !n.text) E("note", f, 'needs {at: <island id>, text}'); });
   Object.keys(T.SEA_HOURS).forEach(k => k.split("-").forEach(i => { if (!has(T.ISLANDS, i)) errors.push(`content/ship.js: seaHours key "${k}" names unknown island "${i}"`); }));
   const ids = Object.keys(T.ISLANDS);
-  ids.forEach((a, i) => ids.slice(i + 1).forEach(b => { if (!has(T.SEA_HOURS, a + "-" + b) && !has(T.SEA_HOURS, b + "-" + a)) errors.push(`content/ship.js: no sailing time between "${a}" and "${b}" (add "${a}-${b}": hours to FS.seaHours)`); }));
+  // sailing hours between islands are optional (an unlisted pair sails in the default 8h): list a pair in FS.seaHours only when it should differ. Keys are checked above.
   walkAmbush("sea", "sea", T.SEA.ambush, "the open sea");
   if (!Array.isArray(T.SHIP.slots) || !T.SHIP.slots.length) errors.push("content/ship.js: FS.ship needs slots");
   ["board", "leave", "cast", "desc"].forEach(f => { if (typeof T.SHIP[f] !== "string") errors.push(`content/ship.js: FS.ship needs "${f}" text`); });
@@ -485,9 +489,26 @@ function check(ctx) {
       (A.events || []).forEach(ev => { if (!has(T.EVENTS, ev)) e(`${w}: event "${ev}" does not exist`); else if (T.EVENTS[ev].at !== isl) e(`${w}: event "${ev}" is not at ${isl}`); });
       if (A.lock) { if (!isObj(A.lock) || !A.lock.cond) e(`${w}: lock needs { cond, why }`); else walkCond("areas", isl, A.lock.cond, `${w} lock`); }
       if (A.dock && A.encounters) e(`${w}: the dock sub-area should not have encounters`); });
-    const reach = new Set([docks[0]]), q = [docks[0]], I = T.ISLANDS[isl]; while (q.length) { const a = q.shift(); Object.keys((I.areas[a] || {}).links || {}).forEach(b => { if (!reach.has(b)) { reach.add(b); q.push(b); } }); }
-    Object.keys(set).forEach(a => { if (!reach.has(a) && !set[a].landmark) W("areas", isl, `sub-area "${a}" cannot be reached on foot from the dock`); });
+    const I = T.ISLANDS[isl], reach = new Set([I.dock]), q = [I.dock]; while (q.length) { const a = q.shift(); Object.keys((I.areas[a] || {}).links || {}).forEach(b => { if (!reach.has(b)) { reach.add(b); q.push(b); } }); }
+    Object.keys(set).forEach(a => { if (!reach.has((T.AREA_ALIAS[isl] || {})[a] || a) && !set[a].landmark) W("areas", isl, `sub-area "${a}" cannot be reached on foot from the dock`); });
   });
+  // ---- zones (FS.zone: content/zones/<island>.js): one area each; the same fields as sub-areas plus aliases / absorbs / air / accost / kind
+  const ZONE_KEYS = AREA_KEYS.concat(["aliases", "absorbs", "air", "accost", "kind"]), LEVELS = Object.keys(T.DANGER);
+  Object.keys(T.ZONES).forEach(key => { const [isl, a] = key.split(":"), Z = T.ZONES[key], w = `zone "${a}"`, e = m => E("zone", key, m), I = T.ISLANDS[isl], AL = (T.AREA_ALIAS[isl] || {});
+    if (path.basename(file("zone", key), ".js") !== isl) e(`file name must be "${isl}.js" (found ${file("zone", key)})`);
+    Object.keys(Z).forEach(k => { if (!ZONE_KEYS.includes(k)) e(`${w}: unknown field "${k}" (allowed: ${ZONE_KEYS.join(", ")})`); });
+    if (!Z.name) e(`${w} needs a name`);
+    const dng = Z.danger; if (dng != null) { if (typeof dng === "string") { if (!LEVELS.includes(dng)) e(`${w}: danger must be one of ${LEVELS.join(", ")}`); }
+      else { if (dng.base != null && !LEVELS.includes(dng.base)) e(`${w}: danger.base must be one of ${LEVELS.join(", ")}`); (dng.when || []).forEach((x, i) => { if (!LEVELS.includes(x.level)) e(`${w}: danger.when ${i + 1} level must be one of ${LEVELS.join(", ")}`); walkCond("zone", key, x.cond, `${w} danger.when ${i + 1}`); }); } }
+    Object.keys(Z.links || {}).forEach(b => { const L = Z.links[b]; if (!has(I.areas, b) && !AL[b]) e(`${w}: link to "${b}", which is not a zone of ${isl}`); if (!(L === true || typeof L === "number" || (isObj(L) && Object.keys(L).every(x => ["h", "oneway", "trek"].includes(x))))) e(`${w}: link "${b}" must be true, hours, or { h, oneway, trek }`); });
+    if (Z.lock) { if (!isObj(Z.lock) || !Z.lock.cond) e(`${w}: lock needs { cond, why }`); else walkCond("zone", key, Z.lock.cond, `${w} lock`); }
+    if (Z.air) { if (Z.air.cond) walkCond("zone", key, Z.air.cond, `${w} air`); if (Z.air.free) walkCond("zone", key, Z.air.free, `${w} air.free`); }
+    if (Z.accost) { if (typeof Z.accost.chance !== "number" || !sceneOk(Z.accost.scene)) e(`${w}: accost needs { chance: 0 to 1, scene: <scene id> }`); if (Z.accost.cond) walkCond("zone", key, Z.accost.cond, `${w} accost`); }
+    (Z.services || []).forEach((s, i) => { if (s.scene && !sceneOk(s.scene)) e(`${w}: service ${i + 1} scene "${s.scene}" does not exist`); (s.reqs || []).forEach(r => walkCond("zone", key, r.cond, `${w} service ${i + 1}`)); });
+    if (Z.dock && Z.encounters) e(`${w}: the dock zone should not have encounters`); });
+  Object.keys(T.ISLANDS).forEach(isl => { const I = T.ISLANDS[isl]; if (!I.subAreas || !I.dock || !I.areas[I.dock]) return;   // every non-landmark zone reachable on foot from the dock (or by air)
+    const reach = new Set([I.dock]), q = [I.dock]; while (q.length) { const a = q.shift(); Object.keys(I.areas[a].links || {}).forEach(b => { if (!reach.has(b)) { reach.add(b); q.push(b); } }); }
+    Object.keys(I.areas).forEach(a => { const A = I.areas[a]; if (!reach.has(a) && !A.landmark && !A.air && !(A.lock && A.lock.hidden)) W("island", isl, `zone "${a}" cannot be reached on foot from the dock`); }); });
   Object.keys(T.EVENTS).forEach(id => { const ev = T.EVENTS[id]; if (ev.area && ev.at && T.ISLANDS[ev.at] && !T.ISLANDS[ev.at].areas[ev.area]) E("event", id, `area "${ev.area}" is not an area of ${ev.at}`); });
   // ---- dialogue (FS.dialogue: content/dialogue/<npc>.js)
   const NODE_KEYS = ["narr", "say", "again", "alt", "choices", "fx", "interject"], DCH_KEYS = ["id", "text", "alt", "cond", "ifUnmet", "gates", "why", "once", "check", "pass", "fail", "next", "back", "fx", "filter"];
