@@ -120,6 +120,9 @@ FS.sceneChoice = (sceneId, choice) => { (SCENE_CHOICES[sceneId] = SCENE_CHOICES[
 // FS.bounty(id, { target, reward, issuer, poster, leads, outcomes, ... }): a hunt contract on the bounty board (docs/WORLD.md "Bounties"; src/bounty.js). Content: content/bounties/.
 const BOUNTIES = {};
 FS.bounty = (id, def) => reg("bounty", BOUNTIES, id, def);
+// FS.bountyPool(id, { targets, rewards, issuers, leadZones, poster, hint, found, ... }): a generator the board rolls from (docs/WORLD.md "Bounties"; src/bounty.js).
+const BOUNTY_POOLS = {};
+FS.bountyPool = (id, def) => reg("bounty pool", BOUNTY_POOLS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, Object.assign({ areas: {} }, def));   // areas: inline (old flat style) or none, with the zones in content/zones/
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
 FS.scene = (id, def) => reg("scene", SCENES, id, def);

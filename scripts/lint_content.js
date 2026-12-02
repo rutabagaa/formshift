@@ -3,7 +3,7 @@
 // Used by scripts/build.js (a failing lint stops the build); run on its own with: node scripts/lint_content.js
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
-const TABLES = ["BOUNTIES", "WATERS", "WATERS_ORDER", "BOUNTY_OUTCOMES", "PREGNANCY", "SWAP_SCENARIOS", "SCENE_CHOICES", "WEATHER", "RUMOURS", "GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "FIGHT_GRANTS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE", "ORGANS", "SPECIES_ORGAN", "VARIANTS", "GOALS", "BUILD_PRESETS", "ORIENT_FEM",
+const TABLES = ["BOUNTIES", "BOUNTY_POOLS", "WATERS", "WATERS_ORDER", "BOUNTY_OUTCOMES", "PREGNANCY", "SWAP_SCENARIOS", "SCENE_CHOICES", "WEATHER", "RUMOURS", "GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "FIGHT_GRANTS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE", "ORGANS", "SPECIES_ORGAN", "VARIANTS", "GOALS", "BUILD_PRESETS", "ORIENT_FEM",
   "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "DECK_RULES", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "WEEKDAYS", "DIALOGUE", "AREA_SETS", "ZONES", "AREA_ALIAS", "CREATE", "RANGE_FLAGS", "DANGER", "SPEECH_FILTERS"];
 const RARITIES = ["common", "local", "timed", "unique", "fixed"], REASONS = ["none", "contagious", "converter"];
 const SCENE_FX = ["bountyCur", "bountyAccept", "bountyComplete", "bountyAbandon", "bountyFight", "nights", "nightsRoll", "pregnant", "organ", "cap", "shipReport", "unlockNpc", "loseNpc", "learnName", "correctName", "bred", "stocksDecline", "stripClothes", "stocksReport", "trait", "untrait", "bounty", "clearBounty", "payBounty", "sentence", "escapeSentence", "prison", "stocksSwap", "income", "incomeSet", "incomeStop", "tamFund", "rep", "recruit", "deckFrom", "climax", "xp", "stretch", "capacity", "pro", "deckRoll", "cleanseCard", "gearSkill", "cowgirl", "roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "debt", "discover", "rumour", "poster", "flagPart", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk", "clearDrain", "color", "plan"];
@@ -437,6 +437,31 @@ function check(ctx) {
     if (B.outcomes != null) { if (!isObj(B.outcomes)) e("outcomes is { turnin, bribe, release }, each an object (or false)"); else Object.keys(B.outcomes).forEach(k => { if (!has(T.BOUNTY_OUTCOMES, k)) e(`outcomes: "${k}" is not turnin, bribe or release`);
         else if (B.outcomes[k] && isObj(B.outcomes[k])) { Object.keys(B.outcomes[k]).forEach(x => { if (!["coin", "coinPct", "issuerRep", "sideRep", "text", "fx"].includes(x)) e(`outcomes.${k}: unknown field "${x}"`); }); if (B.outcomes[k].fx) walkFx("bounty", id, B.outcomes[k].fx, `outcomes.${k}`); } }); }
     if (B.side && !B.outcomes) { /* defaults apply */ } });
+  Object.keys(T.BOUNTY_POOLS).forEach(id => { const P = T.BOUNTY_POOLS[id], e = m => E("bounty pool", id, m);
+    unknownKeys("bounty pool", id, P, ["targets", "rewards", "issuers", "side", "leadZones", "leads", "poster", "hint", "found", "here", "accept", "title", "confront", "outcomes", "open", "refresh", "cond"]);
+    if (!Array.isArray(P.targets) || !P.targets.length) e("needs targets: enemy / npc ids, or { id | enemy | npc | species, names }");
+    else P.targets.forEach((t, i) => { const w = `target ${i + 1}`;
+      if (typeof t === "string") { if (!has(T.NPCS, t) && !has(T.ENEMIES, t)) e(`${w}: "${t}" is not an npc or enemy id`); }
+      else if (!isObj(t)) e(`${w}: an id or { id | enemy | npc | species, names }`);
+      else { Object.keys(t).forEach(k => { if (!["id", "enemy", "npc", "species", "names", "namePool"].includes(k)) e(`${w}: unknown field "${k}"`); });
+        const tid = t.id || t.enemy || t.npc; if (tid && !has(T.NPCS, tid) && !has(T.ENEMIES, tid)) e(`${w}: "${tid}" is not an npc or enemy id`);
+        if (!tid && !t.species) e(`${w}: needs id, enemy, npc or species`);
+        const names = t.names || t.namePool; if (names != null && !(Array.isArray(names) && names.every(x => typeof x === "string"))) e(`${w}: names is a list of strings`); } });
+    if (!isObj(P.rewards) || typeof P.rewards.min !== "number" || typeof P.rewards.max !== "number" || P.rewards.max < P.rewards.min) e("rewards needs { min, max }");
+    if (!Array.isArray(P.issuers) || !P.issuers.length || P.issuers.some(f => !has(T.FACTIONS, f))) e("issuers is a list of faction ids");
+    if (P.side != null && [].concat(P.side).some(f => !has(T.FACTIONS, f))) e("side is a faction id or a list of them");
+    if (!Array.isArray(P.leadZones) || !P.leadZones.length) e("needs leadZones: island, island:zone, { tier, kind? } or { island, kind? }");
+    else P.leadZones.forEach((z, i) => { const w = `leadZones ${i + 1}`;
+      if (typeof z === "string") { const [isl, zn] = z.split(":"); if (!has(T.ISLANDS, isl) || (zn && !T.ISLANDS[isl].areas[zn])) e(`${w}: "${z}" is not a real place`); }
+      else if (!isObj(z) || (z.tier == null && z.island == null)) e(`${w}: a place string, { tier } or { island }`);
+      else { if (z.tier != null && !has(T.WATERS, z.tier)) e(`${w}: tier "${z.tier}" is not in WATERS`); if (z.island != null && !has(T.ISLANDS, z.island)) e(`${w}: island "${z.island}" does not exist`); } });
+    if (P.leads != null && !(isObj(P.leads) && (P.leads.min == null || Number.isInteger(P.leads.min)) && (P.leads.max == null || Number.isInteger(P.leads.max)))) e("leads is { min?, max? }");
+    ["poster", "hint", "found", "here", "accept", "title"].forEach(k => { if (P[k] == null) return; const L = Array.isArray(P[k]) ? P[k] : [P[k]]; if (!L.every(x => typeof x === "string")) e(`${k} is a string or a list of strings`); });
+    if (P.confront != null && !["fight", "talk"].includes(P.confront)) e('confront is "fight" or "talk"');
+    if (P.open != null && !(Number.isInteger(P.open) && P.open >= 1)) e("open is how many this pool posts at a time");
+    if (P.refresh != null && !(Number.isInteger(P.refresh) && P.refresh >= 1)) e("refresh is a number of days");
+    if (P.outcomes != null) { if (!isObj(P.outcomes)) e("outcomes is { turnin, bribe, release }"); else Object.keys(P.outcomes).forEach(k => { if (!has(T.BOUNTY_OUTCOMES, k)) e(`outcomes: "${k}" is not turnin, bribe or release`); }); }
+  });
   Object.keys(T.WATERS).forEach(t => { const W = T.WATERS[t], sea = T.ISLANDS.sea; if (!sea || !sea.sea || !sea.areas[W.zone]) E("island", "sea", `WATERS.${t}: zone "${W.zone}" is not a zone of the sea island (island flag sea: true)`);
     if (W.islands !== "*") (W.islands || []).forEach(i => { if (!has(T.ISLANDS, i)) E("island", "sea", `WATERS.${t}: island "${i}" does not exist`); }); });
   // ---- scenes and events

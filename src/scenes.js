@@ -44,7 +44,7 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
   if (s.game && GAMES[s.game]) GAMES[s.game].stakes.forEach(st => out.push(betChoice(GAMES[s.game], st)));
   if (s.gen === "bounties") { const p = posterText();   // the bounty board: the Crown poster on you (if any), the open contracts, then your own
     if (p) out.push({ text: US.boardPoster, fx: [{ k: "poster" }], next: state.scene.id });
-    Object.keys(BOUNTIES).filter(bountyListed).forEach(id => out.push({ text: US.bountyBoardLine(bountyTitle(id), BOUNTIES[id].reward || 0), fx: [{ k: "bountyCur", id }], next: "bounty_offer" }));
+    bountyBoardIds().forEach(id => out.push({ text: US.bountyBoardLine(bountyTitle(id), (bountyDef(id) || {}).reward || 0), fx: [{ k: "bountyCur", id }], next: "bounty_offer" }));
     bountyActive().forEach(id => out.push({ text: US.bountyActiveLine(bountyTitle(id)), fx: [{ k: "bountyCur", id }], next: "bounty_offer" })); }
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { if (CURSES[id].noRemove) return; const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
     if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });

@@ -354,6 +354,8 @@ const seaHours = (a, b) => ((a === "sea" || b === "sea") ? SEA_ZONE_H : 0) || SE
 // gives rep with the target's side (`side`); release is free, costs issuer rep and gives side rep. PLACEHOLDER numbers.
 const BOUNTY_MAX_ACTIVE = 3;
 const BOUNTY_OUTCOMES = { turnin: { issuerRep: 5, sideRep: 0 }, bribe: { coinPct: 0.5, issuerRep: -3, sideRep: 2 }, release: { coinPct: 0, issuerRep: -2, sideRep: 3 } };
+const BOUNTY_POOL_DAYS = 5, BOUNTY_POOL_OPEN = 2;   // default refresh and how many a pool posts at a time
+const BOUNTY_DANGER_REWARD = { safe: 0.75, rough: 1, dangerous: 1.5 };   // a rolled reward is scaled by the last lead zone's danger
 
 
 

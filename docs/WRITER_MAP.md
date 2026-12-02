@@ -110,6 +110,7 @@ Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constan
 | Syntax | What |
 |---|---|
 | `FS.bounty("id", { target, reward, issuer: "crown", side?, title?, poster, accept?, here?, leads: [..], confront: "fight" \| "talk", outcomes? })` in `content/bounties/` | A contract on the board (`svc_bounty_board`). Writer fills `poster`, `accept`, each lead's `hint` / `found`, `here`, outcome `text` |
+| `FS.bountyPool(id, { targets, rewards: { min, max }, issuers, leadZones, poster, hint, found, accept, title, open, refresh })` | A random pool the board rolls from (`crown_notices` is the placeholder). Writer fills `poster` / `hint` / `found` / `accept` / `here` / `title` and any `names` lists. Tokens `{name}` `{title}` `{reward}` `{issuer}` `{place}` are filled at roll and frozen |
 | lead: `"perryn"`, `"perryn:underdock"`, `{ at, cond, hint, found }` | Last lead = the target's place. `hint` points to it; `found` logs when reached |
 | scenes `bounty_offer`, `bounty_win`, `bounty_talk`; per bounty `bounty_win_<id>`, `bounty_talk_<id>` (content/scenes/bounty.js) | Placeholder text. Use `[btitle] [btarget] [breward] [bissuer] [bposter] [blead]`; end choices with `{ k: "bountyComplete", outcome: "turnin" \| "bribe" \| "release" }` |
 | fx `bountyAccept`, `bountyComplete`, `bountyAbandon`, `bountyCur`, `bountyFight`; conds `{ bounty: { id, state } }`, `{ bountyOutcome }` | State: open / active / done / turnin / bribe / release |
@@ -135,7 +136,7 @@ Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constan
 
 ## Engine-deferred (Dev-owned, not Writer)
 
-- Generated bounties and bounty hunters coming after the player. Open ocean: navigation, weather effects, boat damage, interrupts while sailing.
+- Bounty hunters coming after the player. Open ocean: navigation, weather effects, boat damage, interrupts while sailing.
 
 - Pregnancy extras: offspring, fertility / virility stats, birth counts, belly size from a stage, NPC pregnancy reactions.
 

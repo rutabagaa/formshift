@@ -185,7 +185,7 @@ function prose(s, ctx) {
     { const v = npcVals(cv); ["he", "him", "his", "hers", "himself"].forEach(k => { num["stocks" + k] = cv ? v["npc" + k] : ""; }); }   // [stockshe] [stockshim] [stockshis] [stockshers] [stockshimself] (capitalised: [Stockshe])
     num.wantedname = perceivedName(state.player);   // the name on your poster: the same as [name]
     num.sentenceleft = state.sentence ? String(Math.max(0, Math.ceil(state.sentence.until - state.clock))) : "0"; num.impoundfee = String(IMPOUND_FEE); num.shipreportfee = String(SHIP_REPORT_FEE); }   // bounty, the stocks, sentences
-  if (state) { const bc = bountyCur(), B = bc && BOUNTIES[bc];   // [btarget] [btitle] [breward] [bissuer] [bposter] [blead]: the current bounty contract (fx bountyCur / the board)
+  if (state) { const bc = bountyCur(), B = bc && bountyDef(bc);   // [btarget] [btitle] [breward] [bissuer] [bposter] [blead]: the current bounty contract (fx bountyCur / the board)
     num.btarget = B ? bountyTargetName(B) : ""; num.btitle = B ? bountyTitle(bc) : ""; num.breward = B ? String(B.reward || 0) : ""; num.bissuer = B ? (FACTIONS[B.issuer] || B.issuer || "") : ""; num.bposter = B && /\[bposter\]/.test(out) ? prose(B.poster || "") : ""; num.blead = B && /\[blead\]/.test(out) ? (bountyHint(bc) || "") : ""; }   // only when used: they run prose() themselves
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", chest: "chest", ass: "ass" };

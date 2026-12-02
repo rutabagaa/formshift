@@ -351,7 +351,7 @@ function startCombat(enemyId, opts) {
   state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, bounty: opts.bounty || null, thiefKey: hunted ? hunted.scenario : null, body, turn: 0, clearHead: false, takeLevel: 0, swaps: [], flash: [], dissolve: [], log: [] };
   const cb = state.combat;
   cb.me = makeFighter(true, p, null); cb.enemy = makeFighter(false, body, e);
-  if (opts.bounty && BOUNTIES[opts.bounty] && NPCS[BOUNTIES[opts.bounty].target]) cb.enemy.name = bountyTargetName(BOUNTIES[opts.bounty]);   // a bounty on a named NPC: their name
+  if (opts.bounty && bountyDef(opts.bounty) && (bountyDef(opts.bounty).targetName || NPCS[bountyDef(opts.bounty).target])) cb.enemy.name = bountyTargetName(bountyDef(opts.bounty));   // a bounty on a named target
   if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${thiefLabel(hunted)}, in your old body)` : thiefLabel(hunted) + " (in your old body)";
   p.deckSeen = deckIds(p);
   if (state.devItemCards) cb.me.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top
