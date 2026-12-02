@@ -69,7 +69,8 @@ function giveTamFund(n) {
 }
 // NPC preference (npc field attracted: a cond on YOUR body, e.g. { presents: "masc" } or { hasCock: true }): when it fails, the NPC's affection
 // and lust never rise from what you do (losses still land). Cond npcWants: "<npc>" and prose [if wants] / [if wants:<npc>] read it.
-const npcWants = (id, c) => { const d = npcDef(id); return !d || !d.attracted || checkCond(d.attracted, c || state.player); };
+// Also `prefers` (a lean word masc / fem / andro / men / women / both, or a range { gte, lte }): scored against YOUR femininity (femOf); both must hold when both are given.
+const npcWants = (id, c) => { const d = npcDef(id); c = c || state.player; return !d || ((!d.attracted || checkCond(d.attracted, c)) && (!d.prefers || checkCond({ prefers: d.prefers }, c))); };
 function npcRec(id) {
   state.npcs = state.npcs || {};
   if (!state.npcs[id]) { const d = npcDef(id) || {};

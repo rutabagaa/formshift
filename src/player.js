@@ -31,7 +31,7 @@ function feelStat(c, s) { (c.curses || []).forEach(id => { const k = CURSES[id];
 // One per moment: a lust loss and the loss scene right after it count once.
 function onClimax(c, why) {
   if (c !== state.player) return; const key = state.clock + ":" + state.turnCount; if (state.lastClimax === key) return; state.lastClimax = key;
-  hexSpread(c);
+  hexSpread(c); swellReset(c);   // a climax shrinks swollen balls back (balls.swell)
 }
 // ---- levels and XP (both belong to the body: a swap trades them). Placeholder curve: XP_BASE at level 1, XP_STEP more per level.
 const xpNeed = lv => XP_BASE + XP_STEP * ((lv || 1) - 1);
@@ -80,6 +80,7 @@ function advance(h) {
   if (state.mode === "combat" || !h) return;
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
+  swellTick(p, h);   // balls with a swell trait grow by the hour
   { const b = p.body, A = p.organs.anus; while (A.loose > ANAL_LIMITS[0] && state.clock - (A.t || 0) >= ANAL_RECOVER_H) { A.loose--; A.t = (A.t || 0) + ANAL_RECOVER_H; }
     while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
@@ -173,17 +174,20 @@ function addStat(s, n, quiet) {
 function checkChance(stat, dc) { return clamp((CHECK_DIE + 1 - (dc - statOf(state.player, stat))) / CHECK_DIE, 0, 1); }   // d100 + stat >= dc
 function rollCheck(stat, dc) { feelStat(state.player, stat); const roll = randInt(CHECK_DIE) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
 // ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
-function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
-  if (!sex) return null;
-  const kk = c.kinks || [];
-  if (kk.includes("straight")) return sex !== sexOf(c);
-  if (kk.includes("gay")) return sex === sexOf(c);
-  const o = c.orient; return o === "both" || (o === "men" && sex === "m") || (o === "women" && sex === "f");
+// target: a body (scored by femOf), a femininity number, "m" / "f" (the old checks: FEM_OF_SEX), or null (unsexed: neutral -> null).
+// Orientation men / women / both map onto ranges of the target's score (ORIENT_FEM); the straight / gay kinks compare the target with YOUR own presentation side.
+function attractedTo(c, target) {
+  if (target == null) return null;
+  const f = typeof target === "object" ? femOf(target) : typeof target === "number" ? target : FEM_OF_SEX[target]; if (f == null) return null;
+  const kk = c.kinks || [], mine = femOf(c) < 0 ? ORIENT_FEM.men : ORIENT_FEM.women, other = femOf(c) < 0 ? ORIENT_FEM.women : ORIENT_FEM.men;
+  if (kk.includes("straight")) return femRange(f, other);
+  if (kk.includes("gay")) return femRange(f, mine);
+  return femRange(f, ORIENT_FEM[c.orient] === undefined ? null : ORIENT_FEM[c.orient]);
 }
-// The sex attraction reads off a body (a foe's or an NPC's): "m" | "f" (sexOf, herms read "f"), null when it has no genitals at all.
-const foeSexOf = b => (b && b.organs && genderOf(b) !== "neuter" ? sexOf(b) : null);
+// A foe's / NPC's side for kink-line lookups (K.lines.m / .f): "m" or "f" by its score, null without a body.
+const foeSexOf = b => (b && b.organs ? (femOf(b) < 0 ? "m" : "f") : null);
 function orientMult(c, foeBody) {   // an imposed orientation kink doubles the swing
-  const a = attractedTo(c, foeSexOf(foeBody)), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
+  const a = attractedTo(c, foeBody || null), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
   return a === null ? 1 : a ? 1 + ORIENT_MULT * k : 1 - ORIENT_MULT * k;
 }
 // ---------------------------------------------------------------- records (v0.7: ONE record)

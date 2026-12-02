@@ -8,17 +8,37 @@
 //   step flags: free (runs whenever open, does not use up the limit), once (per body), extra (not needed for "complete")
 // FS.goal(id, { template, steps, limit, failsafe, onComplete, overdose }): template = a form or variant id whose parts / organ types / colours / sizes
 // become steps first (in TF_PRIORITY order), then `steps`. Every form and variant is also a goal by its own id (template only).
+//   gender: a target organ configuration pushed by generated steps (GENDER_TARGETS / genderSteps below); `dimorph` on a form picks sexed parts by femininity.
 //   limit [2, 3]: like CoC initTransformation: 1 change, +1 for each roll of 1-in-N that hits (item mode). failsafe: a hook when an item changed nothing.
 //   onComplete / overdose: OPT-IN hooks { cond, chance, text, fx, flag, scene, badEnd }: onComplete fires on the use that completes the goal,
 //   overdose on a use when it was already complete. No goal has a default bad end (brandy t163u).
 // Two run modes: "item" (CoC: steps in order, each rolls its chance, up to the limit, failsafe if nothing) and "pick" (events, cards, pressure, the old
 // { tf, form, n }: exactly n changes, each picked among the first 3 open steps; chances ignored). Both are held to TF_STEP_MAX changes.
+// Gender target (goal / form / variant field `gender`): the organ configuration the goal pushes toward, as ordinary steps (so limit, chance, pickFrom and failsafe all apply).
+//   gender: "male" | "female" | "herm" | "neuter"  or  { if, cocks: n, pussy: bool, balls: bool, breastRows: min, cockType, pussyType, chance }
+//   cocks is the exact count wanted (0 = none), pussy / balls true or false, breastRows a minimum. Types default to the template species' own. `if` guards every generated step.
+//   A cock is only removed once a wanted pussy exists (no neuter half-way), and balls only ever follow a cock.
+const GENDER_TARGETS = { male: { cocks: 1, pussy: false, balls: true, breastRows: 1 }, female: { cocks: 0, pussy: true, balls: false, breastRows: 1 }, herm: { cocks: 1, pussy: true, balls: true, breastRows: 1 }, neuter: { cocks: 0, pussy: false, balls: false, breastRows: 1 } };
+function genderSteps(g, sp) {
+  g = typeof g === "string" ? GENDER_TARGETS[g] : g; if (!g) return [];
+  const ct = g.cockType || cockTypeFor(sp), pt = g.pussyType || pussyTypeFor(sp), wantP = g.pussy === true, steps = [], base = g.if || {}, add = (id, st, extra) => steps.push(Object.assign({ id: "g_" + id, if: Object.assign({}, base, extra || {}) }, g.chance != null ? { chance: g.chance } : {}, st));
+  if (wantP) add("pussy", { organ: { op: "add", what: "pussy", type: pt } });
+  if (g.pussy === false) add("nopussy", { organ: { op: "remove", what: "pussy" } });
+  if (g.cocks === 0) add("nocock", { organ: { op: "remove", what: "cock", which: "all" } }, wantP ? { hasPussy: true } : null);
+  else if (g.cocks > 0) { add("cock", { organ: { op: "add", what: "cock", type: ct, max: g.cocks } }); add("fewercocks", { organ: { op: "remove", what: "cock", which: "last" } }, { measure: { cocks: { gt: g.cocks } } }); }
+  if (g.balls === false) add("noballs", { organ: { op: "remove", what: "balls" } });
+  if (g.balls === true) add("balls", { organ: { op: "add", what: "balls" } });
+  if (g.breastRows > 1) add("rows", { organ: { op: "add", what: "breasts", max: g.breastRows } });
+  return steps;
+}
 const GOAL_CACHE = {};
 function templateSteps(id) {
   const V = VARIANTS[id], spec = V ? resolveSpec({ variant: id }) : { form: id }, F = FORMS[spec.form]; if (!F) return [];
   const sp = F.species, own = V ? spec : {}, op = own.parts || {}, steps = [];
   const order = (TF_PRIORITY[sp] || VISIBLE.concat(["genitals"])).slice(); if (!order.includes("genitals")) order.push("genitals");
+  const dim = F.dimorph || {};   // dimorph: { slot: { masc: id, fem: id } } picks by the body's femininity at the time (docs/BODY_SYSTEM.md); an explicit variant part wins
   order.forEach(slot => {
+    if (dim[slot] && !op[slot]) { const D = dim[slot]; steps.push({ id: slot + "_masc", if: { fem: { lt: 0 } }, set: { slot, id: D.masc } }, { id: slot + "_fem", if: { fem: { gte: 0 } }, set: { slot, id: D.fem } }); return; }
     if (slot === "genitals") {
       const ct = (own.organs && own.organs.cock && own.organs.cock.type) || cockTypeFor(sp), pt = (own.organs && own.organs.pussy && own.organs.pussy.type) || pussyTypeFor(sp);
       if (organDef("cock", ct)) steps.push({ id: "cocktype", organ: { op: "type", what: "cock", type: ct, which: "other" } });
@@ -29,6 +49,7 @@ function templateSteps(id) {
     const pick = !op[slot] && F.partOdds && F.partOdds[slot] && F.partOdds[slot].length ? F.partOdds[slot] : target ? [{ id: target, w: 1 }] : null;
     if (pick) steps.push({ id: slot, set: { slot, pick } });
   });
+  steps.push(...genderSteps(own.gender || F.gender, sp));
   if (V) {   // a variant also aims at its own colours and the sizes it sets
     Object.keys(own.colors || {}).forEach(w => steps.push({ id: "color_" + w, color: { what: w, value: own.colors[w] } }));
     const to = (what, v, n) => { if (v != null) steps.push({ id: "grow_" + what, grow: { what, n, to: v } }); };
@@ -41,7 +62,8 @@ function templateSteps(id) {
 function goalOf(id) {
   if (GOAL_CACHE[id]) return GOAL_CACHE[id];
   const G = GOALS[id] || ((FORMS[id] || VARIANTS[id]) ? { template: id } : null); if (!G) return null;
-  return (GOAL_CACHE[id] = Object.assign({}, G, { id, steps: (G.template ? templateSteps(G.template) : []).concat(G.steps || []) }));
+  const tf = G.template && (FORMS[G.template] || VARIANTS[G.template]) ? (FORMS[G.template] || FORMS[resolveSpec({ variant: G.template }).form]).species : "human";
+  return (GOAL_CACHE[id] = Object.assign({}, G, { id, steps: (G.template ? templateSteps(G.template) : []).concat(G.gender ? genderSteps(G.gender, tf) : [], G.steps || []) }));
 }
 const goalNum = n => (Array.isArray(n) ? n[0] + randInt(n[1] - n[0] + 1) : n);
 // Is a step open (would it change something)? Chance is not rolled here.

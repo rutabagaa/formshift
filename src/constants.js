@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 38;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 39;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -354,14 +354,17 @@ const BET_STAT_MID = 30, BET_STAT_PER = 0.0033;   // gambling: chance moves BET_
 const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", seal: "grey", eel: "dark", walrus: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
 const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown", hair: "dark", eyes: "brown" };
 const COLOR_KEYS = Object.keys(DEFAULT_COLORS);
-// Presentation: what a body reads as, from its visible parts: masculine, feminine or neutral. score = the sum of tag weights over the body's derived tags
-// plus number rows ([max exclusive, weight], first row the value is under); score >= threshold: masculine (he), <= -threshold: feminine (she), else neutral (they).
-// Used for the thief's pronouns (and available for the player: presentedPro(c)). Positive = masculine, negative = feminine.
-const PRESENTATION = {
-  tags: { male: 1, female: -1, flat: 1, breasts: -1, small: 0, tiny: 0 },   // the genitals part is only worth 1: it is usually covered
-  numbers: { breasts: [[1, 2], [3, 0], [5, -2], [8, -3], [99, -4]], ass: [[4, 1], [6, 0], [8, -1], [99, -2]] },   // cup rating (0 = flat) and ass/hips rating
-  threshold: 2
-};
+// Femininity score, -100 (masc) to +100 (fem), DERIVED from the body (femOf, src/anatomy.js; docs/BODY_SYSTEM.md): the sum of
+//   organs (cock, pussy, balls), the biggest breast row, hips / ass / tone, every `femMod` on a worn part, organ type, build / chest / rump part, trait and curse / gear,
+//   plus the body's stored `c.fem` offset (hormones, effects, a variant's tuning), clamped to +-100. Positive = feminine.
+const FEM = { cock: -20, pussy: 20, balls: -5, bustPer: 6, bustMax: 60, bustFlat: -15, hipsPer: 4, hipsBase: 3, assPer: 2, assBase: 3, tonePer: -0.25, toneBase: 45 };
+// Words by score: the first row whose top is above the score. `[presentationadj]` uses all seven, `[presentation]` the three (masculine / androgynous / feminine split at +-FEM_THRESHOLD).
+const FEM_WORDS = [[-60, "strongly masculine"], [-25, "masculine"], [-8, "mildly masculine"], [8, "androgynous"], [25, "mildly feminine"], [60, "feminine"], [Infinity, "strongly feminine"]];
+const FEM_THRESHOLD = 20, FEM_WORD3 = { m: "masculine", n: "androgynous", f: "feminine" };
+// Attraction as a range on the other body's score (orientation "men" is into masc-reading bodies, "women" into fem-reading ones; the overlap near 0 is both). null = anything.
+// The old "m" / "f" checks map to a typical score (FEM_OF_SEX). An NPC's `prefers` takes one of these words or an explicit { gte, lte } range.
+const ORIENT_FEM = { men: { lte: 10 }, women: { gte: -10 }, both: null, masc: { lte: 10 }, fem: { gte: -10 }, andro: { gte: -30, lte: 30 } };
+const FEM_OF_SEX = { m: -50, f: 50 };
 // Under 4'0" (121.9 cm) you are "tiny": the Gloryhole is out of reach, and events may call out your size.
 const TINY_CM = 122;
 // The Imp's Deal: after losing to an imp, the Deal is offered with this chance (rolled each time), until you sign it (flag imp_deal_signed).

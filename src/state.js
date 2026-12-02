@@ -263,6 +263,9 @@ const MIGRATIONS = [
       const F = s.flags || {}; ["retriever_took", "clydesdale_took"].forEach(k => { if (F[k] && !String(F[k]).includes(":")) F[k] = legacyOrganRef(F[k]); });
     } finally { state = prev; }
     return s; } },
+  { from: 38, note: "v0.22: femininity (c.fem offset, derived score) and ball swell (balls.swell / bonus): old bodies get the defaults; the Gloryhole equine / canine organ types now belong to the horse / dog species; swap and foe bodies included", run: s => {
+    saveBodies(s).forEach(c => { if (c.fem == null) c.fem = 0; const B = c.organs && c.organs.balls; if (B && (B.bonus == null)) B.bonus = 0; });
+    return s; } },
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // LEGACY (migration 29 only, old-shape bodies): the v0.13 body numbers and their defaults. validate uses fixOrgans.

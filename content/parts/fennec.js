@@ -31,14 +31,6 @@ FS.genitals("fennec", {
 FS.organ("pussy", "fennec_vulpine", { name: "vulpine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec", "vulpine", "pierced"],
   desc: `(placeholder) Your vulpine pussy is dark and puffy, [vdepth] and [vloose], with a little gold ring through it.`, cards: ["Wink"] });
 
-// Canine genitals set (used by the Gloryhole's "picky canine" outcome): sheath and knot, with balls. Same species numbers as the fennec parts.
-FS.organ("cock", "canine", { color: "red", name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
-  desc: `[placeholder: a canine cock in a furred sheath, [cockadj], swelling at the knot, over balls the size of [ballobj]]`,
-  tf: `[placeholder: your cock is a canine one now: sheath, knot and a heavy pair of balls]` });
-FS.organ("pussy", "canine", { color: "red", name: "canine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec"], cards: ["Wink"],
-  desc: `[placeholder: a canine pussy in pale fur, [vdepth] and [vloose]]`,
-  tf: `[placeholder: your pussy is a canine one now, furred and warm]` });
-
 FS.species("fennec", {
   label: "fennec-morph",
   endow: {"cockLen":5,"vagDepth":5,"vagLoose":1},

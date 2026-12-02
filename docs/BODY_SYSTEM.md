@@ -12,11 +12,12 @@ c.body    = { weight, tone, belly, hips, ass,                         // frame (
               stretchV, stretchA, stretchM, gapeV, gapeVT }           // hole stretch (permanent) and pussy gape (recovers)
 c.organs  = {
   cocks:      [{ type, len, girth, color? }],     // 0..n; cocks[0] is the PRIMARY ([cock], [cockadj], fit, relief)
-  balls:      null | { count, size, type? },      // only with a cock (balls need a cock)
+  balls:      null | { count, size, type?, swell?, bonus?, stage? },   // only with a cock; swell = the swell trait (section 12), bonus = its temporary extra size
   pussy:      null | { type, depth, loose, color? },
   breastRows: [{ size, type? }],                  // row 0 always exists (size 0 = flat); size is cups 0-19
   anus:       { loose, t }                         // looseness 1-5, t = clock of the last stretch
 }
+c.fem     = 0                                     // femininity OFFSET only (the score itself is derived: section 11)
 c.colors  = { skin, fur, hair, eyes, cock }       // each optional; colorOf(c, what) falls back to the part / species / DEFAULT_COLORS
 c.variant, c.race, c.label                        // the variant it was built from; a race word (placeholder species); a display label
 c.capMods, c.bodyStats, c.traits, c.height        // per-body cap mods, stat mods, traits, base height (cm)
@@ -43,13 +44,13 @@ c.goalOnce, c.foeVariant                          // once-per-body goal steps do
 
 | fx | shape | notes |
 |---|---|---|
-| organ | `{ k: "organ", op: "add" \| "remove" \| "type", what: "cock" \| "pussy" \| "balls" \| "breasts", type, which, len, girth, depth, loose, size, count }` | add a cock also adds balls if it is the first (`balls: false` to skip, `ballsSize`). Removing the last cock removes the balls. |
+| organ | `{ k: "organ", op: "add" \| "remove" \| "type" \| "swell", what: "cock" \| "pussy" \| "balls" \| "breasts", type, which, len, girth, depth, loose, size, count, swell }` | `op: "swell"` (balls only) sets or clears (`swell: null`) the swell trait. | add a cock also adds balls if it is the first (`balls: false` to skip, `ballsSize`). Removing the last cock removes the balls. |
 | grow | `{ k: "grow", what, n, which, max, min }` | what: `cock` (len) `girth` `balls` `bust` `ass` `hips` `belly` `weight` `tone` `pussy` (depth) `loose` `height`. `n` is steps; `max` / `min` only in lasting-effect `daily` fx (read `growValue`). |
 | color | `{ k: "color", what: "skin" \| "fur" \| "hair" \| "eyes" \| "cock", value \| pick: [..] }` | |
 | tf | `{ k: "tf", form: "<form / variant / goal>", n }` | pick mode: n changes toward it. `{ k: "tf", goal: "<id>" }` runs item mode (CoC-style). |
 | pressure | `{ k: "pressure", form: "<form / variant / goal>", n }` | builds pressure; at `TF_PRESSURE_THRESHOLD` one pick-mode change. |
 | tfPart | `{ k: "tfPart", slot, id }` | one visible part (slot `torso` = a build). |
-| setGenitals | `{ k: "setGenitals", set, sex? }` | every cock / the pussy to type `set`; a forced `sex` removes the other organ. |
+| setGenitals | `{ k: "setGenitals", set, sex? }` | every cock / the pussy to type `set`. **Intended:** a forced `sex: "m"` / `"f"` REMOVES the other organ (and balls with the last cock), as the old single genitals slot did. Omit `sex` to keep what you have. |
 | hexGenitals | `{ k: "hexGenitals", id, cock: { type, len, girth }, balls: { size }, pussy: null \| {..}, curse, orient }` | pinned until `dispelHex`; your own organs are kept on `c.hex.prev`. |
 | cowgirl | `{ k: "cowgirl", n }` | legacy alias of `{ k: "tf", form: "cowgirl", n }`. |
 
@@ -62,6 +63,7 @@ Choice `cond` keys (`checkCond`, `src/body.js`); the same work in goal step `if`
 - `part: [slot, id]` / `notPart: [slot, id]` (any slot, derived ones too: `["torso", "fat"]`)
 - `gender: "herm"` or a list; `hasCock` `hasPussy` `hasBalls` (true / false)
 - `cockType: "equine"` (any cock of it) / `notCockType`; `pussyType` / `notPussyType`
+- `fem: { gte, gt, lte, lt }`: the femininity score; `prefers: "masc" \| "fem" \| "andro" \| "men" \| "women" \| "both" \| { gte, lte }`: your score is in that lean / range (what an NPC's `prefers` runs; `presents: "masc" \| "fem" \| "andro"` still works)
 - `build: "chubby"` or a list; `variant: "<variant id>"`
 - `measure: { <what>: { gte, gt, lte, lt } }`: any `growValue` (`cock`, `girth`, `balls`, `bust`, `rows`, `cocks`, `pussy`, `loose`, `anal`, `ass`, `hips`, `belly`, `weight`, `tone`, `height`)
 - `color: [what, value]` / `notColor`
@@ -74,6 +76,7 @@ Choice `cond` keys (`checkCond`, `src/body.js`); the same work in goal step `if`
 
 - gender and organs: `male` (cock, no pussy) `female` (pussy, no cock) `herm` `neuter` `cock` `pussy` `balls` `multicock` / `multi` (2+ cocks) `multirow` (2+ breast rows) `breasts` / `flat`
 - sizes: `bigcock` / `tinycock` (the biggest cock) `bigbust` (biggest row) `bigass` `tiny` `small` `large` ...; `slow` (a taur with weight 50+ or very tall)
+- `masc` (score <= -20) `femme` (>= 20) `andro` (between): what the body reads as (section 11); `swelling` (ball swell running)
 - every tag on a visible part, on the derived torso / chest / rump parts (e.g. `fat` `obese` `soft`), and on each organ type (e.g. a species id)
 - species ids, `passing` `mixed` `monstrous` `supernatural` `corrupt`, traits, worn gear and lasting-effect tags
 - `hasTag(c, "cock:equine")` / `"pussy:human"`: an organ of that type
@@ -82,7 +85,9 @@ Choice `cond` keys (`checkCond`, `src/body.js`); the same work in goal step `if`
 
 `bodyWords(c)` builds one word map; the player reads it as `[word]`, the scene's NPC as `[npc<word>]` (same words, their body). Never numbers.
 
-`[cock]` (primary type name) `[cocks]` ("two equine cocks" / the one name) `[cockcount]` `[cockadj]` `[girthadj]` `[flare]` `[ballsadj]` `[ballobj]` `[pussy]` `[sex]` (primary genital noun) `[cup]` (row 0) `[bustadj]` (biggest row) `[rowcount]` `[assadj]` `[hipsadj]` `[bellyadj]` `[build]` `[depthadj]` / `[vdepth]` `[vloose]` `[aloose]` `[mouthadj]` `[size]` `[gender]` `[skincolor]` `[furcolor]` `[haircolor]` `[eyecolor]` `[cockcolor]`. Old aliases still print words: `[cocklen]` `[cockgirth]` `[balls]`.
+`[cock]` (primary type name) `[cocks]` ("two equine cocks" / the one name) `[cockcount]` `[cockadj]` `[girthadj]` `[flare]` `[ballsadj]` `[ballobj]` `[pussy]` `[sex]` (primary genital noun) `[cup]` (row 0) `[bustadj]` (biggest row) `[rowcount]` `[assadj]` `[hipsadj]` `[bellyadj]` `[build]` `[depthadj]` / `[vdepth]` `[vloose]` `[aloose]` `[mouthadj]` `[size]` `[gender]` `[presentation]` (masculine / androgynous / feminine) `[presentationadj]` (seven words, strongly masculine .. strongly feminine) `[ballcount]` `[balls]` ("heavy balls", empty with none) `[skincolor]` `[furcolor]` `[haircolor]` `[eyecolor]` `[cockcolor]`. Old aliases still print words: `[cocklen]` `[cockgirth]`. `[if fem:gte:25]` / `[if fem:lt:-20]` test the score; `[if masc]` `[if femme]` `[if andro]` the reading.
+
+**Balls rule (Brandy t165u): balls are always mentioned when they exist.** `describeBody` adds a balls line whenever there are balls (skipped only when the cock type's own description already contains the word "ball"), and a swollen line while swell is running. Cock-type descriptions MAY mention balls, but must wrap it: `[if balls]over [ballcount] balls the size of [ballobj][/if]`, because balls can be removed (`organ remove balls`, goals). Use `[if balls]` (tag) for conditionals.
 
 NPC versions: `[npccock]` `[npccockadj]` `[npccup]` `[npcbuild]` `[npcgender]` ... Conditions: `[if npctag:cock]`, `[if npctag:<npc id>:herm]`. Multi-organ: `[if multicock]...[/if]`, `[if multirow]...[/if]`.
 
@@ -100,6 +105,8 @@ Every NPC (`FS.npc(..., { body })`), enemy (`body`), variant and the player star
             breasts: 6, breastRows: [{ size: 6 }, { size: 4 }], anus: { loose } },
   height, size, colors: { hair: "red" }, traits: [], capMods: {}, bodyStats: {}, label, race, pro, libido, coin, corruption, level }
 ```
+
+`fem: <n>` sets the femininity offset; `gender` (variants) is a goal target, not a start (section 8).
 
 `organs.cock` patches the primary (a `len` with no `girth` recomputes the girth from the type's shape); `organs.cocks` replaces the list; `balls` follows the primary cock unless given; `null` removes. A spec with `variant` and extra keys merges the extras on top.
 
@@ -143,9 +150,25 @@ FS.goal("cowgirl", { template: "bull", pickFrom: 99,
 - **Modes**: item (`{ k: "tf", goal }`, items, CoC-style: steps in order, each rolls its chance, up to the limit) and pick (`{ k: "tf", form, n }`, pressure, cards: exactly n changes, each among the first `pickFrom` open steps, default 3). Both are capped at `TF_STEP_MAX`.
 - `runGoal(c, id, { mode, n, bonus, quiet })` returns the changed step ids; `goalComplete(c, id)`.
 
+### Gender targets
+
+A goal, form or variant may declare `gender`: the organ configuration its steps push toward. It generates ordinary steps (ids `g_pussy` `g_nopussy` `g_nocock` `g_cock` `g_fewercocks` `g_noballs` `g_balls` `g_rows`), so limit, chance, `pickFrom`, once and the failsafe all work, and `goalComplete` counts them.
+
+```js
+gender: "female"                    // presets: male, female, herm, neuter (GENDER_TARGETS in src/goals.js)
+gender: { if: { spGte: ["bull", 2] },          // guard on every generated step
+          cocks: 0, pussy: true, balls: false, // cocks = exact count wanted; pussy / balls = true | false
+          breastRows: 1,                        // minimum rows
+          cockType, pussyType, chance }         // types default to the template species' own
+```
+
+Rules: a cock is removed only once a wanted pussy exists (no neuter half-way); balls only follow a cock; a goal with no `gender` leaves your configuration alone. Used by `content/goals/cowgirl.js`. For another species or path add one `gender:` line to its goal (or the form / variant for a template-driven push).
+
+**Dimorphic species (horse, lion).** Cleaner choice: the goal stays gender-neutral and the form declares `dimorph: { head: { masc: "lion_maned", fem: "lion" } }`; the template then generates two guarded steps (`head_masc` if femininity < 0, `head_fem` if >= 0). Why: a gender push would stop a feminine body being mane-maned; with `dimorph` the mane follows PRESENTATION, and since `lion_maned` carries `femMod: -45` it drags the score masc, so a feminine body that takes the mane can read masculine (or androgynous) and the presentation fights the body. An explicit `parts.head` on a variant wins over `dimorph`.
+
 ## 9. NPCs
 
-Every NPC and foe body is a full creature in this model (`npcBody(id)` caches `makeCreature(def.body)`; foes use `makeFoeBody`). There are no NPC-only body fields: no top-level `sex`, `size`, `nums`, `height`, `build` or `species` on an NPC; it all lives in `body` (usually `{ variant: "<id>" }`). Fit (`fit` / `prefer`) reads the primary cock; `npcMods` reads the same holes as yours; `[npc*]` words and `npcTag` read their body like yours.
+Every NPC and foe body is a full creature in this model (`npcBody(id)` caches `makeCreature(def.body)`; foes use `makeFoeBody`). There are no NPC-only body fields: no top-level `sex`, `size`, `nums`, `height`, `build` or `species` on an NPC; it all lives in `body` (usually `{ variant: "<id>" }`). NPC attraction to you: `prefers` (a lean word or `{ gte, lte }` on YOUR femininity score; optional, with the old `attracted` cond still honoured; both must hold) feeds `npcWants` / `[if wants]` as before. Fit (`fit` / `prefer`) reads the primary cock; `npcMods` reads the same holes as yours; `[npc*]` words and `npcTag` read their body like yours.
 
 ## 10. Recipes
 
@@ -159,6 +182,28 @@ Every NPC and foe body is a full creature in this model (`npcBody(id)` caches `m
 
 **Save shape changes.** Bump `SAVE_VERSION` and add a step to `MIGRATIONS` (`src/state.js`); v38 converted every old body with `upgradeLegacyBody`. `fixOrgans` (validate) repairs any body on load.
 
-## 11. Lint
+## 11. Femininity score
 
-`scripts/lint_content.js` checks organ types, variants (base chain), goals (step kinds, part / build / organ ids, grow whats, hook conds), body specs on NPCs, enemies and variants (keys, ids, the old `torso` / `nums` / `genitals` shape), organ / colour / tf fx and the cond keys above.
+`femOf(c)`: -100 (masc) .. +100 (fem), **derived**, plus one stored offset `c.fem`. Terms (`FEM` in `src/constants.js`): cock -20, pussy +20, balls -5; the biggest breast row `+6 per cup` (to +60) with flat at -15; hips +4 per point over 3, ass +2 over 3; tone -0.25 per point over 45; then every `femMod` number on: visible parts, the derived build / chest / rump parts, the primary cock / pussy / row-0 breast type, traits, curses, worn gear (`equip`); then `c.fem`. A plain male is about -40, a plain female about +35.
+
+**Why derived plus an offset (not a stored, drifting base).** TiTS stores femininity and nudges it with items and events, clamping it by genital configuration; that needs drift bookkeeping and goes stale when parts change. Here parts, organs and frame already change through TFs, swaps and gear, so the score follows them for free, swaps carry it, and nothing can desync. `c.fem` (fx / variant `fem:`) covers hormone-like effects that are not a part. A part's `femMod` is how a mane (`lion_maned` -45) or stallion head (-20) fights the body.
+
+Readings: `masc` / `femme` / `andro` tags at +-20; `presentationOf(c)` m / n / f drives `presents` conds and `presentedPro` (auto pronouns); `[presentation]` / `[presentationadj]`; `femWord`.
+
+**Attraction** scores against it: orientation `men` is into bodies with score <= 10, `women` >= -10, `both` anything (the overlap near 0 is both; `ORIENT_FEM`). The old `"m"` / `"f"` checks map to -50 / +50 (`FEM_OF_SEX`), so `likesmen` / `likeswomen` and kink-line keys (`K.lines.m` / `.f`) still work; the straight / gay kinks compare the target with your own side. Herms are not read as female: they score by their whole body (cock -20 + pussy +20, so their frame and parts decide). `sexOf(c)` (legacy m/f) is by organ when only one kind exists, else by score sign; attraction never uses it.
+
+## 12. Ball swell (organ trait)
+
+`balls.swell = { rate, reset, settle, stages }`, ticked by `swellTick(c, hours)` from `advance` and reset by `swellReset(c)` from `onClimax` (`src/player.js`). Modelled on TiTS Kui-Tan (balls swell as they fill while unreleased, drain on release, effects by size): the balls gain `rate` inches of `balls.bonus` per hour with **no cap** (`ballOf` = size + bonus, so every size word, cond and measurement sees it); a climax makes `settle` of the bonus permanent (`size`) and loses `reset` of it (default 1 = all). `stages: [{ at, text }]` print once as the bonus first passes `at` inches. `[if swelling]` while it runs; `measure: { swell: { gte: 3 } }` tests the bonus. Not tanuki-only: a cock type carries it (`swell:` on `FS.genitals` / `FS.organ`, copied to new balls and on a type change), or set it directly: `{ k: "organ", what: "balls", op: "swell", swell: {...} }` (`swell: null` clears), or in a body spec `organs: { balls: { swell: {...} } }`. Tanuki values (`content/parts/tanuki.js`): rate 0.012 (about a 2" gain over a week), settle 0.1.
+
+## 13. Species added with this system
+
+`horse` (organ types via `FS.species organs: { cock: "equine", pussy: "equine" }`, which also keeps the Gloryhole's equine set), `lion` (own types), `dog` (`canine` types), `tanuki` (swell). Each: parts for every visible slot, a form, relief text, a goal (`content/goals/<sp>.js`, template only), generic `<sp>_male` / `<sp>_female` variants (`content/variants/species.js`). `FS.species organs` maps a species to existing organ type ids when it shares them.
+
+## 14. Deferred
+
+Not needed for the systems to work, so left for later: a tuned femininity weight table and a `femMod` pass over human / existing parts (only the mane and stallion head carry one); NPC reactions keyed on `fem` beyond `prefers` and `npcWants`; swell effects beyond stage text (mobility, lust or sensitivity by size, a pressure UI); taur / centaur horse body; per-species `SPECIES_STATS`; species cards and passives for horse / lion / dog / tanuki; female-specific and variant-specific mane / stallion parts beyond one head each; a heron form for Krayne (still a human-shaped placeholder with `race: "heron"`); converting old cock-type descriptions that mention balls to the `[if balls]` form (Writer); NPC `fem` offsets and traits; a Look-screen row for the score.
+
+## 16. Lint
+
+`scripts/lint_content.js` checks `gender` targets, `dimorph`, `prefers`, `fem`, organ `swell` ops, organ types, variants (base chain), goals (step kinds, part / build / organ ids, grow whats, hook conds), body specs on NPCs, enemies and variants (keys, ids, the old `torso` / `nums` / `genitals` shape), organ / colour / tf fx and the cond keys above.

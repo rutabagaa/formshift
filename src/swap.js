@@ -18,15 +18,7 @@ function swapBodies(a, b, opts) {
 // and rec.deck is your old deck), loc, kinks, named, flags: {}, met (fights/talks), seen (sightings), rel: { affection, stage, flags } (room for a future per-NPC relationship file) }.
 const curThief = () => (state && state.thieves && state.thieves[state.thiefKey]) || null;
 const thiefAt = loc => Object.keys(state.thieves || {}).map(k => state.thieves[k]).filter(t => t.loc === loc);
-// Presentation (what a body reads as, from its visible parts): masculine / feminine / neutral, scored like species. Weights are data (PRESENTATION in constants.js).
-function presentationScore(c) {
-  const d = derive(c), b = c.body || {}; let s = 0;
-  d.tags.forEach(t => { s += PRESENTATION.tags[t] || 0; });
-  Object.keys(PRESENTATION.numbers).forEach(k => { const rows = PRESENTATION.numbers[k], v = b[k] == null ? 0 : b[k]; const r = rows.find(x => v < x[0]); s += r ? r[1] : 0; });
-  return s;
-}
-const presentationOf = c => { const s = presentationScore(c); return s >= PRESENTATION.threshold ? "m" : s <= -PRESENTATION.threshold ? "f" : "n"; };
-const presentedPro = c => ({ m: "he", f: "she", n: "they" })[presentationOf(c)];
+// Presentation (what a body reads as: m / n / f) and presentedPro now come from the femininity score: femOf / presentationOf in src/anatomy.js.
 // A body swap (the Imp's deal for now). opts.scenario (default: the foe id) picks the thief slot. opts.kinks: kinks swap too (default: they stay with you); the same choice is used again when you swap back.
 // opts.named: the thief is a named NPC (you take his name, he takes yours and remembers it).
 function doSwap(by, opts) {

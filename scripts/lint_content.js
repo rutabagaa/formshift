@@ -3,13 +3,13 @@
 // Used by scripts/build.js (a failing lint stops the build); run on its own with: node scripts/lint_content.js
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
-const TABLES = ["WEATHER", "RUMOURS", "GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "MENTAL_FLIPS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE", "ORGANS", "VARIANTS", "GOALS", "BUILD_PRESETS",
+const TABLES = ["WEATHER", "RUMOURS", "GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "MENTAL_FLIPS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE", "ORGANS", "SPECIES_ORGAN", "VARIANTS", "GOALS", "BUILD_PRESETS", "ORIENT_FEM",
   "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "DECK_RULES", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "WEEKDAYS", "DIALOGUE", "AREA_SETS", "DANGER", "SPEECH_FILTERS"];
 const RARITIES = ["common", "local", "timed", "unique", "fixed"], REASONS = ["none", "contagious", "converter"];
 const SCENE_FX = ["organ", "cap", "shipReport", "unlockNpc", "loseNpc", "correctName", "bred", "stocksDecline", "stripClothes", "stocksReport", "trait", "untrait", "bounty", "clearBounty", "payBounty", "sentence", "escapeSentence", "prison", "stocksSwap", "income", "incomeSet", "incomeStop", "tamFund", "rep", "recruit", "deckFrom", "climax", "xp", "stretch", "capacity", "pro", "deckRoll", "cleanseCard", "gearSkill", "cowgirl", "roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "debt", "discover", "rumour", "poster", "flagPart", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk", "clearDrain", "color"];
 const CARD_FX = ["selfStat", "foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mental", "selfMental", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow", "cowgirl", "drain", "buff", "organ", "color"];
 const CARD_KEYS = ["text", "tags", "fx", "trig", "replaces", "cd", "tele", "keepOnSwap", "exhaust", "unplayable", "clear", "junk", "filler", "tf", "sp", "takeover", "level", "needAny", "needTag", "notTag", "kink", "item", "flavor", "dumbAs"];
-const COND_KEYS = ["color", "notColor", "notPart", "gender", "hasBalls", "cockType", "notCockType", "pussyType", "notPussyType", "build", "variant", "measure", "npcTag", "incomeActive", "notIncome", "presents", "hasCock", "hasPussy", "npcWants", "npcAway", "npcHere", "tamFundGte", "tamFundLt", "tamFundAfford", "part", "mutCard", "tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
+const COND_KEYS = ["color", "notColor", "notPart", "fem", "prefers", "gender", "hasBalls", "cockType", "notCockType", "pussyType", "notPussyType", "build", "variant", "measure", "npcTag", "incomeActive", "notIncome", "presents", "hasCock", "hasPussy", "npcWants", "npcAway", "npcHere", "tamFundGte", "tamFundLt", "tamFundAfford", "part", "mutCard", "tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
   "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "blocked", "notBlocked", "fit", "fitVag", "fitAss", "fits", "fitsStretch", "tooBig", "npcFits", "npcFitsStretch", "npcTooBig", "insert", "size", "sizeGte", "sizeLte", "biggerThanNpc", "smallerThanNpc", "sameSizeNpc", "gaped", "weather", "notWeather", "found", "rumour", "debtGte", "debtLt", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "mainSpecies", "shipReported", "npcUnlocked", "npcLost", "not", "inHeat", "bred", "wearing", "notWearing"];
 const ENEMY_KEYS = ["level", "deck", "name", "species", "archetype", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mental", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "lasting"];
 const SIZE_IDS = ["tiny", "small", "average", "large", "huge", "giant"];   // keep in step with SIZES in src/constants.js
@@ -17,7 +17,7 @@ const BLURB_MAX = 60;   // event card line length
 const EVENT_KEYS = ["once", "weather", "boost", "sea", "blurb", "warn", "r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique", "sentence", "meets"];
 const CHOICE_KEYS = ["bet", "xp", "text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show", "ifUnmet", "gates"];
 const BODY_FX = ["sizeThief", "setGenitals", "hexGenitals"];   // effects that change your body in a way a foe would need a TF reason for: a roll outcome using one must say reason: "contagious" or "converter"
-const PART_KEYS = ["name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color", "stats", "capMods"];
+const PART_KEYS = ["femMod", "name", "noun", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color", "stats", "capMods"];
 const slug = s => s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 function load(bundleParts) {   // bundleParts: [{file, text}]; returns {ctx, errors}
@@ -41,7 +41,7 @@ function check(ctx) {
   const E = (kind, id, msg) => errors.push(`${file(kind, id)}: ${kind} "${id}": ${msg}`);
   const warnings = [], W = (kind, id, msg) => warnings.push(`${file(kind, id)}: ${kind} "${id}": ${msg}`);   // cross-reference findings that may be legit: reported, never fail the build
   // every tag a body can carry: part tags, species ids, and the tags derive() adds (src/body.js); byLust / byHp are hasTag() specials
-  const knownTags = new Set(["passing", "supernatural", "mixed", "monstrous", "large", "small", "tiny", "corrupt", "bigcock", "tinycock", "bigbust", "bigass", "male", "female", "herm", "neuter", "cock", "pussy", "balls", "multicock", "multi", "multirow", "slow", "byLust", "byHp", "byMental", "bySubmit", "naked", "topless", "bare_below"]);
+  const knownTags = new Set(["passing", "supernatural", "mixed", "monstrous", "large", "small", "tiny", "corrupt", "bigcock", "tinycock", "bigbust", "bigass", "masc", "femme", "andro", "swelling", "male", "female", "herm", "neuter", "cock", "pussy", "balls", "multicock", "multi", "multirow", "slow", "byLust", "byHp", "byMental", "bySubmit", "naked", "topless", "bare_below"]);
   Object.keys(T.PARTS).forEach(s => Object.keys(T.PARTS[s]).forEach(p => (T.PARTS[s][p].tags || []).concat(T.PARTS[s][p].species || []).forEach(x => knownTags.add(x))));
   Object.keys(T.SPECIES_LABEL).forEach(x => knownTags.add(x));
   Object.keys(T.ORGANS || {}).forEach(k => Object.keys(T.ORGANS[k]).forEach(o => (T.ORGANS[k][o].tags || []).forEach(x => knownTags.add(x))));   // organ type tags
@@ -264,10 +264,19 @@ function check(ctx) {
   function goalId(x) { return !!x && (has(T.FORMS, x) || has(T.VARIANTS, x) || has(T.GOALS, x)); }
   function organFxCheck(f, e) {
     if (!["cock", "pussy", "balls", "breasts"].includes(f.what)) { e(`what "${f.what}" must be cock, pussy, balls or breasts`); return; }
-    if (f.op && !["add", "remove", "type"].includes(f.op)) e(`op "${f.op}" must be add, remove or type`);
+    if (f.op && !["add", "remove", "type", "swell"].includes(f.op)) e(`op "${f.op}" must be add, remove, type or swell (swell only on balls)`);
     if (f.type && (f.what === "cock" || f.what === "pussy") && !has(T.ORGANS[f.what], f.type)) e(`${f.what} type "${f.type}" does not exist`);
   }
+  const GENDER_WORDS = ["male", "female", "herm", "neuter"];
+  function genderCheck(g, e) {
+    if (typeof g === "string") { if (!GENDER_WORDS.includes(g)) e(`gender "${g}" must be ${GENDER_WORDS.join(", ")} or an object`); return; }
+    Object.keys(g).forEach(k => { if (!["if", "cocks", "pussy", "balls", "breastRows", "cockType", "pussyType", "chance"].includes(k)) e(`gender.${k} is not a known key`); });
+    if (g.cockType && !has(T.ORGANS.cock, g.cockType)) e(`gender cockType "${g.cockType}" does not exist`); if (g.pussyType && !has(T.ORGANS.pussy, g.pussyType)) e(`gender pussyType "${g.pussyType}" does not exist`);
+    if (g.if) walkCond("goal", "(gender)", g.if, "gender if");
+  }
   function bodySpecCheck(b, e) {
+    if (b.gender != null) genderCheck(b.gender, e);
+    if (b.fem != null && typeof b.fem !== "number") e("fem must be a number (-100..100 offset)");
     if (b.variant != null && !has(T.VARIANTS, b.variant)) e(`variant "${b.variant}" does not exist`);
     if (b.form != null && !has(T.FORMS, b.form)) e(`form "${b.form}" is not a form`);
     if (b.sex != null && !["m", "f", "herm", "neuter"].includes(b.sex)) e(`sex "${b.sex}" must be m, f, herm or neuter`);
@@ -295,12 +304,13 @@ function check(ctx) {
     if (!T.ENDOW_BASE[sp]) e("needs endow {cockLen, vagDepth, vagLoose}"); else ["cockLen", "vagDepth", "vagLoose"].forEach(f => { if (typeof T.ENDOW_BASE[sp][f] !== "number") e(`endow.${f} must be a number`); });
     if (!T.GENITAL_SHAPE[sp]) e("needs shape {girth, ball, flare, flareName}"); else ["girth", "ball", "flare"].forEach(f => { if (typeof T.GENITAL_SHAPE[sp][f] !== "number") e(`shape.${f} must be a number`); });
     if (!T.TF_PRIORITY[sp]) e("needs tfPriority (the order slots transform in)"); else T.TF_PRIORITY[sp].filter(s => s !== "genitals").forEach(s => { if (!T.PARTS[s]) e(`tfPriority names unknown slot "${s}"`); });
-    ["cock", "pussy"].forEach(kd => { if (!T.ORGANS[kd][sp]) e(`needs a ${kd} type "${sp}" (FS.genitals)`); });
+    ["cock", "pussy"].forEach(kd => { const t = (T.SPECIES_ORGAN[sp] || {})[kd] || sp; if (!T.ORGANS[kd][t]) e(`needs a ${kd} type "${t}" (FS.genitals, or FS.species organs: { ${kd}: "<existing type>" })`); });
     const R = T.RELIEVE;
     if (!(R.cock[sp] && R.cock[sp].length) || !(R.pussy[sp] && R.pussy[sp].length)) e("needs relieve.cock and relieve.pussy text"); if (!R.climax.cock[sp] || !R.climax.pussy[sp]) e("needs relieve.climaxCock and relieve.climaxPussy");
   });
   Object.keys(T.FORMS).forEach(id => { const f = T.FORMS[id]; const e = m => errors.push(`${T.SRC["form:" + id] || "(unknown)"}: form "${id}": ${m}`);
     if (!species.includes(f.species)) e(`unknown species "${f.species}"`); if (typeof f.height !== "number") e("needs a numeric height"); if (f.build != null && !T.BUILD_PRESETS[f.build]) e(`unknown build "${f.build}" (BUILD_PRESETS)`); if (f.torso != null) e("torso: is now build:");
+    if (f.gender != null) genderCheck(f.gender, e); Object.keys(f.dimorph || {}).forEach(sl => { const D = f.dimorph[sl]; ["masc", "fem"].forEach(k => { if (!(T.PARTS[sl] && T.PARTS[sl][D[k]])) e(`dimorph.${sl}.${k} "${D[k]}" is not a part of slot ${sl}`); }); });
     if (f.parts && f.parts.horns != null && !(T.PARTS.horns && T.PARTS.horns[f.parts.horns])) e(`parts.horns "${f.parts.horns}" is not a horns part`);
     slots.forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][f.parts && f.parts[s]])) e(`parts.${s} "${f.parts && f.parts[s]}" is not a part of slot ${s}`); });
   });
@@ -316,6 +326,7 @@ function check(ctx) {
   const STEP_KS = ["set", "organ", "grow", "color", "fx", "text"], GROW_WHATS = ["cock", "girth", "balls", "bust", "rows", "pussy", "loose", "ass", "hips", "belly", "weight", "tone", "height", "cocks", "anal"];
   Object.keys(T.GOALS).forEach(gid => { const g = T.GOALS[gid], e = m => E("goal", gid, m);
     if (g.template && !goalId(g.template)) e(`template "${g.template}" is not a form or variant`);
+    if (g.gender != null) genderCheck(g.gender, e);
     (g.steps || []).forEach((st, i) => { const w = `step ${i + 1}${st.id ? ` (${st.id})` : ""}`, ks = STEP_KS.filter(k => st[k] != null);
       if (!ks.length) { e(`${w}: needs one of ${STEP_KS.join(", ")}`); return; }
       if (st.set) [].concat(st.set.id || [], (st.set.pick || []).map(o => o.id)).forEach(x => { if (st.set.slot === "torso" ? !T.BUILD_PRESETS[x] : !(T.PARTS[st.set.slot] && T.PARTS[st.set.slot][x])) e(`${w}: ${st.set.slot} "${x}" is not a part / build`); });
@@ -365,9 +376,10 @@ function check(ctx) {
   const sizeCheck = (kind, id, d) => { if (d.size != null && !SIZE_IDS.includes(d.size)) E(kind, id, `size "${d.size}" must be one of ${SIZE_IDS.join(", ")}`);
     if (d.nums || d.sex || d.height || d.build) E(kind, id, "nums / sex / height / build live in the body spec now (docs/BODY_SYSTEM.md)"); };
   Object.keys(T.ENEMIES).forEach(id => sizeCheck("enemy", id, T.ENEMIES[id])); Object.keys(T.NPCS).forEach(id => { sizeCheck("npc", id, T.NPCS[id]); if (T.NPCS[id].body) bodySpecCheck(T.NPCS[id].body, m => E("npc", id, "body: " + m)); });
-  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "intro", "pro", "body", "affection", "lust", "stages", "lustStages", "likes", "dislikes", "schedule", "crew", "attracted", "enemy", "trueName", "knownFlag", "unknownName", "stubbornName", "nameFixedSay", "nameStubbornSay", "deck", "stocksDays", "mutPool", "unlock", "desc", "faction", "level", "look", "smell", "compare"]);
+  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "prefers", "intro", "pro", "body", "affection", "lust", "stages", "lustStages", "likes", "dislikes", "schedule", "crew", "attracted", "enemy", "trueName", "knownFlag", "unknownName", "stubbornName", "nameFixedSay", "nameStubbornSay", "deck", "stocksDays", "mutPool", "unlock", "desc", "faction", "level", "look", "smell", "compare"]);
     if (n.enemy && !has(T.ENEMIES, n.enemy)) E("npc", id, `enemy "${n.enemy}" does not exist`);
     if (n.attracted) walkCond("npc", id, n.attracted, "attracted");
+    if (n.prefers != null && !(typeof n.prefers === "string" ? has(T.ORIENT_FEM, n.prefers) : isObj(n.prefers))) E("npc", id, `prefers must be a lean word (${Object.keys(T.ORIENT_FEM).join(", ")}) or a { gte, lte } range`);
     if (n.crew != null && !["now", "future"].includes(n.crew)) E("npc", id, 'crew must be "now" (can be recruited) or "future"');
     if (n.pro != null && !["he", "she", "they", "auto"].includes(n.pro)) E("npc", id, 'pro must be "he", "she", "they" or "auto" (from the body)');
     if (n.body && !n.body.form && !n.body.variant) E("npc", id, "body needs a variant or a form (docs/BODY_SYSTEM.md)");

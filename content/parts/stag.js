@@ -36,14 +36,6 @@ FS.genitals("stag", {
   cards: ["Show Off"]
 });
 
-// Equine genitals set (used by the Gloryhole's "picky equine" outcome): sheath and flare, with balls.
-FS.organ("cock", "equine", { color: "mottled black", name: "equine cock", noun: "cock", species: "stag", tags: ["cock", "male", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine cock in a sheath, [cockadj], flaring at the tip, over heavy balls the size of [ballobj]]`,
-  tf: `[placeholder: your cock is an equine one now: sheath, flare and a heavy pair of balls]` });
-FS.organ("pussy", "equine", { color: "dark", name: "equine pussy", noun: "pussy", species: "stag", tags: ["pussy", "female", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] and [vloose]]`,
-  tf: `[placeholder: your pussy is an equine one now, dark-lipped and wide]` });
-
 FS.species("stag", {
   label: "stag", labelF: "doe",
   endow: {"cockLen":11,"vagDepth":9,"vagLoose":3},

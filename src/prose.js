@@ -36,6 +36,7 @@ function condTrue(name, c, first, th) {
     if (p[0] === "blocked" && p.length >= 2) return !!blockedBy(c, last);   // [if blocked:relieve] / [if blocked:cock]: a chastity device or curse shuts that act off
     if (p[0] === "npctag" && p.length >= 2) { const nb = npcBody(p.length >= 3 ? p[1] : curScope().npc); return !!nb && hasTag(nb, last); }   // [if npctag:cock] / [if npctag:<npc>:herm]: the NPC's body tags
     if (p[0] === "gaped" && p.length >= 2) return last === "ass" ? analLoose(c) >= 3 : last === "vag" ? (c.body.gapeV || 0) >= 2 : false;   // [if gaped:ass] / [if gaped:vag]: visibly stretched out right now
+    if (p[0] === "fem" && p.length === 3) return femRange(femOf(c), { [p[1]]: Number(p[2]) });   // [if fem:gte:25] [if fem:lt:-20]: the femininity score (gte gt lte lt)
     if (p[0] === "size" && p.length >= 2) return sizeOf(c).id === last;   // [if size:large]: your size category
     if (p[0] === "sizegte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] >= SIZE_IDX[last];   // [if sizegte:large]: large or bigger
     if (p[0] === "sizelte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] <= SIZE_IDX[last];
@@ -106,7 +107,7 @@ function proseTags(s, c, first, th) {
 }
 // Body words for prose: the SAME map for you ([cockadj]) and for the scene's NPC ([npccockadj]); never a number. The primary cock is cocks[0].
 //   [cock] [cocks] [cockcount] [pussy] [sex] [cockadj] [girthadj] [ballsadj] [ballobj] [bustadj] [cup] [rowcount] [assadj] [hipsadj] [bellyadj] [build]
-//   [depthadj] [vdepth] [vloose] [aloose] [mouthadj] [size] [gender] + colours. Old aliases kept: [cocklen] [cockgirth] [flare] [balls].
+//   [depthadj] [vdepth] [vloose] [aloose] [mouthadj] [size] [gender] [presentation] [presentationadj] [ballcount] [balls] ("heavy balls", empty with none) + colours. Old aliases kept: [cocklen] [cockgirth] [flare].
 function bodyWords(c) {
   if (!c || !c.body) return {};
   const k = cockOf(c), P = pussyOf(c), n = cocksOf(c).length, cn = k ? organName("cock", k.type) : "";
@@ -114,9 +115,11 @@ function bodyWords(c) {
     bustadj: adjFor("bust", bustSize(c)), cup: cupOf(rowsOf(c)[0].size || 1), rowcount: countWord(rowsOf(c).length), assadj: adjFor("ass", c.body.ass), hipsadj: adjFor("hips", hipsOf(c) - waistOf(c)),
     bellyadj: adjFor("belly", bellyOf(c)), build: buildName(c), depthadj: P ? adjFor("depth", P.depth) : "", vloose: P ? LOOSE_WORDS[P.loose] || "snug" : "", aloose: ANAL_WORDS[analLoose(c)] || "tight",
     mouthadj: adjFor("mouth", holeCap(c, "mouth")), size: sizeOf(c).id, gender: genderOf(c),
+    presentation: FEM_WORD3[presentationOf(c)], presentationadj: femWord(femOf(c)),
+    ballcount: ballsOf(c) ? countWord(ballsOf(c).count || 2) : "", balls: ballsOf(c) ? `${adjFor("ball", ballOf(c))} balls` : "",
     cock: cn, cocks: n > 1 ? `${countWord(n)} ${cn}s` : cn, cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
     sex: k ? (organDef("cock", k.type) || {}).noun || "cock" : P ? (organDef("pussy", P.type) || {}).noun || "pussy" : "groin" };
-  w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.balls = w.ballsadj; w.vdepth = w.depthadj;
+  w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.vdepth = w.depthadj;
   COLOR_KEYS.forEach(x => { w[x.replace(/s$/, "") + "color"] = colorOf(c, x); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
   return w;
 }
@@ -193,7 +196,9 @@ function describeBody(c) {
   const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {};
   const g = settings.hideExplicit
     ? `Below the waist you are ${genderOf(c) === "neuter" ? "smooth" : `[gender]-bodied, ${speciesLabel(sp.species || "human", c)} in shape`}, and you will leave the details to yourself.`
-    : [k ? organDef("cock", k.type).desc : "", cocksOf(c).length > 1 ? "(placeholder) Beside it hang the rest of your [cocks]." : "", k && !ballsOf(c) ? "(placeholder) There are no balls under it." : "",
+    : [k ? organDef("cock", k.type).desc : "", cocksOf(c).length > 1 ? "(placeholder) Beside it hang the rest of your [cocks]." : "",
+       ballsOf(c) && !(k && /ball/i.test(organDef("cock", k.type).desc)) ? "(placeholder) Under it hang your [ballcount] balls, the size of [ballobj]." : "",   // balls are always mentioned: skipped only when the cock type's own desc already covers them
+       ballsOf(c) && ballsOf(c).bonus > 0.2 ? "(placeholder) They are swollen and full, heavier than they should be." : "",
        pu ? organDef("pussy", pu.type).desc : "", !k && !pu ? "(placeholder) Between your legs you are smooth and featureless." : ""].filter(Boolean).join(" ") + TAUR_GENITAL_NOTE;
   paras.push(r(g));
   if (!settings.hideExplicit) {   // the rear hole: how it looks follows its looseness (organs.anus.loose, stretched by sex scenes, recovering with time)

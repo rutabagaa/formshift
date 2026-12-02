@@ -760,7 +760,7 @@ FS.genitals = (sp, spec) => {
   [["m", "cock"], ["f", "pussy"]].forEach(([sx, kind]) => {
     if (!spec[sx]) return;
     const [name, noun, tags, desc] = spec[sx];
-    FS.organ(kind, sp, { name, noun, species: sp, tags, desc, passives: spec.passives || [], cards: spec.cards || [] });
+    FS.organ(kind, sp, Object.assign({ name, noun, species: sp, tags, desc, passives: spec.passives || [], cards: spec.cards || [] }, kind === "cock" && spec.swell ? { swell: spec.swell } : {}, spec.femMod ? { femMod: spec.femMod } : {}));   // swell: the ball swell trait (src/anatomy.js swellTick)
   });
 };
 // FS.variant(id, def): a named body = a base (a form id or another variant id) + overrides, in the body-spec shape makeCreature reads
@@ -778,12 +778,13 @@ FS.species = (id, def) => {
   if (def.endow) ENDOW_BASE[id] = def.endow;
   if (def.shape) GENITAL_SHAPE[id] = def.shape;
   if (def.tfPriority) TF_PRIORITY[id] = def.tfPriority;
+  if (def.organs) SPECIES_ORGAN[id] = def.organs;   // { cock, pussy }: the organ type ids this species' bodies take, when they are not the species id itself (horse -> equine)
   if (def.form) FS.form(id, def.form);
   if (def.relieve) {
     const r = def.relieve; RELIEVE.cock[id] = r.cock; RELIEVE.pussy[id] = r.pussy; RELIEVE.climax.cock[id] = r.climaxCock; RELIEVE.climax.pussy[id] = r.climaxPussy;
   }
 };
-const CUR_SPECIES = [];
+const CUR_SPECIES = [], SPECIES_ORGAN = {};
 FS.relieveWhere = (id, text) => { RELIEVE.where[id] = text; };    // the "where do you go" line for an island or the sea
 FS.ship = def => Object.assign(SHIP, def);
 FS.sea = def => Object.assign(SEA, def);                          // the open sea: its name, description and boarding-ambush list
@@ -806,7 +807,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 38;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 39;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -1144,14 +1145,17 @@ const BET_STAT_MID = 30, BET_STAT_PER = 0.0033;   // gambling: chance moves BET_
 const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", seal: "grey", eel: "dark", walrus: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
 const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown", hair: "dark", eyes: "brown" };
 const COLOR_KEYS = Object.keys(DEFAULT_COLORS);
-// Presentation: what a body reads as, from its visible parts: masculine, feminine or neutral. score = the sum of tag weights over the body's derived tags
-// plus number rows ([max exclusive, weight], first row the value is under); score >= threshold: masculine (he), <= -threshold: feminine (she), else neutral (they).
-// Used for the thief's pronouns (and available for the player: presentedPro(c)). Positive = masculine, negative = feminine.
-const PRESENTATION = {
-  tags: { male: 1, female: -1, flat: 1, breasts: -1, small: 0, tiny: 0 },   // the genitals part is only worth 1: it is usually covered
-  numbers: { breasts: [[1, 2], [3, 0], [5, -2], [8, -3], [99, -4]], ass: [[4, 1], [6, 0], [8, -1], [99, -2]] },   // cup rating (0 = flat) and ass/hips rating
-  threshold: 2
-};
+// Femininity score, -100 (masc) to +100 (fem), DERIVED from the body (femOf, src/anatomy.js; docs/BODY_SYSTEM.md): the sum of
+//   organs (cock, pussy, balls), the biggest breast row, hips / ass / tone, every `femMod` on a worn part, organ type, build / chest / rump part, trait and curse / gear,
+//   plus the body's stored `c.fem` offset (hormones, effects, a variant's tuning), clamped to +-100. Positive = feminine.
+const FEM = { cock: -20, pussy: 20, balls: -5, bustPer: 6, bustMax: 60, bustFlat: -15, hipsPer: 4, hipsBase: 3, assPer: 2, assBase: 3, tonePer: -0.25, toneBase: 45 };
+// Words by score: the first row whose top is above the score. `[presentationadj]` uses all seven, `[presentation]` the three (masculine / androgynous / feminine split at +-FEM_THRESHOLD).
+const FEM_WORDS = [[-60, "strongly masculine"], [-25, "masculine"], [-8, "mildly masculine"], [8, "androgynous"], [25, "mildly feminine"], [60, "feminine"], [Infinity, "strongly feminine"]];
+const FEM_THRESHOLD = 20, FEM_WORD3 = { m: "masculine", n: "androgynous", f: "feminine" };
+// Attraction as a range on the other body's score (orientation "men" is into masc-reading bodies, "women" into fem-reading ones; the overlap near 0 is both). null = anything.
+// The old "m" / "f" checks map to a typical score (FEM_OF_SEX). An NPC's `prefers` takes one of these words or an explicit { gte, lte } range.
+const ORIENT_FEM = { men: { lte: 10 }, women: { gte: -10 }, both: null, masc: { lte: 10 }, fem: { gte: -10 }, andro: { gte: -30, lte: 30 } };
+const FEM_OF_SEX = { m: -50, f: 50 };
 // Under 4'0" (121.9 cm) you are "tiny": the Gloryhole is out of reach, and events may call out your size.
 const TINY_CM = 122;
 // The Imp's Deal: after losing to an imp, the Deal is offered with this chance (rolled each time), until you sign it (flag imp_deal_signed).
@@ -1503,6 +1507,54 @@ FS.species("demon", {
     climaxPussy: "[x]You come with a roar. The glow flares and wet heat floods your hand.[|]You finish with a low, warm shudder.[/x]"
   }
 });
+CUR_FILE = "content/parts/dog.js";
+// The dog species: parts, organ types, form preset and relief text. ALL PROSE IS PLACEHOLDER for the Writer (formshift-notes/writer_body_brief.md).
+// Data shapes: docs/BODY_SYSTEM.md section 10.
+
+FS.part("head", "dog", { name: "dog head", noun: "muzzle", species: "dog", tags: ["dog", "canine", "furred"],
+    desc: `(placeholder) Your face is a dog's face with a wet nose and floppy ears.`,
+    tf: `(placeholder) Your face lengthens into a dog's muzzle.` });
+
+FS.part("covering", "dog", { name: "dog fur", noun: "fur", color: "golden", species: "dog", tags: ["dog", "furred"],
+    desc: `(placeholder) Soft golden fur covers you.`,
+    tf: `(placeholder) Soft golden fur grows in.` });
+
+FS.part("arms", "dog", { name: "dog paws", noun: "paws", species: "dog", tags: ["dog"],
+    desc: `(placeholder) Your hands are padded paws with blunt claws.`,
+    tf: `(placeholder) Your hands pad out into paws.` });
+
+FS.part("lowerBody", "dog", { name: "dog legs", noun: "legs", species: "dog", tags: ["dog", "biped"],
+    desc: `(placeholder) You stand on strong legs that bend back at the ankle.`,
+    tf: `(placeholder) Your legs reshape and your feet pad out.` });
+
+FS.part("tail", "dog", { name: "dog tail", noun: "tail", species: "dog", tags: ["dog", "tailed"],
+    desc: `(placeholder) A feathered tail wags behind you.`,
+    tf: `(placeholder) A feathered tail grows out above your rump.` });
+
+// Canine organ types: the dog's own, and the set the Gloryhole's "picky canine" outcome hands out (setGenitals set: "canine").
+FS.organ("cock", "canine", { color: "red", name: "canine cock", noun: "cock", species: "dog", tags: ["cock", "male", "dog"], cards: ["Wink"],
+  desc: `[placeholder: a canine cock in a furred sheath, [cockadj], swelling at the knot[if balls], over balls the size of [ballobj][/if]]`,
+  tf: `[placeholder: your cock is a canine one now: sheath and knot]` });
+FS.organ("pussy", "canine", { color: "red", name: "canine pussy", noun: "pussy", species: "dog", tags: ["pussy", "female", "dog"], cards: ["Wink"],
+  desc: `[placeholder: a canine pussy in pale fur, [vdepth] and [vloose]]`,
+  tf: `[placeholder: your pussy is a canine one now, furred and warm]` });
+
+FS.species("dog", {
+  label: "dog-morph",
+  endow: {"cockLen":6,"vagDepth":5,"vagLoose":1},
+  shape: {"girth":0.21,"ball":0.27,"flare":1.4,"flareName":"knot"},
+  tfPriority: ["head","covering","tail","arms","lowerBody","genitals"],
+  organs: { cock: "canine", pussy: "canine" },   // the organ types a dog body takes (defined below; also the Gloryhole's canine set)
+  form: { name: "Dog-morph", species: "dog", height: 175, build: "average",
+    parts: { head: "dog", covering: "dog", arms: "dog", lowerBody: "dog", tail: "dog", wings: "none" },
+    desc: "(placeholder) Eager, furred and loyal." },
+  relieve: {
+    cock: ["[x](placeholder) You take your dog cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
+    pussy: ["[x](placeholder) You work your dog pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
+    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
+    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+  }
+});
 CUR_FILE = "content/parts/eel.js";
 // The eel species (Phase C): a moray / eel-morph, long, dark, with sharp little teeth and a body that coils. Source: the Moray (content/enemies/moray.js), a sea ambush near the wrecks.
 // Placeholder descs. A lithe, wet, wiry body; "aquatic" tag; the tail is a long finned eel tail.
@@ -1575,14 +1627,6 @@ FS.genitals("fennec", {
 // Alyssa's own pussy type (her variant, content/variants/npcs.js): placeholder desc for Writer.
 FS.organ("pussy", "fennec_vulpine", { name: "vulpine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec", "vulpine", "pierced"],
   desc: `(placeholder) Your vulpine pussy is dark and puffy, [vdepth] and [vloose], with a little gold ring through it.`, cards: ["Wink"] });
-
-// Canine genitals set (used by the Gloryhole's "picky canine" outcome): sheath and knot, with balls. Same species numbers as the fennec parts.
-FS.organ("cock", "canine", { color: "red", name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
-  desc: `[placeholder: a canine cock in a furred sheath, [cockadj], swelling at the knot, over balls the size of [ballobj]]`,
-  tf: `[placeholder: your cock is a canine one now: sheath, knot and a heavy pair of balls]` });
-FS.organ("pussy", "canine", { color: "red", name: "canine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec"], cards: ["Wink"],
-  desc: `[placeholder: a canine pussy in pale fur, [vdepth] and [vloose]]`,
-  tf: `[placeholder: your pussy is a canine one now, furred and warm]` });
 
 FS.species("fennec", {
   label: "fennec-morph",
@@ -1678,6 +1722,59 @@ FS.species("goblin", {
     climaxPussy: "[x]You come with a cackle, clenching and soaking your hand.[|]You finish with a long breath out.[/x]"
   }
 });
+CUR_FILE = "content/parts/horse.js";
+// The horse species: parts, organ types, form preset and relief text. ALL PROSE IS PLACEHOLDER for the Writer (formshift-notes/writer_body_brief.md).
+// Data shapes: docs/BODY_SYSTEM.md section 10.
+
+FS.part("head", "horse", { name: "horse head", noun: "muzzle", species: "horse", tags: ["horse", "equine"],
+    desc: `(placeholder) Your face is a long horse's face, with a soft nose and big ears.`,
+    tf: `(placeholder) Your face lengthens into a horse's muzzle.` });
+
+FS.part("head", "horse_stallion", { name: "stallion head", noun: "muzzle", species: "horse", tags: ["horse", "equine", "maned"], femMod: -20,
+    desc: `(placeholder) Your face is a long, heavy-jawed stallion's, with a thick crest of mane down a muscled neck.`,
+    tf: `(placeholder) Your face lengthens, your jaw thickens and a heavy mane crests down your neck.` });
+
+FS.part("covering", "horse", { name: "short coat", noun: "coat", color: "chestnut", species: "horse", tags: ["horse", "furred"],
+    desc: `(placeholder) A short, sleek coat covers you.`,
+    tf: `(placeholder) A short coat spreads over your skin.` });
+
+FS.part("arms", "horse", { name: "horse hands", noun: "hands", species: "horse", tags: ["horse"],
+    desc: `(placeholder) Your hands are broad and blunt-nailed, hard as hoof.`,
+    tf: `(placeholder) Your nails thicken and darken into blunt little hooves.` });
+
+FS.part("lowerBody", "horse", { name: "horse legs", noun: "legs", species: "horse", tags: ["horse", "biped", "hooved"],
+    desc: `(placeholder) You stand on long, strong legs that end in hooves.`,
+    tf: `(placeholder) Your legs lengthen and your feet harden into hooves.` });
+
+FS.part("tail", "horse", { name: "horse tail", noun: "tail", species: "horse", tags: ["horse", "tailed"],
+    desc: `(placeholder) A long, full tail swishes behind you.`,
+    tf: `(placeholder) A long, full tail sprouts above your rump.` });
+
+// Equine organ types: the horse's own, and the set the Gloryhole's "picky equine" outcome hands out (setGenitals set: "equine").
+FS.organ("cock", "equine", { color: "mottled black", name: "equine cock", noun: "cock", species: "horse", tags: ["cock", "male", "horse"], cards: ["Show Off"],
+  desc: `[placeholder: an equine cock in a sheath, [cockadj], flaring at the tip[if balls], over heavy balls the size of [ballobj][/if]]`,
+  tf: `[placeholder: your cock is an equine one now: sheath and flare]` });
+FS.organ("pussy", "equine", { color: "dark", name: "equine pussy", noun: "pussy", species: "horse", tags: ["pussy", "female", "horse"], cards: ["Show Off"],
+  desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] and [vloose]]`,
+  tf: `[placeholder: your pussy is an equine one now, dark-lipped and wide]` });
+
+FS.species("horse", {
+  label: "horse-morph", labelF: "mare",
+  endow: {"cockLen":11,"vagDepth":9,"vagLoose":3},
+  shape: {"girth":0.2,"ball":0.24,"flare":1.4,"flareName":"flare"},
+  tfPriority: ["lowerBody","head","covering","tail","arms","genitals"],
+  organs: { cock: "equine", pussy: "equine" },   // the organ types a horse body takes (defined below; also the Gloryhole's equine set)
+  form: { name: "Horse-morph", species: "horse", height: 190, build: "stocky",
+    dimorph: { head: { masc: "horse_stallion", fem: "horse" } },   // goals pick the sexed head by femininity (docs/BODY_SYSTEM.md "Dimorphic species")
+    parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse", tail: "horse", wings: "none" },
+    desc: "(placeholder) Tall, broad and hooved. The stallion head is picked by a masc presentation." },
+  relieve: {
+    cock: ["[x](placeholder) You take your horse cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
+    pussy: ["[x](placeholder) You work your horse pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
+    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
+    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+  }
+});
 CUR_FILE = "content/parts/human.js";
 // The human species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -1735,6 +1832,56 @@ FS.species("human", {
     pussy: ["[x]You slide a hand between your thighs and find yourself already wet. Two fingers go into your [vloose] pussy and curl at the [vdepth] depth you know by heart, while your thumb circles your clit.[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]","[x]You stroke along your folds, wet and hot, and ease a finger in. Your pussy is [vloose] and [vdepth], and it closes around the finger and holds on. Your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure.[/x]"],
     climaxCock: "[x]You come with a groan, thick ropes of cum hitting the ground.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a gasp, clenching around your fingers in long pulses.[|]You finish with a long breath out.[/x]"
+  }
+});
+CUR_FILE = "content/parts/lion.js";
+// The lion species: parts, organ types, form preset and relief text. ALL PROSE IS PLACEHOLDER for the Writer (formshift-notes/writer_body_brief.md).
+// Data shapes: docs/BODY_SYSTEM.md section 10.
+
+FS.part("head", "lion", { name: "lion head", noun: "muzzle", species: "lion", tags: ["lion", "feline"],
+    desc: `(placeholder) Your face is a broad cat's face with a pink nose and rounded ears.`,
+    tf: `(placeholder) Your face broadens into a cat's muzzle.` });
+
+FS.part("head", "lion_maned", { name: "maned lion head", noun: "muzzle", species: "lion", tags: ["lion", "feline", "maned"], femMod: -45,
+    desc: `(placeholder) Your face is a broad cat's face framed by a thick, dark mane that runs down your neck and shoulders.`,
+    tf: `(placeholder) Your face broadens and a thick mane spills down your neck and shoulders.` });
+
+FS.part("covering", "lion", { name: "tawny fur", noun: "fur", color: "tawny", species: "lion", tags: ["lion", "furred"],
+    desc: `(placeholder) Short, tawny fur covers you.`,
+    tf: `(placeholder) Short tawny fur grows in.` });
+
+FS.part("arms", "lion", { name: "lion paws", noun: "paws", species: "lion", tags: ["lion", "clawed"],
+    desc: `(placeholder) Your hands are heavy padded paws with blunt, retractable claws.`,
+    tf: `(placeholder) Your hands swell into heavy padded paws.` });
+
+FS.part("lowerBody", "lion", { name: "lion legs", noun: "legs", species: "lion", tags: ["lion", "biped"],
+    desc: `(placeholder) You stand on strong, padded cat's legs.`,
+    tf: `(placeholder) Your legs thicken and your feet pad out.` });
+
+FS.part("tail", "lion", { name: "tufted tail", noun: "tail", species: "lion", tags: ["lion", "tailed"],
+    desc: `(placeholder) A long tail with a dark tuft at the tip swings behind you.`,
+    tf: `(placeholder) A long, tufted tail grows out above your rump.` });
+
+FS.genitals("lion", {
+  m: ["lion cock", "cock", ["cock", "male", "lion"], `(placeholder) Your lion cock is [cockadj] and [girthadj], barbed and blunt[if balls], over [ballcount] balls the size of [ballobj][/if].`],
+  f: ["lioness pussy", "pussy", ["pussy", "female", "lion"], `(placeholder) Your lioness pussy is a tawny-furred cleft, [vdepth] and [vloose].`],
+  cards: []
+});
+
+FS.species("lion", {
+  label: "lion-morph", labelF: "lioness",
+  endow: {"cockLen":7,"vagDepth":6,"vagLoose":2},
+  shape: {"girth":0.2,"ball":0.22,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","tail","arms","lowerBody","genitals"],
+  form: { name: "Lion-morph", species: "lion", height: 185, build: "muscular",
+    dimorph: { head: { masc: "lion_maned", fem: "lion" } },   // the mane reads strongly masc: presentation can fight the body (femMod)
+    parts: { head: "lion", covering: "lion", arms: "lion", lowerBody: "lion", tail: "lion", wings: "none" },
+    desc: "(placeholder) Broad, tawny and heavy-pawed. The mane is picked by a masc presentation." },
+  relieve: {
+    cock: ["[x](placeholder) You take your lion cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
+    pussy: ["[x](placeholder) You work your lion pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
+    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
+    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/otter.js";
@@ -1965,14 +2112,6 @@ FS.genitals("stag", {
   cards: ["Show Off"]
 });
 
-// Equine genitals set (used by the Gloryhole's "picky equine" outcome): sheath and flare, with balls.
-FS.organ("cock", "equine", { color: "mottled black", name: "equine cock", noun: "cock", species: "stag", tags: ["cock", "male", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine cock in a sheath, [cockadj], flaring at the tip, over heavy balls the size of [ballobj]]`,
-  tf: `[placeholder: your cock is an equine one now: sheath, flare and a heavy pair of balls]` });
-FS.organ("pussy", "equine", { color: "dark", name: "equine pussy", noun: "pussy", species: "stag", tags: ["pussy", "female", "stag"], cards: ["Show Off"],
-  desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] and [vloose]]`,
-  tf: `[placeholder: your pussy is an equine one now, dark-lipped and wide]` });
-
 FS.species("stag", {
   label: "stag", labelF: "doe",
   endow: {"cockLen":11,"vagDepth":9,"vagLoose":3},
@@ -1986,6 +2125,59 @@ FS.species("stag", {
     pussy: ["[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth], hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
     climaxCock: "[x]You come with a deep bugling groan, hips jerking, shot after heavy shot.[|]You finish with a long, low breath.[/x]",
     climaxPussy: "[x]You come with a deep bugling groan, thighs shaking, soaking the ground under you.[|]You finish with a long, low breath.[/x]"
+  }
+});
+CUR_FILE = "content/parts/tanuki.js";
+// The tanuki species: parts, organ types, form preset and relief text. ALL PROSE IS PLACEHOLDER for the Writer (formshift-notes/writer_body_brief.md).
+// Data shapes: docs/BODY_SYSTEM.md section 10.
+
+FS.part("head", "tanuki", { name: "tanuki head", noun: "muzzle", species: "tanuki", tags: ["tanuki", "furred"],
+    desc: `(placeholder) Your face is a round raccoon-dog's face with a dark mask and small round ears.`,
+    tf: `(placeholder) Your face rounds out into a masked tanuki's muzzle.` });
+
+FS.part("covering", "tanuki", { name: "tanuki fur", noun: "fur", color: "grey-brown", species: "tanuki", tags: ["tanuki", "furred"],
+    desc: `(placeholder) Thick grey-brown fur covers you.`,
+    tf: `(placeholder) Thick grey-brown fur grows in.` });
+
+FS.part("arms", "tanuki", { name: "tanuki paws", noun: "paws", species: "tanuki", tags: ["tanuki"],
+    desc: `(placeholder) Your hands are small dark paws with short claws.`,
+    tf: `(placeholder) Your hands shrink into small dark paws.` });
+
+FS.part("lowerBody", "tanuki", { name: "tanuki legs", noun: "legs", species: "tanuki", tags: ["tanuki", "biped"],
+    desc: `(placeholder) You stand on short, sturdy legs with dark paws.`,
+    tf: `(placeholder) Your legs shorten and your feet pad out.` });
+
+FS.part("tail", "tanuki", { name: "ringed tail", noun: "tail", species: "tanuki", tags: ["tanuki", "tailed"],
+    desc: `(placeholder) A thick, ringed tail swings behind you.`,
+    tf: `(placeholder) A thick, ringed tail grows out above your rump.` });
+
+// The tanuki cock type carries the ball swell trait (reusable: any FS.genitals / FS.organ cock may set `swell`; or fx organ balls op swell).
+// swell: { rate: bonus inches of ball size per hour (uncapped), reset: share of the bonus lost on a climax (default 1), settle: share of it made permanent first, stages: [{ at, text }] }
+FS.genitals("tanuki", {
+  m: ["tanuki cock", "cock", ["cock", "male", "tanuki"], `(placeholder) Your tanuki cock is [cockadj] and [girthadj][if balls], over [ballcount] [ballsadj] balls the size of [ballobj][/if].`],
+  f: ["tanuki pussy", "pussy", ["pussy", "female", "tanuki"], `(placeholder) Your tanuki pussy is a neat furred slit, [vdepth] and [vloose].`],
+  cards: [],
+  swell: { rate: 0.012, reset: 1, settle: 0.1, stages: [
+    { at: 1, text: "(placeholder) Your balls feel fuller than they were: a little heavier, a little tighter." },
+    { at: 2.5, text: "(placeholder) Your balls have swollen noticeably; they sit low and heavy, and walking takes some care." },
+    { at: 4, text: "(placeholder) Your balls are swollen and tight, each the size of a fist, and every step makes them swing." },
+    { at: 6, text: "(placeholder) Your balls are huge and aching, too big to hide, pulling at you with every move." },
+    { at: 9, text: "(placeholder) Your balls are enormous, pinning you in place whenever you sit; they need to be emptied." } ] }
+});
+
+FS.species("tanuki", {
+  label: "tanuki-morph",
+  endow: {"cockLen":5,"vagDepth":5,"vagLoose":2},
+  shape: {"girth":0.22,"ball":0.3,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","tail","arms","lowerBody","genitals"],
+  form: { name: "Tanuki-morph", species: "tanuki", height: 160, build: "chubby",
+    parts: { head: "tanuki", covering: "tanuki", arms: "tanuki", lowerBody: "tanuki", tail: "tanuki", wings: "none" },
+    desc: "(placeholder) Round, masked and mischievous. The balls swell (see docs/BODY_SYSTEM.md, Ball swell)." },
+  relieve: {
+    cock: ["[x](placeholder) You take your tanuki cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
+    pussy: ["[x](placeholder) You work your tanuki pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
+    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
+    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/traits.js";
@@ -2070,28 +2262,37 @@ FS.variant("pig_grunt", { base: "pig", organs: { cock: { type: "pigpirate", len:
 CUR_FILE = "content/variants/npcs.js";
 // NPC bodies: every NPC's body is a named variant (base form + overrides), the same schema as the player (docs/BODY_SYSTEM.md).
 // The NPC def points at it with body: { variant }. Hole stretch numbers below carry over the old fit sizes (nums) exactly.
-FS.variant("clydesdale", { base: "human", sex: "m", race: "horse", height: 240, size: "huge", build: "stocky", frame: { stretchA: 0.1, stretchM: 0 }, organs: { cock: { type: "equine", len: 11.25, girth: 2.12 } } }); // placeholder species: no form yet (brandy's call); human-shaped, race label only
-FS.variant("crown_officer", { base: "human", sex: "m", race: "lion", height: 195, size: "average", build: "muscular", frame: { stretchA: 0, stretchM: 0 }, organs: { cock: { len: 6, girth: 1.5 } } }); // placeholder species: no form yet (brandy's call); human-shaped, race label only
+FS.variant("clydesdale", { base: "horse_stallion", height: 240, size: "huge", build: "stocky", frame: { stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 11.25, girth: 2.12 } } });
+FS.variant("crown_officer", { base: "lion_male", height: 195, size: "average", build: "muscular", frame: { stretchA: 0, stretchM: 0 }, organs: { cock: { len: 6, girth: 1.5 } } });
 FS.variant("krayne", { base: "human", sex: "m", race: "heron", height: 200, size: "average", build: "lean", frame: { stretchA: -0.1, stretchM: -0.2 }, organs: { cock: { len: 5, girth: 1.2 } } }); // placeholder species: no form yet (brandy's call); human-shaped, race label only
 FS.variant("lantern_fixer", { base: "goblin", sex: "f", height: 105, size: "tiny", build: "wiry", frame: { stretchV: 0, stretchA: 0.05, stretchM: 0 } });
 FS.variant("marrow", { base: "seal", sex: "f", height: 185, size: "large", build: "chubby", frame: { stretchV: 0.4, stretchA: 0.04, stretchM: 0.08 } });
-FS.variant("nuki", { base: "human", sex: "m", race: "tanuki", size: "small", frame: { stretchA: -0.02, stretchM: 0 }, organs: { cock: { girth: 1.5 } } }); // placeholder species: no form yet (brandy's call); human-shaped, race label only
+FS.variant("nuki", { base: "tanuki_male", size: "small", frame: { stretchA: -0.02, stretchM: 0 }, organs: { cock: { girth: 1.5 } } });
 FS.variant("otter_deckhand", { base: "otter", sex: "m", height: 160, size: "small", build: "wiry", frame: { stretchA: -0.02, stretchM: 0 }, organs: { cock: { len: 6.25, girth: 1.5 } } });
 FS.variant("perryn_local", { base: "human", sex: "m", height: 175, size: "average", build: "stocky", frame: { stretchA: 0, stretchM: 0 }, organs: { cock: { len: 6, girth: 1.5 } } });
-FS.variant("retriever", { base: "human", sex: "m", race: "dog", height: 180, size: "average", build: "muscular", frame: { stretchA: 0.2, stretchM: 0.3 }, organs: { cock: { type: "canine", len: 7, girth: 1.9 } } }); // placeholder species: no form yet (brandy's call); human-shaped, race label only
+FS.variant("retriever", { base: "dog_male", height: 180, size: "average", build: "muscular", frame: { stretchA: 0.2, stretchM: 0.3 }, organs: { cock: { len: 7, girth: 1.9 } } });
 FS.variant("rughar", { base: "human", sex: "m", origin: "orc", height: 230, size: "huge", build: "muscular", frame: { stretchA: 0.23, stretchM: 0.12 }, organs: { cock: { len: 8.75, girth: 2.25 } } });
-FS.variant("tanuki_porter", { base: "human", sex: "m", race: "tanuki", size: "small", frame: { stretchA: -0.02, stretchM: 0 }, organs: { cock: { girth: 1.38 } } }); // placeholder species: no form yet (brandy's call); human-shaped, race label only
+FS.variant("tanuki_porter", { base: "tanuki_male", size: "small", frame: { stretchA: -0.02, stretchM: 0 }, organs: { cock: { girth: 1.38 } } });
 FS.variant("trixie", { base: "goblin", build: "soft", sex: "f", height: 124, size: "tiny", frame: { ass: 9, hips: 9, stretchV: 0, stretchA: 0.05, stretchM: 0 }, organs: { breasts: 5 }, pro: "she", libido: 95, traits: ["goblin_breeder"], bodyStats: { might: -10, grace: 15, will: -15, charm: 15, luck: 10 } });
 FS.variant("alyssa", { base: "fennec", build: "soft", sex: "f", height: 94, size: "tiny", frame: { ass: 7, hips: 7, stretchV: 0.68, stretchA: 0.24, stretchM: 0.18 }, organs: { breasts: 4, pussy: { type: "fennec_vulpine" } }, pro: "she", libido: 70, traits: ["vixen_heat", "small_paws", "gold_ring"], bodyStats: { wit: 20, charm: 15, might: -20, will: -10 } });
 FS.variant("mudge", { base: "gnoll", build: "obese", sex: "m", height: 190, size: "large", frame: { ass: 10, stretchA: 0.36, stretchM: 0.24 }, organs: { cock: { girth: 1.68 } }, pro: "he", libido: 75, traits: ["stank", "pithair", "butthair", "slob"], bodyStats: { might: 25, will: 10, wit: -20, grace: -10, charm: -15 } });
+CUR_FILE = "content/variants/species.js";
+// Generic bodies for the TF-able species (docs/BODY_SYSTEM.md): a base for NPCs and foes of that species, one per sex. Dimorphic species carry their sexed head
+// part here, because a variant is a fixed body (goals pick it by femininity instead, via the form's `dimorph`).
+FS.variant("horse_stallion", { base: "horse", sex: "m", parts: { head: "horse_stallion" } });
+FS.variant("horse_mare", { base: "horse", sex: "f" });
+FS.variant("lion_male", { base: "lion", sex: "m", parts: { head: "lion_maned" } });
+FS.variant("lion_female", { base: "lion", sex: "f" });
+FS.variant("tanuki_male", { base: "tanuki", sex: "m" });
+FS.variant("tanuki_female", { base: "tanuki", sex: "f" });
+FS.variant("dog_male", { base: "dog", sex: "m" });
+FS.variant("dog_female", { base: "dog", sex: "f" });
 CUR_FILE = "content/goals/cowgirl.js";
-// The cowgirl TF (fx { k: "cowgirl", n }, cards, the herd's losses): bull parts first-come, then a cow pussy (once two cow parts are in) that replaces
-// any cock, a softer, heavier frame, wide hips, big breasts and a big ass, and height. Pick mode chooses among ANY open step, so the areas mix.
+// The cowgirl TF (fx { k: "cowgirl", n }, cards, the herd's losses): bull parts first-come, then (gender target, once two cow parts are in) a cow pussy and no cock or balls, a softer, heavier frame, wide hips, big breasts and a big ass, and height. Pick mode chooses among ANY open step, so the areas mix.
 // Once female with four cow parts, the herd's idea of you wins: she/her, once per body. Engine: src/goals.js; docs/BODY_SYSTEM.md
 FS.goal("cowgirl", { template: "bull", pickFrom: 99,
+  gender: { if: { spGte: ["bull", 2] }, cocks: 0, pussy: true, balls: false, breastRows: 1 },   // pushes toward girl (generated steps g_pussy, g_nocock, g_noballs); docs/BODY_SYSTEM.md "Gender targets"
   steps: [
-    { id: "cowpussy", if: { spGte: ["bull", 2] }, organ: { op: "add", what: "pussy", type: "bull" } },
-    { id: "nocock", if: { spGte: ["bull", 2], hasPussy: true }, organ: { op: "remove", what: "cock", which: "all" } },
     { id: "soft", grow: { what: "tone", n: -2, to: 25 } },
     { id: "heavy", grow: { what: "weight", n: 1, to: 55 } },
     { id: "hips", grow: { what: "hips", n: 1, to: 9 } },
@@ -2102,6 +2303,22 @@ FS.goal("cowgirl", { template: "bull", pickFrom: 99,
     { id: "cowpro", free: true, once: true, if: { spGte: ["bull", 4], gender: "female" },
       fx: [{ k: "pro", pro: "she", text: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl." }] }
   ] });
+CUR_FILE = "content/goals/dog.js";
+// TF goal "dog": parts, organ types and colours of the dog form, in TF_PRIORITY order (src/goals.js). Template only.
+// Add `gender: "male" | "female" | {...}` or `steps: [...]` here to push the path somewhere specific (docs/BODY_SYSTEM.md "Goals", "Gender targets").
+FS.goal("dog", { template: "dog" });
+CUR_FILE = "content/goals/horse.js";
+// TF goal "horse": parts, organ types and colours of the horse form, in TF_PRIORITY order (src/goals.js). Dimorphic (head: stallion by masc presentation, via form.dimorph); no gender push, so a mane / stallion head can sit on any body.
+// Add `gender: "male" | "female" | {...}` or `steps: [...]` here to push the path somewhere specific (docs/BODY_SYSTEM.md "Goals", "Gender targets").
+FS.goal("horse", { template: "horse" });
+CUR_FILE = "content/goals/lion.js";
+// TF goal "lion": parts, organ types and colours of the lion form, in TF_PRIORITY order (src/goals.js). Dimorphic (head: mane by masc presentation, via form.dimorph); no gender push, so the mane can sit on a feminine body (presentation fights the body).
+// Add `gender: "male" | "female" | {...}` or `steps: [...]` here to push the path somewhere specific (docs/BODY_SYSTEM.md "Goals", "Gender targets").
+FS.goal("lion", { template: "lion" });
+CUR_FILE = "content/goals/tanuki.js";
+// TF goal "tanuki": parts, organ types and colours of the tanuki form, in TF_PRIORITY order (src/goals.js). Template only: the tanuki cock type brings the ball swell trait with it (content/parts/tanuki.js).
+// Add `gender: "male" | "female" | {...}` or `steps: [...]` here to push the path somewhere specific (docs/BODY_SYSTEM.md "Goals", "Gender targets").
+FS.goal("tanuki", { template: "tanuki" });
 CUR_FILE = "content/cards/base.js";
 // Ordinary cards: the 10-slot baseline (Strike x5, Guard x3, Flirt, Focus) and the part / rule signature cards that replace slots in it.
 // One card is played per turn, so each card is worth a whole turn. Fields: text, fx, replaces (card id or list: the slot it takes; else a spare Strike or Guard),
@@ -4552,6 +4769,9 @@ const MIGRATIONS = [
       const F = s.flags || {}; ["retriever_took", "clydesdale_took"].forEach(k => { if (F[k] && !String(F[k]).includes(":")) F[k] = legacyOrganRef(F[k]); });
     } finally { state = prev; }
     return s; } },
+  { from: 38, note: "v0.22: femininity (c.fem offset, derived score) and ball swell (balls.swell / bonus): old bodies get the defaults; the Gloryhole equine / canine organ types now belong to the horse / dog species; swap and foe bodies included", run: s => {
+    saveBodies(s).forEach(c => { if (c.fem == null) c.fem = 0; const B = c.organs && c.organs.balls; if (B && (B.bonus == null)) B.bonus = 0; });
+    return s; } },
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // LEGACY (migration 29 only, old-shape bodies): the v0.13 body numbers and their defaults. validate uses fixOrgans.
@@ -4672,10 +4892,11 @@ function resolveSpec(spec) {
 }
 const round1 = n => Math.round(n * 10) / 10;
 const shapeOfType = type => { const D = ORGANS.cock[type]; return (D && D.shape) || GENITAL_SHAPE[(D || {}).species] || GENITAL_SHAPE.human; };
-const cockTypeFor = sp => (ORGANS.cock[sp] ? sp : "human"), pussyTypeFor = sp => (ORGANS.pussy[sp] ? sp : "human");
+const cockTypeFor = sp => (SPECIES_ORGAN[sp] && SPECIES_ORGAN[sp].cock) || (ORGANS.cock[sp] ? sp : "human"), pussyTypeFor = sp => (SPECIES_ORGAN[sp] && SPECIES_ORGAN[sp].pussy) || (ORGANS.pussy[sp] ? sp : "human");
 function newCock(type, o) { o = o || {}; const B = ENDOW_BASE[(ORGANS.cock[type] || {}).species] || ENDOW_BASE.human, len = o.len != null ? o.len : B.cockLen;
   const ck = { type, len, girth: o.girth != null ? o.girth : round1(len * shapeOfType(type).girth) }; if (o.color) ck.color = o.color; return ck; }
-function newBalls(ck, o) { o = o || {}; return Object.assign({ count: 2, size: round1((ck ? ck.len * shapeOfType(ck.type).ball : 1.7)) }, o); }
+function newBalls(ck, o) { o = o || {}; const sw = ck && (organDef("cock", ck.type) || {}).swell;   // a cock type may carry a swell trait (tanuki)
+  return Object.assign({ count: 2, size: round1((ck ? ck.len * shapeOfType(ck.type).ball : 1.7)) }, sw ? { swell: JSON.parse(JSON.stringify(sw)) } : {}, o); }
 function newPussy(type, o) { o = o || {}; const B = ENDOW_BASE[(ORGANS.pussy[type] || {}).species] || ENDOW_BASE.human; return Object.assign({ type, depth: B.vagDepth, loose: B.vagLoose }, o, { type: o.type || type }); }
 // The organs a spec asks for: the sex preset for the form's species, then the spec's organ patches.
 //   organs.cocks: [..] replaces the list; organs.cock: patch (or add) the primary; organs.balls / pussy: patch, or null for none; organs.breasts: row-0 cups;
@@ -4714,6 +4935,7 @@ function makeCreature(o0) {
   if (o.colors) c.colors = Object.assign({}, o.colors);
   if (o.capMods) c.capMods = Object.assign({}, o.capMods);
   if (o.variant) c.variant = o.variant;
+  if (o.fem != null) c.fem = o.fem;   // the stored femininity offset (femOf)
   if (o.race) c.race = o.race;
   if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName; if (o.bodyStats) c.bodyStats = Object.assign({}, o.bodyStats);
   if (o.size && SIZE_IDX[o.size] != null) c.sizeCat = o.size;   // an NPC / enemy body may pin its size category instead of reading its height
@@ -4746,10 +4968,42 @@ function sexWords(c) { const ks = cocksOf(c), out = [];
 const countWord = n => (["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n));
 function genderOf(c) { const k = hasCock(c), p = !!pussyOf(c); return k && p ? "herm" : k ? "male" : p ? "female" : "neuter"; }
 // Legacy two-way sex ("m" | "f") for orientation, pronoun defaults and foe sex: a pussy reads "f" (herms included), else "m". Prefer genderOf in new code.
-function sexOf(c) { return pussyOf(c) ? "f" : "m"; }
+// Legacy two-way "sex" (m / f): one organ kind decides it; a herm or a body with neither goes by presentation (femOf). Attraction does NOT use this: it scores femOf.
+function sexOf(c) { const k = hasCock(c), p = !!pussyOf(c); return k && !p ? "m" : p && !k ? "f" : femOf(c) < 0 ? "m" : "f"; }
 function girthOf(c, i) { const k = cockOf(c, i); return k ? round1(k.girth) : 0; }
 function flareOf(c, i) { const k = cockOf(c, i); if (!k) return 0; const s = shapeOfType(k.type); return s.flare > 1 ? round1(k.girth * s.flare) : 0; }
-function ballOf(c) { const b = ballsOf(c); return b ? round1(b.size) : 0; }
+function ballOf(c) { const b = ballsOf(c); return b ? round1(b.size + (b.bonus || 0)) : 0; }   // base size plus any swell bonus (balls.swell)
+// ---- femininity: -100 (masc) .. +100 (fem), derived (see FEM in constants.js). Stored: only the offset c.fem. femMod fields: parts, organ types, traits, curses, gear `equip`.
+function femOf(c) {
+  const O = organsOf(c), b = c.body || {}; let v = c.fem || 0;
+  if (O.cocks.length) v += FEM.cock; if (O.pussy) v += FEM.pussy; if (ballsOf(c)) v += FEM.balls;
+  v += Math.min(bustSize(c) * FEM.bustPer, FEM.bustMax) + FEM.bustFlat;
+  v += ((b.hips != null ? b.hips : FEM.hipsBase) - FEM.hipsBase) * FEM.hipsPer + ((b.ass != null ? b.ass : FEM.assBase) - FEM.assBase) * FEM.assPer + ((b.tone != null ? b.tone : FEM.toneBase) - FEM.toneBase) * FEM.tonePer;
+  const mod = d => { v += (d && d.femMod) || 0; };
+  VISIBLE.forEach(s => mod(c.parts && PARTS[s][c.parts[s]])); ["torso", "chest", "ass"].forEach(s => mod(PARTS[s][partOf(c, s)]));
+  mod(organDef("cock", (cockOf(c) || {}).type)); mod(organDef("pussy", (pussyOf(c) || {}).type)); mod(organDef("breasts", (rowsOf(c)[0] || {}).type));
+  (c.traits || []).forEach(t => mod(TRAITS[t])); (c.curses || []).forEach(id => mod(CURSES[id])); wornGear(c).forEach(g => mod(ITEMS[g.id].equip));   // (not wearSources: it calls derive, which calls femOf)
+  return Math.round(clamp(v, -100, 100));
+}
+const presentationOf = c => { const f = femOf(c); return f <= -FEM_THRESHOLD ? "m" : f >= FEM_THRESHOLD ? "f" : "n"; };   // m | n | f: what the body reads as
+const presentedPro = c => ({ m: "he", f: "she", n: "they" })[presentationOf(c)];
+const femWord = f => FEM_WORDS.find(r => f < r[0])[1];
+const femRange = (f, r) => !r || ((r.gte == null || f >= r.gte) && (r.gt == null || f > r.gt) && (r.lte == null || f <= r.lte) && (r.lt == null || f < r.lt));
+// ---- ball swell (an organ trait, balls.swell = { rate, reset, settle, stages }, reusable by any species / variant / effect):
+//   the balls gain `rate` inches of bonus per hour (balls.bonus, uncapped) until a climax; a climax makes `settle` of the bonus permanent (size) and loses `reset` of it (default all).
+//   stages: [{ at, text }] one-time lines as the bonus first passes `at` inches (balls.stage = how many were shown). Ticked from advance (player), reset from onClimax.
+function swellTick(c, h) {
+  const B = ballsOf(c), S = B && B.swell; if (!S || !(h > 0)) return;
+  B.bonus = (B.bonus || 0) + S.rate * h;
+  const st = S.stages || []; let n = B.stage || 0;
+  while (n < st.length && B.bonus >= st[n].at) { if (c === state.player && st[n].text) log("*" + prose(st[n].text, { c }) + "*"); n++; }
+  B.stage = n;
+}
+function swellReset(c) {
+  const B = ballsOf(c), S = B && B.swell; if (!S || !B.bonus) return;
+  B.size = round1(B.size + B.bonus * (S.settle || 0)); B.bonus = Math.max(0, B.bonus * (1 - (S.reset == null ? 1 : S.reset)));
+  B.stage = 0; if (c === state.player && S.resetText !== null) log("*" + prose(S.resetText || US.swellReset, { c }) + "*");
+}
 function shapeOf(c) { const k = cockOf(c); return shapeOfType(k ? k.type : "human"); }
 // which: "first" (default) | "all" | "smallest" | "largest" | "random" | an index; with a type filter "other" picks one not of that type
 function whichIdx(list, which, notType) {
@@ -4834,6 +5088,7 @@ function setCockType(c, which, type, quiet) {
   if (!organDef("cock", type)) return false; const O = c.organs, idx = whichIdx(O.cocks, which || "other", which === "all" || which == null || which === "other" ? type : null);
   if (!idx.length || blockedByLock(c, "cock", O.cocks[idx[0]].type, quiet)) return false;
   idx.forEach(i => { O.cocks[i].type = type; delete O.cocks[i].color; });   // a type change keeps the numbers (no species rebase)
+  { const sw = organDef("cock", type).swell; if (sw && O.balls && !O.balls.swell) O.balls.swell = JSON.parse(JSON.stringify(sw)); }   // the type's swell trait comes with it
   if (c.deck && typeof deckOnGain === "function") deckOnGain(c, "cock", type);
   organSay(c, quiet, organDef("cock", type).tf); organDone(c); return true;
 }
@@ -4856,9 +5111,10 @@ function addBalls(c, o, quiet) {
   o = o || {}; const O = c.organs;
   if (!O.cocks.length) { organSay(c, quiet, US.ballsNeedCock); return false; }   // balls need a cock
   if (O.balls || blockedByLock(c, "balls", null, quiet)) return false;
-  O.balls = newBalls(O.cocks[0], pickObj(o, ["count", "size", "type"])); organSay(c, quiet, US.organGain("balls", "", O.balls.count)); organDone(c); return true;
+  O.balls = newBalls(O.cocks[0], pickObj(o, ["count", "size", "type", "swell"])); organSay(c, quiet, US.organGain("balls", "", O.balls.count)); organDone(c); return true;
 }
 function removeBalls(c, quiet) { const O = c.organs; if (!O.balls || blockedByLock(c, "balls", null, quiet)) return false; O.balls = null; organSay(c, quiet, US.organLose("balls", "", 0)); organDone(c); return true; }
+function setSwell(c, sw, quiet) { const B = ballsOf(c); if (!B) return false; if (sw) B.swell = JSON.parse(JSON.stringify(sw)); else { delete B.swell; delete B.bonus; delete B.stage; } organDone(c); return true; }   // fx organ { what: "balls", op: "swell", swell: {...} | null }
 function addBreastRow(c, o, quiet) { o = o || {}; const R = c.organs.breastRows; R.push(Object.assign({ size: o.size != null ? o.size : Math.max(1, (R[R.length - 1].size || 0) - 1) }, o.type ? { type: o.type } : {}));
   organSay(c, quiet, US.organGain("breasts", "", R.length)); organDone(c); return true; }
 function removeBreastRow(c, which, quiet) { const R = c.organs.breastRows; if (R.length < 2) return false; const i = typeof which === "number" && which > 0 ? which : R.length - 1; R.splice(i, 1);
@@ -4870,7 +5126,7 @@ function organFx(c, f, quiet) {
   const w = f.what, op = f.op || "add";
   if (w === "cock") return op === "add" ? addCock(c, f, quiet) : op === "remove" ? removeCock(c, f.which, quiet) : setCockType(c, f.which, f.type, quiet);
   if (w === "pussy") return op === "add" ? addPussy(c, f, quiet) : op === "remove" ? removePussy(c, quiet) : setPussyType(c, f.type, quiet);
-  if (w === "balls") return op === "add" ? addBalls(c, f, quiet) : op === "remove" ? removeBalls(c, quiet) : false;
+  if (w === "balls") return op === "add" ? addBalls(c, f, quiet) : op === "remove" ? removeBalls(c, quiet) : op === "swell" ? setSwell(c, f.swell, quiet) : false;
   if (w === "breasts") return op === "add" ? addBreastRow(c, f, quiet) : op === "remove" ? removeBreastRow(c, f.which, quiet) : setBreastType(c, f.which, f.type, quiet);
   return false;
 }
@@ -4891,6 +5147,8 @@ function growValue(c, what, which) {
     case "anal": return analLoose(c);
     case "height": return derive(c).heightCm;
     case "belly": return bellyOf(c);
+    case "fem": return femOf(c);
+    case "swell": return b && ballsOf(c) ? ballsOf(c).bonus || 0 : 0;
     default: return b[what] || 0;
   }
 }
@@ -5072,6 +5330,8 @@ function derive(c) {
   O.cocks.forEach(k => once("cock", k.type)); if (O.pussy) once("pussy", O.pussy.type); if (ballsOf(c)) once("balls", O.balls.type); (O.breastRows || []).forEach(r => once("breasts", r.type));
   const g = genderOf(c); tags.add(g);   // male | female | herm | neuter
   if (O.cocks.length) tags.add("cock"); if (O.cocks.length > 1) { tags.add("multicock"); tags.add("multi"); }
+  { const fm = femOf(c); tags.add(fm <= -FEM_THRESHOLD ? "masc" : fm >= FEM_THRESHOLD ? "femme" : "andro"); }   // what the body reads as (femininity score)
+  if (ballsOf(c) && ballsOf(c).bonus > 0.2) tags.add("swelling");   // balls swell is running
   if (O.pussy) tags.add("pussy"); if (ballsOf(c)) tags.add("balls"); if ((O.breastRows || []).length > 1) tags.add("multirow");
   (c.traits || []).forEach(t => { tags.add(t); ((TRAITS[t] || {}).tags || []).forEach(x => tags.add(x)); });   // body traits read as tags: [if stank], { tag: "stank" }
   (c.curses || []).forEach(id => { const C = CURSES[id]; if (C && C.bodyTags && (!C.needTag || tags.has(C.needTag))) C.bodyTags.forEach(t => tags.add(t)); });   // lasting effects that read as tags (src/wear.js)
@@ -5145,6 +5405,8 @@ function checkCond(k, c) {
   if (k.notPart && partOf(c, k.notPart[0]) === k.notPart[1]) return false;
   // body model (docs/BODY_SYSTEM.md): gender, organs and any growable number (growValue): { measure: { weight: { gte: 50, lt: 80 }, cock: { gte: 10 } } }
   if (k.gender && !arr(k.gender).includes(genderOf(c))) return false;
+  if (k.fem && !femRange(femOf(c), k.fem)) return false;   // { fem: { gte: 25 } } / { lt: -20 }: the femininity score
+  if (k.prefers && !femRange(femOf(c), typeof k.prefers === "string" ? ORIENT_FEM[k.prefers] : k.prefers)) return false;   // a lean word (masc fem andro men women both) or a range, on your score
   if (k.hasBalls != null && !!ballsOf(c) !== !!k.hasBalls) return false;
   if (k.cockType && !cocksOf(c).some(x => arr(k.cockType).includes(x.type))) return false;   // any cock of this type
   if (k.notCockType && !cocksOf(c).some(x => !arr(k.notCockType).includes(x.type))) return false;   // a cock that is NOT this type (something to convert)
@@ -5176,7 +5438,7 @@ function checkCond(k, c) {
     if (k.stocksOpen != null && !!stocksPrisoner() !== !!k.stocksOpen) return false; }   // stocksOpen: someone is still left to put in the stocks
   if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
   if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;
-  // presentation and parts (NPC preferences use these): presents masc | fem | andro (presentationOf, src/swap.js); hasCock / hasPussy true or false
+  // presentation and parts (NPC preferences use these): presents masc | fem | andro (presentationOf from the femininity score), fem {gte,lt..}, prefers <lean | range>; hasCock / hasPussy true or false
   if (k.presents != null && ({ m: "masc", f: "fem", n: "andro" })[presentationOf(c)] !== k.presents) return false;
   if (k.hasCock != null && derive(c).tags.has("cock") !== !!k.hasCock) return false;
   if (k.hasPussy != null && derive(c).tags.has("pussy") !== !!k.hasPussy) return false;
@@ -5328,17 +5590,37 @@ const maxLust = c => Math.max(1, ((c && c.traits && traitRule(c, "maxLust")) || 
 //   step flags: free (runs whenever open, does not use up the limit), once (per body), extra (not needed for "complete")
 // FS.goal(id, { template, steps, limit, failsafe, onComplete, overdose }): template = a form or variant id whose parts / organ types / colours / sizes
 // become steps first (in TF_PRIORITY order), then `steps`. Every form and variant is also a goal by its own id (template only).
+//   gender: a target organ configuration pushed by generated steps (GENDER_TARGETS / genderSteps below); `dimorph` on a form picks sexed parts by femininity.
 //   limit [2, 3]: like CoC initTransformation: 1 change, +1 for each roll of 1-in-N that hits (item mode). failsafe: a hook when an item changed nothing.
 //   onComplete / overdose: OPT-IN hooks { cond, chance, text, fx, flag, scene, badEnd }: onComplete fires on the use that completes the goal,
 //   overdose on a use when it was already complete. No goal has a default bad end (brandy t163u).
 // Two run modes: "item" (CoC: steps in order, each rolls its chance, up to the limit, failsafe if nothing) and "pick" (events, cards, pressure, the old
 // { tf, form, n }: exactly n changes, each picked among the first 3 open steps; chances ignored). Both are held to TF_STEP_MAX changes.
+// Gender target (goal / form / variant field `gender`): the organ configuration the goal pushes toward, as ordinary steps (so limit, chance, pickFrom and failsafe all apply).
+//   gender: "male" | "female" | "herm" | "neuter"  or  { if, cocks: n, pussy: bool, balls: bool, breastRows: min, cockType, pussyType, chance }
+//   cocks is the exact count wanted (0 = none), pussy / balls true or false, breastRows a minimum. Types default to the template species' own. `if` guards every generated step.
+//   A cock is only removed once a wanted pussy exists (no neuter half-way), and balls only ever follow a cock.
+const GENDER_TARGETS = { male: { cocks: 1, pussy: false, balls: true, breastRows: 1 }, female: { cocks: 0, pussy: true, balls: false, breastRows: 1 }, herm: { cocks: 1, pussy: true, balls: true, breastRows: 1 }, neuter: { cocks: 0, pussy: false, balls: false, breastRows: 1 } };
+function genderSteps(g, sp) {
+  g = typeof g === "string" ? GENDER_TARGETS[g] : g; if (!g) return [];
+  const ct = g.cockType || cockTypeFor(sp), pt = g.pussyType || pussyTypeFor(sp), wantP = g.pussy === true, steps = [], base = g.if || {}, add = (id, st, extra) => steps.push(Object.assign({ id: "g_" + id, if: Object.assign({}, base, extra || {}) }, g.chance != null ? { chance: g.chance } : {}, st));
+  if (wantP) add("pussy", { organ: { op: "add", what: "pussy", type: pt } });
+  if (g.pussy === false) add("nopussy", { organ: { op: "remove", what: "pussy" } });
+  if (g.cocks === 0) add("nocock", { organ: { op: "remove", what: "cock", which: "all" } }, wantP ? { hasPussy: true } : null);
+  else if (g.cocks > 0) { add("cock", { organ: { op: "add", what: "cock", type: ct, max: g.cocks } }); add("fewercocks", { organ: { op: "remove", what: "cock", which: "last" } }, { measure: { cocks: { gt: g.cocks } } }); }
+  if (g.balls === false) add("noballs", { organ: { op: "remove", what: "balls" } });
+  if (g.balls === true) add("balls", { organ: { op: "add", what: "balls" } });
+  if (g.breastRows > 1) add("rows", { organ: { op: "add", what: "breasts", max: g.breastRows } });
+  return steps;
+}
 const GOAL_CACHE = {};
 function templateSteps(id) {
   const V = VARIANTS[id], spec = V ? resolveSpec({ variant: id }) : { form: id }, F = FORMS[spec.form]; if (!F) return [];
   const sp = F.species, own = V ? spec : {}, op = own.parts || {}, steps = [];
   const order = (TF_PRIORITY[sp] || VISIBLE.concat(["genitals"])).slice(); if (!order.includes("genitals")) order.push("genitals");
+  const dim = F.dimorph || {};   // dimorph: { slot: { masc: id, fem: id } } picks by the body's femininity at the time (docs/BODY_SYSTEM.md); an explicit variant part wins
   order.forEach(slot => {
+    if (dim[slot] && !op[slot]) { const D = dim[slot]; steps.push({ id: slot + "_masc", if: { fem: { lt: 0 } }, set: { slot, id: D.masc } }, { id: slot + "_fem", if: { fem: { gte: 0 } }, set: { slot, id: D.fem } }); return; }
     if (slot === "genitals") {
       const ct = (own.organs && own.organs.cock && own.organs.cock.type) || cockTypeFor(sp), pt = (own.organs && own.organs.pussy && own.organs.pussy.type) || pussyTypeFor(sp);
       if (organDef("cock", ct)) steps.push({ id: "cocktype", organ: { op: "type", what: "cock", type: ct, which: "other" } });
@@ -5349,6 +5631,7 @@ function templateSteps(id) {
     const pick = !op[slot] && F.partOdds && F.partOdds[slot] && F.partOdds[slot].length ? F.partOdds[slot] : target ? [{ id: target, w: 1 }] : null;
     if (pick) steps.push({ id: slot, set: { slot, pick } });
   });
+  steps.push(...genderSteps(own.gender || F.gender, sp));
   if (V) {   // a variant also aims at its own colours and the sizes it sets
     Object.keys(own.colors || {}).forEach(w => steps.push({ id: "color_" + w, color: { what: w, value: own.colors[w] } }));
     const to = (what, v, n) => { if (v != null) steps.push({ id: "grow_" + what, grow: { what, n, to: v } }); };
@@ -5361,7 +5644,8 @@ function templateSteps(id) {
 function goalOf(id) {
   if (GOAL_CACHE[id]) return GOAL_CACHE[id];
   const G = GOALS[id] || ((FORMS[id] || VARIANTS[id]) ? { template: id } : null); if (!G) return null;
-  return (GOAL_CACHE[id] = Object.assign({}, G, { id, steps: (G.template ? templateSteps(G.template) : []).concat(G.steps || []) }));
+  const tf = G.template && (FORMS[G.template] || VARIANTS[G.template]) ? (FORMS[G.template] || FORMS[resolveSpec({ variant: G.template }).form]).species : "human";
+  return (GOAL_CACHE[id] = Object.assign({}, G, { id, steps: (G.template ? templateSteps(G.template) : []).concat(G.gender ? genderSteps(G.gender, tf) : [], G.steps || []) }));
 }
 const goalNum = n => (Array.isArray(n) ? n[0] + randInt(n[1] - n[0] + 1) : n);
 // Is a step open (would it change something)? Chance is not rolled here.
@@ -5472,7 +5756,7 @@ function feelStat(c, s) { (c.curses || []).forEach(id => { const k = CURSES[id];
 // One per moment: a lust loss and the loss scene right after it count once.
 function onClimax(c, why) {
   if (c !== state.player) return; const key = state.clock + ":" + state.turnCount; if (state.lastClimax === key) return; state.lastClimax = key;
-  hexSpread(c);
+  hexSpread(c); swellReset(c);   // a climax shrinks swollen balls back (balls.swell)
 }
 // ---- levels and XP (both belong to the body: a swap trades them). Placeholder curve: XP_BASE at level 1, XP_STEP more per level.
 const xpNeed = lv => XP_BASE + XP_STEP * ((lv || 1) - 1);
@@ -5521,6 +5805,7 @@ function advance(h) {
   if (state.mode === "combat" || !h) return;
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
+  swellTick(p, h);   // balls with a swell trait grow by the hour
   { const b = p.body, A = p.organs.anus; while (A.loose > ANAL_LIMITS[0] && state.clock - (A.t || 0) >= ANAL_RECOVER_H) { A.loose--; A.t = (A.t || 0) + ANAL_RECOVER_H; }
     while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
@@ -5614,17 +5899,20 @@ function addStat(s, n, quiet) {
 function checkChance(stat, dc) { return clamp((CHECK_DIE + 1 - (dc - statOf(state.player, stat))) / CHECK_DIE, 0, 1); }   // d100 + stat >= dc
 function rollCheck(stat, dc) { feelStat(state.player, stat); const roll = randInt(CHECK_DIE) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
 // ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
-function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
-  if (!sex) return null;
-  const kk = c.kinks || [];
-  if (kk.includes("straight")) return sex !== sexOf(c);
-  if (kk.includes("gay")) return sex === sexOf(c);
-  const o = c.orient; return o === "both" || (o === "men" && sex === "m") || (o === "women" && sex === "f");
+// target: a body (scored by femOf), a femininity number, "m" / "f" (the old checks: FEM_OF_SEX), or null (unsexed: neutral -> null).
+// Orientation men / women / both map onto ranges of the target's score (ORIENT_FEM); the straight / gay kinks compare the target with YOUR own presentation side.
+function attractedTo(c, target) {
+  if (target == null) return null;
+  const f = typeof target === "object" ? femOf(target) : typeof target === "number" ? target : FEM_OF_SEX[target]; if (f == null) return null;
+  const kk = c.kinks || [], mine = femOf(c) < 0 ? ORIENT_FEM.men : ORIENT_FEM.women, other = femOf(c) < 0 ? ORIENT_FEM.women : ORIENT_FEM.men;
+  if (kk.includes("straight")) return femRange(f, other);
+  if (kk.includes("gay")) return femRange(f, mine);
+  return femRange(f, ORIENT_FEM[c.orient] === undefined ? null : ORIENT_FEM[c.orient]);
 }
-// The sex attraction reads off a body (a foe's or an NPC's): "m" | "f" (sexOf, herms read "f"), null when it has no genitals at all.
-const foeSexOf = b => (b && b.organs && genderOf(b) !== "neuter" ? sexOf(b) : null);
+// A foe's / NPC's side for kink-line lookups (K.lines.m / .f): "m" or "f" by its score, null without a body.
+const foeSexOf = b => (b && b.organs ? (femOf(b) < 0 ? "m" : "f") : null);
 function orientMult(c, foeBody) {   // an imposed orientation kink doubles the swing
-  const a = attractedTo(c, foeSexOf(foeBody)), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
+  const a = attractedTo(c, foeBody || null), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
   return a === null ? 1 : a ? 1 + ORIENT_MULT * k : 1 - ORIENT_MULT * k;
 }
 // ---------------------------------------------------------------- records (v0.7: ONE record)
@@ -5812,7 +6100,8 @@ function giveTamFund(n) {
 }
 // NPC preference (npc field attracted: a cond on YOUR body, e.g. { presents: "masc" } or { hasCock: true }): when it fails, the NPC's affection
 // and lust never rise from what you do (losses still land). Cond npcWants: "<npc>" and prose [if wants] / [if wants:<npc>] read it.
-const npcWants = (id, c) => { const d = npcDef(id); return !d || !d.attracted || checkCond(d.attracted, c || state.player); };
+// Also `prefers` (a lean word masc / fem / andro / men / women / both, or a range { gte, lte }): scored against YOUR femininity (femOf); both must hold when both are given.
+const npcWants = (id, c) => { const d = npcDef(id); c = c || state.player; return !d || ((!d.attracted || checkCond(d.attracted, c)) && (!d.prefers || checkCond({ prefers: d.prefers }, c))); };
 function npcRec(id) {
   state.npcs = state.npcs || {};
   if (!state.npcs[id]) { const d = npcDef(id) || {};
@@ -5933,6 +6222,7 @@ function condTrue(name, c, first, th) {
     if (p[0] === "blocked" && p.length >= 2) return !!blockedBy(c, last);   // [if blocked:relieve] / [if blocked:cock]: a chastity device or curse shuts that act off
     if (p[0] === "npctag" && p.length >= 2) { const nb = npcBody(p.length >= 3 ? p[1] : curScope().npc); return !!nb && hasTag(nb, last); }   // [if npctag:cock] / [if npctag:<npc>:herm]: the NPC's body tags
     if (p[0] === "gaped" && p.length >= 2) return last === "ass" ? analLoose(c) >= 3 : last === "vag" ? (c.body.gapeV || 0) >= 2 : false;   // [if gaped:ass] / [if gaped:vag]: visibly stretched out right now
+    if (p[0] === "fem" && p.length === 3) return femRange(femOf(c), { [p[1]]: Number(p[2]) });   // [if fem:gte:25] [if fem:lt:-20]: the femininity score (gte gt lte lt)
     if (p[0] === "size" && p.length >= 2) return sizeOf(c).id === last;   // [if size:large]: your size category
     if (p[0] === "sizegte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] >= SIZE_IDX[last];   // [if sizegte:large]: large or bigger
     if (p[0] === "sizelte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] <= SIZE_IDX[last];
@@ -6003,7 +6293,7 @@ function proseTags(s, c, first, th) {
 }
 // Body words for prose: the SAME map for you ([cockadj]) and for the scene's NPC ([npccockadj]); never a number. The primary cock is cocks[0].
 //   [cock] [cocks] [cockcount] [pussy] [sex] [cockadj] [girthadj] [ballsadj] [ballobj] [bustadj] [cup] [rowcount] [assadj] [hipsadj] [bellyadj] [build]
-//   [depthadj] [vdepth] [vloose] [aloose] [mouthadj] [size] [gender] + colours. Old aliases kept: [cocklen] [cockgirth] [flare] [balls].
+//   [depthadj] [vdepth] [vloose] [aloose] [mouthadj] [size] [gender] [presentation] [presentationadj] [ballcount] [balls] ("heavy balls", empty with none) + colours. Old aliases kept: [cocklen] [cockgirth] [flare].
 function bodyWords(c) {
   if (!c || !c.body) return {};
   const k = cockOf(c), P = pussyOf(c), n = cocksOf(c).length, cn = k ? organName("cock", k.type) : "";
@@ -6011,9 +6301,11 @@ function bodyWords(c) {
     bustadj: adjFor("bust", bustSize(c)), cup: cupOf(rowsOf(c)[0].size || 1), rowcount: countWord(rowsOf(c).length), assadj: adjFor("ass", c.body.ass), hipsadj: adjFor("hips", hipsOf(c) - waistOf(c)),
     bellyadj: adjFor("belly", bellyOf(c)), build: buildName(c), depthadj: P ? adjFor("depth", P.depth) : "", vloose: P ? LOOSE_WORDS[P.loose] || "snug" : "", aloose: ANAL_WORDS[analLoose(c)] || "tight",
     mouthadj: adjFor("mouth", holeCap(c, "mouth")), size: sizeOf(c).id, gender: genderOf(c),
+    presentation: FEM_WORD3[presentationOf(c)], presentationadj: femWord(femOf(c)),
+    ballcount: ballsOf(c) ? countWord(ballsOf(c).count || 2) : "", balls: ballsOf(c) ? `${adjFor("ball", ballOf(c))} balls` : "",
     cock: cn, cocks: n > 1 ? `${countWord(n)} ${cn}s` : cn, cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
     sex: k ? (organDef("cock", k.type) || {}).noun || "cock" : P ? (organDef("pussy", P.type) || {}).noun || "pussy" : "groin" };
-  w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.balls = w.ballsadj; w.vdepth = w.depthadj;
+  w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.vdepth = w.depthadj;
   COLOR_KEYS.forEach(x => { w[x.replace(/s$/, "") + "color"] = colorOf(c, x); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
   return w;
 }
@@ -6090,7 +6382,9 @@ function describeBody(c) {
   const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {};
   const g = settings.hideExplicit
     ? `Below the waist you are ${genderOf(c) === "neuter" ? "smooth" : `[gender]-bodied, ${speciesLabel(sp.species || "human", c)} in shape`}, and you will leave the details to yourself.`
-    : [k ? organDef("cock", k.type).desc : "", cocksOf(c).length > 1 ? "(placeholder) Beside it hang the rest of your [cocks]." : "", k && !ballsOf(c) ? "(placeholder) There are no balls under it." : "",
+    : [k ? organDef("cock", k.type).desc : "", cocksOf(c).length > 1 ? "(placeholder) Beside it hang the rest of your [cocks]." : "",
+       ballsOf(c) && !(k && /ball/i.test(organDef("cock", k.type).desc)) ? "(placeholder) Under it hang your [ballcount] balls, the size of [ballobj]." : "",   // balls are always mentioned: skipped only when the cock type's own desc already covers them
+       ballsOf(c) && ballsOf(c).bonus > 0.2 ? "(placeholder) They are swollen and full, heavier than they should be." : "",
        pu ? organDef("pussy", pu.type).desc : "", !k && !pu ? "(placeholder) Between your legs you are smooth and featureless." : ""].filter(Boolean).join(" ") + TAUR_GENITAL_NOTE;
   paras.push(r(g));
   if (!settings.hideExplicit) {   // the rear hole: how it looks follows its looseness (organs.anus.loose, stretched by sex scenes, recovering with time)
@@ -6287,15 +6581,7 @@ function swapBodies(a, b, opts) {
 // and rec.deck is your old deck), loc, kinks, named, flags: {}, met (fights/talks), seen (sightings), rel: { affection, stage, flags } (room for a future per-NPC relationship file) }.
 const curThief = () => (state && state.thieves && state.thieves[state.thiefKey]) || null;
 const thiefAt = loc => Object.keys(state.thieves || {}).map(k => state.thieves[k]).filter(t => t.loc === loc);
-// Presentation (what a body reads as, from its visible parts): masculine / feminine / neutral, scored like species. Weights are data (PRESENTATION in constants.js).
-function presentationScore(c) {
-  const d = derive(c), b = c.body || {}; let s = 0;
-  d.tags.forEach(t => { s += PRESENTATION.tags[t] || 0; });
-  Object.keys(PRESENTATION.numbers).forEach(k => { const rows = PRESENTATION.numbers[k], v = b[k] == null ? 0 : b[k]; const r = rows.find(x => v < x[0]); s += r ? r[1] : 0; });
-  return s;
-}
-const presentationOf = c => { const s = presentationScore(c); return s >= PRESENTATION.threshold ? "m" : s <= -PRESENTATION.threshold ? "f" : "n"; };
-const presentedPro = c => ({ m: "he", f: "she", n: "they" })[presentationOf(c)];
+// Presentation (what a body reads as: m / n / f) and presentedPro now come from the femininity score: femOf / presentationOf in src/anatomy.js.
 // A body swap (the Imp's deal for now). opts.scenario (default: the foe id) picks the thief slot. opts.kinks: kinks swap too (default: they stay with you); the same choice is used again when you swap back.
 // opts.named: the thief is a named NPC (you take his name, he takes yours and remembers it).
 function doSwap(by, opts) {
@@ -6457,7 +6743,7 @@ function takeoverStats(cb) {
 // Kinks are imposed conditions. "Fantasize" blocked cards of each kind you carry enter your hand and draw pile more often as Lust climbs.
 function kinkLine(kinkId, def, body) {   // the line for this kink against this foe, or "" when the foe has nothing that fits (then no card appears)
   const K = KINKS[kinkId]; if (!K) return ""; const p = state.player; let line = null;
-  if (K.orient) { const fs = foeSexOf(body); if (fs && attractedTo(p, fs) && K.lines[fs]) line = K.lines[fs]; }
+  if (K.orient) { const fs = foeSexOf(body); if (fs && attractedTo(p, body) && K.lines[fs]) line = K.lines[fs]; }
   else for (const tg of K.tags) if (def && kinkTagsOf(def, body).includes(tg) && K.lines[tg]) { line = K.lines[tg]; break; }
   return line ? prose(line, { c: body || p }) : "";
 }
@@ -6549,7 +6835,7 @@ function dispelHex(curse) {
 // the chance may put you straight to 100 Lust, and the normal lust-defeat flow takes it from there. Called only where a combat-end check follows.
 function lustGainHook(n) {
   const cb = state.combat, p = state.player; if (!cb || !(n > 0) || p.lust >= maxLust(p)) return;
-  const fs = foeSexOf(cb.body);
+  const fs = cb.body || null;
   (p.curses || []).forEach(id => {
     const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= maxLust(p)) return;
     if (T.needs === "attracted" && attractedTo(p, fs) !== true) return;
@@ -6990,7 +7276,7 @@ function statusIcons(F) {
     out.push({ g: n > 0 ? "+" : "\u2212", t: US.stFightStat(n, STAT_NAMES[s]), tip: n > 0 ? US.stFightBuffTip : US.stFightDrainTip, cls: n > 0 ? "" : "warn" }); });
   if (F.me) {
     (p.curses || []).forEach(id => { const C = CURSES[id]; if (!C || !(felt(p, id) || dbgView())) return; let t = C.brief || id;
-      if (C.onLustGain && dbgView()) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? foeSexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
+      if (C.onLustGain && dbgView()) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? cb.body : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
       if (C.compelLust != null) t += p.lust >= C.compelLust ? " (" + US.stOn + ")" : "";
       out.push({ g: C.icon || "\u2620", t: id + ": " + t, tip: dbgView() ? C.text : C.brief || id, curse: id, cls: "curse" }); });
     if (cb) kinksVs(p, cb.enemyId, cb.body).filter(k => !KINKS[k].orient).forEach(k => out.push({ g: "\u2665", t: KINKS[k].name, tip: dbgView() ? KINKS[k].text : kinkBrief(k), cls: "kink" }));
@@ -8101,6 +8387,7 @@ const UI_STRINGS = {
   // organ changes (src/anatomy.js organFx / goals): what = cock | pussy | balls | breasts; count = how many of that organ you have now
   organGain: (what, name, count) => `(placeholder) You have a new ${name || what}${count > 1 ? ` (${count} now)` : ""}.`,
   organLose: (what, name, count) => `(placeholder) Your ${name || what} is gone${count ? ` (${count} left)` : ""}.`,
+  swellReset: `(placeholder) The ache in your swollen balls drains away as they shrink back down.`,
   organLocked: `(placeholder) Something holds your genitals as they are; the change slides off.`,
   ballsNeedCock: `(placeholder) Without a cock there is nothing for balls to hang from.`,
   growHips: (up, adj) => `(placeholder) Your hips ${up ? "widen" : "narrow"}; they are ${adj} now.`,
@@ -8462,7 +8749,7 @@ function renderCombat() {
   const e = cb.enemy, me = cb.me, def = ENEMIES[cb.enemyId], L = def.lust;
   const lustInfo = L.max <= 0 ? `<div class="small">${US.foeLustImmune}${dbgView() ? " " + esc(L.note) : ""}</div>`   // trait notes and the attraction line: Debug view only
     : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + (!dbgView() ? "" : `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`);
-  const att = attractedTo(state.player, foeSexOf(cb.body)), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
+  const att = attractedTo(state.player, cb.body), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
   const pl = e.plan, big = pl && (pl.windup || pl.fire);
   $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${deckHasMental(me) || e.mental < e.mentalStart ? bar(US.foeMentalBar, e.mental, e.mentalStart, "f-mental") : ""}${orientInfo}${iconsHtml(statusIcons(e))}<div class="intent${big ? " big" : ""}">${US.next}: ${esc(planText(e))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
@@ -8756,7 +9043,7 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, deckIds, deriveDeck, deckRoll, deckBreak, deckSync, addGear, equipGear, unequipGear, setGearSkill, setProtect, cleanseCard, poolEntries, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemUsable, noteDeckChanges, statusIcons, cardTags, cardTip, statBonus, mentalOf, leaveLock, slotLocked, lore, tipHtml, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
+    useItem, itemUsable, noteDeckChanges, statusIcons, cardTags, cardTip, statBonus, mentalOf, leaveLock, slotLocked, lore, tipHtml, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, femOf, femWord, swellTick, swellReset, presentedPro, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, genderOf, runGoal, goalOf, organFx, cocksOf, cockOf, pussyOf, ballsOf, rowsOf, buildOf, partOf, growValue, bodyWords,  checkEnds, checkCond, planText, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
     DATA: { POOLS, TAGS, LORE, LORE_AKA, BASE_SPARE, SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BUILD_RULES, BUILD_PRESETS, RELIEVE, ENDOW_BASE, ENDOW_FLOORS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;

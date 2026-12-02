@@ -1,10 +1,8 @@
-// The cowgirl TF (fx { k: "cowgirl", n }, cards, the herd's losses): bull parts first-come, then a cow pussy (once two cow parts are in) that replaces
-// any cock, a softer, heavier frame, wide hips, big breasts and a big ass, and height. Pick mode chooses among ANY open step, so the areas mix.
+// The cowgirl TF (fx { k: "cowgirl", n }, cards, the herd's losses): bull parts first-come, then (gender target, once two cow parts are in) a cow pussy and no cock or balls, a softer, heavier frame, wide hips, big breasts and a big ass, and height. Pick mode chooses among ANY open step, so the areas mix.
 // Once female with four cow parts, the herd's idea of you wins: she/her, once per body. Engine: src/goals.js; docs/BODY_SYSTEM.md
 FS.goal("cowgirl", { template: "bull", pickFrom: 99,
+  gender: { if: { spGte: ["bull", 2] }, cocks: 0, pussy: true, balls: false, breastRows: 1 },   // pushes toward girl (generated steps g_pussy, g_nocock, g_noballs); docs/BODY_SYSTEM.md "Gender targets"
   steps: [
-    { id: "cowpussy", if: { spGte: ["bull", 2] }, organ: { op: "add", what: "pussy", type: "bull" } },
-    { id: "nocock", if: { spGte: ["bull", 2], hasPussy: true }, organ: { op: "remove", what: "cock", which: "all" } },
     { id: "soft", grow: { what: "tone", n: -2, to: 25 } },
     { id: "heavy", grow: { what: "weight", n: 1, to: 55 } },
     { id: "hips", grow: { what: "hips", n: 1, to: 9 } },

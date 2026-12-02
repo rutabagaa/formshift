@@ -95,6 +95,8 @@ function derive(c) {
   O.cocks.forEach(k => once("cock", k.type)); if (O.pussy) once("pussy", O.pussy.type); if (ballsOf(c)) once("balls", O.balls.type); (O.breastRows || []).forEach(r => once("breasts", r.type));
   const g = genderOf(c); tags.add(g);   // male | female | herm | neuter
   if (O.cocks.length) tags.add("cock"); if (O.cocks.length > 1) { tags.add("multicock"); tags.add("multi"); }
+  { const fm = femOf(c); tags.add(fm <= -FEM_THRESHOLD ? "masc" : fm >= FEM_THRESHOLD ? "femme" : "andro"); }   // what the body reads as (femininity score)
+  if (ballsOf(c) && ballsOf(c).bonus > 0.2) tags.add("swelling");   // balls swell is running
   if (O.pussy) tags.add("pussy"); if (ballsOf(c)) tags.add("balls"); if ((O.breastRows || []).length > 1) tags.add("multirow");
   (c.traits || []).forEach(t => { tags.add(t); ((TRAITS[t] || {}).tags || []).forEach(x => tags.add(x)); });   // body traits read as tags: [if stank], { tag: "stank" }
   (c.curses || []).forEach(id => { const C = CURSES[id]; if (C && C.bodyTags && (!C.needTag || tags.has(C.needTag))) C.bodyTags.forEach(t => tags.add(t)); });   // lasting effects that read as tags (src/wear.js)
@@ -168,6 +170,8 @@ function checkCond(k, c) {
   if (k.notPart && partOf(c, k.notPart[0]) === k.notPart[1]) return false;
   // body model (docs/BODY_SYSTEM.md): gender, organs and any growable number (growValue): { measure: { weight: { gte: 50, lt: 80 }, cock: { gte: 10 } } }
   if (k.gender && !arr(k.gender).includes(genderOf(c))) return false;
+  if (k.fem && !femRange(femOf(c), k.fem)) return false;   // { fem: { gte: 25 } } / { lt: -20 }: the femininity score
+  if (k.prefers && !femRange(femOf(c), typeof k.prefers === "string" ? ORIENT_FEM[k.prefers] : k.prefers)) return false;   // a lean word (masc fem andro men women both) or a range, on your score
   if (k.hasBalls != null && !!ballsOf(c) !== !!k.hasBalls) return false;
   if (k.cockType && !cocksOf(c).some(x => arr(k.cockType).includes(x.type))) return false;   // any cock of this type
   if (k.notCockType && !cocksOf(c).some(x => !arr(k.notCockType).includes(x.type))) return false;   // a cock that is NOT this type (something to convert)
@@ -199,7 +203,7 @@ function checkCond(k, c) {
     if (k.stocksOpen != null && !!stocksPrisoner() !== !!k.stocksOpen) return false; }   // stocksOpen: someone is still left to put in the stocks
   if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
   if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;
-  // presentation and parts (NPC preferences use these): presents masc | fem | andro (presentationOf, src/swap.js); hasCock / hasPussy true or false
+  // presentation and parts (NPC preferences use these): presents masc | fem | andro (presentationOf from the femininity score), fem {gte,lt..}, prefers <lean | range>; hasCock / hasPussy true or false
   if (k.presents != null && ({ m: "masc", f: "fem", n: "andro" })[presentationOf(c)] !== k.presents) return false;
   if (k.hasCock != null && derive(c).tags.has("cock") !== !!k.hasCock) return false;
   if (k.hasPussy != null && derive(c).tags.has("pussy") !== !!k.hasPussy) return false;

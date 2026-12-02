@@ -33,10 +33,11 @@ function resolveSpec(spec) {
 }
 const round1 = n => Math.round(n * 10) / 10;
 const shapeOfType = type => { const D = ORGANS.cock[type]; return (D && D.shape) || GENITAL_SHAPE[(D || {}).species] || GENITAL_SHAPE.human; };
-const cockTypeFor = sp => (ORGANS.cock[sp] ? sp : "human"), pussyTypeFor = sp => (ORGANS.pussy[sp] ? sp : "human");
+const cockTypeFor = sp => (SPECIES_ORGAN[sp] && SPECIES_ORGAN[sp].cock) || (ORGANS.cock[sp] ? sp : "human"), pussyTypeFor = sp => (SPECIES_ORGAN[sp] && SPECIES_ORGAN[sp].pussy) || (ORGANS.pussy[sp] ? sp : "human");
 function newCock(type, o) { o = o || {}; const B = ENDOW_BASE[(ORGANS.cock[type] || {}).species] || ENDOW_BASE.human, len = o.len != null ? o.len : B.cockLen;
   const ck = { type, len, girth: o.girth != null ? o.girth : round1(len * shapeOfType(type).girth) }; if (o.color) ck.color = o.color; return ck; }
-function newBalls(ck, o) { o = o || {}; return Object.assign({ count: 2, size: round1((ck ? ck.len * shapeOfType(ck.type).ball : 1.7)) }, o); }
+function newBalls(ck, o) { o = o || {}; const sw = ck && (organDef("cock", ck.type) || {}).swell;   // a cock type may carry a swell trait (tanuki)
+  return Object.assign({ count: 2, size: round1((ck ? ck.len * shapeOfType(ck.type).ball : 1.7)) }, sw ? { swell: JSON.parse(JSON.stringify(sw)) } : {}, o); }
 function newPussy(type, o) { o = o || {}; const B = ENDOW_BASE[(ORGANS.pussy[type] || {}).species] || ENDOW_BASE.human; return Object.assign({ type, depth: B.vagDepth, loose: B.vagLoose }, o, { type: o.type || type }); }
 // The organs a spec asks for: the sex preset for the form's species, then the spec's organ patches.
 //   organs.cocks: [..] replaces the list; organs.cock: patch (or add) the primary; organs.balls / pussy: patch, or null for none; organs.breasts: row-0 cups;
@@ -75,6 +76,7 @@ function makeCreature(o0) {
   if (o.colors) c.colors = Object.assign({}, o.colors);
   if (o.capMods) c.capMods = Object.assign({}, o.capMods);
   if (o.variant) c.variant = o.variant;
+  if (o.fem != null) c.fem = o.fem;   // the stored femininity offset (femOf)
   if (o.race) c.race = o.race;
   if (o.traits) c.traits = o.traits.slice(); if (o.bodyName) c.bodyName = o.bodyName; if (o.bodyStats) c.bodyStats = Object.assign({}, o.bodyStats);
   if (o.size && SIZE_IDX[o.size] != null) c.sizeCat = o.size;   // an NPC / enemy body may pin its size category instead of reading its height
@@ -107,10 +109,42 @@ function sexWords(c) { const ks = cocksOf(c), out = [];
 const countWord = n => (["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n));
 function genderOf(c) { const k = hasCock(c), p = !!pussyOf(c); return k && p ? "herm" : k ? "male" : p ? "female" : "neuter"; }
 // Legacy two-way sex ("m" | "f") for orientation, pronoun defaults and foe sex: a pussy reads "f" (herms included), else "m". Prefer genderOf in new code.
-function sexOf(c) { return pussyOf(c) ? "f" : "m"; }
+// Legacy two-way "sex" (m / f): one organ kind decides it; a herm or a body with neither goes by presentation (femOf). Attraction does NOT use this: it scores femOf.
+function sexOf(c) { const k = hasCock(c), p = !!pussyOf(c); return k && !p ? "m" : p && !k ? "f" : femOf(c) < 0 ? "m" : "f"; }
 function girthOf(c, i) { const k = cockOf(c, i); return k ? round1(k.girth) : 0; }
 function flareOf(c, i) { const k = cockOf(c, i); if (!k) return 0; const s = shapeOfType(k.type); return s.flare > 1 ? round1(k.girth * s.flare) : 0; }
-function ballOf(c) { const b = ballsOf(c); return b ? round1(b.size) : 0; }
+function ballOf(c) { const b = ballsOf(c); return b ? round1(b.size + (b.bonus || 0)) : 0; }   // base size plus any swell bonus (balls.swell)
+// ---- femininity: -100 (masc) .. +100 (fem), derived (see FEM in constants.js). Stored: only the offset c.fem. femMod fields: parts, organ types, traits, curses, gear `equip`.
+function femOf(c) {
+  const O = organsOf(c), b = c.body || {}; let v = c.fem || 0;
+  if (O.cocks.length) v += FEM.cock; if (O.pussy) v += FEM.pussy; if (ballsOf(c)) v += FEM.balls;
+  v += Math.min(bustSize(c) * FEM.bustPer, FEM.bustMax) + FEM.bustFlat;
+  v += ((b.hips != null ? b.hips : FEM.hipsBase) - FEM.hipsBase) * FEM.hipsPer + ((b.ass != null ? b.ass : FEM.assBase) - FEM.assBase) * FEM.assPer + ((b.tone != null ? b.tone : FEM.toneBase) - FEM.toneBase) * FEM.tonePer;
+  const mod = d => { v += (d && d.femMod) || 0; };
+  VISIBLE.forEach(s => mod(c.parts && PARTS[s][c.parts[s]])); ["torso", "chest", "ass"].forEach(s => mod(PARTS[s][partOf(c, s)]));
+  mod(organDef("cock", (cockOf(c) || {}).type)); mod(organDef("pussy", (pussyOf(c) || {}).type)); mod(organDef("breasts", (rowsOf(c)[0] || {}).type));
+  (c.traits || []).forEach(t => mod(TRAITS[t])); (c.curses || []).forEach(id => mod(CURSES[id])); wornGear(c).forEach(g => mod(ITEMS[g.id].equip));   // (not wearSources: it calls derive, which calls femOf)
+  return Math.round(clamp(v, -100, 100));
+}
+const presentationOf = c => { const f = femOf(c); return f <= -FEM_THRESHOLD ? "m" : f >= FEM_THRESHOLD ? "f" : "n"; };   // m | n | f: what the body reads as
+const presentedPro = c => ({ m: "he", f: "she", n: "they" })[presentationOf(c)];
+const femWord = f => FEM_WORDS.find(r => f < r[0])[1];
+const femRange = (f, r) => !r || ((r.gte == null || f >= r.gte) && (r.gt == null || f > r.gt) && (r.lte == null || f <= r.lte) && (r.lt == null || f < r.lt));
+// ---- ball swell (an organ trait, balls.swell = { rate, reset, settle, stages }, reusable by any species / variant / effect):
+//   the balls gain `rate` inches of bonus per hour (balls.bonus, uncapped) until a climax; a climax makes `settle` of the bonus permanent (size) and loses `reset` of it (default all).
+//   stages: [{ at, text }] one-time lines as the bonus first passes `at` inches (balls.stage = how many were shown). Ticked from advance (player), reset from onClimax.
+function swellTick(c, h) {
+  const B = ballsOf(c), S = B && B.swell; if (!S || !(h > 0)) return;
+  B.bonus = (B.bonus || 0) + S.rate * h;
+  const st = S.stages || []; let n = B.stage || 0;
+  while (n < st.length && B.bonus >= st[n].at) { if (c === state.player && st[n].text) log("*" + prose(st[n].text, { c }) + "*"); n++; }
+  B.stage = n;
+}
+function swellReset(c) {
+  const B = ballsOf(c), S = B && B.swell; if (!S || !B.bonus) return;
+  B.size = round1(B.size + B.bonus * (S.settle || 0)); B.bonus = Math.max(0, B.bonus * (1 - (S.reset == null ? 1 : S.reset)));
+  B.stage = 0; if (c === state.player && S.resetText !== null) log("*" + prose(S.resetText || US.swellReset, { c }) + "*");
+}
 function shapeOf(c) { const k = cockOf(c); return shapeOfType(k ? k.type : "human"); }
 // which: "first" (default) | "all" | "smallest" | "largest" | "random" | an index; with a type filter "other" picks one not of that type
 function whichIdx(list, which, notType) {
@@ -195,6 +229,7 @@ function setCockType(c, which, type, quiet) {
   if (!organDef("cock", type)) return false; const O = c.organs, idx = whichIdx(O.cocks, which || "other", which === "all" || which == null || which === "other" ? type : null);
   if (!idx.length || blockedByLock(c, "cock", O.cocks[idx[0]].type, quiet)) return false;
   idx.forEach(i => { O.cocks[i].type = type; delete O.cocks[i].color; });   // a type change keeps the numbers (no species rebase)
+  { const sw = organDef("cock", type).swell; if (sw && O.balls && !O.balls.swell) O.balls.swell = JSON.parse(JSON.stringify(sw)); }   // the type's swell trait comes with it
   if (c.deck && typeof deckOnGain === "function") deckOnGain(c, "cock", type);
   organSay(c, quiet, organDef("cock", type).tf); organDone(c); return true;
 }
@@ -217,9 +252,10 @@ function addBalls(c, o, quiet) {
   o = o || {}; const O = c.organs;
   if (!O.cocks.length) { organSay(c, quiet, US.ballsNeedCock); return false; }   // balls need a cock
   if (O.balls || blockedByLock(c, "balls", null, quiet)) return false;
-  O.balls = newBalls(O.cocks[0], pickObj(o, ["count", "size", "type"])); organSay(c, quiet, US.organGain("balls", "", O.balls.count)); organDone(c); return true;
+  O.balls = newBalls(O.cocks[0], pickObj(o, ["count", "size", "type", "swell"])); organSay(c, quiet, US.organGain("balls", "", O.balls.count)); organDone(c); return true;
 }
 function removeBalls(c, quiet) { const O = c.organs; if (!O.balls || blockedByLock(c, "balls", null, quiet)) return false; O.balls = null; organSay(c, quiet, US.organLose("balls", "", 0)); organDone(c); return true; }
+function setSwell(c, sw, quiet) { const B = ballsOf(c); if (!B) return false; if (sw) B.swell = JSON.parse(JSON.stringify(sw)); else { delete B.swell; delete B.bonus; delete B.stage; } organDone(c); return true; }   // fx organ { what: "balls", op: "swell", swell: {...} | null }
 function addBreastRow(c, o, quiet) { o = o || {}; const R = c.organs.breastRows; R.push(Object.assign({ size: o.size != null ? o.size : Math.max(1, (R[R.length - 1].size || 0) - 1) }, o.type ? { type: o.type } : {}));
   organSay(c, quiet, US.organGain("breasts", "", R.length)); organDone(c); return true; }
 function removeBreastRow(c, which, quiet) { const R = c.organs.breastRows; if (R.length < 2) return false; const i = typeof which === "number" && which > 0 ? which : R.length - 1; R.splice(i, 1);
@@ -231,7 +267,7 @@ function organFx(c, f, quiet) {
   const w = f.what, op = f.op || "add";
   if (w === "cock") return op === "add" ? addCock(c, f, quiet) : op === "remove" ? removeCock(c, f.which, quiet) : setCockType(c, f.which, f.type, quiet);
   if (w === "pussy") return op === "add" ? addPussy(c, f, quiet) : op === "remove" ? removePussy(c, quiet) : setPussyType(c, f.type, quiet);
-  if (w === "balls") return op === "add" ? addBalls(c, f, quiet) : op === "remove" ? removeBalls(c, quiet) : false;
+  if (w === "balls") return op === "add" ? addBalls(c, f, quiet) : op === "remove" ? removeBalls(c, quiet) : op === "swell" ? setSwell(c, f.swell, quiet) : false;
   if (w === "breasts") return op === "add" ? addBreastRow(c, f, quiet) : op === "remove" ? removeBreastRow(c, f.which, quiet) : setBreastType(c, f.which, f.type, quiet);
   return false;
 }
@@ -252,6 +288,8 @@ function growValue(c, what, which) {
     case "anal": return analLoose(c);
     case "height": return derive(c).heightCm;
     case "belly": return bellyOf(c);
+    case "fem": return femOf(c);
+    case "swell": return b && ballsOf(c) ? ballsOf(c).bonus || 0 : 0;
     default: return b[what] || 0;
   }
 }

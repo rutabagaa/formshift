@@ -20,7 +20,9 @@ Form: `[height]` (a size WORD: tiny to giant) `[size]` `[npcsize]` (the scene NP
 
 Chest, rear, belly: `[cup]` `[bustadj]` `[assadj]` `[bellyadj]` `[hipsadj]`.
 
-Cock (the primary one): `[cock]` (its type name) `[cocks]` (all of them: "two equine cocks") `[cockcount]` `[cockadj]` (length word) `[girthadj]` (thickness word) `[ballsadj]` `[ballobj]` `[cockcolor]`. Pussy: `[pussy]` (its type name). `[gender]` (male / female / herm / neuter). `[rowcount]` (breast rows).
+Cock (the primary one): `[cock]` (its type name) `[cocks]` (all of them: "two equine cocks") `[cockcount]` `[cockadj]` (length word) `[girthadj]` (thickness word) `[ballsadj]` `[ballobj]` `[cockcolor]`. Pussy: `[pussy]` (its type name). `[gender]` (male / female / herm / neuter). `[rowcount]` (breast rows). `[balls]` ("heavy balls", empty if none) `[ballcount]`. Presentation: `[presentation]` (masculine / androgynous / feminine) `[presentationadj]` (seven words, strongly masculine .. strongly feminine), from the femininity score -100..+100.
+
+**Balls rule: balls are always mentioned when they exist.** Wrap any ball mention in `[if balls]...[/if]` (`describeBody` adds its own balls line when your cock text has none).
 
 Holes: `[vdepth]` (depth word) `[vloose]` (pussy looseness) `[aloose]` (rear looseness) `[mouthadj]` (mouth capacity word).
 
@@ -34,7 +36,7 @@ The scene NPC: the same words with `npc` in front read THEIR body: `[npccock]` `
 
 `[if cond]...[/if]`, with optional `[else]` and `[if !cond]`. Any part or body tag works as `cond`. The usual body ones:
 
-- Sex and genitals: `[if cock]` `[if pussy]` `[if balls]` `[if male]` (cock only) `[if female]` (pussy only) `[if herm]` `[if neuter]` `[if multicock]` `[if multirow]` `[if breasts]` `[if flat]`
+- Sex and genitals: `[if cock]` `[if pussy]` `[if balls]` `[if male]` (cock only) `[if female]` (pussy only) `[if herm]` `[if neuter]` `[if masc]` `[if femme]` `[if andro]` (what the body reads as) `[if fem:gte:25]` `[if fem:lt:-20]` (the score) `[if swelling]` (ball swell running) `[if multicock]` `[if multirow]` `[if breasts]` `[if flat]`
 - Appendages: `[if tailed]` `[if winged]` `[if horns]` / `[if horned]` `[if clawed]` `[if hooved]`
 - Covering: `[if furred]` `[if scaled]` `[if feathered]`
 - Size category: `[if size:large]` (exact) `[if sizegte:large]` `[if sizelte:small]` (yours); `[if npcsize:small]`; `[if bigger_than_npc]` `[if smaller_than_npc]` `[if same_size_npc]` `[if much_bigger_than_npc]` `[if much_smaller_than_npc]` (also `:<npc>`). Categories: tiny small average large huge giant.

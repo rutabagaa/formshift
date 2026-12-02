@@ -65,6 +65,7 @@ const UI_STRINGS = {
   // organ changes (src/anatomy.js organFx / goals): what = cock | pussy | balls | breasts; count = how many of that organ you have now
   organGain: (what, name, count) => `(placeholder) You have a new ${name || what}${count > 1 ? ` (${count} now)` : ""}.`,
   organLose: (what, name, count) => `(placeholder) Your ${name || what} is gone${count ? ` (${count} left)` : ""}.`,
+  swellReset: `(placeholder) The ache in your swollen balls drains away as they shrink back down.`,
   organLocked: `(placeholder) Something holds your genitals as they are; the change slides off.`,
   ballsNeedCock: `(placeholder) Without a cock there is nothing for balls to hang from.`,
   growHips: (up, adj) => `(placeholder) Your hips ${up ? "widen" : "narrow"}; they are ${adj} now.`,

@@ -87,7 +87,7 @@ FS.genitals = (sp, spec) => {
   [["m", "cock"], ["f", "pussy"]].forEach(([sx, kind]) => {
     if (!spec[sx]) return;
     const [name, noun, tags, desc] = spec[sx];
-    FS.organ(kind, sp, { name, noun, species: sp, tags, desc, passives: spec.passives || [], cards: spec.cards || [] });
+    FS.organ(kind, sp, Object.assign({ name, noun, species: sp, tags, desc, passives: spec.passives || [], cards: spec.cards || [] }, kind === "cock" && spec.swell ? { swell: spec.swell } : {}, spec.femMod ? { femMod: spec.femMod } : {}));   // swell: the ball swell trait (src/anatomy.js swellTick)
   });
 };
 // FS.variant(id, def): a named body = a base (a form id or another variant id) + overrides, in the body-spec shape makeCreature reads
@@ -105,12 +105,13 @@ FS.species = (id, def) => {
   if (def.endow) ENDOW_BASE[id] = def.endow;
   if (def.shape) GENITAL_SHAPE[id] = def.shape;
   if (def.tfPriority) TF_PRIORITY[id] = def.tfPriority;
+  if (def.organs) SPECIES_ORGAN[id] = def.organs;   // { cock, pussy }: the organ type ids this species' bodies take, when they are not the species id itself (horse -> equine)
   if (def.form) FS.form(id, def.form);
   if (def.relieve) {
     const r = def.relieve; RELIEVE.cock[id] = r.cock; RELIEVE.pussy[id] = r.pussy; RELIEVE.climax.cock[id] = r.climaxCock; RELIEVE.climax.pussy[id] = r.climaxPussy;
   }
 };
-const CUR_SPECIES = [];
+const CUR_SPECIES = [], SPECIES_ORGAN = {};
 FS.relieveWhere = (id, text) => { RELIEVE.where[id] = text; };    // the "where do you go" line for an island or the sea
 FS.ship = def => Object.assign(SHIP, def);
 FS.sea = def => Object.assign(SEA, def);                          // the open sea: its name, description and boarding-ambush list

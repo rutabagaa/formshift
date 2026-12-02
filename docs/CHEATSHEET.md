@@ -170,7 +170,7 @@ Open only these for a curse, passive, mark or gear change. `src/wear.js`: everyt
 
 ## Body numbers, size and capacity (engine map)
 
-Start at [BODY_SYSTEM.md](BODY_SYSTEM.md) (the model, fx, conds, tags, variants, goals). `src/anatomy.js`: the model, organs, frame, `growBody`, `growValue`, colours, `makeCreature`, variants. `src/goals.js`: TF goals. `src/constants.js`: `SIZES`, `LOOSE_CAP`, `HOLES`, `ADJ` (descriptor words), `ENDOW_FLOORS` (floors only, no caps), `BUILD_RULES` / `BUILD_PRESETS`. `src/body.js`: `sizeOf`, `holeCap`, `modsOf` / `npcMods`, `holeState`, `stretchHole`, `growHole`, `measurements` (the sheet, with units), cond keys in `checkCond`. `src/prose.js`: size / capacity `[if]` names (in `condTrue`) and the body-word tags. `src/ui.js`: `compareLines` (Compare) and the Units setting. `src/state.js`: migration 37 (v38 body standard) and `fixOrgans`. Time recovery of gape: `advance` in `src/player.js`. Lint: `scripts/lint_content.js` (cond keys, body specs, variants, goals). Docs: [FORMATS.md](FORMATS.md) "Size categories", [BODY_TAGS.md](BODY_TAGS.md).
+Start at [BODY_SYSTEM.md](BODY_SYSTEM.md) (the model, fx, conds, tags, variants, goals). `src/anatomy.js`: the model, organs, frame, `growBody`, `growValue`, colours, `makeCreature`, variants. `src/goals.js`: TF goals, gender targets, dimorph steps. Femininity (`femOf`), ball swell (`swellTick`), attraction (`attractedTo`, `src/player.js`). `src/constants.js`: `SIZES`, `LOOSE_CAP`, `HOLES`, `ADJ` (descriptor words), `ENDOW_FLOORS` (floors only, no caps), `BUILD_RULES` / `BUILD_PRESETS`. `src/body.js`: `sizeOf`, `holeCap`, `modsOf` / `npcMods`, `holeState`, `stretchHole`, `growHole`, `measurements` (the sheet, with units), cond keys in `checkCond`. `src/prose.js`: size / capacity `[if]` names (in `condTrue`) and the body-word tags. `src/ui.js`: `compareLines` (Compare) and the Units setting. `src/state.js`: migration 37 (v38 body standard) and `fixOrgans`. Time recovery of gape: `advance` in `src/player.js`. Lint: `scripts/lint_content.js` (cond keys, body specs, variants, goals). Docs: [FORMATS.md](FORMATS.md) "Size categories", [BODY_TAGS.md](BODY_TAGS.md).
 
 ## Roaming foe, sea look, sea species, gambling (engine map)
 
@@ -347,6 +347,10 @@ content/games/chohan.js
 content/games/nuki_table.js
 content/games/shells.js
 content/goals/cowgirl.js
+content/goals/dog.js
+content/goals/horse.js
+content/goals/lion.js
+content/goals/tanuki.js
 content/islands/jungle.js
 content/islands/perryn.js
 content/islands/scalefall.js
@@ -400,12 +404,15 @@ content/npcs/tanuki_porter.js
 content/parts/body.js
 content/parts/bull.js
 content/parts/corvid.js
+content/parts/dog.js
 content/parts/demon.js
 content/parts/eel.js
 content/parts/fennec.js
 content/parts/gnoll.js
 content/parts/goblin.js
+content/parts/horse.js
 content/parts/human.js
+content/parts/lion.js
 content/parts/otter.js
 content/parts/pig.js
 content/parts/pig_pirate.js
@@ -413,6 +420,7 @@ content/parts/rat.js
 content/parts/seal.js
 content/parts/stag.js
 content/parts/traits.js
+content/parts/tanuki.js
 content/parts/walrus.js
 content/pools/bimbo.js
 content/pools/cow.js
@@ -444,6 +452,7 @@ content/ship.js
 content/tags/tags.js
 content/variants/foes.js
 content/variants/npcs.js
+content/variants/species.js
 docs/BODY_SYSTEM.md
 docs/BODY_TAGS.md
 docs/CHEATSHEET.md
