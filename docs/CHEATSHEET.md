@@ -87,6 +87,10 @@ FS.npc("perryn_local", { name: "Ned Pike", unknownName: "Skewer seller", pro: "h
 
 **Names stay hidden until they are learned.** Give the NPC an `unknownName` (what the sidebar, speaker label, and `[npcname]` / `[Npcname]` show, e.g. `"Otterfolk sailor"`). Set the name with `{ k: "learnName", npc }` on the line that actually introduces it (a meet scene, a spoken "I'm Ned.", or Rughar's `knownFlag` / `trueName` pattern). Talking is not enough, and first-meet `intro` / `look` must not hardcode the personal name. `npcName(id)` is the same string the tag uses.
 
+You know their name: cond `{ named: "otter_deckhand" }` (or `{ named: true }` for the scene's NPC). Negate with `{ not: { named: "otter_deckhand" } }` or `{ notNamed: "otter_deckhand" }`. In prose: `[if named]`, `[if named:otter_deckhand]`, `[if !named]`, `[if !named:otter_deckhand]`.
+
+`learnName` on a scene or event runs *before* that scene's text, so `[npcname]` in the opener already shows the name it introduces (the same order as a dialogue node's `fx`). Other scene fx still run after the text. Choice `fx` is unchanged (it already runs before the next node or scene).
+
 ### Card — `content/cards/<group>.js`
 
 Cards are grouped in a few files (for example `base.js`). Add yours to a fitting file, or start a new one in that folder. From `content/cards/base.js`:
@@ -152,7 +156,7 @@ FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hard
 
 Player-body details must use a tag or an `[if]`; do not hardcode green skin, paws, a pussy, and so on. The compact list, the forced-form exception, and a paste-ready briefing for a drafting model are in [BODY_TAGS.md](BODY_TAGS.md).
 
-**On a choice, `cond`.** `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `status`. Size and capacity: `size` / `sizeGte` / `biggerThanNpc`, `fits` / `fitsStretch` / `tooBig` (+ `npcFits` ...), hole `"vag" | "ass" | "mouth"`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 60 }` with `pass` and `fail` blocks.
+**On a choice, `cond`.** `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `named` / `notNamed`, `status`. Size and capacity: `size` / `sizeGte` / `biggerThanNpc`, `fits` / `fitsStretch` / `tooBig` (+ `npcFits` ...), hole `"vag" | "ass" | "mouth"`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 60 }` with `pass` and `fail` blocks.
 
 **Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 5 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "learnName", npc }` (or `npc: "otter_deckhand"`) reveals that NPC's name. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Curses: `{ k: "curse", id: "Musk Aura" }` or `pool: [..]`; cond `blocked: "relieve"`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_TAGS.md](BODY_TAGS.md). NPC / enemy `size` and `nums` (absolute inches) drive Compare.
 

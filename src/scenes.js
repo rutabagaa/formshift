@@ -13,9 +13,11 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
   const v = pickVariant(base), s = sceneDef(id, v), sc = sceneScope(id);
   if (sc || !chain) SCOPE = sc;   // who the scene is about (see curScope); a chained scene with none of its own keeps the last one
   if (sc && sc.npc && !chain && NPCS[sc.npc]) meetNpc(sc.npc);   // form memory (src/npc.js)
+  const fx = s.fx || [], srcK = src === "loss" ? "loss" : "auto";
+  applyFx(fx.filter(f => f.k === "learnName"), srcK);   // learnName first, so [npcname] in this scene's text already shows the name (as in dialogue nodes)
   if (s.text) { const line = prose(s.text, { id: "scene:" + id }); if (s.sys) logSys("*" + line + "*"); else log(line); }
   state.mode = "explore"; state.scene = null;
-  applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
+  applyFx(fx.filter(f => f.k !== "learnName"), srcK);   // every other fx still runs after the text
   if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; if (!chain && /^ev_/.test(id)) drunkAutoChoice(); }
   if (state.mode !== "scene") SCOPE = null;
 }

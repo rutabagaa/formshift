@@ -200,6 +200,8 @@ function checkCond(k, c) {
     if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false;
     if (k.misnamed != null && misnamed() !== !!k.misnamed) return false;
     if (k.npcKnowsName && !npcKnowsYou(k.npcKnowsName === true ? curScope().npc : k.npcKnowsName)) return false;
+    if (k.named != null) { const ids = arr(k.named === true ? curScope().npc : k.named); if (!ids.every(id => id && nameKnown(id))) return false; }   // { named: "otter_deckhand" } / { named: true } (the scene's NPC)
+    if (k.notNamed != null) { const ids = arr(k.notNamed === true ? curScope().npc : k.notNamed); if (ids.some(id => id && nameKnown(id))) return false; }   // or not: { named: "id" }
     if (k.stocksOpen != null && !!stocksPrisoner() !== !!k.stocksOpen) return false; }   // stocksOpen: someone is still left to put in the stocks
   if (k.incomeActive != null && !!(state.income && state.income[k.incomeActive]) !== true) return false;   // an income stream is running
   if (k.notIncome != null && !!(state.income && state.income[k.notIncome])) return false;

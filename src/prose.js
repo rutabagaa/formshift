@@ -58,6 +58,7 @@ function condTrue(name, c, first, th) {
     if (p[0] === "stocks" && p.length >= 2) return stocksCur() === last;   // [if stocks:convict_gnoll]: who is in the stocks (yours while you serve)
     if (p[0] === "misnamed") return misnamed();   // [if misnamed]: people call you by your body's name, not yours
     if (p[0] === "knowsname") return npcKnowsYou(p.length >= 2 ? last : curScope().npc);   // [if knowsname] / [if knowsname:<npc>]: they use your true name (you corrected them)
+    if (p[0] === "named") return nameKnown(p.length >= 2 ? last : curScope().npc);   // [if named] / [if named:<npc>]: you know their personal name ([if !named] / [if !named:<npc>] to negate)
     if (p[0] === "species" && p.length >= 2) return mainSpecies(c) === last;   // [if species:human] / [if species:otter]: the species most of your body is
     if (p[0] === "firsttalk") { const n = p.length >= 2 ? p[1] : curScope().npc; return !!(n && npcDef(n) && npcRec(n).talks === 1); }   // the first conversation ever opened with this NPC
     if (p[0] === "firstvisit" && state.mode === "talk" && state.talk) return npcRec(state.talk.npc).talks === 1;   // inside a talk, firstvisit = firsttalk
