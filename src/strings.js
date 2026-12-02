@@ -203,6 +203,13 @@ const UI_STRINGS = {
   lookSwollen: "They hang full and aching, past their usual size, like [ballobj], and they want emptying.",
   lookSmooth: "Between your legs you are smooth, with no cock and no pussy and nothing to show where either would be.",
   lookRear: (tailed, w, loose) => `${tailed ? "Beneath your tail, tucked between" : "Tucked between"} your cheeks, sits a ${w} pucker${loose >= 4 ? ", pink and puffy at the rim, and it no longer quite closes" : loose >= 3 ? ", soft at the rim and a little swollen" : ", neat and closed"}.`,
-  noRelieveLust: (name, lust, max, need) => `Your ${name || "body"} is not interested yet; you are not worked up enough.`
+  noRelieveLust: (name, lust, max, need) => `Your ${name || "body"} is not interested yet; you are not worked up enough.`,
+  // bounties (src/bounty.js) and open ocean (src/world.js): PLACEHOLDER text for the Writer
+  bountyBoardLine: (title, reward) => `Read the bounty: ${title} (${reward} coin)`, bountyActiveLine: title => `Your contract: ${title}`, bountyBoardEmpty: "[placeholder] No other bounties are posted today.",
+  bountyAccepted: title => `[placeholder] You take the contract on ${title}.`, bountyLead: title => `[placeholder] A new lead on ${title}.`, bountyLeadDefault: "[placeholder] Ask around.", bountyHere: "[placeholder] They are here.",
+  bountyAbandoned: title => `[placeholder] You drop the contract on ${title}.`, bountyFull: "[placeholder] You are carrying all the contracts you can handle.",
+  bountyDone: { turnin: "[placeholder] You hand them over and are paid.", bribe: "[placeholder] They pay you to look the other way.", release: "[placeholder] You let them go." },
+  bountyConfront: name => `Confront ${name} (bounty)`, bountyCoin: n => `*+${n} coin.*`, bountyRepLine: (f, n) => `*${f}: ${n > 0 ? "+" : ""}${n} reputation.*`,
+  seaOut: name => `Sail out to ${name}`, seaOutHere: "[placeholder] open water", seaSleep: "Sleep aboard", seaUpgradeWhy: "[placeholder: your boat cannot handle those waters yet]"
 };
 const US = UI_STRINGS;

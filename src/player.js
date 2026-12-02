@@ -110,7 +110,9 @@ function advance(h) {
   const p = state.player, lust0 = p.lust; let gain = 0;
   swellTick(p, h);   // balls with a swell trait grow by the hour
   planExpire(p);   // an optional timed plan fx runs out
-  pregAdvance(h);   // pregnancy / eggs on your body and on every stolen body
+  pregAdvance(h);
+  bountyProgress();   // a bounty lead that waits on a cond
+   // pregnancy / eggs on your body and on every stolen body
   { const b = p.body, A = p.organs.anus; while (A.loose > ANAL_LIMITS[0] && state.clock - (A.t || 0) >= ANAL_RECOVER_H) { A.loose--; A.t = (A.t || 0) + ANAL_RECOVER_H; }
     while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day

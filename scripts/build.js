@@ -3,9 +3,9 @@
 // Order is fixed and stable: head, registry, constants, content (dirs in CONTENT_ORDER, files sorted by name), engine (ENGINE_FILES), ui, tail.
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), rd = p => fs.readFileSync(path.join(root, p), "utf8");
-const CONTENT_ORDER = ["tags", "lore", "parts", "variants", "goals", "cards", "pools", "games", "rumours", "curses", "items", "kinks", "creation", "bad_ends", "scenes", "npcs", "dialogue", "enemies", "islands", "areas", "zones", "events", "sea_events", "ship.js"];
+const CONTENT_ORDER = ["tags", "lore", "parts", "variants", "goals", "cards", "pools", "games", "rumours", "curses", "items", "kinks", "creation", "bad_ends", "scenes", "npcs", "dialogue", "enemies", "bounties", "islands", "areas", "zones", "events", "sea_events", "ship.js"];
 // engine files in load order (all one script: declarations only, plus the init call at the end of world.js)
-const ENGINE_FILES = ["state.js", "anatomy.js", "body.js", "goals.js", "player.js", "wear.js", "npc.js", "prose.js", "create.js", "swap.js", "combat.js", "deck.js", "scenes.js", "dialogue.js", "world.js", "places.js"];
+const ENGINE_FILES = ["state.js", "anatomy.js", "body.js", "goals.js", "player.js", "wear.js", "npc.js", "prose.js", "create.js", "swap.js", "bounty.js", "combat.js", "deck.js", "scenes.js", "dialogue.js", "world.js", "places.js"];
 const args = process.argv.slice(2), quiet = args.includes("--quiet");
 
 function listContent() {   // [{rel, text}] in stable order; sub-folders (events/<island>/) are sorted by name too

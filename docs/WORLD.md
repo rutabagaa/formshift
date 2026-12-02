@@ -35,6 +35,25 @@ Influence: Zahar sold out to the Crown or to demons; income and business play.
 
 **Pencreak.** Stub; needs maxed transport.
 
+## Open ocean (the "sea" island)
+
+The sea is zones, not a new system: island `sea` (`content/islands/sea.js`, flag `sea: true`) with one zone per waters tier (`content/zones/sea.js`): `inner_waters` (the dock zone), `outer_reaches` (lock `core_upgrade_1`, the boat upgrade placeholder flag; leads toward the desert and jungle) and `distant_tides` (lock `core_upgrade_2`). Each has a `danger` and an `encounters` table (existing foes), so waiting or exploring rolls them like any zone. You are always on your boat there: no shore, no charter, no walking in.
+
+**One mapping place:** `WATERS` in `src/constants.js`: `{ inner: { zone, islands: [...] }, outer: {...}, distant: { zone, islands: "*" } }`. An island is tagged by being listed in a tier (`"*"` = every island not listed elsewhere). To extend: add an island id to a tier's list, or a new tier plus its zone. Today: inner = Perryn, Tsuzumi, Scalefall, Stangus; outer = jungle, desert; distant = the rest.
+
+**Moving:** a harbour offers "Sail out to <zone>" (`sailOut`, `SEA_ENTER_H` hours, no voyage hand) to its own tier's zone; the zone links (`links: { outer_reaches: 3 }`) move between zones; from a zone you sail to islands of that tier (a normal voyage, `SEA_ZONE_H` hours). A voyage between two islands is the higher tier of its two ends (`state.voyage.waters`).
+
+**Events:** `at: "sea"` events are dealt BOTH during a voyage (unchanged) and in the sea zones (live cards). Only `at: "sea"` events deal in the sea zones, and `route` events stay voyage-only. Cond `{ waters: "inner" | "outer" | "distant" | [..] }` is true only on that tier's water (a voyage of that tier, or that tier's zone); `area: "<zone id>"` pins an event to one zone. Writer's Rhess draft (`at: "sea"`, `once`, `cond: { waters: "inner" }`) deals in the inner waters and on inner voyages. Deferred: navigation, weather effects, boat damage, interrupts while sailing.
+
+## Bounties
+
+`FS.bounty(id, { target, reward, issuer, side?, title?, poster, accept?, here?, leads, confront?, outcomes?, cond? })` in `content/bounties/` (engine: `src/bounty.js`). They wrap the thief hunt: the same Confront list (`doHunt("bounty:<id>")`) and the same hunt win / loss flow, with no tracking of their own beyond `state.bounties[id] = { state, lead, losses }`.
+- `target`: an npc (its body and `enemy`) or an enemy id. `issuer` / `side`: faction ids (`FACTIONS`; rep is `state.rep`). `leads`: an ordered list of `"island"` / `"island:zone"` or `{ at, cond, hint, found }`; reaching one (being there with the cond true) logs `found` and points you at the next (`hint`); the LAST lead is where the target is, and a Confront option shows there. `confront`: `"fight"` (default; a normal fight, a loss takes the normal loss / TF path and the contract stays) or `"talk"` (scene `bounty_talk`).
+- Board: `svc_bounty_board` (`gen: "bounties"`) at the Perryn docks lists the Crown poster on you, the open contracts and your own. Reading one opens `bounty_offer` (take / drop). Up to `BOUNTY_MAX_ACTIVE` at once.
+- Outcomes (`bountyComplete`): `turnin` (`reward` coin + issuer rep), `bribe` (a share of the reward, issuer rep down, side rep up), `release` (issuer rep down, side rep up). Defaults: `BOUNTY_OUTCOMES`; a contract's `outcomes: { bribe: { coin, issuerRep, sideRep, text, fx } }` overrides, `false` removes one.
+- Fx: `{ k: "bountyAccept", id? }`, `{ k: "bountyComplete", outcome, id? }`, `{ k: "bountyAbandon", id? }`, `{ k: "bountyCur", id }` (the contract the next scene is about), `{ k: "bountyFight" }`. Cond: `{ bounty: { id?, state } }` (state `open` | `active` | `done` | `turnin` | `bribe` | `release`; no id = the current contract), `{ bountyOutcome: "bribe" }`. Prose: `[btitle] [btarget] [breward] [bissuer] [bposter] [blead]`. Flags: `bounty_<id>_accepted`, `_done`, `_turnin` / `_bribe` / `_release`.
+- Placeholders: `bounty_rat_mugger` (enemy, Perryn docks), `bounty_pig_pirate` (enemy, Tsuzumi then the inner waters), `bounty_convict_gnoll` (Mudge, talk). Deferred: generated bounties, bounty hunters coming after the player.
+
 ## Notes
 - Islands other than Perryn start hidden (`found_*` lock flags); the dev launcher's unlock sets the lock, range, access and Nuki flags.
 - Dropped in the zone move: the old Perryn Fishery (rough, no encounters) is part of Port Town; Hollis Farm / Pastures lost their old fixed ambush chances (now danger-driven); the Tsuzumi Lantern Path is the Swamp (lower rate, same foes); old "pier / veranda / springs" are the Courtyard; the Springs' curio stall moved to the Gilded Halls.

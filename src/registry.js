@@ -117,6 +117,9 @@ FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 // It is listed before the scene's last unconditional "leave" choice (no cond / fx / next), else at the end. Used by allChoices (src/scenes.js); scene must exist at lint time.
 const SCENE_CHOICES = {};
 FS.sceneChoice = (sceneId, choice) => { (SCENE_CHOICES[sceneId] = SCENE_CHOICES[sceneId] || []).push(choice); return choice; };
+// FS.bounty(id, { target, reward, issuer, poster, leads, outcomes, ... }): a hunt contract on the bounty board (docs/WORLD.md "Bounties"; src/bounty.js). Content: content/bounties/.
+const BOUNTIES = {};
+FS.bounty = (id, def) => reg("bounty", BOUNTIES, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, Object.assign({ areas: {} }, def));   // areas: inline (old flat style) or none, with the zones in content/zones/
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
 FS.scene = (id, def) => reg("scene", SCENES, id, def);

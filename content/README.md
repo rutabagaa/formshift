@@ -17,6 +17,7 @@ Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No em dashes.
 | `creation/presets.js` | character creation options: sex, shapes, origin stories (all data) | `FS.createOpt` |
 | `enemies/<id>.js` | one enemy plus its `win_<id>` and `lose_<id>` scenes (and any scenes only it uses) | `FS.enemy`, `FS.scene` |
 | `events/<island>/<id>.js` | one event; `events/common/` is for events that can happen anywhere | `FS.event` |
+| `bounties/<file>.js` | one or more bounty contracts (target, reward, issuer, leads, outcomes); docs/WORLD.md "Bounties" | `FS.bounty` |
 | `sea_events/<id>.js` | one event on the voyage between islands | `FS.event` with `at: "sea"` |
 | `kinks/<id>.js` | one kink (its card is made for you) | `FS.kink` |
 | `curses/<id>.js` | one curse (file name is the id, lower case with underscores) | `FS.curse` |

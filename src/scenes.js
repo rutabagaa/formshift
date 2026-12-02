@@ -42,6 +42,10 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     if (p) out.push({ text: US.boardPoster, fx: [{ k: "poster" }], next: state.scene.id });
     boardRumours().forEach(id => out.push({ text: (RUMOURS[id].title || "Read a notice"), fx: [{ k: "rumour", id }], next: state.scene.id })); }
   if (s.game && GAMES[s.game]) GAMES[s.game].stakes.forEach(st => out.push(betChoice(GAMES[s.game], st)));
+  if (s.gen === "bounties") { const p = posterText();   // the bounty board: the Crown poster on you (if any), the open contracts, then your own
+    if (p) out.push({ text: US.boardPoster, fx: [{ k: "poster" }], next: state.scene.id });
+    Object.keys(BOUNTIES).filter(bountyListed).forEach(id => out.push({ text: US.bountyBoardLine(bountyTitle(id), BOUNTIES[id].reward || 0), fx: [{ k: "bountyCur", id }], next: "bounty_offer" }));
+    bountyActive().forEach(id => out.push({ text: US.bountyActiveLine(bountyTitle(id)), fx: [{ k: "bountyCur", id }], next: "bounty_offer" })); }
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { if (CURSES[id].noRemove) return; const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
     if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
     else out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
@@ -223,6 +227,11 @@ function applyFx(list, src) {
       case "nights": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; if (f.to != null) r.n = f.to; else r.n += f.add == null ? 1 : f.add; break; }   // { k:"nights", id, add (default 1) | to }
       case "nightsRoll": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; r.goal = f.min + randInt(f.max - f.min + 1); break; }   // { k:"nightsRoll", id, min, max }: a hidden goal, read by cond { nightsDone: id }
       case "pregnant": { const th = f.scenario ? state.thieves[f.scenario] : null; if (f.scenario && !th) break; setPregnant(th ? th.rec : state.player, f.kind, f.by, f.hours); break; }   // { k:"pregnant", kind: "live"|"eggs"|"none", by, scenario? }: the body you wear now (or that thief's)
+      case "bountyCur": state.bountyCur = f.id; break;   // { k:"bountyCur", id }: the contract the next scene talks about ([btarget] [breward] [bposter] [blead])
+      case "bountyAccept": bountyAccept(f.id); break;   // { k:"bountyAccept", id? } (id: the current contract)
+      case "bountyComplete": bountyComplete(f.outcome, f.id); break;   // { k:"bountyComplete", outcome: "turnin" | "bribe" | "release", id? }
+      case "bountyAbandon": bountyAbandon(f.id); break;
+      case "bountyFight": bountyFight(f.id); break;   // from a talk scene: draw on them (starts the fight)
       case "swapBack": doSwapBack(f.scenario, f.text); break;
       case "moveTo": moveTo(f.loc); break;
       case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll

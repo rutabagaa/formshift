@@ -325,7 +325,21 @@ const PREGNANCY = {
     { at: 0.4, id: "full", belly: "a belly full of eggs", look: "[placeholder] Your belly is round and full of eggs.", log: "[placeholder] The eggs have grown; your belly is round with them." },
     { at: 0.8, id: "heavy", belly: "a belly heavy with eggs", look: "[placeholder] Your belly is heavy and tight with eggs, ready.", log: "[placeholder] The eggs are ready; you will have to lay them soon." } ] }
 };
-const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
+// OPEN OCEAN (docs/WORLD.md "Open ocean"): the "sea" island (content/islands/sea.js) has one zone per waters tier. THE one place that maps tiers, zones and islands:
+//   zone = the sea island's zone for that tier; islands = the islands TAGGED with the tier (list, or "*" = every island not named in another tier). A harbour sails out to the zone of its own island's tier;
+//   from a zone you sail to islands of that tier, or move to the next zone by its link (outer_reaches and distant_tides are locked by the boat upgrade flags on the zones). A voyage between islands is the higher of its two tiers.
+const WATERS = {
+  inner:   { zone: "inner_waters",  islands: ["perryn", "tsuzumi", "scalefall", "stangus"] },
+  outer:   { zone: "outer_reaches", islands: ["jungle", "desert"] },
+  distant: { zone: "distant_tides", islands: "*" }
+};
+const WATERS_ORDER = ["inner", "outer", "distant"];
+const SEA_ENTER_H = 2, SEA_ZONE_H = 4;   // hours: a harbour out to its sea zone; a sea zone to an island (placeholder numbers)
+const seaHours = (a, b) => ((a === "sea" || b === "sea") ? SEA_ZONE_H : 0) || SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
+// Bounties (src/bounty.js). Default outcome numbers (a FS.bounty `outcomes` entry overrides any of them): turnin pays `reward` and rep with the issuer; bribe pays a share of the reward and costs issuer rep,
+// gives rep with the target's side (`side`); release is free, costs issuer rep and gives side rep. PLACEHOLDER numbers.
+const BOUNTY_MAX_ACTIVE = 3;
+const BOUNTY_OUTCOMES = { turnin: { issuerRep: 5, sideRep: 0 }, bribe: { coinPct: 0.5, issuerRep: -3, sideRep: 2 }, release: { coinPct: 0, issuerRep: -2, sideRep: 3 } };
 
 
 

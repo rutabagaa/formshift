@@ -49,7 +49,7 @@ function doSwap(by, opts) {
   if (npc.named && !npc.npc) log(`*(placeholder: the imp's name was ${npc.name}, and now it is yours. He leaves wearing your old body and answering to ${npc.originalName}.)*`);
   checkEnds();
 }
-function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
+function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !ISLANDS[l].sea && !islandLock(l)); return ids[randInt(ids.length)]; }
 // text (optional, fx { k: "swapBack", scenario, text }): replaces the default log line (prose)
 function doSwapBack(key, text) {
   const npc = key ? state.thieves[key] : curThief(); if (!npc) return;

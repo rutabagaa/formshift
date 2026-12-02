@@ -8,7 +8,8 @@ FS.areas("perryn", {
     services: [
       { text: "Read the notice board", scene: "svc_board", h: 0 },
       { text: "Rent a bunk (5 coin)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] },
-      { text: "Visit the harbour office", scene: "svc_harbour_office", h: 1, cond: { not: { npcUnlocked: "krayne" } } }
+      { text: "Visit the harbour office", scene: "svc_harbour_office", h: 1, cond: { not: { npcUnlocked: "krayne" } } },
+      { text: "Read the bounty board", scene: "svc_bounty_board", h: 0 }   // the one bounty board (src/bounty.js)
     ],
     links: { market_street: true, underdock: true, fishery: true } },
   market_street: { name: "Market Street", danger: "safe", drawChance: 0.38, hub: true,

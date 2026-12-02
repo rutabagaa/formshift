@@ -105,6 +105,19 @@ Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constan
 | PLACEHOLDER events `preg_birth`, `preg_lay` (`content/scenes/pregnancy.js`) | Writer fills; flags `preg_kind`, `preg_by` |
 | `PREGNANCY` stage `belly` / `look` / `log` strings (`src/constants.js`) | Placeholder prose per stage |
 
+## Bounties and open ocean (engine done; Writer fills text)
+
+| Syntax | What |
+|---|---|
+| `FS.bounty("id", { target, reward, issuer: "crown", side?, title?, poster, accept?, here?, leads: [..], confront: "fight" \| "talk", outcomes? })` in `content/bounties/` | A contract on the board (`svc_bounty_board`). Writer fills `poster`, `accept`, each lead's `hint` / `found`, `here`, outcome `text` |
+| lead: `"perryn"`, `"perryn:underdock"`, `{ at, cond, hint, found }` | Last lead = the target's place. `hint` points to it; `found` logs when reached |
+| scenes `bounty_offer`, `bounty_win`, `bounty_talk`; per bounty `bounty_win_<id>`, `bounty_talk_<id>` (content/scenes/bounty.js) | Placeholder text. Use `[btitle] [btarget] [breward] [bissuer] [bposter] [blead]`; end choices with `{ k: "bountyComplete", outcome: "turnin" \| "bribe" \| "release" }` |
+| fx `bountyAccept`, `bountyComplete`, `bountyAbandon`, `bountyCur`, `bountyFight`; conds `{ bounty: { id, state } }`, `{ bountyOutcome }` | State: open / active / done / turnin / bribe / release |
+| strings `US.bounty*`, `US.sea*` (src/strings.js) | Board lines, accept / abandon / outcome defaults |
+| `{ waters: "inner" \| "outer" \| "distant" }` on an `at: "sea"` event (also `area: "<zone>"`) | Deals in that tier's sea zone and on voyages of that tier |
+| zones `inner_waters`, `outer_reaches`, `distant_tides` (content/zones/sea.js), island `sea` | Writer fills `desc`, `brief`, flavour, the lock `why` lines, `arrive` |
+| `WATERS` (src/constants.js) | The one tier / zone / island mapping |
+
 ## Writer work queue (open and deferred), ranked
 
 1. **Relieve lint (120 hits).** `node scripts/lint_relieve.js` — rewrite species relieve / climax lines (and the shared extras in `src/constants.js`) so body parts are only tags / `[if]`. Flavour comes from the dominant species; use `[sound]`, `[hand]`, `[foot]`. Highest counts: human, demon, rat, then the rest of `content/parts/*.js`.
@@ -121,6 +134,8 @@ Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constan
 12. **Everything else marked placeholder.** 725 hits across 187 content/src files (run `rg -c -i placeholder content src` to refresh). By folder: parts 187, cards 72, src 62, enemies 58, islands 46, zones 44, events (stangus 32, scalefall 31, tsuzumi 29), sea events 24, creation 22, curses 21, scenes 20, plus dialogue, games, NPCs, items, sentence events, lore. Files with the most: `content/cards/species.js` (29), `src/strings.js` (28), `content/parts/{dog,horse}.js` (24), `content/creation/presets.js` (22), `content/parts/{lion,tanuki,walrus,demon,eel,pig,seal}.js`, `src/constants.js` (16), `content/cards/{form_tf,sea_tf}.js`. Many events have a single `[placeholder: ...]` body. Docs mentioning the word are not a writing queue.
 
 ## Engine-deferred (Dev-owned, not Writer)
+
+- Generated bounties and bounty hunters coming after the player. Open ocean: navigation, weather effects, boat damage, interrupts while sailing.
 
 - Pregnancy extras: offspring, fertility / virility stats, birth counts, belly size from a stage, NPC pregnancy reactions.
 
