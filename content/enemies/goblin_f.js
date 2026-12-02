@@ -9,7 +9,8 @@ FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, p
     tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },
     desc: `[placeholder: describe the goblin pirate. Busty, green, half-dressed, and entirely focused on getting you under her]`,
-    mental: 26, weak: "hp", goal: "lust", moves: ["Lust Draught", "Swelling Draught", "Green Tonic", "Big Jug"] });
+    mental: 26, weak: "hp", goal: "lust", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
+    moves: ["Lust Draught", "Swelling Draught", "Green Tonic", "Big Jug", "Needle Jibe"] });
 
 FS.scene("win_goblin_f", { text: `[placeholder: win scene, Goblin Pirate (F)]`, choices: [{ text: "Take her purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 

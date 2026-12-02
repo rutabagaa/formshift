@@ -58,9 +58,20 @@ function cardSource(id, c) {
   return inst.item && gearOf(c, inst.item) ? ITEMS[gearOf(c, inst.item).id].name : inst.src;
 }
 function handSize(c) {
-  const m = getMods(c); let n = clamp(HAND_BASE + Math.floor(statOf(c, "wit") / HAND_WIT_DIV), HAND_MIN, HAND_MAX) + (m.handSize || 0);
+  const m = getMods(c); let n = HAND_BASE + Math.floor(statOf(c, "wit") / HAND_WIT_DIV) + (m.handSize || 0);
   if (mentalOf(c) < 15) n -= 1;
-  return Math.max(2, n);
+  if (statOf(c, "wit") < HAND_WIT_LOW) n -= 1;   // a badly drained Wit can take the hand down to 1
+  return clamp(n, HAND_MIN, HAND_MAX);
+}
+function applyFightStat(F, s, n) {   // fight-scoped; stacks; the resulting stat stays in 0..cap
+  if (!F || !n || !STATS.includes(s)) return 0;
+  const c = bodyOf(F), before = statOf(c, s);
+  F.fightStats = F.fightStats || {};
+  const cur = F.fightStats[s] || 0, applied = clamp(before + n, 0, capOf(c, s)) - before;
+  if (!applied) return 0;
+  F.fightStats[s] = cur + applied;
+  if (!F.fightStats[s]) delete F.fightStats[s];
+  return applied;
 }
 // ---- deck changes are events: a TF (in or out of a fight) that changes a slot logs it and queues a dissolve (state.reveal, read by the UI)
 function deckPairs(old, now) { const out = []; now.forEach((id, i) => { if (old[i] && old[i] !== id) out.push({ from: old[i], to: id }); }); return out; }
@@ -303,7 +314,7 @@ const cdLeft = (F, id) => Math.max(0, (F.cd && F.cd[id]) || 0);
 function makeFighter(me, c, def) {
   const m0 = me ? c.mental : def.mental;
   const F = { me, name: me ? (perceivedName(c) || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mental: m0, mentalStart: m0,
-    block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: combatIds(c, me), goal: me ? null : def.goal || "hp" };
+    block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: combatIds(c, me), goal: me ? null : def.goal || "hp", fightStats: {} };
   if (!me) { F.hp = def.hp; F.lust = 0; }
   F.draw = shuffle(F.slots.slice()); return F;
 }
@@ -373,6 +384,7 @@ function aiScore(F, id) {
     else if (f.k === "selfLust") s -= n * (n > 0 ? 0.6 : (S.lust > F.lustMax * 0.4 ? 0.8 : 0.2));
     else if (f.k === "selfMental") s += n * (F.mental < F.mentalStart * 0.6 ? 0.8 : 0.1);
     else if (f.k === "selfDmg") s -= n * 0.6;
+    else if (f.k === "drain") s += n * 0.7; else if (f.k === "buff") s += n * 0.5;
     else if (f.k === "skip") s += 9; else if (f.k === "weaken" || f.k === "expose") s += 4;
     else if (["tf", "tfPart", "grow"].includes(f.k)) s += 4; else if (f.k === "draw") s += 1.5 * (f.n || 1);
   });
@@ -471,6 +483,17 @@ function applyCard(A, id) {
       case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }
       case "cowgirl": { const b = bodyOf(T); cowgirlTf(b, f.n || 1, !T.me); tfDone = true; msg.push(`${T.me ? "you" : T.name} fill out, more cow`); break; }
       case "selfStat": if (A.me) { const p = state.player; p.bodyStats = p.bodyStats || {}; p.bodyStats[f.s] = (p.bodyStats[f.s] || 0) + f.n; msg.push(`${STAT_NAMES[f.s]} ${f.n > 0 ? "+" : ""}${f.n} for good`); } break;   // the body's own stats (bodyStats): permanent
+      case "drain": {
+        const applied = applyFightStat(T, f.s, -Math.abs(f.n));
+        if (applied) {
+          msg.push(`${applied} ${STAT_NAMES[f.s]}`);
+          if (T.me) { cb.drains = cb.drains || []; cb.drains.push({ s: f.s, n: -applied, lasting: f.lasting || (ENEMIES[cb.enemyId] && ENEMIES[cb.enemyId].lasting) || null }); }
+        } else msg.push(`${STAT_NAMES[f.s]} unchanged`);
+        break; }
+      case "buff": {
+        const applied = applyFightStat(A, f.s, f.n);
+        msg.push(applied ? `${applied > 0 ? "+" : ""}${applied} ${STAT_NAMES[f.s]}` : `${STAT_NAMES[f.s]} unchanged`);
+        break; }
       case "grow": { const b = bodyOf(T), what = f.what === "auto" ? (derive(b).tags.has("cock") ? "cock" : "bust") : f.what; if (T.me) growBody(b, what, f.n); else growBody(b, what, f.n, true); tfDone = true; break; }
     }
   });
@@ -545,8 +568,37 @@ function forcedWin(foeSex, foeLust) {
   if (R.foeSex && foeSex !== R.foeSex) return null; if (R.foeLustGte != null && foeLust < R.foeLustGte) return null;
   return checkCond(R.cond) ? R.scene : null;
 }
+function carryFightDrain() {   // on a loss, some of the fight drain may stick: a few base points and/or a temporary cap cut (status)
+  const cb = state.combat, me = cb && cb.me, p = state.player; if (!me) return;
+  const foeRule = (ENEMIES[cb.enemyId] || {}).lasting, byStat = {};
+  (cb.drains || []).forEach(d => {
+    const rule = d.lasting || foeRule; if (!rule) return;
+    byStat[d.s] = byStat[d.s] || { drained: 0, rule: foeRule };
+    byStat[d.s].drained += Math.abs(d.n);
+    if (d.lasting) byStat[d.s].rule = d.lasting;
+  });
+  Object.keys(me.fightStats || {}).forEach(s => {
+    if ((me.fightStats[s] || 0) >= 0 || byStat[s] || !foeRule) return;
+    byStat[s] = { drained: -me.fightStats[s], rule: foeRule };
+  });
+  Object.keys(byStat).forEach(s => {
+    const { drained, rule } = byStat[s]; if (!rule || rand() >= (rule.chance == null ? 1 : rule.chance)) return;
+    let base = rule.base; if (Array.isArray(base)) base = base[0] + randInt(base[1] - base[0] + 1);
+    if (base > 0) {
+      const n = addStat(s, -Math.min(base, drained, p.stats[s] || 0), true);
+      if (n) log("*" + US.drainLingers(-n, STAT_NAMES[s]) + "*");
+    }
+    if (rule.capTemp) {
+      const ct = typeof rule.capTemp === "number" ? { n: rule.capTemp, hours: DRAIN_STATUS_HOURS } : rule.capTemp;
+      const id = "drain_" + s, hours = ct.hours || DRAIN_STATUS_HOURS, capN = ct.n;
+      addStatus(id, { drain: true, hours, capMods: { [s]: capN }, name: (US.drainStatus && US.drainStatus[s]) || (STATUSES[id] && STATUSES[id].name) || "Drained",
+        text: US.drainStatusText(STAT_NAMES[s], capN) });
+    }
+  });
+}
 function endCombat(result, cause) {
   const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body, foeLust = cb.enemy ? cb.enemy.lust || 0 : 0, foeSex = sexOf(body);
+  if (result !== "win") carryFightDrain();
   body.hp = derive(body).maxHp; body.lust = 0;   // the foe's body is kept tidy (Look, swaps)
   state.lastEnd = cause; state.foe = { id, body }; state.combat = null; state.mode = "explore"; state.hand = null;
   state.banner = { win: result === "win", cause };
@@ -594,6 +646,8 @@ function statusIcons(F) {
   if (F.expose) out.push({ g: "\u25CE", t: US.stExposed(US.trackName[F.expose]), tip: US.stExposedTip });
   if (!F.me && F.seen) out.push({ g: "\u2316", t: US.stWeakSpot(US.trackName[F.seen]), tip: US.stWeakSpotTip });
   if (F.mental < F.mentalStart) out.push({ g: "\u2735", t: US.stEroded(F.mentalStart - F.mental), tip: F.me ? US.stErodedTip : US.stErodedFoeTip, cls: "warn" });
+  Object.keys(F.fightStats || {}).forEach(s => { const n = F.fightStats[s]; if (!n) return;
+    out.push({ g: n > 0 ? "+" : "\u2212", t: US.stFightStat(n, STAT_NAMES[s]), tip: n > 0 ? US.stFightBuffTip : US.stFightDrainTip, cls: n > 0 ? "" : "warn" }); });
   if (F.me) {
     (p.curses || []).forEach(id => { const C = CURSES[id]; if (!C || !(felt(p, id) || dbgView())) return; let t = C.brief || id;
       if (C.onLustGain && dbgView()) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? sexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }

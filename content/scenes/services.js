@@ -1,6 +1,6 @@
 FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
     choices: [
-      { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "svc_purge" },
+      { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }, { k: "clearDrain" }], next: "svc_purge" },
       { text: "\"Can you take this curse off me?\"", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }, { mutCard: true }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
       { text: "\"There's an itch I can't get rid of.\"", cond: { curse: "Hair Trigger" }, next: "svc_salt" },
       { text: "Leave" }
@@ -15,6 +15,7 @@ FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bott
     choices: [
       { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }] },
       { text: "Buy a cooling tonic to carry (8 coin)", cond: { coinGte: 8 }, why: "You need 8 coin.", fx: [{ k: "coin", n: -8 }, { k: "item", id: "cooling_tonic" }] },
+      { text: "A clear-headed tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "clearDrain" }] },
       { text: "Buy a healing ration (6 coin)", cond: { coinGte: 6 }, why: "You need 6 coin.", fx: [{ k: "coin", n: -6 }, { k: "item", id: "healing_ration" }] },
       { text: "A swelling salve (10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: 1.5 }] },
       { text: "A shrinking salve (10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: -1.5 }] },

@@ -956,7 +956,7 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
   { card: "Gutter Bite", cond: { spGte: ["rat", 2] } }, { card: "Swarm Scurry", cond: { spGte: ["rat", 3] } },
   { card: "Rat Surge", cond: { spGte: ["rat", 4] } },
-  { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } },
+  { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } }, { card: "Will Sap", cond: { spGte: ["demon", 3] } },
   { card: "Spade Lash", cond: { spGte: ["demon", 2] } }, { card: "Soul Hook", cond: { spGte: ["demon", 3] } },
   { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
   { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Rut Display", cond: { spGte: ["stag", 2] } },
@@ -964,16 +964,16 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } }, { card: "Beak Pick", cond: { spGte: ["corvid", 2] } },
   { card: "Mocking Call", cond: { spGte: ["corvid", 3] } }, { card: "Wing Buffet", cond: { spGte: ["corvid", 3] } },
   { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
-  { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Dirty Trick", cond: { spGte: ["goblin", 2] } },
+  { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Dirty Trick", cond: { spGte: ["goblin", 2] } }, { card: "Needle Jibe", cond: { spGte: ["goblin", 3] } },
   { card: "Nasty Flask", cond: { spGte: ["goblin", 2] } }, { card: "Swarm Poke", cond: { spGte: ["goblin", 3] } },
   { card: "Goblin Surge", cond: { spGte: ["goblin", 4] } },
-  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fox Stare", cond: { spGte: ["fennec", 2] } },
+  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fox Stare", cond: { spGte: ["fennec", 2] } }, { card: "Cunning Flutter", cond: { spGte: ["fennec", 3] } },
   { card: "Ear Flick", cond: { spGte: ["fennec", 2] } }, { card: "Dust Charm", cond: { spGte: ["fennec", 3] } },
   { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
   { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Hyena Laugh", cond: { spGte: ["gnoll", 2] } },
   { card: "Pack Bite", cond: { spGte: ["gnoll", 2] } }, { card: "Carrion Grin", cond: { spGte: ["gnoll", 3] } },
   { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
-  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "River Twist", cond: { spGte: ["otter", 2] } },
+  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "River Twist", cond: { spGte: ["otter", 2] } }, { card: "River Poise", cond: { spGte: ["otter", 3] } },
   { card: "Playful Tumble", cond: { spGte: ["otter", 2] } }, { card: "Otter Slide", cond: { spGte: ["otter", 3] } },
   { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
   { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Mud Wallow", cond: { spGte: ["pig", 2] } },
@@ -989,7 +989,7 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Tusk Bellow", cond: { spGte: ["walrus", 1] } }, { card: "Haul Out", cond: { spGte: ["walrus", 2] } },
   { card: "Beach Slam", cond: { spGte: ["walrus", 3] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
-  { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
+  { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Bull Pump", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
   // Rare TF cards: pressure / further change. Marked tf:true (Transformation frame). Unlock at 3+ parts.
   { card: "TF: Nest Urge", cond: { spGte: ["rat", 3] } },
   { card: "TF: Hellward", cond: { spGte: ["demon", 3] } },
@@ -1006,8 +1006,9 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "TF: Herd Deepens", cond: { spGte: ["bull", 3] } },
   { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }
 ];
-// Hand size from Wit: 3 + Wit/3 (Wit 3 = 4 cards), held to 3..5 before modifiers (mods.handSize), at least 2. Mental under 15: one fewer.
-const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 3, HAND_MAX = 5;
+// Hand size from Wit: 3 + Wit/HAND_WIT_DIV (18), then mods.handSize. Mental under 15: one fewer. Wit under HAND_WIT_LOW (9): one fewer. Held to 1..5.
+const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 1, HAND_MAX = 5, HAND_WIT_LOW = 9;
+const DRAIN_STATUS_HOURS = 8;   // a lingering cap cut after a loss lasts this many hours unless rest or a tonic clears it
 // Mental is the third track (no separate bar): only some cards erode it (the Mental tag: hypnosis, the fennec, herd conditioning, some demons).
 // In a fight the loss is temporary (it comes back when the fight ends), but hitting 0 loses the fight and costs MENTAL_BREAK_COST for real.
 // A foe's Mental is its def.mental. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (see the tag table, content/tags.js).
@@ -1138,7 +1139,14 @@ const BEG_FOE_CHANCE = 0.5, BEG_FOE_LUST = 5;
 // autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).
 const STATUSES = {
   drunk: { name: "Drunk", hours: 4, stats: { charm: 5, wit: -10 }, capMods: { wit: -20 }, autoChoice: 0.15, text: "Charm +5, Wit -10, and now and then a choice makes itself." },
-  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -5, grace: -5 }, text: "Might -5, Grace -5." }
+  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -5, grace: -5 }, text: "Might -5, Grace -5." },
+  // Lingering cap cuts after a fight loss (hours and capMods can be overridden per instance). Cleared by rest, a tonic, or time.
+  drain_wit: { name: "Scattered", hours: 8, drain: true, capMods: { wit: -15 }, text: "Your Wit cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_will: { name: "Shaken", hours: 8, drain: true, capMods: { will: -15 }, text: "Your Will cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_might: { name: "Enfeebled", hours: 8, drain: true, capMods: { might: -15 }, text: "Your Might cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_grace: { name: "Unsteady", hours: 8, drain: true, capMods: { grace: -15 }, text: "Your Grace cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_charm: { name: "Humbled", hours: 8, drain: true, capMods: { charm: -15 }, text: "Your Charm cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_luck: { name: "Jinxed", hours: 8, drain: true, capMods: { luck: -15 }, text: "Your Luck cap is cut until this lifts (rest, a tonic, or time)." }
 };
 
 // ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.
@@ -2222,6 +2230,18 @@ FS.card("Eel Strike", { sp: "eel", replaces: "Strike", fx: [{ k: "dmg", n: 8, sc
 FS.card("Eel Surge", { sp: "eel", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 10, scale: { sp: "eel", n: 1 } }, { k: "block", n: 5 }, { k: "weaken" }], text: "Deal 10 damage, +1 per eel part (up to +4). Gain 5 block. The target's next attack deals half. Cooldown 2." });
 FS.card("Walrus Strike", { sp: "walrus", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "walrus", n: 1 } }, { k: "block", n: 4 }], text: "Deal 9 damage, +1 per walrus part (up to +4). Gain 4 block." });
 FS.card("Walrus Surge", { sp: "walrus", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 13, scale: { sp: "walrus", n: 1 } }, { k: "block", n: 7 }], text: "Deal 13 damage, +1 per walrus part (up to +4). Gain 7 block. Cooldown 2." });
+
+// Fight-scoped stat drain / buff (cleared when the fight ends). Placeholder names and text.
+FS.card("Needle Jibe", { sp: "goblin", tags: ["Goblin"], fx: [{ k: "drain", s: "wit", n: 8, lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } } }, { k: "dmg", n: 4 }],
+    text: "[placeholder] Deal 4 damage. The target's Wit -8 for this fight." });
+FS.card("Bull Pump", { sp: "bull", tags: ["Cow"], fx: [{ k: "buff", s: "might", n: 10 }, { k: "block", n: 4 }],
+    text: "[placeholder] Might +10 for this fight. Gain 4 block." });
+FS.card("Will Sap", { sp: "demon", tags: ["Hex", "Demon"], fx: [{ k: "drain", s: "will", n: 8 }, { k: "lust", n: 5 }],
+    text: "[placeholder] The target's Will -8 for this fight. Apply 5 lust." });
+FS.card("Cunning Flutter", { sp: "fennec", tags: ["Fennec"], fx: [{ k: "buff", s: "wit", n: 10 }, { k: "block", n: 3 }],
+    text: "[placeholder] Wit +10 for this fight. Gain 3 block." });
+FS.card("River Poise", { sp: "otter", tags: ["Otter"], fx: [{ k: "buff", s: "grace", n: 10 }, { k: "block", n: 5 }],
+    text: "[placeholder] Grace +10 for this fight. Gain 5 block." });
 CUR_FILE = "content/cards/takeover.js";
 // LUST TAKEOVER cards: never in the deck. As Lust climbs during a fight, ordinary cards in the hand and draw pile are swapped for these (see updateTakeover).
 // They revert when the fight ends. level = first takeover level that can produce it. needAny: only appears if the body has one of those tags.
@@ -2571,7 +2591,7 @@ FS.scene("alyssa_paws", { text: `(placeholder) The urge is too strong. You plant
 CUR_FILE = "content/scenes/core.js";
 FS.scene("escape", { text: `You get clear of the trouble, and you keep [pick]moving[|]walking[|]going[/pick] until you're sure it isn't following.` });
 
-FS.scene("rest", { text: `You find somewhere to sit and stay there a while, until your [legs] stop aching.`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }, { k: "lust", n: -4 }] });
+FS.scene("rest", { text: `You find somewhere to sit and stay there a while, until your [legs] stop aching.`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }, { k: "lust", n: -4 }, { k: "clearDrain" }] });
 CUR_FILE = "content/scenes/gambling.js";
 // Gambling scenes on Tsuzumi (Phase C): three tables, by tier. Each lists its game's stakes as choices (scene field game: <id>, content/games/*.js).
 // Placeholder prose: Writer fills it in. Debt to Nuki: state.debt (fx debt, conds debtGte / debtLt); the high table lets you pay it off. Coin stakes only.
@@ -2649,7 +2669,7 @@ By evening, the smell of tar and frying fish drifts over the water. Ahead, a tow
 CUR_FILE = "content/scenes/services.js";
 FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
     choices: [
-      { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }], next: "svc_purge" },
+      { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }, { k: "clearDrain" }], next: "svc_purge" },
       { text: "\"Can you take this curse off me?\"", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }, { mutCard: true }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
       { text: "\"There's an itch I can't get rid of.\"", cond: { curse: "Hair Trigger" }, next: "svc_salt" },
       { text: "Leave" }
@@ -2664,6 +2684,7 @@ FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bott
     choices: [
       { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }] },
       { text: "Buy a cooling tonic to carry (8 coin)", cond: { coinGte: 8 }, why: "You need 8 coin.", fx: [{ k: "coin", n: -8 }, { k: "item", id: "cooling_tonic" }] },
+      { text: "A clear-headed tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "clearDrain" }] },
       { text: "Buy a healing ration (6 coin)", cond: { coinGte: 6 }, why: "You need 6 coin.", fx: [{ k: "coin", n: -6 }, { k: "item", id: "healing_ration" }] },
       { text: "A swelling salve (10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: 1.5 }] },
       { text: "A shrinking salve (10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: -1.5 }] },
@@ -3103,7 +3124,8 @@ FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, p
     tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },
     desc: `[placeholder: describe the goblin pirate. Busty, green, half-dressed, and entirely focused on getting you under her]`,
-    mental: 26, weak: "hp", goal: "lust", moves: ["Lust Draught", "Swelling Draught", "Green Tonic", "Big Jug"] });
+    mental: 26, weak: "hp", goal: "lust", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
+    moves: ["Lust Draught", "Swelling Draught", "Green Tonic", "Big Jug", "Needle Jibe"] });
 
 FS.scene("win_goblin_f", { text: `[placeholder: win scene, Goblin Pirate (F)]`, choices: [{ text: "Take her purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
@@ -3121,7 +3143,8 @@ FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: 
     tags: ["goblin", "pirate"], kinkTags: ["sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 30, resist: -0.25, likes: ["small"], dislikes: [], note: "[placeholder] Easily toppled. Weak to lust." },
     desc: `[placeholder: describe the goblin pirate. A scrawny cutthroat with a rusty cutlass and a lot of nerve]`,
-    mental: 22, weak: "lust", goal: "hp", moves: ["Cutlass Slash", "Lunge", "Jeer"] });
+    mental: 22, weak: "lust", goal: "hp", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
+    moves: ["Cutlass Slash", "Lunge", "Jeer", "Needle Jibe"] });
 
 // A loss may change you only if the foe has a reason (ENEMIES[*].reason: contagious or converter). See docs/COMBAT_AUDIT.md.
 FS.scene("win_goblin_m", { text: `[placeholder: win scene, Goblin Pirate (M)]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
@@ -3180,8 +3203,8 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
     tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
     lust: { max: 50, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
     desc: `[placeholder: describe the imp. A small horned devil, 2 to 3 feet tall, holding out a pen and a very long contract]`,
-    mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print"],
-    deck: ["Brimstone Kiss", "Brimstone Kiss", "Seduce", "Flirt", "Flirt", "Fine Print", "Fine Print", "Hellfire", "Guard", "Strike"] });   // a stored deck: mostly lewd Hexes
+    mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print", "Will Sap"],
+    deck: ["Brimstone Kiss", "Brimstone Kiss", "Seduce", "Flirt", "Will Sap", "Fine Print", "Fine Print", "Hellfire", "Guard", "Strike"] });   // a stored deck: mostly lewd Hexes
 
 FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 10 }] }, { text: "Take the red studs from his ears", cond: { notItem: "demon_earrings" }, ifUnmet: "hide", fx: [{ k: "item", id: "demon_earrings" }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
 
@@ -4992,13 +5015,19 @@ function bodyNatures(p, h, day0) {
   const H = traitRule(p, "heat"); if (H && dayNow() !== day0) { const was = ((day0 - 1) % H.every) < H.days, now = inHeat(p); if (now && !was) log("*" + prose(H.startText) + "*"); if (was && !now) log("*" + prose(H.endText) + "*"); }
   const S = traitRule(p, "strips"); if (S) for (let i = 0; i < h; i++) if (rand() < S.chance && stripOne(p, null, S.text)) break;
 }
+function fightStatOf(c, s) {   // fight-scoped drain / buff on the fighter sheet; 0 out of combat
+  const cb = state && state.combat; if (!cb) return 0;
+  const F = c === state.player ? cb.me : (c === cb.body ? cb.enemy : null);
+  return (F && F.fightStats && F.fightStats[s]) || 0;
+}
 function statOf(c, s) {   // base stat plus modifiers, held between 0 and the stat's cap (statCap): no fixed ceiling in code
   c = c || state.player; let v = (c.stats || {})[s] || 0;
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s] && activeCurse(c, id)) v += k.stats[s]; });
   v += gearStat(c, s);   // worn gear (equip.stats): a sidegrade, one stat up and another down
   v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
   v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
-  if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
+  if (c === state.player) Object.keys(STATUSES).forEach(id => { const st = statusInfo(id).stats; if (hasStatus(id) && st && st[s]) v += st[s]; });
+  v += fightStatOf(c, s);   // fight-scoped drain / buff (cleared when the fight ends)
   return clamp(v, 0, capOf(c, s));
 }
 // Caps: every stat (and "lust" = max Lust, "libido") has a per-character base cap c.caps[key] (default STAT_CAP_DEFAULT) plus capMods from the body's parts,
@@ -5011,7 +5040,7 @@ function capModOf(c, key) {
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.capMods && k.capMods[key] && activeCurse(c, id)) v += k.capMods[key]; });
   wornGear(c).forEach(g => { const m = ITEMS[g.id].equip.capMods; if (m && m[key]) v += m[key]; });
   if (c === state.player) {
-    Object.keys(STATUSES).forEach(id => { const m = STATUSES[id].capMods; if (hasStatus(id) && m && m[key]) v += m[key]; });
+    Object.keys(Object.assign({}, STATUSES, state.status || {})).forEach(id => { const m = statusInfo(id).capMods; if (hasStatus(id) && m && m[key]) v += m[key]; });
     Object.keys(FLAG_CAPS).forEach(f => { if (state.flags && state.flags[f] && FLAG_CAPS[f][key]) v += FLAG_CAPS[f][key]; });
   }
   return v;
@@ -5023,11 +5052,33 @@ function addCap(key, n) {
   p.caps = Object.assign({}, p.caps); p.caps[key] = Math.max(0, baseCap(p, key) + n);
   log(`*${STAT_NAMES[key] || (key === "lust" ? "Lust" : "Libido")} cap ${n > 0 ? "+" : ""}${n}.*`);
 }
-const hasStatus = id => !!(state && state.status && state.status[id] > state.clock);   // timed statuses (STATUSES in constants.js): state.status[id] is the clock hour they end
-function addStatus(id) { const S = STATUSES[id]; state.status[id] = state.clock + S.hours; log(`*${S.name}: ${S.text} (about ${S.hours} hours)*`); }
-function addStat(s, n) {
+function statusUntil(id) {   // timed statuses: state.status[id] is the end hour, or { until, ... } for instance overrides (lingering drain caps)
+  const rec = state && state.status && state.status[id];
+  return rec == null ? 0 : (typeof rec === "number" ? rec : (rec.until || 0));
+}
+const hasStatus = id => statusUntil(id) > state.clock;
+function statusInfo(id) {
+  const S = STATUSES[id] || {}, rec = state && state.status && state.status[id], extra = rec && typeof rec === "object" ? rec : {};
+  return { name: extra.name || S.name || id, text: extra.text || S.text || "", hours: extra.hours || S.hours, drain: extra.drain || S.drain,
+    capMods: Object.assign({}, S.capMods || {}, extra.capMods || {}), stats: Object.assign({}, S.stats || {}, extra.stats || {}), until: statusUntil(id) };
+}
+function addStatus(id, extra) {
+  const S = STATUSES[id] || {}, hours = (extra && extra.hours) || S.hours || DRAIN_STATUS_HOURS;
+  state.status[id] = extra ? Object.assign({ until: state.clock + hours }, extra) : state.clock + hours;
+  const I = statusInfo(id);
+  log(`*${I.name}: ${I.text} (about ${hours} hours)*`);
+}
+function isDrainStatus(id) { return !!(statusInfo(id).drain || (STATUSES[id] && STATUSES[id].drain)); }
+function clearDrainStatuses() {   // rest, a clear-headed tonic, or the healer's draught
+  let n = 0; Object.keys(state.status || {}).forEach(id => { if (hasStatus(id) && isDrainStatus(id)) { delete state.status[id]; n++; } });
+  if (n) log("*" + US.clearDrain + "*");
+  return n;
+}
+function addStat(s, n, quiet) {
   const p = state.player, before = p.stats[s]; p.stats[s] = Math.max(0, Math.min(before + n, Math.max(capOf(p, s), before)));   // a gain stops at the cap; a loss always lands
-  if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
+  const d = p.stats[s] - before;
+  if (d && !quiet) log(`*${STAT_NAMES[s]} ${d > 0 ? "+" : ""}${d}.*`);
+  return d;
 }
 function checkChance(stat, dc) { return clamp((CHECK_DIE + 1 - (dc - statOf(state.player, stat))) / CHECK_DIE, 0, 1); }   // d100 + stat >= dc
 function rollCheck(stat, dc) { feelStat(state.player, stat); const roll = randInt(CHECK_DIE) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
@@ -5789,9 +5840,20 @@ function cardSource(id, c) {
   return inst.item && gearOf(c, inst.item) ? ITEMS[gearOf(c, inst.item).id].name : inst.src;
 }
 function handSize(c) {
-  const m = getMods(c); let n = clamp(HAND_BASE + Math.floor(statOf(c, "wit") / HAND_WIT_DIV), HAND_MIN, HAND_MAX) + (m.handSize || 0);
+  const m = getMods(c); let n = HAND_BASE + Math.floor(statOf(c, "wit") / HAND_WIT_DIV) + (m.handSize || 0);
   if (mentalOf(c) < 15) n -= 1;
-  return Math.max(2, n);
+  if (statOf(c, "wit") < HAND_WIT_LOW) n -= 1;   // a badly drained Wit can take the hand down to 1
+  return clamp(n, HAND_MIN, HAND_MAX);
+}
+function applyFightStat(F, s, n) {   // fight-scoped; stacks; the resulting stat stays in 0..cap
+  if (!F || !n || !STATS.includes(s)) return 0;
+  const c = bodyOf(F), before = statOf(c, s);
+  F.fightStats = F.fightStats || {};
+  const cur = F.fightStats[s] || 0, applied = clamp(before + n, 0, capOf(c, s)) - before;
+  if (!applied) return 0;
+  F.fightStats[s] = cur + applied;
+  if (!F.fightStats[s]) delete F.fightStats[s];
+  return applied;
 }
 // ---- deck changes are events: a TF (in or out of a fight) that changes a slot logs it and queues a dissolve (state.reveal, read by the UI)
 function deckPairs(old, now) { const out = []; now.forEach((id, i) => { if (old[i] && old[i] !== id) out.push({ from: old[i], to: id }); }); return out; }
@@ -6034,7 +6096,7 @@ const cdLeft = (F, id) => Math.max(0, (F.cd && F.cd[id]) || 0);
 function makeFighter(me, c, def) {
   const m0 = me ? c.mental : def.mental;
   const F = { me, name: me ? (perceivedName(c) || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mental: m0, mentalStart: m0,
-    block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: combatIds(c, me), goal: me ? null : def.goal || "hp" };
+    block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: combatIds(c, me), goal: me ? null : def.goal || "hp", fightStats: {} };
   if (!me) { F.hp = def.hp; F.lust = 0; }
   F.draw = shuffle(F.slots.slice()); return F;
 }
@@ -6104,6 +6166,7 @@ function aiScore(F, id) {
     else if (f.k === "selfLust") s -= n * (n > 0 ? 0.6 : (S.lust > F.lustMax * 0.4 ? 0.8 : 0.2));
     else if (f.k === "selfMental") s += n * (F.mental < F.mentalStart * 0.6 ? 0.8 : 0.1);
     else if (f.k === "selfDmg") s -= n * 0.6;
+    else if (f.k === "drain") s += n * 0.7; else if (f.k === "buff") s += n * 0.5;
     else if (f.k === "skip") s += 9; else if (f.k === "weaken" || f.k === "expose") s += 4;
     else if (["tf", "tfPart", "grow"].includes(f.k)) s += 4; else if (f.k === "draw") s += 1.5 * (f.n || 1);
   });
@@ -6202,6 +6265,17 @@ function applyCard(A, id) {
       case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }
       case "cowgirl": { const b = bodyOf(T); cowgirlTf(b, f.n || 1, !T.me); tfDone = true; msg.push(`${T.me ? "you" : T.name} fill out, more cow`); break; }
       case "selfStat": if (A.me) { const p = state.player; p.bodyStats = p.bodyStats || {}; p.bodyStats[f.s] = (p.bodyStats[f.s] || 0) + f.n; msg.push(`${STAT_NAMES[f.s]} ${f.n > 0 ? "+" : ""}${f.n} for good`); } break;   // the body's own stats (bodyStats): permanent
+      case "drain": {
+        const applied = applyFightStat(T, f.s, -Math.abs(f.n));
+        if (applied) {
+          msg.push(`${applied} ${STAT_NAMES[f.s]}`);
+          if (T.me) { cb.drains = cb.drains || []; cb.drains.push({ s: f.s, n: -applied, lasting: f.lasting || (ENEMIES[cb.enemyId] && ENEMIES[cb.enemyId].lasting) || null }); }
+        } else msg.push(`${STAT_NAMES[f.s]} unchanged`);
+        break; }
+      case "buff": {
+        const applied = applyFightStat(A, f.s, f.n);
+        msg.push(applied ? `${applied > 0 ? "+" : ""}${applied} ${STAT_NAMES[f.s]}` : `${STAT_NAMES[f.s]} unchanged`);
+        break; }
       case "grow": { const b = bodyOf(T), what = f.what === "auto" ? (derive(b).tags.has("cock") ? "cock" : "bust") : f.what; if (T.me) growBody(b, what, f.n); else growBody(b, what, f.n, true); tfDone = true; break; }
     }
   });
@@ -6276,8 +6350,37 @@ function forcedWin(foeSex, foeLust) {
   if (R.foeSex && foeSex !== R.foeSex) return null; if (R.foeLustGte != null && foeLust < R.foeLustGte) return null;
   return checkCond(R.cond) ? R.scene : null;
 }
+function carryFightDrain() {   // on a loss, some of the fight drain may stick: a few base points and/or a temporary cap cut (status)
+  const cb = state.combat, me = cb && cb.me, p = state.player; if (!me) return;
+  const foeRule = (ENEMIES[cb.enemyId] || {}).lasting, byStat = {};
+  (cb.drains || []).forEach(d => {
+    const rule = d.lasting || foeRule; if (!rule) return;
+    byStat[d.s] = byStat[d.s] || { drained: 0, rule: foeRule };
+    byStat[d.s].drained += Math.abs(d.n);
+    if (d.lasting) byStat[d.s].rule = d.lasting;
+  });
+  Object.keys(me.fightStats || {}).forEach(s => {
+    if ((me.fightStats[s] || 0) >= 0 || byStat[s] || !foeRule) return;
+    byStat[s] = { drained: -me.fightStats[s], rule: foeRule };
+  });
+  Object.keys(byStat).forEach(s => {
+    const { drained, rule } = byStat[s]; if (!rule || rand() >= (rule.chance == null ? 1 : rule.chance)) return;
+    let base = rule.base; if (Array.isArray(base)) base = base[0] + randInt(base[1] - base[0] + 1);
+    if (base > 0) {
+      const n = addStat(s, -Math.min(base, drained, p.stats[s] || 0), true);
+      if (n) log("*" + US.drainLingers(-n, STAT_NAMES[s]) + "*");
+    }
+    if (rule.capTemp) {
+      const ct = typeof rule.capTemp === "number" ? { n: rule.capTemp, hours: DRAIN_STATUS_HOURS } : rule.capTemp;
+      const id = "drain_" + s, hours = ct.hours || DRAIN_STATUS_HOURS, capN = ct.n;
+      addStatus(id, { drain: true, hours, capMods: { [s]: capN }, name: (US.drainStatus && US.drainStatus[s]) || (STATUSES[id] && STATUSES[id].name) || "Drained",
+        text: US.drainStatusText(STAT_NAMES[s], capN) });
+    }
+  });
+}
 function endCombat(result, cause) {
   const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body, foeLust = cb.enemy ? cb.enemy.lust || 0 : 0, foeSex = sexOf(body);
+  if (result !== "win") carryFightDrain();
   body.hp = derive(body).maxHp; body.lust = 0;   // the foe's body is kept tidy (Look, swaps)
   state.lastEnd = cause; state.foe = { id, body }; state.combat = null; state.mode = "explore"; state.hand = null;
   state.banner = { win: result === "win", cause };
@@ -6325,6 +6428,8 @@ function statusIcons(F) {
   if (F.expose) out.push({ g: "\u25CE", t: US.stExposed(US.trackName[F.expose]), tip: US.stExposedTip });
   if (!F.me && F.seen) out.push({ g: "\u2316", t: US.stWeakSpot(US.trackName[F.seen]), tip: US.stWeakSpotTip });
   if (F.mental < F.mentalStart) out.push({ g: "\u2735", t: US.stEroded(F.mentalStart - F.mental), tip: F.me ? US.stErodedTip : US.stErodedFoeTip, cls: "warn" });
+  Object.keys(F.fightStats || {}).forEach(s => { const n = F.fightStats[s]; if (!n) return;
+    out.push({ g: n > 0 ? "+" : "\u2212", t: US.stFightStat(n, STAT_NAMES[s]), tip: n > 0 ? US.stFightBuffTip : US.stFightDrainTip, cls: n > 0 ? "" : "warn" }); });
   if (F.me) {
     (p.curses || []).forEach(id => { const C = CURSES[id]; if (!C || !(felt(p, id) || dbgView())) return; let t = C.brief || id;
       if (C.onLustGain && dbgView()) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? sexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
@@ -6694,6 +6799,7 @@ function applyFx(list, src) {
           log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Gave up: ${ITEMS[f.id].name}.*`); break; }
         { const n = f.n == null ? 1 : f.n; p.items[f.id] = Math.max(0, (p.items[f.id] || 0) + n); log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Used: ${ITEMS[f.id].name}.*`); break; }
       case "status": addStatus(f.id); break;
+      case "clearDrain": clearDrainStatuses(); break;
       case "stretch": if (!f.unless || !derive(p).tags.has(f.unless)) { if (f.hole) stretchHole(p, f.hole, f.n || 1); else stretchRear(p, f.n || 1); } break;   // fx { k: "stretch", n, hole: "vag" | "ass" | "mouth" } also raises that hole's capacity for good (STRETCH_STEP per n) and gapes it for a while; with no hole it is the old temporary rear stretch   // a sex scene that stretches your rear: looseness +n steps (it recovers with time); unless: a tag that means the scene used something else
       case "pro": setPro(p, f.pro, f.text ? prose(f.text) : ""); break;   // a TF or curse that changes your pronouns (logged)
       case "sizeThief": sizeThief(); break;
@@ -7399,6 +7505,11 @@ const UI_STRINGS = {
   foePass: "nothing (no card it can play)", foeWindup: (id, tx) => `winding up ${id}, lands NEXT turn (${tx})`, foeFire: id => `${id}!`,
   trackName: { hp: "HP", lust: "Lust", mental: "Mental" }, stEroded: n => `Mental -${n}`, stErodedTip: "Eroded this fight. It comes back when the fight ends, unless it hits 0.", stErodedFoeTip: "Eroded this fight. At 0 their mind gives out.", stCharge: id => `Winding up ${id}`, stDazed: "Dazed", stDazedTip: "Loses the next move.", stWeak: "Blinded", stWeakTip: "The next attack deals half.",
   stExposed: t => `Exposed: ${t}`, stExposedTip: "The next hit on this lands x1.5.", stWeakSpot: t => `Weak spot: ${t}`, stWeakSpotTip: "Found with Analyze.", stOdds: n => `${n}% a lust gain makes you climax`, stOn: "on",
+  stFightStat: (n, s) => `${n > 0 ? "+" : ""}${n} ${s}`, stFightBuffTip: "A fight-only bonus. Ends when the fight does.", stFightDrainTip: "A fight-only penalty. Ends when the fight does, unless a loss makes it linger.",
+  drainLingers: (n, s) => `The drain lingers: -${n} ${s}.`,
+  drainStatus: { wit: "Scattered", will: "Shaken", might: "Enfeebled", grace: "Unsteady", charm: "Humbled", luck: "Jinxed" },
+  drainStatusText: (s, n) => `Your ${s} cap is ${n} until this lifts (rest, a tonic, or time).`,
+  clearDrain: "A clear-headed hour: the fight's leftover fog lifts.",
   victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mental: "by breaking their mind" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mental: "your mind gave out", submit: "you submitted" },
   tipTags: "Tags", tipStats: "Your stats", tipFrom: "From",
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
@@ -7561,8 +7672,8 @@ function recordsHtml() {   // read-only, ONE record: what your character underst
   return `<div class="rec cur" id="recCur"><b>Your record</b>${R.record.map(l => `<div>${esc(l)}</div>`).join("")}<div style="margin-top:6px">${R.now.map(l => `<div>${esc(l)}</div>`).join("")}</div></div>`;
 }
 function statusHtml() {
-  const on = Object.keys(STATUSES).filter(hasStatus); if (!on.length) return "";
-  return `<h3 style="margin-top:12px">${US.status}</h3>` + on.map(id => `<div class="small curse" title="${esc(STATUSES[id].text)}"><b>${esc(STATUSES[id].name)}</b>: ${esc(STATUSES[id].text)} (${US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock)))})</div>`).join("");
+  const on = Object.keys(Object.assign({}, STATUSES, state.status || {})).filter(hasStatus); if (!on.length) return "";
+  return `<h3 style="margin-top:12px">${US.status}</h3>` + on.map(id => { const I = statusInfo(id); return `<div class="small curse" title="${esc(I.text)}"><b>${esc(I.name)}</b>: ${esc(I.text)} (${US.hoursLeft(Math.max(1, Math.ceil(I.until - state.clock)))})</div>`; }).join("");
 }
 // Afflictions: a curse or kink is listed only once it has done something (felt, src/player.js); the line is its short brief, the full text is Debug view only.
 // Orientation kinks (straight / gay) are not afflictions: orientation shows on its own line.
@@ -8195,7 +8306,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
   const p = state.player, d = derive(p), li = (name, text) => `<div class="small curse" title="${esc(text)}"><b>${esc(name)}</b>: ${esc(text)}</div>`;
   const tags = [...d.tags].filter(t => ["taur", "winged", "tailed", "passing", "mixed", "monstrous", "small", "large", "corrupt", "furred", "horned", "elf", "orc"].includes(t));
   const act = new Set(d.passives.filter(x => checkCond(x.cond, p)).map(x => x.id));
-  const aff = Object.keys(STATUSES).filter(hasStatus).map(id => li(STATUSES[id].name, STATUSES[id].text + " (" + US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock))) + ")"))
+  const aff = Object.keys(Object.assign({}, STATUSES, state.status || {})).filter(hasStatus).map(id => { const I = statusInfo(id); return li(I.name, I.text + " (" + US.hoursLeft(Math.max(1, Math.ceil(I.until - state.clock))) + ")"); })
     .concat(shownCurses(p).map(id => li(curseName(id), curseBrief(id))), shownKinks(p).map(id => li(KINKS[id].name, kinkBrief(id)))).join("");
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(nameNote() || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
       ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}

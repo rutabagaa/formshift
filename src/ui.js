@@ -33,8 +33,8 @@ function recordsHtml() {   // read-only, ONE record: what your character underst
   return `<div class="rec cur" id="recCur"><b>Your record</b>${R.record.map(l => `<div>${esc(l)}</div>`).join("")}<div style="margin-top:6px">${R.now.map(l => `<div>${esc(l)}</div>`).join("")}</div></div>`;
 }
 function statusHtml() {
-  const on = Object.keys(STATUSES).filter(hasStatus); if (!on.length) return "";
-  return `<h3 style="margin-top:12px">${US.status}</h3>` + on.map(id => `<div class="small curse" title="${esc(STATUSES[id].text)}"><b>${esc(STATUSES[id].name)}</b>: ${esc(STATUSES[id].text)} (${US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock)))})</div>`).join("");
+  const on = Object.keys(Object.assign({}, STATUSES, state.status || {})).filter(hasStatus); if (!on.length) return "";
+  return `<h3 style="margin-top:12px">${US.status}</h3>` + on.map(id => { const I = statusInfo(id); return `<div class="small curse" title="${esc(I.text)}"><b>${esc(I.name)}</b>: ${esc(I.text)} (${US.hoursLeft(Math.max(1, Math.ceil(I.until - state.clock)))})</div>`; }).join("");
 }
 // Afflictions: a curse or kink is listed only once it has done something (felt, src/player.js); the line is its short brief, the full text is Debug view only.
 // Orientation kinks (straight / gay) are not afflictions: orientation shows on its own line.

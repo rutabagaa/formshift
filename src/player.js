@@ -104,13 +104,19 @@ function bodyNatures(p, h, day0) {
   const H = traitRule(p, "heat"); if (H && dayNow() !== day0) { const was = ((day0 - 1) % H.every) < H.days, now = inHeat(p); if (now && !was) log("*" + prose(H.startText) + "*"); if (was && !now) log("*" + prose(H.endText) + "*"); }
   const S = traitRule(p, "strips"); if (S) for (let i = 0; i < h; i++) if (rand() < S.chance && stripOne(p, null, S.text)) break;
 }
+function fightStatOf(c, s) {   // fight-scoped drain / buff on the fighter sheet; 0 out of combat
+  const cb = state && state.combat; if (!cb) return 0;
+  const F = c === state.player ? cb.me : (c === cb.body ? cb.enemy : null);
+  return (F && F.fightStats && F.fightStats[s]) || 0;
+}
 function statOf(c, s) {   // base stat plus modifiers, held between 0 and the stat's cap (statCap): no fixed ceiling in code
   c = c || state.player; let v = (c.stats || {})[s] || 0;
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s] && activeCurse(c, id)) v += k.stats[s]; });
   v += gearStat(c, s);   // worn gear (equip.stats): a sidegrade, one stat up and another down
   v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
   v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
-  if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
+  if (c === state.player) Object.keys(STATUSES).forEach(id => { const st = statusInfo(id).stats; if (hasStatus(id) && st && st[s]) v += st[s]; });
+  v += fightStatOf(c, s);   // fight-scoped drain / buff (cleared when the fight ends)
   return clamp(v, 0, capOf(c, s));
 }
 // Caps: every stat (and "lust" = max Lust, "libido") has a per-character base cap c.caps[key] (default STAT_CAP_DEFAULT) plus capMods from the body's parts,
@@ -123,7 +129,7 @@ function capModOf(c, key) {
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.capMods && k.capMods[key] && activeCurse(c, id)) v += k.capMods[key]; });
   wornGear(c).forEach(g => { const m = ITEMS[g.id].equip.capMods; if (m && m[key]) v += m[key]; });
   if (c === state.player) {
-    Object.keys(STATUSES).forEach(id => { const m = STATUSES[id].capMods; if (hasStatus(id) && m && m[key]) v += m[key]; });
+    Object.keys(Object.assign({}, STATUSES, state.status || {})).forEach(id => { const m = statusInfo(id).capMods; if (hasStatus(id) && m && m[key]) v += m[key]; });
     Object.keys(FLAG_CAPS).forEach(f => { if (state.flags && state.flags[f] && FLAG_CAPS[f][key]) v += FLAG_CAPS[f][key]; });
   }
   return v;
@@ -135,11 +141,33 @@ function addCap(key, n) {
   p.caps = Object.assign({}, p.caps); p.caps[key] = Math.max(0, baseCap(p, key) + n);
   log(`*${STAT_NAMES[key] || (key === "lust" ? "Lust" : "Libido")} cap ${n > 0 ? "+" : ""}${n}.*`);
 }
-const hasStatus = id => !!(state && state.status && state.status[id] > state.clock);   // timed statuses (STATUSES in constants.js): state.status[id] is the clock hour they end
-function addStatus(id) { const S = STATUSES[id]; state.status[id] = state.clock + S.hours; log(`*${S.name}: ${S.text} (about ${S.hours} hours)*`); }
-function addStat(s, n) {
+function statusUntil(id) {   // timed statuses: state.status[id] is the end hour, or { until, ... } for instance overrides (lingering drain caps)
+  const rec = state && state.status && state.status[id];
+  return rec == null ? 0 : (typeof rec === "number" ? rec : (rec.until || 0));
+}
+const hasStatus = id => statusUntil(id) > state.clock;
+function statusInfo(id) {
+  const S = STATUSES[id] || {}, rec = state && state.status && state.status[id], extra = rec && typeof rec === "object" ? rec : {};
+  return { name: extra.name || S.name || id, text: extra.text || S.text || "", hours: extra.hours || S.hours, drain: extra.drain || S.drain,
+    capMods: Object.assign({}, S.capMods || {}, extra.capMods || {}), stats: Object.assign({}, S.stats || {}, extra.stats || {}), until: statusUntil(id) };
+}
+function addStatus(id, extra) {
+  const S = STATUSES[id] || {}, hours = (extra && extra.hours) || S.hours || DRAIN_STATUS_HOURS;
+  state.status[id] = extra ? Object.assign({ until: state.clock + hours }, extra) : state.clock + hours;
+  const I = statusInfo(id);
+  log(`*${I.name}: ${I.text} (about ${hours} hours)*`);
+}
+function isDrainStatus(id) { return !!(statusInfo(id).drain || (STATUSES[id] && STATUSES[id].drain)); }
+function clearDrainStatuses() {   // rest, a clear-headed tonic, or the healer's draught
+  let n = 0; Object.keys(state.status || {}).forEach(id => { if (hasStatus(id) && isDrainStatus(id)) { delete state.status[id]; n++; } });
+  if (n) log("*" + US.clearDrain + "*");
+  return n;
+}
+function addStat(s, n, quiet) {
   const p = state.player, before = p.stats[s]; p.stats[s] = Math.max(0, Math.min(before + n, Math.max(capOf(p, s), before)));   // a gain stops at the cap; a loss always lands
-  if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
+  const d = p.stats[s] - before;
+  if (d && !quiet) log(`*${STAT_NAMES[s]} ${d > 0 ? "+" : ""}${d}.*`);
+  return d;
 }
 function checkChance(stat, dc) { return clamp((CHECK_DIE + 1 - (dc - statOf(state.player, stat))) / CHECK_DIE, 0, 1); }   // d100 + stat >= dc
 function rollCheck(stat, dc) { feelStat(state.player, stat); const roll = randInt(CHECK_DIE) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }

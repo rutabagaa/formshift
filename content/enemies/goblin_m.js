@@ -7,7 +7,8 @@ FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: 
     tags: ["goblin", "pirate"], kinkTags: ["sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 30, resist: -0.25, likes: ["small"], dislikes: [], note: "[placeholder] Easily toppled. Weak to lust." },
     desc: `[placeholder: describe the goblin pirate. A scrawny cutthroat with a rusty cutlass and a lot of nerve]`,
-    mental: 22, weak: "lust", goal: "hp", moves: ["Cutlass Slash", "Lunge", "Jeer"] });
+    mental: 22, weak: "lust", goal: "hp", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
+    moves: ["Cutlass Slash", "Lunge", "Jeer", "Needle Jibe"] });
 
 // A loss may change you only if the foe has a reason (ENEMIES[*].reason: contagious or converter). See docs/COMBAT_AUDIT.md.
 FS.scene("win_goblin_m", { text: `[placeholder: win scene, Goblin Pirate (M)]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });

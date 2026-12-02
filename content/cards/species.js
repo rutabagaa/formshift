@@ -74,3 +74,15 @@ FS.card("Eel Strike", { sp: "eel", replaces: "Strike", fx: [{ k: "dmg", n: 8, sc
 FS.card("Eel Surge", { sp: "eel", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 10, scale: { sp: "eel", n: 1 } }, { k: "block", n: 5 }, { k: "weaken" }], text: "Deal 10 damage, +1 per eel part (up to +4). Gain 5 block. The target's next attack deals half. Cooldown 2." });
 FS.card("Walrus Strike", { sp: "walrus", replaces: "Strike", fx: [{ k: "dmg", n: 9, scale: { sp: "walrus", n: 1 } }, { k: "block", n: 4 }], text: "Deal 9 damage, +1 per walrus part (up to +4). Gain 4 block." });
 FS.card("Walrus Surge", { sp: "walrus", replaces: "Guard", cd: 2, fx: [{ k: "dmg", n: 13, scale: { sp: "walrus", n: 1 } }, { k: "block", n: 7 }], text: "Deal 13 damage, +1 per walrus part (up to +4). Gain 7 block. Cooldown 2." });
+
+// Fight-scoped stat drain / buff (cleared when the fight ends). Placeholder names and text.
+FS.card("Needle Jibe", { sp: "goblin", tags: ["Goblin"], fx: [{ k: "drain", s: "wit", n: 8, lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } } }, { k: "dmg", n: 4 }],
+    text: "[placeholder] Deal 4 damage. The target's Wit -8 for this fight." });
+FS.card("Bull Pump", { sp: "bull", tags: ["Cow"], fx: [{ k: "buff", s: "might", n: 10 }, { k: "block", n: 4 }],
+    text: "[placeholder] Might +10 for this fight. Gain 4 block." });
+FS.card("Will Sap", { sp: "demon", tags: ["Hex", "Demon"], fx: [{ k: "drain", s: "will", n: 8 }, { k: "lust", n: 5 }],
+    text: "[placeholder] The target's Will -8 for this fight. Apply 5 lust." });
+FS.card("Cunning Flutter", { sp: "fennec", tags: ["Fennec"], fx: [{ k: "buff", s: "wit", n: 10 }, { k: "block", n: 3 }],
+    text: "[placeholder] Wit +10 for this fight. Gain 3 block." });
+FS.card("River Poise", { sp: "otter", tags: ["Otter"], fx: [{ k: "buff", s: "grace", n: 10 }, { k: "block", n: 5 }],
+    text: "[placeholder] Grace +10 for this fight. Gain 5 block." });

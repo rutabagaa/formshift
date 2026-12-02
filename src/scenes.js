@@ -149,6 +149,7 @@ function applyFx(list, src) {
           log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Gave up: ${ITEMS[f.id].name}.*`); break; }
         { const n = f.n == null ? 1 : f.n; p.items[f.id] = Math.max(0, (p.items[f.id] || 0) + n); log(n > 0 ? `*Gained: ${ITEMS[f.id].name}.*` : `*Used: ${ITEMS[f.id].name}.*`); break; }
       case "status": addStatus(f.id); break;
+      case "clearDrain": clearDrainStatuses(); break;
       case "stretch": if (!f.unless || !derive(p).tags.has(f.unless)) { if (f.hole) stretchHole(p, f.hole, f.n || 1); else stretchRear(p, f.n || 1); } break;   // fx { k: "stretch", n, hole: "vag" | "ass" | "mouth" } also raises that hole's capacity for good (STRETCH_STEP per n) and gapes it for a while; with no hole it is the old temporary rear stretch   // a sex scene that stretches your rear: looseness +n steps (it recovers with time); unless: a tag that means the scene used something else
       case "pro": setPro(p, f.pro, f.text ? prose(f.text) : ""); break;   // a TF or curse that changes your pronouns (logged)
       case "sizeThief": sizeThief(); break;

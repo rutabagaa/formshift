@@ -106,7 +106,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
   const p = state.player, d = derive(p), li = (name, text) => `<div class="small curse" title="${esc(text)}"><b>${esc(name)}</b>: ${esc(text)}</div>`;
   const tags = [...d.tags].filter(t => ["taur", "winged", "tailed", "passing", "mixed", "monstrous", "small", "large", "corrupt", "furred", "horned", "elf", "orc"].includes(t));
   const act = new Set(d.passives.filter(x => checkCond(x.cond, p)).map(x => x.id));
-  const aff = Object.keys(STATUSES).filter(hasStatus).map(id => li(STATUSES[id].name, STATUSES[id].text + " (" + US.hoursLeft(Math.max(1, Math.ceil(state.status[id] - state.clock))) + ")"))
+  const aff = Object.keys(Object.assign({}, STATUSES, state.status || {})).filter(hasStatus).map(id => { const I = statusInfo(id); return li(I.name, I.text + " (" + US.hoursLeft(Math.max(1, Math.ceil(I.until - state.clock))) + ")"); })
     .concat(shownCurses(p).map(id => li(curseName(id), curseBrief(id))), shownKinks(p).map(id => li(KINKS[id].name, kinkBrief(id)))).join("");
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(nameNote() || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
       ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}

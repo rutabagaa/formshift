@@ -183,7 +183,7 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
   { card: "Gutter Bite", cond: { spGte: ["rat", 2] } }, { card: "Swarm Scurry", cond: { spGte: ["rat", 3] } },
   { card: "Rat Surge", cond: { spGte: ["rat", 4] } },
-  { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } },
+  { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } }, { card: "Will Sap", cond: { spGte: ["demon", 3] } },
   { card: "Spade Lash", cond: { spGte: ["demon", 2] } }, { card: "Soul Hook", cond: { spGte: ["demon", 3] } },
   { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
   { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Rut Display", cond: { spGte: ["stag", 2] } },
@@ -191,16 +191,16 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } }, { card: "Beak Pick", cond: { spGte: ["corvid", 2] } },
   { card: "Mocking Call", cond: { spGte: ["corvid", 3] } }, { card: "Wing Buffet", cond: { spGte: ["corvid", 3] } },
   { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
-  { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Dirty Trick", cond: { spGte: ["goblin", 2] } },
+  { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Dirty Trick", cond: { spGte: ["goblin", 2] } }, { card: "Needle Jibe", cond: { spGte: ["goblin", 3] } },
   { card: "Nasty Flask", cond: { spGte: ["goblin", 2] } }, { card: "Swarm Poke", cond: { spGte: ["goblin", 3] } },
   { card: "Goblin Surge", cond: { spGte: ["goblin", 4] } },
-  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fox Stare", cond: { spGte: ["fennec", 2] } },
+  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fox Stare", cond: { spGte: ["fennec", 2] } }, { card: "Cunning Flutter", cond: { spGte: ["fennec", 3] } },
   { card: "Ear Flick", cond: { spGte: ["fennec", 2] } }, { card: "Dust Charm", cond: { spGte: ["fennec", 3] } },
   { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
   { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Hyena Laugh", cond: { spGte: ["gnoll", 2] } },
   { card: "Pack Bite", cond: { spGte: ["gnoll", 2] } }, { card: "Carrion Grin", cond: { spGte: ["gnoll", 3] } },
   { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
-  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "River Twist", cond: { spGte: ["otter", 2] } },
+  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "River Twist", cond: { spGte: ["otter", 2] } }, { card: "River Poise", cond: { spGte: ["otter", 3] } },
   { card: "Playful Tumble", cond: { spGte: ["otter", 2] } }, { card: "Otter Slide", cond: { spGte: ["otter", 3] } },
   { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
   { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Mud Wallow", cond: { spGte: ["pig", 2] } },
@@ -216,7 +216,7 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Tusk Bellow", cond: { spGte: ["walrus", 1] } }, { card: "Haul Out", cond: { spGte: ["walrus", 2] } },
   { card: "Beach Slam", cond: { spGte: ["walrus", 3] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
-  { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
+  { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Bull Pump", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
   // Rare TF cards: pressure / further change. Marked tf:true (Transformation frame). Unlock at 3+ parts.
   { card: "TF: Nest Urge", cond: { spGte: ["rat", 3] } },
   { card: "TF: Hellward", cond: { spGte: ["demon", 3] } },
@@ -233,8 +233,9 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "TF: Herd Deepens", cond: { spGte: ["bull", 3] } },
   { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }
 ];
-// Hand size from Wit: 3 + Wit/3 (Wit 3 = 4 cards), held to 3..5 before modifiers (mods.handSize), at least 2. Mental under 15: one fewer.
-const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 3, HAND_MAX = 5;
+// Hand size from Wit: 3 + Wit/HAND_WIT_DIV (18), then mods.handSize. Mental under 15: one fewer. Wit under HAND_WIT_LOW (9): one fewer. Held to 1..5.
+const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 1, HAND_MAX = 5, HAND_WIT_LOW = 9;
+const DRAIN_STATUS_HOURS = 8;   // a lingering cap cut after a loss lasts this many hours unless rest or a tonic clears it
 // Mental is the third track (no separate bar): only some cards erode it (the Mental tag: hypnosis, the fennec, herd conditioning, some demons).
 // In a fight the loss is temporary (it comes back when the fight ends), but hitting 0 loses the fight and costs MENTAL_BREAK_COST for real.
 // A foe's Mental is its def.mental. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (see the tag table, content/tags.js).
@@ -365,7 +366,14 @@ const BEG_FOE_CHANCE = 0.5, BEG_FOE_LUST = 5;
 // autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).
 const STATUSES = {
   drunk: { name: "Drunk", hours: 4, stats: { charm: 5, wit: -10 }, capMods: { wit: -20 }, autoChoice: 0.15, text: "Charm +5, Wit -10, and now and then a choice makes itself." },
-  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -5, grace: -5 }, text: "Might -5, Grace -5." }
+  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -5, grace: -5 }, text: "Might -5, Grace -5." },
+  // Lingering cap cuts after a fight loss (hours and capMods can be overridden per instance). Cleared by rest, a tonic, or time.
+  drain_wit: { name: "Scattered", hours: 8, drain: true, capMods: { wit: -15 }, text: "Your Wit cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_will: { name: "Shaken", hours: 8, drain: true, capMods: { will: -15 }, text: "Your Will cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_might: { name: "Enfeebled", hours: 8, drain: true, capMods: { might: -15 }, text: "Your Might cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_grace: { name: "Unsteady", hours: 8, drain: true, capMods: { grace: -15 }, text: "Your Grace cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_charm: { name: "Humbled", hours: 8, drain: true, capMods: { charm: -15 }, text: "Your Charm cap is cut until this lifts (rest, a tonic, or time)." },
+  drain_luck: { name: "Jinxed", hours: 8, drain: true, capMods: { luck: -15 }, text: "Your Luck cap is cut until this lifts (rest, a tonic, or time)." }
 };
 
 // ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.

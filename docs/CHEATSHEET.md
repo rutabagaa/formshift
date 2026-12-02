@@ -93,6 +93,8 @@ FS.card("Strike", { fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
 FS.card("Swipe", { replaces: "Strike", fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage." });
 ```
 
+Fight-scoped stats: `{ k: "drain", s: "wit", n: 8 }` (the target) and `{ k: "buff", s: "might", n: 10 }` (you). They stack, stay in 0..cap, and clear when the fight ends. To let a drain linger after a **loss**, add `lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } }` on that drain, or the same `lasting` object on the enemy. The cap cut is a status (`drain_wit` and kin); rest, a tonic, or time clears it (`fx: { k: "clearDrain" }`).
+
 A card takes the slot of whatever it `replaces` (else a spare Strike or Guard). Give it to a part with `cards: ["Swipe"]`, or to an item, curse, or enemy move.
 
 ### Parts and forms — `content/parts/<species>.js`
@@ -176,7 +178,7 @@ Open only these. Roaming foe: ambush entry `cooldown` (`drawHand`, `src/world.js
 
 ## Places, weather, rumours (engine map)
 
-Stats (0-100, caps): `statOf`, `capOf`, `capModOf`, `addStat`, `addCap`, `checkChance`, `rollCheck` (`src/player.js`); `maxLust` (`src/body.js`); constants `STAT_CAP_DEFAULT`, `SPECIES_CAPS`, `FLAG_CAPS`, `STAT_CARD_DIV`, `CHECK_DIE`, `BET_STAT_*` (`src/constants.js`); fx `cap`; content field `capMods` (parts, traits, curses, `equip`, statuses). Sheet: `statsHtml` (`src/ui.js`). Writer guide and the old-to-new conversion: FORMATS.md "Stats".
+Stats (0-100, caps): `statOf`, `capOf`, `capModOf`, `addStat`, `addCap`, `checkChance`, `rollCheck` (`src/player.js`); `maxLust` (`src/body.js`); constants `STAT_CAP_DEFAULT`, `SPECIES_CAPS`, `FLAG_CAPS`, `STAT_CARD_DIV`, `CHECK_DIE`, `BET_STAT_*`, `HAND_*` (`src/constants.js`); fx `cap`; content field `capMods` (parts, traits, curses, `equip`, statuses). Fight drain/buff: `applyFightStat`, `carryFightDrain` (`src/combat.js`); card fx `drain` / `buff`; enemy or fx field `lasting`; statuses `drain_*`; scene fx `clearDrain`. Hand size min 1, max 5. Sheet: `statsHtml` (`src/ui.js`). Writer guide and the old-to-new conversion: FORMATS.md "Stats".
 
 Character creation (clinical, in the main UI): `src/create.js` (`beginCreation`, `createChoices`, `chooseCreate`, `characterFromOpts`). Menu > New starts it; confirm writes `identity.orig` and runs `intro_pencreak`. Copy: `US.create` in `src/strings.js`. The old overlay is gone. Dev `skipIntro` is unchanged.
 
