@@ -167,7 +167,7 @@ function applyFx(list, src) {
       case "cleanseCard": cleanseCard(p, f.u); break;
       case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
       case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
-      case "xp": gainXp(p, f.n, "fx"); break;
+      case "xp": if (f.key) gainXpOnce("fx:" + f.key, f.n, f.why); else gainXp(p, f.n, "fx", f.why); break;   // fx { k: "xp", n, key?, why? }: key = paid once per run; why = the muted reason shown
       case "tamFund": giveTamFund(f.n); break;
       case "income": setIncome(f.id, f.perDay, f.src); break;   // a named income stream: perDay coin a day, for good (src: who pays, shown in the log)
       case "incomeSet": if (state.income && state.income[f.id]) setIncome(f.id, f.perDay); break;
@@ -197,7 +197,7 @@ function applyFx(list, src) {
       case "untrait": state.player.traits = (state.player.traits || []).filter(t => t !== f.id); break;
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
       case "flagPart": state.flags[f.f] = state.player.parts[f.slot || "genitals"]; break;   // remember which part you have now (before a TF takes it)
-      case "unlock": state.flags[f.f] = true; log(`*New destination: ${ISLANDS[f.island].name}.*`); break;   // discovering an island (its lock cond is this flag)
+      case "unlock": if (!state.flags[f.f]) { state.flags[f.f] = true; log(`*${US.unlockSail(ISLANDS[f.island].name)}*`); firstXp(f.f, "destination"); } break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
       case "tf": transformToward(p, f.form, f.n); break;

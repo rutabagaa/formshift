@@ -14,7 +14,7 @@ function startTalk(npc, conv, fromFx) {
   const C = talkDef(npc, conv); if (!C) return false;
   if (!fromFx) { if (!ashore() || !npcsHere().includes(npc) || !talksWith(npc).includes(conv)) return false; state.hand = null; state.turnCount++; advance(C.h == null ? TALK_HOURS : C.h); }
   state.mode = "talk"; state.scene = null; state.talk = { npc, conv, node: null }; meetNpc(npc); { const r = npcRec(npc); r.talks = (r.talks || 0) + 1; }   // talks: [if firsttalk] state.leadFrom = state.log.length;
-  showNode(C.start); return true;
+  showNode(C.start); firstXp(npc, "talk"); return true;
 }
 const npcLabel = npc => (npcDef(npc) ? npcName(npc) : "Someone").toUpperCase();
 function showNode(id, again) {

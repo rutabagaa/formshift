@@ -35,9 +35,9 @@ function onClimax(c, why) {
 }
 // ---- levels and XP (both belong to the body: a swap trades them). Placeholder curve: XP_BASE at level 1, XP_STEP more per level.
 const xpNeed = lv => XP_BASE + XP_STEP * ((lv || 1) - 1);
-function gainXp(c, n, why) {
+function gainXp(c, n, why, label) {   // label: a short reason, shown as a muted "(+5 XP: first conversation)" line; else "+N XP."
   c = c || state.player; if (!(n > 0)) return; c.level = c.level || 1; c.xp = (c.xp || 0) + n;
-  if (c === state.player) log(`*${US.xpGain(n)}*`);
+  if (c === state.player) log(`*${label ? US.xpFirst(n, label) : US.xpGain(n)}*`);
   while (c.xp >= xpNeed(c.level) && c.level < LEVEL_MAX) {
     c.xp -= xpNeed(c.level); c.level++;
     const st = LEVEL_STATS[(c.level - 2) % LEVEL_STATS.length]; c.lvStats = Object.assign({}, c.lvStats); c.lvStats[st] = (c.lvStats[st] || 0) + 1;
@@ -46,7 +46,8 @@ function gainXp(c, n, why) {
   }
 }
 // one-time XP (a choice's or outcome's xp field): paid once per key for the whole run
-function gainXpOnce(key, n) { state.xpGot = state.xpGot || {}; if (!n || state.xpGot[key]) return; state.xpGot[key] = true; gainXp(state.player, n, key); }
+function gainXpOnce(key, n, label) { state.xpGot = state.xpGot || {}; if (!n || state.xpGot[key]) return false; state.xpGot[key] = true; gainXp(state.player, n, key, label); return true; }
+const firstXp = (key, kind, why) => gainXpOnce(kind + ":" + key, XP_FIRST[kind], why || US.xpWhy[kind]);   // automatic firsts: talk:<npc>, visit:<loc:area>, found:<loc:area>, rumour:<id>, island:<id>, destination:<flag>
 const proLabel = id => { const P = PRONOUNS[id] || PRONOUNS.they; return P.he + "/" + P.him; };   // "he/him": how pronouns show anywhere in the UI
 // a pronoun change from a TF or curse. why: the line to log (null logs nothing); the new pronouns are always named in it
 function setPro(c, pro, why) {

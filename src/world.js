@@ -151,6 +151,7 @@ function goArea(id) {
   const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
   log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
   if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
+  firstXp(key, A.landmark ? "landmark" : "area");
   return true;
 }
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
@@ -252,7 +253,7 @@ function quickSail(dest) {   // sail from the dock without boarding first
 }
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
-  log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest }));
+  log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest })); firstXp(dest, "island");
   Object.keys(state.thieves || {}).forEach(k => {
     const th = state.thieves[k];
     if (rand() < 0.4) th.loc = pickThiefLoc();

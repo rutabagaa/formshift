@@ -225,6 +225,15 @@ const MIGRATIONS = [
       if (c.parts.head !== "walrus" && c.parts.horns !== "walrus") return;
       Object.keys(map).forEach(sl => { if (c.parts[sl] === "walrus") c.parts[sl] = map[sl]; });
     });
+    return s; } },
+  { from: 35, note: "v0.19: token first-time XP: what a save already did counts as paid, so it is not paid again", run: s => {
+    s.xpGot = s.xpGot || {};
+    Object.keys(s.visited || {}).forEach(k => { s.xpGot["area:" + k] = true; s.xpGot["landmark:" + k] = true; });
+    Object.keys(s.found || {}).forEach(k => { s.xpGot["found:" + k] = true; });
+    Object.keys(s.rumours || {}).forEach(k => { s.xpGot["rumour:" + k] = true; });
+    Object.keys(s.npcs || {}).forEach(k => { if (s.npcs[k] && s.npcs[k].talks > 0) s.xpGot["talk:" + k] = true; });
+    Object.keys(s.flags || {}).forEach(k => { if (/^found_|_open$/.test(k)) s.xpGot["destination:" + k] = true; });
+    if (s.loc) s.xpGot["island:" + s.loc] = true;
     return s; } }
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }

@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 35;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 36;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -60,6 +60,8 @@ const XP_BASE = 30, XP_STEP = 15, LEVEL_MAX = 20, LEVEL_HP = 4;
 const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"];
 const XP_WIN = 6, XP_PER_FOE_LEVEL = 4;   // a won fight (beaten, overcome or broken): XP_WIN + XP_PER_FOE_LEVEL x the foe's level
 const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with someone
+// Token XP for firsts (exploration, investigation, being nosy), each paid once per key for the whole run via gainXpOnce. Small on purpose.
+const XP_FIRST = { talk: 5, area: 3, landmark: 5, found: 5, rumour: 3, island: 8, destination: 5 };
 const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
 // Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Placeholder: nothing reads it yet.
 const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Company" };

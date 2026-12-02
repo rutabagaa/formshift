@@ -13,7 +13,7 @@ const foundKey = (loc, a) => loc + ":" + a;
 const isFound = (loc, a) => { const A = ISLANDS[loc] && ISLANDS[loc].areas[a]; return !!A && (!A.landmark || !!(state.found && state.found[foundKey(loc, a)])); };
 function discover(a, loc) {
   loc = loc || state.loc; const A = ISLANDS[loc] && ISLANDS[loc].areas[a]; if (!A || isFound(loc, a)) return false;
-  (state.found = state.found || {})[foundKey(loc, a)] = true; log("*" + (A.found ? prose(A.found) : US.foundPlace(A.name)) + "*"); return true;
+  (state.found = state.found || {})[foundKey(loc, a)] = true; if (A.found) log("*" + prose(A.found) + "*"); log("*" + US.foundPlace(A.name) + "*"); firstXp(foundKey(loc, a), "found"); return true;
 }
 function exploreCandidates() {
   if (!state.loc) return []; const I = ISLANDS[state.loc];
@@ -61,7 +61,7 @@ function posterText() {
 }
 function readRumour(id) {
   const R = RUMOURS[id]; if (!R) return; (state.rumours = state.rumours || {})[id] = dayNow();
-  log(prose(R.text)); applyFx(R.fx || [], "choice");
+  log(prose(R.text)); firstXp(id, "rumour"); applyFx(R.fx || [], "choice");
 }
 function leads() { return Object.keys(state.rumours || {}).filter(id => RUMOURS[id] && RUMOURS[id].lead && !(RUMOURS[id].until && checkCond(RUMOURS[id].until))).map(id => prose(RUMOURS[id].lead)); }
 // ---- the map: this island's places you know, where people are, how to get there, what is left to find, and your leads

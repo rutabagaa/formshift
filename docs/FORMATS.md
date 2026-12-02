@@ -231,7 +231,8 @@ Levels and XP belong to the body: a swap trades them, and every foe body has a l
 - winning a fight (beaten, overcome or broken): `XP_WIN + XP_PER_FOE_LEVEL` times the foe's level;
 - reaching a new, higher relationship stage with an NPC: `XP_NPC_STAGE`;
 - one-time successes: `xp: N` on a choice, on a check's `pass` branch, or on a roll outcome. It is paid once per run for that choice or outcome (a check pays only on success);
-- quests, later: fx `{ k: "xp", n }` pays straight away.
+- fx `{ k: "xp", n, key?, why? }`: pays straight away. `key` makes it once per run (stored as `fx:<key>`); `why` is the short reason in the muted line (`(+5 XP: followed the scent)`). With no `why` the line is `+5 XP.`;
+- **token firsts, automatic** (`XP_FIRST` in `src/constants.js`, paid once per key by `firstXp`, `src/player.js`): first conversation with each NPC (5), first visit to each area (3) or hidden landmark (5), a landmark found (5), each rumour read (3), first landfall on an island (8), a new sailing destination unlocked (5). Each logs a muted `(+N XP: reason)` line (strings `xpFirst`, `xpWhy`). Writers add nothing for these; use the fx or `xp: N` on a choice for anything else worth a pat on the back (investigating, a clever answer, a hard-won favour). Keep it small: +3 to +10.
 
 Each level costs `XP_BASE + XP_STEP` per level above 1 (placeholder, gentle) and gives `LEVEL_HP` max HP plus +1 to the next stat in `LEVEL_STATS`. The numbers are in `src/constants.js`.
 
@@ -395,6 +396,8 @@ A form may list `partOdds: { <slot>: [{ id, w }, ...] }` for CoC-style weighted 
 ## Places, weather, rumours and flow (Phase D)
 
 All in `src/places.js` plus the fields below. Placeholder text everywhere; no new UI beyond a Map overlay and a few buttons.
+
+**Unlock notices.** An island unlock (fx `unlock`) logs `New sailing destination unlocked: <island>.`, only the first time; a landmark found logs its `found` line (if any) then `New local destination unlocked: <place>.` (`US.unlockSail`, `US.foundPlace`).
 
 **Landmarks.** An area with `landmark: true` is hidden until found (`state.found["island:area"]`). Fields on any area: `landmark`, `discover: { from: [area ids], cond, w }` (where and when Explore can find it; `w` weights it against other candidates), `found` (the line logged when found), `travelH` (hours to walk there directly, default `LANDMARK_TRAVEL_H` 1), `hub: true` (a landmark can walk straight back to hubs and the dock), `flavour`. A found landmark can be walked to from anywhere on its island; from a landmark you can walk to the dock and every `hub`. Other ways to find one: fx `{ k: "discover", area, island? }` (events, scenes, rumours), or visiting by a link. Explore: the Explore button appears only while this place has an undiscovered candidate; it costs `EXPLORE_HOURS` and finds one with `EXPLORE_FIND` chance, always after `EXPLORE_PITY` misses in the same place; a miss logs an ambient line. Conds: `found: "island:area"`.
 

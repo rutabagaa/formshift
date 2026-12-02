@@ -786,7 +786,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 35;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 36;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -830,6 +830,8 @@ const XP_BASE = 30, XP_STEP = 15, LEVEL_MAX = 20, LEVEL_HP = 4;
 const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"];
 const XP_WIN = 6, XP_PER_FOE_LEVEL = 4;   // a won fight (beaten, overcome or broken): XP_WIN + XP_PER_FOE_LEVEL x the foe's level
 const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with someone
+// Token XP for firsts (exploration, investigation, being nosy), each paid once per key for the whole run via gainXpOnce. Small on purpose.
+const XP_FIRST = { talk: 5, area: 3, landmark: 5, found: 5, rumour: 3, island: 8, destination: 5 };
 const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
 // Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Placeholder: nothing reads it yet.
 const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Company" };
@@ -4295,6 +4297,15 @@ const MIGRATIONS = [
       if (c.parts.head !== "walrus" && c.parts.horns !== "walrus") return;
       Object.keys(map).forEach(sl => { if (c.parts[sl] === "walrus") c.parts[sl] = map[sl]; });
     });
+    return s; } },
+  { from: 35, note: "v0.19: token first-time XP: what a save already did counts as paid, so it is not paid again", run: s => {
+    s.xpGot = s.xpGot || {};
+    Object.keys(s.visited || {}).forEach(k => { s.xpGot["area:" + k] = true; s.xpGot["landmark:" + k] = true; });
+    Object.keys(s.found || {}).forEach(k => { s.xpGot["found:" + k] = true; });
+    Object.keys(s.rumours || {}).forEach(k => { s.xpGot["rumour:" + k] = true; });
+    Object.keys(s.npcs || {}).forEach(k => { if (s.npcs[k] && s.npcs[k].talks > 0) s.xpGot["talk:" + k] = true; });
+    Object.keys(s.flags || {}).forEach(k => { if (/^found_|_open$/.test(k)) s.xpGot["destination:" + k] = true; });
+    if (s.loc) s.xpGot["island:" + s.loc] = true;
     return s; } }
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
@@ -4884,9 +4895,9 @@ function onClimax(c, why) {
 }
 // ---- levels and XP (both belong to the body: a swap trades them). Placeholder curve: XP_BASE at level 1, XP_STEP more per level.
 const xpNeed = lv => XP_BASE + XP_STEP * ((lv || 1) - 1);
-function gainXp(c, n, why) {
+function gainXp(c, n, why, label) {   // label: a short reason, shown as a muted "(+5 XP: first conversation)" line; else "+N XP."
   c = c || state.player; if (!(n > 0)) return; c.level = c.level || 1; c.xp = (c.xp || 0) + n;
-  if (c === state.player) log(`*${US.xpGain(n)}*`);
+  if (c === state.player) log(`*${label ? US.xpFirst(n, label) : US.xpGain(n)}*`);
   while (c.xp >= xpNeed(c.level) && c.level < LEVEL_MAX) {
     c.xp -= xpNeed(c.level); c.level++;
     const st = LEVEL_STATS[(c.level - 2) % LEVEL_STATS.length]; c.lvStats = Object.assign({}, c.lvStats); c.lvStats[st] = (c.lvStats[st] || 0) + 1;
@@ -4895,7 +4906,8 @@ function gainXp(c, n, why) {
   }
 }
 // one-time XP (a choice's or outcome's xp field): paid once per key for the whole run
-function gainXpOnce(key, n) { state.xpGot = state.xpGot || {}; if (!n || state.xpGot[key]) return; state.xpGot[key] = true; gainXp(state.player, n, key); }
+function gainXpOnce(key, n, label) { state.xpGot = state.xpGot || {}; if (!n || state.xpGot[key]) return false; state.xpGot[key] = true; gainXp(state.player, n, key, label); return true; }
+const firstXp = (key, kind, why) => gainXpOnce(kind + ":" + key, XP_FIRST[kind], why || US.xpWhy[kind]);   // automatic firsts: talk:<npc>, visit:<loc:area>, found:<loc:area>, rumour:<id>, island:<id>, destination:<flag>
 const proLabel = id => { const P = PRONOUNS[id] || PRONOUNS.they; return P.he + "/" + P.him; };   // "he/him": how pronouns show anywhere in the UI
 // a pronoun change from a TF or curse. why: the line to log (null logs nothing); the new pronouns are always named in it
 function setPro(c, pro, why) {
@@ -6488,7 +6500,7 @@ function applyFx(list, src) {
       case "cleanseCard": cleanseCard(p, f.u); break;
       case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
       case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
-      case "xp": gainXp(p, f.n, "fx"); break;
+      case "xp": if (f.key) gainXpOnce("fx:" + f.key, f.n, f.why); else gainXp(p, f.n, "fx", f.why); break;   // fx { k: "xp", n, key?, why? }: key = paid once per run; why = the muted reason shown
       case "tamFund": giveTamFund(f.n); break;
       case "income": setIncome(f.id, f.perDay, f.src); break;   // a named income stream: perDay coin a day, for good (src: who pays, shown in the log)
       case "incomeSet": if (state.income && state.income[f.id]) setIncome(f.id, f.perDay); break;
@@ -6518,7 +6530,7 @@ function applyFx(list, src) {
       case "untrait": state.player.traits = (state.player.traits || []).filter(t => t !== f.id); break;
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
       case "flagPart": state.flags[f.f] = state.player.parts[f.slot || "genitals"]; break;   // remember which part you have now (before a TF takes it)
-      case "unlock": state.flags[f.f] = true; log(`*New destination: ${ISLANDS[f.island].name}.*`); break;   // discovering an island (its lock cond is this flag)
+      case "unlock": if (!state.flags[f.f]) { state.flags[f.f] = true; log(`*${US.unlockSail(ISLANDS[f.island].name)}*`); firstXp(f.f, "destination"); } break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
       case "tf": transformToward(p, f.form, f.n); break;
@@ -6554,7 +6566,7 @@ function startTalk(npc, conv, fromFx) {
   const C = talkDef(npc, conv); if (!C) return false;
   if (!fromFx) { if (!ashore() || !npcsHere().includes(npc) || !talksWith(npc).includes(conv)) return false; state.hand = null; state.turnCount++; advance(C.h == null ? TALK_HOURS : C.h); }
   state.mode = "talk"; state.scene = null; state.talk = { npc, conv, node: null }; meetNpc(npc); { const r = npcRec(npc); r.talks = (r.talks || 0) + 1; }   // talks: [if firsttalk] state.leadFrom = state.log.length;
-  showNode(C.start); return true;
+  showNode(C.start); firstXp(npc, "talk"); return true;
 }
 const npcLabel = npc => (npcDef(npc) ? npcName(npc) : "Someone").toUpperCase();
 function showNode(id, again) {
@@ -6828,6 +6840,7 @@ function goArea(id) {
   const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
   log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
   if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
+  firstXp(key, A.landmark ? "landmark" : "area");
   return true;
 }
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
@@ -6929,7 +6942,7 @@ function quickSail(dest) {   // sail from the dock without boarding first
 }
 function moveTo(dest, aboard) {
   state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
-  log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest }));
+  log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest })); firstXp(dest, "island");
   Object.keys(state.thieves || {}).forEach(k => {
     const th = state.thieves[k];
     if (rand() < 0.4) th.loc = pickThiefLoc();
@@ -7082,7 +7095,7 @@ const foundKey = (loc, a) => loc + ":" + a;
 const isFound = (loc, a) => { const A = ISLANDS[loc] && ISLANDS[loc].areas[a]; return !!A && (!A.landmark || !!(state.found && state.found[foundKey(loc, a)])); };
 function discover(a, loc) {
   loc = loc || state.loc; const A = ISLANDS[loc] && ISLANDS[loc].areas[a]; if (!A || isFound(loc, a)) return false;
-  (state.found = state.found || {})[foundKey(loc, a)] = true; log("*" + (A.found ? prose(A.found) : US.foundPlace(A.name)) + "*"); return true;
+  (state.found = state.found || {})[foundKey(loc, a)] = true; if (A.found) log("*" + prose(A.found) + "*"); log("*" + US.foundPlace(A.name) + "*"); firstXp(foundKey(loc, a), "found"); return true;
 }
 function exploreCandidates() {
   if (!state.loc) return []; const I = ISLANDS[state.loc];
@@ -7130,7 +7143,7 @@ function posterText() {
 }
 function readRumour(id) {
   const R = RUMOURS[id]; if (!R) return; (state.rumours = state.rumours || {})[id] = dayNow();
-  log(prose(R.text)); applyFx(R.fx || [], "choice");
+  log(prose(R.text)); firstXp(id, "rumour"); applyFx(R.fx || [], "choice");
 }
 function leads() { return Object.keys(state.rumours || {}).filter(id => RUMOURS[id] && RUMOURS[id].lead && !(RUMOURS[id].until && checkCond(RUMOURS[id].until))).map(id => prose(RUMOURS[id].lead)); }
 // ---- the map: this island's places you know, where people are, how to get there, what is left to find, and your leads
@@ -7188,7 +7201,7 @@ const UI_STRINGS = {
   tamGave: (n, f, g) => `You give Tam ${n} coin, and he drops it in his tin: ${f} of ${g}.`, incomePaid: (src, n) => `${src} sends you ${n} coin.`,
   proCow: "(placeholder) Somewhere between the bell and the milking, you stopped thinking of yourself as anything but a cow-girl.",
   debtNow: n => `You owe Nuki ${n} coin.`, debtClear: "Your tab with Nuki is clear.",
-  foundPlace: n => `You have found a new place: ${n}.`, explore: "Explore", exploreNothing: "You wander about for a while and find nothing new.", mapBtn: "Map", mapTitle: "Map", mapHere: "you are here", mapHidden: n => n === 1 ? "One place here is still to find. Explore to look." : `${n} places here are still to find. Explore to look.`,
+  foundPlace: n => `New local destination unlocked: ${n}.`, unlockSail: n => `New sailing destination unlocked: ${n}.`, xpFirst: (n, why) => `(+${n} XP: ${why})`, xpWhy: { talk: "first conversation", area: "first visit", landmark: "first visit to a hidden place", found: "discovery", rumour: "followed a rumour", island: "first landfall", destination: "new route" }, explore: "Explore", exploreNothing: "You wander about for a while and find nothing new.", mapBtn: "Map", mapTitle: "Map", mapHere: "you are here", mapHidden: n => n === 1 ? "One place here is still to find. Explore to look." : `${n} places here are still to find. Explore to look.`,
   mapLeads: "Leads", mapGo: "Go", mapNobody: "", notice: "Read the notice board", boardEmpty: "Nothing new is posted today.", boardPoster: "Read the Crown poster", mapWeather: w => `Weather: ${w}.`,
   posterLine: (n, close) => `WANTED by the Crown Maritime Company: ${n} coin. ${close ? "The likeness is close enough to worry you." : "The likeness doesn't look much like you at all."}`, aroundH: "Around", elsewhere: (n, a) => `${n} (${a})`,
   sailDirect: (n, h) => `Sail to ${n} (${h}h)`,
