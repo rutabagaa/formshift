@@ -28,7 +28,7 @@ FS.part("tail", "bull", { name: "bull tail", noun: "tail", species: "bull", tags
     tf: `A ropy tail with a tuft at the end pushes out above your rump.` });
 
 FS.genitals("bull", {
-  m: ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cockadj] and [girthadj], and it stays a little wet at the tip[if balls], hanging over a [ballsadj] sack that holds [ballcount] balls the size of [ballobj][/if].`],
+  m: ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cockadj] and [girthadj], over a heavy sack of balls the size of [ballobj]. It is always a little wet at the tip.`],
   f: ["cow pussy", "pussy", ["pussy", "female", "bull"], `Your cow pussy is dark-lipped and deep, [vdepth] and [vloose], and it smells strongly of you.`],
   cards: ["Show Off"]
 });

@@ -15,7 +15,7 @@ FS.part("tail", "gnoll", { name: "gnoll tail", noun: "tail", species: "gnoll", t
     desc: `A short, scruffy, dark-tipped tail hangs over your rump.`,
     tf: `A short, scruffy tail sprouts above your rump.` });
 FS.genitals("gnoll", {
-  m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `You have a gnoll cock, dark and blunt-tipped, [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj][if furred], furry[/if] balls the size of [ballobj] swinging under it[/if].`],
+  m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `You have a thick gnoll cock, dark and blunt-tipped, [cockadj] and [girthadj], with a pair of heavy, furry balls the size of [ballobj] swinging under it.`],
   f: ["gnoll pussy", "pussy", ["pussy", "female", "gnoll"], `Your gnoll pussy is dark, plump, and fur-lipped, [vdepth] and [vloose].`],
   cards: ["Wink"]
 });

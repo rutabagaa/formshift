@@ -1350,7 +1350,7 @@ FS.part("tail", "bull", { name: "bull tail", noun: "tail", species: "bull", tags
     tf: `A ropy tail with a tuft at the end pushes out above your rump.` });
 
 FS.genitals("bull", {
-  m: ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cockadj] and [girthadj], and it stays a little wet at the tip[if balls], hanging over a [ballsadj] sack that holds [ballcount] balls the size of [ballobj][/if].`],
+  m: ["bull cock", "cock", ["cock", "male", "bull"], `Your bull cock is [cockadj] and [girthadj], over a heavy sack of balls the size of [ballobj]. It is always a little wet at the tip.`],
   f: ["cow pussy", "pussy", ["pussy", "female", "bull"], `Your cow pussy is dark-lipped and deep, [vdepth] and [vloose], and it smells strongly of you.`],
   cards: ["Show Off"]
 });
@@ -1402,7 +1402,7 @@ FS.part("wings", "corvid", { name: "black wings", noun: "wings", species: "corvi
       tf: `Your shoulder blades heave and sprout; black wings unfold, aching to be used, and immediately knock a lamp off a nearby table.`, passives: [], cards: ["Finisher"] });
 
 FS.genitals("corvid", {
-  m: ["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a glossy, spiralled cock, [cockadj] and [girthadj], corkscrews out[if balls], followed by [ballcount] balls the size of [ballobj] that no feather can hide[/if].`],
+  m: ["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cockadj] and [girthadj] corkscrews out, followed by two swellings the size of [ballobj] no feather can hide.`],
   f: ["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`],
   cards: ["Wink"]
 });
@@ -1486,7 +1486,7 @@ FS.part("wings", "imp", { name: "small imp wings", noun: "wings", species: "demo
       tf: `[placeholder: two small bat wings sprout from your shoulder blades]` });
 
 FS.genitals("demon", {
-  m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is plain and humanlike, [cockadj] and [girthadj], a little redder and warmer than the rest of you[if balls], with [ballcount] [ballsadj] balls the size of [ballobj] under it[/if].`],
+  m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is a plain, humanlike cock, [cockadj] and [girthadj], a little redder and warmer than the rest of you, with balls the size of [ballobj] under it.`],
   f: ["demon pussy", "pussy", ["pussy", "female", "demon"], `Your demon pussy is a hot, plush, orange-lit cleft between dark-furred thighs, a [vdepth] velvety, [vloose] furnace that squeezes in slow pulses when you're watched. The clit above is bright and swollen and absolutely unashamed.`],
   cards: ["Full Tease"],
   passives: [{"id":"sensitive","text":"Hypersensitive: you take 20% more lust.","mods":{"lustTakenPct":20}}]
@@ -1501,7 +1501,7 @@ FS.species("demon", {
             parts: { head: "demon", horns: "demon_horns", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
             desc: "Horned, winged and warm to the touch." },
   relieve: {
-    cock: ["[x]Your demon cock is [cockadj] and runs warm in your hand. You stroke it slowly and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip the whole [cockadj] length of your cock and squeeze, hips rolling[if balls], until your balls draw up against you[/if].[|]You spend a long hot minute taking the edge off.[/x]"],
+    cock: ["[x]Your demon cock is [cockadj] and runs warm in your hand. You stroke it slowly and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip the whole [cockadj] length of your cock and squeeze, hips rolling, until your balls draw up against you.[|]You spend a long hot minute taking the edge off.[/x]"],
     pussy: ["[x]Your demon pussy is flushed and hot to the touch, and it glows faintly orange between the folds. You work two fingers into the [vdepth], [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You stroke the slick, glowing lips of your demon pussy and steam curls off your fingers. You dip in to the knuckle, then deeper, a [vdepth] heat gripping you.[|]You spend a long hot minute taking the edge off.[/x]"],
     climaxCock: "[x]You come with a low groan, and warm cum spatters the stones.[|]You finish with a low, warm shudder.[/x]",
     climaxPussy: "[x]You come with a roar. The glow flares and wet heat floods your hand.[|]You finish with a low, warm shudder.[/x]"
@@ -1661,7 +1661,7 @@ FS.part("tail", "gnoll", { name: "gnoll tail", noun: "tail", species: "gnoll", t
     desc: `A short, scruffy, dark-tipped tail hangs over your rump.`,
     tf: `A short, scruffy tail sprouts above your rump.` });
 FS.genitals("gnoll", {
-  m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `You have a gnoll cock, dark and blunt-tipped, [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj][if furred], furry[/if] balls the size of [ballobj] swinging under it[/if].`],
+  m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `You have a thick gnoll cock, dark and blunt-tipped, [cockadj] and [girthadj], with a pair of heavy, furry balls the size of [ballobj] swinging under it.`],
   f: ["gnoll pussy", "pussy", ["pussy", "female", "gnoll"], `Your gnoll pussy is dark, plump, and fur-lipped, [vdepth] and [vloose].`],
   cards: ["Wink"]
 });
@@ -1702,7 +1702,7 @@ FS.part("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "go
     passives: [{ id: "scurry", text: "Scurrying: start every combat with 2 block.", mods: { openBlock: 2 } }] });
 
 FS.genitals("goblin", {
-  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `Your goblin cock is [cockcolor], [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj] balls the size of [ballobj] hanging under it[/if].`],
+  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `You have a stubby green goblin cock, [cockadj] and [girthadj], with a heavy pair of balls the size of [ballobj] under it.`],
   f: ["goblin pussy", "pussy", ["pussy", "female", "goblin"], `Your goblin pussy is green-lipped and always damp, [vdepth] and [vloose], and it wants attention all the time.`],
   cards: ["Wink"]
 });
@@ -1810,7 +1810,7 @@ FS.part("lowerBody", "human", { name: "human legs", noun: "legs", species: "huma
       tf: `Your lower body shortens and settles onto two plain human legs with a tidy little *thunk*.`, passives: [{ id: "sure", text: "Sure-footed: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: [] });
 
 FS.genitals("human", {
-  m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a human cock, [cockadj] and [girthadj], uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes.[if balls] Underneath hang [ballcount] [ballsadj] balls the size of [ballobj] in a tight, wrinkly sack that has absolutely no sense of discretion.[/if]`],
+  m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a human cock, [cockadj] and [girthadj], uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes. Underneath hang a pair of [ballsadj] balls the size of [ballobj] in a tight, wrinkly sack that has absolutely no sense of discretion.`],
   f: ["human pussy", "pussy", ["pussy", "female", "human"], `Between your thighs sits a human pussy, soft-lipped and [if furred]nested in a neat patch of [covering][else]neatly trimmed[/if], a wet pink cleft that runs [vdepth] and feels [vloose] around anything you invite in. Your clit pokes out the instant anyone so much as looks at it, and it has opinions about being looked at.`],
   cards: []
 });
@@ -1824,7 +1824,7 @@ FS.species("human", {
             parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
             desc: "Baseline human. The default body." },
   relieve: {
-    cock: ["[x]You wrap your hand around your [cockadj] cock and stroke it from root to tip, thumb over the head on every upstroke.[if balls] Your balls, the size of [ballobj], pull up tight as you speed up.[/if][|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, a [cockadj] length of cock in your fist, [girthadj] in your grip. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
+    cock: ["[x]You wrap your hand around your [cockadj] cock and stroke it from root to tip, thumb over the head on every upstroke. Your balls, the size of [ballobj], pull up tight as you speed up.[|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, a [cockadj] length of cock in your fist, [cockgirth] inches thick. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
     pussy: ["[x]You slide a hand between your thighs and find yourself already wet. Two fingers go into your [vloose] pussy and curl at the [vdepth] depth you know by heart, while your thumb circles your clit.[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]","[x]You stroke along your folds, wet and hot, and ease a finger in. Your pussy is [vloose] and [vdepth], and it closes around the finger and holds on. Your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure.[/x]"],
     climaxCock: "[x]You come with a groan, thick ropes of cum hitting the ground.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a gasp, clenching around your fingers in long pulses.[|]You finish with a long breath out.[/x]"
@@ -1902,7 +1902,7 @@ FS.part("tail", "otter", { name: "otter tail", noun: "tail", species: "otter", t
     tf: `A thick, muscular tail grows out above your rump.` });
 
 FS.genitals("otter", {
-  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj] balls the size of [ballobj] under it[/if].`],
+  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cockadj] and [girthadj], with balls the size of [ballobj] under it.`],
   f: ["otter pussy", "pussy", ["pussy", "female", "otter"], `Your otter pussy is a damp slit in dark fur, [vdepth] and [vloose].`],
   cards: ["Charm"]
 });
@@ -1949,7 +1949,7 @@ FS.part("tail", "pigpirate", { name: "pig pirate's tail", noun: "tail", species:
       tf: `[placeholder] Something itches above your ass, then twists out into a short pink corkscrew tail.` });
 
 FS.genitals("pig", {
-  m: ["pig cock", "cock", ["cock", "male", "pig"], `Your pig cock is corkscrewed and [cockcolor], [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj] balls the size of [ballobj] swinging under it[/if].`],
+  m: ["pig cock", "cock", ["cock", "male", "pig"], `[placeholder] Your cock is a pink, corkscrewed pig's cock, [cockadj] and [girthadj], with a heavy pair of balls the size of [ballobj] under it.`],
   f: ["pig pussy", "pussy", ["pussy", "female", "pig"], `[placeholder] Your pig pussy is pink and puffy, [vdepth] and [vloose].`],
   cards: ["Tempt"]
 });
@@ -1974,8 +1974,8 @@ CUR_FILE = "content/parts/pig_pirate.js";
 // It carries its own shape (a very thick chode) instead of a species one: shape = { girth, ball, flare, flareName } as ratios of cock length (new cocks of this type).
 FS.organ("cock", "pigpirate", { color: "sweaty pink", name: "pig pirate's chode", noun: "cock", species: "pig", tags: ["cock", "male", "pig"],
   shape: { girth: 0.5, ball: 0.3, flare: 1, flareName: "" },
-  desc: `Between your legs hangs a pierced, circumcised chode, [cockcolor], [cockadj] and [girthadj], with a steel ring through the tip.[if balls] Your [ballcount] [ballsadj] balls, the size of [ballobj], hang sweaty under it, and stay sweaty however often you wash.[/if]`,
-  tf: `Your genitals are gone, and a thick, pierced chode with a steel ring through the tip hangs in their place[if balls], over [ballcount] sweaty balls[/if].` });
+  desc: `Between your legs hangs a pierced, circumcised chode, [cockadj] and [girthadj], with a steel ring through the tip. Your balls the size of [ballobj] hang fat and heavy under it. They are always sweaty, however often you wash.`,
+  tf: `Your genitals are gone, and a stubby, pierced chode and a pair of big sweaty balls hang in their place.` });
 CUR_FILE = "content/parts/rat.js";
 // The rat species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -2005,7 +2005,7 @@ FS.part("tail", "rat", { name: "rat tail", noun: "tail", species: "rat", tags: [
       tf: `A tail pushes out at the base of your spine, scaled, bare, and eager to coil around the nearest thing. It finds your own leg. You pretend that didn't happen.`, passives: [], cards: [] });
 
 FS.genitals("rat", {
-  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, ridged rat-cock slides out of its furry sheath when you're excited: the whole [cockadj] length of squirmy enthusiasm, [girthadj] and [cockcolor], glistening with a musky, clinging slick that makes everything it touches smell like you.[if balls] Behind it ride [ballcount] [ballsadj] balls the size of [ballobj], twitchy and never, ever bored.[/if]`],
+  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: the whole [cockadj] length of squirmy enthusiasm, [girthadj], glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] balls the size of [ballobj] ride behind it, twitchy and never, ever bored.`],
   f: ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with a [vdepth], [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
   cards: ["Tempt"]
 });
@@ -2019,7 +2019,7 @@ FS.species("rat", {
             parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
             desc: "Small, quick and musky." },
   relieve: {
-    cock: ["[x]Your rat-cock is the whole [cockadj] length of ridged, slick, twitching cock, and it jumps the moment you touch it. You work it fast and sloppy[if tailed], tail lashing behind you[/if][if balls], balls slapping your wrist[/if].[|]You get things going quickly and finish quickly.[/x]","[x]You run your thumb up the underside of your rat-cock, over every ridge, and your whole body squirms. [if tailed]Your tail-tip flicks. [/if]You squeak, and keep going.[|]You work it out of your system in a fast, flustered rush.[/x]"],
+    cock: ["[x]Your rat-cock is the whole [cockadj] length of ridged, slick, twitching cock, and it jumps the moment you touch it. You work it fast and sloppy, [if tailed]tail lashing behind you, [/if]balls slapping your wrist.[|]You get things going quickly and finish quickly.[/x]","[x]You run your thumb up the underside of your rat-cock, over every ridge, and your whole body squirms. [if tailed]Your tail-tip flicks. [/if]You squeak, and keep going.[|]You work it out of your system in a fast, flustered rush.[/x]"],
     pussy: ["[x]Your rat-pussy is hot, tight, and already slick. You push two fingers in and work them fast, [if tailed]tail curling, [/if]hips jerking, a [vdepth] tight channel clamping down on every thrust.[|]You get things going quickly and finish quickly.[/x]","[x]You reach down and your rat-pussy is soaked and twitching round your fingertips. You rub quick circles on your clit, [if tailed]tail lashing, [/if]and a thin whine builds in your throat until you bite your own knuckle to keep it down.[|]You work it out of your system in a fast, flustered rush.[/x]"],
     climaxCock: "[x]You come with a squeak that echoes down the tunnel, jerking and spurting in sticky pulses.[|]You finish with a quick, high squeak.[/x]",
     climaxPussy: "[x]You come with a squeak that echoes down the tunnel, soaking your hand, heels kicking.[|]You finish with a quick, high squeak.[/x]"
@@ -2046,7 +2046,7 @@ FS.part("tail", "seal", { name: "thick seal tail", noun: "tail", species: "seal"
     desc: `[placeholder] A thick, heavy, blunt tail trails behind you, [if fat]wide as your thigh[else]strong and muscular[/if].`,
     tf: `[placeholder] A thick, heavy tail swells out above your rump, blunt and strong.` });
 FS.genitals("seal", {
-  m: ["seal cock", "cock", ["cock", "male", "seal"], `Your seal cock lives in a slit in your blubber and slides out slick when you are excited, [cockadj] and [girthadj][if balls], while your [ballcount] [ballsadj] balls, the size of [ballobj], stay tucked away inside[/if].`],
+  m: ["seal cock", "cock", ["cock", "male", "seal"], `[placeholder] Your seal cock lives in a slit in the blubber and slides out slick when you are excited: [cockadj] and [girthadj], with [ballobj]-sized balls tucked inside.`],
   f: ["seal pussy", "pussy", ["pussy", "female", "seal"], `[placeholder] Your seal pussy is a plump, slick slit, [vdepth] and [vloose], hidden in soft folds.`],
   cards: ["Charm"]
 });
@@ -2099,7 +2099,7 @@ FS.part("tail", "stag", { name: "short flag tail", noun: "tail", species: "stag"
       tf: `A short, fluffy tail sprouts above your rump, white on its underside, and flicks up the instant you notice it.`, passives: [], cards: [] });
 
 FS.genitals("stag", {
-  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cockadj] and [girthadj], tapered, and flaring at the tip.[if balls] Behind it hang [ballcount] [ballsadj] balls the size of [ballobj].[/if]`],
+  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cockadj] and [girthadj], tapered, and flaring at the tip. Behind it hangs a heavy pair of balls the size of [ballobj].`],
   f: ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
   cards: ["Show Off"]
 });
@@ -2113,7 +2113,7 @@ FS.species("stag", {
             parts: { head: "stag", horns: "antlers", covering: "stag", arms: "stag", lowerBody: "stag", tail: "stag", wings: "none" },
             desc: "Four-legged, antlered, and far too much animal for a human boat." },
   relieve: {
-    cock: ["[x]Your stag-cock is [cockadj], [girthadj] and flaring at the tip. You pump it steadily, hips rocking[if balls], balls swinging against your palm[/if], and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]Your stag-cock comes out of its sheath thick and slick, the whole [cockadj] length of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
+    cock: ["[x]Your stag-cock is [cockadj], [girthadj] and flaring at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]Your stag-cock comes out of its sheath thick and slick, the whole [cockadj] length of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
     pussy: ["[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth], hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
     climaxCock: "[x]You come with a deep bugling groan, hips jerking, shot after heavy shot.[|]You finish with a long, low breath.[/x]",
     climaxPussy: "[x]You come with a deep bugling groan, thighs shaking, soaking the ground under you.[|]You finish with a long, low breath.[/x]"
@@ -2146,15 +2146,15 @@ FS.part("tail", "tanuki", { name: "ringed tail", noun: "tail", species: "tanuki"
 // The tanuki cock type carries the ball swell trait (reusable: any FS.genitals / FS.organ cock may set `swell`; or fx organ balls op swell).
 // swell: { rate: bonus inches of ball size per hour (uncapped), reset: share of the bonus lost on a climax (default 1), settle: share of it made permanent first, stages: [{ at, text }] }
 FS.genitals("tanuki", {
-  m: ["tanuki cock", "cock", ["cock", "male", "tanuki"], `Your tanuki cock is [cockcolor], [cockadj] and [girthadj][if furred], set in a ruff of soft fur[/if].[if balls] Under it hang [ballcount] [ballsadj] balls the size of [ballobj], round and low-slung, and they swell with every hour you go unrelieved.[/if]`],
+  m: ["tanuki cock", "cock", ["cock", "male", "tanuki"], `(placeholder) Your tanuki cock is [cockadj] and [girthadj][if balls], over [ballcount] [ballsadj] balls the size of [ballobj][/if].`],
   f: ["tanuki pussy", "pussy", ["pussy", "female", "tanuki"], `(placeholder) Your tanuki pussy is a neat furred slit, [vdepth] and [vloose].`],
   cards: [],
   swell: { rate: 0.012, reset: 1, settle: 0.1, stages: [
-    { at: 1, text: "A new fullness gathers low in you; your balls hang a little heavier than they did, and a little tighter, and they sway when you shift your weight. It is pleasant at first, and it builds with every hour you leave it be." },
-    { at: 2.5, text: "Your balls have swollen until anyone could see it; they hang low, the size of [ballobj] now, and walking takes some care; every step sends a slow, warm pulse through you." },
-    { at: 4, text: "Your balls are fist-sized and swinging with every step, tight and hot, and the weight of them pulls at you whenever you turn. You can feel your pulse in them, and they will go on wanting to be emptied until you see to it." },
-    { at: 6, text: "Your balls are huge and aching, the size of [ballobj], too big to hide under anything you could wear. They drag at you with every move, and the ache is constant, a hot pressure that leaves you little room to think of anything else." },
-    { at: 9, text: "Your balls are enormous, the size of [ballobj], and so full that they pin you in place; you cannot sit, kneel, or lie down without settling over them, and each breath you take moves them. They need to be emptied, and soon." } ] }
+    { at: 1, text: "(placeholder) Your balls feel fuller than they were: a little heavier, a little tighter." },
+    { at: 2.5, text: "(placeholder) Your balls have swollen noticeably; they sit low and heavy, and walking takes some care." },
+    { at: 4, text: "(placeholder) Your balls are swollen and tight, each the size of a fist, and every step makes them swing." },
+    { at: 6, text: "(placeholder) Your balls are huge and aching, too big to hide, pulling at you with every move." },
+    { at: 9, text: "(placeholder) Your balls are enormous, pinning you in place whenever you sit; they need to be emptied." } ] }
 });
 
 FS.species("tanuki", {
@@ -2234,7 +2234,7 @@ FS.part("tail", "walrus", { name: "walrus tail", noun: "tail", species: "walrus"
     desc: `[placeholder] A short, blunt stub of a tail sits over your rump.`,
     tf: `[placeholder] A short, blunt tail stub forms over your rump.` });
 FS.genitals("walrus", {
-  m: ["walrus cock", "cock", ["cock", "male", "walrus"], `Your walrus cock is [cockadj] and [girthadj], hidden in a deep sheath[if balls], with [ballcount] [ballsadj] balls the size of [ballobj] deep in the blubber[/if].`],
+  m: ["walrus cock", "cock", ["cock", "male", "walrus"], `[placeholder] Your walrus cock is [cockadj] and [girthadj], hidden in a thick sheath, with heavy balls the size of [ballobj] deep in the blubber.`],
   f: ["walrus pussy", "pussy", ["pussy", "female", "walrus"], `[placeholder] Your walrus pussy is a thick-lipped, slick slit, [vdepth] and [vloose].`],
   cards: ["Charm"]
 });
@@ -8407,26 +8407,20 @@ const UI_STRINGS = {
   noRelieveWorn: w => `(placeholder) The ${w} won't let you.`, gearNoFit: "(placeholder) It doesn't fit your body.", gearBursts: n => `(placeholder) Your ${n} gives way at the seams and falls off in pieces.`,
   gearSlips: n => `(placeholder) Your ${n} no longer fits and slips off.`, cursedHeld: n => `(placeholder) The ${n} will not come off. Something is holding it on.`, slotHeld: n => `The ${n} is stuck there.`,
   curseEnds: id => `(placeholder) ${id} fades.`,
-  colorNow: (what, v) => `The colour of your ${what === "fur" ? "coat" : what} shifts, and when it settles ${what === "eyes" ? "they are" : "it is"} ${v}.`,
+  colorNow: (what, v) => `(placeholder) Your ${what === "fur" ? "coat" : what} is ${v} now.`,
   holeStretch: (hole, w) => `(placeholder) Your ${hole} is left ${w} and aching.`,
   holeLoosen: hole => `(placeholder) Your ${hole} feels looser, as if it has learned to give.`,
   holeTighten: hole => `(placeholder) Your ${hole} feels tighter, snug and a little shy.`,
   rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,
   // organ changes (src/anatomy.js organFx / goals): what = cock | pussy | balls | breasts; count = how many of that organ you have now
-  organGain: (what, name, count) => what === "cock" ? `Heat gathers between your legs, and a new ${name} grows in${count > 1 ? "; you have [cockcount] now" : ""}.`
-    : what === "pussy" ? `Heat gathers between your legs, and your body opens ${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}, warm and damp.`
-    : what === "balls" ? "A new weight settles low between your legs: [ballcount] [ballsadj] balls, the size of [ballobj]."
-    : "Your chest swells and tightens, and another row of breasts rises below the last; you have [rowcount] rows now.",
-  organLose: (what, name, count) => what === "cock" ? `Your ${name} draws up tight and is gone${count ? `; you have [cockcount] left` : ""}.`
-    : what === "pussy" ? `Your ${name} closes over and is gone, smooth where it was.`
-    : what === "balls" ? "The weight between your legs drains away, and your balls are gone."
-    : `A row of breasts melts back into your chest and is gone; you have [rowcount] left.`,
-  swellReset: `The pressure drains out of you all at once, and your balls shrink back, light and loose again, while you breathe out long and slow.`,
-  organLocked: `Something holds your body as it is below the waist; the change presses against it, finds no way in, and slides off.`,
-  ballsNeedCock: `The change gathers low in you, finds no cock for balls to hang from, and fades away.`,
-  growHips: (up, adj) => up ? `Your hips flare outward with a slow, warm pull; they are ${adj} now.` : `Your hips draw in a little at a time; they are ${adj} now.`,
-  growWeight: (up, build) => up ? `Weight gathers on you, a little at a time, and settles; your build is ${build} now.` : `The weight eases off you, and you carry yourself lighter; your build is ${build} now.`,
-  growTone: (up, build) => up ? `Your muscles firm and thicken as you move; your build is ${build} now.` : `Your muscles loosen and go soft; your build is ${build} now.`,
+  organGain: (what, name, count) => `(placeholder) You have a new ${name || what}${count > 1 ? ` (${count} now)` : ""}.`,
+  organLose: (what, name, count) => `(placeholder) Your ${name || what} is gone${count ? ` (${count} left)` : ""}.`,
+  swellReset: `(placeholder) The ache in your swollen balls drains away as they shrink back down.`,
+  organLocked: `(placeholder) Something holds your genitals as they are; the change slides off.`,
+  ballsNeedCock: `(placeholder) Without a cock there is nothing for balls to hang from.`,
+  growHips: (up, adj) => `(placeholder) Your hips ${up ? "widen" : "narrow"}; they are ${adj} now.`,
+  growWeight: (up, build) => `(placeholder) You ${up ? "fill out" : "slim down"}; your build is ${build} now.`,
+  growTone: (up, build) => `(placeholder) Your muscles ${up ? "firm up" : "soften"}; your build is ${build} now.`,
   naked: "You are not wearing a stitch. (placeholder)",
   clothSlot: { upper: "upper body", lower: "lower body", under: "underwear", acc: "accessory", acc1: "accessory 1", acc2: "accessory 2", acc3: "accessory 3" },
   stripped: "(placeholder) You lose your [item].",
