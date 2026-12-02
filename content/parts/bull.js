@@ -57,16 +57,16 @@ FS.species("bull", {
 
 // Feral cow: a quadruped lower body (plan feral: noHands, no pants, etc.) and an udder breast type. No sources; content uses { k: "plan", to: "feral" } or the form to enter.
 FS.part("arms", "cow_feral", { name: "cow forelegs", noun: "forelegs", hand: "hoof", species: "bull", tags: ["bull"],
-    desc: `(placeholder) Your forelegs are a cow's, ending in cloven hooves. You have no hands.`,
-    tf: `(placeholder) Your arms drop and thicken into a cow's forelegs, hands gone, hooves on the ground.` });
+    desc: `Your forelegs are a cow's: thick at the shoulder, knobbed at the knee, and ending in broad, cloven hooves; they are made for standing, walking, and pushing, and you have no hands left to hold anything.`,
+    tf: `Your shoulders roll forward and your arms drop to the ground; they thicken and straighten into a cow's forelegs, your fingers fuse and harden into cloven hooves, and your hands are gone. You stand on them without thinking, and your weight settles over all four legs.` });
 FS.part("lowerBody", "cow_feral", { name: "feral cow body", noun: "legs", feet: "hooves", species: "bull", tags: ["bull", "hooved"], plan: "feral",
-    desc: `(placeholder) You stand on four cloven hooves, a cow's heavy barrel and hindquarters, no human hips left.`,
-    tf: `(placeholder) You drop to four hooves; your body lengthens into a cow's barrel and rump.`,
+    desc: `You stand on four cloven hooves, with a cow's deep, heavy barrel behind your shoulders and broad hindquarters behind that; your hind legs bend back at the hock, and no trace of human hips is left. You lie down by folding your forelegs first and rise again hind end first, and a cow's slow patience comes with the body.`,
+    tf: `You drop to your hands and knees, and your body keeps going: your ribs spread into a deep, heavy barrel, your hips shift back and thicken, and your hind legs bend at the hock as hooves form on all four feet. When you rise, you rise as a cow does, with your hind end first.`,
     cards: ["Pounce", "Maul", "Buck"] });
 FS.organ("breasts", "udder", { name: "udder", noun: "udder", species: "bull", tags: ["breasts", "bull"],
-    desc: `(placeholder) A heavy, cow's udder hangs under your barrel, [cup], with warm teats.`,
-    tf: `(placeholder) Your chest settles back and down into a heavy udder under your barrel.` });
+    desc: `A heavy, full udder hangs beneath your barrel, soft and warm, with long teats that [pick]sway when you walk[|]brush your hind legs when you step[/pick][if lactating] and bead with milk[/if].`,
+    tf: `Your chest draws back and down along your belly, softening and swelling until it hangs beneath your barrel as a heavy udder, the nipples stretching into long, warm teats.` });
 FS.form("feral_cow", { name: "Feral cow", species: "bull", height: 160, build: "fat",
     parts: { horns: "bull_horns", head: "bull", covering: "bull", arms: "cow_feral", lowerBody: "cow_feral", tail: "bull", wings: "none" },
     organs: { breastRows: [{ size: 14, type: "udder" }] },
-    desc: "(placeholder) A four-legged cow, heavy, with an udder under the barrel. No hands." });
+    desc: "A heavy, four-legged cow with a deep barrel, curving horns, and a full udder slung beneath the belly, and no hands to hold anything." });

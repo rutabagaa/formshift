@@ -56,11 +56,11 @@ FS.species("horse", {
 // Horse-taur lower body: a big, bulky, endowed equine half. Plan "taur" (extends the stag-taur plan, same flags).
 // Equine anatomy (sheath, flare) is the existing equine cock type; genitals sit at the rear (TAUR_GENITAL_NOTE); balls follow the usual rules.
 FS.part("lowerBody", "horse_taur", { name: "horse-taur body", noun: "legs", feet: "hooves", species: "horse", tags: ["horse", "taur", "hooved", "equine"], plan: "taur", heightMod: 12,
-    desc: `(placeholder) Below the waist you are a horse: a long, deep barrel, four thick pillars of leg ending in heavy hooves, and a muscled rump. You are big, bulky, and take up a lot of room. Your sex sits under the rear, between the hind legs.`,
-    tf: `(placeholder) Your spine lengthens and your hips slide back; you drop onto four heavy horse legs and a deep barrel, hooves striking the ground.`,
+    desc: `From the waist down you are a horse: a long, deep barrel of a body, four thick legs ending in heavy hooves, and a broad, muscled rump that sways when you walk. You take up a great deal of room, and you feel the ground take every step; you can lie down with your legs folded beneath you, but you will never fit in a chair, and your sex hangs low beneath the rear, between your hind legs.`,
+    tf: `Your spine lengthens and your hips slide back and broaden; you drop forward and catch yourself on your hands as a deep barrel swells out behind your ribs, and then four heavy legs form beneath you and four hooves strike the ground. You straighten up, shaking, as a horse below the waist.`,
     passives: [{ id: "fourfold_horse", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
     cards: ["Charge", "Kick"] });
 
 FS.form("horse_taur", { name: "Horse-taur", species: "horse", height: 220, build: "stocky",
     parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse_taur", tail: "horse", wings: "none" },
-    desc: "(placeholder) A tall, bulky horse-taur: equine below, sex slung under the rump." });
+    desc: "A tall, bulky horse-taur: a person's upper body rising from a deep equine barrel, with four heavy legs, a broad rump, and the sex slung low beneath it." });

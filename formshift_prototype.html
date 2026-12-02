@@ -805,18 +805,21 @@ FS.part = (slot, id, def) => {
 // FS.organ(kind, id, def): an organ TYPE (kind: cock | pussy | balls | breasts). def: { name, noun, species, tags, desc, tf, color, shape (cock: { girth, ball, flare,
 // flareName }), cards, passives }. A body's organs point at a type by id (c.organs.cocks[i].type). The engine adds cock / pussy / male / female / herm itself,
 // so an organ's tags carry only its own flavour (its species, "vulpine", "pierced").
-const ORGAN_TF = name => `Between your legs, a deep, warm, ticklish shift rolls through you as your sex remakes itself into a ${name}. You peek. It's a *really* good one.`;
+const ORGAN_TF = name => `Between your legs, a deep, warm, ticklish shift rolls through you as your sex remakes itself into [a:${name}]. You peek. It's a *really* good one.`;
 FS.organ = (kind, id, def) => {
   if (!ORGANS[kind]) throw new Error(`content: organ "${id}" has unknown kind "${kind}" (${CUR_FILE}); kinds are ${ORGAN_KINDS.join(", ")}`);
   const tags = (def.tags || []).filter(t => !["cock", "pussy", "male", "female"].includes(t));
   return reg("organ " + kind, ORGANS[kind], id, Object.assign({ passives: [], cards: [], tf: ORGAN_TF(def.name || id) }, def, { tags }));
 };
-// Shorthand for a species' cock and pussy types (both get the species id). spec: { m: [name, noun, tags, desc], f: [...], cards, passives } (m / f optional).
+// Shorthand for a species' cock and pussy types (both get the species id).
+// spec: { m, f, cards, passives }: m / f optional, each `[name, noun, tags, desc, tf?]` or `{ name, noun, tags, desc, tf? }`.
+// Optional `tf` (cock and pussy): used when that organ type-changes; if omitted, ORGAN_TF (via [a:name]) is the default. Run through prose().
 FS.genitals = (sp, spec) => {
   [["m", "cock"], ["f", "pussy"]].forEach(([sx, kind]) => {
     if (!spec[sx]) return;
-    const [name, noun, tags, desc] = spec[sx];
-    FS.organ(kind, sp, Object.assign({ name, noun, species: sp, tags, desc, passives: spec.passives || [], cards: spec.cards || [] }, kind === "cock" && spec.swell ? { swell: spec.swell } : {}, spec.femMod ? { femMod: spec.femMod } : {}));   // swell: the ball swell trait (src/anatomy.js swellTick)
+    const e = spec[sx], obj = !Array.isArray(e);
+    const name = obj ? e.name : e[0], noun = obj ? e.noun : e[1], tags = obj ? e.tags : e[2], desc = obj ? e.desc : e[3], tf = obj ? e.tf : e[4];
+    FS.organ(kind, sp, Object.assign({ name, noun, species: sp, tags, desc, passives: spec.passives || [], cards: spec.cards || [] }, tf ? { tf } : {}, kind === "cock" && spec.swell ? { swell: spec.swell } : {}, spec.femMod ? { femMod: spec.femMod } : {}));   // swell: the ball swell trait (src/anatomy.js swellTick)
   });
 };
 // FS.variant(id, def): a named body = a base (a form id or another variant id) + overrides, in the body-spec shape makeCreature reads
@@ -1534,19 +1537,19 @@ FS.species("bull", {
 
 // Feral cow: a quadruped lower body (plan feral: noHands, no pants, etc.) and an udder breast type. No sources; content uses { k: "plan", to: "feral" } or the form to enter.
 FS.part("arms", "cow_feral", { name: "cow forelegs", noun: "forelegs", hand: "hoof", species: "bull", tags: ["bull"],
-    desc: `(placeholder) Your forelegs are a cow's, ending in cloven hooves. You have no hands.`,
-    tf: `(placeholder) Your arms drop and thicken into a cow's forelegs, hands gone, hooves on the ground.` });
+    desc: `Your forelegs are a cow's: thick at the shoulder, knobbed at the knee, and ending in broad, cloven hooves; they are made for standing, walking, and pushing, and you have no hands left to hold anything.`,
+    tf: `Your shoulders roll forward and your arms drop to the ground; they thicken and straighten into a cow's forelegs, your fingers fuse and harden into cloven hooves, and your hands are gone. You stand on them without thinking, and your weight settles over all four legs.` });
 FS.part("lowerBody", "cow_feral", { name: "feral cow body", noun: "legs", feet: "hooves", species: "bull", tags: ["bull", "hooved"], plan: "feral",
-    desc: `(placeholder) You stand on four cloven hooves, a cow's heavy barrel and hindquarters, no human hips left.`,
-    tf: `(placeholder) You drop to four hooves; your body lengthens into a cow's barrel and rump.`,
+    desc: `You stand on four cloven hooves, with a cow's deep, heavy barrel behind your shoulders and broad hindquarters behind that; your hind legs bend back at the hock, and no trace of human hips is left. You lie down by folding your forelegs first and rise again hind end first, and a cow's slow patience comes with the body.`,
+    tf: `You drop to your hands and knees, and your body keeps going: your ribs spread into a deep, heavy barrel, your hips shift back and thicken, and your hind legs bend at the hock as hooves form on all four feet. When you rise, you rise as a cow does, with your hind end first.`,
     cards: ["Pounce", "Maul", "Buck"] });
 FS.organ("breasts", "udder", { name: "udder", noun: "udder", species: "bull", tags: ["breasts", "bull"],
-    desc: `(placeholder) A heavy, cow's udder hangs under your barrel, [cup], with warm teats.`,
-    tf: `(placeholder) Your chest settles back and down into a heavy udder under your barrel.` });
+    desc: `A heavy, full udder hangs beneath your barrel, soft and warm, with long teats that [pick]sway when you walk[|]brush your hind legs when you step[/pick][if lactating] and bead with milk[/if].`,
+    tf: `Your chest draws back and down along your belly, softening and swelling until it hangs beneath your barrel as a heavy udder, the nipples stretching into long, warm teats.` });
 FS.form("feral_cow", { name: "Feral cow", species: "bull", height: 160, build: "fat",
     parts: { horns: "bull_horns", head: "bull", covering: "bull", arms: "cow_feral", lowerBody: "cow_feral", tail: "bull", wings: "none" },
     organs: { breastRows: [{ size: 14, type: "udder" }] },
-    desc: "(placeholder) A four-legged cow, heavy, with an udder under the barrel. No hands." });
+    desc: "A heavy, four-legged cow with a deep barrel, curving horns, and a full udder slung beneath the belly, and no hands to hold anything." });
 CUR_FILE = "content/parts/cat.js";
 // Generic feline (species id "cat"). Panther, leopard and cougar are variants that share these parts (content/variants/felines.js).
 // Lion is its own species and is not reused here. Several breast rows by default. ALL PROSE IS PLACEHOLDER.
@@ -2084,14 +2087,14 @@ FS.species("horse", {
 // Horse-taur lower body: a big, bulky, endowed equine half. Plan "taur" (extends the stag-taur plan, same flags).
 // Equine anatomy (sheath, flare) is the existing equine cock type; genitals sit at the rear (TAUR_GENITAL_NOTE); balls follow the usual rules.
 FS.part("lowerBody", "horse_taur", { name: "horse-taur body", noun: "legs", feet: "hooves", species: "horse", tags: ["horse", "taur", "hooved", "equine"], plan: "taur", heightMod: 12,
-    desc: `(placeholder) Below the waist you are a horse: a long, deep barrel, four thick pillars of leg ending in heavy hooves, and a muscled rump. You are big, bulky, and take up a lot of room. Your sex sits under the rear, between the hind legs.`,
-    tf: `(placeholder) Your spine lengthens and your hips slide back; you drop onto four heavy horse legs and a deep barrel, hooves striking the ground.`,
+    desc: `From the waist down you are a horse: a long, deep barrel of a body, four thick legs ending in heavy hooves, and a broad, muscled rump that sways when you walk. You take up a great deal of room, and you feel the ground take every step; you can lie down with your legs folded beneath you, but you will never fit in a chair, and your sex hangs low beneath the rear, between your hind legs.`,
+    tf: `Your spine lengthens and your hips slide back and broaden; you drop forward and catch yourself on your hands as a deep barrel swells out behind your ribs, and then four heavy legs form beneath you and four hooves strike the ground. You straighten up, shaking, as a horse below the waist.`,
     passives: [{ id: "fourfold_horse", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
     cards: ["Charge", "Kick"] });
 
 FS.form("horse_taur", { name: "Horse-taur", species: "horse", height: 220, build: "stocky",
     parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse_taur", tail: "horse", wings: "none" },
-    desc: "(placeholder) A tall, bulky horse-taur: equine below, sex slung under the rump." });
+    desc: "A tall, bulky horse-taur: a person's upper body rising from a deep equine barrel, with four heavy legs, a broad rump, and the sex slung low beneath it." });
 CUR_FILE = "content/parts/human.js";
 // The human species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -2160,23 +2163,23 @@ FS.species("human", {
 CUR_FILE = "content/parts/ice_bear.js";
 // Ice bear: leans large and fat (height, fat build, heavy frame). ALL PROSE IS PLACEHOLDER.
 FS.part("head", "ice_bear", { name: "ice bear head", noun: "muzzle", species: "ice_bear", tags: ["ice_bear"], flags: ["muzzled", "furred"],
-    desc: `(placeholder) Your face is a broad, pale bear muzzle with small rounded ears.`,
-    tf: `(placeholder) Your face broadens into a pale bear muzzle.` });
+    desc: `Your face is an ice bear's: a broad, gently sloping muzzle ending in a [pick]wide black nose[|]damp black nose[/pick], with small rounded ears set far back and dark, deep-set eyes under a heavy brow.`,
+    tf: `Your face broadens and your muzzle pushes forward in a long, gentle slope; your nose swells and turns black, your ears shrink and round, and your brow settles heavy over your eyes.` });
 FS.part("covering", "ice_bear", { name: "ice bear fur", noun: "fur", color: "white", species: "ice_bear", tags: ["ice_bear", "furred"], flags: ["furred", "fluffy"],
-    desc: `(placeholder) A thick white coat covers you, dense enough to hide the weight under it.`,
-    tf: `(placeholder) A thick white coat grows in.` });
+    desc: `A thick [furcolor] coat covers you, [pick]coarse on the outside and soft as down beneath[|]dense, slightly oily, and warm to the touch[/pick]; it lies deep enough to hide [if fat]the soft weight[else]the muscle[/if] underneath it.`,
+    tf: `A thick [furcolor] coat grows in over your skin, a coarse top layer over a soft, dense one, and a slow, deep warmth settles in beneath it.` });
 FS.part("arms", "ice_bear", { capMods: { might: 10 }, name: "ice bear paws", noun: "paws", species: "ice_bear", tags: ["ice_bear"], flags: ["pawed", "padded"],
-    desc: `(placeholder) Your arms are heavy and furred, ending in broad padded paws.`,
-    tf: `(placeholder) Your arms thicken and your hands swell into broad paws.` });
+    desc: `Your arms are heavy and thickly furred, ending in broad, dark-padded paws tipped with short, strong claws; [pick]they swing with a slow, rolling weight[|]they hang with a ponderous, easy strength[/pick].`,
+    tf: `Your arms thicken and grow heavy with muscle; your hands swell and broaden, your fingers shorten and fatten, and your nails darken into short, blunt claws over thick, dark pads.` });
 FS.part("lowerBody", "ice_bear", { name: "ice bear legs", noun: "legs", feet: "paws", species: "ice_bear", tags: ["ice_bear", "biped"], flags: ["pawed", "padded"], heightMod: 12,
-    desc: `(placeholder) You stand on thick, furred legs that end in broad paws.`,
-    tf: `(placeholder) Your legs thicken and your feet pad out. You gain height.` });
+    desc: `You stand on thick, furred legs that end in broad, flat-soled paws; you walk with a [pick]slow, rolling gait[|]steady, swaying tread[/pick], and the ground takes your weight with a soft, dull pad.`,
+    tf: `Your legs thicken and lengthen, and your feet spread into broad, flat paws that pad out with dark leather; you rise taller and heavier, and you feel the ground more firmly under you than before.` });
 FS.part("tail", "ice_bear", { name: "ice bear tail", noun: "tail", species: "ice_bear", tags: ["ice_bear", "tailed"], flags: ["furred"],
-    desc: `(placeholder) A short, furred stub of a tail sits over your rump.`,
-    tf: `(placeholder) A short furred tail-stub pushes out above your rump.` });
+    desc: `A short, thickly furred stub of a tail sits just over your rump, [pick]barely more than a tuft[|]small and round as a fist[/pick].`,
+    tf: `A short, round stub pushes out above your rump and fills in with thick fur until it is a soft little tuft.` });
 FS.genitals("ice_bear", {
-  m: ["ice bear cock", "cock", ["cock", "male", "ice_bear"], `(placeholder) Your ice bear cock is [cockadj] and [girthadj], thick and blunt[if balls], over [ballcount] balls the size of [ballobj][/if].`],
-  f: ["ice bear pussy", "pussy", ["pussy", "female", "ice_bear"], `(placeholder) Your ice bear pussy is a fur-thick slit, [vdepth] and [vloose].`],
+  m: ["ice bear cock", "cock", ["cock", "male", "ice_bear"], `Your ice bear cock is [cockadj] and [girthadj], blunt and rounded at the tip, and it rests in a deep, furred sheath until you are aroused[if balls]; [ballcount] [ballsadj] balls, the size of [ballobj], hang beneath it in a warm, furred sac[/if].`, `Your cock reshapes, the tip blunting and rounding, until it is [cockadj] and [girthadj], and [cockcolor] from root to tip; a deep, furred sheath forms around the base and draws it in until you are aroused[if balls], and [ballcount] [ballsadj] balls, the size of [ballobj], settle beneath it in a warm, furred sac[/if].`],
+  f: ["ice bear pussy", "pussy", ["pussy", "female", "ice_bear"], `Your ice bear pussy lies tucked under the thick fur between your thighs: a warm, plush slit, [vdepth] and [vloose], that smells faintly of musk when you are aroused.`, `Your sex tucks itself under a thickening of [furcolor] fur between your thighs and opens as a warm, plush slit, [vdepth] and [vloose], that smells faintly of musk when you are aroused.`],
   cards: []
 });
 FS.species("ice_bear", {
@@ -2187,7 +2190,7 @@ FS.species("ice_bear", {
   form: { name: "Ice Bear", species: "ice_bear", height: 218, build: "fat",
     frame: { belly: 6, ass: 6, hips: 6 },
     parts: { head: "ice_bear", covering: "ice_bear", arms: "ice_bear", lowerBody: "ice_bear", tail: "ice_bear", wings: "none" },
-    desc: "(placeholder) Large, pale and thick-coated, with a heavy belly." },
+    desc: "A broad, tall ice bear-folk with a deep chest, a heavy belly, and a thick pale coat; slow and rolling in its walk, and warm to stand beside." },
   relieve: {
     cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
     pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
@@ -2334,26 +2337,26 @@ CUR_FILE = "content/parts/naga.js";
 // Naga: a snake lower body (plan naga). ALL PROSE IS PLACEHOLDER.
 // No feet: [feet] falls back to "coils". Genital slit is the pussy type; hemipenes is an optional cock type (the system already supports types).
 FS.part("head", "naga", { name: "naga head", noun: "muzzle", species: "naga", tags: ["naga"], flags: ["muzzled", "scaled"],
-    desc: `(placeholder) Your face is a naga's: smooth-scaled, with a flat snake's muzzle and still eyes.`,
-    tf: `(placeholder) Your face smooths into a snake's, scales and all.` });
+    desc: `Your face is a naga's: smooth and finely scaled, with a flat, blunt muzzle, narrow slit nostrils, and still, unblinking eyes; [pick]your tongue is long and forked, and it flickers out to taste the air when you are curious[|]a forked tongue slips out of your mouth to taste the air whenever you pause[/pick].`,
+    tf: `Your face smooths and flattens; your nose shrinks to two narrow slits, your eyes stop blinking, and fine scales spread across your skin as your tongue splits at the tip and learns to taste the air.` });
 FS.part("covering", "naga", { name: "naga scales", noun: "scales", color: "green", species: "naga", tags: ["naga", "scaled"], flags: ["scaled"],
-    desc: `(placeholder) Smooth scales cover you, cool and close-fitting.`,
-    tf: `(placeholder) Scales spread over your skin in a close, cool coat.` });
+    desc: `Smooth [skincolor] scales cover you, [pick]cool and dry to the touch[|]overlapping in neat, close rows[/pick], and they catch the light with a slow shimmer when you move.`,
+    tf: `Scales spread over your skin in neat, overlapping rows, [skincolor] and smooth, until you are wrapped in a close, cool coat that slides easily against itself.` });
 FS.part("arms", "naga", { name: "naga arms", noun: "hands", species: "naga", tags: ["naga"],
-    desc: `(placeholder) Your arms are scaled and lean, ending in long-fingered hands.`,
-    tf: `(placeholder) Your arms scale over, fingers long and sure.` });
+    desc: `Your arms are lean and finely scaled, ending in long, supple fingers tipped with short claws; you move them with a [pick]slow, deliberate grace[|]smooth, unhurried care[/pick].`,
+    tf: `Your arms scale over and slim; your fingers lengthen and gain an extra smoothness of motion, and your nails sharpen to short, neat claws.` });
 FS.part("lowerBody", "naga", { name: "naga coils", noun: "coils", feet: "coils", foot: "coil", species: "naga", tags: ["naga"], plan: "naga",
-    desc: `(placeholder) Below the waist you have no legs at all: a long, heavy snake's body in [assadj] coils, with a genital slit where the hips would be, and no feet.`,
-    tf: `(placeholder) Your legs fuse and lengthen into a long snake's body; your feet are gone, and you move in coils.` });
+    desc: `Below the waist you have no legs at all: your body runs on as one long, muscled snake's length that coils behind you and over itself; you have no feet, and you move by [pick]rippling forward in smooth, gliding pushes[|]pushing and gliding over the ground with a quiet hiss of scales[/pick]. A genital slit sits in the smooth scales where your hips would be, and you can raise yourself on your coils to stand eye to eye with anyone.`,
+    tf: `Your legs press together and fuse; the bones lengthen and lose their joints, your feet draw in and are gone, and your lower body stretches out behind you into one long, strong, coiling length of snake that obeys you as easily as legs ever did.` });
 FS.part("tail", "naga_tip", { name: "naga tail-tip", noun: "tail", species: "naga", tags: ["naga", "tailed"],
-    desc: `(placeholder) The last length of your coils tapers to a snake's tail-tip.`,
-    tf: `(placeholder) Your coils taper to a fine snake's tip.` });
+    desc: `The last length of your coils tapers to a slender, flexible tip that [pick]curls and uncurls on its own when you are idle[|]you can twitch and flick as easily as a finger[/pick].`,
+    tf: `Your coils narrow toward the end and taper to a fine, whip-thin tip that curls when you tell it to.` });
 FS.organ("cock", "hemipenes", { color: "dark", name: "hemipenes", noun: "hemipenes", species: "naga", tags: ["cock", "male", "naga"],
-    desc: `[placeholder: a pair of hemipenes, [cockadj] and [girthadj], that slip from a genital slit[if balls], over [ballcount] balls the size of [ballobj][/if]]`,
-    tf: `[placeholder: your cock is a pair of hemipenes now, kept in a slit]` });
+    desc: `Your cock is a pair of hemipenes, each [cockadj] and [girthadj], with ridges along its length, kept hidden inside your genital slit until you are aroused; then they slide out together, slick and [cockcolor], and curl against each other[if balls]. Your [ballcount] [ballsadj] balls, the size of [ballobj], stay tucked inside your body beside them[/if].`,
+    tf: `Your cock draws back inside you, and a slit opens in your scales to take it; when it slides out again it has split into a pair of ridged hemipenes, slick and [cockcolor], that curl together as they feel the air.` });
 FS.organ("pussy", "slit", { color: "dark", name: "genital slit", noun: "slit", species: "naga", tags: ["pussy", "female", "naga"],
-    desc: `[placeholder: a tight genital slit in your coils, [vdepth] and [vloose]]`,
-    tf: `[placeholder: your sex is a genital slit in your coils now]` });
+    desc: `Your sex is a genital slit in your scales: closed and smooth until it is touched, then warm and damp inside, [vdepth] and [vloose], with muscle that ripples and grips whatever slides into it.`,
+    tf: `Your sex closes over and smooths into a narrow genital slit in your scales; it parts at a touch, warm and damp, and clings to whatever slides into it.` });
 FS.species("naga", {
   label: "naga",
   endow: {"cockLen":9,"vagDepth":8,"vagLoose":2},
@@ -2362,7 +2365,7 @@ FS.species("naga", {
   organs: { cock: "hemipenes", pussy: "slit" },
   form: { name: "Naga", species: "naga", height: 180, build: "lithe",
     parts: { head: "naga", covering: "naga", arms: "naga", lowerBody: "naga", tail: "naga_tip", wings: "none" },
-    desc: "(placeholder) A scaled upper body on long snake coils, with a genital slit and no feet." },
+    desc: "A naga: a scaled, slender upper body rising from long, muscled snake coils, with a genital slit, no feet, and a slow, gliding way of moving." },
   relieve: {
     cock: ["[placeholder][x]You work your [cock] from its slit and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
     pussy: ["[placeholder][x]You slip a [hand] into your [pussy] and work it until the edge is off.[|]You take the edge off.[/x]"],
@@ -2523,29 +2526,29 @@ CUR_FILE = "content/parts/ram.js";
 // Ram and sheep: one species (id "ram") with two forms, on the bull/cow pattern. The ram form has horns and leans masc (femMod on the horns).
 // The sheep form is fluffy, hornless, and leans femme (femMod on the wool). ALL PROSE IS PLACEHOLDER.
 FS.part("head", "ram", { name: "ram head", noun: "muzzle", species: "ram", tags: ["ram"], flags: ["muzzled", "furred"],
-    desc: `(placeholder) Your face is a sheep's face: a blunt muzzle and slightly sideways eyes.`,
-    tf: `(placeholder) Your face pushes out into a blunt, woolly muzzle.` });
+    desc: `Your face is a ram's: a long, blunt muzzle with a split upper lip and a soft, damp nose, and wide-set eyes whose pupils are flat dark bars; your ears stick out to the sides, and [pick]turn to every sound[|]flick at the smallest noise[/pick].`,
+    tf: `Your face pushes out into a long, blunt muzzle; your upper lip splits at the centre, your eyes slide toward the sides of your head, and your pupils stretch into flat dark bars as your ears widen and settle outward.` });
 FS.part("horns", "ram_horns", { name: "ram horns", noun: "horns", species: "ram", tags: ["ram", "horns", "horned"], femMod: -25,
-    desc: `(placeholder) A pair of heavy, curling ram horns frames your head.`,
-    tf: `(placeholder) Heavy curling horns grow from your brow.` });
+    desc: `A pair of heavy ram's horns grows from your brow and curls back and down around your ears in [pick]thick, ridged spirals[|]a wide, heavy curl[/pick]; they [pick]ring dully when anything knocks against them[|]are ridged and rough, and hard as stone[/pick].`,
+    tf: `Two hard knots swell at your brow and push out; they ridge, thicken, and begin to curl back past your ears, and their weight pulls at your neck until your muscles grow to carry them.` });
 FS.part("covering", "ram", { name: "short wool", noun: "wool", color: "cream", species: "ram", tags: ["ram", "furred"], flags: ["furred"],
-    desc: `(placeholder) A short, tight fleece covers you.`,
-    tf: `(placeholder) A short tight fleece grows in.` });
+    desc: `A short, tight [furcolor] fleece of crimped wool covers you, [pick]springy under a hand[|]dense as a mat[/pick]; it sits close to your skin and keeps its shape.`,
+    tf: `Short, tight wool crimps out of your skin in a [furcolor] fleece, springy and dense, until you are covered from neck to ankle.` });
 FS.part("covering", "sheep", { name: "fluffy fleece", noun: "wool", color: "cream", species: "ram", tags: ["ram", "furred"], flags: ["furred", "fluffy"], femMod: 25,
-    desc: `(placeholder) A thick, fluffy fleece covers you, soft and heavy.`,
-    tf: `(placeholder) A thick fluffy fleece grows in and fills out.` });
+    desc: `A thick, fluffy [furcolor] fleece covers you, deep enough to sink a hand into past the wrist; it is soft, heavy, and [pick]warm all the way through[|]hugs every curve of you[/pick].`,
+    tf: `A thick, soft fleece pours out of your skin in [furcolor] curls, deepening and fluffing until you are wrapped in it, and it softens every line of your shape.` });
 FS.part("arms", "ram", { name: "ram arms", noun: "hands", species: "ram", tags: ["ram"],
-    desc: `(placeholder) Your arms are sturdy, with blunt-nailed hands.`,
-    tf: `(placeholder) Your arms thicken and your hands go blunt.` });
+    desc: `Your arms are sturdy and woolled to the wrist, ending in broad hands with thick, short fingers and blunt, hoof-hard nails.`,
+    tf: `Your arms thicken and fill out with muscle; your fingers shorten and stiffen, and your nails flatten and harden into blunt, hoof-like tips.` });
 FS.part("lowerBody", "ram", { name: "ram legs", noun: "legs", feet: "hooves", species: "ram", tags: ["ram", "biped", "hooved"], flags: ["hoofed"],
-    desc: `(placeholder) You stand on sturdy legs that end in cloven hooves.`,
-    tf: `(placeholder) Your legs reshape and your feet harden into cloven hooves.` });
+    desc: `You stand on sturdy legs that bend back at the hock and end in neat, cloven hooves; you walk with a [pick]light, clipped step[|]quick, sure-footed tread[/pick], and the ground rings under every footfall.`,
+    tf: `Your legs reshape, the heel lifting and the joint bending back, and your feet narrow and harden into neat, cloven hooves that click on the ground.` });
 FS.part("tail", "ram", { name: "docked tail", noun: "tail", species: "ram", tags: ["ram", "tailed"], flags: ["furred"],
-    desc: `(placeholder) A short, woolly tail sits over your rump.`,
-    tf: `(placeholder) A short woolly tail pushes out above your rump.` });
+    desc: `A short, woolly tail sits over your rump, [pick]twitching when you are nervous[|]giving a quick wag when you are pleased[/pick].`,
+    tf: `A short tail pushes out above your rump and fills in with wool until it is a soft, round stub that twitches by itself.` });
 FS.genitals("ram", {
-  m: ["ram cock", "cock", ["cock", "male", "ram"], `(placeholder) Your ram cock is [cockadj] and [girthadj], with a slight downward curve[if balls], over [ballcount] balls the size of [ballobj][/if].`],
-  f: ["sheep pussy", "pussy", ["pussy", "female", "ram"], `(placeholder) Your sheep pussy is a soft, wool-fringed slit, [vdepth] and [vloose].`],
+  m: ["ram cock", "cock", ["cock", "male", "ram"], `Your ram cock is [cockadj] and [girthadj], tapering to a narrow tip with a thin, flexible point that twitches when you are aroused, and it curves in a slow S inside its woolly sheath until you are hard[if balls]; [ballcount] [ballsadj] balls, the size of [ballobj], hang low in a woolly sac[/if].`, `Your cock reshapes, tapering to a narrow tip with a thin, flexible point, [cockadj] and [girthadj]; it is [cockcolor] along its length, and a woolly sheath forms around it and draws it in, where it curves in a slow S until you are hard[if balls], and [ballcount] [ballsadj] balls, the size of [ballobj], settle low in a woolly sac[/if].`],
+  f: ["sheep pussy", "pussy", ["pussy", "female", "ram"], `Your sheep pussy is a soft slit fringed with crimped wool, [vdepth] and [vloose], that goes damp and warm when you are aroused.`, `Your sex softens into a slit fringed with crimped [furcolor] wool, [vdepth] and [vloose], that goes damp and warm when you are aroused.`],
   cards: []
 });
 FS.species("ram", {
@@ -2555,7 +2558,7 @@ FS.species("ram", {
   tfPriority: ["head","horns","covering","arms","lowerBody","tail","genitals"],
   form: { name: "Ram", species: "ram", height: 178, build: "stocky",
     parts: { head: "ram", horns: "ram_horns", covering: "ram", arms: "ram", lowerBody: "ram", tail: "ram", wings: "none" },
-    desc: "(placeholder) Horned, stocky and close-fleeced. The horns lean the body masculine." },
+    desc: "A stocky, close-fleeced ram-man with a heavy brow and curling horns; the horns lean the body masculine." },
   relieve: {
     cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
     pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
@@ -2566,7 +2569,7 @@ FS.species("ram", {
 // The sheep form (bull/cow pattern): same species, fluffy covering, no horns, a softer build. The sheep *goal* also pushes toward female.
 FS.form("sheep", { name: "Sheep", species: "ram", height: 165, build: "soft",
   parts: { head: "ram", horns: "none", covering: "sheep", arms: "ram", lowerBody: "ram", tail: "ram", wings: "none" },
-  desc: "(placeholder) Soft, fluffy and hornless. The fleece leans the body feminine." });
+  desc: "A soft, round, hornless sheep-folk wrapped in a deep, fluffy fleece; the fleece leans the body feminine." });
 CUR_FILE = "content/parts/rat.js";
 // The rat species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -7666,6 +7669,8 @@ function bodyWords(c) {
 }
 const npcBodyWords = id => { const b = id && npcDef(id) ? npcBody(id) : null; return b ? bodyWords(b) : {}; };
 // ctx: { c: the creature (default you), pro, id: a text id for [if first] (scene:<id>, area:<island>:<area>, arrive:<island>); the id is marked seen after the render }
+// Indefinite article: "a" or "an" plus the phrase, by the first letter (vowel → an). [a:ice bear cock] → "an ice bear cock"; [A:...] capitalises the article.
+const article = (s, cap) => { s = String(s || "").trim(); if (!s) return s; const a = /^[aeiou]/i.test(s) ? "an" : "a"; return (cap ? a[0].toUpperCase() + a.slice(1) : a) + " " + s; };
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
   const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
@@ -7717,6 +7722,7 @@ function prose(s, ctx) {
     else return m;
     return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
   });
+  out = out.replace(/\[([Aa]):([^\]]+)\]/g, (m, A, phrase) => article(phrase, A === "A"));   // [a:ice bear cock] / [A:...]
   return out;
 }
 
