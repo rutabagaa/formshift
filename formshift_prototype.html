@@ -956,7 +956,7 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
   { card: "Gutter Bite", cond: { spGte: ["rat", 2] } }, { card: "Swarm Scurry", cond: { spGte: ["rat", 3] } },
   { card: "Rat Surge", cond: { spGte: ["rat", 4] } },
-  { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } }, { card: "Will Sap", cond: { spGte: ["demon", 3] } },
+  { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } }, { card: "Drain Will", cond: { spGte: ["demon", 3] } },
   { card: "Spade Lash", cond: { spGte: ["demon", 2] } }, { card: "Soul Hook", cond: { spGte: ["demon", 3] } },
   { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
   { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Rut Display", cond: { spGte: ["stag", 2] } },
@@ -967,13 +967,13 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Dirty Trick", cond: { spGte: ["goblin", 2] } }, { card: "Needle Jibe", cond: { spGte: ["goblin", 3] } },
   { card: "Nasty Flask", cond: { spGte: ["goblin", 2] } }, { card: "Swarm Poke", cond: { spGte: ["goblin", 3] } },
   { card: "Goblin Surge", cond: { spGte: ["goblin", 4] } },
-  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fox Stare", cond: { spGte: ["fennec", 2] } }, { card: "Cunning Flutter", cond: { spGte: ["fennec", 3] } },
+  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fox Stare", cond: { spGte: ["fennec", 2] } },
   { card: "Ear Flick", cond: { spGte: ["fennec", 2] } }, { card: "Dust Charm", cond: { spGte: ["fennec", 3] } },
   { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
   { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Hyena Laugh", cond: { spGte: ["gnoll", 2] } },
   { card: "Pack Bite", cond: { spGte: ["gnoll", 2] } }, { card: "Carrion Grin", cond: { spGte: ["gnoll", 3] } },
   { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
-  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "River Twist", cond: { spGte: ["otter", 2] } }, { card: "River Poise", cond: { spGte: ["otter", 3] } },
+  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "River Twist", cond: { spGte: ["otter", 2] } },
   { card: "Playful Tumble", cond: { spGte: ["otter", 2] } }, { card: "Otter Slide", cond: { spGte: ["otter", 3] } },
   { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
   { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Mud Wallow", cond: { spGte: ["pig", 2] } },
@@ -989,7 +989,7 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Tusk Bellow", cond: { spGte: ["walrus", 1] } }, { card: "Haul Out", cond: { spGte: ["walrus", 2] } },
   { card: "Beach Slam", cond: { spGte: ["walrus", 3] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
-  { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Bull Pump", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
+  { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
   // Rare TF cards: pressure / further change. Marked tf:true (Transformation frame). Unlock at 3+ parts.
   { card: "TF: Nest Urge", cond: { spGte: ["rat", 3] } },
   { card: "TF: Hellward", cond: { spGte: ["demon", 3] } },
@@ -2234,14 +2234,8 @@ FS.card("Walrus Surge", { sp: "walrus", replaces: "Guard", cd: 2, fx: [{ k: "dmg
 // Fight-scoped stat drain / buff (cleared when the fight ends). Placeholder names and text.
 FS.card("Needle Jibe", { sp: "goblin", tags: ["Goblin"], fx: [{ k: "drain", s: "wit", n: 8, lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } } }, { k: "dmg", n: 4 }],
     text: "[placeholder] Deal 4 damage. The target's Wit -8 for this fight." });
-FS.card("Bull Pump", { sp: "bull", tags: ["Cow"], fx: [{ k: "buff", s: "might", n: 10 }, { k: "block", n: 4 }],
-    text: "[placeholder] Might +10 for this fight. Gain 4 block." });
-FS.card("Will Sap", { sp: "demon", tags: ["Hex", "Demon"], fx: [{ k: "drain", s: "will", n: 8 }, { k: "lust", n: 5 }],
+FS.card("Drain Will", { sp: "demon", tags: ["Hex", "Demon"], fx: [{ k: "drain", s: "will", n: 8 }, { k: "lust", n: 5 }],
     text: "[placeholder] The target's Will -8 for this fight. Apply 5 lust." });
-FS.card("Cunning Flutter", { sp: "fennec", tags: ["Fennec"], fx: [{ k: "buff", s: "wit", n: 10 }, { k: "block", n: 3 }],
-    text: "[placeholder] Wit +10 for this fight. Gain 3 block." });
-FS.card("River Poise", { sp: "otter", tags: ["Otter"], fx: [{ k: "buff", s: "grace", n: 10 }, { k: "block", n: 5 }],
-    text: "[placeholder] Grace +10 for this fight. Gain 5 block." });
 CUR_FILE = "content/cards/takeover.js";
 // LUST TAKEOVER cards: never in the deck. As Lust climbs during a fight, ordinary cards in the hand and draw pile are swapped for these (see updateTakeover).
 // They revert when the fight ends. level = first takeover level that can produce it. needAny: only appears if the body has one of those tags.
@@ -3203,8 +3197,8 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", s
     tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
     lust: { max: 50, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
     desc: `[placeholder: describe the imp. A small horned devil, 2 to 3 feet tall, holding out a pen and a very long contract]`,
-    mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print", "Will Sap"],
-    deck: ["Brimstone Kiss", "Brimstone Kiss", "Seduce", "Flirt", "Will Sap", "Fine Print", "Fine Print", "Hellfire", "Guard", "Strike"] });   // a stored deck: mostly lewd Hexes
+    mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print", "Drain Will"],
+    deck: ["Brimstone Kiss", "Brimstone Kiss", "Seduce", "Flirt", "Drain Will", "Fine Print", "Fine Print", "Hellfire", "Guard", "Strike"] });   // a stored deck: mostly lewd Hexes
 
 FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 10 }] }, { text: "Take the red studs from his ears", cond: { notItem: "demon_earrings" }, ifUnmet: "hide", fx: [{ k: "item", id: "demon_earrings" }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
 
