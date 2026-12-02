@@ -154,7 +154,7 @@ Converted to fixed: Lantern Market (Southern Docks, 18:00 to 24:00, the daily ma
 - **Curses:** `cards` come in when the curse arrives and leave with it. A lock accessory's `mutate` card arrives once and stays (it is a cow card, not a curse card); `lockForm: <species>` keeps that species' mutated cards from being cleansed while worn. Taking the lock off reverts nothing.
 - **Gear:** an item with `equip` is an instance in `c.gear` `{ u, id, skill, card, on, protect }`. `equip.pool` / `equip.skill`: the cards it can give and the default (stats don't pick it; the Port Perryn gunsmith changes it for `GEAR_SKILL_COST`, giving a fresh card). Equipping puts the item's own card instance in a baseline Strike / Guard slot; putting it away takes it back, mutations and all, so re-equipping returns the same card. A second copy is a separate instance with a fresh card. `equip.protect`: a charm; while worn, the card you Ward in SELF > Deck can't mutate.
 - **Consumables** (`card`, no `equip`): not in the stored deck. In a fight, one card per kind you carry joins the draw pile (the Pack).
-- **Temporary flips** never touch `c.deck`: `MENTAL_FLIPS` (Cold Logic at Mental 70+, Intrusive Thought under 30 / 15) and the lust flood end with the fight.
+- **Temporary flips** never touch `c.deck`: fight-only grants (`FS.grant`, `content/cards/grants.js`: Cold Logic at Mental 70+, Intrusive Thought under 30 / 15; docs/COMBAT.md) and the lust flood end with the fight.
 
 **Card fields.**
 

@@ -80,6 +80,36 @@ const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
 function mainSpecies(c) { const d = derive(c), keys = Object.keys(d.species || {}).sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1)); return d.nonhuman && keys.length ? keys[0] : (keys[0] || "human"); }
 // Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
 const proseRand = () => Math.random();
+// ---- Part words (docs/BODY_SYSTEM.md "Part words"): [covering:adj] [covering:word] [face:adj] [hand:word] ... draw from the part's FLAGS (FS.flag word pools), its colour and size word,
+// and any species `words: { adj: [], word: [] }` on the part. A pick is locked per prose() call (`locks`); an empty pool falls back (adj: nothing, word: the plain noun).
+const SLOT_TAG = { face: "head", covering: "covering", hands: "arms", hand: "arms", legs: "lowerBody", foot: "lowerBody", feet: "lowerBody", tail: "tail", wings: "wings", horns: "horns", chest: "chest", ass: "ass" };
+const singularNoun = n => /hooves$/.test(n) ? n.replace(/hooves$/, "hoof") : n === "feet" ? "foot" : n.replace(/s$/, "");
+function flagsOf(slot, id) { const d = PARTS[slot] && PARTS[slot][id]; return d ? [...new Set([].concat(d.flags || [], PART_FLAGS[slot + ":" + id] || []))] : []; }
+function feetNoun(c) {   // plural: the lowerBody part's own `feet`, else from its flags, else "feet"
+  const id = partOf(c, "lowerBody"), lp = PARTS.lowerBody[id] || {}, f = flagsOf("lowerBody", id);
+  return lp.feet || (f.includes("hoofed") ? "hooves" : f.includes("taloned") ? "talons" : f.includes("pawed") ? "paws" : "feet");
+}
+const handNoun = c => { const p = PARTS.arms[partOf(c, "arms")] || {}; return p.hand || singularNoun(p.noun || "hands"); };
+const footNoun = c => { const p = PARTS.lowerBody[partOf(c, "lowerBody")] || {}; return p.foot || singularNoun(feetNoun(c)); };
+function partNoun(c, tag, slot, d) { return tag === "hand" ? handNoun(c) : tag === "foot" ? footNoun(c) : tag === "feet" ? feetNoun(c) : d.noun || tag; }
+function partAdjs(c, slot, id, d) {
+  const fl = flagsOf(slot, id), out = []; fl.forEach(f => out.push(...((FLAGS[f] || {}).adj || []))); out.push(...((d.words || {}).adj || []));
+  if (slot === "covering") { const col = colorOf(c, fl.some(f => f === "furred" || f === "feathered") ? "fur" : "skin"); if (col) out.push(col); }
+  if (slot === "chest" && bustSize(c) > 0) out.push(adjFor("bust", bustSize(c)));
+  if (slot === "ass") out.push(adjFor("ass", c.body.ass));
+  return out.filter(Boolean);
+}
+function partWord(c, tag, kind, locks) {   // null: not a part tag (leave the text alone)
+  const slot = SLOT_TAG[tag]; if (!slot || !c || !c.body) return null; const key = tag + ":" + kind; if (key in locks) return locks[key];
+  const id = partOf(c, slot), d = (PARTS[slot] || {})[id] || {}, one = a => a[Math.floor(proseRand() * a.length)], adjs = partAdjs(c, slot, id, d); let v = "";
+  if (kind === "adj") v = adjs.length ? one(adjs) : "";
+  else {
+    const noun = partNoun(c, tag, slot, d), single = tag === "hand" || tag === "foot", fl = flagsOf(slot, id);
+    const alts = single ? [] : fl.reduce((a, f) => a.concat(((FLAGS[f] || {}).nouns || {})[slot] || []), []), base = one([noun].concat(alts));
+    v = one([base].concat(adjs.length ? [one(adjs) + " " + base] : [], single ? [] : (d.words || {}).word || []));
+  }
+  return (locks[key] = v);
+}
 // One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
 // [x]a[|]b[/x]  [if cond]a[else]b[/if]  [pick]a[|]b[|]c[/pick]. A tag that does not match its opener is left as plain text.
 function proseTags(s, c, first, th) {
@@ -131,6 +161,9 @@ function prose(s, ctx) {
   const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
   const th = thiefFor(ctx.scenario);   // [thief] tags and [if thief:..] read this thief: ctx.scenario, else the scene's, else the current one
   let out = proseTags(String(s), c, first, th);
+  const locks = {};   // part-word picks lock for this whole call: two [covering:adj] read the same
+  out = out.replace(/(\b[Aa] )?\[(\w+):(adj|word)\]( ?)/g, (m, art, t, kind, sp) => { const lw = t.toLowerCase(), v = partWord(c, lw, kind, locks); if (v === null) return m;
+    const w = v && lw !== t ? v[0].toUpperCase() + v.slice(1) : v; return (art ? art[0] + (/^[aeiou]/i.test(w) ? "n" : "") + " " : "") + w + (w ? sp : ""); });
   if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const num = bodyWords(c);
   num.npcsize = ((m) => (m ? m.cat : ""))(c === (state && state.player) && curScope().npc ? npcMods(curScope().npc) : null);
@@ -160,7 +193,10 @@ function prose(s, ctx) {
     if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(curScope().npc, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }   // what you carry that triggered the NPC's prejudice (empty if none)
     else if (/^(npc(name|he|him|his|hers|himself)|liketag|disliketag)$/.test(lower)) v = npcVals(curScope().npc)[lower];   // the scene's NPC
     else if (pro[lower]) v = pro[lower];
-    else if (t === "feet") { const lp = PARTS.lowerBody[partOf(c, "lowerBody")]; v = (lp && lp.feet) || "feet"; }   // the lowerBody part's own `feet` noun (paws, hooves), else "feet"
+    else if (lower === "feet") v = feetNoun(c);   // plural: the part's own `feet`, else from its flags (hoofed, taloned, pawed), else "feet"
+    else if (lower === "hand") v = handNoun(c);   // singular of the arms noun (paw, hand, claw); [hands] is the plural
+    else if (lower === "foot") v = footNoun(c);
+    else if (lower === "sound") v = voiceOf(mainSpecies(c), "climax")[Math.floor(proseRand() * voiceOf(mainSpecies(c), "climax").length)];   // a climax noise from the dominant species (SPECIES_NOISE), generic fallback
     else if (nouns[t]) v = PARTS[nouns[t]][partOf(c, nouns[t])].noun;
     else if (/^npc/.test(lower) && npcBodyWords(curScope().npc)[lower.slice(3)] !== undefined) v = npcBodyWords(curScope().npc)[lower.slice(3)];   // [npccockadj] [npccup] [npcbuild] ...: the scene NPC's body, same words as yours
     else if (t === "height") v = c.body ? sizeOf(c).id : "";   // a size WORD (tiny ... giant), never a number

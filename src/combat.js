@@ -54,7 +54,7 @@ function cardSource(id, c) {
   if (card.kink) return "Kink: " + KINKS[card.kink].name;
   if (card.takeover) return "Lust takeover";
   if (card.item) return US.packSrc;
-  const inst = c && (c.deck || []).find(x => x.id === id); if (!inst) return MENTAL_FLIPS.some(f => f.card === id) ? "Mental" : "Special";
+  const inst = c && (c.deck || []).find(x => x.id === id); if (!inst) return (FIGHT_GRANTS.find(f => f.card === id) || {}).src || "Special";
   return inst.item && gearOf(c, inst.item) ? ITEMS[gearOf(c, inst.item).id].name : inst.src;
 }
 function handSize(c) {

@@ -296,7 +296,8 @@ function eventBadges(id) {   // what a card promises, read off its data (shown o
 // ---------------------------------------------------------------- relieve (out-of-combat lust relief): lust only, never corruption
 function relieveText(c) {
   c = c || state.player; const d = derive(c), R = RELIEVE, pick = a => a[randInt(a.length)], k = cockOf(c), P = pussyOf(c);
-  const spOf = (kind, t) => { const s = (organDef(kind, t) || {}).species; return R[kind][s] ? s : "human"; };
+  // Flavour comes from the DOMINANT species (mainSpecies, by species score) when it has relieve lines, else from the organ's own species, else human. The lines must name body parts only through tags.
+  const ms = mainSpecies(c), spOf = (kind, t) => { const s = (organDef(kind, t) || {}).species; return R[kind][ms] ? ms : R[kind][s] ? s : "human"; };
   const sp = k ? spOf("cock", k.type) : P ? spOf("pussy", P.type) : "human", psp = P ? spOf("pussy", P.type) : sp, parts = [(!state.aboard && R.where[state.loc]) || R.where.sea];
   const hasCock = d.tags.has("cock"), hasPussy = d.tags.has("pussy");
   if (!hasCock && !hasPussy) parts.push(R.nothing);
@@ -306,7 +307,7 @@ function relieveText(c) {
   if (bustSize(c) >= 3) parts.push(R.extras.bust); else if (bustSize(c) === 0 && (hasCock || hasPussy)) parts.push(R.extras.flat);
   if (d.tags.has("tailed")) parts.push(R.extras.tail);
   if (d.tags.has("winged")) parts.push(R.extras.wings);
-  if (hasCock) parts.push(R.climax.cock[sp]); if (hasPussy) parts.push(R.climax.pussy[psp]);
+  if (hasCock) parts.push(R.climax.cock[sp] || R.climaxDefault.cock); if (hasPussy) parts.push(R.climax.pussy[psp] || R.climaxDefault.pussy);
   parts.push(pick(R.after));
   return prose(parts.join(" "), { c });
 }

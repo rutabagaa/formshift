@@ -16,6 +16,7 @@ const RUMOURS = {}, GAMES = {}, POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CU
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {}, TRAITS = {};
+const FLAGS = {}, PART_FLAGS = {};   // part flags (FS.flag / FS.partFlags, content/parts/_flag_words.js, _flags.js): docs/BODY_SYSTEM.md "Part words"
 const CREATE = { sex: {}, background: {}, prompt: {} };   // character creation options (FS.createOpt, content/creation/)
 function reg(kind, table, id, def) {
   if (typeof id !== "string" || !id) throw new Error(`content: ${kind} needs a string id (${CUR_FILE})`);
@@ -68,7 +69,18 @@ FS.zone = (islandId, id, def) => {
   I.subAreas = true; prepArea(I, id, def);
 };
 // FS.finish(): runs once after all content (the build appends it). Resolves aliases / absorbs, merges, remaps old area ids in links, events and NPC schedules, and builds the symmetric links.
+// FS.flag(id, { adj: [...], nouns: { covering: [...], head: [...] } }): one shared part FLAG and its ONE global word pool (content/parts/_flag_words.js). adj: adjectives
+// [slot:adj] may draw; nouns: alternative nouns [slot:word] may draw, per slot (only covering and head use them). Parts list flags; a flag with no line that needs it does not belong.
+FS.flag = (id, def) => reg("flag", FLAGS, id, Object.assign({ adj: [], nouns: {} }, def));
+// FS.partFlags({ "head:gnoll": ["muzzled"], ... }): a flags map for parts whose own file is not edited (or for a quick retrofit). A part may also list `flags: [..]` inline; the two merge.
+FS.partFlags = map => Object.keys(map).forEach(k => { PART_FLAGS[k] = (PART_FLAGS[k] || []).concat(map[k]); });
+// FS.voice("gnoll", { speech: ["*huff*"], climax: ["huff", "cackle"] }): a species' noise block. speech: feral speech noises (src/dialogue.js); climax: what [sound] draws (SPECIES_NOISE).
+FS.voice = (sp, def) => { SPECIES_NOISE[sp] = Object.assign(SPECIES_NOISE[sp] || {}, def); };
+// FS.grant(id, { card, cond, over, src }): a card that joins your hand and deck for the FIGHT while `cond` holds (never stored); see FIGHT_GRANTS in constants.js and docs/COMBAT.md.
+FS.grant = (id, def) => { if (FIGHT_GRANTS.some(g => g.id === id)) throw new Error(`content: duplicate grant "${id}" (${CUR_FILE})`); FIGHT_GRANTS.push(Object.assign({ id }, def)); return def; };
 FS.finish = () => {
+  Object.keys(PART_FLAGS).forEach(k => { const [sl, id] = k.split(":"); if (!(PARTS[sl] && PARTS[sl][id])) throw new Error(`content: partFlags "${k}" names no part`); });
+  SLOT_IDS.forEach(sl => Object.keys(PARTS[sl]).forEach(id => [].concat(PARTS[sl][id].flags || [], PART_FLAGS[sl + ":" + id] || []).forEach(f => { if (!FLAGS[f]) throw new Error(`content: part ${sl}:${id} has unknown flag "${f}" (flags: ${Object.keys(FLAGS).join(", ")})`); })));
   const canon = (isl, a) => (AREA_ALIAS[isl] && AREA_ALIAS[isl][a]) || a;
   Object.keys(ISLANDS).forEach(isl => {
     const I = ISLANDS[isl], al = AREA_ALIAS[isl] = {}, ids = Object.keys(I.areas);

@@ -184,8 +184,9 @@ const MUT_GAIN = 0.12, MUT_TICK = 0.04, MUT_BREAK = 0.35;
 const MUT_COPY_MAX = 1;   // a mutation never adds a card the deck already holds this many of
 const CARD_CLEANSE_COST = 15;   // the healer, per mutated card (a lock accessory's cards can't be cleansed while it is worn)
 const GEAR_SKILL_COST = 20;     // the Port Perryn gunsmith: change which card from its pool an item gives
-// Temporary combat flips from Mental (never stored; they end with the fight): the card takes `over`, else a baseline Strike / Guard.
-const MENTAL_FLIPS = [{ card: "Cold Logic", cond: { mentalGte: 70 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 30 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 15 }, over: "Focus" }];
+// Fight-only granted cards (FS.grant, content/cards/grants.js): never stored, they end with the fight. While `cond` holds the card takes a `over` card (id or list), else a baseline
+// Strike / Guard. Re-checked after every card, so they come and go as Mental, Lust, curses and parts change. `src` is the label shown on the card. Docs: docs/COMBAT.md.
+const FIGHT_GRANTS = [];
 const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, rare TF cards, Corruption, Mental)
   { card: "Swipe", cond: { tag: "clawed" } }, { card: "Stomp", cond: { tag: "hooved" } },
   // Species attack / utility: unlocked by part count (not only mainSpecies). These must not add pressure.
@@ -321,6 +322,7 @@ const RELIEVE = {
     deeppussy: `[x]Your pussy is [vdepth], so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
   },
   climax: { cock: {}, pussy: {} },
+  climaxDefault: { cock: "You come with a [sound], all over your [hand].", pussy: "You come with a [sound], thighs clamped tight on your [hand]." },   // placeholder: used when the dominant species has no climax line
   after: [
     `You lie back and breathe. The edge is off.`,
     `You wipe your hand on the grass and lie there until your legs work again.`,
@@ -428,5 +430,7 @@ const SPEECH_FILTERS = [
   { id: "walrus", cond: { mainSpecies: "walrus" }, rule: "walrus" },
   { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
 ];
-const SPECIES_NOISE = { canine: ["*wuff*", "*arf*"], rat: ["*squeak*", "*chitter*"], pig: ["*oink*", "*snort*"], bull: ["*snort*", "*mmrf*"], equine: ["*nicker*", "*whinny*"],
-  corvid: ["*caw*", "*krr*"], otter: ["*chirp*", "*squeak*"], seal: ["*arf*", "*orrk*"], eel: ["*hiss*", "*glub*"], walrus: ["*bellow*", "*hroo*"], stag: ["*snort*", "*bell*"], demon: ["*hss*"], _: ["*grr*", "*huff*"] };
+// Species noise blocks, one per species id (mainSpecies): speech = feral speech noises (dialogue.js), climax = what [sound] draws in relief / sex prose. `_` is the fallback for both.
+// Add or extend with FS.voice (content/parts/_voices.js); a species with no block uses `_`.
+const SPECIES_NOISE = { _: { speech: ["*grr*", "*huff*"], climax: ["gasp", "groan", "shudder", "moan"] } };
+const voiceOf = (sp, kind) => ((SPECIES_NOISE[sp] || {})[kind] || SPECIES_NOISE._[kind]);

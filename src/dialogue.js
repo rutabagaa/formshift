@@ -131,7 +131,7 @@ function speechRule(rule, s) {
     const out = swap(w => w === "i" ? "this walrus" : w === "you" ? "you, little one" : null, 0.15 + sc * 0.3);
     const hr = out.split(" ").map((w, i) => (i > 0 && lineRand(s, i + 19) < sc * 0.18 ? "*hrm* " + w : w)).join(" ");
     return hr.replace(/[.!?]?$/, m => (m || ".") + (lineRand(s, 9) < 0.3 + sc * 0.3 ? " Har." : "")); }
-  if (rule === "feral") { const N = SPECIES_NOISE[mainSpecies(state.player)] || SPECIES_NOISE._;
+  if (rule === "feral") { const N = voiceOf(mainSpecies(state.player), "speech");
     return mapWords((w, i) => (lineRand(s, i) < sc * 0.6 ? N[Math.floor(lineRand(w, i) * N.length)] : w)); }
   return s;
 }

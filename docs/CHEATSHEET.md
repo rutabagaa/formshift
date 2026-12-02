@@ -124,7 +124,9 @@ FS.species("human", { label: "human",
     desc: "Baseline human. The default body." } });
 ```
 
-The lint checks that every part named in the form exists. Bodies, organs, variants (named NPC / foe bodies, `content/variants/`) and TF goals (`content/goals/`): **[BODY_SYSTEM.md](BODY_SYSTEM.md)**.
+Part flags (furred, muzzled, pawed ...) and their shared word pools, `[covering:adj]` / `[face:word]` / `[hand]` / `[sound]`, species voices and relief rules: [BODY_SYSTEM.md](BODY_SYSTEM.md) section 15 (`content/parts/_flag_words.js`, `_flags.js`, `_voices.js`; `node scripts/lint_relieve.js`). The lint checks that every part named in the form exists. Bodies, organs, variants (named NPC / foe bodies, `content/variants/`) and TF goals (`content/goals/`): **[BODY_SYSTEM.md](BODY_SYSTEM.md)**.
+
+Combat design (grants, stuck cards, lean): [COMBAT.md](COMBAT.md). A fight-only card while a cond holds is one line in `content/cards/grants.js`: `FS.grant("id", { card, cond, over, src })`.
 
 ### Trait — `content/parts/traits.js`
 
@@ -219,6 +221,7 @@ content/cards/convicts.js
 content/cards/cow.js
 content/cards/form_tf.js
 content/cards/gear.js
+content/cards/grants.js
 content/cards/lasting.js
 content/cards/mutations.js
 content/cards/sea_tf.js
@@ -421,6 +424,9 @@ content/npcs/ren.js
 content/npcs/retriever.js
 content/npcs/rughar.js
 content/npcs/tanuki_porter.js
+content/parts/_flag_words.js
+content/parts/_flags.js
+content/parts/_voices.js
 content/parts/body.js
 content/parts/bull.js
 content/parts/corvid.js
@@ -487,6 +493,7 @@ content/zones/tsuzumi.js
 docs/BODY_SYSTEM.md
 docs/BODY_TAGS.md
 docs/CHEATSHEET.md
+docs/COMBAT.md
 docs/COMBAT_AUDIT.md
 docs/DESIGN.md
 docs/FORMATS.md
@@ -499,6 +506,7 @@ scripts/ai.sh
 scripts/build.js
 scripts/lint_body.js
 scripts/lint_content.js
+scripts/lint_relieve.js
 scripts/make_dither.py
 scripts/shot.js
 scripts/watch.sh

@@ -215,6 +215,35 @@ Readings: `masc` / `femme` / `andro` tags at +-20; `presentationOf(c)` m / n / f
 
 Not needed for the systems to work, so left for later: a tuned femininity weight table and a `femMod` pass over human / existing parts (only `lion_mane` and `horse_mane` carry one); NPC reactions keyed on `fem` beyond `prefers` and `npcWants`; swell effects beyond stage text (mobility, lust or sensitivity by size, a pressure UI); taur / centaur horse body; per-species `SPECIES_STATS`; species cards and passives for horse / lion / dog / tanuki; a heron form for Krayne (still a human-shaped placeholder with `race: "heron"`); converting old cock-type descriptions that mention balls to the `[if balls]` form (Writer); NPC `fem` offsets and traits; a Look-screen row for the score.
 
+## 15. Part words (flags) and relief voices
+
+**Rule.** A part keeps its full prose (`desc`, `tf`) for Look and TF scenes. For writing *variable* prose it also draws words from a small, shared flag system (modelled on TiTS part flags). The engine adds nothing per species: parts list flags, flags own the words.
+
+**Flags.** A fixed set of 13, in `content/parts/_flag_words.js` (`FS.flag(id, { adj, nouns })`): `furred` `scaled` `feathered` `smooth` `muzzled` `beaked` `fluffy` `long` `padded` `prehensile` `pawed` `hoofed` `taloned`. Each flag has ONE global word pool, filled once. `adj` = adjectives; `nouns` = alternative nouns by slot (only `covering` and `head`: fur / pelt, muzzle / snout, beak). **Constraint: no new flag, and no new feature noun or tag, without a line that needs it.** Prefer another word in an existing pool.
+
+**Listing flags.** On the part: `FS.part(..., { flags: ["muzzled"] })`; or in `content/parts/_flags.js` (`FS.partFlags({ "head:gnoll": ["muzzled"], ... })`) for a part whose file you do not want to touch. The two merge. The build fails on an unknown flag or a map entry for a missing part (`FS.finish`). Only obvious flags are mapped today; add more when a line needs them.
+
+**Optional per-species words**, only where they earn their place: `words: { adj: ["hyena-like"], word: ["gnoll fur"] }` on the part.
+
+**Tags.** `[covering]` and the other part nouns are unchanged (`[face] [covering] [hands] [legs] [tail] [wings] [horns] [chest] [ass]`). New:
+
+| Tag | Prints |
+|---|---|
+| `[hand]` `[foot]` | singular noun of arms / lowerBody (paw, hand, hoof, ...); part fields `hand` / `foot` override. `[hands]` is the plural, `[feet]` the plural of the foot (the part's `feet`, else from `hoofed` / `taloned` / `pawed`, else "feet") |
+| `[<part>:adj]` | one adjective from the part's flags, its species `words.adj`, its colour (covering) and its size word (chest, ass). Works for `face covering hands hand legs foot feet tail wings horns chest ass` |
+| `[<part>:word]` | the noun or a short phrase: the plain noun, a flag noun (muzzle, pelt), adjective + noun, or a species `words.word`. `hand` / `foot` use the plain singular only |
+| `[sound]` | a climax noise from the dominant species' voice block (below) |
+
+Capitalise the tag to capitalise the word (`[Covering:adj]`). A leading "a" is fixed to "an" when needed. `the sunlight warms your [covering:adj] [covering]`, `your [face:adj] [face:word]`.
+
+**Repetition and fallbacks.** Picks are random, and locked per `prose()` call: two `[covering:adj]` in one render read the same word (`locks` in `prose`). No adjective available: the tag prints nothing and eats its following space. No noun pool: the plain noun. A part with no flags still works (colour, size, noun). Put the stable noun in `[covering]` when a sentence needs it twice.
+
+**Relief and climax lines.** Out-of-combat relief (`relieveText`, `src/world.js`) picks its cock / pussy / climax lines from the **dominant species** (`mainSpecies`, by species score) when that species has `relieve` lines, else from the organ's own species, else human. If the species has no climax line, `RELIEVE.climaxDefault` (uses `[sound]` and `[hand]`) is used. Species may keep bespoke relieve and climax lines (later: per form or archetype), but they **must respect anatomy**: body parts only through tags and `[if]`. `node scripts/lint_relieve.js` lists hardcoded part words (paw, hand, hoof, cock, pussy, muzzle ...) in relief text; it does not fail the build.
+
+**Voices.** `SPECIES_NOISE[species] = { speech: [...], climax: [...] }` (`FS.voice`, `content/parts/_voices.js`; fallback `SPECIES_NOISE._`). `speech` = feral speech noises (`src/dialogue.js`), `climax` = what `[sound]` draws. Keys are species ids (the old `canine` / `equine` keys are now `dog` / `horse`).
+
 ## 16. Lint
 
 `scripts/lint_content.js` checks `gender` targets, rejects leftover `dimorph`, `prefers`, `fem`, organ `swell` ops, organ types, variants (base chain), goals (step kinds, part / build / organ ids, grow whats, hook conds), body specs on NPCs, enemies and variants (keys, ids, the old `torso` / `nums` / `genitals` shape), organ / colour / tf fx and the cond keys above.
+
+`scripts/lint_relieve.js`: hardcoded body words in relief text (section 15). Flags and part-flag maps are validated at `FS.finish`.
