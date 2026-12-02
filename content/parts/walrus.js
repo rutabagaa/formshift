@@ -22,7 +22,7 @@ FS.part("tail", "walrus", { name: "walrus tail", noun: "tail", species: "walrus"
     desc: `[placeholder] A short, blunt stub of a tail sits over your rump.`,
     tf: `[placeholder] A short, blunt tail stub forms over your rump.` });
 FS.genitals("walrus", {
-  m: ["walrus cock", "cock", ["cock", "male", "walrus"], `[placeholder] Your walrus cock is [cockadj] and [girthadj], hidden in a thick sheath, with heavy balls the size of [ballobj] deep in the blubber.`],
+  m: ["walrus cock", "cock", ["cock", "male", "walrus"], `Your walrus cock is [cockadj] and [girthadj], hidden in a deep sheath[if balls], with [ballcount] [ballsadj] balls the size of [ballobj] deep in the blubber[/if].`],
   f: ["walrus pussy", "pussy", ["pussy", "female", "walrus"], `[placeholder] Your walrus pussy is a thick-lipped, slick slit, [vdepth] and [vloose].`],
   cards: ["Charm"]
 });

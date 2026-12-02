@@ -23,7 +23,7 @@ FS.part("tail", "otter", { name: "otter tail", noun: "tail", species: "otter", t
     tf: `A thick, muscular tail grows out above your rump.` });
 
 FS.genitals("otter", {
-  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cockadj] and [girthadj], with balls the size of [ballobj] under it.`],
+  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj] balls the size of [ballobj] under it[/if].`],
   f: ["otter pussy", "pussy", ["pussy", "female", "otter"], `Your otter pussy is a damp slit in dark fur, [vdepth] and [vloose].`],
   cards: ["Charm"]
 });

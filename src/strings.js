@@ -57,20 +57,26 @@ const UI_STRINGS = {
   noRelieveWorn: w => `(placeholder) The ${w} won't let you.`, gearNoFit: "(placeholder) It doesn't fit your body.", gearBursts: n => `(placeholder) Your ${n} gives way at the seams and falls off in pieces.`,
   gearSlips: n => `(placeholder) Your ${n} no longer fits and slips off.`, cursedHeld: n => `(placeholder) The ${n} will not come off. Something is holding it on.`, slotHeld: n => `The ${n} is stuck there.`,
   curseEnds: id => `(placeholder) ${id} fades.`,
-  colorNow: (what, v) => `(placeholder) Your ${what === "fur" ? "coat" : what} is ${v} now.`,
+  colorNow: (what, v) => `The colour of your ${what === "fur" ? "coat" : what} shifts, and when it settles ${what === "eyes" ? "they are" : "it is"} ${v}.`,
   holeStretch: (hole, w) => `(placeholder) Your ${hole} is left ${w} and aching.`,
   holeLoosen: hole => `(placeholder) Your ${hole} feels looser, as if it has learned to give.`,
   holeTighten: hole => `(placeholder) Your ${hole} feels tighter, snug and a little shy.`,
   rearStretch: w => `(placeholder) Your rear is left ${w} and aching.`,
   // organ changes (src/anatomy.js organFx / goals): what = cock | pussy | balls | breasts; count = how many of that organ you have now
-  organGain: (what, name, count) => `(placeholder) You have a new ${name || what}${count > 1 ? ` (${count} now)` : ""}.`,
-  organLose: (what, name, count) => `(placeholder) Your ${name || what} is gone${count ? ` (${count} left)` : ""}.`,
-  swellReset: `(placeholder) The ache in your swollen balls drains away as they shrink back down.`,
-  organLocked: `(placeholder) Something holds your genitals as they are; the change slides off.`,
-  ballsNeedCock: `(placeholder) Without a cock there is nothing for balls to hang from.`,
-  growHips: (up, adj) => `(placeholder) Your hips ${up ? "widen" : "narrow"}; they are ${adj} now.`,
-  growWeight: (up, build) => `(placeholder) You ${up ? "fill out" : "slim down"}; your build is ${build} now.`,
-  growTone: (up, build) => `(placeholder) Your muscles ${up ? "firm up" : "soften"}; your build is ${build} now.`,
+  organGain: (what, name, count) => what === "cock" ? `Heat gathers between your legs, and a new ${name} grows in${count > 1 ? "; you have [cockcount] now" : ""}.`
+    : what === "pussy" ? `Heat gathers between your legs, and your body opens ${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}, warm and damp.`
+    : what === "balls" ? "A new weight settles low between your legs: [ballcount] [ballsadj] balls, the size of [ballobj]."
+    : "Your chest swells and tightens, and another row of breasts rises below the last; you have [rowcount] rows now.",
+  organLose: (what, name, count, hadBalls) => what === "cock" ? `Your ${name} draws up tight and is gone${count ? `; you have [cockcount] left` : hadBalls ? ", and the balls go with it" : ""}.`
+    : what === "pussy" ? `Your ${name} closes over and is gone, smooth where it was.`
+    : what === "balls" ? "The weight between your legs drains away, and your balls are gone."
+    : `A row of breasts melts back into your chest and is gone; you have [rowcount] left.`,
+  swellReset: `The pressure drains out of you all at once, and your balls shrink back, light and loose again, while you breathe out long and slow.`,
+  organLocked: `Something holds your body as it is below the waist; the change presses against it, finds no way in, and slides off.`,
+  ballsNeedCock: `The change gathers low in you, finds no cock for balls to hang from, and fades away.`,
+  growHips: (up, adj) => up ? `Your hips flare outward with a slow, warm pull; they are ${adj} now.` : `Your hips draw in a little at a time; they are ${adj} now.`,
+  growWeight: (up, build) => up ? `Weight gathers on you, a little at a time, and settles; your build is ${build} now.` : `The weight eases off you, and you carry yourself lighter; your build is ${build} now.`,
+  growTone: (up, build) => up ? `Your muscles firm and thicken as you move; your build is ${build} now.` : `Your muscles loosen and go soft; your build is ${build} now.`,
   naked: "You are not wearing a stitch. (placeholder)",
   clothSlot: { upper: "upper body", lower: "lower body", under: "underwear", acc: "accessory", acc1: "accessory 1", acc2: "accessory 2", acc3: "accessory 3" },
   stripped: "(placeholder) You lose your [item].",
@@ -170,14 +176,14 @@ const UI_STRINGS = {
     noRecord: "No record yet. Finish creating your character."
   },
   // Appearance / relief lines moved out of src/prose.js describeBody and src/world.js (Writer fills these).
-  lookRows: "(placeholder) Below them sit [rowcount] rows of breasts in all.",
-  lookBelly: "(placeholder) Your belly is [bellyadj] and shows it. ",
-  lookUsed: "(placeholder) Whoever has been in you has left you [vloose] and used to it. ",
-  lookCocks: "(placeholder) Beside it hang the rest of your [cocks].",
-  lookBalls: "(placeholder) Under it hang your [ballcount] balls, the size of [ballobj].",
-  lookSwollen: "(placeholder) They are swollen and full, heavier than they should be.",
-  lookSmooth: "(placeholder) Between your legs you are smooth and featureless.",
-  lookRear: (tailed, w, loose) => `(placeholder) ${tailed ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${loose >= 4 ? " that no longer quite closes, pink and puffy at the rim" : loose >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`,
-  noRelieveLust: (name, lust, max, need) => `(placeholder: your ${name || "body"} is not interested yet. Lust ${lust} of ${max}, you need ${need}.)`
+  lookRows: "Below them the rows continue, [rowcount] in all.",
+  lookBelly: "Your belly is [bellyadj], and you feel it in the way you carry yourself. ",
+  lookUsed: "You have been used enough lately that your [pussy] sits [vloose] and slow to close, still warm from it.",
+  lookCocks: "Beside it hang the others; you have [cocks] in all.",
+  lookBalls: "[if multicock]Below them all hang[else]Under it hang[/if] your [ballcount] [ballsadj] balls, the size of [ballobj].",
+  lookSwollen: "They hang full and aching, past their usual size, like [ballobj], and they want emptying.",
+  lookSmooth: "Between your legs you are smooth, with no cock and no pussy and nothing to show where either would be.",
+  lookRear: (tailed, w, loose) => `${tailed ? "Beneath your tail, tucked between" : "Tucked between"} your cheeks, sits a ${w} pucker${loose >= 4 ? ", pink and puffy at the rim, and it no longer quite closes" : loose >= 3 ? ", soft at the rim and a little swollen" : ", neat and closed"}.`,
+  noRelieveLust: (name, lust, max, need) => `Your ${name || "body"} is not interested yet; you are not worked up enough.`
 };
 const US = UI_STRINGS;

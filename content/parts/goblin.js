@@ -19,7 +19,7 @@ FS.part("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "go
     passives: [{ id: "scurry", text: "Scurrying: start every combat with 2 block.", mods: { openBlock: 2 } }] });
 
 FS.genitals("goblin", {
-  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `You have a stubby green goblin cock, [cockadj] and [girthadj], with a heavy pair of balls the size of [ballobj] under it.`],
+  m: ["goblin cock", "cock", ["cock", "male", "goblin"], `Your goblin cock is [cockcolor], [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj] balls the size of [ballobj] hanging under it[/if].`],
   f: ["goblin pussy", "pussy", ["pussy", "female", "goblin"], `Your goblin pussy is green-lipped and always damp, [vdepth] and [vloose], and it wants attention all the time.`],
   cards: ["Wink"]
 });

@@ -1,7 +1,6 @@
 // The human Perryn local (placeholder text and name: Writer fills it in). Branches: ned_work, ned_family, ned_town, ned_rumour.
 FS.dialogue("perryn_local", {
   chat: { label: "Chat with the stallholder", start: "hello",
-    end: { fx: [{ k: "learnName" }] },   // fallback if you met him via the haggle pass, which never says the name
     nodes: {
       hello: { say: `"Morning! Skewers are two coin, and the gossip's free."[if stage:friendly] He's already reaching for one. "Back again? You're getting to be a regular."[/if]`, again: `"Anything else?"`,
         choices: [
