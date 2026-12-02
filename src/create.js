@@ -6,7 +6,7 @@ const CREATE_DEFAULTS = { name: "", pro: "she", orient: "both", origin: "human",
   breasts: "average", ass: "average", cock: "average", girth: "average", balls: "average", vagDepth: "average", vagLoose: "average",
   skin: "pale", background: null };
 const CREATE_HEIGHT = { short: -28, average: 0, tall: 25 };   // added to the origin's height, enough to land in small / average / large
-const CREATE_NUMS = {   // narrower than ENDOW_LIMITS, so later TFs and fit still have headroom
+const CREATE_NUMS = {   // creation picks (body numbers have floors only: ENDOW_FLOORS)
   breasts: { small: 1, average: 3, large: 6 },
   ass: { small: 3, average: 5, large: 7 },
   cock: { small: 3.5, average: 6, large: 8 },

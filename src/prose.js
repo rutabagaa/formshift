@@ -114,8 +114,8 @@ function prose(s, ctx) {
   const num = { cocklen: c.body ? adjFor("cock", b.cockLen) : "", girthadj: c.body ? adjFor("girth", girthOf(c)) : "", cockgirth: c.body ? adjFor("girth", girthOf(c)) : "", flare: c.body ? adjFor("girth", flareOf(c) || girthOf(c)) : "", balls: c.body ? adjFor("ball", ballOf(c)) : "",
     bellyadj: adjFor("belly", b.belly || 0), hipsadj: c.body ? adjFor("hips", hipsOf(c) - waistOf(c)) : "", mouthadj: c.body ? adjFor("mouth", holeCap(c, "mouth")) : "", aloose: ANAL_WORDS[b.analLoose || 1] || "tight",
     size: c.body ? sizeOf(c).id : "", npcsize: ((m) => (m ? m.cat : ""))(c === (state && state.player) && curScope().npc ? npcMods(curScope().npc) : null), depthadj: adjFor("depth", b.vagDepth),
-    ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
-    cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: adjFor("depth", b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
+    ballobj: c.body ? ballObj(ballOf(c)) : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
+    cup: cupOf(b.breasts || 1), bustadj: adjFor("bust", b.breasts), vdepth: adjFor("depth", b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
   out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj|girthadj|bellyadj|hipsadj|mouthadj|depthadj|cocklen|cockgirth|flare|balls|vdepth|size|npcsize)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
   COLOR_KEYS.forEach(k => { num[k.replace(/s$/, "") + "color"] = colorOf(c, k); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
   const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)

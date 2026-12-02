@@ -32,7 +32,9 @@ const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"
 
 const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
 const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
-const ENDOW_LIMITS = { cockLen: [1, 30], vagDepth: [3, 24], vagLoose: [1, 5], breasts: [0, 19], ass: [1, 10], belly: [0, 10], girthMult: [0.6, 2.5], ballMult: [0.3, 4], stretchV: [0, 1.2], stretchA: [0, 1.2], stretchM: [0, 1.2] };
+// Body numbers have floors only, never a cap (brandy t163u): words and fit scale with the number and the size category. vagLoose is a 1-5 word scale, so it keeps its top.
+const ENDOW_FLOORS = { cockLen: 0.5, vagDepth: 1, vagLoose: 1, breasts: 0, ass: 0, belly: 0, girthMult: 0.1, ballMult: 0.1, stretchV: 0, stretchA: 0, stretchM: 0 };
+const ENDOW_TOPS = { vagLoose: 5 };
 const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
 const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass", belly: "belly", girthMult: "cock girth", ballMult: "balls" };
 const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
@@ -248,7 +250,7 @@ const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
 const SPECIES_KIN = { walrus: ["seal"] };  // once you have a unique part of the key, these species' parts also count toward it (walrus reuses seal body parts)
 const MAX_CURSES = 8;             // persistent curses carried at once (the St. Angus herd can stack several)
-const HEIGHT_STEP = 8, HEIGHT_MAX = 260;
+const HEIGHT_STEP = 8, HEIGHT_MIN = 60;   // no top: past giant only the words change
 const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2
 const COWGIRL_BUST = 14;   // cowgirl TF grows breasts 2 cups a step until this cup index, then 1   // grow { what: "height" }: cm per step, and the cap
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).

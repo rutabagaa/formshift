@@ -7,7 +7,9 @@ function adjFor(table, n) {   // a row's word may be a list: pick one (cosmetic 
   const rows = ADJ[table], row = rows.find(r => n < r[0]) || rows[rows.length - 1], w = row[1];
   return Array.isArray(w) ? w[Math.floor(Math.random() * w.length)] : w;
 }
-function clampEndow(k, v) { const [lo, hi] = ENDOW_LIMITS[k]; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" || k === "belly" ? Math.round(v) : (f => Math.round(v * f) / f)(/Mult$|^stretch/.test(k) ? 100 : 10), lo, hi); }
+function clampEndow(k, v) { const lo = ENDOW_FLOORS[k] || 0, hi = ENDOW_TOPS[k] != null ? ENDOW_TOPS[k] : Infinity; return clamp(k === "vagLoose" || k === "breasts" || k === "ass" || k === "belly" ? Math.round(v) : (f => Math.round(v * f) / f)(/Mult$|^stretch/.test(k) ? 100 : 10), lo, hi); }
+const cupOf = n => CUPS[clamp(Math.round(n), 0, CUPS.length - 1)];   // past the last cup letter the word stays at the top
+const ballObj = d => (BALL_OBJECTS.find(r => d < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1];
 function syncChest(c) { const b = c.body.breasts; c.parts.chest = b <= 0 ? "flat" : b <= 4 ? "modest" : "full"; }
 function makeCreature(o) {
   const f = FORMS[o.form], sex = o.sex || "m", base = ENDOW_BASE[f.species], og = ORIGINS[o.origin || "human"];
@@ -42,19 +44,19 @@ function growBody(c, what, n, quiet) {
       : `Your cock shrinks back, shorter and slimmer. It is ${adjFor("cock", b.cockLen)} now, and ${adjFor("girth", girthOf(c))}.`;
   } else if (what === "bust") {
     b.breasts = clampEndow("breasts", b.breasts + n); syncChest(c);
-    msg = up ? `A heavy tingle runs through your chest and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"}, to ${b.breasts ? bandOf(c) + CUPS[b.breasts] : "barely there"}. Nothing you own fits the same.`
-      : b.breasts ? `Your breasts deflate in a soft, ticklish rush down to ${CUPS[b.breasts]}-cup.` : `Your breasts deflate away entirely, leaving a flat chest and a faint sense of loss.`;
+    msg = up ? `A heavy tingle runs through your chest and your breasts swell ${ab > 1 ? ab + " cup sizes" : "a cup size"}, to ${b.breasts ? bandOf(c) + cupOf(b.breasts) : "barely there"}. Nothing you own fits the same.`
+      : b.breasts ? `Your breasts deflate in a soft, ticklish rush down to ${cupOf(b.breasts)}-cup.` : `Your breasts deflate away entirely, leaving a flat chest and a faint sense of loss.`;
   } else if (what === "pussy") {
     if (!d.tags.has("pussy")) { if (!quiet && me) log("*Nothing much happens: you'd need a pussy for that.*"); return 0; }
     b.vagDepth = clampEndow("vagDepth", b.vagDepth + n); b.vagLoose = clampEndow("vagLoose", b.vagLoose + (ab >= 2 ? (up ? 1 : -1) : 0));
     msg = up ? `Warmth spreads through your pussy, deepening and softening it: it is ${adjFor("depth", b.vagDepth)} now, and ${LOOSE_WORDS[b.vagLoose]}.` : `Your pussy tightens with a slow, delicious squeeze: it is ${adjFor("depth", b.vagDepth)} now, and ${LOOSE_WORDS[b.vagLoose]}.`;
-  } else if (what === "height") {   // n steps of HEIGHT_STEP cm, up to HEIGHT_MAX
-    const before = c.height; c.height = clamp(c.height + n * HEIGHT_STEP, 90, HEIGHT_MAX);
+  } else if (what === "height") {   // n steps of HEIGHT_STEP cm (floor HEIGHT_MIN, no top)
+    const before = c.height; c.height = Math.max(HEIGHT_MIN, c.height + n * HEIGHT_STEP);
     if (c.height === before) return 0; msg = up ? `You grow taller with a long, aching stretch. You are ${sizeOf(c).id} now.` : `You shrink down with a dizzy lurch. You are ${sizeOf(c).id} now.`;
     if (!quiet && me) log("*" + msg + "*"); return n;
   } else if (what === "size") {   // n size categories up or down (the height moves to the middle of the new category)
     const i0 = SIZE_IDX[sizeOf(c).id], i1 = clamp(i0 + n, 0, SIZES.length - 1); if (i1 === i0) return 0;
-    const lo = i1 ? SIZES[i1 - 1].maxCm : 90, hi = Math.min(SIZES[i1].maxCm, HEIGHT_MAX + 30), mid = Math.round((lo + hi) / 2), cur = derive(c).heightCm;
+    const lo = i1 ? SIZES[i1 - 1].maxCm : 90, hi = Math.min(SIZES[i1].maxCm, lo + 80), mid = Math.round((lo + hi) / 2), cur = derive(c).heightCm;
     c.height = clamp(c.height + (mid - cur), 60, 400); delete c.sizeCat;
     msg = up ? `Everything stretches at once, a long, dizzying pull, and the world drops away below you. You are ${sizeOf(c).id} now.` : `The world rushes upward and you shrink down into it. You are ${sizeOf(c).id} now.`;
     if (!quiet && me) log("*" + msg + "*"); return n;
@@ -65,7 +67,7 @@ function growBody(c, what, n, quiet) {
   } else if (what === "balls") {
     if (!d.tags.has("cock")) { if (!quiet && me) log("*You feel a heavy tingle where balls would be, if you had any. You do not, and it goes away, a little sulkily.*"); return 0; }
     b.ballMult = clampEndow("ballMult", (b.ballMult || 1) + n * 0.15);
-    msg = up ? `A heavy, warm swell rolls through your balls. They hang like ${BALL_OBJECTS.find(r => ballOf(c) < r[0])[1]} now.` : `Your balls draw up and shrink with a cold little shiver. They are like ${BALL_OBJECTS.find(r => ballOf(c) < r[0])[1]} now.`;
+    msg = up ? `A heavy, warm swell rolls through your balls. They hang like ${ballObj(ballOf(c))} now.` : `Your balls draw up and shrink with a cold little shiver. They are like ${ballObj(ballOf(c))} now.`;
   } else if (what === "belly") {
     b.belly = clampEndow("belly", (b.belly || 0) + n);
     msg = up ? `Your belly swells out with a soft, warm weight. It is ${adjFor("belly", b.belly)} now.` : `Your belly draws in and tightens. It is ${adjFor("belly", b.belly)} now.`;
@@ -176,7 +178,7 @@ function measurements(c) {
   c = c || state.player; const d = derive(c), b = c.body, rows = [], m = sizeMult(c), z = sizeOf(c);
   rows.push(["Size", `${z.id} (x${m})`]);
   rows.push(["Height", heightText(c)]); rows.push(["Weight", weightText(c)]); rows.push(["Build", PARTS.torso[c.parts.torso].name.replace(" build", "")]);
-  rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${CUPS[b.breasts]} (bust ${unitLen(bustOf(c))})` : `flat (band ${unitLen(bandOf(c))})`]);
+  rows.push(["Breasts", b.breasts > 0 ? `${bandOf(c)}${cupOf(b.breasts)} (bust ${unitLen(bustOf(c))})` : `flat (band ${unitLen(bandOf(c))})`]);
   rows.push(["Waist / hips", `${unitLen(waistOf(c))} / ${unitLen(hipsOf(c))}`]);
   rows.push(["Belly", `${adjFor("belly", b.belly || 0)} (${b.belly || 0}/10)`]);
   if (d.tags.has("cock")) {
@@ -386,10 +388,6 @@ function checkCond(k, c) {
 const slotLocked = (c, slot) => (slot === "genitals" && !!c.hex) || (c.curses || []).some(id => { const C = CURSES[id]; return C && C.locks && C.locks.includes(slot) && (!C.lockSp || (PARTS[slot][c.parts[slot]] || {}).species === C.lockSp); });
 function setPart(c, slot, id) {
   if (slotLocked(c, slot) && !(c.hex && slot === "genitals" && id === c.hex.part)) return;
-  if (slot === "genitals" && c.body && PARTS.genitals[c.parts.genitals]) {
-    const o = PARTS.genitals[c.parts.genitals].species, n = PARTS.genitals[id].species;
-    if (o && n && o !== n) ["cockLen", "vagDepth", "vagLoose"].forEach(k => { c.body[k] = clampEndow(k, c.body[k] - ENDOW_BASE[o][k] + ENDOW_BASE[n][k]); });
-  }
   const before = c.parts[slot]; c.parts[slot] = id;
   if (before !== id && c.deck && typeof deckOnGain === "function") deckOnGain(c, slot, id);   // a chance per deck card to mutate toward the new part's pool
   if (slot === "lowerBody") c.parts.ass = PARTS.lowerBody[id].tags.indexOf("taur") >= 0 ? "taur" : "biped";
