@@ -790,6 +790,9 @@ FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
 // It is listed before the scene's last unconditional "leave" choice (no cond / fx / next), else at the end. Used by allChoices (src/scenes.js); scene must exist at lint time.
 const SCENE_CHOICES = {};
 FS.sceneChoice = (sceneId, choice) => { (SCENE_CHOICES[sceneId] = SCENE_CHOICES[sceneId] || []).push(choice); return choice; };
+// FS.bounty(id, { target, reward, issuer, poster, leads, outcomes, ... }): a hunt contract on the bounty board (docs/WORLD.md "Bounties"; src/bounty.js). Content: content/bounties/.
+const BOUNTIES = {};
+FS.bounty = (id, def) => reg("bounty", BOUNTIES, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, Object.assign({ areas: {} }, def));   // areas: inline (old flat style) or none, with the zones in content/zones/
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
 FS.scene = (id, def) => reg("scene", SCENES, id, def);
@@ -1179,7 +1182,21 @@ const PREGNANCY = {
     { at: 0.4, id: "full", belly: "a belly full of eggs", look: "[placeholder] Your belly is round and full of eggs.", log: "[placeholder] The eggs have grown; your belly is round with them." },
     { at: 0.8, id: "heavy", belly: "a belly heavy with eggs", look: "[placeholder] Your belly is heavy and tight with eggs, ready.", log: "[placeholder] The eggs are ready; you will have to lay them soon." } ] }
 };
-const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
+// OPEN OCEAN (docs/WORLD.md "Open ocean"): the "sea" island (content/islands/sea.js) has one zone per waters tier. THE one place that maps tiers, zones and islands:
+//   zone = the sea island's zone for that tier; islands = the islands TAGGED with the tier (list, or "*" = every island not named in another tier). A harbour sails out to the zone of its own island's tier;
+//   from a zone you sail to islands of that tier, or move to the next zone by its link (outer_reaches and distant_tides are locked by the boat upgrade flags on the zones). A voyage between islands is the higher of its two tiers.
+const WATERS = {
+  inner:   { zone: "inner_waters",  islands: ["perryn", "tsuzumi", "scalefall", "stangus"] },
+  outer:   { zone: "outer_reaches", islands: ["jungle", "desert"] },
+  distant: { zone: "distant_tides", islands: "*" }
+};
+const WATERS_ORDER = ["inner", "outer", "distant"];
+const SEA_ENTER_H = 2, SEA_ZONE_H = 4;   // hours: a harbour out to its sea zone; a sea zone to an island (placeholder numbers)
+const seaHours = (a, b) => ((a === "sea" || b === "sea") ? SEA_ZONE_H : 0) || SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
+// Bounties (src/bounty.js). Default outcome numbers (a FS.bounty `outcomes` entry overrides any of them): turnin pays `reward` and rep with the issuer; bribe pays a share of the reward and costs issuer rep,
+// gives rep with the target's side (`side`); release is free, costs issuer rep and gives side rep. PLACEHOLDER numbers.
+const BOUNTY_MAX_ACTIVE = 3;
+const BOUNTY_OUTCOMES = { turnin: { issuerRep: 5, sideRep: 0 }, bribe: { coinPct: 0.5, issuerRep: -3, sideRep: 2 }, release: { coinPct: 0, issuerRep: -2, sideRep: 3 } };
 
 
 
@@ -3679,6 +3696,31 @@ CUR_FILE = "content/bad_ends/herd.js";
 FS.badEnd("herd", { title: "Part of the Herd", text: `[placeholder: bad end. Belled, tagged and ringed, you stop thinking of yourself as anything but one of the Hollis Farm herd. You don't remember Pencreak. You don't miss it.]` });
 CUR_FILE = "content/bad_ends/hollow.js";
 FS.badEnd("hollow", { title: "Hollow", text: `[placeholder: bad end. Your Mental ran out and nothing in you minds anymore.]` });
+CUR_FILE = "content/scenes/bounty.js";
+// Bounty scenes (src/bounty.js; docs/WORLD.md "Bounties"). All placeholder text for the Writer. The contract the scenes talk about is the current one: [btitle] [btarget] [breward] [bissuer] [bposter] [blead].
+// Per-bounty overrides (the Writer): bounty_win_<id> (after a won fight), bounty_talk_<id> (a talk confrontation). Each should offer the outcomes with fx { k: "bountyComplete", outcome }.
+FS.scene("svc_bounty_board", { gen: "bounties", text: `[placeholder: the bounty board by the harbour office: a cork wall of Crown notices, each one pinned over the last]`,
+    choices: [{ text: "Step back" }] });
+FS.scene("bounty_offer", { text: `[bposter]\n\n[placeholder: [btarget], wanted by [bissuer]. Reward: [breward] coin.] [blead]`,
+    choices: [
+      { text: "Take the contract", cond: { bounty: { state: "open" } }, fx: [{ k: "bountyAccept" }] },
+      { text: "Drop the contract", cond: { bounty: { state: "active" } }, fx: [{ k: "bountyAbandon" }] },
+      { text: "Step back" } ] });
+// after the fight is won (the generic win scene for bounty targets)
+FS.scene("bounty_win", { text: `[placeholder: [btarget] is down and out of fight. What do you do with them?]`,
+    choices: [
+      { text: "Turn them in ([breward] coin)", fx: [{ k: "bountyComplete", outcome: "turnin" }] },
+      { text: "Take their bribe and look away", cond: { bountyOutcome: "bribe" }, fx: [{ k: "bountyComplete", outcome: "bribe" }] },
+      { text: "Let them go", cond: { bountyOutcome: "release" }, fx: [{ k: "bountyComplete", outcome: "release" }] },
+      { text: "Walk away for now" } ] });
+// a talk confrontation: the target is here and you can settle it without a fight (or draw on them)
+FS.scene("bounty_talk", { text: `[placeholder: you find [btarget]. They know why you are here.]`,
+    choices: [
+      { text: "Take them in ([breward] coin)", fx: [{ k: "bountyComplete", outcome: "turnin" }] },
+      { text: "Hear their offer", cond: { bountyOutcome: "bribe" }, fx: [{ k: "bountyComplete", outcome: "bribe" }] },
+      { text: "Let them go", cond: { bountyOutcome: "release" }, fx: [{ k: "bountyComplete", outcome: "release" }] },
+      { text: "Draw on them", fx: [{ k: "bountyFight" }] },
+      { text: "Walk away for now" } ] });
 CUR_FILE = "content/scenes/convict_forms.js";
 // Forced victory scenes for the convict bodies (trait forceWin): the body takes the choice away after a win. Writer text (batch 1, unapproved).
 // trixie_use: in Trixie's body, after beating a male foe whose Lust was 25 or more. fx bred: maybe it takes (flag-free; body.bredUntil, cond { bred: true }, [if bred]). Not applied on the chastity / oral branch (cond notBlocked: pussy).
@@ -4521,6 +4563,22 @@ FS.scene("win_walrus_bull", { npc: "walrus_bull", text: `[placeholder: win scene
   choices: [{ text: "Take his ivory chips", fx: [{ k: "coin", n: 22 }] }, { text: "Take what he offers (it will stretch you)", cond: { fitsStretch: "ass", tooBig: "ass" }, fx: [{ k: "stretch", n: 2, hole: "ass" }, { k: "lust", n: -40 }] }, { text: "Take what he offers", cond: { fits: "ass" }, fx: [{ k: "lust", n: -40 }] }, { text: "Leave him on his spit" }] });
 FS.scene("lose_walrus_bull", { npc: "walrus_bull", text: `[placeholder: loss scene, Walrus Bull. He pins you under his bulk. [if much_smaller_than_npc]Next to him you are tiny, and he can't help noticing.[/if] [if toobig:ass]He is far too big for you, and he is not gentle about finding out.[else][if fits:ass]You are barely big enough for him, and he is careful about it, for a walrus.[/if][/if]]`,
   fx: [{ k: "coin", n: -8 }, { k: "lust", n: 20 }] });
+CUR_FILE = "content/bounties/crown_contracts.js";
+// Three PLACEHOLDER bounties on existing foes and NPCs (docs/WORLD.md "Bounties"). Write the poster, accept, lead hints / found lines and the outcome texts; the numbers are placeholders.
+// leads: where the trail goes; the LAST lead is where the target is. "island" or "island:zone"; a lead may carry { hint (the pointer to it), found (when you reach it), cond }.
+FS.bounty("bounty_rat_mugger", { target: "rat_mugger", reward: 40, issuer: "crown", title: "The Dock Rat",
+    poster: `[placeholder poster: WANTED by the Crown Maritime Company: a rat footpad who robs travellers on the Perryn docks. Reward 40 coin.]`,
+    accept: `[placeholder: you take the notice down and fold it into your pocket.]`,
+    leads: [ { at: "perryn", hint: `[placeholder: he works the Perryn docks.]`, found: `[placeholder: dockhands here know the rat by sight.]` },
+             { at: "perryn:underdock", hint: `[placeholder: somebody saw him go under the docks.]`, found: `[placeholder: there he is, in the dark between the pilings.]` } ] });
+FS.bounty("bounty_pig_pirate", { target: "pig_pirate", reward: 150, issuer: "crown", title: "The Pig Captain",
+    poster: `[placeholder poster: WANTED by the Crown Maritime Company: the pig pirate captain who preys on the inner waters. Reward 150 coin.]`,
+    leads: [ { at: "tsuzumi", hint: `[placeholder: a trader on Tsuzumi saw her sail out.]`, found: `[placeholder: a harbour clerk points you out to sea.]` },
+             { at: "sea:inner_waters", hint: `[placeholder: she hunts the inner waters.]`, found: `[placeholder: a sail on the horizon, and it is hers.]` } ] });
+FS.bounty("bounty_convict_gnoll", { target: "convict_gnoll", reward: 60, issuer: "crown", side: "freeholders", title: "The Runaway Convict", confront: "talk",
+    poster: `[placeholder poster: ESCAPED from the Crown stocks: Mudge, a gnoll convict. Reward 60 coin.]`,
+    outcomes: { bribe: { coin: 30 }, release: { sideRep: 3 } },
+    leads: [ { at: "perryn", hint: `[placeholder: he was last seen on Perryn.]` }, { at: "perryn:beach", hint: `[placeholder: someone is hiding a gnoll on the beach.]` } ] });
 CUR_FILE = "content/islands/cavalier_wreck.js";
 FS.island("cavalier_wreck", { name: "Wreck of the Cavalier", short: "Wreck of the Cavalier", noCharter: true, lock: { cond: { flag: "found_cavalier" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
     flavour: [`[placeholder: the wreck creaks]`],
@@ -4613,6 +4671,16 @@ FS.note("hoard_open", { at: "scalefall", text: "[placeholder] The sealed door in
 FS.note("egg_found", { at: "scalefall", text: "[placeholder] You found the cracked egg on the ash flats." });
 
 FS.relieveWhere("scalefall", "You find a warm ledge out of the wind and get your [hand] on yourself.");
+CUR_FILE = "content/islands/sea.js";
+// The open sea (docs/WORLD.md "Open ocean"): an island whose zones are the waters tiers (WATERS in src/constants.js maps tier, zone and islands). Boat only: no walking in, no charter.
+// You are always on your boat here: no docks, no shore. The zones deal at: "sea" events (cond { waters: "inner" | "outer" | "distant" }) and their own encounter table. Zones: content/zones/sea.js.
+FS.island("sea", { name: "The Open Sea", short: "Open Sea", sea: true, travel: "sail", noCharter: true,
+    flavour: [`[placeholder: the swell lifts the boat and sets it down again]`, `A {gull|cormorant|petrel} wheels over the wake and gives up on you.`, { text: `[placeholder: the stars are out in their strange new places, and the wake glows faintly green]`, tod: ["night"] }],
+    weather: { clear: 4, overcast: 3, rain: 1, fog: 1.5, storm: 1.5 },
+    desc: `[placeholder: open water in every direction]`,
+    arrive: `[placeholder: you reach open water]`,
+    services: [] });
+
 CUR_FILE = "content/islands/stangus.js";
 FS.island("stangus", { name: "St. Angus", short: "St. Angus",
     flavour: [`A {cow|heifer|calf} lows, long and low, somewhere out of sight.`, `The wind brings {hay|clover|warm milk} and, faintly, the sea.`, { text: `A bell rings across the fields, calling the herd in for milking.`, tod: ["morning"] }, { text: `Rain patters on the hedgerows and the whole island smells of wet grass.`, weather: ["rain"] }, { text: `Somewhere a gate bangs, and a sheep complains about it.`, tod: ["afternoon", "evening"] }],
@@ -4651,7 +4719,8 @@ FS.areas("perryn", {
     services: [
       { text: "Read the notice board", scene: "svc_board", h: 0 },
       { text: "Rent a bunk (5 coin)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] },
-      { text: "Visit the harbour office", scene: "svc_harbour_office", h: 1, cond: { not: { npcUnlocked: "krayne" } } }
+      { text: "Visit the harbour office", scene: "svc_harbour_office", h: 1, cond: { not: { npcUnlocked: "krayne" } } },
+      { text: "Read the bounty board", scene: "svc_bounty_board", h: 0 }   // the one bounty board (src/bounty.js)
     ],
     links: { market_street: true, underdock: true, fishery: true } },
   market_street: { name: "Market Street", danger: "safe", drawChance: 0.38, hub: true,
@@ -4772,6 +4841,33 @@ FS.zone("scalefall", "jagged_peaks", { name: "Jagged Peaks", kind: "wild", dange
 FS.zone("scalefall", "labyrinth", { name: "Labyrinth", kind: "dungeon", danger: "dangerous", desc: `[placeholder: describe the labyrinth, a dungeon under the peaks]`,
     lock: { cond: { flag: "found_labyrinth" }, hidden: true, why: `[placeholder: you have not found a way in]` },
     encounters: { list: [{ enemy: "imp", w: 1 }, { enemy: "orc", w: 1 }] } });   // dungeon stub
+CUR_FILE = "content/zones/sea.js";
+// The three waters tiers (WATERS in src/constants.js). Each is a zone of the "sea" island: a danger level, an encounter table (foes you meet here while you wait or sail on), and its own events:
+// an event with at: "sea" and cond { waters: "inner" } (or "outer" / "distant"), optionally area: "<zone>", is dealt here and during voyages of that tier. All text is a placeholder.
+// You sail out from a harbour of the tier (the dock zone is inner_waters, the entry); the other two are reached by the zone links, behind the boat-upgrade flags (core_upgrade_1 / _2).
+const SEA_ESC = (text, stat, n) => ({ text, cond: { anyOf: [{ statGte: { [stat]: n } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: stat, n: 5 }] });
+FS.zone("sea", "inner_waters", { name: "Inner Waters", kind: "sea", dock: true, danger: "rough", links: { outer_reaches: 3 },
+    desc: `[placeholder: the sheltered water between Perryn, Tsuzumi and Scalefall]`, brief: `[placeholder: the inner waters, still and busy with small boats]`,
+    services: [{ text: "Sleep aboard", scene: "svc_ship", h: 8 }],
+    encounters: { chance: 0.3, list: [
+      { enemy: "otter", w: 2, escape: SEA_ESC("Bluff them off", "charm", 36) },
+      { enemy: "goblin_m", w: 2, escape: SEA_ESC("Outrun them", "grace", 36) },
+      { enemy: "fennec", w: 1, escape: SEA_ESC("Out-sail her", "wit", 36) } ] } });
+FS.zone("sea", "outer_reaches", { name: "Outer Reaches", kind: "sea", danger: "dangerous", links: { distant_tides: 4 },
+    lock: { cond: { flag: "core_upgrade_1" }, why: `[placeholder: your boat cannot take the outer reaches yet]` },   // the boat upgrade (placeholder flag); leads toward the desert and jungle islands
+    desc: `[placeholder: open water toward the desert and the jungle: long swells and no land in sight]`,
+    services: [{ text: "Sleep aboard", scene: "svc_ship", h: 8 }],
+    encounters: { chance: 0.4, list: [
+      { enemy: "walrus_bull", w: 2, escape: SEA_ESC("Row past his spit", "might", 36) },
+      { enemy: "seal_matron", w: 1, escape: SEA_ESC("Steer wide of the rock", "wit", 30) },
+      { enemy: "moray", w: 1, escape: SEA_ESC("Keep clear of the wreck-water", "grace", 36) },
+      { enemy: "pig_pirate", w: 1 } ] } });
+FS.zone("sea", "distant_tides", { name: "Distant Tides", kind: "sea", danger: "dangerous", 
+    lock: { cond: { flag: "core_upgrade_2" }, why: `[placeholder: your boat cannot take the distant tides yet]` },
+    desc: `[placeholder: far water, where the sea does not look like the sea]`,
+    services: [{ text: "Sleep aboard", scene: "svc_ship", h: 8 }],
+    encounters: { chance: 0.5, list: [
+      { enemy: "pig_pirate", w: 2 }, { enemy: "orc", w: 1 }, { enemy: "minotaur", w: 1 } ] } });
 CUR_FILE = "content/zones/stangus.js";
 // Zones of stangus: the landmarks moved over from the island file; the rest are in this file below. FS.zone docs: docs/FORMATS.md "Islands and zones".
 FS.zone("stangus", "standing_stone", { name: "Standing Stone", landmark: true, discover: { from: ["backfields", "farmlands"], w: 1 }, travelH: 1,
@@ -6827,6 +6923,9 @@ function checkCond(k, c) {
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
+  if (k.bounty) { const x = k.bounty, bid = x.id || bountyCur(); if (!bid || !bountyIs(bid, x.state || "active")) return false; }   // (id omitted: the current contract) { bounty: { id, state: "open" | "active" | "done" | "turnin" | "bribe" | "release" | [..] } }
+  if (k.bountyOutcome && !bountyOutcomeDef(bountyCur(), k.bountyOutcome)) return false;   // { bountyOutcome: "bribe" }: the current contract allows that outcome
+  if (k.waters != null && ![].concat(k.waters).includes(watersNow())) return false;   // { waters: "inner" | "outer" | "distant" | [..] }: the open water you are sailing or anchored in (voyage or a sea zone); false ashore
   if (k.pregnant != null) { const pr = c.preg && PREGNANCY[c.preg.kind] ? c.preg : null, w = k.pregnant; if (!(w === true ? !!pr : w === false ? !pr : !!pr && pr.kind === w)) return false; }   // { pregnant: true } any kind; "eggs" / "live" a kind; false: not
   if (k.eggs != null && !!(c.preg && c.preg.kind === "eggs") !== !!k.eggs) return false;   // { eggs: true }
   if (k.nights) { const n = ((state.nights || {})[k.nights.id] || {}).n || 0; if ((k.nights.gte != null && n < k.nights.gte) || (k.nights.gt != null && n <= k.nights.gt) || (k.nights.lt != null && n >= k.nights.lt) || (k.nights.eq != null && n !== k.nights.eq)) return false; }   // { nights: { id, gte | gt | lt | eq } }
@@ -7172,7 +7271,9 @@ function advance(h) {
   const p = state.player, lust0 = p.lust; let gain = 0;
   swellTick(p, h);   // balls with a swell trait grow by the hour
   planExpire(p);   // an optional timed plan fx runs out
-  pregAdvance(h);   // pregnancy / eggs on your body and on every stolen body
+  pregAdvance(h);
+  bountyProgress();   // a bounty lead that waits on a cond
+   // pregnancy / eggs on your body and on every stolen body
   { const b = p.body, A = p.organs.anus; while (A.loose > ANAL_LIMITS[0] && state.clock - (A.t || 0) >= ANAL_RECOVER_H) { A.loose--; A.t = (A.t || 0) + ANAL_RECOVER_H; }
     while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
@@ -7757,6 +7858,8 @@ function prose(s, ctx) {
     { const v = npcVals(cv); ["he", "him", "his", "hers", "himself"].forEach(k => { num["stocks" + k] = cv ? v["npc" + k] : ""; }); }   // [stockshe] [stockshim] [stockshis] [stockshers] [stockshimself] (capitalised: [Stockshe])
     num.wantedname = perceivedName(state.player);   // the name on your poster: the same as [name]
     num.sentenceleft = state.sentence ? String(Math.max(0, Math.ceil(state.sentence.until - state.clock))) : "0"; num.impoundfee = String(IMPOUND_FEE); num.shipreportfee = String(SHIP_REPORT_FEE); }   // bounty, the stocks, sentences
+  if (state) { const bc = bountyCur(), B = bc && BOUNTIES[bc];   // [btarget] [btitle] [breward] [bissuer] [bposter] [blead]: the current bounty contract (fx bountyCur / the board)
+    num.btarget = B ? bountyTargetName(B) : ""; num.btitle = B ? bountyTitle(bc) : ""; num.breward = B ? String(B.reward || 0) : ""; num.bissuer = B ? (FACTIONS[B.issuer] || B.issuer || "") : ""; num.bposter = B && /\[bposter\]/.test(out) ? prose(B.poster || "") : ""; num.blead = B && /\[blead\]/.test(out) ? (bountyHint(bc) || "") : ""; }   // only when used: they run prose() themselves
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
@@ -8026,7 +8129,7 @@ function doSwap(by, opts) {
   if (npc.named && !npc.npc) log(`*(placeholder: the imp's name was ${npc.name}, and now it is yours. He leaves wearing your old body and answering to ${npc.originalName}.)*`);
   checkEnds();
 }
-function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
+function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !ISLANDS[l].sea && !islandLock(l)); return ids[randInt(ids.length)]; }
 // text (optional, fx { k: "swapBack", scenario, text }): replaces the default log line (prose)
 function doSwapBack(key, text) {
   const npc = key ? state.thieves[key] : curThief(); if (!npc) return;
@@ -8046,6 +8149,70 @@ function npcBodyRec(id) {
   return rec;
 }
 const thiefLabel = th => th.label || (ENEMIES[th.by] || {}).name || "someone";   // what a hunt calls them: the NPC's name for an NPC swap, else the foe's name
+// ---------------------------------------------------------------- src/bounty.js: bounties (FS.bounty, content/bounties/). They wrap the thief hunt, no tracking system of their own.
+// A contract (BOUNTIES[id]): { target (npc or enemy id), reward, issuer (faction id), side? (the target's faction), title?, poster, accept?, here?, leads: [ "island" | "island:zone" | { at, cond, hint, found } ],
+// confront: "fight" (default) | "talk", outcomes: { turnin | bribe | release: { coin?, issuerRep?, sideRep?, text?, fx? } or false to take it off the list }, cond? }.
+// State: state.bounties[id] = { state: "active" | "turnin" | "bribe" | "release" | "open" (dropped), lead (leads reached), losses }. No record = "open" (on the board).
+// Leads: reaching lead i (you are at its place and its cond holds) logs its `found` and points you at the next one (`hint`); the LAST lead is where the target is. At that place a
+// "Confront" option shows in the same list as a thief hunt (doHunt "bounty:<id>"): a fight (startCombat, a normal fight: a loss takes the normal loss / TF path) or a talk (scene bounty_talk).
+// A win runs scene bounty_win_<id> if it exists, else bounty_win. Both offer the outcomes with fx bountyComplete. The generic scenes live in content/scenes/bounty.js.
+const BOUNTY_DONE = ["turnin", "bribe", "release"];
+const bountyRec = id => ((state && state.bounties) || {})[id] || null;
+const bountyState = id => { const r = bountyRec(id); return r ? r.state : "open"; };
+const bountyIs = (id, st) => BOUNTIES[id] && [].concat(st).some(x => x === bountyState(id) || (x === "done" && BOUNTY_DONE.includes(bountyState(id))));   // cond { bounty: { id, state } }: open | active | done | turnin | bribe | release
+const bountyCur = () => (state && state.bountyCur && BOUNTIES[state.bountyCur] ? state.bountyCur : null);
+const bountyLeads = B => (B.leads || []).map(L => (typeof L === "string" ? { at: L } : L));
+const bountyTargetName = B => (NPCS[B.target] ? npcName(B.target) : (ENEMIES[B.target] || {}).name || B.target);
+const bountyTitle = id => BOUNTIES[id].title || bountyTargetName(BOUNTIES[id]);
+const placeOf = at => { const [loc, area] = String(at || "").split(":"); return { loc, area: area || null }; };
+const bountyPlace = id => { const L = bountyLeads(BOUNTIES[id]); const x = L.length ? L[L.length - 1] : null; return x && x.at ? placeOf(x.at) : null; };   // where the target is: the last lead's place
+const bountyListed = id => { const B = BOUNTIES[id]; return bountyState(id) === "open" && (!B.cond || checkCond(B.cond)); };
+const bountyActive = () => Object.keys((state && state.bounties) || {}).filter(id => BOUNTIES[id] && state.bounties[id].state === "active");
+const leadHere = L => { if (L.cond && !checkCond(L.cond)) return false; if (!L.at) return true; const p = placeOf(L.at); return state.loc === p.loc && !state.voyage && (!p.area || state.area === p.area); };
+const bountyHint = id => { const r = bountyRec(id), B = BOUNTIES[id], L = bountyLeads(B); if (!r || r.state !== "active") return ""; return prose(r.lead < L.length ? (L[r.lead].hint || US.bountyLeadDefault) : (B.here || US.bountyHere)); };
+function bountyProgress() {   // after you move or time passes: reach leads in order (several at once if they are the same place)
+  if (!state || !state.bounties || state.voyage || !state.loc) return;
+  bountyActive().forEach(id => { const r = state.bounties[id], B = BOUNTIES[id], L = bountyLeads(B);
+    while (r.lead < L.length && leadHere(L[r.lead])) { const x = L[r.lead]; r.lead++; log("*" + prose(x.found || US.bountyLead(bountyTitle(id))) + (r.lead < L.length ? " " + bountyHint(id) : "") + "*"); } });
+}
+function bountyAccept(id) {
+  id = id || bountyCur(); const B = BOUNTIES[id]; if (!B || !bountyListed(id)) return false;
+  if (bountyActive().length >= BOUNTY_MAX_ACTIVE) { log("*" + US.bountyFull + "*"); return false; }
+  state.bounties = state.bounties || {}; const old = state.bounties[id];
+  state.bounties[id] = { state: "active", lead: 0, losses: old ? old.losses : 0, since: state.clock };
+  log("*" + prose(B.accept || US.bountyAccepted(bountyTitle(id))) + " " + bountyHint(id) + "*");
+  state.flags["bounty_" + id + "_accepted"] = true; bountyProgress(); return true;
+}
+function bountyAbandon(id) {
+  id = id || bountyCur(); const r = bountyRec(id); if (!r || r.state !== "active") return false;
+  state.bounties[id] = { state: "open", lead: 0, losses: r.losses || 0 }; log("*" + US.bountyAbandoned(bountyTitle(id)) + "*"); return true;
+}
+function bountyOutcomeDef(id, o) { const B = BOUNTIES[id]; if (!B || !BOUNTY_OUTCOMES[o] || (B.outcomes && B.outcomes[o] === false)) return null; return Object.assign({}, BOUNTY_OUTCOMES[o], (B.outcomes && B.outcomes[o]) || {}); }
+function bountyComplete(o, id) {   // fx { k: "bountyComplete", outcome: "turnin" | "bribe" | "release", id? }: pay out, move the reputation, close the contract
+  id = id || bountyCur(); const B = BOUNTIES[id], r = bountyRec(id), D = bountyOutcomeDef(id, o); if (!B || !r || r.state !== "active" || !D) return false;
+  const coin = D.coin != null ? D.coin : o === "turnin" ? B.reward || 0 : Math.round((B.reward || 0) * (D.coinPct || 0));
+  if (coin) { state.player.coin += coin; log(US.bountyCoin(coin)); }
+  const rep = (f, n) => { if (!f || !n) return; applyFx([{ k: "rep", f, n }], "auto"); log(US.bountyRepLine(FACTIONS[f] || f, n)); };
+  rep(B.issuer, D.issuerRep); rep(B.side, D.sideRep);
+  r.state = o; r.done = state.clock; state.flags["bounty_" + id + "_" + o] = true; state.flags["bounty_" + id + "_done"] = true;
+  log("*" + prose(D.text || US.bountyDone[o]) + "*"); if (D.fx) applyFx(D.fx, "auto");
+  return true;
+}
+// ---- the confrontation: the same list and the same doHunt as a thief; a fight is a normal fight against the target's own enemy and body.
+const bountyAt = () => bountyActive().filter(id => { const r = state.bounties[id], B = BOUNTIES[id], p = bountyPlace(id); return p && r.lead >= bountyLeads(B).length && p.loc === state.loc && (!p.area || p.area === state.area); });
+function bountyBody(B) { const n = NPCS[B.target]; return n ? npcBodyRec(B.target) : makeFoeBody(B.target); }
+const bountyEnemy = B => (NPCS[B.target] ? NPCS[B.target].enemy : null) || (ENEMIES[B.target] ? B.target : "imp");
+function bountyFight(id) {
+  id = id || bountyCur(); const B = BOUNTIES[id]; if (!B) return false;
+  state.bountyCur = id; state.hand = null; startCombat(bountyEnemy(B), { body: bountyBody(B), bounty: id, lead: true }); return true;
+}
+function confrontBounty(id) {
+  const B = BOUNTIES[id]; if (!B || !bountyAt().includes(id)) return false;
+  state.bountyCur = id; state.hand = null; state.turnCount++; advance(1);
+  if (B.confront === "talk") { runScene(SCENES["bounty_talk_" + id] ? "bounty_talk_" + id : "bounty_talk"); return true; }
+  return bountyFight(id);
+}
+const bountyWinScene = id => (SCENES["bounty_win_" + id] ? "bounty_win_" + id : "bounty_win");
 // ---------------------------------------------------------------- src/combat.js: decks from the body, lust takeover, kink cards, body-changing fx, combat
 // v0.9 combat: ONE card a turn, no energy. Both sides are "fighters" on one sheet (HP, Lust, Mental, block, a deck built from the body) and play the same card data.
 // Three ways to win or lose, for both sides: HP to 0, Lust full, Mental to 0 (only where Mental cards exist: hypnosis, herd conditioning, some demons). Foes pick from their own hand; big moves (tele) are wound up a turn ahead.
@@ -8396,9 +8563,10 @@ function startCombat(enemyId, opts) {
   noteDeckChanges();
   const hunted = opts.hunt ? state.thieves[opts.thiefKey || state.thiefKey] : null, body = hunted ? hunted.rec : (opts.body || makeFoeBody(enemyId));
   if (hunted) { state.thiefKey = hunted.scenario; hunted.met++; }
-  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, thiefKey: hunted ? hunted.scenario : null, body, turn: 0, clearHead: false, takeLevel: 0, swaps: [], flash: [], dissolve: [], log: [] };
+  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, bounty: opts.bounty || null, thiefKey: hunted ? hunted.scenario : null, body, turn: 0, clearHead: false, takeLevel: 0, swaps: [], flash: [], dissolve: [], log: [] };
   const cb = state.combat;
   cb.me = makeFighter(true, p, null); cb.enemy = makeFighter(false, body, e);
+  if (opts.bounty && BOUNTIES[opts.bounty] && NPCS[BOUNTIES[opts.bounty].target]) cb.enemy.name = bountyTargetName(BOUNTIES[opts.bounty]);   // a bounty on a named NPC: their name
   if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${thiefLabel(hunted)}, in your old body)` : thiefLabel(hunted) + " (in your old body)";
   p.deckSeen = deckIds(p);
   if (state.devItemCards) cb.me.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top
@@ -8665,10 +8833,10 @@ function endCombat(result, cause) {
     gainXp(state.player, XP_WIN + XP_PER_FOE_LEVEL * (body.level || def.level || 1), "win:" + id);   // beating, overcoming or breaking a foe all count
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a Mental victory.*` : `*${def.name} is beaten.*`);
     if (hunt && cb.thiefKey && state.thieves[cb.thiefKey] && state.thieves[cb.thiefKey].withShip) recoverShip("hunt");
-    const fw = forcedWin(foeSex, foeLust), own = !fw && hunt && huntScene("win", id); runScene(fw || own || (hunt ? "win_hunt" : "win_" + id));
+    const fw = forcedWin(foeSex, foeLust), own = !fw && hunt && huntScene("win", id); runScene(fw || own || (cb.bounty ? bountyWinScene(cb.bounty) : hunt ? "win_hunt" : "win_" + id));
     if ((own || (fw && hunt)) && state.mode === "explore") runScene("hunt_offer", null, true);   // a convict's own win scene, then the usual take-your-body-back choice      // victories NEVER grant corruption; only a player's choice inside can
   } else {
-    state.losses[id] = (state.losses[id] || 0) + 1;
+    state.losses[id] = (state.losses[id] || 0) + 1; if (cb.bounty && bountyRec(cb.bounty)) bountyRec(cb.bounty).losses = (bountyRec(cb.bounty).losses || 0) + 1;   // a lost bounty fight takes the normal loss path; the contract stays active
     const p = state.player;
     p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : cause === "mental" ? " (your mind gives out)" : cause === "submit" ? " (you submit)" : ""}.*`);
@@ -8971,6 +9139,10 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     if (p) out.push({ text: US.boardPoster, fx: [{ k: "poster" }], next: state.scene.id });
     boardRumours().forEach(id => out.push({ text: (RUMOURS[id].title || "Read a notice"), fx: [{ k: "rumour", id }], next: state.scene.id })); }
   if (s.game && GAMES[s.game]) GAMES[s.game].stakes.forEach(st => out.push(betChoice(GAMES[s.game], st)));
+  if (s.gen === "bounties") { const p = posterText();   // the bounty board: the Crown poster on you (if any), the open contracts, then your own
+    if (p) out.push({ text: US.boardPoster, fx: [{ k: "poster" }], next: state.scene.id });
+    Object.keys(BOUNTIES).filter(bountyListed).forEach(id => out.push({ text: US.bountyBoardLine(bountyTitle(id), BOUNTIES[id].reward || 0), fx: [{ k: "bountyCur", id }], next: "bounty_offer" }));
+    bountyActive().forEach(id => out.push({ text: US.bountyActiveLine(bountyTitle(id)), fx: [{ k: "bountyCur", id }], next: "bounty_offer" })); }
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { if (CURSES[id].noRemove) return; const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
     if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
     else out.push({ text: `Lift ${id} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "uncurse", id }] }); });
@@ -9152,6 +9324,11 @@ function applyFx(list, src) {
       case "nights": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; if (f.to != null) r.n = f.to; else r.n += f.add == null ? 1 : f.add; break; }   // { k:"nights", id, add (default 1) | to }
       case "nightsRoll": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; r.goal = f.min + randInt(f.max - f.min + 1); break; }   // { k:"nightsRoll", id, min, max }: a hidden goal, read by cond { nightsDone: id }
       case "pregnant": { const th = f.scenario ? state.thieves[f.scenario] : null; if (f.scenario && !th) break; setPregnant(th ? th.rec : state.player, f.kind, f.by, f.hours); break; }   // { k:"pregnant", kind: "live"|"eggs"|"none", by, scenario? }: the body you wear now (or that thief's)
+      case "bountyCur": state.bountyCur = f.id; break;   // { k:"bountyCur", id }: the contract the next scene talks about ([btarget] [breward] [bposter] [blead])
+      case "bountyAccept": bountyAccept(f.id); break;   // { k:"bountyAccept", id? } (id: the current contract)
+      case "bountyComplete": bountyComplete(f.outcome, f.id); break;   // { k:"bountyComplete", outcome: "turnin" | "bribe" | "release", id? }
+      case "bountyAbandon": bountyAbandon(f.id); break;
+      case "bountyFight": bountyFight(f.id); break;   // from a talk scene: draw on them (starts the fight)
       case "swapBack": doSwapBack(f.scenario, f.text); break;
       case "moveTo": moveTo(f.loc); break;
       case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll
@@ -9352,7 +9529,9 @@ function eventEligible(id) {
 // Areas roll lazily: when you look at one, the hours since its last roll are rolled one by one (at most CARD_CATCHUP of them).
 // Fixed cards (r: "fixed", hours: { from, to }, optional days and cond) are simply there in that window every day; picking one hides it until the next day's window.
 function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) ashore card at this place and hour; roll: also respect cooldowns
-  const e = EVENTS[id]; if (e.at === "sea" || e.at === "sentence" || e.r === "fixed" || meetDone(e)) return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
+  const e = EVENTS[id]; if (e.at === "sentence" || e.r === "fixed" || meetDone(e)) return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
+  const seaLoc = !!(ISLANDS[loc] && ISLANDS[loc].sea);   // the open-sea zones deal ONLY at: "sea" events (cond { waters } picks the tier, area: <zone> a single zone; route events are voyage-only); everywhere else deals none
+  if ((e.at === "sea") !== seaLoc || (seaLoc && e.route)) return false;
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;   // once: true drops any event after it has been picked once (unique does the same for the rarity)
   if (e.weather && ![].concat(e.weather).includes(weatherAt(loc, hr))) return false;
   if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
@@ -9483,7 +9662,7 @@ function goArea(id) {
   const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
   log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
   if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
-  firstXp(key, A.landmark ? "landmark" : "area");
+  firstXp(key, A.landmark ? "landmark" : "area"); bountyProgress();
   return true;
 }
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
@@ -9525,9 +9704,10 @@ function serviceActions() {
   curServices().forEach((s, i) => (s.area && s.area !== state.area) || (s.cond && !checkCond(s.cond)) ? null : out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : convName(cv), h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
   if (exploreCandidates().length) out.push({ kind: "explore", text: US.explore, h: EXPLORE_HOURS, why: null });
-  if (state.area === I.dock) { out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });
+  if (state.area === I.dock || I.sea) { if (!I.sea) out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });   // open water: you are on your boat; sail from any zone
     if (!state.flags.ship_stolen) seaOptions().forEach(t => out.push({ kind: "voy", dest: t.dest, text: US.sailDirect(t.name, t.h), h: 0, why: t.why }));   // one click: cast off straight from the dock
-    if (state.flags.ship_stolen || leaveLock()) charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
+    if (!I.sea && (state.flags.ship_stolen || leaveLock())) charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
+  bountyAt().forEach(id => out.push({ kind: "hunt", key: "bounty:" + id, text: US.bountyConfront(bountyTitle(id)), h: 1, why: null }));   // a bounty target here (src/bounty.js): the same Confront list
   thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.label ? (th.named ? `Confront ${th.wearsName}, ${th.label} in your old body` : `Confront ${th.label}, wearing your old body`) : th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
@@ -9536,7 +9716,8 @@ function doService(i) {
   const s = curServices()[i]; if (!s || checkReqs(s.reqs) || (s.area && s.area !== state.area) || (s.cond && !checkCond(s.cond))) return false;
   state.hand = null; state.turnCount++; advance(s.h || 1); runScene(s.scene); return true;
 }
-function doHunt(key) {   // key: the scenario of the thief to confront (default: the first one on this island)
+function doHunt(key) {   // key: the scenario of the thief to confront (default: the first one on this island); "bounty:<id>": a bounty target
+  if (key && String(key).startsWith("bounty:")) return ashore() ? confrontBounty(key.slice(7)) : false;
   const th = ashore() ? (key ? state.thieves[key] : thiefAt(state.loc)[0]) : null;
   if (!th || th.loc !== state.loc) return false;
   state.hand = null; advance(1); startCombat(th.by, { hunt: true, thiefKey: th.scenario }); return true;
@@ -9544,7 +9725,7 @@ function doHunt(key) {   // key: the scenario of the thief to confront (default:
 // ---------------------------------------------------------------- the ship (a location: sleep, look at yourself, sail, future content)
 function boardShip() {
   if (state.flags.ship_stolen) { log("*" + US.shipStolen + "*"); return false; }
-  if (!ashore() || state.area !== ISLANDS[state.loc].dock) return false;
+  if (!ashore() || ISLANDS[state.loc].sea || state.area !== ISLANDS[state.loc].dock) return false;   // (open water: you are already on the boat)
   state.aboard = true; state.hand = null; state.turnCount++; log(prose(SHIP.board)); return true;
 }
 function disembark() {
@@ -9555,15 +9736,36 @@ function shipSleep() {
   if (!state.aboard || state.voyage || state.mode !== "explore") return false;
   state.turnCount++; advance(SHIP.sleepHours); runScene("svc_ship"); return true;
 }
+// ---- open ocean (docs/WORLD.md "Open ocean"; WATERS in constants.js): the sea island's zones are the waters tiers. Boat only: a harbour sails out to its tier's zone, a zone sails to islands of its tier.
+const tierOf = id => WATERS_ORDER.find(t => Array.isArray(WATERS[t].islands) && WATERS[t].islands.includes(id)) || WATERS_ORDER.find(t => WATERS[t].islands === "*") || null;
+const zoneTier = zone => WATERS_ORDER.find(t => WATERS[t].zone === zone) || null;
+const voyageWaters = (a, b, zoneT) => WATERS_ORDER.slice().reverse().find(t => [a, b].some(x => t === ((ISLANDS[x] && ISLANDS[x].sea) ? zoneT : tierOf(x)))) || null;   // the higher tier of the two ends
+function watersNow() {   // the tier of the water you are on: a voyage's, or your sea zone's; null ashore
+  if (!state) return null; if (state.voyage) return state.voyage.waters || voyageWaters(state.voyage.from, state.voyage.dest, null);
+  const I = state.loc && ISLANDS[state.loc]; return I && I.sea ? zoneTier(state.area) : null;
+}
+const seaZoneLock = zone => { const L = ISLANDS.sea && ISLANDS.sea.areas[zone] && ISLANDS.sea.areas[zone].lock; return L && !checkCond(L.cond) ? prose(L.why || US.seaUpgradeWhy) : null; };
+function sailOut() {   // a harbour to its waters tier's zone: a short trip, no voyage hand (the zone deals its own)
+  const W = WATERS[tierOf(state.loc)], Z = W && ISLANDS.sea && ISLANDS.sea.areas[W.zone]; if (!Z || seaZoneLock(W.zone)) return false;
+  log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", Z.name));
+  advance(SEA_ENTER_H); state.turnCount++; moveTo("sea", false, W.zone); return true;
+}
 function seaOptions() {
-  return Object.keys(ISLANDS).filter(d => d !== state.loc && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: leaveLock() || islandLock(d) }));
+  const here = ISLANDS[state.loc], vis = d => !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d));
+  if (here && here.sea) { const t = zoneTier(state.area);   // open water: the islands of this zone's tier
+    return Object.keys(ISLANDS).filter(d => !ISLANDS[d].sea && tierOf(d) === t && vis(d)).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours("sea", d), why: leaveLock() || islandLock(d) })); }
+  const out = Object.keys(ISLANDS).filter(d => d !== state.loc && !ISLANDS[d].sea && vis(d)).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: leaveLock() || islandLock(d) }));
+  const Wt = WATERS[tierOf(state.loc)]; if (Wt && ISLANDS.sea && ISLANDS.sea.areas[Wt.zone]) out.push({ dest: "sea", name: US.seaOut(ISLANDS.sea.areas[Wt.zone].name), h: SEA_ENTER_H, why: leaveLock() || seaZoneLock(Wt.zone) });   // out to the open water of your harbour's tier
+  return out;
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 // A curse with noLeave: "<island>" (Herd-Bound) keeps you from sailing away from that island.
 function leaveLock() { if (state.flags.ship_impounded) return US.impounded; return curseLeaveLock(); }
 function curseLeaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
 function sail(dest) {
-  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock() || state.flags.ship_stolen) return false;
+  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || leaveLock() || state.flags.ship_stolen) return false;
+  if (ISLANDS[dest].sea) return sailOut();   // dest "sea": out to your harbour's waters
+  if (islandLock(dest) || (ISLANDS[state.loc].sea && tierOf(dest) !== zoneTier(state.area))) return false;   // from open water only to islands of that tier
   log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", ISLANDS[dest].name));
   return startVoyage(dest, false);
 }
@@ -9571,8 +9773,8 @@ function sail(dest) {
 // you arrive on the dock, not aboard.
 const charterCost = dest => CHARTER_BASE + CHARTER_PER_H * seaHours(state.loc, dest);
 function charterOptions() {
-  if (!state.loc) return [];
-  return Object.keys(ISLANDS).filter(d => d !== state.loc && !ISLANDS[d].noCharter && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => { const cost = charterCost(d);
+  if (!state.loc || ISLANDS[state.loc].sea) return [];
+  return Object.keys(ISLANDS).filter(d => d !== state.loc && !ISLANDS[d].sea && !ISLANDS[d].noCharter && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => { const cost = charterCost(d);
     return { dest: d, name: ISLANDS[d].name, cost, h: CHARTER_WAIT_H + seaHours(state.loc, d), why: islandLock(d) || curseLeaveLock() || (state.player.coin < cost ? US.charterPoor : null) }; });
 }
 function charter(dest) {
@@ -9582,9 +9784,9 @@ function charter(dest) {
   advance(CHARTER_WAIT_H); return startVoyage(dest, true);
 }
 function startVoyage(dest, chartered) {
-  const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
+  const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2)), wt = voyageWaters(state.loc, dest, zoneTier(state.area));
   advance(first); state.turnCount++;
-  state.voyage = { from: state.loc, dest, rest: total - first, stage: 0, charter: !!chartered }; state.loc = null; state.hand = null; state.noAmbush = false; state.aboard = false;
+  state.voyage = { from: state.loc, dest, rest: total - first, stage: 0, charter: !!chartered, waters: wt }; state.loc = null; state.hand = null; state.noAmbush = false; state.aboard = false;
   if (rand() >= TRAVEL.eventChance) state.voyage.stage = 1;
   curHand();   // settles an uneventful voyage straight away
   return true;
@@ -9594,17 +9796,19 @@ function finishVoyage() {
   advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, !v.charter && !AUTO_LAND);
 }
 function quickSail(dest) {   // sail from the dock without boarding first
-  if (!ashore() || state.area !== ISLANDS[state.loc].dock || state.flags.ship_stolen) return false;
+  if (!ashore() || (state.area !== ISLANDS[state.loc].dock && !ISLANDS[state.loc].sea) || state.flags.ship_stolen) return false;   // open water: sail from any zone
   state.aboard = true; if (sail(dest)) return true; state.aboard = false; return false;
 }
-function moveTo(dest, aboard) {
-  state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
+function moveTo(dest, aboard, area) {   // area: a zone to land in (open water), else the island's dock
+  state.loc = dest; state.area = (area && ISLANDS[dest].areas[area] ? area : null) || ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
   log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest })); firstXp(dest, "island");
   Object.keys(state.thieves || {}).forEach(k => {
     const th = state.thieves[k];
+    if (ISLANDS[dest].sea) return;   // open water: nobody to meet
     if (rand() < 0.4) th.loc = pickThiefLoc();
     if (th.loc === dest) { th.seen++; state.thiefKey = k; log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*"); }
   });
+  bountyProgress();   // a bounty lead may be right here
 }
 function islandNotes() { return Object.keys(NOTES).filter(f => state.flags[f] && NOTES[f].at === state.loc).map(f => NOTES[f].text); }
 function eventBadges(id) {   // what a card promises, read off its data (shown on the card face)
@@ -10028,7 +10232,14 @@ const UI_STRINGS = {
   lookSwollen: "They hang full and aching, past their usual size, like [ballobj], and they want emptying.",
   lookSmooth: "Between your legs you are smooth, with no cock and no pussy and nothing to show where either would be.",
   lookRear: (tailed, w, loose) => `${tailed ? "Beneath your tail, tucked between" : "Tucked between"} your cheeks, sits a ${w} pucker${loose >= 4 ? ", pink and puffy at the rim, and it no longer quite closes" : loose >= 3 ? ", soft at the rim and a little swollen" : ", neat and closed"}.`,
-  noRelieveLust: (name, lust, max, need) => `Your ${name || "body"} is not interested yet; you are not worked up enough.`
+  noRelieveLust: (name, lust, max, need) => `Your ${name || "body"} is not interested yet; you are not worked up enough.`,
+  // bounties (src/bounty.js) and open ocean (src/world.js): PLACEHOLDER text for the Writer
+  bountyBoardLine: (title, reward) => `Read the bounty: ${title} (${reward} coin)`, bountyActiveLine: title => `Your contract: ${title}`, bountyBoardEmpty: "[placeholder] No other bounties are posted today.",
+  bountyAccepted: title => `[placeholder] You take the contract on ${title}.`, bountyLead: title => `[placeholder] A new lead on ${title}.`, bountyLeadDefault: "[placeholder] Ask around.", bountyHere: "[placeholder] They are here.",
+  bountyAbandoned: title => `[placeholder] You drop the contract on ${title}.`, bountyFull: "[placeholder] You are carrying all the contracts you can handle.",
+  bountyDone: { turnin: "[placeholder] You hand them over and are paid.", bribe: "[placeholder] They pay you to look the other way.", release: "[placeholder] You let them go." },
+  bountyConfront: name => `Confront ${name} (bounty)`, bountyCoin: n => `*+${n} coin.*`, bountyRepLine: (f, n) => `*${f}: ${n > 0 ? "+" : ""}${n} reputation.*`,
+  seaOut: name => `Sail out to ${name}`, seaOutHere: "[placeholder] open water", seaSleep: "Sleep aboard", seaUpgradeWhy: "[placeholder: your boat cannot handle those waters yet]"
 };
 const US = UI_STRINGS;
 
