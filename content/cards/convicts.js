@@ -9,7 +9,7 @@ FS.card("Squeal", { tags: ["Lust"], cd: 2, fx: [{ k: "skip" }, { k: "selfLust", 
 // Alyssa (fennec): hypnosis, teasing and her small paws.
 FS.card("Paw Tease", { tags: ["Lust"], fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust." });
 FS.card("Toe Curl", { tags: ["Lust", "Mental"], fx: [{ k: "lust", n: 6 }, { k: "mental", n: 4 }], text: "Apply 6 lust. Erode 4 Mental." });
-FS.card("Worship Me", { tags: ["Hypnosis"], cd: 3, fx: [{ k: "mental", n: 10 }, { k: "lust", n: 8 }], text: "Erode 10 Mental. Apply 8 lust. Cooldown 3." });
+FS.card("Worship Me!", { tags: ["Hypnosis"], cd: 3, fx: [{ k: "mental", n: 10 }, { k: "lust", n: 8 }], text: "Erode 10 Mental. Apply 8 lust. Cooldown 3." });
 FS.card("Flick of the Tail", { tags: ["Lust", "Defence"], fx: [{ k: "lust", n: 7 }, { k: "block", n: 4 }], text: "Apply 7 lust. Gain 4 block." });
 // Mudge (gnoll): big swingy hits, and cards that trade your Wit for Might for good. Below a Wit line, some cards come up as Belch or Ball Scratch instead (dumbAs).
 FS.card("Gnoll Haymaker", { tags: ["Physical"], fx: [{ k: "dmg", n: 18, chance: 0.5 }], text: "Deal 18 damage, half the time." });

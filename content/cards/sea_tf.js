@@ -12,4 +12,4 @@ FS.card("Slip Through", { sp: "eel", fx: [{ k: "block", n: 6 }, { k: "skip" }], 
 FS.card("Tusk Jab", { sp: "walrus", fx: [{ k: "dmg", n: 11 }], text: "[placeholder] Deal 11 damage." });
 FS.card("Tusk Bellow", { sp: "walrus", fx: [{ k: "block", n: 5 }, { k: "weaken" }], text: "[placeholder] Gain 5 block. The target's next attack deals half." });
 FS.card("Haul Out", { sp: "walrus", cd: 2, fx: [{ k: "block", n: 12 }, { k: "heal", n: 3 }], text: "[placeholder] Gain 12 block. Heal 3. Cooldown 2." });
-FS.card("Beach Slam", { sp: "walrus", fx: [{ k: "dmg", n: 10 }, { k: "block", n: 5 }, { k: "selfLust", n: 2 }], text: "[placeholder] Deal 10 damage. Gain 5 block. Gain 2 lust." });
+FS.card("Body Slam", { sp: "walrus", fx: [{ k: "dmg", n: 10 }, { k: "block", n: 5 }, { k: "selfLust", n: 2 }], text: "[placeholder] Deal 10 damage. Gain 5 block. Gain 2 lust." });
