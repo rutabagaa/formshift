@@ -141,7 +141,7 @@ function rest() {   // wait: costs hours and heals a little; the hours roll new 
 const REST_HOURS = 2;
 function waitHour() {   // the card view's corner button: let an hour pass (new cards may turn up); no healing, no scene
   const h0 = curHand(); if (!(h0 && h0.kind === "events" && !state.voyage)) return false;
-  state.hand = null; state.turnCount++; advance(1); log("*You wait an hour.*"); quietLine(); return true;
+  state.hand = null; state.turnCount++; advance(1); logSys("*You wait an hour.*"); quietLine(); return true;
 }
 function goArea(id) {
   if (!ashore()) return false;
@@ -172,7 +172,12 @@ function lookAround() {   // the area's full desc again, no time (any island)
   if (!ashore()) return false;
   log(prose(ISLANDS[state.loc].areas[state.area].desc)); return true;
 }
-const curServices = () => { const I = ISLANDS[state.loc], A = I && I.areas[state.area]; return (A && A.services) || (I ? I.services : []); };   // a sub-area's own services, else the island's
+const curServices = () => {   // Here: this area's list, plus island services marked everywhere (or pinned to this area)
+  if (!state.loc) return [];
+  const I = ISLANDS[state.loc], A = I && I.areas[state.area];
+  const local = (A && A.services) || [], island = (I && I.services) || [];
+  return local.concat(island.filter(s => s.everywhere || s.area === state.area));
+};
 function serviceActions() {
   if (!state.loc || state.sentence) return [];
   const I = ISLANDS[state.loc], out = [];

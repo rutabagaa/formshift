@@ -51,7 +51,7 @@ FS.areas("perryn", {
   southern_docks: { name: "Southern Docks", dock: true, danger: "safe",
     desc: `[placeholder: first visit and Look around]`, brief: `[placeholder: revisits]`,
     links: { market_street: true, underdock: true, fishery: { h: 2, oneway: true } },   // true: no set time; a number or h: set hours
-    services: [ ... ] },             // optional; falls back to the island's services
+    services: [ ... ] },             // this area's Here list (right menu). Island services appear here only if everywhere: true
   underdock: { name: "Underdock", danger: "dangerous", desc: `...`,
     encounters: { list: [{ enemy: "rat_thug", w: 2 }] },   // chance defaults from DANGER (rough 0.25, dangerous 0.45)
     lock: { cond: { flag: "x" }, why: `[placeholder: shown on the greyed button; prose tags work]` },
@@ -201,7 +201,7 @@ Demon's Brand = `lustTakenVs_demon` + `lustTakenTag_Hex` + `cardBonus_Demon`.
 
 ## (f) Hover lore
 
-Mark any prose or UI text with `{{Name}}`, or `{{Name|shown words}}`. It renders dotted and coloured. Hovering it, or tapping it on a phone, shows the glossary text. Entries are data: `FS.lore("Name", { text, aka: ["other spelling"] })` in `content/lore/lore.js`. The lint fails on a mark that names no entry. Placeholders so far: St. Angus, Hollis Farm, Temperance Flock, Crown Maritime Company, Corruption, Pencreak.
+Mark any prose or UI text with `{{Name}}`, or `{{Name|shown words}}`. It renders dotted and coloured. Hovering it, or tapping it on a phone, shows the glossary text. Use it where a lore term helps, sparingly, not on every proper noun. Entries are data: `FS.lore("Name", { text, aka: ["other spelling"] })` in `content/lore/lore.js`. The lint fails on a mark that names no entry. Placeholders so far: St. Angus, Hollis Farm, Temperance Flock, Crown Maritime Company, Corruption, Pencreak.
 
 ## Pace and copy
 
@@ -330,7 +330,7 @@ The convicts: `convict_goblin` Trixie, `convict_fennec` Alyssa, `convict_gnoll` 
 
 `[name]`: the name people call you, i.e. the name your current body is known by (`bodyName`: a convict's, or your own, stamped on your body when a thief takes it), else your own. Use it for NPC speech. `[truename]`: your own name, whatever body you're in. Use it for records (the Wall of Tributes, ledgers, the journal). The sheet shows only the perceived name; Records keep the true name, plus "People here know you as Trixie."
 NPCs call you by the body's name. On the first node of a talk, a "Correct them" choice appears (fx `correctName`). After that, `[name]` with that NPC is your true name, unless the NPC has `stubbornName: true`. Lines: NPC `nameFixedSay` / `nameStubbornSay`. Conds `misnamed`, `npcKnowsName`. Prose `[if misnamed]`, `[if knowsname]`, `[if knowsname:<npc>]`.
-NPC field `unknownName`: the sidebar name until you have talked to them once.
+NPC field `unknownName`: the name shown (sidebar, speaker label, `[npcname]`) until `{ k: "learnName", npc }` (sets `rec.named`, or the NPC's `knownFlag` when using `trueName`). Talking is not enough. Put `learnName` on the line that introduces the name. `intro` / first-meet text must not hardcode the personal name.
 
 ## Saves
 
@@ -346,7 +346,7 @@ Main menu: full-window screen (`#mainMenu`, src/menu.js); arrows / Enter / Esc.
 
 NPC field `unlock: "<event id or flag>"`. The NPC stays off the sidebar until fx `{ k: "unlockNpc", id }` runs (or that flag is set). Fx `{ k: "loseNpc", id }` loses them for the run. Conds `npcUnlocked: id`, `npcLost: id`, and a generic `not: { cond }`.
 Event field `meets: "<npc>"`: the event stops being dealt once that NPC is unlocked or lost.
-Island and area services take `area` (only in that sub-area) and `cond` (hidden when unmet). Krayne's Crown business stays open as `svc_harbour_office` while he is locked or lost.
+Each area declares its own Here list (`services: [{ text, scene, h, cond, reqs }]`). Island `services` are not a fallback: they appear in every area only with `everywhere: true`, or in one area with `area: "<id>"`. Krayne's Crown business is a Southern Docks service (`svc_harbour_office`) while he is locked or lost.
 
 ## Size categories, body numbers and capacity
 
@@ -423,7 +423,7 @@ All in `src/places.js` plus the fields below. Placeholder text everywhere; no ne
 
 **Event pools.** New event fields: `once: true` (any rarity: drops out for good once picked), `weather: [..]`, `boost: [{ cond, mult }]` (weight x mult while the cond holds; use `weather`, `flag`, `wanted`, `repGte`, `tod`...). Every picked event also sets flag `seen_<id>` (cond `flag: "seen_p_x"` to react to what you have seen). Already there: `time`, `cond`, `cooldown`, `unique`, `hours`/`days` (fixed cards).
 
-**Flavour.** Area field `flavour` and island field `flavour`: a list of `"text"` or `{ text, tod, weather, cond }`. Used for quiet moments (waiting, resting, a failed explore, an empty table) instead of repeating events; `FLAVOUR_CHANCE` of a wait or rest logs one.
+**Flavour.** Area field `flavour` and island field `flavour`: a list of `"text"` or `{ text, tod, weather, cond }`. Templates may use `{gull|cormorant|kite}` (one word is picked), plus `{tod}` and `{weather}`. Used for quiet moments (waiting, resting, a failed explore, an empty table); `FLAVOUR_CHANCE` (~0.18) of a wait or rest logs one, always in the small muted time-pass style (`logSys`).
 
 **Who is around.** NPC `schedule` (see the NPC file) already says where they are by time of day. The Actions panel (classic) and PEOPLE (PC-98) now also list the NPCs you have met who are elsewhere on the island now, with where (`npcAround`). The map shows them against their place. Krayne is at the docks by day and on Market Street in the evening.
 

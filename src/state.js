@@ -271,6 +271,10 @@ const MIGRATIONS = [
     saveBodies(s).forEach(c => { const hit = swap[c.parts && c.parts.head]; if (!hit) return;
       c.parts.head = hit[0]; c.traits = c.traits || []; if (!c.traits.includes(hit[1])) c.traits.push(hit[1]); });
     return s; } },
+  { from: 40, note: "v0.24: NPC names stay hidden until learnName (rec.named / knownFlag); talking no longer reveals them. Existing conversations keep the names already seen.",
+    run(s) {
+      Object.keys(s.npcs || {}).forEach(id => { const r = s.npcs[id]; if (r && r.talks) r.named = true; });
+      return s; } },
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // LEGACY (migration 29 only, old-shape bodies): the v0.13 body numbers and their defaults. validate uses fixOrgans.

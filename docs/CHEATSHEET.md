@@ -20,6 +20,7 @@ To try a new scene or event quickly, open the built file, turn on Settings > Dev
 
 With `OPENROUTER_API_KEY` set in the environment (never put the key in the repo), run `scripts/ai.sh "<instruction>" file1 file2...` from the project folder.
 Only the named files are editable; this cheat sheet is always read-only context.
+`scripts/ai.sh` also prepends a reminder to mark lore terms with hover text, sparingly (`{{Name}}` or `{{Name|shown words}}`).
 Default model: `openrouter/deepseek/deepseek-v4-pro` (~$0.86/$1.52 per million input/output tokens). Cheaper fallback (repo map and commit messages): `openrouter/deepseek/deepseek-v4-flash` (~$0.09/$0.18). Settings: `.aider.conf.yml`.
 
 
@@ -84,6 +85,8 @@ FS.npc("perryn_local", { name: "Ned Pike", unknownName: "Skewer seller", pro: "h
     schedule: [{ at: "perryn:market_street", tod: ["morning", "afternoon"] }] });
 ```
 
+**Names stay hidden until they are learned.** Give the NPC an `unknownName` (what the sidebar, speaker label, and `[npcname]` / `[Npcname]` show, e.g. `"Otterfolk sailor"`). Set the name with `{ k: "learnName", npc }` on the line that actually introduces it (a meet scene, a spoken "I'm Ned.", or Rughar's `knownFlag` / `trueName` pattern). Talking is not enough, and first-meet `intro` / `look` must not hardcode the personal name. `npcName(id)` is the same string the tag uses.
+
 ### Card — `content/cards/<group>.js`
 
 Cards are grouped in a few files (for example `base.js`). Add yours to a fitting file, or start a new one in that folder. From `content/cards/base.js`:
@@ -145,11 +148,13 @@ FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hard
 
 **In prose.** `[he]` `[him]` `[his]` `[hers]` `[himself]` (write `[He]` to capitalise). `[name]` is the name people call you; `[truename]` is always yours. `[height]` / `[size]` (a size word) `[race]`. Body sizes in prose are always words (`[cockadj]` `[girthadj]` `[bustadj]` `[bellyadj]` `[vdepth]`), never numbers. `[if cock]` `[if pussy]` `[if tailed]` `[if female]` and other body tags, closed with `[/if]`; `[else]` is allowed. `[npcname]` `[npche]` `[npchim]` `[npchis]`. `[pick]one[|]or the other[/pick]`. Time: `[if night]`, `[if day]`.
 
+**Hover lore.** Mark a glossary term with `{{Name}}` or `{{Name|shown words}}` (entries in `content/lore/`, `FS.lore`). It renders dotted; hover or tap shows the entry. Use it where a lore term helps, sparingly, not on every proper noun.
+
 Player-body details must use a tag or an `[if]`; do not hardcode green skin, paws, a pussy, and so on. The compact list, the forced-form exception, and a paste-ready briefing for a drafting model are in [BODY_TAGS.md](BODY_TAGS.md).
 
 **On a choice, `cond`.** `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `status`. Size and capacity: `size` / `sizeGte` / `biggerThanNpc`, `fits` / `fitsStretch` / `tooBig` (+ `npcFits` ...), hole `"vag" | "ass" | "mouth"`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 60 }` with `pass` and `fail` blocks.
 
-**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 5 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Curses: `{ k: "curse", id: "Musk Aura" }` or `pool: [..]`; cond `blocked: "relieve"`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_TAGS.md](BODY_TAGS.md). NPC / enemy `size` and `nums` (absolute inches) drive Compare.
+**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 5 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "learnName", npc }` (or `npc: "otter_deckhand"`) reveals that NPC's name. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Curses: `{ k: "curse", id: "Musk Aura" }` or `pool: [..]`; cond `blocked: "relieve"`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_TAGS.md](BODY_TAGS.md). NPC / enemy `size` and `nums` (absolute inches) drive Compare.
 
 The rest of the tags, conds and effects are in [FORMATS.md](FORMATS.md).
 
@@ -158,6 +163,7 @@ The rest of the tags, conds and effects are in [FORMATS.md](FORMATS.md).
 You do not need to send the whole project. One feature per ask is enough, and cheaper.
 
 - Name the exact files to open, for example `content/events/perryn/meet_ned.js` and `content/npcs/perryn_local.js`.
+- Where a lore term helps, mark it with `{{Name}}` or `{{Name|shown words}}`, sparingly.
 - Paste one short example of the thing you want more of, or point at that file.
 - Say what should happen in plain language, and where the player finds it (island, area, time of day).
 - For new prose, a cheaper writing assistant is enough. Save a stronger coding assistant for new mechanics.
@@ -190,8 +196,8 @@ XP: `gainXp`, `gainXpOnce`, `firstXp` (`src/player.js`; `XP_FIRST` in constants;
 
 1. **The place.** In the island's areas (`content/areas/<island>.js` for Perryn, else `areas:` in `content/islands/<island>.js`) add `my_place: { name, desc, brief, danger, landmark: true, discover: { from: ["some_area"], cond }, found: `...`, flavour: [...] }`. Drop `landmark` / `discover` for an always-open area and give it `links` from a neighbour instead (Perryn style; other islands reach every area for free).
 2. **Make it findable.** Explore finds it from the `from` areas. Or add a rumour (`content/rumours/<island>.js`, `fx: [{ k: "discover", area: "my_place", island: "<island>" }]`), or an event fx `discover`.
-3. **Give it things to do.** Events: a file `content/events/<island>/<id>.js` with `at: "<island>", area: "my_place"` (the file name must be the event id). Services: `services: [{ text, scene, h, area: "my_place" }]` on the area or island. People: an NPC `schedule: [{ at: "<island>:my_place", tod: [...] }]`.
-4. **Texture.** `flavour` lines (with `tod` / `weather`), `weather: [..]` or `boost: [{ cond, mult }]` on events, `once: true` for one-offs.
+3. **Give it things to do.** Events: a file `content/events/<island>/<id>.js` with `at: "<island>", area: "my_place"` (the file name must be the event id). **Here** (right-menu) services belong on the *area*: `services: [{ text, scene, h, cond, reqs }]`. Island `services` appear in every area only with `everywhere: true` (or `area: "my_place"` to pin one). There is no fallback to the whole island's list. People: an NPC `schedule: [{ at: "<island>:my_place", tod: [...] }]`.
+4. **Texture.** `flavour` lines (with `tod` / `weather`, and optional `{gull|cormorant|kite}`, `{tod}`, `{weather}` word picks). A wait or rest only logs one about 18% of the time, in the small muted time-pass style. `weather: [..]` or `boost: [{ cond, mult }]` on events, `once: true` for one-offs.
 5. **Check.** `node scripts/build.js` (lint runs first). Add the file to the file map below if new.
 
 ## File map

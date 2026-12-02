@@ -18,11 +18,20 @@ function curScope() {
   return SCOPE || {};
 }
 const npcDef = id => (id && (NPCS[id] || ENEMIES[id])) || null;
-// The name shown: npc fields trueName + knownFlag swap it in once the flag is set (Rughar is "Buff orc" until he names himself).
-// unknownName: what you see (sidebar, speaker label) until you've talked to them once (Tam is "Otterfolk sailor" until then).
+// The name shown: unknownName (or name, when trueName + knownFlag) until the name is learned; then name, or trueName.
+// Learning: fx { k: "learnName", npc } sets rec.named, or the NPC's knownFlag (Rughar). Talking is not enough.
+const nameKnown = id => { const d = npcDef(id); if (!d) return false;
+  if (d.knownFlag) return !!(state && state.flags[d.knownFlag]);
+  if (state && state.npcs && state.npcs[id] && state.npcs[id].named) return true;
+  return !d.unknownName; };
 const npcName = id => { const d = npcDef(id); if (!d) return "someone";
-  if (d.trueName && d.knownFlag) return state && state.flags[d.knownFlag] ? d.trueName : d.name;
-  return d.unknownName && NPCS[id] && !(state && state.npcs && state.npcs[id] && state.npcs[id].talks) ? d.unknownName : d.name; };
+  if (d.trueName && d.knownFlag) return nameKnown(id) ? d.trueName : d.name;
+  return d.unknownName && !nameKnown(id) ? d.unknownName : d.name; };
+function learnNpcName(id) {
+  const d = npcDef(id); if (!d) return;
+  if (d.knownFlag) { state.flags = state.flags || {}; state.flags[d.knownFlag] = true; }
+  else if (NPCS[id]) npcRec(id).named = true;
+}
 // Being called by your body's name (see [name]): correcting an NPC sets rec.nameFix = { as: the body name you corrected, ok }. ok is false for a stubbornName NPC.
 const npcKnowsYou = id => { if (!id || !NPCS[id] || !state.npcs[id]) return false; const f = state.npcs[id].nameFix; return !!(f && f.ok && f.as === perceivedName(state.player)); };
 const misnamed = () => { const a = perceivedName(state.player), b = trueName(); return !!(a && b && a !== b); };

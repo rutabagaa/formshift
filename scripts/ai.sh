@@ -50,4 +50,9 @@ if [[ ${#files[@]} -eq 0 ]]; then
   exit 1
 fi
 
-exec aider --message "$instruction" --yes-always "${files[@]}" ${extra:+"${extra[@]}"}
+# Always give the cheat sheet as read-only context, and remind the model about hover lore.
+instruction="Use {{Name}} or {{Name|shown words}} hover lore for lore terms where it fits, sparingly. Do not mark every proper noun.
+
+${instruction}"
+
+exec aider --read docs/CHEATSHEET.md --message "$instruction" --yes-always "${files[@]}" ${extra:+"${extra[@]}"}

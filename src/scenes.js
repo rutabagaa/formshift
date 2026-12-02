@@ -13,7 +13,7 @@ function runScene(id, src, chain) {   // chain: a follow-on scene of the same ev
   const v = pickVariant(base), s = sceneDef(id, v), sc = sceneScope(id);
   if (sc || !chain) SCOPE = sc;   // who the scene is about (see curScope); a chained scene with none of its own keeps the last one
   if (sc && sc.npc && !chain && NPCS[sc.npc]) meetNpc(sc.npc);   // form memory (src/npc.js)
-  if (s.text) log(prose(s.text, { id: "scene:" + id }));
+  if (s.text) { const line = prose(s.text, { id: "scene:" + id }); if (s.sys) logSys("*" + line + "*"); else log(line); }
   state.mode = "explore"; state.scene = null;
   applyFx(s.fx || [], src === "loss" ? "loss" : "auto");
   if (state.mode === "explore" && s.choices && s.choices.length) { state.mode = "scene"; state.scene = { id, v }; if (!chain && /^ev_/.test(id)) drunkAutoChoice(); }
@@ -193,6 +193,7 @@ function applyFx(list, src) {
       case "stocksReport": { const cv = stocksPrisoner(); if (cv) state.flags["stocks_reported_" + cv] = true; stocksEndStint(); break; }   // flag stocks_reported_<npc>
       case "stocksDecline": stocksEndStint(); break;
       case "unlockNpc": unlockNpc(f.id); break;   // they join the sidebar
+      case "learnName": learnNpcName(npcOf(f.npc != null ? f.npc : f.id)); break;   // { k: "learnName", npc }: show their real name from now on
       case "loseNpc": loseNpc(f.id); break;   // gone for this run
       case "shipReport": if (state.flags.ship_stolen && !state.shipRecoverAt) state.shipRecoverAt = state.clock + 24 * SHIP_RECOVER_DAYS; break;   // the harbour office will bring your ship in
       case "bred": bodyBred(p); break;   // a breeder body (Trixie trait bred): softens the libido; sometimes it takes

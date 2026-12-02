@@ -24,7 +24,7 @@ function explore() {   // costs EXPLORE_HOURS; EXPLORE_FIND chance to find one (
   state.hand = null; state.turnCount++; advance(EXPLORE_HOURS);
   const key = state.loc + ":" + state.area, ex = (state.explored = state.explored || {}), miss = ex[key] || 0;
   if (rand() < EXPLORE_FIND || miss >= EXPLORE_PITY) { ex[key] = 0; discover(weightedPick(c.map(a => ({ id: a, w: ISLANDS[state.loc].areas[a].discover.w || 1 }))).id); }
-  else { ex[key] = miss + 1; log(US.exploreNothing + " " + (flavourLine() || "")); }
+  else { ex[key] = miss + 1; const f = flavourLine(); logSys("*" + (US.exploreNothing + (f ? " " + f : "")) + "*"); }
   return true;
 }
 // Extra places you can walk to besides the links: every found landmark, and (from a landmark) the dock and every hub area. Hours: the landmark's travelH, else LANDMARK_TRAVEL_H.
@@ -35,14 +35,25 @@ function directTargets() {
   return out;
 }
 // ---- ambient flavour: short lines for a quiet moment (waiting, resting, an empty table, a failed explore). Area field flavour, then the island's. Entry: "text" or { text, tod, weather, cond }.
+// Templates may use {gull|cormorant|kite} (one word is picked), plus {tod} and {weather}.
+function flavourFill(s, stable, salt) {
+  let n = 0;
+  s = String(s).replace(/\{([^{}|]+(?:\|[^{}|]+)+)\}/g, (_, inner) => {
+    const parts = inner.split("|"), k = stable ? Math.floor(hashStr((salt || "") + ":" + n++) * parts.length) % parts.length : randInt(parts.length);
+    return parts[k];
+  });
+  return s.replace(/\{tod\}/g, todNow()).replace(/\{weather\}/g, (WEATHER[weatherNow()] || weatherNow()));
+}
 function flavourLine(stable) {
   if (!state.loc || state.voyage) return ""; const I = ISLANDS[state.loc], A = I.areas[state.area] || {};
   const L = [].concat(A.flavour || [], I.flavour || []).filter(e => typeof e === "string" || ((!e.tod || e.tod.includes(todNow())) && (!e.weather || [].concat(e.weather).includes(weatherNow())) && checkCond(e.cond)));
   if (!L.length) return ""; let i = stable ? Math.floor(hashStr(state.loc + state.area + state.clock) * L.length) : randInt(L.length);
   if (!stable && L.length > 1 && L[i] === state.lastFlavour) i = (i + 1) % L.length;
-  const e = L[i]; if (!stable) state.lastFlavour = e; return prose(typeof e === "string" ? e : e.text);
+  const e = L[i]; if (!stable) state.lastFlavour = e;
+  const raw = typeof e === "string" ? e : e.text, salt = state.loc + ":" + state.area + ":" + state.clock + ":" + i;
+  return prose(flavourFill(raw, !!stable, salt));
 }
-const quietLine = () => { if (rand() < FLAVOUR_CHANCE) { const f = flavourLine(); if (f) log("*" + f + "*"); } };
+const quietLine = () => { if (rand() < FLAVOUR_CHANCE) { const f = flavourLine(); if (f) logSys("*" + f + "*"); } };
 // ---- who is around: NPCs with a schedule that are on this island now (and, for the ones you have met, where)
 function npcAround() {
   if (!state.loc || state.voyage) return [];

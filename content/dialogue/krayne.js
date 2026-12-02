@@ -4,7 +4,7 @@ FS.dialogue("krayne", {
     nodes: {
       hello: { say: `He looks up from his ledger, over a pair of tiny round spectacles. "Hm. Yes. Name, vessel, and purpose, if you please."[if firstvisit] He finds the page with a long, ink-stained finger and writes you in. "Twenty-eighth. Hm. Yes."[/if]`, again: `"Something else?"`,
         choices: [
-          { text: "\"There's an island to the east. What's on it?\"", once: true, fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "flag", f: "heard_dragons" }], next: "tsuzumi" },
+          { text: "\"There's an island to the east. What's on it?\"", once: true, fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "flag", f: "heard_dragons" }, { k: "learnName", npc: "nuki" }], next: "tsuzumi" },
           { text: "\"Where do the cattle barges sail from?\"", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
           { text: "\"Where did that dragon come from?\"", once: true, cond: { flag: "heard_dragons" }, ifUnmet: "hide", fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }], next: "scalefall" },
           { text: "\"What became of the other tributes?\"", next: "tributes" },

@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 40;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 41;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -403,7 +403,7 @@ const WEATHER = { clear: "clear", overcast: "overcast", rain: "rain", fog: "fog"
 const WEATHER_DEFAULT = { clear: 5, overcast: 3, rain: 2, fog: 1, storm: 0.5 }, WEATHER_BLOCK_H = 6;
 const EXPLORE_HOURS = 2, EXPLORE_FIND = 0.55, EXPLORE_PITY = 2;   // an explore finds a landmark 55% of the time, and always after 2 misses in the same place
 const LANDMARK_TRAVEL_H = 1;   // hours to walk to a found landmark directly (area field travelH overrides)
-const FLAVOUR_CHANCE = 0.6, BOARD_MAX = 4;   // a quiet moment logs an ambient line 60% of the time; the notice board posts at most 4 unread rumours a day
+const FLAVOUR_CHANCE = 0.18, BOARD_MAX = 4;   // a quiet wait or rest logs an ambient line ~18% of the time; the notice board posts at most 4 unread rumours a day
 const CARD_PITY = 1.6;   // an area with an empty table rolls its draw chance x this (so waiting is not a dead end); a brand-new area always opens with one card if any is eligible
 const AUTO_LAND = true;   // arriving on your own ship puts you on the dock, not aboard (Board your ship is one click away)
 // Gambling (Phase C, content/games/): the odds are shown in words, never numbers. A table's chance is its base + a stat bonus + a streak bonus (see betChance in src/scenes.js).

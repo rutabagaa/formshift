@@ -5,7 +5,7 @@ FS.dialogue("otter_deckhand", {
   bar: { label: "Buy the otter a drink", start: "hello",
     end: { fx: [{ k: "mental", n: 1 }], next: "otter_bar_end" },
     nodes: {
-      hello: { narr: `[if evening]The bar on Market Street is low and loud and smells of spilt grog, and Tam has the stool at the very end of it, with his tail curled round the leg[else]Tam fishes two bottles of grog out of a bucket of seawater, tosses you one, and kicks a crate over for you to sit on, his tail flicking against the planks[/if].`,
+      hello: { narr: `[if evening]The bar on Market Street is low and loud and smells of spilt grog, and [npcname] has the stool at the very end of it, with his tail curled round the leg[else][Npcname] fishes two bottles of grog out of a bucket of seawater, tosses you one, and kicks a crate over for you to sit on, his tail flicking against the planks[/if].`,
         say: `"There you are! Sit, sit."[if wants] He gives you a slow look up and down, and doesn't bother hiding it. "Better company than the fish, at any rate."[/if][if formchanged] Then he squints at you. "Here, you look different. Did you do something with your... everything?"[/if][if prejfirst] His eyes catch on your [prejtag] bits, and his whiskers twitch. "That's, uh. New. Right."[/if]`,
         again: `He takes a long pull of his grog. "Go on, then."`,
         interject: [{ cond: { anyOf: [{ corrGte: 20 }, { curse: "Hair Trigger" }, { flag: "pig_hexed" }] }, who: "Something below your belt",

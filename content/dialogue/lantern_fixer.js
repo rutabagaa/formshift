@@ -1,6 +1,7 @@
 // The Lantern Guild fixer (placeholder text and name: Writer fills it in).
 FS.dialogue("lantern_fixer", {
   deal: { label: "Talk to the fixer", start: "hello",
+    end: { fx: [{ k: "learnName" }] },   // name is a placeholder; no line actually introduces it
     nodes: {
       hello: { say: `"You're new." It isn't a question. "New's fine. New doesn't owe anybody yet." She tips her head at the lantern. "If you're after work, I might have some, now and then. If you're after trouble, you've found the right bridge."`, again: `"What else?"`,
         choices: [

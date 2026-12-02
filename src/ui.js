@@ -99,6 +99,7 @@ function logLine(m, cls) {
   if (k) return `<p class="tl ${k[1] === US.youName ? "you" : "npc"}${cls}"><span class="who">${esc(k[1])}</span>${esc(US.sep)}${fmt(k[2])}</p>`;
   k = VOICE.exec(m);
   if (k) return `<p class="tl voice${cls}"><span class="who">${esc(k[1])}</span>${esc(US.sep)}<em>${fmt(k[2])}</em></p>`;
+  if (m.charAt(0) === "~") return `<p class="sys${cls}">${fmt(m.slice(1))}</p>`;
   return `<p class="${m.charAt(0) === "*" && m.length < 90 ? "sys" : ""}${cls}">${fmt(m)}</p>`;
 }
 // Auto-scroll: any new text (or a new set of choices) snaps the view to the bottom; a re-render with nothing new keeps where you scrolled to.
