@@ -313,17 +313,31 @@ const PLAN_FLAG_SET = new Set(PLAN_FLAGS);
 const SWAP_SCENARIOS = ["en_gift", "merrin_trick", "kind_wreck"];
 // Pregnancy (docs/BODY_SYSTEM.md "Pregnancy"): c.preg = { kind: "live" | "eggs", by, hours, stage } lives on the BODY (a swap key), so it travels with the body.
 // hours = how long the timeline runs (PLACEHOLDER numbers). stages: `at` = fraction of the timeline; `belly` = the [belly] tag while in that stage; `look` = a Look line; `log` = shown once on entering the stage
-// (your own body only). `scene` = the placeholder event fired when the timeline ends (your own body: queued; a stolen body: th.flags.pregDone = kind). All prose is [placeholder] for the Writer.
+// (your own body only). `scene` = the placeholder event fired when the timeline ends (your own body: queued; a stolen body: th.flags.pregDone = kind). Stage belly / look / log filled by Writer (swap drafts).
 const PREGNANCY = {
   live: { hours: 336, scene: "preg_birth", stages: [
-    { at: 0, id: "early", belly: "a small, tight roundness", look: "[placeholder] There is a small, tight roundness low on your belly.", log: "" },
-    { at: 0.3, id: "showing", belly: "a rounded belly", look: "[placeholder] Your belly is round and plainly pregnant.", log: "[placeholder] Your belly has begun to show." },
-    { at: 0.6, id: "round", belly: "a heavy, round belly", look: "[placeholder] Your belly is heavy and round, and something shifts inside it.", log: "[placeholder] Your belly is heavy now, and something moves in it." },
-    { at: 0.85, id: "heavy", belly: "a very heavy belly", look: "[placeholder] Your belly is huge and low, and you carry it with both hands.", log: "[placeholder] You are very near your time." } ] },
+    { at: 0, id: "early", belly: "a small, tight roundness",
+      look: "There is [belly] low on you, easy to miss until your [hand] finds it.",
+      log: "" },
+    { at: 0.3, id: "showing", belly: "a rounded belly",
+      look: "You carry [belly] now, warm and plain to see. [if tailed]Your [tail] has learned to make room for it.[/if] [if winged]Your [wings] sit a little higher when you stand.[/if]",
+      log: "Your belly has begun to show, a soft curve you cannot quite hide." },
+    { at: 0.6, id: "round", belly: "a heavy, round belly",
+      look: "You sit with [belly] filling your lap, tight and restless, and something turns in it when you breathe. [if breasts]Your [chest] sits high and tender above it.[/if]",
+      log: "Your belly is heavy now, and something moves in it." },
+    { at: 0.85, id: "heavy", belly: "a very heavy belly",
+      look: "You carry [belly], hanging low and huge, and your [legs] stand a little apart to make room for it. You keep a [hand] under it when you walk. [if breasts]Your [chest] is full and sore against the top of it.[/if]",
+      log: "You are very near your time; your belly is low and heavy, and it will not be long." } ] },
   eggs: { hours: 168, scene: "preg_lay", stages: [
-    { at: 0, id: "early", belly: "a small, tight roundness", look: "[placeholder] There is a small, tight roundness low on your belly, a clutch of eggs.", log: "" },
-    { at: 0.4, id: "full", belly: "a belly full of eggs", look: "[placeholder] Your belly is round and full of eggs.", log: "[placeholder] The eggs have grown; your belly is round with them." },
-    { at: 0.8, id: "heavy", belly: "a belly heavy with eggs", look: "[placeholder] Your belly is heavy and tight with eggs, ready.", log: "[placeholder] The eggs are ready; you will have to lay them soon." } ] }
+    { at: 0, id: "early", belly: "a small, tight roundness",
+      look: "There is [belly] low on you, a close, clustered weight rather than a single swell.",
+      log: "" },
+    { at: 0.4, id: "full", belly: "a belly full of eggs",
+      look: "You carry [belly], firm and smooth, and the shapes of them sit close together under your [hand]. [if tailed]Your [tail] rides a little high to clear the new curve.[/if] [if winged]Your [wings] shift when you stoop.[/if]",
+      log: "The eggs have grown; your belly is round and firm with them." },
+    { at: 0.8, id: "heavy", belly: "a belly heavy with eggs",
+      look: "You carry [belly], tight, low, packed and ready, and when you press gently with your [hands] you can feel each one. [if breasts]Your [chest] is tender above the weight of them.[/if]",
+      log: "The eggs are ready; you will have to lay them soon." } ] }
 };
 // OPEN OCEAN (docs/WORLD.md "Open ocean"): the "sea" island (content/islands/sea.js) has one zone per waters tier. THE one place that maps tiers, zones and islands:
 //   zone = the sea island's zone for that tier; islands = the islands TAGGED with the tier (list, or "*" = every island not named in another tier). A harbour sails out to the zone of its own island's tier;
