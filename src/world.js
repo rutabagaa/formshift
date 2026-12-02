@@ -293,7 +293,7 @@ function relieveWhy(c) {   // why you cannot masturbate right now (null if you c
   if (c.reliefLockUntil && state.clock < c.reliefLockUntil) return US.noRelieveBody;   // a body trait (reliefLock) shut it off for a while
   const need = Math.ceil(maxLust(c) * MASTURBATE_MIN_PCT); if (c.lust >= need) return null;
   const g = cockOf(c) ? organName("cock", cockOf(c).type) : pussyOf(c) ? organName("pussy", pussyOf(c).type) : "";
-  return `(placeholder: your ${g || "body"} is not interested yet. Lust ${Math.round(c.lust)} of ${maxLust(c)}, you need ${need}.)`;
+  return US.noRelieveLust(g, Math.round(c.lust), maxLust(c), need);
 }
 function doRelieve() {
   if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush()) || relieveWhy(state.player)) return false;

@@ -168,6 +168,16 @@ const UI_STRINGS = {
     confirmYes: "Yes, this is me",
     namePh: "Name",
     noRecord: "No record yet. Finish creating your character."
-  }
+  },
+  // Appearance / relief lines moved out of src/prose.js describeBody and src/world.js (Writer fills these).
+  lookRows: "(placeholder) Below them sit [rowcount] rows of breasts in all.",
+  lookBelly: "(placeholder) Your belly is [bellyadj] and shows it. ",
+  lookUsed: "(placeholder) Whoever has been in you has left you [vloose] and used to it. ",
+  lookCocks: "(placeholder) Beside it hang the rest of your [cocks].",
+  lookBalls: "(placeholder) Under it hang your [ballcount] balls, the size of [ballobj].",
+  lookSwollen: "(placeholder) They are swollen and full, heavier than they should be.",
+  lookSmooth: "(placeholder) Between your legs you are smooth and featureless.",
+  lookRear: (tailed, w, loose) => `(placeholder) ${tailed ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${loose >= 4 ? " that no longer quite closes, pink and puffy at the rim" : loose >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`,
+  noRelieveLust: (name, lust, max, need) => `(placeholder: your ${name || "body"} is not interested yet. Lust ${lust} of ${max}, you need ${need}.)`
 };
 const US = UI_STRINGS;

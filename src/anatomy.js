@@ -99,6 +99,8 @@ const analLoose = c => (organsOf(c).anus || {}).loose || 1;
 const biggestCock = c => cocksOf(c).reduce((a, k) => (!a || k.len > a.len ? k : a), null);
 const organDef = (kind, type) => (ORGANS[kind] && ORGANS[kind][type]) || null;
 const organName = (kind, type) => (organDef(kind, type) || {}).name || type || "";
+// A cock type covers balls in its own desc: set mentionsBalls: true, or wrap them in `[if balls]...[/if]` (the wrap is itself the flag). describeBody then skips US.lookBalls.
+const mentionsBalls = d => !!(d && (d.mentionsBalls || /\[if\s+balls\]/i.test(d.desc || "")));
 // "cock:bull" style references (flags such as retriever_took; hasTag "cock:bull" = any cock of that type)
 const organRefName = ref => { const [k, t] = String(ref || "").split(":"); return t ? organName(k, t) : ""; };
 const primaryOrganRef = c => (hasCock(c) ? "cock:" + cockOf(c).type : pussyOf(c) ? "pussy:" + pussyOf(c).type : "");
@@ -108,6 +110,15 @@ function sexWords(c) { const ks = cocksOf(c), out = [];
   Object.keys(byType).forEach(t => out.push(byType[t] > 1 ? `${countWord(byType[t])} ${organName("cock", t)}s` : organName("cock", t)));
   if (pussyOf(c)) out.push(organName("pussy", pussyOf(c).type)); return out.join(", ") || "nothing"; }
 const countWord = n => (["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n));
+// [cocks]: a per-type list in first-seen order, e.g. "an equine cock and a canine cock", "two equine cocks and a human cock". One cock of one type is just the name (same as [cock]).
+function cocksList(c) {
+  const counts = [], seen = {};
+  cocksOf(c).forEach(k => { if (seen[k.type] != null) counts[seen[k.type]].n++; else { seen[k.type] = counts.length; counts.push({ n: 1, name: organName("cock", k.type) }); } });
+  if (!counts.length) return "";
+  if (counts.length === 1 && counts[0].n === 1) return counts[0].name;
+  const bit = x => x.n === 1 ? `${/^[aeiou]/i.test(x.name) ? "an" : "a"} ${x.name}` : `${countWord(x.n)} ${x.name}s`;
+  return counts.map(bit).reduce((s, x, i, a) => s + (i === 0 ? "" : i === a.length - 1 ? " and " : ", ") + x, "");
+}
 function genderOf(c) { const k = hasCock(c), p = !!pussyOf(c); return k && p ? "herm" : k ? "male" : p ? "female" : "neuter"; }
 // Legacy two-way sex ("m" | "f") for orientation, pronoun defaults and foe sex: a pussy reads "f" (herms included), else "m". Prefer genderOf in new code.
 // Legacy two-way "sex" (m / f): one organ kind decides it; a herm or a body with neither goes by presentation (femOf). Attraction does NOT use this: it scores femOf.
@@ -141,18 +152,21 @@ const femWord = f => FEM_WORDS.find(r => f < r[0])[1];
 const femRange = (f, r) => !r || ((r.gte == null || f >= r.gte) && (r.gt == null || f > r.gt) && (r.lte == null || f <= r.lte) && (r.lt == null || f < r.lt));
 // ---- ball swell (an organ trait, balls.swell = { rate, reset, settle, stages }, reusable by any species / variant / effect):
 //   the balls gain `rate` inches of bonus per hour (balls.bonus, uncapped) until a climax; a climax makes `settle` of the bonus permanent (size) and loses `reset` of it (default all).
-//   stages: [{ at, text }] one-time lines as the bonus first passes `at` inches (balls.stage = how many were shown). Ticked from advance (player), reset from onClimax.
+//   stages: [{ at, first, again }] (legacy `text` = first). `first` on the first cycle this save, `again` after that (falls back to first). c.swellSeen is set on a climax-reset.
+//   Ticked from advance (player), reset from onClimax. balls.stage = how many stages were shown this cycle.
+const swellLine = (st, again) => (again && st.again) || st.first || st.text || "";
 function swellTick(c, h) {
   const B = ballsOf(c), S = B && B.swell; if (!S || !(h > 0)) return;
   B.bonus = (B.bonus || 0) + S.rate * h;
   const st = S.stages || []; let n = B.stage || 0;
-  while (n < st.length && B.bonus >= st[n].at) { if (c === state.player && st[n].text) log("*" + prose(st[n].text, { c }) + "*"); n++; }
+  while (n < st.length && B.bonus >= st[n].at) { const t = swellLine(st[n], c.swellSeen); if (c === state.player && t) log("*" + prose(t, { c }) + "*"); n++; }
   B.stage = n;
 }
 function swellReset(c) {
   const B = ballsOf(c), S = B && B.swell; if (!S || !B.bonus) return;
   B.size = round1(B.size + B.bonus * (S.settle || 0)); B.bonus = Math.max(0, B.bonus * (1 - (S.reset == null ? 1 : S.reset)));
-  B.stage = 0; if (c === state.player && S.resetText !== null) log("*" + prose(S.resetText || US.swellReset, { c }) + "*");
+  B.stage = 0; c.swellSeen = true;   // later cycles use stage.again
+  if (c === state.player && S.resetText !== null) log("*" + prose(S.resetText || US.swellReset, { c }) + "*");
 }
 function shapeOf(c) { const k = cockOf(c); return shapeOfType(k ? k.type : "human"); }
 // which: "first" (default) | "all" | "smallest" | "largest" | "random" | an index; with a type filter "other" picks one not of that type
@@ -230,9 +244,9 @@ function addCock(c, o, quiet) {
 function removeCock(c, which, quiet) {
   const O = c.organs, idx = whichIdx(O.cocks, which == null ? "last" : which); if (!idx.length) return false;
   if (blockedByLock(c, "cock", O.cocks[idx[0]].type, quiet)) return false;
-  const gone = idx.sort((a, b) => b - a).map(i => O.cocks.splice(i, 1)[0]);
+  const gone = idx.sort((a, b) => b - a).map(i => O.cocks.splice(i, 1)[0]), hadBalls = !!O.balls;   // prior balls state, for organLose (last cock takes the balls)
   if (!O.cocks.length && O.balls) O.balls = null;   // balls need a cock
-  organSay(c, quiet, US.organLose("cock", organName("cock", gone[0].type), O.cocks.length)); organDone(c); return true;
+  organSay(c, quiet, US.organLose("cock", organName("cock", gone[0].type), O.cocks.length, hadBalls)); organDone(c); return true;
 }
 function setCockType(c, which, type, quiet) {
   if (!organDef("cock", type)) return false; const O = c.organs, idx = whichIdx(O.cocks, which || "other", which === "all" || which == null || which === "other" ? type : null);

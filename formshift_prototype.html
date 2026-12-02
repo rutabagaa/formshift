@@ -4973,6 +4973,8 @@ const analLoose = c => (organsOf(c).anus || {}).loose || 1;
 const biggestCock = c => cocksOf(c).reduce((a, k) => (!a || k.len > a.len ? k : a), null);
 const organDef = (kind, type) => (ORGANS[kind] && ORGANS[kind][type]) || null;
 const organName = (kind, type) => (organDef(kind, type) || {}).name || type || "";
+// A cock type covers balls in its own desc: set mentionsBalls: true, or wrap them in `[if balls]...[/if]` (the wrap is itself the flag). describeBody then skips US.lookBalls.
+const mentionsBalls = d => !!(d && (d.mentionsBalls || /\[if\s+balls\]/i.test(d.desc || "")));
 // "cock:bull" style references (flags such as retriever_took; hasTag "cock:bull" = any cock of that type)
 const organRefName = ref => { const [k, t] = String(ref || "").split(":"); return t ? organName(k, t) : ""; };
 const primaryOrganRef = c => (hasCock(c) ? "cock:" + cockOf(c).type : pussyOf(c) ? "pussy:" + pussyOf(c).type : "");
@@ -4982,6 +4984,15 @@ function sexWords(c) { const ks = cocksOf(c), out = [];
   Object.keys(byType).forEach(t => out.push(byType[t] > 1 ? `${countWord(byType[t])} ${organName("cock", t)}s` : organName("cock", t)));
   if (pussyOf(c)) out.push(organName("pussy", pussyOf(c).type)); return out.join(", ") || "nothing"; }
 const countWord = n => (["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n));
+// [cocks]: a per-type list in first-seen order, e.g. "an equine cock and a canine cock", "two equine cocks and a human cock". One cock of one type is just the name (same as [cock]).
+function cocksList(c) {
+  const counts = [], seen = {};
+  cocksOf(c).forEach(k => { if (seen[k.type] != null) counts[seen[k.type]].n++; else { seen[k.type] = counts.length; counts.push({ n: 1, name: organName("cock", k.type) }); } });
+  if (!counts.length) return "";
+  if (counts.length === 1 && counts[0].n === 1) return counts[0].name;
+  const bit = x => x.n === 1 ? `${/^[aeiou]/i.test(x.name) ? "an" : "a"} ${x.name}` : `${countWord(x.n)} ${x.name}s`;
+  return counts.map(bit).reduce((s, x, i, a) => s + (i === 0 ? "" : i === a.length - 1 ? " and " : ", ") + x, "");
+}
 function genderOf(c) { const k = hasCock(c), p = !!pussyOf(c); return k && p ? "herm" : k ? "male" : p ? "female" : "neuter"; }
 // Legacy two-way sex ("m" | "f") for orientation, pronoun defaults and foe sex: a pussy reads "f" (herms included), else "m". Prefer genderOf in new code.
 // Legacy two-way "sex" (m / f): one organ kind decides it; a herm or a body with neither goes by presentation (femOf). Attraction does NOT use this: it scores femOf.
@@ -5015,18 +5026,21 @@ const femWord = f => FEM_WORDS.find(r => f < r[0])[1];
 const femRange = (f, r) => !r || ((r.gte == null || f >= r.gte) && (r.gt == null || f > r.gt) && (r.lte == null || f <= r.lte) && (r.lt == null || f < r.lt));
 // ---- ball swell (an organ trait, balls.swell = { rate, reset, settle, stages }, reusable by any species / variant / effect):
 //   the balls gain `rate` inches of bonus per hour (balls.bonus, uncapped) until a climax; a climax makes `settle` of the bonus permanent (size) and loses `reset` of it (default all).
-//   stages: [{ at, text }] one-time lines as the bonus first passes `at` inches (balls.stage = how many were shown). Ticked from advance (player), reset from onClimax.
+//   stages: [{ at, first, again }] (legacy `text` = first). `first` on the first cycle this save, `again` after that (falls back to first). c.swellSeen is set on a climax-reset.
+//   Ticked from advance (player), reset from onClimax. balls.stage = how many stages were shown this cycle.
+const swellLine = (st, again) => (again && st.again) || st.first || st.text || "";
 function swellTick(c, h) {
   const B = ballsOf(c), S = B && B.swell; if (!S || !(h > 0)) return;
   B.bonus = (B.bonus || 0) + S.rate * h;
   const st = S.stages || []; let n = B.stage || 0;
-  while (n < st.length && B.bonus >= st[n].at) { if (c === state.player && st[n].text) log("*" + prose(st[n].text, { c }) + "*"); n++; }
+  while (n < st.length && B.bonus >= st[n].at) { const t = swellLine(st[n], c.swellSeen); if (c === state.player && t) log("*" + prose(t, { c }) + "*"); n++; }
   B.stage = n;
 }
 function swellReset(c) {
   const B = ballsOf(c), S = B && B.swell; if (!S || !B.bonus) return;
   B.size = round1(B.size + B.bonus * (S.settle || 0)); B.bonus = Math.max(0, B.bonus * (1 - (S.reset == null ? 1 : S.reset)));
-  B.stage = 0; if (c === state.player && S.resetText !== null) log("*" + prose(S.resetText || US.swellReset, { c }) + "*");
+  B.stage = 0; c.swellSeen = true;   // later cycles use stage.again
+  if (c === state.player && S.resetText !== null) log("*" + prose(S.resetText || US.swellReset, { c }) + "*");
 }
 function shapeOf(c) { const k = cockOf(c); return shapeOfType(k ? k.type : "human"); }
 // which: "first" (default) | "all" | "smallest" | "largest" | "random" | an index; with a type filter "other" picks one not of that type
@@ -5104,9 +5118,9 @@ function addCock(c, o, quiet) {
 function removeCock(c, which, quiet) {
   const O = c.organs, idx = whichIdx(O.cocks, which == null ? "last" : which); if (!idx.length) return false;
   if (blockedByLock(c, "cock", O.cocks[idx[0]].type, quiet)) return false;
-  const gone = idx.sort((a, b) => b - a).map(i => O.cocks.splice(i, 1)[0]);
+  const gone = idx.sort((a, b) => b - a).map(i => O.cocks.splice(i, 1)[0]), hadBalls = !!O.balls;   // prior balls state, for organLose (last cock takes the balls)
   if (!O.cocks.length && O.balls) O.balls = null;   // balls need a cock
-  organSay(c, quiet, US.organLose("cock", organName("cock", gone[0].type), O.cocks.length)); organDone(c); return true;
+  organSay(c, quiet, US.organLose("cock", organName("cock", gone[0].type), O.cocks.length, hadBalls)); organDone(c); return true;
 }
 function setCockType(c, which, type, quiet) {
   if (!organDef("cock", type)) return false; const O = c.organs, idx = whichIdx(O.cocks, which || "other", which === "all" || which == null || which === "other" ? type : null);
@@ -6331,7 +6345,7 @@ function bodyWords(c) {
     mouthadj: adjFor("mouth", holeCap(c, "mouth")), size: sizeOf(c).id, gender: genderOf(c),
     presentation: FEM_WORD3[presentationOf(c)], presentationadj: femWord(femOf(c)),
     ballcount: ballsOf(c) ? countWord(ballsOf(c).count || 2) : "", balls: ballsOf(c) ? `${adjFor("ball", ballOf(c))} balls` : "",
-    cock: cn, cocks: n > 1 ? `${countWord(n)} ${cn}s` : cn, cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
+    cock: cn, cocks: cocksList(c), cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
     sex: k ? (organDef("cock", k.type) || {}).noun || "cock" : P ? (organDef("pussy", P.type) || {}).noun || "pussy" : "groin" };
   w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.vdepth = w.depthadj;
   COLOR_KEYS.forEach(x => { w[x.replace(/s$/, "") + "color"] = colorOf(c, x); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
@@ -6402,22 +6416,22 @@ function describeBody(c) {
   paras.push(r(`You are ${art} ${race}, [height] in size.${taurLine} ${P("torso").desc}`));
   paras.push(r([P("head").desc, P("horns").desc, P("covering").desc].filter(Boolean).join(" ")));
   paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
-  paras.push(r(P("chest").desc + (rowsOf(c).length > 1 ? " (placeholder) Below them sit [rowcount] rows of breasts in all." : "")));
+  paras.push(r(P("chest").desc + (rowsOf(c).length > 1 ? " " + US.lookRows : "")));
   { const L = wearSources(c).map(s => s.def.look).filter(Boolean); if (L.length) paras.push(r(L.join(" "))); }   // lasting effects and worn gear that show (curse / equip `look`)
-  if (bellyOf(c) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r(`(placeholder) ${bellyOf(c) >= 3 ? "Your belly is [bellyadj] and shows it. " : ""}${d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? "Whoever has been in you has left you [vloose] and used to it. " : ""}`.trim()));
+  if (bellyOf(c) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r((bellyOf(c) >= 3 ? US.lookBelly : "") + (d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? US.lookUsed : "")).trim());
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   // genitals: the primary cock's type desc, a line for any more cocks, the pussy's type desc; nothing at all reads as smooth
-  const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {};
+  const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {}, ck = k && organDef("cock", k.type);
+  // balls line: skipped only when the cock type covers them (`mentionsBalls: true`, or its desc contains an `[if balls]` block — not a raw "ball" word match)
   const g = settings.hideExplicit
     ? `Below the waist you are ${genderOf(c) === "neuter" ? "smooth" : `[gender]-bodied, ${speciesLabel(sp.species || "human", c)} in shape`}, and you will leave the details to yourself.`
-    : [k ? organDef("cock", k.type).desc : "", cocksOf(c).length > 1 ? "(placeholder) Beside it hang the rest of your [cocks]." : "",
-       ballsOf(c) && !(k && /ball/i.test(organDef("cock", k.type).desc)) ? "(placeholder) Under it hang your [ballcount] balls, the size of [ballobj]." : "",   // balls are always mentioned: skipped only when the cock type's own desc already covers them
-       ballsOf(c) && ballsOf(c).bonus > 0.2 ? "(placeholder) They are swollen and full, heavier than they should be." : "",
-       pu ? organDef("pussy", pu.type).desc : "", !k && !pu ? "(placeholder) Between your legs you are smooth and featureless." : ""].filter(Boolean).join(" ") + TAUR_GENITAL_NOTE;
+    : [k ? ck.desc : "", cocksOf(c).length > 1 ? US.lookCocks : "",
+       ballsOf(c) && !mentionsBalls(ck) ? US.lookBalls : "",
+       ballsOf(c) && ballsOf(c).bonus > 0.2 ? US.lookSwollen : "",
+       pu ? organDef("pussy", pu.type).desc : "", !k && !pu ? US.lookSmooth : ""].filter(Boolean).join(" ") + TAUR_GENITAL_NOTE;
   paras.push(r(g));
   if (!settings.hideExplicit) {   // the rear hole: how it looks follows its looseness (organs.anus.loose, stretched by sex scenes, recovering with time)
-    const al = analLoose(c), w = ANAL_WORDS[al];
-    paras.push(r(`(placeholder) ${d.tags.has("tailed") ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${al >= 4 ? " that no longer quite closes, pink and puffy at the rim" : al >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`));
+    paras.push(r(US.lookRear(d.tags.has("tailed"), ANAL_WORDS[analLoose(c)], analLoose(c))));
   }
   { const T = (c.traits || []).map(t => TRAITS[t] && TRAITS[t].desc).filter(Boolean); if (T.length) paras.push(r(T.join(" "))); }   // body traits (stank, body hair)
   const worn = wornClothes(c).sort((a, b) => CLOTH_SLOTS.indexOf(a.slot) - CLOTH_SLOTS.indexOf(b.slot));   // clothing, slot by slot
@@ -8176,7 +8190,7 @@ function relieveWhy(c) {   // why you cannot masturbate right now (null if you c
   if (c.reliefLockUntil && state.clock < c.reliefLockUntil) return US.noRelieveBody;   // a body trait (reliefLock) shut it off for a while
   const need = Math.ceil(maxLust(c) * MASTURBATE_MIN_PCT); if (c.lust >= need) return null;
   const g = cockOf(c) ? organName("cock", cockOf(c).type) : pussyOf(c) ? organName("pussy", pussyOf(c).type) : "";
-  return `(placeholder: your ${g || "body"} is not interested yet. Lust ${Math.round(c.lust)} of ${maxLust(c)}, you need ${need}.)`;
+  return US.noRelieveLust(g, Math.round(c.lust), maxLust(c), need);
 }
 function doRelieve() {
   if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush()) || relieveWhy(state.player)) return false;
@@ -8518,7 +8532,17 @@ const UI_STRINGS = {
     confirmYes: "Yes, this is me",
     namePh: "Name",
     noRecord: "No record yet. Finish creating your character."
-  }
+  },
+  // Appearance / relief lines moved out of src/prose.js describeBody and src/world.js (Writer fills these).
+  lookRows: "(placeholder) Below them sit [rowcount] rows of breasts in all.",
+  lookBelly: "(placeholder) Your belly is [bellyadj] and shows it. ",
+  lookUsed: "(placeholder) Whoever has been in you has left you [vloose] and used to it. ",
+  lookCocks: "(placeholder) Beside it hang the rest of your [cocks].",
+  lookBalls: "(placeholder) Under it hang your [ballcount] balls, the size of [ballobj].",
+  lookSwollen: "(placeholder) They are swollen and full, heavier than they should be.",
+  lookSmooth: "(placeholder) Between your legs you are smooth and featureless.",
+  lookRear: (tailed, w, loose) => `(placeholder) ${tailed ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${loose >= 4 ? " that no longer quite closes, pink and puffy at the rim" : loose >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`,
+  noRelieveLust: (name, lust, max, need) => `(placeholder: your ${name || "body"} is not interested yet. Lust ${lust} of ${max}, you need ${need}.)`
 };
 const US = UI_STRINGS;
 

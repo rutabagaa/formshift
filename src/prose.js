@@ -117,7 +117,7 @@ function bodyWords(c) {
     mouthadj: adjFor("mouth", holeCap(c, "mouth")), size: sizeOf(c).id, gender: genderOf(c),
     presentation: FEM_WORD3[presentationOf(c)], presentationadj: femWord(femOf(c)),
     ballcount: ballsOf(c) ? countWord(ballsOf(c).count || 2) : "", balls: ballsOf(c) ? `${adjFor("ball", ballOf(c))} balls` : "",
-    cock: cn, cocks: n > 1 ? `${countWord(n)} ${cn}s` : cn, cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
+    cock: cn, cocks: cocksList(c), cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
     sex: k ? (organDef("cock", k.type) || {}).noun || "cock" : P ? (organDef("pussy", P.type) || {}).noun || "pussy" : "groin" };
   w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.vdepth = w.depthadj;
   COLOR_KEYS.forEach(x => { w[x.replace(/s$/, "") + "color"] = colorOf(c, x); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
@@ -188,22 +188,22 @@ function describeBody(c) {
   paras.push(r(`You are ${art} ${race}, [height] in size.${taurLine} ${P("torso").desc}`));
   paras.push(r([P("head").desc, P("horns").desc, P("covering").desc].filter(Boolean).join(" ")));
   paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
-  paras.push(r(P("chest").desc + (rowsOf(c).length > 1 ? " (placeholder) Below them sit [rowcount] rows of breasts in all." : "")));
+  paras.push(r(P("chest").desc + (rowsOf(c).length > 1 ? " " + US.lookRows : "")));
   { const L = wearSources(c).map(s => s.def.look).filter(Boolean); if (L.length) paras.push(r(L.join(" "))); }   // lasting effects and worn gear that show (curse / equip `look`)
-  if (bellyOf(c) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r(`(placeholder) ${bellyOf(c) >= 3 ? "Your belly is [bellyadj] and shows it. " : ""}${d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? "Whoever has been in you has left you [vloose] and used to it. " : ""}`.trim()));
+  if (bellyOf(c) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r((bellyOf(c) >= 3 ? US.lookBelly : "") + (d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? US.lookUsed : "")).trim());
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   // genitals: the primary cock's type desc, a line for any more cocks, the pussy's type desc; nothing at all reads as smooth
-  const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {};
+  const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {}, ck = k && organDef("cock", k.type);
+  // balls line: skipped only when the cock type covers them (`mentionsBalls: true`, or its desc contains an `[if balls]` block — not a raw "ball" word match)
   const g = settings.hideExplicit
     ? `Below the waist you are ${genderOf(c) === "neuter" ? "smooth" : `[gender]-bodied, ${speciesLabel(sp.species || "human", c)} in shape`}, and you will leave the details to yourself.`
-    : [k ? organDef("cock", k.type).desc : "", cocksOf(c).length > 1 ? "(placeholder) Beside it hang the rest of your [cocks]." : "",
-       ballsOf(c) && !(k && /ball/i.test(organDef("cock", k.type).desc)) ? "(placeholder) Under it hang your [ballcount] balls, the size of [ballobj]." : "",   // balls are always mentioned: skipped only when the cock type's own desc already covers them
-       ballsOf(c) && ballsOf(c).bonus > 0.2 ? "(placeholder) They are swollen and full, heavier than they should be." : "",
-       pu ? organDef("pussy", pu.type).desc : "", !k && !pu ? "(placeholder) Between your legs you are smooth and featureless." : ""].filter(Boolean).join(" ") + TAUR_GENITAL_NOTE;
+    : [k ? ck.desc : "", cocksOf(c).length > 1 ? US.lookCocks : "",
+       ballsOf(c) && !mentionsBalls(ck) ? US.lookBalls : "",
+       ballsOf(c) && ballsOf(c).bonus > 0.2 ? US.lookSwollen : "",
+       pu ? organDef("pussy", pu.type).desc : "", !k && !pu ? US.lookSmooth : ""].filter(Boolean).join(" ") + TAUR_GENITAL_NOTE;
   paras.push(r(g));
   if (!settings.hideExplicit) {   // the rear hole: how it looks follows its looseness (organs.anus.loose, stretched by sex scenes, recovering with time)
-    const al = analLoose(c), w = ANAL_WORDS[al];
-    paras.push(r(`(placeholder) ${d.tags.has("tailed") ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${al >= 4 ? " that no longer quite closes, pink and puffy at the rim" : al >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`));
+    paras.push(r(US.lookRear(d.tags.has("tailed"), ANAL_WORDS[analLoose(c)], analLoose(c))));
   }
   { const T = (c.traits || []).map(t => TRAITS[t] && TRAITS[t].desc).filter(Boolean); if (T.length) paras.push(r(T.join(" "))); }   // body traits (stank, body hair)
   const worn = wornClothes(c).sort((a, b) => CLOTH_SLOTS.indexOf(a.slot) - CLOTH_SLOTS.indexOf(b.slot));   // clothing, slot by slot
