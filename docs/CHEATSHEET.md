@@ -112,12 +112,12 @@ The form preset (what "become a human" applies) lives on `FS.species`:
 
 ```js
 FS.species("human", { label: "human",
-  form: { name: "Human", species: "human", height: 176, torso: "lean",
+  form: { name: "Human", species: "human", height: 176, build: "lean",
     parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
     desc: "Baseline human. The default body." } });
 ```
 
-The lint checks that every part named in the form exists.
+The lint checks that every part named in the form exists. Bodies, organs, variants (named NPC / foe bodies, `content/variants/`) and TF goals (`content/goals/`): **[BODY_SYSTEM.md](BODY_SYSTEM.md)**.
 
 ### Trait — `content/parts/traits.js`
 
@@ -170,7 +170,7 @@ Open only these for a curse, passive, mark or gear change. `src/wear.js`: everyt
 
 ## Body numbers, size and capacity (engine map)
 
-Open only these for a body-size change. `src/constants.js`: `SIZES`, `LOOSE_CAP`, `HOLES`, `ADJ` (descriptor words), `ENDOW_FLOORS` (floors only, no caps). `src/body.js`: `sizeOf`, `holeCap`, `modsOf` / `npcMods`, `holeState`, `stretchHole`, `growHole`, `growBody`, `measurements` (the sheet, with units), cond keys in `checkCond`. `src/prose.js`: size / capacity `[if]` names (in `condTrue`) and the body-word tags. `src/ui.js`: `compareLines` (Compare) and the Units setting. `src/state.js`: migration 29 and `fillBodyDefaults`. Time recovery of gape: `advance` in `src/player.js`. Lint: `scripts/lint_content.js` (cond keys, `size`, `nums`). Docs: [FORMATS.md](FORMATS.md) "Size categories", [BODY_TAGS.md](BODY_TAGS.md).
+Start at [BODY_SYSTEM.md](BODY_SYSTEM.md) (the model, fx, conds, tags, variants, goals). `src/anatomy.js`: the model, organs, frame, `growBody`, `growValue`, colours, `makeCreature`, variants. `src/goals.js`: TF goals. `src/constants.js`: `SIZES`, `LOOSE_CAP`, `HOLES`, `ADJ` (descriptor words), `ENDOW_FLOORS` (floors only, no caps), `BUILD_RULES` / `BUILD_PRESETS`. `src/body.js`: `sizeOf`, `holeCap`, `modsOf` / `npcMods`, `holeState`, `stretchHole`, `growHole`, `measurements` (the sheet, with units), cond keys in `checkCond`. `src/prose.js`: size / capacity `[if]` names (in `condTrue`) and the body-word tags. `src/ui.js`: `compareLines` (Compare) and the Units setting. `src/state.js`: migration 37 (v38 body standard) and `fixOrgans`. Time recovery of gape: `advance` in `src/player.js`. Lint: `scripts/lint_content.js` (cond keys, body specs, variants, goals). Docs: [FORMATS.md](FORMATS.md) "Size categories", [BODY_TAGS.md](BODY_TAGS.md).
 
 ## Roaming foe, sea look, sea species, gambling (engine map)
 
@@ -346,6 +346,7 @@ content/events/tsuzumi/t_springs.js
 content/games/chohan.js
 content/games/nuki_table.js
 content/games/shells.js
+content/goals/cowgirl.js
 content/islands/jungle.js
 content/islands/perryn.js
 content/islands/scalefall.js
@@ -441,6 +442,9 @@ content/sea_events/sea_squall.js
 content/sea_events/sea_wreck.js
 content/ship.js
 content/tags/tags.js
+content/variants/foes.js
+content/variants/npcs.js
+docs/BODY_SYSTEM.md
 docs/BODY_TAGS.md
 docs/CHEATSHEET.md
 docs/COMBAT_AUDIT.md

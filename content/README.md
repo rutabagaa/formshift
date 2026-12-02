@@ -38,8 +38,8 @@ The file name must equal the id (the lint checks). Ids are lower case with under
 
 ```js
 // content/enemies/crab_matron.js
-FS.enemy("crab_matron", { name: "Crab Matron", species: "human", archetype: "pinching bruiser", sex: "f", hp: 40, reason: "none",
-    body: { form: "human", origin: "orc", sex: "f", pro: "she", height: 180, torso: "stocky", coin: 8, numbers: {} },
+FS.enemy("crab_matron", { name: "Crab Matron", species: "human", archetype: "pinching bruiser", hp: 40, reason: "none",
+    body: { form: "human", origin: "orc", sex: "f", pro: "she", height: 180, build: "stocky", coin: 8 },   // body spec: docs/BODY_SYSTEM.md
     tags: ["crab", "big"], kinkTags: ["big"],            // kinkTags decide which kink cards this foe can raise
     corruptionOnLoss: 0, lossCurse: null, lossTf: null,   // only a foe with a reason may set these
     lust: { max: 60, resist: 0.1, likes: ["small"], dislikes: ["monstrous"], note: "[placeholder] Hard shell, soft spot." },
@@ -118,7 +118,7 @@ Fx `{ k: "stretch", n, unless: "pussy" }`: a sex scene stretches the rear hole (
 
 ### Species (parts, genitals, form, relief text)
 
-One file per species, `content/parts/<species>.js`. Copy `otter.js` and rename. It holds: `FS.part(slot, id, {...})` for head, covering, arms, lowerBody, tail, wings (and torso/chest/ass if needed); `FS.genitals(species, { m: [...], f: [...] })`; `FS.species(species, { label, endow, shape, tfPriority, form, relieve })`. The lint checks that every part of the form exists, both genital sexes exist, and relief text is present.
+One file per species, `content/parts/<species>.js`. Copy `otter.js` and rename. It holds: `FS.part(slot, id, {...})` for head, covering, arms, lowerBody, tail, wings (build words live in `content/parts/body.js`); `FS.genitals(species, { m: [...], f: [...] })` (the cock and pussy organ types); `FS.species(species, { label, endow, shape, tfPriority, form: { ..., build }, relieve })`. The lint checks that every part of the form exists, both organ types exist, and relief text is present. Named bodies: `content/variants/`; TF goals: `content/goals/` (docs/BODY_SYSTEM.md).
 
 ### Island
 
@@ -194,7 +194,7 @@ Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fi
 - **Slot `horns`** (like `wings` and `tail`, not a head sub-part): `FS.part("horns", id, { name, noun, species, tags: [..., "horns", "horned"], desc, tf, passives })`. `none` is the default, so a form with no `horns` in its `parts` has none, and TF toward such a form strips horns. Horns are in `VISIBLE` (they count for species and "passing"), in every species' `tfPriority`, in swaps, Appearance (after the head text), Look at a foe and the dev `part:horns:<id>` hook. Head parts must not mention horns.
 - **Part ids:** `none`, `bull_horns` (bull form, minotaur; +1 attack), `demon_horns` (demon form), `imp_horns` (imp variants and swap bodies), `antlers` (stag form; +1 attack). Old saves get the horns of their head (bull, demon, imp, stag) or `none`.
 - **Tags:** `[horns]` is the part noun (horns, antlers); `[if horns]` is true with any horns part (they carry the `horns` and `horned` tags).
-- **Colours:** `[cockcolor]` (genitals part `color`, else `GENITAL_COLORS[species]`, else "pink"), `[skincolor]` and `[furcolor]` (both read the covering part's `color`; fallbacks "pale" and "brown"). A character may override with `c.colors = { cock, skin, fur }` (it travels with the body in a swap). `color` is an optional part field.
+- **Colours:** `[cockcolor]` (the cock's own `color`, its organ type `color`, else `GENITAL_COLORS[species]`, else "pink"), `[skincolor]` and `[furcolor]` (both read the covering part's `color`; fallbacks "pale" and "brown"). A character may override with `c.colors = { cock, skin, fur }` (it travels with the body in a swap). `color` is an optional part field.
 
 ## Thieves (body swaps) and presentation (v0.9.5)
 

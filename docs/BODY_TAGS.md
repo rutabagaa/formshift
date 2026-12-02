@@ -8,7 +8,7 @@ Exception: a forced-form scene (the player is locked in a named body, such as Tr
 
 Before you show a new scene, run `node scripts/lint_body.js`. It scans scene and event prose and prints `file:line: word` for hardcoded player-body words outside a tag or `[if]`. A trailing `// lint-ok` on the source line suppresses every hit on that line; `// lint-ok: cock, green` suppresses only those words.
 
-The full tag language is in [FORMATS.md](FORMATS.md) and [content/README.md](../content/README.md). This page is the body subset.
+The full tag language is in [FORMATS.md](FORMATS.md) and [content/README.md](../content/README.md). This page is the body subset. The body model behind these tags (organs, multiple cocks / breast rows, variants, goals, the NPC versions) is [BODY_SYSTEM.md](BODY_SYSTEM.md).
 
 ## Substitutions (the player's body)
 
@@ -20,19 +20,21 @@ Form: `[height]` (a size WORD: tiny to giant) `[size]` `[npcsize]` (the scene NP
 
 Chest, rear, belly: `[cup]` `[bustadj]` `[assadj]` `[bellyadj]` `[hipsadj]`.
 
-Cock: `[cockadj]` (length word) `[girthadj]` (thickness word) `[ballsadj]` `[ballobj]` `[cockcolor]`.
+Cock (the primary one): `[cock]` (its type name) `[cocks]` (all of them: "two equine cocks") `[cockcount]` `[cockadj]` (length word) `[girthadj]` (thickness word) `[ballsadj]` `[ballobj]` `[cockcolor]`. Pussy: `[pussy]` (its type name). `[gender]` (male / female / herm / neuter). `[rowcount]` (breast rows).
 
 Holes: `[vdepth]` (depth word) `[vloose]` (pussy looseness) `[aloose]` (rear looseness) `[mouthadj]` (mouth capacity word).
 
 Colours: `[skincolor]` `[furcolor]` `[haircolor]` `[eyecolor]` `[cockcolor]` (fx `color`, conds `color`/`notColor`; see docs/BODY_SYSTEM.md).
 
-Part nouns (whatever part is equipped): `[face]` `[covering]` `[hands]` `[legs]` `[tail]` `[wings]` `[horns]` `[sex]` `[chest]` `[ass]`.
+Part nouns (whatever part is equipped): `[face]` `[covering]` `[hands]` `[legs]` `[tail]` `[wings]` `[horns]` `[sex]` (primary genital noun) `[chest]` `[ass]`.
+
+The scene NPC: the same words with `npc` in front read THEIR body: `[npccock]` `[npccockadj]` `[npccup]` `[npcbuild]` `[npcgender]` ...; `[if npctag:cock]` / `[if npctag:<npc>:herm]`.
 
 ## Conditions
 
 `[if cond]...[/if]`, with optional `[else]` and `[if !cond]`. Any part or body tag works as `cond`. The usual body ones:
 
-- Sex and genitals: `[if cock]` `[if pussy]` `[if male]` `[if female]` `[if breasts]` `[if flat]`
+- Sex and genitals: `[if cock]` `[if pussy]` `[if balls]` `[if male]` (cock only) `[if female]` (pussy only) `[if herm]` `[if neuter]` `[if multicock]` `[if multirow]` `[if breasts]` `[if flat]`
 - Appendages: `[if tailed]` `[if winged]` `[if horns]` / `[if horned]` `[if clawed]` `[if hooved]`
 - Covering: `[if furred]` `[if scaled]` `[if feathered]`
 - Size category: `[if size:large]` (exact) `[if sizegte:large]` `[if sizelte:small]` (yours); `[if npcsize:small]`; `[if bigger_than_npc]` `[if smaller_than_npc]` `[if same_size_npc]` `[if much_bigger_than_npc]` `[if much_smaller_than_npc]` (also `:<npc>`). Categories: tiny small average large huge giant.

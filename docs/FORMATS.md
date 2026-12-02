@@ -9,7 +9,7 @@ FS.npc("otter_deckhand", {
   name: "otter deckhand",
   intro: `[placeholder: shown when you click their name under PEOPLE]`,   // optional, prose tags
   pro: "he",                 // "he" | "she" | "they" | "auto" (from body via the presentation score). fx npcPro changes it in play
-  body: { form: "otter" },   // optional; used by pro:"auto"
+  body: { variant: "otter_deckhand" },   // the NPC's full body (docs/BODY_SYSTEM.md): a variant, or form + overrides
   fit: "...", prefer: "...", prejudice: { ... },      // unchanged (see content/README.md, Fit and prejudice)
   affection: { start: 0 },   // tracks: affection -100..100, lust 0..100 (NPC_TRACKS); start/min/max override
   lust: { start: 10 },
@@ -159,7 +159,7 @@ Converted to fixed: Lantern Market (Southern Docks, 18:00 to 24:00, the daily ma
 | `junk` | An unwanted card (Throb, Moo). |
 
 **Effect kinds.**
-- On the target: `cowgirl {n}` (n progressive steps toward a Huge cowgirl: one part turns cow or the sex turns female, the build softens, and breasts, ass, hips and height grow; also a scene fx), `dmg` (with `pierce`), `lust`, `mental` (erode), `skip` (they lose the next move), `weaken` (their next attack is halved), `expose` (Analyze: the next hit on their weak track lands x1.5), `tf {form, n}`, `tfPart {slot, id}`, `grow {what: cock | bust | ass | height | auto, n}`, `foeLust`.
+- On the target: `cowgirl {n}` (n steps of the cowgirl goal, `content/goals/cowgirl.js`; same as `tf { form: "cowgirl", n }`), `organ` / `color` (docs/BODY_SYSTEM.md), `dmg` (with `pierce`), `lust`, `mental` (erode), `skip` (they lose the next move), `weaken` (their next attack is halved), `expose` (Analyze: the next hit on their weak track lands x1.5), `tf {form, n}`, `tfPart {slot, id}`, `grow {what: cock | bust | ass | height | auto, n}`, `foeLust`.
 - On yourself: `block`, `heal`, `selfLust`, `selfMental` (only wins back what this fight took; a negative n erodes you), `selfDmg`, `draw`, `pressure`, `corr` (the caster gains Corruption).
 
 Any effect may add `chance`, `if` (a cond on the caster) or `vs` (on the target: `noBlock`, `hpBelow`, `lustAbove`, as fractions). `scale {sp, n}` adds n per part of that species, capped at +4.
@@ -281,12 +281,12 @@ A named stream pays coin every day, with a log line, until it is stopped. State:
 
 - `[if species:<id>]`: the species most of your body is (`human`, `otter`, `canine`...). `[if human]` is the older tag test: true while your body carries the human tag.
 - `[if firsttalk]` / `[if firsttalk:<npc>]`: the first conversation ever opened with this NPC. Inside a talk, `[if firstvisit]` means the same.
-- Fx `{ k: "flag", f, v }` stores a value; `[if flag:<f>:<v>]` tests it. Fx `{ k: "flagPart", f, slot }` stores the part id you have in that slot now (default genitals).
+- Fx `{ k: "flag", f, v }` stores a value; `[if flag:<f>:<v>]` tests it. Fx `{ k: "flagPart", f, slot }` stores the part id you have in that slot now (default genitals: an organ ref such as `cock:equine`, see `organRefName`).
 
 ## Gloryhole partners
 
 NPCs in the Underdock (`retriever`, `clydesdale`, `rughar`), each there only once you've met him at the Gloryhole.
-- Flags: `met_retriever` / `met_clydesdale` / `met_size_orc`; `retriever_took` / `clydesdale_took` (the genitals part id he took); `retriever_gave` / `clydesdale_gave` (`cock` or `pussy`); `stolen_inches` (Rughar's haul, a number; cleared when you get them back).
+- Flags: `met_retriever` / `met_clydesdale` / `met_size_orc`; `retriever_took` / `clydesdale_took` (the organ ref he took, e.g. `cock:canine`); `retriever_gave` / `clydesdale_gave` (`cock` or `pussy`); `stolen_inches` (Rughar's haul, a number; cleared when you get them back).
 - Prose: `[retrievertook]`, `[clydesdaletook]` (part names), `[stoleninches]`, `[if flag:retriever_gave:pussy]`, `[if flag:stolen_inches]`.
 
 ## Bounty
@@ -312,7 +312,7 @@ NPC fields `trueName` + `knownFlag`: the NPC shows as `name` until the flag is s
 `FS.trait(id, { name, desc })` (content/parts/traits.js). A body's `traits` list goes with it in a swap, reads as tags (`[if stank]`, `{ tag: "stank" }`), and the desc shows in Look at Yourself. Fx `{ k: "trait", id }` / `{ k: "untrait", id }`; a creature or NPC body spec may list `traits`. Traits: `stank`, `pithair`, `butthair`. Torso `obese` (tag `fat`).
 Rule fields (the first trait with the field wins): `stats` {stat: n}; `maxLust`; `libidoFloor`; `relief { max, zero, lock, lockHours, zeroText, lockText }`; `bred { soften, chance, resetTo, days, text, tookText }`; `heat { every, days, lustHourly, libido, startText, endText }`; `strips { chance, text }` (`[item]` = the item shed); `forceWin { foeSex, foeLustGte, cond, scene }` (after a win the body plays that scene instead).
 Convict traits: `goblin_breeder` (Trixie), `vixen_heat`, `small_paws`, `gold_ring` (Alyssa), `slob` (Mudge). Fx `{ k: "bred" }`, `{ k: "stripClothes", slot?, text? }`. Conds `inHeat`, `bred`. Prose `[if inheat]`, `[if bred]`.
-Body stats: species (`SPECIES_STATS`), torso `stats`, trait `stats`, and a body spec's `bodyStats` all add to the body's stats. Body spec also takes `libido`, `genitals` (a part id, e.g. `fennec_vulpine_f`). NPC field `deck`: 10 card ids, the deck you get in their body.
+Body stats: species (`SPECIES_STATS`), torso `stats`, trait `stats`, and a body spec's `bodyStats` all add to the body's stats. Body spec also takes `libido`, `organs` (types and sizes) and the rest of docs/BODY_SYSTEM.md section 6. NPC field `deck`: 10 card ids, the deck you get in their body.
 NPC field `mutPool`: card ids the body mutates toward (deck mutations pick these first; the body's own cards never turn generic, others rarely). Mutation lines now say why ("Your lust gets the better of you." etc.); event fx `{ k: "deckRoll", chance, why }`.
 Card field `dumbAs { witBelow, card }`: below that Wit the card draws as the other one. Card fx `{ k: "selfStat", s, n }`: a permanent change to the body's stats. Card fx `{ k: "drain", s, n, lasting? }` / `{ k: "buff", s, n }`: fight-scoped (see Stats).
 
@@ -350,7 +350,7 @@ Island and area services take `area` (only in that sub-area) and `cond` (hidden 
 
 **Numbers never show in prose.** Body sizes in text are words (`[cockadj]` `[girthadj]` `[bustadj]` `[size]` ...). Numbers appear only on the character sheet (Look > Measurements), in inches by default or centimetres with Settings > Units. Old tags `[cocklen]` `[cockgirth]` `[flare]` `[balls]` `[vdepth]` still work but now print words.
 
-**Body numbers** (`c.body`, set by the species `endow`, a body spec's `numbers`, TF effects): `cockLen`, `girthMult` (x the species girth), `ballMult`, `breasts` (cup 0-19), `ass` (1-10), `belly` (0-10), `vagDepth`, `vagLoose` (1-5, base looseness), and hole capacity: permanent `stretchV` / `stretchA` / `stretchM` (0-1.2 inches added, from scenes and `capacity` fx) plus temporary gape (`gapeV` steps for the pussy, `analLoose` for the rear; both recover GAPE_RECOVER_H = 48 hours a step). They are "relative to the body": descriptor words read them unscaled.
+**Body numbers**: the full model is in [BODY_SYSTEM.md](BODY_SYSTEM.md). Frame `c.body` (`weight`, `tone`, `hips`, `ass`, `belly`), organs `c.organs` (`cocks[].len / girth`, `balls.size`, `pussy.depth / loose`, `breastRows[].size` cups 0-19, `anus.loose`), and hole capacity: permanent `stretchV` / `stretchA` / `stretchM` (inches added, from scenes and `capacity` fx; may be negative for a tight body) plus temporary gape (`gapeV` steps for the pussy, `anus.loose` for the rear; both recover a step every GAPE_RECOVER_H / ANAL_RECOVER_H hours). Floors only, no caps (`ENDOW_FLOORS`). They are "relative to the body": descriptor words read them unscaled.
 
 **Size categories** (`SIZES` in `src/constants.js`): tiny x0.55, small x0.8, average x1, large x1.25, huge x1.6, giant x2.2. A body's category comes from its height (cm: under 125, 155, 190, 225, 290); a body spec `size: "huge"` (or an NPC / enemy `size`) pins it. The multiplier scales ABSOLUTE measurements: the sheet's inches and capacity checks. Change yours with fx `{ k: "grow", what: "size", n: 1 }` (steps up or down).
 
@@ -360,7 +360,7 @@ Island and area services take `area` (only in that sub-area) and `cond` (hidden 
 
 **Effects.** `{ k: "stretch", n, hole: "vag" | "ass" | "mouth" }` (permanent capacity +0.12" per n, and a gape that recovers; with no `hole` it is the old temporary rear stretch). `{ k: "capacity", hole, n }` (permanent capacity +n steps, negative tightens; TF-style, clamped). `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass" | "pussy" | "height", n }`.
 
-**NPCs and enemies.** `size: "<category>"` and `nums: { cockLen, girth, vag, ass, mouth }` (ABSOLUTE inches; `girth: 0` = no cock, `vag: 0` = no pussy; `nums` beats what a `body` gives). With a `body` the numbers come from it; with neither, a male NPC gets a size-scaled default. Compare on the talk screen reads these: a size line and (unless explicit text is hidden) how each of you would fit the other.
+**NPCs and enemies.** The same body as yours: `body: { variant | form, sex, build, frame, organs, height, size, ... }` (docs/BODY_SYSTEM.md sections 6, 9). No top-level `size` / `nums` / `sex` / `height` / `build`. Compare on the talk screen reads these: a size line and (unless explicit text is hidden) how each of you would fit the other.
 
 **Block, stretch, fallback.** Typical shape:
 
@@ -432,5 +432,5 @@ All in `src/places.js` plus the fields below. Placeholder text everywhere; no ne
 ## Talk screen
 
 A dialogue opens its own central screen, like combat: the main log hides, and the screen has a header, its own log (`state.talk.lines`, everything logged while talking) with the choices inline at its end; the bottom bar stays. Ending it logs one short line to the main log. The header shows the NPC's name, `desc`, `faction` (`FACTIONS` id) with your rep as a word, how they feel about you as a word (from affection), their `level`, and tags (wanted, calls you X / knows your name, attracted, interested). The Look, Smell and Compare buttons take no time.
-NPC fields: `look`, `smell` (prose; `[if]` tags work for both sides), `compare` (overrides the generated line), `height` (cm, used by Compare), `build` (a word), `size` and `nums` (Compare and capacity; see Size categories above).
+NPC fields: `look`, `smell` (prose; `[if]` tags work for both sides), `compare` (overrides the generated line), and `body` (height, build, size and capacity all come from it; docs/BODY_SYSTEM.md).
 
