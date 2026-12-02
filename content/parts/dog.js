@@ -39,9 +39,15 @@ FS.species("dog", {
     parts: { head: "dog", covering: "dog", arms: "dog", lowerBody: "dog", tail: "dog", wings: "none" },
     desc: "(placeholder) Eager, furred and loyal." },
   relieve: {
-    cock: ["[x](placeholder) You take your dog cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x](placeholder) You work your dog pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
-    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You lean back and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke until it is slick and throbbing.[if cock:canine] It slides from its sheath, and the knot begins to swell at the base; you squeeze it, and pant.[/if][if balls] Your [ballcount] [ballsadj] balls draw up tight beneath it.[/if][|]You lean back and take the edge off, panting.[/x]",
+      "[x]You work yourself in quick, eager strokes, hips bucking into your [hand] and a whine rising in your throat.[if cock:canine] The knot swells fat and hot in your grip, and you hold it tight.[/if][if balls] Your [balls] ache, round and heavy, and shift with every pull.[/if][|]You work yourself eagerly until the pressure eases.[/x]"
+    ],
+    pussy: [
+      "[x]You slide your [hand] between your thighs and find yourself warm and slick. You tease along your [pussy], [vloose] and [vdepth], and ease in, and you pant as it takes you.[|]You slide your [hand] down and take the edge off slowly.[/x]",
+      "[x]You press your hips into your own [hand] and rub until you are slick and shaking; you yip, and your [pussy] clenches, eager to be filled.[|]You rub until the tension eases.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:canine], the knot swollen hard in your grip[/if], hot ropes spilling over your [hand].[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], your [pussy] clenching around your [hand] in long, helpless pulses.[|]You finish with a long breath out.[/x]"
   }
 });

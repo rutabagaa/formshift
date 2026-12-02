@@ -5,4 +5,4 @@ FS.island("erdwyl", { name: "Erdwyl", short: "Erdwyl", range: 2, lock: { cond: {
     arrive: `[placeholder: you land at Keenport, on Erdwyl]`,
     services: [] });   // zones: content/zones/erdwyl.js
 
-FS.relieveWhere("erdwyl", "You find a quiet corner and get your hand on yourself.");
+FS.relieveWhere("erdwyl", "You find a quiet corner and get your [hand] on yourself.");

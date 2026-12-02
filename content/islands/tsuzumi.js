@@ -9,4 +9,4 @@ FS.note("nuki_guest", { at: "tsuzumi", text: "[placeholder] Nuki has written you
 
 FS.note("scalefall_open", { at: "tsuzumi", text: "[placeholder] You know the way to Scalefall." });
 
-FS.relieveWhere("tsuzumi", "You find a screened corner away from the lanterns and get your hand on yourself.");
+FS.relieveWhere("tsuzumi", "You find a screened corner away from the lanterns and get your [hand] on yourself.");

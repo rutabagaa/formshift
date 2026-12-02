@@ -310,22 +310,22 @@ const RELIEVE = {
   where: {},   // per island: FS.relieveWhere (content/islands/*.js)
   cock: {}, pussy: {},   // per species: FS.species({ relieve }) (content/parts/*.js)
   extras: {
-    taur_cock: `[x]Being a taur makes this a problem. You can't reach your own cock, so you rear up against a tree, hooves scraping, and get a hand under your barrel. A hoof slips. You swear and keep going.[|]Being a taur makes this awkward, and you improvise with a tree and some balance, but you get there.[/x]`,
-    taur_pussy: `[x]Being a taur makes this a problem. Your hands can't reach, so you back up to a low branch and grind on it, hooves shuffling, tail flicked out of the way. It works.[|]Being a taur makes this awkward, and you improvise with a branch and some balance, but you get there.[/x]`,
+    taur_cock: `[x]Being a taur makes this a problem. You can't reach your own [sex], so you rear up against a tree, [feet] scraping, and get a [hand] under your barrel. A [foot] slips. You swear and keep going.[|]Being a taur makes this awkward, and you improvise with a tree and some balance, but you get there.[/x]`,
+    taur_pussy: `[x]Being a taur makes this a problem. Your [hands] can't reach, so you back up to a low branch and grind on it, [feet] shuffling[if tailed], [tail] flicked out of the way[/if]. It works.[|]Being a taur makes this awkward, and you improvise with a branch and some balance, but you get there.[/x]`,
     tail: `[x]Your [tail] curls up your thigh and joins in, pressing wherever it can reach.[|]Your [tail] flicks along with you.[/x]`,
     wings: `[x]Your [wings] flare out and shake. One wingtip drags down your side and you gasp.[|]Your [wings] twitch along with you.[/x]`,
-    bust: `[x]With your other hand you squeeze one of your [cup] cup breasts and roll the nipple under your thumb until it goes hard.[|]You give your chest some attention while you're at it.[/x]`,
-    flat: `[x]With your other hand you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
-    bigcock: `[x]It is [cockadj], and it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
-    smallcock: `[x]It is [cockadj], so there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
-    bigballs: `[x]Your balls are the size of [ballobj] and heavy, and your hand is slick with precum by the time you squeeze them.[|]There's a lot of tension to work out.[/x]`,
-    deeppussy: `[x]Your pussy is [vdepth], so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
+    bust: `[x][if breasts]With your other [hand] you squeeze one of your [cup] cup breasts and roll a nipple until it goes hard.[/if][|]You give your chest some attention while you're at it.[/x]`,
+    flat: `[x]With your other [hand] you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
+    bigcock: `[x]It is [cockadj], and it takes both [hands] to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
+    smallcock: `[x]It is [cockadj], so there's not much to grip, but the head is sensitive and you tease it until you shiver.[|]It's a small job and a sweet one.[/x]`,
+    bigballs: `[x][if balls]Your [balls] are the size of [ballobj], and your [hand] is slick with precum by the time you squeeze them.[/if][|]There's a lot of tension to work out.[/x]`,
+    deeppussy: `[x]Your [pussy] is [vdepth], so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
   },
   climax: { cock: {}, pussy: {} },
-  climaxDefault: { cock: "You come with a [sound], all over your [hand].", pussy: "You come with a [sound], thighs clamped tight on your [hand]." },   // placeholder: used when the dominant species has no climax line
+  climaxDefault: { cock: "You cum with a [sound], all over your [hand].", pussy: "You cum with a [sound], thighs clamped tight on your [hand]." },   // placeholder: used when the dominant species has no climax line
   after: [
     `You lie back and breathe. The edge is off.`,
-    `You wipe your hand on the grass and lie there until your legs work again.`,
+    `You wipe your [hand] on the grass and lie there until your legs work again.`,
     `You stay put a few minutes with your eyes shut. When you stand up your head is quiet.`
   ],
   nothing: `You're not wound up right now. You give yourself a quick touch anyway, and it's pleasant.`,
@@ -336,7 +336,7 @@ const RELIEVE = {
 // Body-aware; goes through prose(). The enemy's own loss scene follows.
 const TAKEOVER_LOSS = [
   `[x]You stopped reading your cards a while ago. Your hand is between your legs, [if cock]around your [cockadj] cock[/if][if pussy]rubbing at your wet pussy[/if], and your knees are already on the ground. You don't decide to finish. You just do.[|]Your hands move on their own, your knees give out, and you stop trying to fight.[/x]`,
-  `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you come, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
+  `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you cum, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
   `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
 ];
 

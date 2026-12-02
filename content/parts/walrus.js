@@ -36,9 +36,15 @@ FS.species("walrus", {
             partOdds: { lowerBody: [{ id: "seal", w: 3 }, { id: "walrus", w: 1 }] },
             desc: "Huge, tusked and slow on land. A seal body with walrus tusks, bulk and bull genitals." },
   relieve: {
-    cock: ["[placeholder] You work your thick walrus cock out of its sheath and stroke it slow and heavy, [cockadj] and [girthadj]."],
-    pussy: ["[placeholder] You rub your thick-lipped walrus pussy with a flipper until your belly shakes."],
-    climaxCock: "[placeholder] You come with a deep bellow, belly rolling.",
-    climaxPussy: "[placeholder] You come with a deep bellow, belly rolling and tusks scraping the boards."
+    cock: [
+      "[x]You settle your bulk against a wall and work your [cock] free, [cockadj] and [girthadj], then stroke it slow and heavy with your [hand:adj] [hand].[if balls] Your [ballsadj] balls, the size of [ballobj], hang low.[/if][if fat] Your soft belly rolls with every pull.[/if][|]You settle in and take your time easing the pressure.[/x]",
+      "[x]You lean back and stroke in great, unhurried pulls, breath rumbling out of you in grunts.[if tusked] Your tusks tilt as your head falls back.[/if][|]You settle in and take your time.[/x]"
+    ],
+    pussy: [
+      "[x]You work your thick-lipped [pussy], [vloose] and [vdepth], with your [hand] until your belly shakes.[|]You settle in and take your time.[/x]",
+      "[x]You sprawl and rub with slow, heavy sweeps, grunting, until your whole body wobbles.[|]You settle in and take your time.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if fat], belly rolling[/if].[|]You finish with a deep, long breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound][if fat], belly rolling[/if][if tusked], tusks scraping the boards[/if].[|]You finish with a deep, long breath.[/x]"
   }
 });

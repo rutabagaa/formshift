@@ -38,9 +38,15 @@ FS.species("pig", {
             parts: { head: "pigpirate", covering: "pigpirate", arms: "pigpirate", lowerBody: "pigpirate", tail: "pigpirate", wings: "none" },
             desc: "Pink, heavy, rum-soaked and loud." },
   relieve: {
-    cock: ["[x][placeholder] You grab your fat chode and pump it, grunting through your snout.[|]You take the edge off, grunting.[/x]"],
-    pussy: ["[x][placeholder] You rub your puffy pig pussy, grunting through your snout.[|]You take the edge off, grunting.[/x]"],
-    climaxCock: "[x][placeholder] You come with a long squeal.[|]You finish with a grunt.[/x]",
-    climaxPussy: "[x][placeholder] You come with a long squeal, soaking your hand.[|]You finish with a grunt.[/x]"
+    cock: [
+      "[x]You flop down and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and work it with greedy, snuffling enthusiasm, grunting through your [face:word].[if cock:pig] It is a stubby, twisting thing, and it slicks up fast.[/if][if balls] Your [balls] jiggle in time.[/if][|]You take the edge off, grunting happily.[/x]",
+      "[x]You pump yourself in quick, sloppy strokes with no shame whatsoever, wriggling in the dirt like a pig in a wallow.[if balls] Your [ballsadj] balls, the size of [ballobj], bounce with every stroke.[/if][|]You take the edge off, grunting.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your puffy [pussy], [vloose] and [vdepth], with eager, snuffling grunts until you are slick and your thighs rub together.[|]You take the edge off, grunting happily.[/x]",
+      "[x]You roll onto your back with a wet snort and work your [hand] over yourself, squirming happily in the muck as you grow slicker and louder.[|]You take the edge off, grunting.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], long and loud, and wriggle through every last pulse.[|]You finish with a satisfied grunt.[/x]",
+    climaxPussy: "[x]You cum with a [sound], soaking your [hand], and wriggle through every last pulse.[|]You finish with a satisfied grunt.[/x]"
   }
 });

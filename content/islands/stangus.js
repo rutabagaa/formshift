@@ -10,4 +10,4 @@ FS.note("well_cleared", { at: "stangus", text: "[placeholder] The old well runs 
 
 FS.note("scarecrow_gone", { at: "stangus", text: "[placeholder] The scarecrow is gone from the back fields." });
 
-FS.relieveWhere("stangus", "You find a hollow in the hay and get your hand on yourself.");
+FS.relieveWhere("stangus", "You find a hollow in the hay and get your [hand] on yourself.");

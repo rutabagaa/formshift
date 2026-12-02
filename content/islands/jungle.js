@@ -7,4 +7,4 @@ FS.island("jungle", { name: "Tekoro", short: "Tekoro", range: 1,   // range 1: n
     arrive: `[placeholder: you arrive at Tekoro]`,
     services: [] });
 
-FS.relieveWhere("jungle", "You find a screened spot under the broad leaves and get your hand on yourself.");
+FS.relieveWhere("jungle", "You find a screened spot under the broad leaves and get your [hand] on yourself.");

@@ -21,4 +21,4 @@ FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, 
     // Zone skeleton islands (placeholder hours; any pair not listed sails in the default 8):
     "scalefall-cavalier_wreck": 3, "perryn-cavalier_wreck": 14, "perryn-desert": 16, "stangus-desert": 14, "tsuzumi-desert": 13, "scalefall-desert": 11, "jungle-desert": 8, "perryn-glacea": 18, "perryn-erdwyl": 16, "perryn-kirr_vashah": 20, "perryn-pencreak": 24 });
 
-FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yourself.");
+FS.relieveWhere("sea", "You find a corner of the boat and get your [hand] on yourself.");

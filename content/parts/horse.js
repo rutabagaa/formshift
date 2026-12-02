@@ -40,9 +40,15 @@ FS.species("horse", {
     parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse", tail: "horse", wings: "none" },
     desc: "(placeholder) Tall, broad and hooved. The stallion crest is a grantable trait (horse_mane), not a sexed head." },
   relieve: {
-    cock: ["[x](placeholder) You take your horse cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x](placeholder) You work your horse pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
-    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You plant your [feet] and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke it in long, heavy pulls.[if cock:equine] It drops from its sheath, and the flare swells broad and dark.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], sway low and heavy.[/if] You snort, and shift your weight.[|]You take the edge off with a few quick strokes.[/x]",
+      "[x]You lean on a post and work yourself in slow, powerful strokes; your breath comes in snorts, and your [feet] shuffle and stamp as the pressure builds.[if balls] Your [balls] draw up hard against you.[/if][|]You take the edge off with a few quick strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You lean forward on your [hands], slide your [hand] back, and work your [pussy], [vloose] and [vdepth], in slow, firm circles until you nicker and your legs begin to tremble.[|]You take the edge off with a few quick touches.[/x]",
+      "[x]You rock into your own touch with deep, heavy breaths, and your [feet] stamp the ground as you grow wet and warm.[|]You take the edge off with a few quick touches.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:equine], the flare swollen wide, and thick ropes arc over the ground[/if], your [feet] stamping.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching around your [hand] in deep, heavy waves, your [feet] stamping.[|]You finish with a long breath out.[/x]"
   }
 });

@@ -17,7 +17,7 @@ const BLURB_MAX = 60;   // event card line length
 const EVENT_KEYS = ["once", "weather", "boost", "sea", "blurb", "warn", "r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique", "sentence", "meets"];
 const CHOICE_KEYS = ["bet", "xp", "text", "cond", "why", "fx", "next", "h", "check", "pass", "fail", "roll", "decline", "show", "ifUnmet", "gates"];
 const BODY_FX = ["sizeThief", "setGenitals", "hexGenitals"];   // effects that change your body in a way a foe would need a TF reason for: a roll outcome using one must say reason: "contagious" or "converter"
-const PART_KEYS = ["femMod", "name", "noun", "feet", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color", "stats", "capMods"];
+const PART_KEYS = ["femMod", "name", "noun", "hand", "foot", "feet", "flags", "words", "species", "tags", "desc", "tf", "passives", "cards", "heightMod", "hpMod", "shape", "color", "stats", "capMods"];
 const slug = s => s.toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 function load(bundleParts) {   // bundleParts: [{file, text}]; returns {ctx, errors}

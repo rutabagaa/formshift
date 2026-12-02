@@ -5,4 +5,4 @@ FS.island("glacea", { name: "Glacea", short: "Glacea", range: 2, lock: { cond: {
     arrive: `[placeholder: you arrive at Glacea]`,
     services: [] });   // zones: content/zones/glacea.js
 
-FS.relieveWhere("glacea", "You find a spot out of the wind and get your hand on yourself.");
+FS.relieveWhere("glacea", "You find a spot out of the wind and get your [hand] on yourself.");

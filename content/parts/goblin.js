@@ -33,9 +33,15 @@ FS.species("goblin", {
             parts: { head: "goblin", covering: "goblin", arms: "goblin", lowerBody: "goblin", tail: "none", wings: "none" },
             desc: "Small, green and pushy." },
   relieve: {
-    cock: ["[x]You grip your stubby goblin cock, the whole [cockadj] length of it, and work it fast, the way a goblin does everything.[|]You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x]You rub your green goblin pussy with two fingers, then three, and it is already wet.[|]You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x]You come with a cackle, spurting all over your fist.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a cackle, clenching and soaking your hand.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You grip your [cock], [cockadj] and [girthadj], in your [hand:adj] [hand] and work it fast, the way a goblin does everything, glancing around in case someone sees.[if balls] Your [balls] bounce with each pull.[/if][|]You take the edge off with a few quick strokes.[/x]",
+      "[x]You spit on your [hand], grin, and go at it with greedy, scrabbling strokes, cackling under your breath as your hips jerk.[if balls] Your [ballsadj] balls, the size of [ballobj], slap against your wrist.[/if][|]You take the edge off with a few quick strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your wet [pussy] with your [hand] and push in, [vloose] and [vdepth], quick and greedy, and you are soaked in moments.[|]You take the edge off with a few quick touches.[/x]",
+      "[x]You crouch and work yourself in short, snatching strokes, giggling at how wet you already are.[|]You take the edge off with a few quick touches.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], spurting over your [hand], and cackle through every last pulse.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching and soaking your [hand].[|]You finish with a long breath out.[/x]"
   }
 });

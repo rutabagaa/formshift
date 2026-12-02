@@ -45,9 +45,15 @@ FS.species("stag", {
             parts: { head: "stag", horns: "antlers", covering: "stag", arms: "stag", lowerBody: "stag", tail: "stag", wings: "none" },
             desc: "Four-legged, antlered, and far too much animal for a human boat." },
   relieve: {
-    cock: ["[x]Your stag-cock is [cockadj], [girthadj] and flaring at the tip. You pump it steadily, hips rocking[if balls], balls swinging against your palm[/if], and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]Your stag-cock comes out of its sheath thick and slick, the whole [cockadj] length of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
-    pussy: ["[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth], hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
-    climaxCock: "[x]You come with a deep bugling groan, hips jerking, shot after heavy shot.[|]You finish with a long, low breath.[/x]",
-    climaxPussy: "[x]You come with a deep bugling groan, thighs shaking, soaking the ground under you.[|]You finish with a long, low breath.[/x]"
+    cock: [
+      "[x]You stand with your [feet] apart and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and pump it steadily, hips rocking.[if cock:stag] The flare swells under your thumb, thick and slick.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], swing against your wrist.[/if] A low grunt builds in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]",
+      "[x]You stroke in long, deliberate pulls, and the musk of the rut comes off you in waves until your breath turns to deep, heavy groans.[if balls] Your [balls] draw up hard.[/if][|]You take your time and burn the heat off in long, slow strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You are swollen and slick before you even touch yourself. You work your [pussy], [vloose] and [vdepth], with long, firm strokes, hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the heat out of yourself.[/x]",
+      "[x]You stroke the full, heavy folds, slick and impossible to ignore, and press your [hand] in until the musk coming off you grows stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:stag], hips jerking, shot after heavy shot[/if].[|]You finish with a long, low breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound], thighs shaking, soaking the ground beneath you.[|]You finish with a long, low breath.[/x]"
   }
 });

@@ -76,9 +76,15 @@ FS.species("demon", {
             parts: { head: "demon", horns: "demon_horns", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
             desc: "Horned, winged and warm to the touch." },
   relieve: {
-    cock: ["[x]Your demon cock is [cockadj] and runs warm in your hand. You stroke it slowly and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip the whole [cockadj] length of your cock and squeeze, hips rolling[if balls], until your balls draw up against you[/if].[|]You spend a long hot minute taking the edge off.[/x]"],
-    pussy: ["[x]Your demon pussy is flushed and hot to the touch, and it glows faintly orange between the folds. You work two fingers into the [vdepth], [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You stroke the slick, glowing lips of your demon pussy and steam curls off your fingers. You dip in to the knuckle, then deeper, a [vdepth] heat gripping you.[|]You spend a long hot minute taking the edge off.[/x]"],
-    climaxCock: "[x]You come with a low groan, and warm cum spatters the stones.[|]You finish with a low, warm shudder.[/x]",
-    climaxPussy: "[x]You come with a roar. The glow flares and wet heat floods your hand.[|]You finish with a low, warm shudder.[/x]"
+    cock: [
+      "[x]You take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], warm to the point of burning, and stroke it slowly until each pass makes the shaft throb harder.[if balls] Your [balls] draw up tight, hot against you.[/if][if horns] Your [horns] glow faintly as you work.[/if][|]You take it slow and let the heat build until it breaks.[/x]",
+      "[x]You grip the whole [cockadj] length of it and squeeze, hips rolling, steam curling from your skin.[if tailed] Your [tail] coils round your thigh.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], draw up hard.[/if][|]You spend a long hot minute taking the edge off.[/x]"
+    ],
+    pussy: [
+      "[x]Your [pussy] is flushed and hot to the touch, and it glows faintly orange between the folds. You work your [hand] into the [vdepth], [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]",
+      "[x]You stroke the slick, glowing lips and steam curls off your [hand]; you dip in, then deeper, a [vdepth] heat gripping you.[if tailed] Your [tail] flicks behind you.[/if][|]You spend a long hot minute taking the edge off.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:demon], and warm cum spatters the stones[/if].[|]You finish with a low, warm shudder.[/x]",
+    climaxPussy: "[x]You cum with a [sound]; the glow flares, and wet heat floods your [hand].[|]You finish with a low, warm shudder.[/x]"
   }
 });

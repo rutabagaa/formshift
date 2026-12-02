@@ -39,9 +39,15 @@ FS.species("tanuki", {
     parts: { head: "tanuki", covering: "tanuki", arms: "tanuki", lowerBody: "tanuki", tail: "tanuki", wings: "none" },
     desc: "(placeholder) Round, masked and mischievous. The balls swell (see docs/BODY_SYSTEM.md, Ball swell)." },
   relieve: {
-    cock: ["[x](placeholder) You take your tanuki cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x](placeholder) You work your tanuki pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
-    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You plop down and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and work it with cheerful, thorough strokes.[if balls] Your [ballsadj] balls, the size of [ballobj], are round and tight with pressure, and you cup them in your other [hand] and squeeze.[/if][if swelling] They are swollen with pent-up weight, and every touch makes you chirrup.[/if][|]You plop down and take the edge off with cheerful strokes.[/x]",
+      "[x]You hum to yourself and stroke, round and comfortable, until your hips begin to rock.[if tailed] Your [tail] fluffs out behind you.[/if][if balls] Your [balls] shift heavily with each pull.[/if][|]You hum to yourself and take the edge off.[/x]"
+    ],
+    pussy: [
+      "[x]You lie back in a comfortable heap, slide your [hand] between your thighs, and work your [pussy], [vloose] and [vdepth], with cheerful, thorough care until you chirrup.[|]You lie back and take the edge off, humming.[/x]",
+      "[x]You giggle, then gasp, as your [hand] finds the right place, and you rub until your legs kick and your soft belly shakes.[|]You giggle and take care of yourself until the tension eases.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], spilling over your [hand][if swelling], and the weight in you drains out in long, thick pulses[/if].[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], and your whole round body shivers.[|]You finish with a long breath out.[/x]"
   }
 });

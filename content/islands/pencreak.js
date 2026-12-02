@@ -5,4 +5,4 @@ FS.island("pencreak", { name: "Pencreak", short: "Pencreak", range: 3, noCharter
     arrive: `[placeholder: you arrive at Pencreak]`,
     services: [] });   // zones: content/zones/pencreak.js
 
-FS.relieveWhere("pencreak", "You find a quiet corner and get your hand on yourself.");
+FS.relieveWhere("pencreak", "You find a quiet corner and get your [hand] on yourself.");

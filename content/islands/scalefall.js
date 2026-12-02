@@ -11,4 +11,4 @@ FS.note("hoard_open", { at: "scalefall", text: "[placeholder] The sealed door in
 
 FS.note("egg_found", { at: "scalefall", text: "[placeholder] You found the cracked egg on the ash flats." });
 
-FS.relieveWhere("scalefall", "You find a warm ledge out of the wind and get your hand on yourself.");
+FS.relieveWhere("scalefall", "You find a warm ledge out of the wind and get your [hand] on yourself.");

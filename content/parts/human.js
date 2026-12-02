@@ -50,9 +50,15 @@ FS.species("human", {
             parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
             desc: "Baseline human. The default body." },
   relieve: {
-    cock: ["[x]You wrap your hand around your [cockadj] cock and stroke it from root to tip, thumb over the head on every upstroke.[if balls] Your balls, the size of [ballobj], pull up tight as you speed up.[/if][|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, a [cockadj] length of cock in your fist, [girthadj] in your grip. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
-    pussy: ["[x]You slide a hand between your thighs and find yourself already wet. Two fingers go into your [vloose] pussy and curl at the [vdepth] depth you know by heart, while your thumb circles your clit.[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]","[x]You stroke along your folds, wet and hot, and ease a finger in. Your pussy is [vloose] and [vdepth], and it closes around the finger and holds on. Your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure.[/x]"],
-    climaxCock: "[x]You come with a groan, thick ropes of cum hitting the ground.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a gasp, clenching around your fingers in long pulses.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x][pick]You wrap your [hand:adj] [hand] around[|]You close your [hand:adj] [hand] around[/pick] your [cockadj], [girthadj] [cock] and [pick]stroke it from root to tip, lingering over the head on every upstroke[|]work it in steady strokes from root to tip[/pick].[if balls] Your [ballcount] [ballsadj] balls, the size of [ballobj], pull up tight as you speed up.[/if][|]You settle in and take care of yourself until the tension lets go.[/x]",
+      "[x]You spit into your [hand] and take your [cock] in a firm grip; it is [cockadj] and [girthadj], and you work it in long pulls, slow at first, then faster.[if balls] Your [balls], the size of [ballobj], shift with every stroke.[/if][|]You take a few quiet minutes to ease the pressure.[/x]"
+    ],
+    pussy: [
+      "[x]You slide your [hand] between your thighs, over the [covering:adj] [covering], and find yourself already wet. You ease into your [vloose] [pussy] and seek the place you know by heart; it runs [vdepth][if pussy], and you circle your clit as you work[/if].[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]",
+      "[x]You stroke along your folds, wet and hot, and ease your [hand] in. Your [pussy] is [vloose] and runs [vdepth], and it closes around you and holds on; your hips lift into your [hand].[|]You take a few quiet minutes to ease the pressure.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], [pick]thick ropes of cum hitting the ground[|]spilling over your [hand][/pick].[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching around your [hand] in long pulses.[|]You finish with a long breath out.[/x]"
   }
 });

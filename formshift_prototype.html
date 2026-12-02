@@ -1157,22 +1157,22 @@ const RELIEVE = {
   where: {},   // per island: FS.relieveWhere (content/islands/*.js)
   cock: {}, pussy: {},   // per species: FS.species({ relieve }) (content/parts/*.js)
   extras: {
-    taur_cock: `[x]Being a taur makes this a problem. You can't reach your own cock, so you rear up against a tree, hooves scraping, and get a hand under your barrel. A hoof slips. You swear and keep going.[|]Being a taur makes this awkward, and you improvise with a tree and some balance, but you get there.[/x]`,
-    taur_pussy: `[x]Being a taur makes this a problem. Your hands can't reach, so you back up to a low branch and grind on it, hooves shuffling, tail flicked out of the way. It works.[|]Being a taur makes this awkward, and you improvise with a branch and some balance, but you get there.[/x]`,
+    taur_cock: `[x]Being a taur makes this a problem. You can't reach your own [sex], so you rear up against a tree, [feet] scraping, and get a [hand] under your barrel. A [foot] slips. You swear and keep going.[|]Being a taur makes this awkward, and you improvise with a tree and some balance, but you get there.[/x]`,
+    taur_pussy: `[x]Being a taur makes this a problem. Your [hands] can't reach, so you back up to a low branch and grind on it, [feet] shuffling[if tailed], [tail] flicked out of the way[/if]. It works.[|]Being a taur makes this awkward, and you improvise with a branch and some balance, but you get there.[/x]`,
     tail: `[x]Your [tail] curls up your thigh and joins in, pressing wherever it can reach.[|]Your [tail] flicks along with you.[/x]`,
     wings: `[x]Your [wings] flare out and shake. One wingtip drags down your side and you gasp.[|]Your [wings] twitch along with you.[/x]`,
-    bust: `[x]With your other hand you squeeze one of your [cup] cup breasts and roll the nipple under your thumb until it goes hard.[|]You give your chest some attention while you're at it.[/x]`,
-    flat: `[x]With your other hand you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
-    bigcock: `[x]It is [cockadj], and it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
-    smallcock: `[x]It is [cockadj], so there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
-    bigballs: `[x]Your balls are the size of [ballobj] and heavy, and your hand is slick with precum by the time you squeeze them.[|]There's a lot of tension to work out.[/x]`,
-    deeppussy: `[x]Your pussy is [vdepth], so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
+    bust: `[x][if breasts]With your other [hand] you squeeze one of your [cup] cup breasts and roll a nipple until it goes hard.[/if][|]You give your chest some attention while you're at it.[/x]`,
+    flat: `[x]With your other [hand] you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
+    bigcock: `[x]It is [cockadj], and it takes both [hands] to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
+    smallcock: `[x]It is [cockadj], so there's not much to grip, but the head is sensitive and you tease it until you shiver.[|]It's a small job and a sweet one.[/x]`,
+    bigballs: `[x][if balls]Your [balls] are the size of [ballobj], and your [hand] is slick with precum by the time you squeeze them.[/if][|]There's a lot of tension to work out.[/x]`,
+    deeppussy: `[x]Your [pussy] is [vdepth], so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
   },
   climax: { cock: {}, pussy: {} },
-  climaxDefault: { cock: "You come with a [sound], all over your [hand].", pussy: "You come with a [sound], thighs clamped tight on your [hand]." },   // placeholder: used when the dominant species has no climax line
+  climaxDefault: { cock: "You cum with a [sound], all over your [hand].", pussy: "You cum with a [sound], thighs clamped tight on your [hand]." },   // placeholder: used when the dominant species has no climax line
   after: [
     `You lie back and breathe. The edge is off.`,
-    `You wipe your hand on the grass and lie there until your legs work again.`,
+    `You wipe your [hand] on the grass and lie there until your legs work again.`,
     `You stay put a few minutes with your eyes shut. When you stand up your head is quiet.`
   ],
   nothing: `You're not wound up right now. You give yourself a quick touch anyway, and it's pleasant.`,
@@ -1183,7 +1183,7 @@ const RELIEVE = {
 // Body-aware; goes through prose(). The enemy's own loss scene follows.
 const TAKEOVER_LOSS = [
   `[x]You stopped reading your cards a while ago. Your hand is between your legs, [if cock]around your [cockadj] cock[/if][if pussy]rubbing at your wet pussy[/if], and your knees are already on the ground. You don't decide to finish. You just do.[|]Your hands move on their own, your knees give out, and you stop trying to fight.[/x]`,
-  `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you come, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
+  `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you cum, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
   `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
 ];
 
@@ -1347,21 +1347,23 @@ CUR_FILE = "content/parts/_flag_words.js";
 // PART FLAGS: the small shared set (13) and each flag's ONE global word pool. Writer fills this file once; every part that lists the flag draws from it.
 // adj: adjectives [covering:adj] / [face:adj] / [hand:adj] ... may draw (added to the part's colour, size word and any species `words.adj`).
 // nouns: alternative nouns [covering:word] / [face:word] may draw, keyed by slot (only covering and head use them).
-// Rule: NO new flag (and no new feature noun) without a line that needs it. Prefer another word in an existing pool. Placeholder words below.
+// Rule: NO new flag (and no new feature noun) without a line that needs it. Prefer another word in an existing pool.
+// All 13 pools are filled (relieve pass). Add words here, not new flags.
+// Note: 'cloven' is not in the global hoofed pool (horses are not cloven); put it on bull/stag/pig part words if a line needs it.
 // Which parts have which flag: `flags: [...]` on a part, or content/parts/_flags.js. Docs: docs/BODY_SYSTEM.md "Part words".
-FS.flag("furred",     { adj: ["coarse", "thick", "soft", "dense"],            nouns: { covering: ["fur", "pelt"] } });
-FS.flag("scaled",     { adj: ["glossy", "tough", "overlapping"],              nouns: { covering: ["scales", "hide"] } });
-FS.flag("feathered",  { adj: ["glossy", "ruffled", "sleek"],                  nouns: { covering: ["feathers", "plumage"] } });
-FS.flag("smooth",     { adj: ["smooth", "bare", "supple"],                    nouns: { covering: ["skin", "hide"] } });
-FS.flag("muzzled",    { adj: ["broad", "wet", "blunt", "long"],               nouns: { head: ["muzzle", "snout"] } });
-FS.flag("beaked",     { adj: ["hooked", "sharp", "glossy"],                   nouns: { head: ["beak"] } });
-FS.flag("fluffy",     { adj: ["fluffy", "plush", "bushy"] });
-FS.flag("long",       { adj: ["long", "lithe", "trailing"] });
-FS.flag("padded",     { adj: ["padded", "broad", "soft-soled"] });
-FS.flag("prehensile", { adj: ["supple", "grasping", "curling"] });
-FS.flag("pawed",      { adj: ["broad", "blunt-clawed", "heavy"] });
-FS.flag("hoofed",     { adj: ["heavy", "cloven", "stamping"] });
-FS.flag("taloned",    { adj: ["scaly", "curved", "needle-sharp"] });
+FS.flag("furred",     { adj: ["soft", "thick", "coarse", "dense", "warm", "sleek", "shaggy", "downy"], nouns: { covering: ["fur", "pelt", "coat"] } });
+FS.flag("scaled",     { adj: ["glossy", "tough", "overlapping", "slick", "cool", "gleaming"],            nouns: { covering: ["scales", "hide"] } });
+FS.flag("feathered",  { adj: ["glossy", "ruffled", "sleek", "soft", "dark", "downy"],                nouns: { covering: ["feathers", "plumage"] } });
+FS.flag("smooth",     { adj: ["smooth", "bare", "supple", "soft", "warm", "unmarked"],             nouns: { covering: ["skin"] } });
+FS.flag("muzzled",    { adj: ["broad", "wet", "blunt", "long", "whiskered", "sensitive"],         nouns: { head: ["muzzle", "snout"] } });
+FS.flag("beaked",     { adj: ["hooked", "sharp", "glossy", "curved", "dark"],                     nouns: { head: ["beak"] } });
+FS.flag("fluffy",     { adj: ["fluffy", "plush", "bushy", "puffed", "soft"] });
+FS.flag("long",       { adj: ["long", "lithe", "trailing", "sinuous"] });
+FS.flag("padded",     { adj: ["padded", "broad", "soft-soled", "warm", "tender"] });
+FS.flag("prehensile", { adj: ["supple", "grasping", "curling", "nimble"] });
+FS.flag("pawed",      { adj: ["broad", "padded", "soft", "deft", "sure", "warm"] });
+FS.flag("hoofed",     { adj: ["heavy", "hard", "solid", "sure", "smooth"] });
+FS.flag("taloned",    { adj: ["curved", "sharp", "hooked", "keen", "scaly"] });
 CUR_FILE = "content/parts/_flags.js";
 // Part flags for parts whose own file is not touched (FS.partFlags: "slot:partId" -> flags). A new part lists `flags: [...]` inline instead; the two merge.
 // Only the obvious ones are mapped; add more when a line needs them. Flag ids and their word pools: content/parts/_flag_words.js.
@@ -1385,22 +1387,24 @@ CUR_FILE = "content/parts/_voices.js";
 // Species noise blocks (FS.voice): speech = feral speech noises; climax = what [sound] draws in relief and sex prose (PLACEHOLDER words, Writer / Brandy refine).
 // A species with no block uses the generic one in constants.js (SPECIES_NOISE._). Keys are species ids (mainSpecies).
 // The old speech noises moved here from SPECIES_NOISE (canine -> dog, equine -> horse: the keys are species ids).
-FS.voice("dog", { speech: ["*wuff*", "*arf*"], climax: ["whine", "howl", "pant", "yip"] });
-FS.voice("rat", { speech: ["*squeak*", "*chitter*"], climax: ["squeak", "chitter", "shudder"] });
-FS.voice("pig", { speech: ["*oink*", "*snort*"], climax: ["squeal", "grunt", "snort"] });
-FS.voice("bull", { speech: ["*snort*", "*mmrf*"], climax: ["bellow", "snort", "low moan"] });
-FS.voice("horse", { speech: ["*nicker*", "*whinny*"], climax: ["whinny", "snort", "long nicker"] });
-FS.voice("corvid", { speech: ["*caw*", "*krr*"], climax: ["caw", "croak", "shriek"] });
-FS.voice("otter", { speech: ["*chirp*", "*squeak*"], climax: ["chirp", "squeak", "giggle"] });
-FS.voice("seal", { speech: ["*arf*", "*orrk*"], climax: ["bark", "groan", "honk"] });
-FS.voice("eel", { speech: ["*hiss*", "*glub*"], climax: ["hiss", "shiver", "gurgle"] });
-FS.voice("walrus", { speech: ["*bellow*", "*hroo*"], climax: ["bellow", "rumbling groan"] });
-FS.voice("stag", { speech: ["*snort*", "*bell*"], climax: ["bell", "snort", "low groan"] });
-FS.voice("demon", { speech: ["*hss*"], climax: ["hiss", "purr", "laugh"] });
-FS.voice("gnoll", { climax: ["huff", "cackle", "snort", "exhausted whoop"] });
-FS.voice("lion", { climax: ["rumble", "roar", "purr"] });
-FS.voice("tanuki", { climax: ["chirrup", "groan", "yelp"] });
-FS.voice("fennec", { climax: ["yip", "whine", "chitter"] });
+FS.voice("human", { climax: ["gasp", "groan", "moan", "sharp gasp", "caught breath", "sigh"] });
+FS.voice("dog", { speech: ["*wuff*", "*arf*"], climax: ["whine", "howl", "pant", "yip", "bark", "whimper"] });
+FS.voice("rat", { speech: ["*squeak*", "*chitter*"], climax: ["squeak", "chitter", "hiss", "whine", "trill", "shrill squeal"] });
+FS.voice("pig", { speech: ["*oink*", "*snort*"], climax: ["squeal", "grunt", "snort", "wet snort", "snuffle", "wheeze"] });
+FS.voice("bull", { speech: ["*snort*", "*mmrf*"], climax: ["bellow", "snort", "low moo", "lowing groan", "rumble", "huff"] });
+FS.voice("horse", { speech: ["*nicker*", "*whinny*"], climax: ["whinny", "snort", "long nicker", "neigh", "huff", "groan"] });
+FS.voice("corvid", { speech: ["*caw*", "*krr*"], climax: ["caw", "croak", "shriek", "chirp", "click", "trill"] });
+FS.voice("otter", { speech: ["*chirp*", "*squeak*"], climax: ["chirp", "squeak", "giggle", "chitter", "whistle", "trill"] });
+FS.voice("seal", { speech: ["*arf*", "*orrk*"], climax: ["bark", "groan", "honk", "sleepy bark", "moan", "purr"] });
+FS.voice("eel", { speech: ["*hiss*", "*glub*"], climax: ["hiss", "gurgle", "glub", "rasp", "trill", "sigh"] });
+FS.voice("walrus", { speech: ["*bellow*", "*hroo*"], climax: ["bellow", "rumbling groan", "grunt", "bark", "roar", "honk"] });
+FS.voice("stag", { speech: ["*snort*", "*bell*"], climax: ["bell", "snort", "low groan", "bugle", "rumble", "huff"] });
+FS.voice("demon", { speech: ["*hss*"], climax: ["low groan", "purr", "laugh", "hiss", "growl", "roar"] });
+FS.voice("gnoll", { climax: ["cackle", "high whoop", "wheeze", "giggle", "snort", "whoop"] });
+FS.voice("lion", { climax: ["rumble", "roar", "purr", "growl", "groan", "rasp"] });
+FS.voice("tanuki", { climax: ["chirrup", "groan", "yelp", "trill", "giggle", "squeal"] });
+FS.voice("goblin", { climax: ["cackle", "shriek", "giggle", "hoot", "snicker", "crow"] });
+FS.voice("fennec", { climax: ["yip", "whine", "chitter", "squeak", "trill", "bark"] });
 CUR_FILE = "content/parts/body.js";
 // Species-neutral body parts: tailless / wingless, and the three DISPLAY slots the engine derives (never stored on a body; docs/BODY_SYSTEM.md):
 //   torso = the build word from weight + tone (BUILD_RULES in src/constants.js), chest = from the biggest breast row (CHEST_RULES), ass = biped or taur rump.
@@ -1488,10 +1492,16 @@ FS.species("bull", {
             parts: { horns: "bull_horns", head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
             desc: "Huge, horned and rutting." },
   relieve: {
-    cock: ["[x]You wrap a hand around your bull cock, [cockadj], and stroke it slow and heavy. It leaks onto your wrist.[|]You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x]You push two fingers into your deep cow pussy and rub until your thighs shake.[|]You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x]You come with a bellow, in thick, heavy ropes.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a low moo, clenching hard around your fingers.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You brace yourself against a fence and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke it slow and heavy; it leaks freely onto your wrist.[if balls] Your [ballsadj] balls, the size of [ballobj], hang low.[/if] You snort.[|]You take the edge off with a few quick strokes.[/x]",
+      "[x]You grip yourself and work it in long, rough pulls, breath rasping through your nose, while your shoulders roll like a bull at a gate.[if balls] Your [balls] draw up tight.[/if][|]You take the edge off with a few quick strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your deep, [vloose] [pussy] and press your [hand] in, [vdepth], until your thighs tremble and a low sound rises in your chest.[|]You take the edge off with a few quick touches.[/x]",
+      "[x]You lean back against a post and work your [hand] over yourself in slow, heavy rolls, until you are wet to the knees and snorting through your nose.[|]You take the edge off with a few quick touches.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], in thick, heavy ropes[if balls], and your [balls] pulse with every one[/if].[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching hard around your [hand].[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/corvid.js";
@@ -1540,10 +1550,16 @@ FS.species("corvid", {
             parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
             desc: "Black-feathered and winged." },
   relieve: {
-    cock: ["[x]Your corvid cock is a [cockadj] curve of slick warmth, and it throbs and clicks in your fingers. You trace along the curve with one fingertip and your breath stutters.[|]You tease yourself with a bird's curiosity, and it works.[/x]","[x]Your curved corvid cock jumps when you touch it, the whole [cockadj] length of oversensitive nerve. You stroke it, tickle it, squeeze it, and it makes you chirp.[|]You take the edge off in a quick, jittery session.[/x]"],
-    pussy: ["[x]Your corvid pussy is sleek, warm, and very sensitive. You slip a fingertip in, a [vdepth] [vloose] channel, and your whole body clicks and trembles. You rub slow circles and chitter.[|]You tease yourself with a bird's curiosity, and it works.[/x]","[x]You spread your corvid pussy with both hands and rub, press, and probe until you find the spot that makes you jerk and chirp.[|]You take the edge off in a quick, jittery session.[/x]"],
-    climaxCock: "[x]You come with a loud caw, a thin spatter, and a full body flutter.[|]You finish with a startled chirp.[/x]",
-    climaxPussy: "[x]You come with a loud caw and a full body flutter, slick all down your hand.[|]You finish with a startled chirp.[/x]"
+    cock: [
+      "[x]You perch yourself somewhere out of the wind and trace your [cock], [cockadj] and [girthadj], with one careful [hand]; it jumps at the touch, oversensitive, and your breath stutters.[if balls] Your [balls] draw up tight.[/if][|]You tease yourself with a bird's curiosity, and it works.[/x]",
+      "[x]You stroke, tickle and squeeze, quick and jittery, until the whole length of it twitches and you chirp.[if cock:corvid] It curves in your grip, and you click and tremble.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], tighten against you.[/if][|]You take the edge off in a quick, jittery session.[/x]"
+    ],
+    pussy: [
+      "[x]You slip your [hand] between your thighs and find your [pussy] sleek, warm, and very sensitive; it is [vloose] and [vdepth], and your whole body clicks and trembles as you rub slow circles.[|]You tease yourself with a bird's curiosity, and it works.[/x]",
+      "[x]You spread yourself and rub, press, and probe until you find the spot that makes you jerk and chirp, your [covering:adj] [covering] ruffling out.[|]You take the edge off in a quick, jittery session.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], a thin spatter, and a full body flutter.[|]You finish with a startled chirp.[/x]",
+    climaxPussy: "[x]You cum with a [sound] and a full body flutter, slick all down your [hand].[|]You finish with a startled chirp.[/x]"
   }
 });
 CUR_FILE = "content/parts/demon.js";
@@ -1625,10 +1641,16 @@ FS.species("demon", {
             parts: { head: "demon", horns: "demon_horns", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
             desc: "Horned, winged and warm to the touch." },
   relieve: {
-    cock: ["[x]Your demon cock is [cockadj] and runs warm in your hand. You stroke it slowly and each pass makes the shaft throb harder.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You grip the whole [cockadj] length of your cock and squeeze, hips rolling[if balls], until your balls draw up against you[/if].[|]You spend a long hot minute taking the edge off.[/x]"],
-    pussy: ["[x]Your demon pussy is flushed and hot to the touch, and it glows faintly orange between the folds. You work two fingers into the [vdepth], [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]","[x]You stroke the slick, glowing lips of your demon pussy and steam curls off your fingers. You dip in to the knuckle, then deeper, a [vdepth] heat gripping you.[|]You spend a long hot minute taking the edge off.[/x]"],
-    climaxCock: "[x]You come with a low groan, and warm cum spatters the stones.[|]You finish with a low, warm shudder.[/x]",
-    climaxPussy: "[x]You come with a roar. The glow flares and wet heat floods your hand.[|]You finish with a low, warm shudder.[/x]"
+    cock: [
+      "[x]You take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], warm to the point of burning, and stroke it slowly until each pass makes the shaft throb harder.[if balls] Your [balls] draw up tight, hot against you.[/if][if horns] Your [horns] glow faintly as you work.[/if][|]You take it slow and let the heat build until it breaks.[/x]",
+      "[x]You grip the whole [cockadj] length of it and squeeze, hips rolling, steam curling from your skin.[if tailed] Your [tail] coils round your thigh.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], draw up hard.[/if][|]You spend a long hot minute taking the edge off.[/x]"
+    ],
+    pussy: [
+      "[x]Your [pussy] is flushed and hot to the touch, and it glows faintly orange between the folds. You work your [hand] into the [vdepth], [vloose] heat, and the glow brightens with every thrust.[|]You take it slow and let the heat build until it breaks.[/x]",
+      "[x]You stroke the slick, glowing lips and steam curls off your [hand]; you dip in, then deeper, a [vdepth] heat gripping you.[if tailed] Your [tail] flicks behind you.[/if][|]You spend a long hot minute taking the edge off.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:demon], and warm cum spatters the stones[/if].[|]You finish with a low, warm shudder.[/x]",
+    climaxPussy: "[x]You cum with a [sound]; the glow flares, and wet heat floods your [hand].[|]You finish with a low, warm shudder.[/x]"
   }
 });
 CUR_FILE = "content/parts/dog.js";
@@ -1673,10 +1695,16 @@ FS.species("dog", {
     parts: { head: "dog", covering: "dog", arms: "dog", lowerBody: "dog", tail: "dog", wings: "none" },
     desc: "(placeholder) Eager, furred and loyal." },
   relieve: {
-    cock: ["[x](placeholder) You take your dog cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x](placeholder) You work your dog pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
-    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You lean back and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke until it is slick and throbbing.[if cock:canine] It slides from its sheath, and the knot begins to swell at the base; you squeeze it, and pant.[/if][if balls] Your [ballcount] [ballsadj] balls draw up tight beneath it.[/if][|]You lean back and take the edge off, panting.[/x]",
+      "[x]You work yourself in quick, eager strokes, hips bucking into your [hand] and a whine rising in your throat.[if cock:canine] The knot swells fat and hot in your grip, and you hold it tight.[/if][if balls] Your [balls] ache, round and heavy, and shift with every pull.[/if][|]You work yourself eagerly until the pressure eases.[/x]"
+    ],
+    pussy: [
+      "[x]You slide your [hand] between your thighs and find yourself warm and slick. You tease along your [pussy], [vloose] and [vdepth], and ease in, and you pant as it takes you.[|]You slide your [hand] down and take the edge off slowly.[/x]",
+      "[x]You press your hips into your own [hand] and rub until you are slick and shaking; you yip, and your [pussy] clenches, eager to be filled.[|]You rub until the tension eases.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:canine], the knot swollen hard in your grip[/if], hot ropes spilling over your [hand].[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], your [pussy] clenching around your [hand] in long, helpless pulses.[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/eel.js";
@@ -1688,7 +1716,7 @@ FS.part("head", "eel", { name: "eel head", noun: "face", species: "eel", tags: [
 FS.part("covering", "eel", { name: "eel skin", noun: "skin", color: "olive-black", species: "eel", tags: ["eel", "slick", "scaled"],
     desc: `[placeholder] Smooth, scaleless, mottled olive-black skin covers you, always slick, with a faint pale lateral line down each side.`,
     tf: `[placeholder] Your skin slicks over, smooth and scaleless and mottled dark.` });
-FS.part("arms", "eel", { name: "finned arms", noun: "arms", species: "eel", tags: ["eel"], cards: ["Coil"],
+FS.part("arms", "eel", { name: "finned arms", noun: "arms", hand: "fin", species: "eel", tags: ["eel"], cards: ["Coil"],
     desc: `[placeholder] Your arms are long and boneless-looking, with thin webbing between the fingers and a low fin along the forearm.`,
     tf: `[placeholder] Your arms lengthen and loosen, and a thin fin runs up each forearm.` });
 FS.part("lowerBody", "eel", { name: "eel legs", noun: "legs", species: "eel", tags: ["eel", "aquatic", "biped"], heightMod: 4,
@@ -1712,10 +1740,16 @@ FS.species("eel", {
             parts: { head: "eel", covering: "eel", arms: "eel", lowerBody: "eel", tail: "eel", wings: "none" },
             desc: "Long, dark and slick." },
   relieve: {
-    cock: ["[placeholder] You coil a hand around your long eel cock and it winds back round your fingers, [cockadj] and slick."],
-    pussy: ["[placeholder] Your eel pussy clenches around two fingers on its own, narrow and slick, [vdepth]."],
-    climaxCock: "[placeholder] You come with a long hiss, tail lashing.",
-    climaxPussy: "[placeholder] You come with a long hiss, tail lashing and thighs locked together."
+    cock: [
+      "[x]You coil your [hand] around your [cock], [cockadj] and [girthadj], and it winds back round your grip, slick and cool.[if balls] Your [balls] tighten against you.[/if][if tailed] Your [tail] lashes behind you.[/if][|]You settle in and take your time.[/x]",
+      "[x]You stroke in long, winding pulls, and every slick ripple of your body answers the touch, until you hiss.[if balls] Your [ballsadj] balls, the size of [ballobj], draw up tight.[/if][|]You settle in and take your time.[/x]"
+    ],
+    pussy: [
+      "[x]Your [pussy] clenches round your [hand] on its own, narrow and slick, [vdepth].[|]You settle in and take your time.[/x]",
+      "[x]You glide your [hand] along your slick folds and ease in, [vloose], and your body coils with every touch.[if tailed] Your [tail] curls round your thigh.[/if][|]You settle in and take your time.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if tailed], [tail] lashing[/if].[|]You finish with a long, slow breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound][if tailed], [tail] lashing[/if], thighs locked together.[|]You finish with a long, slow breath.[/x]"
   }
 });
 CUR_FILE = "content/parts/fennec.js";
@@ -1761,10 +1795,16 @@ FS.species("fennec", {
             parts: { head: "fennec", covering: "fennec", arms: "fennec", lowerBody: "fennec", tail: "fennec", wings: "none" },
             desc: "Small, quick and big-eared." },
   relieve: {
-    cock: ["[x]Your fennec cock slides out of its sheath into your paw, the whole [cockadj] length of it, with the knot swelling at the base. You stroke it quick and hard.[|]You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x]You rub your small fennec pussy and slip a finger in, then two.[|]You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x]You come with a yip, knot swollen, spurting in pulses.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a yip, clenching hard, ears flat.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You curl up small and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke it quick and light while your big ears twitch with every pull.[if cock:fennec] It slips from its sheath, and the knot swells at the base.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], tighten against you.[/if][|]You curl up small and take the edge off with a few quick strokes.[/x]",
+      "[x]You tease yourself in short, greedy bursts, hips wriggling, ears flattening whenever you slow down.[if cock:fennec] The knot swells as you squeeze, and you whine at how tight it feels.[/if][if balls] Your [balls] tuck up warm against you.[/if][|]You tease yourself in short bursts until the pressure eases.[/x]"
+    ],
+    pussy: [
+      "[x]You ease your [hand] between your thighs, over the [covering:adj] [covering], and find yourself soft and wet. You slip into your small, [vloose] [pussy], [vdepth], and your ears flick with every touch.[|]You ease your [hand] down and take the edge off gently.[/x]",
+      "[x]You rub slow, slippery circles until your [pussy] clenches and your legs start to shake, and you bite back a whine so that no one wanders over to look.[|]You rub slow circles until the tension eases.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:fennec], knot swollen, spurting in pulses[/if], your ears pinned flat.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching hard, your ears pinned flat.[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/gnoll.js";
@@ -1798,10 +1838,16 @@ FS.species("gnoll", {
             parts: { head: "gnoll", covering: "gnoll", arms: "gnoll", lowerBody: "gnoll", tail: "gnoll", wings: "none" },
             desc: "Big, spotted and loud." },
   relieve: {
-    cock: ["You grab your gnoll cock in one paw and stroke it fast and rough, until it's slick and throbbing."],
-    pussy: ["You rub your plump gnoll pussy with two fingers, then three, until your thighs are shaking."],
-    climaxCock: "You come with a high, cackling whoop, all over your paw.",
-    climaxPussy: "You come with a high, cackling whoop, thighs clamped tight on your hand."
+    cock: [
+      "[x]You grab your [cock] in your [hand:adj] [hand] and stroke it fast and rough, until it is slick and throbbing; a giggle wheezes out of you, and then another.[if balls] Your [ballsadj] balls slap your wrist, the size of [ballobj].[/if][|]You take care of yourself, giggling, until the tension eases.[/x]",
+      "[x]You spit into your [hand] and go at yourself with greedy, laughing pulls, [cockadj] and [girthadj], head thrown back so your jaw hangs open and your tongue lolls.[if balls] Your [balls] swing with every stroke.[/if][|]You take care of yourself, laughing, until the pressure eases.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your plump [pussy] with your [hand:adj] [hand], then work in deeper, [vloose] and [vdepth], laughing breathlessly until your thighs shake.[|]You rub yourself until the tension eases, laughing under your breath.[/x]",
+      "[x]You flop back and spread yourself with a cackle, and tease until you are dripping, the coarse [covering] at your thighs soaked through.[|]You flop back and take care of yourself, cackling softly.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:gnoll], jerking and spattering over your [hand][/if], and the laughter doesn't stop until long after.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], thighs clamped tight on your [hand], and the laughter doesn't stop until long after.[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/goblin.js";
@@ -1840,10 +1886,16 @@ FS.species("goblin", {
             parts: { head: "goblin", covering: "goblin", arms: "goblin", lowerBody: "goblin", tail: "none", wings: "none" },
             desc: "Small, green and pushy." },
   relieve: {
-    cock: ["[x]You grip your stubby goblin cock, the whole [cockadj] length of it, and work it fast, the way a goblin does everything.[|]You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x]You rub your green goblin pussy with two fingers, then three, and it is already wet.[|]You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x]You come with a cackle, spurting all over your fist.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a cackle, clenching and soaking your hand.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You grip your [cock], [cockadj] and [girthadj], in your [hand:adj] [hand] and work it fast, the way a goblin does everything, glancing around in case someone sees.[if balls] Your [balls] bounce with each pull.[/if][|]You take the edge off with a few quick strokes.[/x]",
+      "[x]You spit on your [hand], grin, and go at it with greedy, scrabbling strokes, cackling under your breath as your hips jerk.[if balls] Your [ballsadj] balls, the size of [ballobj], slap against your wrist.[/if][|]You take the edge off with a few quick strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your wet [pussy] with your [hand] and push in, [vloose] and [vdepth], quick and greedy, and you are soaked in moments.[|]You take the edge off with a few quick touches.[/x]",
+      "[x]You crouch and work yourself in short, snatching strokes, giggling at how wet you already are.[|]You take the edge off with a few quick touches.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], spurting over your [hand], and cackle through every last pulse.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching and soaking your [hand].[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/horse.js";
@@ -1889,10 +1941,16 @@ FS.species("horse", {
     parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse", tail: "horse", wings: "none" },
     desc: "(placeholder) Tall, broad and hooved. The stallion crest is a grantable trait (horse_mane), not a sexed head." },
   relieve: {
-    cock: ["[x](placeholder) You take your horse cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x](placeholder) You work your horse pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
-    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You plant your [feet] and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke it in long, heavy pulls.[if cock:equine] It drops from its sheath, and the flare swells broad and dark.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], sway low and heavy.[/if] You snort, and shift your weight.[|]You take the edge off with a few quick strokes.[/x]",
+      "[x]You lean on a post and work yourself in slow, powerful strokes; your breath comes in snorts, and your [feet] shuffle and stamp as the pressure builds.[if balls] Your [balls] draw up hard against you.[/if][|]You take the edge off with a few quick strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You lean forward on your [hands], slide your [hand] back, and work your [pussy], [vloose] and [vdepth], in slow, firm circles until you nicker and your legs begin to tremble.[|]You take the edge off with a few quick touches.[/x]",
+      "[x]You rock into your own touch with deep, heavy breaths, and your [feet] stamp the ground as you grow wet and warm.[|]You take the edge off with a few quick touches.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:equine], the flare swollen wide, and thick ropes arc over the ground[/if], your [feet] stamping.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching around your [hand] in deep, heavy waves, your [feet] stamping.[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/human.js";
@@ -1948,10 +2006,16 @@ FS.species("human", {
             parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
             desc: "Baseline human. The default body." },
   relieve: {
-    cock: ["[x]You wrap your hand around your [cockadj] cock and stroke it from root to tip, thumb over the head on every upstroke.[if balls] Your balls, the size of [ballobj], pull up tight as you speed up.[/if][|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, a [cockadj] length of cock in your fist, [girthadj] in your grip. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
-    pussy: ["[x]You slide a hand between your thighs and find yourself already wet. Two fingers go into your [vloose] pussy and curl at the [vdepth] depth you know by heart, while your thumb circles your clit.[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]","[x]You stroke along your folds, wet and hot, and ease a finger in. Your pussy is [vloose] and [vdepth], and it closes around the finger and holds on. Your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure.[/x]"],
-    climaxCock: "[x]You come with a groan, thick ropes of cum hitting the ground.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a gasp, clenching around your fingers in long pulses.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x][pick]You wrap your [hand:adj] [hand] around[|]You close your [hand:adj] [hand] around[/pick] your [cockadj], [girthadj] [cock] and [pick]stroke it from root to tip, lingering over the head on every upstroke[|]work it in steady strokes from root to tip[/pick].[if balls] Your [ballcount] [ballsadj] balls, the size of [ballobj], pull up tight as you speed up.[/if][|]You settle in and take care of yourself until the tension lets go.[/x]",
+      "[x]You spit into your [hand] and take your [cock] in a firm grip; it is [cockadj] and [girthadj], and you work it in long pulls, slow at first, then faster.[if balls] Your [balls], the size of [ballobj], shift with every stroke.[/if][|]You take a few quiet minutes to ease the pressure.[/x]"
+    ],
+    pussy: [
+      "[x]You slide your [hand] between your thighs, over the [covering:adj] [covering], and find yourself already wet. You ease into your [vloose] [pussy] and seek the place you know by heart; it runs [vdepth][if pussy], and you circle your clit as you work[/if].[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]",
+      "[x]You stroke along your folds, wet and hot, and ease your [hand] in. Your [pussy] is [vloose] and runs [vdepth], and it closes around you and holds on; your hips lift into your [hand].[|]You take a few quiet minutes to ease the pressure.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], [pick]thick ropes of cum hitting the ground[|]spilling over your [hand][/pick].[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching around your [hand] in long pulses.[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/lion.js";
@@ -1994,10 +2058,16 @@ FS.species("lion", {
     parts: { head: "lion", covering: "lion", arms: "lion", lowerBody: "lion", tail: "lion", wings: "none" },
     desc: "(placeholder) Broad, tawny and heavy-pawed. The mane is a grantable trait (lion_mane), not a sexed head." },
   relieve: {
-    cock: ["[x](placeholder) You take your lion cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x](placeholder) You work your lion pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
-    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You stretch out in the sun and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke it slow, in no hurry, as if the whole world were yours to wait on.[if balls] Your [ballsadj] balls, the size of [ballobj], sway with every pull.[/if] A purr rumbles up from your chest.[|]You stretch out and take the edge off, purring.[/x]",
+      "[x]You work yourself in long, lazy pulls, the way a lion does everything, and your hips roll until the rumble in your chest breaks into a growl.[if balls] Your [balls] draw up heavy and tight.[/if][|]You take your time and ease the pressure.[/x]"
+    ],
+    pussy: [
+      "[x]You stretch out on your side and slide your [hand] between your thighs; you stroke your [pussy], [vloose] and [vdepth], slow and firm, and a deep purr builds in your chest.[|]You stretch out and take the edge off slowly, purring.[/x]",
+      "[x]You roll onto your back and work yourself with a lazy certainty, until your hips lift off the ground and the purr turns into a growl.[if tailed] Your [tail] lashes the dirt.[/if][|]You roll onto your back and ease the pressure.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], spilling over your [hand] in long, heavy pulses.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], arching and clenching around your [hand].[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/otter.js";
@@ -2040,10 +2110,16 @@ FS.species("otter", {
             parts: { head: "otter", covering: "otter", arms: "otter", lowerBody: "otter", tail: "otter", wings: "none" },
             desc: "Sleek, wet and salty." },
   relieve: {
-    cock: ["[x]Your otter cock slides out of its sheath into your paw, the whole [cockadj] length of it, and you work it with quick, wet strokes.[|]You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x]You rub your damp otter pussy through the fur and slip two fingers in, [vdepth].[|]You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x]You come with a chirp, hips twitching, and the fur at your belly gets sticky.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a chirp, thighs shaking, soaking the fur.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You flop onto your back and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and work it with quick, wet strokes.[if cock:otter] It slides from its sheath, slick and eager.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], bounce with every pull.[/if][|]You take the edge off with a few quick strokes.[/x]",
+      "[x]You roll in the shallows, or the nearest thing to it, and stroke yourself in playful, splashing pulls, grinning at nothing.[if balls] Your [balls] hang slick and heavy.[/if][|]You take the edge off with a few quick strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your damp [pussy] through the sleek [covering] and slip in, [vloose] and [vdepth], twisting and giggling as you go.[|]You take the edge off with a few quick touches.[/x]",
+      "[x]You wriggle onto your belly and work yourself against your [hand], playful and unhurried, until you are soaked and squeaking.[|]You take the edge off with a few quick touches.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], hips twitching, and your [covering] gets sticky.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], thighs shaking, soaking your [covering].[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/pig.js";
@@ -2087,10 +2163,16 @@ FS.species("pig", {
             parts: { head: "pigpirate", covering: "pigpirate", arms: "pigpirate", lowerBody: "pigpirate", tail: "pigpirate", wings: "none" },
             desc: "Pink, heavy, rum-soaked and loud." },
   relieve: {
-    cock: ["[x][placeholder] You grab your fat chode and pump it, grunting through your snout.[|]You take the edge off, grunting.[/x]"],
-    pussy: ["[x][placeholder] You rub your puffy pig pussy, grunting through your snout.[|]You take the edge off, grunting.[/x]"],
-    climaxCock: "[x][placeholder] You come with a long squeal.[|]You finish with a grunt.[/x]",
-    climaxPussy: "[x][placeholder] You come with a long squeal, soaking your hand.[|]You finish with a grunt.[/x]"
+    cock: [
+      "[x]You flop down and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and work it with greedy, snuffling enthusiasm, grunting through your [face:word].[if cock:pig] It is a stubby, twisting thing, and it slicks up fast.[/if][if balls] Your [balls] jiggle in time.[/if][|]You take the edge off, grunting happily.[/x]",
+      "[x]You pump yourself in quick, sloppy strokes with no shame whatsoever, wriggling in the dirt like a pig in a wallow.[if balls] Your [ballsadj] balls, the size of [ballobj], bounce with every stroke.[/if][|]You take the edge off, grunting.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your puffy [pussy], [vloose] and [vdepth], with eager, snuffling grunts until you are slick and your thighs rub together.[|]You take the edge off, grunting happily.[/x]",
+      "[x]You roll onto your back with a wet snort and work your [hand] over yourself, squirming happily in the muck as you grow slicker and louder.[|]You take the edge off, grunting.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], long and loud, and wriggle through every last pulse.[|]You finish with a satisfied grunt.[/x]",
+    climaxPussy: "[x]You cum with a [sound], soaking your [hand], and wriggle through every last pulse.[|]You finish with a satisfied grunt.[/x]"
   }
 });
 CUR_FILE = "content/parts/pig_pirate.js";
@@ -2143,10 +2225,16 @@ FS.species("rat", {
             parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
             desc: "Small, quick and musky." },
   relieve: {
-    cock: ["[x]Your rat-cock is the whole [cockadj] length of ridged, slick, twitching cock, and it jumps the moment you touch it. You work it fast and sloppy[if tailed], tail lashing behind you[/if][if balls], balls slapping your wrist[/if].[|]You get things going quickly and finish quickly.[/x]","[x]You run your thumb up the underside of your rat-cock, over every ridge, and your whole body squirms. [if tailed]Your tail-tip flicks. [/if]You squeak, and keep going.[|]You work it out of your system in a fast, flustered rush.[/x]"],
-    pussy: ["[x]Your rat-pussy is hot, tight, and already slick. You push two fingers in and work them fast, [if tailed]tail curling, [/if]hips jerking, a [vdepth] tight channel clamping down on every thrust.[|]You get things going quickly and finish quickly.[/x]","[x]You reach down and your rat-pussy is soaked and twitching round your fingertips. You rub quick circles on your clit, [if tailed]tail lashing, [/if]and a thin whine builds in your throat until you bite your own knuckle to keep it down.[|]You work it out of your system in a fast, flustered rush.[/x]"],
-    climaxCock: "[x]You come with a squeak that echoes down the tunnel, jerking and spurting in sticky pulses.[|]You finish with a quick, high squeak.[/x]",
-    climaxPussy: "[x]You come with a squeak that echoes down the tunnel, soaking your hand, heels kicking.[|]You finish with a quick, high squeak.[/x]"
+    cock: [
+      "[x]You duck into a shadowed corner and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], twitching and eager, and work it fast and sloppy.[if cock:rat] Every ridge shivers under your touch, and you squirm.[/if][if tailed] Your [tail] lashes behind you.[/if][if balls] Your [balls] slap your wrist.[/if][|]You get things going quickly and finish quickly.[/x]",
+      "[x]You run your [hand] up the underside, over every ridge, and your whole body squirms.[if tailed] Your [tail] tip flicks.[/if] You squeak, and keep going, quicker, until your knees want to buckle.[if balls] Your [ballsadj] balls draw up tight.[/if][|]You work it out of your system in a fast, flustered rush.[/x]"
+    ],
+    pussy: [
+      "[x]You push into your [pussy], [vloose] and [vdepth], and work in fast, flustered strokes, hips jerking, until it is hot and slick.[if tailed] Your [tail] curls tight round your thigh.[/if][|]You get things going quickly and finish quickly.[/x]",
+      "[x]You rub quick, tight circles and a thin whine builds in your throat until you bite your own knuckle to keep it down.[if tailed] Your [tail] lashes behind you.[/if][|]You work it out of your system in a fast, flustered rush.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound] that echoes down the tunnel[if cock:rat], jerking and spurting in sticky pulses[/if].[|]You finish with a quick, high squeak.[/x]",
+    climaxPussy: "[x]You cum with a [sound] that echoes down the tunnel, soaking your [hand], heels kicking.[|]You finish with a quick, high squeak.[/x]"
   }
 });
 CUR_FILE = "content/parts/seal.js";
@@ -2183,10 +2271,16 @@ FS.species("seal", {
             parts: { head: "seal", covering: "seal", arms: "seal", lowerBody: "seal", tail: "seal", wings: "none" },
             desc: "Round, slick and slow on land." },
   relieve: {
-    cock: ["[placeholder] You slide your seal cock out of its slit and work it slowly with a flipper, [cockadj] and slick."],
-    pussy: ["[placeholder] You part the soft folds of your seal pussy and rub until you are slick and shaking."],
-    climaxCock: "[placeholder] You come with a low, sleepy bark, belly quivering.",
-    climaxPussy: "[placeholder] You come with a low, sleepy bark, belly quivering and flippers kneading the boards."
+    cock: [
+      "[x]You flop onto your belly and slide your [cock] from its slit, [cockadj] and [girthadj], and work it slowly with your [hand:adj] [hand].[if balls] Your [ballsadj] balls, the size of [ballobj], sit warm beneath it.[/if] Your sleek body ripples with every pull.[|]You settle in and take your time easing the pressure.[/x]",
+      "[x]You rock gently against the ground and stroke in slow, sleepy pulls, eyes half closed, until a heavy warmth gathers in your belly.[if balls] Your [balls] draw up snug.[/if][|]You settle in and take your time.[/x]"
+    ],
+    pussy: [
+      "[x]You part the soft folds of your [pussy], [vloose] and [vdepth], and rub with your [hand] until you are slick and shaking.[|]You settle in and take your time.[/x]",
+      "[x]You roll onto your side and work yourself lazily, your belly quivering, until a low bark gathers in your throat.[|]You settle in and take your time.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], belly quivering.[|]You finish with a long, sleepy breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound], belly quivering and your [hand] kneading the ground.[|]You finish with a long, sleepy breath.[/x]"
   }
 });
 CUR_FILE = "content/parts/stag.js";
@@ -2237,10 +2331,16 @@ FS.species("stag", {
             parts: { head: "stag", horns: "antlers", covering: "stag", arms: "stag", lowerBody: "stag", tail: "stag", wings: "none" },
             desc: "Four-legged, antlered, and far too much animal for a human boat." },
   relieve: {
-    cock: ["[x]Your stag-cock is [cockadj], [girthadj] and flaring at the tip. You pump it steadily, hips rocking[if balls], balls swinging against your palm[/if], and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]Your stag-cock comes out of its sheath thick and slick, the whole [cockadj] length of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
-    pussy: ["[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth], hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
-    climaxCock: "[x]You come with a deep bugling groan, hips jerking, shot after heavy shot.[|]You finish with a long, low breath.[/x]",
-    climaxPussy: "[x]You come with a deep bugling groan, thighs shaking, soaking the ground under you.[|]You finish with a long, low breath.[/x]"
+    cock: [
+      "[x]You stand with your [feet] apart and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and pump it steadily, hips rocking.[if cock:stag] The flare swells under your thumb, thick and slick.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], swing against your wrist.[/if] A low grunt builds in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]",
+      "[x]You stroke in long, deliberate pulls, and the musk of the rut comes off you in waves until your breath turns to deep, heavy groans.[if balls] Your [balls] draw up hard.[/if][|]You take your time and burn the heat off in long, slow strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You are swollen and slick before you even touch yourself. You work your [pussy], [vloose] and [vdepth], with long, firm strokes, hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the heat out of yourself.[/x]",
+      "[x]You stroke the full, heavy folds, slick and impossible to ignore, and press your [hand] in until the musk coming off you grows stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:stag], hips jerking, shot after heavy shot[/if].[|]You finish with a long, low breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound], thighs shaking, soaking the ground beneath you.[|]You finish with a long, low breath.[/x]"
   }
 });
 CUR_FILE = "content/parts/tanuki.js";
@@ -2285,10 +2385,16 @@ FS.species("tanuki", {
     parts: { head: "tanuki", covering: "tanuki", arms: "tanuki", lowerBody: "tanuki", tail: "tanuki", wings: "none" },
     desc: "(placeholder) Round, masked and mischievous. The balls swell (see docs/BODY_SYSTEM.md, Ball swell)." },
   relieve: {
-    cock: ["[x](placeholder) You take your tanuki cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x](placeholder) You work your tanuki pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
-    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You plop down and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and work it with cheerful, thorough strokes.[if balls] Your [ballsadj] balls, the size of [ballobj], are round and tight with pressure, and you cup them in your other [hand] and squeeze.[/if][if swelling] They are swollen with pent-up weight, and every touch makes you chirrup.[/if][|]You plop down and take the edge off with cheerful strokes.[/x]",
+      "[x]You hum to yourself and stroke, round and comfortable, until your hips begin to rock.[if tailed] Your [tail] fluffs out behind you.[/if][if balls] Your [balls] shift heavily with each pull.[/if][|]You hum to yourself and take the edge off.[/x]"
+    ],
+    pussy: [
+      "[x]You lie back in a comfortable heap, slide your [hand] between your thighs, and work your [pussy], [vloose] and [vdepth], with cheerful, thorough care until you chirrup.[|]You lie back and take the edge off, humming.[/x]",
+      "[x]You giggle, then gasp, as your [hand] finds the right place, and you rub until your legs kick and your soft belly shakes.[|]You giggle and take care of yourself until the tension eases.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], spilling over your [hand][if swelling], and the weight in you drains out in long, thick pulses[/if].[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], and your whole round body shivers.[|]You finish with a long breath out.[/x]"
   }
 });
 CUR_FILE = "content/parts/traits.js";
@@ -2367,10 +2473,16 @@ FS.species("walrus", {
             partOdds: { lowerBody: [{ id: "seal", w: 3 }, { id: "walrus", w: 1 }] },
             desc: "Huge, tusked and slow on land. A seal body with walrus tusks, bulk and bull genitals." },
   relieve: {
-    cock: ["[placeholder] You work your thick walrus cock out of its sheath and stroke it slow and heavy, [cockadj] and [girthadj]."],
-    pussy: ["[placeholder] You rub your thick-lipped walrus pussy with a flipper until your belly shakes."],
-    climaxCock: "[placeholder] You come with a deep bellow, belly rolling.",
-    climaxPussy: "[placeholder] You come with a deep bellow, belly rolling and tusks scraping the boards."
+    cock: [
+      "[x]You settle your bulk against a wall and work your [cock] free, [cockadj] and [girthadj], then stroke it slow and heavy with your [hand:adj] [hand].[if balls] Your [ballsadj] balls, the size of [ballobj], hang low.[/if][if fat] Your soft belly rolls with every pull.[/if][|]You settle in and take your time easing the pressure.[/x]",
+      "[x]You lean back and stroke in great, unhurried pulls, breath rumbling out of you in grunts.[if tusked] Your tusks tilt as your head falls back.[/if][|]You settle in and take your time.[/x]"
+    ],
+    pussy: [
+      "[x]You work your thick-lipped [pussy], [vloose] and [vdepth], with your [hand] until your belly shakes.[|]You settle in and take your time.[/x]",
+      "[x]You sprawl and rub with slow, heavy sweeps, grunting, until your whole body wobbles.[|]You settle in and take your time.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if fat], belly rolling[/if].[|]You finish with a deep, long breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound][if fat], belly rolling[/if][if tusked], tusks scraping the boards[/if].[|]You finish with a deep, long breath.[/x]"
   }
 });
 CUR_FILE = "content/variants/foes.js";
@@ -2400,6 +2512,7 @@ FS.variant("alyssa", { base: "fennec", build: "soft", sex: "f", height: 94, size
 FS.variant("mudge", { base: "gnoll", build: "obese", sex: "m", height: 190, size: "large", frame: { ass: 10, stretchA: 0.36, stretchM: 0.24 }, organs: { cock: { girth: 1.68 } }, pro: "he", libido: 75, traits: ["stank", "pithair", "butthair", "slob"], bodyStats: { might: 25, will: 10, wit: -20, grace: -10, charm: -15 } });
 FS.variant("ren", { base: "human", sex: "f", race: "kitsune", height: 170, size: "average", build: "lean" }); // placeholder (faction stub)
 FS.variant("nokot", { base: "human", sex: "m", race: "ogre", height: 240, size: "huge", build: "stocky" }); // placeholder (faction stub)
+FS.variant("seal_man", { base: "seal", sex: "m", height: 165, size: "large", build: "fat", frame: { belly: 7, stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 8.5, girth: 2 } } }); // [proposal] Selki, beach seal-man
 CUR_FILE = "content/goals/cowgirl.js";
 // The cowgirl TF (fx { k: "cowgirl", n }, cards, the herd's losses): bull parts first-come, then (gender target, once two cow parts are in) a cow pussy and no cock or balls, a softer, heavier frame, wide hips, big breasts and a big ass, and height. Pick mode chooses among ANY open step, so the areas mix.
 // Once female with four cow parts, the herd's idea of you wins: she/her, once per body. Engine: src/goals.js; docs/BODY_SYSTEM.md
@@ -2808,7 +2921,7 @@ CUR_FILE = "content/curses/hair_trigger.js";
 // Hair Trigger: in a fight against a foe your orientation applies to, any Lust you gain has a chance to take you straight to 100 (the normal lust-defeat scene follows).
 // onLustGain.chance is the chance per Lust gain. dispel: this curse can only be removed by the dispel (healer: coin plus the item), never by a normal lift.
 FS.curse("Hair Trigger", { removeCost: 120, tags: ["Curse", "Hex"], icon: "\u26A1", brief: "You go off far too easily",
-  onLustGain: { chance: 0.2, needs: "attracted", text: "One touch too many. Your fat little cock jerks, you come in your trousers mid-fight, and your knees go." },
+  onLustGain: { chance: 0.2, needs: "attracted", text: "One touch too many. Your fat little cock jerks, you cum in your trousers mid-fight, and your knees go." },
   // the hex spreading: any climax while the pig pirate's cock is yours (relief, a lust loss, a sex scene) may push it one stage further (src/combat.js hexSpread).
   // It makes you HIM, piece by piece: his parts (content/parts/pig.js), his moveset (deckFrom his stored deck), and at the end his pronouns and his name.
   // Stage parts are real TFs and stay when the hex breaks. dayLibido: the hex wears your Libido up a little every day. Placeholder prose throughout.
@@ -2816,7 +2929,7 @@ FS.curse("Hair Trigger", { removeCost: 120, tags: ["Curse", "Hex"], icon: "\u26A
   spread: { chance: 0.35, stages: [
     { text: "(placeholder) As you finish, the heat in your cock runs back up your spine and settles at the base of it. Something there curls. You smell rum.",
       fx: [{ k: "tfPart", slot: "tail", id: "pigpirate" }, { k: "deckFrom", enemy: "pig_pirate", n: 2 }, { k: "flag", f: "pig_urges" }, { k: "mental", n: -3 }] },
-    { text: "(placeholder) You grunt as you come, and the grunt does not stop in your throat. It goes up into your face, and a ring goes through your nose with it.",
+    { text: "(placeholder) You grunt as you cum, and the grunt does not stop in your throat. It goes up into your face, and a ring goes through your nose with it.",
       fx: [{ k: "tfPart", slot: "head", id: "pigpirate" }, { k: "deckFrom", enemy: "pig_pirate", n: 2 }, { k: "kink", id: "musk" }, { k: "mental", n: -4 }] },
     { text: "(placeholder) Afterwards you lie in the smell of yourself and like it. Tattoos you never sat for come up on your arms.",
       fx: [{ k: "tfPart", slot: "covering", id: "pigpirate" }, { k: "tfPart", slot: "torso", id: "stocky" }, { k: "deckFrom", enemy: "pig_pirate", n: 2 }, { k: "mental", n: -4 }] },
@@ -3048,13 +3161,13 @@ FS.scene("trixie_use", { text: `You haven't caught your breath before this body 
 [if blocked:pussy]The iron round your hips won't let him in, and the body takes that badly. It slides down him instead, wraps your mouth around his cock, and sucks him hard and sloppy, cheeks hollowed and [hands] braced on his thighs, until he bucks and spills over your tongue; you swallow every drop as if it were owed to you, and the ache below the belt doesn't ease one bit.[else][if pussy]You're already soaked. You take hold of him, drag the head of his cock along the lips of your pussy, and sink down until your [assadj] rump meets his hips.[else]You spit in your palm, slick him, and sink down onto him, slow at first and then not slow at all, until your [assadj] rump meets his hips.[/if]
 "There we go, gorgeous," you hear yourself say, in a voice that's hardly your own. "Just you lie still and let me 'ave ya."
 You mean to stop, or at least to slow down, and the body does neither. You ride him in long, greedy rolls of the hips, [pick]wet and loud[|]slick and quick[|]grunting with every bounce[/pick], and come down with all your weight to take him deeper; whether he's a great sprawled bulk or somebody no bigger than you, the need doesn't care. He groans under you, close already, and the want in you only climbs.[if cock] Your own cock slaps against your belly the whole while, and nobody touches it.[/if]
-You slam down hard and come with a raw shout, [if pussy]your pussy clutching at him in waves[else]clenching tight around him[/if]; that's enough for him, and he spends himself deep in you, pulse after pulse, until his cum is leaking out around him and running down your thighs. You keep grinding until he softens, and until the body, at last, is satisfied - for now.[/if]
+You slam down hard and cum with a raw shout, [if pussy]your pussy clutching at him in waves[else]clenching tight around him[/if]; that's enough for him, and he spends himself deep in you, pulse after pulse, until his cum is leaking out around him and running down your thighs. You keep grinding until he softens, and until the body, at last, is satisfied - for now.[/if]
 You stay sat on him a while, breathing hard, with your [hands] spread on his chest. He doesn't try to get up, and you don't let him.`, fx: [{ k: "bred", cond: { notBlocked: "pussy" } }] });
 // alyssa_paws: in Alyssa's body, in heat or with Lust 50+, after any win.
 FS.scene("alyssa_paws", { text: `[if inheat]The heat has hold of you[else]The want has hold of you[/if], and it won't let you do the sensible thing. You push your beaten foe down before they can get up, step over them, and set one [if small_paws]small, soft-padded paw[else]bare foot[/if] square on their face.
 "Hold still," you hear yourself say, sweet as anything. "You're going to kiss every one of them, and you're going to be grateful."
 They squirm at first. You press down until they stop; then you feel the first kiss land on your sole, and another, and then their tongue, warm and wet between your toes. It goes straight up your [legs] to your belly, and lower, and your breath catches. When the first one is clean you swap, and make them start again from the heel.
-[if blocked:relieve]By the time they've done both you're shaking with it, and the iron round your hips won't let you do a thing about it; you grind your sole against their mouth until the worst of the ache has nowhere left to go.[else][if pussy]By the time they've done both you're dripping, and you rub yourself off right there above their face, toes curled against their mouth, until you come with a yelp.[else][if cock]By the time they've done both you're hard and leaking, and you stroke yourself off right there above their face, toes curled against their mouth, until you spill across their chest.[else]By the time they've done both you're flushed all over, and you grind your sole against their mouth until the ache peaks and breaks.[/if][/if][/if]
+[if blocked:relieve]By the time they've done both you're shaking with it, and the iron round your hips won't let you do a thing about it; you grind your sole against their mouth until the worst of the ache has nowhere left to go.[else][if pussy]By the time they've done both you're dripping, and you rub yourself off right there above their face, toes curled against their mouth, until you cum with a yelp.[else][if cock]By the time they've done both you're hard and leaking, and you stroke yourself off right there above their face, toes curled against their mouth, until you spill across their chest.[else]By the time they've done both you're flushed all over, and you grind your sole against their mouth until the ache peaks and breaks.[/if][/if][/if]
 You step off them, flex your toes, and walk away without looking back.` });
 CUR_FILE = "content/scenes/core.js";
 FS.scene("escape", { text: `You get clear of the trouble, and you keep [pick]moving[|]walking[|]going[/pick] until you're sure it isn't following.` });
@@ -3585,7 +3698,7 @@ FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, p
 
 FS.scene("win_goblin_f", { text: `The goblin sits down hard, bottles clinking, and her last potion rolls away across the boards. She's flushed and panting, and doesn't look the least bit sorry. "Ugh. Fine. You win." She leans back on her elbows, lets her shirt fall the rest of the way open, and looks up at you from under her lashes. [if cock]"'Course, if you wanted to collect properly..." She lets her thighs fall open. "I wouldn't say no."[else]"Purse is on my belt. Or you could come down here and make it up to me." She lets her thighs fall open.[/if]`, choices: [{ text: "Take her purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }], next: "win_goblin_f_take" }, { text: "Walk away" }] });
 // Writer (batch 1): what "Take what she was offering" plays (prose only; the choice keeps its fx).
-FS.scene("win_goblin_f_take", { npc: "goblin_f", text: `[if cock][if blocked:cock]You'd take her up on it, but the iron round your hips has other ideas. She looks at it, and laughs until she has to wipe her eyes, and then pulls you down to sit on her face instead, and tongues you until your [legs] give out.[else][if npctoobig:vag]She gets a hand round your cock, and her eyes go very wide. "Oh, you're never fitting that in me." She does her best with it anyway, with both hands and her mouth and her tits, until you spill across her chest; she rubs it in, grinning.[else]You push her back onto the boards, and she hooks her thighs round you and drags you in. Her pussy is soaking and hot, and she squeezes you on purpose, heels drumming on your [ass]. "Come on, then, fill me up!" You do, deep, and she holds you there until you've stopped twitching, then pats her belly and sighs.[/if][/if][else]She hauls you down on top of her, the wrong way round, and gets her mouth on you[if pussy], her tongue in your pussy, quick and greedy[/if], while you return the favour; the two of you end up tangled together on the boards with your faces between each other's thighs, until you've both come and she's laughing breathlessly against your leg.[/if]` });
+FS.scene("win_goblin_f_take", { npc: "goblin_f", text: `[if cock][if blocked:cock]You'd take her up on it, but the iron round your hips has other ideas. She looks at it, and laughs until she has to wipe her eyes, and then pulls you down to sit on her face instead, and tongues you until your [legs] give out.[else][if npctoobig:vag]She gets a hand round your cock, and her eyes go very wide. "Oh, you're never fitting that in me." She does her best with it anyway, with both hands and her mouth and her tits, until you spill across her chest; she rubs it in, grinning.[else]You push her back onto the boards, and she hooks her thighs round you and drags you in. Her pussy is soaking and hot, and she squeezes you on purpose, heels drumming on your [ass]. "Come on, then, fill me up!" You do, deep, and she holds you there until you've stopped twitching, then pats her belly and sighs.[/if][/if][else]She hauls you down on top of her, the wrong way round, and gets her mouth on you[if pussy], her tongue in your pussy, quick and greedy[/if], while you return the favour; the two of you end up tangled together on the boards with your faces between each other's thighs, until you've both cum and she's laughing breathlessly against your leg.[/if]` });
 
 FS.scene("lose_goblin_f", { text: `Your legs go out from under you, and the goblin is on you before you hit the deck, all green thighs and elbows. She plants her rump on your chest and cackles.
 "Gotcha! Don't squirm, sweetie. This'll be quick. Probably."
@@ -3696,7 +3809,7 @@ FS.scene("win_minotaur", { text: `The minotaur drops to one knee, then onto his 
 He doesn't get up. He watches you and lets his thighs fall a little wider.`, choices: [{ text: "Take his coin", fx: [{ k: "coin", n: 8 }] }, { text: "Spend time with him", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
 
 FS.scene("lose_minotaur", { text: `You hit the dirt and stay there. The minotaur's hand closes over the back of your neck and rolls you onto your front, easy as turning a sack of feed. He drops his weight on you. His musk is everywhere now, in your nose and your mouth, so thick you can taste it.
-[x]He spits in his palm, slicks his cock and lines up. [if pussy]He finds your pussy and shoves in, all that hot bull stretching you open until his balls slap against you.[else]He pushes against your ass until it gives, then works himself in an inch at a time, grunting, until his balls press against you.[/if] Then he ruts. No rhythm, no care, only long hard strokes that shove you forward through the grass. He snorts hot breath on your neck. When he comes he bellows and holds himself deep, and you feel it pump into you, more and more, until it leaks out around him and runs down your thighs.
+[x]He spits in his palm, slicks his cock and lines up. [if pussy]He finds your pussy and shoves in, all that hot bull stretching you open until his balls slap against you.[else]He pushes against your ass until it gives, then works himself in an inch at a time, grunting, until his balls press against you.[/if] Then he ruts. No rhythm, no care, only long hard strokes that shove you forward through the grass. He snorts hot breath on your neck. When he cums he bellows and holds himself deep, and you feel it pump into you, more and more, until it leaks out around him and runs down your thighs.
 He pulls out with a wet sound and pats your rump. "Good," he says, and walks off.[|]He grinds against you, slow and heavy, until he bellows and soaks your back. Then he pats your rump and walks off.[/x]
 You lie there a long while. Your skin is hot all over. When you sniff your wrist, the musk is coming off you too.`, fx: [{ k: "mental", n: -4 }, { k: "stretch", n: 2, unless: "pussy" }] });
 CUR_FILE = "content/enemies/moray.js";
@@ -3839,7 +3952,7 @@ FS.island("cavalier_wreck", { name: "Wreck of the Cavalier", short: "Wreck of th
     arrive: `[placeholder: you scramble onto the wreck]`,
     services: [] });   // zones: content/zones/cavalier_wreck.js
 
-FS.relieveWhere("cavalier_wreck", "You find a dry corner of the wreck and get your hand on yourself.");
+FS.relieveWhere("cavalier_wreck", "You find a dry corner of the wreck and get your [hand] on yourself.");
 CUR_FILE = "content/islands/desert.js";
 FS.island("desert", { name: "(Desert Isle)", short: "(Desert Isle)", range: 1, travel: "trek", lock: { cond: { flag: "found_desert" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
     flavour: [`[placeholder: heat shimmers off the sand]`],
@@ -3848,7 +3961,7 @@ FS.island("desert", { name: "(Desert Isle)", short: "(Desert Isle)", range: 1, t
     arrive: `[placeholder: you arrive in the desert]`,
     services: [] });   // zones: content/zones/desert.js
 
-FS.relieveWhere("desert", "You find a patch of shade behind a rock and get your hand on yourself.");
+FS.relieveWhere("desert", "You find a patch of shade behind a rock and get your [hand] on yourself.");
 CUR_FILE = "content/islands/erdwyl.js";
 FS.island("erdwyl", { name: "Erdwyl", short: "Erdwyl", range: 2, lock: { cond: { flag: "found_erdwyl" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
     flavour: [`[placeholder: Erdwyl flavour]`],
@@ -3857,7 +3970,7 @@ FS.island("erdwyl", { name: "Erdwyl", short: "Erdwyl", range: 2, lock: { cond: {
     arrive: `[placeholder: you land at Keenport, on Erdwyl]`,
     services: [] });   // zones: content/zones/erdwyl.js
 
-FS.relieveWhere("erdwyl", "You find a quiet corner and get your hand on yourself.");
+FS.relieveWhere("erdwyl", "You find a quiet corner and get your [hand] on yourself.");
 CUR_FILE = "content/islands/glacea.js";
 FS.island("glacea", { name: "Glacea", short: "Glacea", range: 2, lock: { cond: { flag: "found_glacea" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
     flavour: [`[placeholder: Glacea flavour]`],
@@ -3866,7 +3979,7 @@ FS.island("glacea", { name: "Glacea", short: "Glacea", range: 2, lock: { cond: {
     arrive: `[placeholder: you arrive at Glacea]`,
     services: [] });   // zones: content/zones/glacea.js
 
-FS.relieveWhere("glacea", "You find a spot out of the wind and get your hand on yourself.");
+FS.relieveWhere("glacea", "You find a spot out of the wind and get your [hand] on yourself.");
 CUR_FILE = "content/islands/jungle.js";
 // PLACEHOLDER island: a very large jungle, the next island to write. Locked until found (sea event sea_jungle_smoke, or f_jungle_view on Scalefall).
 FS.island("jungle", { name: "Tekoro", short: "Tekoro", range: 1,   // range 1: needs the first core upgrade
@@ -3877,7 +3990,7 @@ FS.island("jungle", { name: "Tekoro", short: "Tekoro", range: 1,   // range 1: n
     arrive: `[placeholder: you arrive at Tekoro]`,
     services: [] });
 
-FS.relieveWhere("jungle", "You find a screened spot under the broad leaves and get your hand on yourself.");
+FS.relieveWhere("jungle", "You find a screened spot under the broad leaves and get your [hand] on yourself.");
 CUR_FILE = "content/islands/kirr_vashah.js";
 FS.island("kirr_vashah", { name: "Kirr Vashah", short: "Kirr Vashah", range: 2, noCharter: true, access: [{ cond: { flag: "hull_reinforced" }, why: `[placeholder: the surf would tear an unreinforced hull apart]` }], lock: { cond: { flag: "found_kirr_vashah" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
     flavour: [`[placeholder: Kirr Vashah flavour]`],
@@ -3886,7 +3999,7 @@ FS.island("kirr_vashah", { name: "Kirr Vashah", short: "Kirr Vashah", range: 2, 
     arrive: `[placeholder: you arrive at Kirr Vashah]`,
     services: [] });   // zones: content/zones/kirr_vashah.js
 
-FS.relieveWhere("kirr_vashah", "You find a hidden corner and get your hand on yourself.");
+FS.relieveWhere("kirr_vashah", "You find a hidden corner and get your [hand] on yourself.");
 CUR_FILE = "content/islands/pencreak.js";
 FS.island("pencreak", { name: "Pencreak", short: "Pencreak", range: 3, noCharter: true, lock: { cond: { flag: "found_pencreak" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
     flavour: [`[placeholder: Pencreak flavour]`],
@@ -3895,7 +4008,7 @@ FS.island("pencreak", { name: "Pencreak", short: "Pencreak", range: 3, noCharter
     arrive: `[placeholder: you arrive at Pencreak]`,
     services: [] });   // zones: content/zones/pencreak.js
 
-FS.relieveWhere("pencreak", "You find a quiet corner and get your hand on yourself.");
+FS.relieveWhere("pencreak", "You find a quiet corner and get your [hand] on yourself.");
 CUR_FILE = "content/islands/perryn.js";
 // Port Perryn's areas are sub-areas: content/areas/perryn.js (FS.areas) plus content/zones/perryn.js (FS.zone). The dock is the one marked dock: true.
 FS.island("perryn", { name: "Port Perryn", short: "Perryn",
@@ -3907,7 +4020,7 @@ FS.note("perryn_wall_read", { at: "perryn", text: "Your name is scratched into t
 
 FS.note("bridge_fixed", { at: "perryn", text: "The broken bridge is mended." });
 
-FS.relieveWhere("perryn", "You find a quiet corner out of sight on the planks and get your hand on yourself.");
+FS.relieveWhere("perryn", "You find a quiet corner out of sight on the planks and get your [hand] on yourself.");
 CUR_FILE = "content/islands/scalefall.js";
 FS.island("scalefall", { name: "Scalefall", short: "Scalefall", noCharter: true,
     access: [{ cond: { flag: "hull_reinforced" }, why: `[placeholder: the black surf would tear an unreinforced hull apart. The hull needs reinforcing]` }],   // landing needs a reinforced hull (placeholder flag hull_reinforced); no charter
@@ -3922,7 +4035,7 @@ FS.note("hoard_open", { at: "scalefall", text: "[placeholder] The sealed door in
 
 FS.note("egg_found", { at: "scalefall", text: "[placeholder] You found the cracked egg on the ash flats." });
 
-FS.relieveWhere("scalefall", "You find a warm ledge out of the wind and get your hand on yourself.");
+FS.relieveWhere("scalefall", "You find a warm ledge out of the wind and get your [hand] on yourself.");
 CUR_FILE = "content/islands/stangus.js";
 FS.island("stangus", { name: "St. Angus", short: "St. Angus",
     flavour: [`A {cow|heifer|calf} lows, long and low, somewhere out of sight.`, `The wind brings {hay|clover|warm milk} and, faintly, the sea.`, { text: `A bell rings across the fields, calling the herd in for milking.`, tod: ["morning"] }, { text: `Rain patters on the hedgerows and the whole island smells of wet grass.`, weather: ["rain"] }, { text: `Somewhere a gate bangs, and a sheep complains about it.`, tod: ["afternoon", "evening"] }],
@@ -3936,7 +4049,7 @@ FS.note("well_cleared", { at: "stangus", text: "[placeholder] The old well runs 
 
 FS.note("scarecrow_gone", { at: "stangus", text: "[placeholder] The scarecrow is gone from the back fields." });
 
-FS.relieveWhere("stangus", "You find a hollow in the hay and get your hand on yourself.");
+FS.relieveWhere("stangus", "You find a hollow in the hay and get your [hand] on yourself.");
 CUR_FILE = "content/islands/tsuzumi.js";
 FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi",
     flavour: [`The lanterns {sway|bob|tilt} gently, though there's no wind at all.`, `A tanuki attendant passes with a tray of {drinks|pears|steamed buns}, and very politely does not look at you.`, { text: `The lanterns come on all at once, as if somebody had clapped their hands.`, tod: ["evening"] }, { text: `Steam hangs over the springs in the rain, and the lantern-light glows through it.`, weather: ["rain"] }, `From somewhere up on the veranda comes the clatter of dice, and a great roar of laughter.`],
@@ -3949,7 +4062,7 @@ FS.note("nuki_guest", { at: "tsuzumi", text: "[placeholder] Nuki has written you
 
 FS.note("scalefall_open", { at: "tsuzumi", text: "[placeholder] You know the way to Scalefall." });
 
-FS.relieveWhere("tsuzumi", "You find a screened corner away from the lanterns and get your hand on yourself.");
+FS.relieveWhere("tsuzumi", "You find a screened corner away from the lanterns and get your [hand] on yourself.");
 CUR_FILE = "content/areas/perryn.js";
 // Port Perryn as sub-areas (docs/FORMATS.md, sub-areas). Southern Docks and Underdock are the old Docks and Underbridge (same text, events and encounters).
 // Market Street and Fishery are new. Flavour and landmark text: Writer (batch 1). Events keep their own area: (southern_docks / underdock).
@@ -4281,24 +4394,24 @@ The hole is at hip height for most folk, and at your size, you'd need a crate to
       // Height gate: under 4'0" (the "tiny" tag) you cannot reach the hole, and there is no outcome. The line is a placeholder for Writer: call out the player's form and height.
       { text: "Use it", cond: { notTag: "tiny" }, why: "You cannot reach it.", fx: [{ k: "lust", n: -100 }], roll: [
         { id: "normal", w: 45, text: `[x][if cock]You push your cock through the hole. A warm mouth takes it right away and works you over with a lot of tongue and no hurry. It doesn't let go until you've emptied out.[else][if pussy]You press your pussy up to the hole. A broad, wet tongue finds you right away and keeps at it until your thighs shake against the planks.[else]You press up to the hole. A pair of hands find you and rub until you're gasping against the planks.[/if][/if][|]Someone on the other side takes care of you.[/x] You leave lighter.` },
-        { id: "normal_coin", w: 25, text: `[x][if cock]You push your cock through. Someone on the other side grabs it with both hands and sucks like they've been waiting all day. You come fast and they swallow every drop.[else][if pussy]You press your pussy to the hole. Fingers spread you open and an eager mouth gets to work. You come grinding against the wall.[else]You press up to the hole. Eager hands find you and keep at it until you're gasping.[/if][/if][|]Someone on the other side takes care of you, eagerly.[/x] When you step back, three coins are sitting on the sill.`, fx: [{ k: "coin", n: 3 }] },
+        { id: "normal_coin", w: 25, text: `[x][if cock]You push your cock through. Someone on the other side grabs it with both hands and sucks like they've been waiting all day. You cum fast and they swallow every drop.[else][if pussy]You press your pussy to the hole. Fingers spread you open and an eager mouth gets to work. You cum grinding against the wall.[else]You press up to the hole. Eager hands find you and keep at it until you're gasping.[/if][/if][|]Someone on the other side takes care of you, eagerly.[/x] When you step back, three coins are sitting on the sill.`, fx: [{ k: "coin", n: 3 }] },
         // The orc is Rughar: his name is never shown on screen (SIZE_ORC_NAME in src/constants.js). Gold ring on one tusk. Flag met_size_orc; the inches go in flag stolen_inches.
         { id: "size_thief", w: 10, reason: "contagious", cond: { tag: "cock", notCurse: "Hair Trigger" },
           text: `You push your cock through the hole. A hand closes around it and strokes, slow and firm.
-[x]Then a warm pull starts at the root of your cock and doesn't stop. You come, and keep coming, longer than you ever have. Your knees go, and you hang off the wall by your hips while it milks you.[|]Someone on the other side takes care of you, for a long time, until your knees go.[/x]
+[x]Then a warm pull starts at the root of your cock and doesn't stop. You cum, and keep cumming, longer than you ever have. Your knees go, and you hang off the wall by your hips while it milks you.[|]Someone on the other side takes care of you, for a long time, until your knees go.[/x]
 When it finally lets go, you slide down onto the wet boards. [if tinycock]Your cock is gone entirely, and there's a pussy in its place.[else]Your cock has shrunk to a nub, an inch long.[/if] Heavy footsteps go off up the planks. You get your head up in time to see an orc, broad as a door, with a gold ring on one tusk, ducking out from under the bridge. The front of his trousers bulges, and he's muttering to himself. "Biggest on Perryn. Biggest."
 He doesn't look back.`,
           fx: [{ k: "sizeThief" }, { k: "lust", n: -100 }, { k: "status", id: "weak_knees" }, { k: "flag", f: "met_size_orc" }] },
         { id: "canine_oral", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[x]You push your cock through the hole. Someone takes it in their mouth right away and sucks, slow and deep. You come hard, and they keep sucking until you're empty.[|]Someone on the other side takes care of you.[/x] Your groin goes hot and pulls in tight, and it keeps pulling after they let go. The other side goes quiet. You step back and look down. Your cock and balls are gone. In their place is a bitch's pussy, dark, puffy-lipped and already wet. On your way up the planks, you glance back. A golden retriever in a sleeveless shirt is leaning on the far side of the wall, licking his lips, tail going like mad. He catches your eye, grins and winks.`, fx: [{ k: "flagPart", f: "retriever_took" }, { k: "setGenitals", set: "canine", sex: "f" }, { k: "flag", f: "retriever_gave", v: "pussy" }, { k: "flag", f: "met_retriever" }] },
+          text: `[x]You push your cock through the hole. Someone takes it in their mouth right away and sucks, slow and deep. You cum hard, and they keep sucking until you're empty.[|]Someone on the other side takes care of you.[/x] Your groin goes hot and pulls in tight, and it keeps pulling after they let go. The other side goes quiet. You step back and look down. Your cock and balls are gone. In their place is a bitch's pussy, dark, puffy-lipped and already wet. On your way up the planks, you glance back. A golden retriever in a sleeveless shirt is leaning on the far side of the wall, licking his lips, tail going like mad. He catches your eye, grins and winks.`, fx: [{ k: "flagPart", f: "retriever_took" }, { k: "setGenitals", set: "canine", sex: "f" }, { k: "flag", f: "retriever_gave", v: "pussy" }, { k: "flag", f: "met_retriever" }] },
         { id: "canine_ride", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[x]You push your cock through the hole. Hands pull it deeper, and someone sinks down on it from the other side, hot and tight. They ride you fast, short hard bounces against the planks, until you come.[|]Someone on the other side takes care of you.[/x] Your groin stays hot after, and the base of your cock aches and swells. The other side goes quiet. You step back and look down. You have a furry sheath now, and a red, pointed dog cock sliding out of it with a fat knot at the base. On your way up the planks, you glance back. A golden retriever in a sleeveless shirt is tugging his shorts back up, tail going like mad. He catches your eye, grins and winks.`, fx: [{ k: "flagPart", f: "retriever_took" }, { k: "setGenitals", set: "canine", sex: "m" }, { k: "flag", f: "retriever_gave", v: "cock" }, { k: "flag", f: "met_retriever" }] },
+          text: `[x]You push your cock through the hole. Hands pull it deeper, and someone sinks down on it from the other side, hot and tight. They ride you fast, short hard bounces against the planks, until you cum.[|]Someone on the other side takes care of you.[/x] Your groin stays hot after, and the base of your cock aches and swells. The other side goes quiet. You step back and look down. You have a furry sheath now, and a red, pointed dog cock sliding out of it with a fat knot at the base. On your way up the planks, you glance back. A golden retriever in a sleeveless shirt is tugging his shorts back up, tail going like mad. He catches your eye, grins and winks.`, fx: [{ k: "flagPart", f: "retriever_took" }, { k: "setGenitals", set: "canine", sex: "m" }, { k: "flag", f: "retriever_gave", v: "cock" }, { k: "flag", f: "met_retriever" }] },
         { id: "equine_oral", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[x]You push your cock through the hole. A mouth takes it and sucks hard, deep and greedy, until you come.[|]Someone on the other side takes care of you.[/x] Your crotch goes heavy partway through, then hot and loose. When you step back, the other side is empty. You look down. Your cock and balls are gone. You have a mare's pussy now, deep, dark and swollen, and it winks when you clench. On your way up the planks, you glance back. A Clydesdale ducks out from behind the wall, stooping under the bridge, feathered hooves thumping the boards. He licks his lips, catches your eye and winks.`, fx: [{ k: "flagPart", f: "clydesdale_took" }, { k: "setGenitals", set: "equine", sex: "f" }, { k: "flag", f: "clydesdale_gave", v: "pussy" }, { k: "flag", f: "met_clydesdale" }] },
+          text: `[x]You push your cock through the hole. A mouth takes it and sucks hard, deep and greedy, until you cum.[|]Someone on the other side takes care of you.[/x] Your crotch goes heavy partway through, then hot and loose. When you step back, the other side is empty. You look down. Your cock and balls are gone. You have a mare's pussy now, deep, dark and swollen, and it winks when you clench. On your way up the planks, you glance back. A Clydesdale ducks out from behind the wall, stooping under the bridge, feathered hooves thumping the boards. He licks his lips, catches your eye and winks.`, fx: [{ k: "flagPart", f: "clydesdale_took" }, { k: "setGenitals", set: "equine", sex: "f" }, { k: "flag", f: "clydesdale_gave", v: "pussy" }, { k: "flag", f: "met_clydesdale" }] },
         { id: "equine_ride", w: 3, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `[x]You push your cock through the hole. Hands pull it deeper, and someone sinks down on it from the other side, hot and wet. They ride you hard, slapping against the planks, until you come.[|]Someone on the other side takes care of you.[/x] Your crotch goes heavy partway through and stays heavy. When you step back, the other side is empty. You look down. A thick horse sheath hangs between your legs now, with a mottled, flat-headed horsecock in it and a pair of heavy balls under it. On your way up the planks, you glance back. A Clydesdale ducks out from behind the wall, stooping under the bridge, tugging his trousers back up. He catches your eye and winks.`, fx: [{ k: "flagPart", f: "clydesdale_took" }, { k: "setGenitals", set: "equine", sex: "m" }, { k: "flag", f: "clydesdale_gave", v: "cock" }, { k: "flag", f: "met_clydesdale" }] },
+          text: `[x]You push your cock through the hole. Hands pull it deeper, and someone sinks down on it from the other side, hot and wet. They ride you hard, slapping against the planks, until you cum.[|]Someone on the other side takes care of you.[/x] Your crotch goes heavy partway through and stays heavy. When you step back, the other side is empty. You look down. A thick horse sheath hangs between your legs now, with a mottled, flat-headed horsecock in it and a pair of heavy balls under it. On your way up the planks, you glance back. A Clydesdale ducks out from behind the wall, stooping under the bridge, tugging his trousers back up. He catches your eye and winks.`, fx: [{ k: "flagPart", f: "clydesdale_took" }, { k: "setGenitals", set: "equine", sex: "m" }, { k: "flag", f: "clydesdale_gave", v: "cock" }, { k: "flag", f: "met_clydesdale" }] },
         { id: "cursed", w: 8, unique: true, reason: "contagious", cond: { notCurse: "Hair Trigger" },
-          text: `You push up to the hole and wait. Nobody comes. Water slaps the pilings. Somewhere above you, a cart rolls over the bridge.\nThen a faint green light comes through the hole, and a smell with it: old sweat, pork fat and cheap rum, warm, like someone just climbed out of a hammock he never washes. Heat settles between your legs and keeps getting heavier.\nYou step back and look down. Whatever you had there is gone. In its place hangs a stranger's: a stubby, circumcised chode, 4 inches long and very thick, with a little steel ring through the tip. Under it sag two fat balls, already slick with sweat. They smell the way the light did.\nYou reach down to check it's real. One touch and it jumps, and you have to grab the wall to keep from coming on the spot.\nOn your way out, a sailor passes you on the planks. You catch yourself staring at the front of his trousers, and you keep staring until he's gone.`,
+          text: `You push up to the hole and wait. Nobody comes. Water slaps the pilings. Somewhere above you, a cart rolls over the bridge.\nThen a faint green light comes through the hole, and a smell with it: old sweat, pork fat and cheap rum, warm, like someone just climbed out of a hammock he never washes. Heat settles between your legs and keeps getting heavier.\nYou step back and look down. Whatever you had there is gone. In its place hangs a stranger's: a stubby, circumcised chode, 4 inches long and very thick, with a little steel ring through the tip. Under it sag two fat balls, already slick with sweat. They smell the way the light did.\nYou reach down to check it's real. One touch and it jumps, and you have to grab the wall to keep from cumming on the spot.\nOn your way out, a sailor passes you on the planks. You catch yourself staring at the front of his trousers, and you keep staring until he's gone.`,
           fx: [{ k: "hexGenitals", id: "pig", cock: { type: "pigpirate", len: 4, girth: 2 }, balls: { size: 2.6 }, curse: ["Hair Trigger", "Hog-Hungry"], orient: "men" }] }
       ] },
       { text: "Decline", decline: true }
@@ -4313,7 +4426,7 @@ FS.event("p_grunt_reaction", { r: "unique", at: "perryn", area: "southern_docks"
     text: `An otter deckhand buys you a grog at the dockside bar, then another, and his knee keeps finding yours under the table. When he nods at the door, you go. He pulls you up a ladder into a net loft over the water and kisses you hard against a pile of rope, all whiskers and damp fur.
 [x]His hand slides down the front of your trousers and stops. He pulls back and sniffs. Then he tugs your waistband open and stares down at the stubby chode, the steel ring through the tip, the fat sweaty balls.
 "That's Grunt's," he says. "That's ${PIG_PIRATE_NAME}'s cock. I'd know that ring anywhere."
-He snorts, then laughs, then gets a hand around it anyway. "Gross. Smells like him too." He gives it one stroke. That's all it takes. You jerk and come all over his fingers before he's even got a proper grip.
+He snorts, then laughs, then gets a hand around it anyway. "Gross. Smells like him too." He gives it one stroke. That's all it takes. You jerk and cum all over his fingers before he's even got a proper grip.
 He holds up his hand, dripping, and looks at you. "Yeah. That's his, all right."[|]He gets a hand down your trousers, stops, and sniffs. "That's ${PIG_PIRATE_NAME}'s," he says. "I'd know that smell anywhere." He laughs and keeps going anyway, and you're done before he's even got a proper grip. "Yeah. That's his, all right."[/x]
 He wipes his hand on the ropes and climbs back down the ladder, still laughing.`,
     choices: [
@@ -4591,14 +4704,7 @@ CUR_FILE = "content/events/tsuzumi/t_fox_shrine.js";
 FS.event("t_fox_shrine", { r: "local", at: "tsuzumi", area: "fox_steps", once: true, blurb: "A shrine with fried tofu offerings.", title: "The Fox Shrine", h: 1, text: `[placeholder: at the top of the steps, a small shrine, a bowl of fried tofu, and a stone fox that is watching you rather closely.]`, choices: [{ text: "Leave an offering (3 coin)", cond: { coinGte: 3 }, fx: [{ k: "coin", n: -3 }, { k: "stat", s: "luck", n: 5 }] }, { text: "Eat the tofu", fx: [{ k: "stat", s: "luck", n: -5 }, { k: "mental", n: -2 }] }, { text: "Leave" }] });
 CUR_FILE = "content/events/tsuzumi/t_greet.js";
 FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", fx: [{ k: "learnName", npc: "nuki" }], blurb: "A tanuki comes out to meet you.", title: "The Host Greets You", h: 1,
-    cond: { notNamed: "nuki" },
     text: `A tanuki waddles out from behind the bar to meet you. He stands about 4'4", round in the face and rounder in the tummy, in a moss-green haori over a waistcoat that strains at its bottom button. Under it, his fundoshi does its best with a heavy pair of balls. His bushy tail sways behind him. He looks you over from head to toe, slow, the way a shopkeeper looks over stock, and grins with all his teeth.\n"Well, well! Always a pleasure to see a new guest... Nuki, at your service, my friend. Tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
-    choices: [{ text: "\"I'll have a pear cider, thank you.\"", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] });
-CUR_FILE = "content/events/tsuzumi/t_greet_known.js";
-// Already-named path for t_greet (you heard the name from Krayne or t_ledger, or this is a later greeting). No self-introduction.
-FS.event("t_greet_known", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", blurb: "A tanuki comes out to meet you.", title: "The Host Greets You", h: 1,
-    cond: { named: "nuki" },
-    text: `A tanuki waddles out from behind the bar to meet you. He stands about 4'4", round in the face and rounder in the tummy, in a moss-green haori over a waistcoat that strains at its bottom button. Under it, his fundoshi does its best with a heavy pair of balls. His bushy tail sways behind him. He looks you over from head to toe, slow, the way a shopkeeper looks over stock, and grins with all his teeth.\n"Well, well! Always a pleasure, my friend. Tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
     choices: [{ text: "\"I'll have a pear cider, thank you.\"", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] });
 CUR_FILE = "content/events/tsuzumi/t_kitchen_staff.js";
 FS.event("t_kitchen_staff", { r: "local", at: "tsuzumi", area: "back_kitchen", blurb: "The cooks are shouting about a missing ladle.", title: "Back Kitchen", h: 1, text: `[placeholder: the cooks are shouting about a missing ladle. One of them hands you a tray without looking, as if you worked there.]`, choices: [{ text: "Carry the tray out", fx: [{ k: "coin", n: 4 }] }, { text: "Slip out the back" }] });
@@ -4610,17 +4716,11 @@ FS.event("t_lanterns", { r: "local", at: "tsuzumi", area: "path", blurb: "Paper 
     choices: [{ text: "Follow them", check: { stat: "wit", dc: 70 }, pass: { text: `[placeholder: you learn something]`, fx: [{ k: "mental", n: 3 }, { k: "stat", s: "wit", n: 5 }] }, fail: { text: `[placeholder: you lose the path]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Ignore them" }] });
 CUR_FILE = "content/events/tsuzumi/t_ledger.js";
 FS.event("t_ledger", { r: "unique", at: "tsuzumi", area: "veranda", npc: "nuki", blurb: "The host has a guest book.", title: "The Guest Book", h: 1,
-    cond: { notNamed: "nuki", notFlag: "nuki_guest" },
+    cond: { notFlag: "nuki_guest" },
     text: `[Npcname] sits at a low table with a heavy guest book open in front of him, a brush already wet. He looks you over, slow, and his grin widens.
 "Well, well! A new name for the book. Always a pleasure." He taps the page. "Nuki, my friend: host of this little island, and keeper of the book. If you'd be so kind?"
 He writes your name in a careful, looping hand, blots it once, and then leans back in his seat, almost to the degree that you think he'd tip over. He slides a little purse across the table.
 "Oho! There. You're on the list. A small welcome, for a new guest, kehehe~"`, fx: [{ k: "learnName", npc: "nuki" }, { k: "flag", f: "nuki_guest" }, { k: "coin", n: 20 }] });
-CUR_FILE = "content/events/tsuzumi/t_ledger_known.js";
-// Already-named path for t_ledger (you heard the name from Krayne or t_greet first). Same gift and flag; no self-introduction.
-FS.event("t_ledger_known", { r: "unique", at: "tsuzumi", area: "veranda", npc: "nuki", blurb: "The host has a guest book.", title: "The Guest Book", h: 1,
-    cond: { named: "nuki", notFlag: "nuki_guest" },
-    text: `[Npcname] looks up from the guest book, and his grin widens.
-"Well, well! A pleasure, my friend. Let's have you in the book." He writes your name in a careful, looping hand, then leans back in his seat, almost to the degree that you think he'd tip over, and slides a little purse across the table. "Oho! There. You're on the list, kehehe~"`, fx: [{ k: "flag", f: "nuki_guest" }, { k: "coin", n: 20 }] });
 CUR_FILE = "content/events/tsuzumi/t_lucky_coin.js";
 // Loot source for the Gambler's Coin (no longer sold). Placeholder text.
 FS.event("t_lucky_coin", { r: "local", at: "tsuzumi", area: "veranda", once: true, blurb: "A worn coin on a cord, left on a table.", title: "A Lucky Coin", h: 1,
@@ -4705,14 +4805,14 @@ FS.scene("sea_boarder_warm", { text: `He comes when you say it, still cool from 
       { text: "\"Just hold me.\"", fx: [{ k: "lust", n: -20 }, { k: "flag", f: "sea_boarder" }, { k: "coin", n: 8 }, { k: "xp", n: 5, key: "sea_boarder_kind", why: "welcomed a lost otter-person aboard" }], next: "sea_boarder_hold" }
     ] });
 
-FS.scene("sea_boarder_take_vag", { text: `He is still cool from the sea when he settles against you, and he goes carefully, watching your face. His cock is a sleek, comfortable weight, and it finds your [pussy] and slides in, [vloose], [vdepth].[if sizelte:small] He can almost gather you into his lap, and the boat barely tilts.[/if][if sizegte:large] He has to climb, and you have to help him, and there is a moment of laughter when a knee slips on the wet boards.[/if][if taur] The two of you have a quiet negotiation about where his knees should go, and then he is in you, stretched along your side, panting into your shoulder.[/if] He moves in short, earnest strokes, as if he still cannot quite believe his luck, and when he comes it is with a small, helpless sound and both arms tight around you. Afterward he stays where he is, nose in the hollow of your throat, until his breath evens, and then he presses a smooth, pale pearl into your [hands], a little shy about it, as if a pearl were a poor sort of thanks and the best he had.` });
+FS.scene("sea_boarder_take_vag", { text: `He is still cool from the sea when he settles against you, and he goes carefully, watching your face. His cock is a sleek, comfortable weight, and it finds your [pussy] and slides in, [vloose], [vdepth].[if sizelte:small] He can almost gather you into his lap, and the boat barely tilts.[/if][if sizegte:large] He has to climb, and you have to help him, and there is a moment of laughter when a knee slips on the wet boards.[/if][if taur] The two of you have a quiet negotiation about where his knees should go, and then he is in you, stretched along your side, panting into your shoulder.[/if] He moves in short, earnest strokes, as if he still cannot quite believe his luck, and when he cums it is with a small, helpless sound and both arms tight around you. Afterward he stays where he is, nose in the hollow of your throat, until his breath evens, and then he presses a smooth, pale pearl into your [hands], a little shy about it, as if a pearl were a poor sort of thanks and the best he had.` });
 
-FS.scene("sea_boarder_take_ass", { text: `He is still cool from the sea when he settles behind you, and he checks twice before he does anything more. His cock is a sleek, comfortable weight against your [ass], and it goes in without any unkind hurry, [aloose].[if sizelte:small] He can almost gather you into his lap, and the boat barely tilts.[/if][if sizegte:large] He has to climb, and you have to fold yourself to make him room, and he laughs into your shoulder at the awkwardness of it.[/if][if taur] The two of you have a quiet negotiation about where his knees should go, and then he is in you, stretched along your hindquarters, panting into your back.[/if] He moves in short, earnest strokes, polite even now, and when he comes it is with a small, helpless sound and his brow pressed between your shoulders. Afterward he stays where he is until his breath evens, and then he presses a smooth, pale pearl into your [hands], a little shy about it, as if a pearl were a poor sort of thanks and the best he had.` });
+FS.scene("sea_boarder_take_ass", { text: `He is still cool from the sea when he settles behind you, and he checks twice before he does anything more. His cock is a sleek, comfortable weight against your [ass], and it goes in without any unkind hurry, [aloose].[if sizelte:small] He can almost gather you into his lap, and the boat barely tilts.[/if][if sizegte:large] He has to climb, and you have to fold yourself to make him room, and he laughs into your shoulder at the awkwardness of it.[/if][if taur] The two of you have a quiet negotiation about where his knees should go, and then he is in you, stretched along your hindquarters, panting into your back.[/if] He moves in short, earnest strokes, polite even now, and when he cums it is with a small, helpless sound and his brow pressed between your shoulders. Afterward he stays where he is until his breath evens, and then he presses a smooth, pale pearl into your [hands], a little shy about it, as if a pearl were a poor sort of thanks and the best he had.` });
 
-FS.scene("sea_boarder_wont_fit", { text: `He tries, gently, and then he stops, and he shakes his head with a look of sincere apology. "I won't hurt you. That would be a poor way to say thank you." He kisses the place he cannot go, once, and then he is content to use his mouth and his hands, thorough and unhurried, until you come against him and he is plainly delighted about it. Afterward he towels you off with great seriousness, as if that were part of the job, and he presses a smooth, pale pearl into your [hands] before he slips back over the side and is only a dark, sleek head in the water, lifting a hand to wave.`,
+FS.scene("sea_boarder_wont_fit", { text: `He tries, gently, and then he stops, and he shakes his head with a look of sincere apology. "I won't hurt you. That would be a poor way to say thank you." He kisses the place he cannot go, once, and then he is content to use his mouth and his hands, thorough and unhurried, until you cum against him and he is plainly delighted about it. Afterward he towels you off with great seriousness, as if that were part of the job, and he presses a smooth, pale pearl into your [hands] before he slips back over the side and is only a dark, sleek head in the water, lifting a hand to wave.`,
     fx: [{ k: "lust", n: -60 }, { k: "flag", f: "sea_boarder" }, { k: "coin", n: 8 }, { k: "xp", n: 5, key: "sea_boarder_kind", why: "welcomed a lost otter-person aboard" }] });
 
-FS.scene("sea_boarder_lead", { text: `He nods at once, bright and willing, and lets you settle him how you like.[if sizelte:small] Getting above him is an ambitious piece of climbing, and he steadies you with both hands, laughing, until you have him.[/if][if sizegte:large] He looks very neatly made under you, and he has to tip his head back to watch your face.[/if][if cock] Your [cockadj] cock finds him ready enough, [if bigcock]and you go carefully, because there is a lot of you and he is determined not to complain[else][if tinycock]and he is very sweet about it, and does not make you feel small in any way that hurts[else]and the two of you find a rhythm that the little boat can live with[/if][/if].[/if] He holds you through it, sleek and warm now, and when you come he buries his face against you as if he could keep the sound. Afterward he presses a smooth, pale pearl into your [hands], shy, pleased, and still a little out of breath.` });
+FS.scene("sea_boarder_lead", { text: `He nods at once, bright and willing, and lets you settle him how you like.[if sizelte:small] Getting above him is an ambitious piece of climbing, and he steadies you with both hands, laughing, until you have him.[/if][if sizegte:large] He looks very neatly made under you, and he has to tip his head back to watch your face.[/if][if cock] Your [cockadj] cock finds him ready enough, [if bigcock]and you go carefully, because there is a lot of you and he is determined not to complain[else][if tinycock]and he is very sweet about it, and does not make you feel small in any way that hurts[else]and the two of you find a rhythm that the little boat can live with[/if][/if].[/if] He holds you through it, sleek and warm now, and when you cum he buries his face against you as if he could keep the sound. Afterward he presses a smooth, pale pearl into your [hands], shy, pleased, and still a little out of breath.` });
 
 FS.scene("sea_boarder_hold", { text: `He only holds you, then, warm and still damp, his nose in your hair, and the boat rocks as if it had opinions about the whole arrangement.[if sizelte:small] You fit under his chin quite neatly.[/if][if sizegte:large] He is a warm armful, and his feet do not quite reach past you.[/if] After a while the shaking goes out of him, and he draws back just far enough to press a smooth, pale pearl into your [hands]. "For the towel," he says, which is not the whole of it, and then he slips over the side and is only a dark, sleek head in the water, lifting a hand to wave.` });
 
@@ -4827,7 +4927,7 @@ FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, 
     // Zone skeleton islands (placeholder hours; any pair not listed sails in the default 8):
     "scalefall-cavalier_wreck": 3, "perryn-cavalier_wreck": 14, "perryn-desert": 16, "stangus-desert": 14, "tsuzumi-desert": 13, "scalefall-desert": 11, "jungle-desert": 8, "perryn-glacea": 18, "perryn-erdwyl": 16, "perryn-kirr_vashah": 20, "perryn-pencreak": 24 });
 
-FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yourself.");
+FS.relieveWhere("sea", "You find a corner of the boat and get your [hand] on yourself.");
 CUR_FILE = "(finish)";
 FS.finish();
 

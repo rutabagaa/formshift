@@ -5,4 +5,4 @@ FS.island("cavalier_wreck", { name: "Wreck of the Cavalier", short: "Wreck of th
     arrive: `[placeholder: you scramble onto the wreck]`,
     services: [] });   // zones: content/zones/cavalier_wreck.js
 
-FS.relieveWhere("cavalier_wreck", "You find a dry corner of the wreck and get your hand on yourself.");
+FS.relieveWhere("cavalier_wreck", "You find a dry corner of the wreck and get your [hand] on yourself.");

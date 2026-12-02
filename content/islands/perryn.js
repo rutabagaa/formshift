@@ -8,4 +8,4 @@ FS.note("perryn_wall_read", { at: "perryn", text: "Your name is scratched into t
 
 FS.note("bridge_fixed", { at: "perryn", text: "The broken bridge is mended." });
 
-FS.relieveWhere("perryn", "You find a quiet corner out of sight on the planks and get your hand on yourself.");
+FS.relieveWhere("perryn", "You find a quiet corner out of sight on the planks and get your [hand] on yourself.");

@@ -42,9 +42,15 @@ FS.species("bull", {
             parts: { horns: "bull_horns", head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
             desc: "Huge, horned and rutting." },
   relieve: {
-    cock: ["[x]You wrap a hand around your bull cock, [cockadj], and stroke it slow and heavy. It leaks onto your wrist.[|]You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x]You push two fingers into your deep cow pussy and rub until your thighs shake.[|]You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x]You come with a bellow, in thick, heavy ropes.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a low moo, clenching hard around your fingers.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You brace yourself against a fence and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke it slow and heavy; it leaks freely onto your wrist.[if balls] Your [ballsadj] balls, the size of [ballobj], hang low.[/if] You snort.[|]You take the edge off with a few quick strokes.[/x]",
+      "[x]You grip yourself and work it in long, rough pulls, breath rasping through your nose, while your shoulders roll like a bull at a gate.[if balls] Your [balls] draw up tight.[/if][|]You take the edge off with a few quick strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your deep, [vloose] [pussy] and press your [hand] in, [vdepth], until your thighs tremble and a low sound rises in your chest.[|]You take the edge off with a few quick touches.[/x]",
+      "[x]You lean back against a post and work your [hand] over yourself in slow, heavy rolls, until you are wet to the knees and snorting through your nose.[|]You take the edge off with a few quick touches.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], in thick, heavy ropes[if balls], and your [balls] pulse with every one[/if].[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching hard around your [hand].[|]You finish with a long breath out.[/x]"
   }
 });

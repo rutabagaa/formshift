@@ -5,4 +5,4 @@ FS.island("desert", { name: "(Desert Isle)", short: "(Desert Isle)", range: 1, t
     arrive: `[placeholder: you arrive in the desert]`,
     services: [] });   // zones: content/zones/desert.js
 
-FS.relieveWhere("desert", "You find a patch of shade behind a rock and get your hand on yourself.");
+FS.relieveWhere("desert", "You find a patch of shade behind a rock and get your [hand] on yourself.");

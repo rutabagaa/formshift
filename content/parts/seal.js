@@ -31,9 +31,15 @@ FS.species("seal", {
             parts: { head: "seal", covering: "seal", arms: "seal", lowerBody: "seal", tail: "seal", wings: "none" },
             desc: "Round, slick and slow on land." },
   relieve: {
-    cock: ["[placeholder] You slide your seal cock out of its slit and work it slowly with a flipper, [cockadj] and slick."],
-    pussy: ["[placeholder] You part the soft folds of your seal pussy and rub until you are slick and shaking."],
-    climaxCock: "[placeholder] You come with a low, sleepy bark, belly quivering.",
-    climaxPussy: "[placeholder] You come with a low, sleepy bark, belly quivering and flippers kneading the boards."
+    cock: [
+      "[x]You flop onto your belly and slide your [cock] from its slit, [cockadj] and [girthadj], and work it slowly with your [hand:adj] [hand].[if balls] Your [ballsadj] balls, the size of [ballobj], sit warm beneath it.[/if] Your sleek body ripples with every pull.[|]You settle in and take your time easing the pressure.[/x]",
+      "[x]You rock gently against the ground and stroke in slow, sleepy pulls, eyes half closed, until a heavy warmth gathers in your belly.[if balls] Your [balls] draw up snug.[/if][|]You settle in and take your time.[/x]"
+    ],
+    pussy: [
+      "[x]You part the soft folds of your [pussy], [vloose] and [vdepth], and rub with your [hand] until you are slick and shaking.[|]You settle in and take your time.[/x]",
+      "[x]You roll onto your side and work yourself lazily, your belly quivering, until a low bark gathers in your throat.[|]You settle in and take your time.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], belly quivering.[|]You finish with a long, sleepy breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound], belly quivering and your [hand] kneading the ground.[|]You finish with a long, sleepy breath.[/x]"
   }
 });

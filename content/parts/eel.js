@@ -6,7 +6,7 @@ FS.part("head", "eel", { name: "eel head", noun: "face", species: "eel", tags: [
 FS.part("covering", "eel", { name: "eel skin", noun: "skin", color: "olive-black", species: "eel", tags: ["eel", "slick", "scaled"],
     desc: `[placeholder] Smooth, scaleless, mottled olive-black skin covers you, always slick, with a faint pale lateral line down each side.`,
     tf: `[placeholder] Your skin slicks over, smooth and scaleless and mottled dark.` });
-FS.part("arms", "eel", { name: "finned arms", noun: "arms", species: "eel", tags: ["eel"], cards: ["Coil"],
+FS.part("arms", "eel", { name: "finned arms", noun: "arms", hand: "fin", species: "eel", tags: ["eel"], cards: ["Coil"],
     desc: `[placeholder] Your arms are long and boneless-looking, with thin webbing between the fingers and a low fin along the forearm.`,
     tf: `[placeholder] Your arms lengthen and loosen, and a thin fin runs up each forearm.` });
 FS.part("lowerBody", "eel", { name: "eel legs", noun: "legs", species: "eel", tags: ["eel", "aquatic", "biped"], heightMod: 4,
@@ -30,9 +30,15 @@ FS.species("eel", {
             parts: { head: "eel", covering: "eel", arms: "eel", lowerBody: "eel", tail: "eel", wings: "none" },
             desc: "Long, dark and slick." },
   relieve: {
-    cock: ["[placeholder] You coil a hand around your long eel cock and it winds back round your fingers, [cockadj] and slick."],
-    pussy: ["[placeholder] Your eel pussy clenches around two fingers on its own, narrow and slick, [vdepth]."],
-    climaxCock: "[placeholder] You come with a long hiss, tail lashing.",
-    climaxPussy: "[placeholder] You come with a long hiss, tail lashing and thighs locked together."
+    cock: [
+      "[x]You coil your [hand] around your [cock], [cockadj] and [girthadj], and it winds back round your grip, slick and cool.[if balls] Your [balls] tighten against you.[/if][if tailed] Your [tail] lashes behind you.[/if][|]You settle in and take your time.[/x]",
+      "[x]You stroke in long, winding pulls, and every slick ripple of your body answers the touch, until you hiss.[if balls] Your [ballsadj] balls, the size of [ballobj], draw up tight.[/if][|]You settle in and take your time.[/x]"
+    ],
+    pussy: [
+      "[x]Your [pussy] clenches round your [hand] on its own, narrow and slick, [vdepth].[|]You settle in and take your time.[/x]",
+      "[x]You glide your [hand] along your slick folds and ease in, [vloose], and your body coils with every touch.[if tailed] Your [tail] curls round your thigh.[/if][|]You settle in and take your time.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if tailed], [tail] lashing[/if].[|]You finish with a long, slow breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound][if tailed], [tail] lashing[/if], thighs locked together.[|]You finish with a long, slow breath.[/x]"
   }
 });

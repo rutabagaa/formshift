@@ -5,4 +5,4 @@ FS.island("kirr_vashah", { name: "Kirr Vashah", short: "Kirr Vashah", range: 2, 
     arrive: `[placeholder: you arrive at Kirr Vashah]`,
     services: [] });   // zones: content/zones/kirr_vashah.js
 
-FS.relieveWhere("kirr_vashah", "You find a hidden corner and get your hand on yourself.");
+FS.relieveWhere("kirr_vashah", "You find a hidden corner and get your [hand] on yourself.");
