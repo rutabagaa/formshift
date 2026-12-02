@@ -19,3 +19,10 @@ FS.voice("lion", { climax: ["rumble", "roar", "purr", "growl", "groan", "rasp"] 
 FS.voice("tanuki", { climax: ["chirrup", "groan", "yelp", "trill", "giggle", "squeal"] });
 FS.voice("goblin", { climax: ["cackle", "shriek", "giggle", "hoot", "snicker", "crow"] });
 FS.voice("fennec", { climax: ["yip", "whine", "chitter", "squeak", "trill", "bark"] });
+FS.voice("kobold", { speech: ["*chirp*", "*hiss*"], climax: ["[placeholder] chirp", "[placeholder] hiss", "[placeholder] yip"] });
+FS.voice("ram", { speech: ["*bleat*", "*snort*"], climax: ["[placeholder] bleat", "[placeholder] snort", "[placeholder] groan"] });
+FS.voice("fox", { speech: ["*yip*", "*chirr*"], climax: ["[placeholder] yip", "[placeholder] yowl", "[placeholder] whine"] });
+FS.voice("ice_bear", { speech: ["*chuff*", "*grr*"], climax: ["[placeholder] chuff", "[placeholder] rumble", "[placeholder] groan"] });
+FS.voice("cat", { speech: ["*mrrp*", "*prrt*"], climax: ["[placeholder] purr", "[placeholder] mew", "[placeholder] yowl"] });
+FS.voice("skunk", { speech: ["*chitter*", "*huff*"], climax: ["[placeholder] chitter", "[placeholder] huff", "[placeholder] squeak"] });
+FS.voice("panda", { speech: ["*huff*", "*chuff*"], climax: ["[placeholder] huff", "[placeholder] chuff", "[placeholder] groan"] });

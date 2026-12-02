@@ -126,7 +126,7 @@ FS.species("human", { label: "human",
     desc: "Baseline human. The default body." } });
 ```
 
-Part flags (furred, muzzled, pawed ...) and their shared word pools, `[covering:adj]` / `[face:word]` / `[hand]` / `[sound]`, species voices and relief rules: [BODY_SYSTEM.md](BODY_SYSTEM.md) section 15 (`content/parts/_flag_words.js`, `_flags.js`, `_voices.js`; `node scripts/lint_relieve.js`). The lint checks that every part named in the form exists. Bodies, organs, variants (named NPC / foe bodies, `content/variants/`) and TF goals (`content/goals/`): **[BODY_SYSTEM.md](BODY_SYSTEM.md)**.
+Part flags (furred, muzzled, pawed ...) and their shared word pools, `[covering:adj]` / `[face:word]` / `[hand]` / `[sound]`, species voices and relief rules: [BODY_SYSTEM.md](BODY_SYSTEM.md) section 15 (`content/parts/_flag_words.js`, `_flags.js`, `_voices.js`; `node scripts/lint_relieve.js`). The lint checks that every part named in the form exists. New scaffolds (placeholder prose): kobold, ram/sheep, fox/kitsune, ice bear, cat (panther/leopard/cougar variants), skunk, panda. Writer fills `desc`/`tf`, organ and form descs, relieve lines and voice lists; see [WRITER_MAP.md](WRITER_MAP.md). Bodies, organs, variants (named NPC / foe bodies, `content/variants/`) and TF goals (`content/goals/`): **[BODY_SYSTEM.md](BODY_SYSTEM.md)**.
 
 Combat design (grants, stuck cards, lean): [COMBAT.md](COMBAT.md). A fight-only card while a cond holds is one line in `content/cards/grants.js`: `FS.grant("id", { card, cond, over, src })`.
 
@@ -364,9 +364,16 @@ content/games/chohan.js
 content/games/nuki_table.js
 content/games/shells.js
 content/goals/cowgirl.js
+content/goals/cat.js
 content/goals/dog.js
+content/goals/fox.js
 content/goals/horse.js
+content/goals/ice_bear.js
+content/goals/kobold.js
 content/goals/lion.js
+content/goals/panda.js
+content/goals/ram.js
+content/goals/skunk.js
 content/goals/tanuki.js
 content/islands/cavalier_wreck.js
 content/islands/desert.js
@@ -431,21 +438,28 @@ content/parts/_flags.js
 content/parts/_voices.js
 content/parts/body.js
 content/parts/bull.js
+content/parts/cat.js
 content/parts/corvid.js
 content/parts/dog.js
 content/parts/demon.js
 content/parts/eel.js
 content/parts/fennec.js
+content/parts/fox.js
 content/parts/gnoll.js
 content/parts/goblin.js
 content/parts/horse.js
 content/parts/human.js
+content/parts/ice_bear.js
+content/parts/kobold.js
 content/parts/lion.js
 content/parts/otter.js
+content/parts/panda.js
 content/parts/pig.js
 content/parts/pig_pirate.js
+content/parts/ram.js
 content/parts/rat.js
 content/parts/seal.js
+content/parts/skunk.js
 content/parts/stag.js
 content/parts/traits.js
 content/parts/tanuki.js
@@ -480,6 +494,7 @@ content/sea_events/sea_wreck.js
 content/ship.js
 content/tags/tags.js
 content/variants/foes.js
+content/variants/felines.js
 content/variants/npcs.js
 content/zones/cavalier_wreck.js
 content/zones/desert.js

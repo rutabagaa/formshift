@@ -1405,6 +1405,13 @@ FS.voice("lion", { climax: ["rumble", "roar", "purr", "growl", "groan", "rasp"] 
 FS.voice("tanuki", { climax: ["chirrup", "groan", "yelp", "trill", "giggle", "squeal"] });
 FS.voice("goblin", { climax: ["cackle", "shriek", "giggle", "hoot", "snicker", "crow"] });
 FS.voice("fennec", { climax: ["yip", "whine", "chitter", "squeak", "trill", "bark"] });
+FS.voice("kobold", { speech: ["*chirp*", "*hiss*"], climax: ["[placeholder] chirp", "[placeholder] hiss", "[placeholder] yip"] });
+FS.voice("ram", { speech: ["*bleat*", "*snort*"], climax: ["[placeholder] bleat", "[placeholder] snort", "[placeholder] groan"] });
+FS.voice("fox", { speech: ["*yip*", "*chirr*"], climax: ["[placeholder] yip", "[placeholder] yowl", "[placeholder] whine"] });
+FS.voice("ice_bear", { speech: ["*chuff*", "*grr*"], climax: ["[placeholder] chuff", "[placeholder] rumble", "[placeholder] groan"] });
+FS.voice("cat", { speech: ["*mrrp*", "*prrt*"], climax: ["[placeholder] purr", "[placeholder] mew", "[placeholder] yowl"] });
+FS.voice("skunk", { speech: ["*chitter*", "*huff*"], climax: ["[placeholder] chitter", "[placeholder] huff", "[placeholder] squeak"] });
+FS.voice("panda", { speech: ["*huff*", "*chuff*"], climax: ["[placeholder] huff", "[placeholder] chuff", "[placeholder] groan"] });
 CUR_FILE = "content/parts/body.js";
 // Species-neutral body parts: tailless / wingless, and the three DISPLAY slots the engine derives (never stored on a body; docs/BODY_SYSTEM.md):
 //   torso = the build word from weight + tone (BUILD_RULES in src/constants.js), chest = from the biggest breast row (CHEST_RULES), ass = biped or taur rump.
@@ -1502,6 +1509,46 @@ FS.species("bull", {
     ],
     climaxCock: "[x]You cum with a [sound], in thick, heavy ropes[if balls], and your [balls] pulse with every one[/if].[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You cum with a [sound], clenching hard around your [hand].[|]You finish with a long breath out.[/x]"
+  }
+});
+CUR_FILE = "content/parts/cat.js";
+// Generic feline (species id "cat"). Panther, leopard and cougar are variants that share these parts (content/variants/felines.js).
+// Lion is its own species and is not reused here. Several breast rows by default. ALL PROSE IS PLACEHOLDER.
+FS.part("head", "cat", { name: "cat head", noun: "muzzle", species: "cat", tags: ["cat", "feline"], flags: ["muzzled", "furred"],
+    desc: `(placeholder) Your face is a cat's: a short muzzle, a pink nose, and pointed ears.`,
+    tf: `(placeholder) Your face shortens into a cat's muzzle, and your ears point.` });
+FS.part("covering", "cat", { name: "cat fur", noun: "fur", color: "tawny", species: "cat", tags: ["cat", "furred", "feline"], flags: ["furred"],
+    desc: `(placeholder) Short tawny fur covers you.`,
+    tf: `(placeholder) Short tawny fur grows in.` });
+FS.part("arms", "cat", { name: "cat paws", noun: "paws", species: "cat", tags: ["cat", "clawed", "feline"], flags: ["pawed", "padded"],
+    desc: `(placeholder) Your hands are padded paws with retractable claws.`,
+    tf: `(placeholder) Your hands pad out into paws, and the claws tuck away.` });
+FS.part("lowerBody", "cat", { name: "cat legs", noun: "legs", feet: "paws", species: "cat", tags: ["cat", "biped", "feline"], flags: ["pawed", "padded"],
+    desc: `(placeholder) You stand on lithe digitigrade legs that end in paws.`,
+    tf: `(placeholder) Your legs slim and your feet pad out into paws.` });
+FS.part("tail", "cat", { name: "cat tail", noun: "tail", species: "cat", tags: ["cat", "tailed", "feline"], flags: ["furred", "long"],
+    desc: `(placeholder) A long, flexible cat's tail follows you.`,
+    tf: `(placeholder) A long cat's tail grows out above your rump.` });
+FS.genitals("cat", {
+  m: ["cat cock", "cock", ["cock", "male", "cat"], `(placeholder) Your cat cock is [cockadj] and [girthadj], barbed and sheathed[if balls], over [ballcount] balls the size of [ballobj][/if].`],
+  f: ["cat pussy", "pussy", ["pussy", "female", "cat"], `(placeholder) Your cat pussy is a soft furred slit, [vdepth] and [vloose].`],
+  cards: []
+});
+FS.species("cat", {
+  label: "feline",
+  endow: {"cockLen":6,"vagDepth":5,"vagLoose":2},
+  shape: {"girth":0.2,"ball":0.22,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
+  form: { name: "Feline", species: "cat", height: 172, build: "lithe",
+    parts: { head: "cat", covering: "cat", arms: "cat", lowerBody: "cat", tail: "cat", wings: "none" },
+    organs: { breastRows: [{ size: 3 }, { size: 2 }, { size: 2 }] },
+    gender: { breastRows: 3 },
+    desc: "(placeholder) Lithe, short-muzzled and pawed, with several rows of breasts. Panther, leopard and cougar are variants of this body." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
   }
 });
 CUR_FILE = "content/parts/corvid.js";
@@ -1807,6 +1854,50 @@ FS.species("fennec", {
     climaxPussy: "[x]You cum with a [sound], clenching hard, your ears pinned flat.[|]You finish with a long breath out.[/x]"
   }
 });
+CUR_FILE = "content/parts/fox.js";
+// Fox is the base species. Kitsune is a form that reuses every fox part and adds a multi-tail (no duplicated fox parts). ALL PROSE IS PLACEHOLDER.
+// The name is Kitsune, not kitsune-folk. Species id stays "fox"; the multi-tail is tagged kitsune, so [if kitsune] works once you have it.
+FS.part("head", "fox", { name: "fox head", noun: "muzzle", species: "fox", tags: ["fox"], flags: ["muzzled", "furred"],
+    desc: `(placeholder) Your face is a fox's: a narrow muzzle, pointed ears, and sharp eyes.`,
+    tf: `(placeholder) Your face lengthens into a fox's muzzle, and your ears point.` });
+FS.part("covering", "fox", { name: "fox fur", noun: "fur", color: "russet", species: "fox", tags: ["fox", "furred"], flags: ["furred"],
+    desc: `(placeholder) Short russet fur covers you, paler on the chest and muzzle.`,
+    tf: `(placeholder) Russet fur grows in.` });
+FS.part("arms", "fox", { name: "fox paws", noun: "paws", species: "fox", tags: ["fox"], flags: ["pawed", "padded"],
+    desc: `(placeholder) Your hands are slender padded paws with black claws.`,
+    tf: `(placeholder) Your hands slim into padded paws.` });
+FS.part("lowerBody", "fox", { name: "fox legs", noun: "legs", feet: "paws", species: "fox", tags: ["fox", "biped"], flags: ["pawed", "padded"],
+    desc: `(placeholder) You stand on slender digitigrade legs that end in paws.`,
+    tf: `(placeholder) Your legs slim and your feet pad out into paws.` });
+FS.part("tail", "fox", { name: "fox tail", noun: "tail", species: "fox", tags: ["fox", "tailed"], flags: ["furred", "fluffy", "long"],
+    desc: `(placeholder) A long, bushy fox tail follows you.`,
+    tf: `(placeholder) A long bushy tail grows out above your rump.` });
+FS.part("tail", "kitsune_tails", { name: "many tails", noun: "tails", species: "fox", tags: ["fox", "kitsune", "tailed"], flags: ["furred", "fluffy", "long"],
+    desc: `(placeholder) Several fluffy tails fan behind you. [placeholder: the number and how they move]`,
+    tf: `(placeholder) Your tail splits and fills out into several fluffy tails.` });
+FS.genitals("fox", {
+  m: ["fox cock", "cock", ["cock", "male", "fox"], `(placeholder) Your fox cock is [cockadj] and [girthadj], sheathed, with a swelling knot[if balls], over [ballcount] balls the size of [ballobj][/if].`],
+  f: ["fox pussy", "pussy", ["pussy", "female", "fox"], `(placeholder) Your fox pussy is a neat furred slit, [vdepth] and [vloose].`],
+  cards: []
+});
+FS.species("fox", {
+  label: "fox",
+  endow: {"cockLen":6,"vagDepth":5,"vagLoose":1},
+  shape: {"girth":0.2,"ball":0.25,"flare":1.4,"flareName":"knot"},
+  tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
+  form: { name: "Fox", species: "fox", height: 170, build: "lean",
+    parts: { head: "fox", covering: "fox", arms: "fox", lowerBody: "fox", tail: "fox", wings: "none" },
+    desc: "(placeholder) Lean, russet and sharp-faced. The generic fox body; Kitsune is a form on top of these parts." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
+  }
+});
+FS.form("kitsune", { name: "Kitsune", species: "fox", height: 170, build: "lean",
+  parts: { head: "fox", covering: "fox", arms: "fox", lowerBody: "fox", tail: "kitsune_tails", wings: "none" },
+  desc: "(placeholder) A fox body with several tails. The name is Kitsune, not kitsune-folk." });
 CUR_FILE = "content/parts/gnoll.js";
 // The gnoll species (placeholder descs: Writer fills them in). Only Mudge (convict_gnoll) has this body for now; enemy "gnoll" carries his moves.
 FS.part("head", "gnoll", { capMods: { wit: -15 }, name: "gnoll head", noun: "face", species: "gnoll", tags: ["gnoll", "furred"], cards: ["Wild Strike"],
@@ -2018,6 +2109,81 @@ FS.species("human", {
     climaxPussy: "[x]You cum with a [sound], clenching around your [hand] in long pulses.[|]You finish with a long breath out.[/x]"
   }
 });
+CUR_FILE = "content/parts/ice_bear.js";
+// Ice bear: leans large and fat (height, fat build, heavy frame). ALL PROSE IS PLACEHOLDER.
+FS.part("head", "ice_bear", { name: "ice bear head", noun: "muzzle", species: "ice_bear", tags: ["ice_bear"], flags: ["muzzled", "furred"],
+    desc: `(placeholder) Your face is a broad, pale bear muzzle with small rounded ears.`,
+    tf: `(placeholder) Your face broadens into a pale bear muzzle.` });
+FS.part("covering", "ice_bear", { name: "ice bear fur", noun: "fur", color: "white", species: "ice_bear", tags: ["ice_bear", "furred"], flags: ["furred", "fluffy"],
+    desc: `(placeholder) A thick white coat covers you, dense enough to hide the weight under it.`,
+    tf: `(placeholder) A thick white coat grows in.` });
+FS.part("arms", "ice_bear", { capMods: { might: 10 }, name: "ice bear paws", noun: "paws", species: "ice_bear", tags: ["ice_bear"], flags: ["pawed", "padded"],
+    desc: `(placeholder) Your arms are heavy and furred, ending in broad padded paws.`,
+    tf: `(placeholder) Your arms thicken and your hands swell into broad paws.` });
+FS.part("lowerBody", "ice_bear", { name: "ice bear legs", noun: "legs", feet: "paws", species: "ice_bear", tags: ["ice_bear", "biped"], flags: ["pawed", "padded"], heightMod: 12,
+    desc: `(placeholder) You stand on thick, furred legs that end in broad paws.`,
+    tf: `(placeholder) Your legs thicken and your feet pad out. You gain height.` });
+FS.part("tail", "ice_bear", { name: "ice bear tail", noun: "tail", species: "ice_bear", tags: ["ice_bear", "tailed"], flags: ["furred"],
+    desc: `(placeholder) A short, furred stub of a tail sits over your rump.`,
+    tf: `(placeholder) A short furred tail-stub pushes out above your rump.` });
+FS.genitals("ice_bear", {
+  m: ["ice bear cock", "cock", ["cock", "male", "ice_bear"], `(placeholder) Your ice bear cock is [cockadj] and [girthadj], thick and blunt[if balls], over [ballcount] balls the size of [ballobj][/if].`],
+  f: ["ice bear pussy", "pussy", ["pussy", "female", "ice_bear"], `(placeholder) Your ice bear pussy is a fur-thick slit, [vdepth] and [vloose].`],
+  cards: []
+});
+FS.species("ice_bear", {
+  label: "ice bear",
+  endow: {"cockLen":8,"vagDepth":7,"vagLoose":2},
+  shape: {"girth":0.24,"ball":0.3,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
+  form: { name: "Ice Bear", species: "ice_bear", height: 218, build: "fat",
+    frame: { belly: 6, ass: 6, hips: 6 },
+    parts: { head: "ice_bear", covering: "ice_bear", arms: "ice_bear", lowerBody: "ice_bear", tail: "ice_bear", wings: "none" },
+    desc: "(placeholder) Large, pale and thick-coated, with a heavy belly." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
+  }
+});
+CUR_FILE = "content/parts/kobold.js";
+// The kobold species. Label is exactly "Kobold" (no "-folk"). Small and scaled. ALL PROSE IS PLACEHOLDER.
+FS.part("head", "kobold", { name: "kobold head", noun: "muzzle", species: "kobold", tags: ["kobold"], flags: ["muzzled", "scaled"],
+    desc: `(placeholder) Your face is a small, scaled muzzle with a narrow snout and short horns at the brow.`,
+    tf: `(placeholder) Your face shortens into a scaled kobold muzzle.` });
+FS.part("covering", "kobold", { name: "kobold scales", noun: "scales", color: "earth-brown", species: "kobold", tags: ["kobold", "scaled"], flags: ["scaled"],
+    desc: `(placeholder) Small, tight scales cover you, dull and earth-coloured.`,
+    tf: `(placeholder) Tight scales spread over your skin.` });
+FS.part("arms", "kobold", { name: "kobold arms", noun: "claws", species: "kobold", tags: ["kobold", "clawed"], flags: ["taloned"],
+    desc: `(placeholder) Your arms are thin and scaled, ending in small clawed hands.`,
+    tf: `(placeholder) Your arms thin and scale over, and your hands become claws.` });
+FS.part("lowerBody", "kobold", { name: "kobold legs", noun: "legs", feet: "claws", species: "kobold", tags: ["kobold", "biped"], flags: ["taloned", "padded"], heightMod: -8,
+    desc: `(placeholder) You stand short on scaled, digitigrade legs that end in claws.`,
+    tf: `(placeholder) Your legs shorten and scale over, and your feet become claws. You lose height.` });
+FS.part("tail", "kobold", { name: "kobold tail", noun: "tail", species: "kobold", tags: ["kobold", "tailed"], flags: ["scaled", "long"],
+    desc: `(placeholder) A long, tapered, scaled tail balances behind you.`,
+    tf: `(placeholder) A long scaled tail pushes out above your rump.` });
+FS.genitals("kobold", {
+  m: ["kobold cock", "cock", ["cock", "male", "kobold"], `(placeholder) Your kobold cock is [cockadj] and [girthadj], tapered and hidden in a scaled slit when soft[if balls], over [ballcount] balls the size of [ballobj][/if].`],
+  f: ["kobold pussy", "pussy", ["pussy", "female", "kobold"], `(placeholder) Your kobold pussy is a tight scaled slit, [vdepth] and [vloose].`],
+  cards: []
+});
+FS.species("kobold", {
+  label: "Kobold",
+  endow: {"cockLen":4,"vagDepth":4,"vagLoose":1},
+  shape: {"girth":0.18,"ball":0.22,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
+  form: { name: "Kobold", species: "kobold", height: 128, build: "wiry",
+    parts: { head: "kobold", covering: "kobold", arms: "kobold", lowerBody: "kobold", tail: "kobold", wings: "none" },
+    desc: "(placeholder) Small, scaled and sharp-faced. The name is Kobold, not kobold-folk." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
+  }
+});
 CUR_FILE = "content/parts/lion.js";
 // The lion species: parts, organ types, form preset and relief text. ALL PROSE IS PLACEHOLDER for the Writer (formshift-notes/writer_body_brief.md).
 // Data shapes: docs/BODY_SYSTEM.md section 10.
@@ -2122,6 +2288,43 @@ FS.species("otter", {
     climaxPussy: "[x]You cum with a [sound], thighs shaking, soaking your [covering].[|]You finish with a long breath out.[/x]"
   }
 });
+CUR_FILE = "content/parts/panda.js";
+// Panda: a Tsuzumi form (parts are tagged tsuzumi). ALL PROSE IS PLACEHOLDER. No speech filter yet (Dev-deferred).
+FS.part("head", "panda", { name: "panda head", noun: "muzzle", species: "panda", tags: ["panda", "tsuzumi"], flags: ["muzzled", "furred"],
+    desc: `(placeholder) Your face is a panda's: a round muzzle and dark patches around the eyes.`,
+    tf: `(placeholder) Your face rounds into a panda's muzzle, and dark patches settle around your eyes.` });
+FS.part("covering", "panda", { name: "panda fur", noun: "fur", color: "white", species: "panda", tags: ["panda", "furred", "tsuzumi"], flags: ["furred", "fluffy"],
+    desc: `(placeholder) Thick white fur covers you, with black across the shoulders, legs and ears.`,
+    tf: `(placeholder) Thick white fur grows in, and black markings settle across you.` });
+FS.part("arms", "panda", { name: "panda paws", noun: "paws", species: "panda", tags: ["panda", "tsuzumi"], flags: ["pawed", "padded"],
+    desc: `(placeholder) Your arms are thick and furred, ending in broad padded paws.`,
+    tf: `(placeholder) Your arms thicken and your hands swell into broad paws.` });
+FS.part("lowerBody", "panda", { name: "panda legs", noun: "legs", feet: "paws", species: "panda", tags: ["panda", "biped", "tsuzumi"], flags: ["pawed", "padded"],
+    desc: `(placeholder) You stand on thick, furred legs that end in paws.`,
+    tf: `(placeholder) Your legs thicken and your feet pad out into paws.` });
+FS.part("tail", "panda", { name: "panda tail", noun: "tail", species: "panda", tags: ["panda", "tailed", "tsuzumi"], flags: ["furred"],
+    desc: `(placeholder) A short, furred panda tail sits over your rump.`,
+    tf: `(placeholder) A short furred tail pushes out above your rump.` });
+FS.genitals("panda", {
+  m: ["panda cock", "cock", ["cock", "male", "panda"], `(placeholder) Your panda cock is [cockadj] and [girthadj][if balls], over [ballcount] balls the size of [ballobj][/if].`],
+  f: ["panda pussy", "pussy", ["pussy", "female", "panda"], `(placeholder) Your panda pussy is a thick-furred slit, [vdepth] and [vloose].`],
+  cards: []
+});
+FS.species("panda", {
+  label: "panda",
+  endow: {"cockLen":6,"vagDepth":5,"vagLoose":2},
+  shape: {"girth":0.22,"ball":0.28,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
+  form: { name: "Panda", species: "panda", height: 180, build: "chubby",
+    parts: { head: "panda", covering: "panda", arms: "panda", lowerBody: "panda", tail: "panda", wings: "none" },
+    desc: "(placeholder) Round, black-and-white, a Tsuzumi form." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
+  }
+});
 CUR_FILE = "content/parts/pig.js";
 // The pig species, which for now is one pig: the pig pirate (PIG_PIRATE_NAME), whose cock the Underbridge gloryhole hex gives you (parts/pig_pirate.js).
 // Every part here is HIS: the hex spreading (the Hair Trigger curse's `spread`, content/curses/hair_trigger.js) turns you into him piece by piece.
@@ -2182,6 +2385,54 @@ FS.organ("cock", "pigpirate", { color: "sweaty pink", name: "pig pirate's chode"
   shape: { girth: 0.5, ball: 0.3, flare: 1, flareName: "" },
   desc: `Between your legs hangs a pierced, circumcised chode, [cockcolor], [cockadj] and [girthadj], with a steel ring through the tip.[if balls] Your [ballcount] [ballsadj] balls, the size of [ballobj], hang sweaty under it, and stay sweaty however often you wash.[/if]`,
   tf: `Your genitals are gone, and a thick, pierced chode with a steel ring through the tip hangs in their place[if balls], over [ballcount] sweaty balls[/if].` });
+CUR_FILE = "content/parts/ram.js";
+// Ram and sheep: one species (id "ram") with two forms, on the bull/cow pattern. The ram form has horns and leans masc (femMod on the horns).
+// The sheep form is fluffy, hornless, and leans femme (femMod on the wool). ALL PROSE IS PLACEHOLDER.
+FS.part("head", "ram", { name: "ram head", noun: "muzzle", species: "ram", tags: ["ram"], flags: ["muzzled", "furred"],
+    desc: `(placeholder) Your face is a sheep's face: a blunt muzzle and slightly sideways eyes.`,
+    tf: `(placeholder) Your face pushes out into a blunt, woolly muzzle.` });
+FS.part("horns", "ram_horns", { name: "ram horns", noun: "horns", species: "ram", tags: ["ram", "horns", "horned"], femMod: -25,
+    desc: `(placeholder) A pair of heavy, curling ram horns frames your head.`,
+    tf: `(placeholder) Heavy curling horns grow from your brow.` });
+FS.part("covering", "ram", { name: "short wool", noun: "wool", color: "cream", species: "ram", tags: ["ram", "furred"], flags: ["furred"],
+    desc: `(placeholder) A short, tight fleece covers you.`,
+    tf: `(placeholder) A short tight fleece grows in.` });
+FS.part("covering", "sheep", { name: "fluffy fleece", noun: "wool", color: "cream", species: "ram", tags: ["ram", "furred"], flags: ["furred", "fluffy"], femMod: 25,
+    desc: `(placeholder) A thick, fluffy fleece covers you, soft and heavy.`,
+    tf: `(placeholder) A thick fluffy fleece grows in and fills out.` });
+FS.part("arms", "ram", { name: "ram arms", noun: "hands", species: "ram", tags: ["ram"],
+    desc: `(placeholder) Your arms are sturdy, with blunt-nailed hands.`,
+    tf: `(placeholder) Your arms thicken and your hands go blunt.` });
+FS.part("lowerBody", "ram", { name: "ram legs", noun: "legs", feet: "hooves", species: "ram", tags: ["ram", "biped", "hooved"], flags: ["hoofed"],
+    desc: `(placeholder) You stand on sturdy legs that end in cloven hooves.`,
+    tf: `(placeholder) Your legs reshape and your feet harden into cloven hooves.` });
+FS.part("tail", "ram", { name: "docked tail", noun: "tail", species: "ram", tags: ["ram", "tailed"], flags: ["furred"],
+    desc: `(placeholder) A short, woolly tail sits over your rump.`,
+    tf: `(placeholder) A short woolly tail pushes out above your rump.` });
+FS.genitals("ram", {
+  m: ["ram cock", "cock", ["cock", "male", "ram"], `(placeholder) Your ram cock is [cockadj] and [girthadj], with a slight downward curve[if balls], over [ballcount] balls the size of [ballobj][/if].`],
+  f: ["sheep pussy", "pussy", ["pussy", "female", "ram"], `(placeholder) Your sheep pussy is a soft, wool-fringed slit, [vdepth] and [vloose].`],
+  cards: []
+});
+FS.species("ram", {
+  label: "ram", labelF: "sheep",
+  endow: {"cockLen":7,"vagDepth":6,"vagLoose":2},
+  shape: {"girth":0.22,"ball":0.28,"flare":1,"flareName":""},
+  tfPriority: ["head","horns","covering","arms","lowerBody","tail","genitals"],
+  form: { name: "Ram", species: "ram", height: 178, build: "stocky",
+    parts: { head: "ram", horns: "ram_horns", covering: "ram", arms: "ram", lowerBody: "ram", tail: "ram", wings: "none" },
+    desc: "(placeholder) Horned, stocky and close-fleeced. The horns lean the body masculine." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
+  }
+});
+// The sheep form (bull/cow pattern): same species, fluffy covering, no horns, a softer build. The sheep *goal* also pushes toward female.
+FS.form("sheep", { name: "Sheep", species: "ram", height: 165, build: "soft",
+  parts: { head: "ram", horns: "none", covering: "sheep", arms: "ram", lowerBody: "ram", tail: "ram", wings: "none" },
+  desc: "(placeholder) Soft, fluffy and hornless. The fleece leans the body feminine." });
 CUR_FILE = "content/parts/rat.js";
 // The rat species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -2223,7 +2474,9 @@ FS.species("rat", {
   tfPriority: ["tail","head","covering","arms","lowerBody","horns","genitals"],
   form: { name: "Rat-morph", species: "rat",  height: 168, build: "wiry",
             parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
-            desc: "Small, quick and musky." },
+            organs: { breastRows: [{ size: 3 }, { size: 2 }, { size: 2 }] },
+            gender: { breastRows: 3 },
+            desc: "Small, quick and musky. Several breast rows by default." },
   relieve: {
     cock: [
       "[x]You duck into a shadowed corner and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], twitching and eager, and work it fast and sloppy.[if cock:rat] Every ridge shivers under your touch, and you squirm.[/if][if tailed] Your [tail] lashes behind you.[/if][if balls] Your [balls] slap your wrist.[/if][|]You get things going quickly and finish quickly.[/x]",
@@ -2281,6 +2534,43 @@ FS.species("seal", {
     ],
     climaxCock: "[x]You cum with a [sound], belly quivering.[|]You finish with a long, sleepy breath.[/x]",
     climaxPussy: "[x]You cum with a [sound], belly quivering and your [hand] kneading the ground.[|]You finish with a long, sleepy breath.[/x]"
+  }
+});
+CUR_FILE = "content/parts/skunk.js";
+// The skunk species. ALL PROSE IS PLACEHOLDER.
+FS.part("head", "skunk", { name: "skunk head", noun: "muzzle", species: "skunk", tags: ["skunk"], flags: ["muzzled", "furred"],
+    desc: `(placeholder) Your face is a skunk's: a pointed muzzle and rounded ears.`,
+    tf: `(placeholder) Your face lengthens into a skunk's muzzle.` });
+FS.part("covering", "skunk", { name: "skunk fur", noun: "fur", color: "black", species: "skunk", tags: ["skunk", "furred"], flags: ["furred"],
+    desc: `(placeholder) Black fur covers you, with a white stripe up the back.`,
+    tf: `(placeholder) Black fur grows in, and a white stripe runs up your back.` });
+FS.part("arms", "skunk", { name: "skunk paws", noun: "paws", species: "skunk", tags: ["skunk"], flags: ["pawed", "padded"],
+    desc: `(placeholder) Your hands are sturdy padded paws.`,
+    tf: `(placeholder) Your hands pad out into paws.` });
+FS.part("lowerBody", "skunk", { name: "skunk legs", noun: "legs", feet: "paws", species: "skunk", tags: ["skunk", "biped"], flags: ["pawed", "padded"],
+    desc: `(placeholder) You stand on sturdy legs that end in paws.`,
+    tf: `(placeholder) Your legs reshape and your feet pad out into paws.` });
+FS.part("tail", "skunk", { name: "skunk tail", noun: "tail", species: "skunk", tags: ["skunk", "tailed"], flags: ["furred", "fluffy", "long"],
+    desc: `(placeholder) A huge, fluffy, black-and-white tail rises behind you.`,
+    tf: `(placeholder) A huge fluffy tail grows out above your rump.` });
+FS.genitals("skunk", {
+  m: ["skunk cock", "cock", ["cock", "male", "skunk"], `(placeholder) Your skunk cock is [cockadj] and [girthadj][if balls], over [ballcount] balls the size of [ballobj][/if].`],
+  f: ["skunk pussy", "pussy", ["pussy", "female", "skunk"], `(placeholder) Your skunk pussy is a furred slit, [vdepth] and [vloose].`],
+  cards: []
+});
+FS.species("skunk", {
+  label: "skunk",
+  endow: {"cockLen":6,"vagDepth":5,"vagLoose":2},
+  shape: {"girth":0.21,"ball":0.26,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","tail","arms","lowerBody","horns","genitals"],
+  form: { name: "Skunk", species: "skunk", height: 165, build: "average",
+    parts: { head: "skunk", covering: "skunk", arms: "skunk", lowerBody: "skunk", tail: "skunk", wings: "none" },
+    desc: "(placeholder) Black and white, with a huge fluffy tail." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
   }
 });
 CUR_FILE = "content/parts/stag.js";
@@ -2485,6 +2775,15 @@ FS.species("walrus", {
     climaxPussy: "[x]You cum with a [sound][if fat], belly rolling[/if][if tusked], tusks scraping the boards[/if].[|]You finish with a deep, long breath.[/x]"
   }
 });
+CUR_FILE = "content/variants/felines.js";
+// Colour / build variants of the generic feline (species "cat", content/parts/cat.js). They share every cat part.
+// Lion is a separate species and is not based on these. Each variant is also a TF goal by its own id.
+FS.variant("panther", { base: "cat", label: "Panther", colors: { fur: "black" }, height: 180, build: "muscular",
+  organs: { breastRows: [{ size: 3 }, { size: 2 }, { size: 2 }] } });
+FS.variant("leopard", { base: "cat", label: "Leopard", colors: { fur: "gold" }, height: 170, build: "lithe",
+  organs: { breastRows: [{ size: 3 }, { size: 2 }, { size: 2 }] } });
+FS.variant("cougar", { base: "cat", label: "Cougar", colors: { fur: "tan" }, height: 178, build: "muscular",
+  organs: { breastRows: [{ size: 3 }, { size: 2 }, { size: 2 }] } });
 CUR_FILE = "content/variants/foes.js";
 // Foe body variants (docs/BODY_SYSTEM.md): an enemy's body spec or one of its `variants` entries points here with variant: "<id>".
 // The imp is a demon variant; its two builds override legs, wings and the cock / balls. Numbers carried over from the old per-variant numbers.
@@ -2513,6 +2812,10 @@ FS.variant("mudge", { base: "gnoll", build: "obese", sex: "m", height: 190, size
 FS.variant("ren", { base: "human", sex: "f", race: "kitsune", height: 170, size: "average", build: "lean" }); // placeholder (faction stub)
 FS.variant("nokot", { base: "human", sex: "m", race: "ogre", height: 240, size: "huge", build: "stocky" }); // placeholder (faction stub)
 FS.variant("seal_man", { base: "seal", sex: "m", height: 165, size: "large", build: "fat", frame: { belly: 7, stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 8.5, girth: 2 } } }); // [proposal] Selki, beach seal-man
+CUR_FILE = "content/goals/cat.js";
+// TF goal "cat": template only. The form already asks for three breast rows (form.gender and form.organs).
+// Panther, leopard and cougar are variants (content/variants/felines.js) and so are also goals by their own ids.
+FS.goal("cat", { template: "cat" });
 CUR_FILE = "content/goals/cowgirl.js";
 // The cowgirl TF (fx { k: "cowgirl", n }, cards, the herd's losses): bull parts first-come, then (gender target, once two cow parts are in) a cow pussy and no cock or balls, a softer, heavier frame, wide hips, big breasts and a big ass, and height. Pick mode chooses among ANY open step, so the areas mix.
 // Once female with four cow parts, the herd's idea of you wins: she/her, once per body. Engine: src/goals.js; docs/BODY_SYSTEM.md
@@ -2533,6 +2836,10 @@ CUR_FILE = "content/goals/dog.js";
 // TF goal "dog": parts, organ types and colours of the dog form, in TF_PRIORITY order (src/goals.js). Template only.
 // Add `gender: "male" | "female" | {...}` or `steps: [...]` here to push the path somewhere specific (docs/BODY_SYSTEM.md "Goals", "Gender targets").
 FS.goal("dog", { template: "dog" });
+CUR_FILE = "content/goals/fox.js";
+// Fox is the base. Kitsune is the fox body plus the multi-tail part (content/parts/fox.js). Template only.
+FS.goal("fox", { template: "fox" });
+FS.goal("kitsune", { template: "kitsune" });
 CUR_FILE = "content/goals/horse.js";
 // TF goal "horse": horse parts and organ types (template), then an optional chance at a stallion crest (trait horse_mane, femMod -20).
 // Same rule as the lion mane: grantable, not presentation-picked (docs/BODY_SYSTEM.md "Dimorphism is trait-driven").
@@ -2540,6 +2847,12 @@ FS.goal("horse", { template: "horse",
   steps: [
     { id: "mane", extra: true, chance: 0.4, fx: [{ k: "trait", id: "horse_mane" }] }
   ] });
+CUR_FILE = "content/goals/ice_bear.js";
+// TF goal "ice_bear": template only. The form already carries the large / fat bias.
+FS.goal("ice_bear", { template: "ice_bear" });
+CUR_FILE = "content/goals/kobold.js";
+// TF goal "kobold": template only (docs/BODY_SYSTEM.md "Goals").
+FS.goal("kobold", { template: "kobold" });
 CUR_FILE = "content/goals/lion.js";
 // TF goal "lion": lion parts and organ types (template), then an optional chance at a mane.
 // The mane is a trait (lion_mane, femMod -45): granted here, or by an item / event { k: "trait", id: "lion_mane" }, never auto-picked from presentation.
@@ -2548,6 +2861,25 @@ FS.goal("lion", { template: "lion",
   steps: [
     { id: "mane", extra: true, chance: 0.4, fx: [{ k: "trait", id: "lion_mane" }] }
   ] });
+CUR_FILE = "content/goals/panda.js";
+// TF goal "panda": template only. A Tsuzumi form (parts tagged tsuzumi).
+FS.goal("panda", { template: "panda" });
+CUR_FILE = "content/goals/ram.js";
+// Ram / sheep goals, on the bull / cowgirl pattern (docs/BODY_SYSTEM.md "Goals", "Gender targets").
+// "ram" is the default horned form. "sheep" uses the sheep form (fluffy covering, no horns) and pushes toward female.
+FS.goal("ram", { template: "ram" });
+FS.goal("sheep", { template: "sheep", pickFrom: 99,
+  gender: { if: { spGte: ["ram", 2] }, cocks: 0, pussy: true, balls: false, breastRows: 1 },
+  steps: [
+    { id: "soft", grow: { what: "tone", n: -2, to: 25 } },
+    { id: "fleece", grow: { what: "weight", n: 1, to: 50 } },
+    { id: "hips", grow: { what: "hips", n: 1, to: 8 } },
+    { id: "bust", grow: { what: "bust", n: 1, to: 8 } },
+    { id: "ass", grow: { what: "ass", n: 1, to: 7 } }
+  ] });
+CUR_FILE = "content/goals/skunk.js";
+// TF goal "skunk": template only.
+FS.goal("skunk", { template: "skunk" });
 CUR_FILE = "content/goals/tanuki.js";
 // TF goal "tanuki": parts, organ types and colours of the tanuki form, in TF_PRIORITY order (src/goals.js). Template only: the tanuki cock type brings the ball swell trait with it (content/parts/tanuki.js).
 // Add `gender: "male" | "female" | {...}` or `steps: [...]` here to push the path somewhere specific (docs/BODY_SYSTEM.md "Goals", "Gender targets").
@@ -5658,7 +5990,7 @@ function makeCreature(o0) {
   const c = { label: o.label || f.name, name: o.name || "", pro: o.pro || (fem ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
     stats: Object.assign({}, (og && og.stats) || { might: STAT_BASE_DEFAULT, grace: STAT_BASE_DEFAULT, wit: STAT_BASE_DEFAULT, will: STAT_BASE_DEFAULT, charm: STAT_BASE_DEFAULT, luck: STAT_BASE_DEFAULT }, o.stats || {}),
     caps: CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}),
-    parts, body, organs: buildOrgans(f.species, sx, o.organs, f), height: o.height || (useOrigin ? og.height : f.height),
+    parts, body, organs: buildOrgans(f.species, sx, mergeOrganSpec(f.organs, o.organs), f), height: o.height || (useOrigin ? og.height : f.height),
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.colors) c.colors = Object.assign({}, o.colors);
   if (o.capMods) c.capMods = Object.assign({}, o.capMods);

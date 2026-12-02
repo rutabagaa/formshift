@@ -59,6 +59,22 @@ scripts/ai.sh "<instruction>" file1 file2...   # cheap bulk drafting (OpenRouter
 
 Open `formshift_prototype.html` in a browser to play. If lint_content fails, it names the file, the kind and the id.
 
+## New species scaffolds (placeholder prose)
+
+Writer fills, in each new `content/parts/<id>.js`: every part `desc`/`tf`, organ `desc`/`tf`, the form `desc`, and the relieve/climax lines (keep body parts as tags). Voices in `content/parts/_voices.js` (the `[placeholder]` climax/speech words). Flag pools are existing flags; only add words to `_flag_words.js` if a line needs them.
+
+| Species id | Form ids | Files |
+|---|---|---|
+| `kobold` | `kobold` | `content/parts/kobold.js`, `content/goals/kobold.js` |
+| `ram` | `ram`, `sheep` | `content/parts/ram.js`, `content/goals/ram.js` (sheep goal pushes female, like cowgirl) |
+| `fox` | `fox`, `kitsune` | `content/parts/fox.js`, `content/goals/fox.js` (kitsune reuses fox parts + `kitsune_tails`) |
+| `ice_bear` | `ice_bear` | `content/parts/ice_bear.js`, `content/goals/ice_bear.js` |
+| `cat` | `cat`; variants `panther`, `leopard`, `cougar` | `content/parts/cat.js`, `content/goals/cat.js`, `content/variants/felines.js` (lion is unchanged) |
+| `skunk` | `skunk` | `content/parts/skunk.js`, `content/goals/skunk.js` |
+| `panda` | `panda` | `content/parts/panda.js`, `content/goals/panda.js` (parts tagged `tsuzumi`) |
+
+Rats and the generic feline default to three breast rows (`form.organs.breastRows` and `form.gender.breastRows: 3`).
+
 ## Writer work queue (open and deferred), ranked
 
 1. **Relieve lint (120 hits).** `node scripts/lint_relieve.js` — rewrite species relieve / climax lines (and the shared extras in `src/constants.js`) so body parts are only tags / `[if]`. Flavour comes from the dominant species; use `[sound]`, `[hand]`, `[foot]`. Highest counts: human, demon, rat, then the rest of `content/parts/*.js`.

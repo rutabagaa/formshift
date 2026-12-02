@@ -72,7 +72,7 @@ function makeCreature(o0) {
   const c = { label: o.label || f.name, name: o.name || "", pro: o.pro || (fem ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
     stats: Object.assign({}, (og && og.stats) || { might: STAT_BASE_DEFAULT, grace: STAT_BASE_DEFAULT, wit: STAT_BASE_DEFAULT, will: STAT_BASE_DEFAULT, charm: STAT_BASE_DEFAULT, luck: STAT_BASE_DEFAULT }, o.stats || {}),
     caps: CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}),
-    parts, body, organs: buildOrgans(f.species, sx, o.organs, f), height: o.height || (useOrigin ? og.height : f.height),
+    parts, body, organs: buildOrgans(f.species, sx, mergeOrganSpec(f.organs, o.organs), f), height: o.height || (useOrigin ? og.height : f.height),
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.colors) c.colors = Object.assign({}, o.colors);
   if (o.capMods) c.capMods = Object.assign({}, o.capMods);

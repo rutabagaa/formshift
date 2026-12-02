@@ -38,7 +38,9 @@ FS.species("rat", {
   tfPriority: ["tail","head","covering","arms","lowerBody","horns","genitals"],
   form: { name: "Rat-morph", species: "rat",  height: 168, build: "wiry",
             parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
-            desc: "Small, quick and musky." },
+            organs: { breastRows: [{ size: 3 }, { size: 2 }, { size: 2 }] },
+            gender: { breastRows: 3 },
+            desc: "Small, quick and musky. Several breast rows by default." },
   relieve: {
     cock: [
       "[x]You duck into a shadowed corner and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], twitching and eager, and work it fast and sloppy.[if cock:rat] Every ridge shivers under your touch, and you squirm.[/if][if tailed] Your [tail] lashes behind you.[/if][if balls] Your [balls] slap your wrist.[/if][|]You get things going quickly and finish quickly.[/x]",
