@@ -18,7 +18,7 @@ FS.part("tail", "seal", { name: "thick seal tail", noun: "tail", species: "seal"
     desc: `[placeholder] A thick, heavy, blunt tail trails behind you, [if fat]wide as your thigh[else]strong and muscular[/if].`,
     tf: `[placeholder] A thick, heavy tail swells out above your rump, blunt and strong.` });
 FS.genitals("seal", {
-  m: ["seal cock", "cock", ["cock", "male", "seal"], `[placeholder] Your seal cock lives in a slit in the blubber and slides out slick when you are excited: [cockadj] and [girthadj], with [ballobj]-sized balls tucked inside.`],
+  m: ["seal cock", "cock", ["cock", "male", "seal"], `Your seal cock lives in a slit in your blubber and slides out slick when you are excited, [cockadj] and [girthadj][if balls], while your [ballcount] [ballsadj] balls, the size of [ballobj], stay tucked away inside[/if].`],
   f: ["seal pussy", "pussy", ["pussy", "female", "seal"], `[placeholder] Your seal pussy is a plump, slick slit, [vdepth] and [vloose], hidden in soft folds.`],
   cards: ["Charm"]
 });

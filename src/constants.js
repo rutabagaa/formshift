@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 39;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 40;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -355,7 +355,7 @@ const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark"
 const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown", hair: "dark", eyes: "brown" };
 const COLOR_KEYS = Object.keys(DEFAULT_COLORS);
 // Femininity score, -100 (masc) to +100 (fem), DERIVED from the body (femOf, src/anatomy.js; docs/BODY_SYSTEM.md): the sum of
-//   organs (cock, pussy, balls), the biggest breast row, hips / ass / tone, every `femMod` on a worn part, organ type, build / chest / rump part, trait and curse / gear,
+//   organs (cock, pussy, balls), the biggest breast row, hips / ass / tone, every `femMod` on a part, organ type, trait, curse or worn gear / clothing (equip.femMod); presentation is read from what you have, never the other way round.
 //   plus the body's stored `c.fem` offset (hormones, effects, a variant's tuning), clamped to +-100. Positive = feminine.
 const FEM = { cock: -20, pussy: 20, balls: -5, bustPer: 6, bustMax: 60, bustFlat: -15, hipsPer: 4, hipsBase: 3, assPer: 2, assBase: 3, tonePer: -0.25, toneBase: 45 };
 // Words by score: the first row whose top is above the score. `[presentationadj]` uses all seven, `[presentation]` the three (masculine / androgynous / feminine split at +-FEM_THRESHOLD).

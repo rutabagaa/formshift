@@ -5,9 +5,6 @@ FS.part("head", "horse", { name: "horse head", noun: "muzzle", species: "horse",
     desc: `(placeholder) Your face is a long horse's face, with a soft nose and big ears.`,
     tf: `(placeholder) Your face lengthens into a horse's muzzle.` });
 
-FS.part("head", "horse_stallion", { name: "stallion head", noun: "muzzle", species: "horse", tags: ["horse", "equine", "maned"], femMod: -20,
-    desc: `(placeholder) Your face is a long, heavy-jawed stallion's, with a thick crest of mane down a muscled neck.`,
-    tf: `(placeholder) Your face lengthens, your jaw thickens and a heavy mane crests down your neck.` });
 
 FS.part("covering", "horse", { name: "short coat", noun: "coat", color: "chestnut", species: "horse", tags: ["horse", "furred"],
     desc: `(placeholder) A short, sleek coat covers you.`,
@@ -40,9 +37,8 @@ FS.species("horse", {
   tfPriority: ["lowerBody","head","covering","tail","arms","genitals"],
   organs: { cock: "equine", pussy: "equine" },   // the organ types a horse body takes (defined below; also the Gloryhole's equine set)
   form: { name: "Horse-morph", species: "horse", height: 190, build: "stocky",
-    dimorph: { head: { masc: "horse_stallion", fem: "horse" } },   // goals pick the sexed head by femininity (docs/BODY_SYSTEM.md "Dimorphic species")
     parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse", tail: "horse", wings: "none" },
-    desc: "(placeholder) Tall, broad and hooved. The stallion head is picked by a masc presentation." },
+    desc: "(placeholder) Tall, broad and hooved. The stallion crest is a grantable trait (horse_mane), not a sexed head." },
   relieve: {
     cock: ["[x](placeholder) You take your horse cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
     pussy: ["[x](placeholder) You work your horse pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],

@@ -36,7 +36,7 @@ FS.part("lowerBody", "human", { name: "human legs", noun: "legs", species: "huma
       tf: `Your lower body shortens and settles onto two plain human legs with a tidy little *thunk*.`, passives: [{ id: "sure", text: "Sure-footed: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: [] });
 
 FS.genitals("human", {
-  m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a human cock, [cockadj] and [girthadj], uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes. Underneath hang a pair of [ballsadj] balls the size of [ballobj] in a tight, wrinkly sack that has absolutely no sense of discretion.`],
+  m: ["human cock", "cock", ["cock", "male", "human"], `Between your legs swings a human cock, [cockadj] and [girthadj], uncut, veiny, and a bit of a show-off, with a head that peeks out of its hood whenever it catches a thought it likes.[if balls] Underneath hang [ballcount] [ballsadj] balls the size of [ballobj] in a tight, wrinkly sack that has absolutely no sense of discretion.[/if]`],
   f: ["human pussy", "pussy", ["pussy", "female", "human"], `Between your thighs sits a human pussy, soft-lipped and [if furred]nested in a neat patch of [covering][else]neatly trimmed[/if], a wet pink cleft that runs [vdepth] and feels [vloose] around anything you invite in. Your clit pokes out the instant anyone so much as looks at it, and it has opinions about being looked at.`],
   cards: []
 });
@@ -50,7 +50,7 @@ FS.species("human", {
             parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
             desc: "Baseline human. The default body." },
   relieve: {
-    cock: ["[x]You wrap your hand around your [cockadj] cock and stroke it from root to tip, thumb over the head on every upstroke. Your balls, the size of [ballobj], pull up tight as you speed up.[|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, a [cockadj] length of cock in your fist, [cockgirth] inches thick. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
+    cock: ["[x]You wrap your hand around your [cockadj] cock and stroke it from root to tip, thumb over the head on every upstroke.[if balls] Your balls, the size of [ballobj], pull up tight as you speed up.[/if][|]You settle in and take care of yourself until the tension lets go.[/x]","[x]You spit in your palm and get it going, a [cockadj] length of cock in your fist, [girthadj] in your grip. Long pulls, slow at first, then faster.[|]You take a few quiet minutes to ease the pressure.[/x]"],
     pussy: ["[x]You slide a hand between your thighs and find yourself already wet. Two fingers go into your [vloose] pussy and curl at the [vdepth] depth you know by heart, while your thumb circles your clit.[|]You settle in and take care of yourself slowly, until the tension lets go.[/x]","[x]You stroke along your folds, wet and hot, and ease a finger in. Your pussy is [vloose] and [vdepth], and it closes around the finger and holds on. Your hips lift into your hand.[|]You take a few quiet minutes to ease the pressure.[/x]"],
     climaxCock: "[x]You come with a groan, thick ropes of cum hitting the ground.[|]You finish with a long breath out.[/x]",
     climaxPussy: "[x]You come with a gasp, clenching around your fingers in long pulses.[|]You finish with a long breath out.[/x]"

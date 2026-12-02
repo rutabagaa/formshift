@@ -26,6 +26,7 @@ function resolveSpec(spec) {
     if (k === "base") return;
     if (SPEC_MERGE.includes(k)) out[k] = Object.assign({}, out[k], s[k]);
     else if (k === "organs") out.organs = mergeOrganSpec(out.organs, s.organs);
+    else if (k === "traits" && Array.isArray(s[k])) out.traits = (out.traits || []).concat(s[k].filter(t => !(out.traits || []).includes(t)));
     else out[k] = s[k];
   }));
   out.form = form || out.form || "human"; out.variant = spec.variant || null;
@@ -114,7 +115,10 @@ function sexOf(c) { const k = hasCock(c), p = !!pussyOf(c); return k && !p ? "m"
 function girthOf(c, i) { const k = cockOf(c, i); return k ? round1(k.girth) : 0; }
 function flareOf(c, i) { const k = cockOf(c, i); if (!k) return 0; const s = shapeOfType(k.type); return s.flare > 1 ? round1(k.girth * s.flare) : 0; }
 function ballOf(c) { const b = ballsOf(c); return b ? round1(b.size + (b.bonus || 0)) : 0; }   // base size plus any swell bonus (balls.swell)
-// ---- femininity: -100 (masc) .. +100 (fem), derived (see FEM in constants.js). Stored: only the offset c.fem. femMod fields: parts, organ types, traits, curses, gear `equip`.
+// ---- femininity: -100 (masc) .. +100 (fem), derived (see FEM in constants.js). Stored: only the offset c.fem.
+// femMod is summed from EVERY source that can carry one: each visible part slot, the derived build / chest / rump parts,
+// every organ type (each cock, the pussy, balls, every breast row), traits, curses, and worn gear / clothing (`equip.femMod`).
+// Presentation is READ from what you have; it never picks parts or traits (docs/BODY_SYSTEM.md "Dimorphism is trait-driven").
 function femOf(c) {
   const O = organsOf(c), b = c.body || {}; let v = c.fem || 0;
   if (O.cocks.length) v += FEM.cock; if (O.pussy) v += FEM.pussy; if (ballsOf(c)) v += FEM.balls;
@@ -122,8 +126,13 @@ function femOf(c) {
   v += ((b.hips != null ? b.hips : FEM.hipsBase) - FEM.hipsBase) * FEM.hipsPer + ((b.ass != null ? b.ass : FEM.assBase) - FEM.assBase) * FEM.assPer + ((b.tone != null ? b.tone : FEM.toneBase) - FEM.toneBase) * FEM.tonePer;
   const mod = d => { v += (d && d.femMod) || 0; };
   VISIBLE.forEach(s => mod(c.parts && PARTS[s][c.parts[s]])); ["torso", "chest", "ass"].forEach(s => mod(PARTS[s][partOf(c, s)]));
-  mod(organDef("cock", (cockOf(c) || {}).type)); mod(organDef("pussy", (pussyOf(c) || {}).type)); mod(organDef("breasts", (rowsOf(c)[0] || {}).type));
-  (c.traits || []).forEach(t => mod(TRAITS[t])); (c.curses || []).forEach(id => mod(CURSES[id])); wornGear(c).forEach(g => mod(ITEMS[g.id].equip));   // (not wearSources: it calls derive, which calls femOf)
+  cocksOf(c).forEach(k => mod(organDef("cock", k.type)));
+  mod(organDef("pussy", (pussyOf(c) || {}).type));
+  if (ballsOf(c)) mod(organDef("balls", ballsOf(c).type));
+  rowsOf(c).forEach(r => mod(organDef("breasts", r.type)));
+  (c.traits || []).forEach(t => mod(TRAITS[t]));
+  (c.curses || []).forEach(id => mod(CURSES[id]));
+  wornGear(c).forEach(g => mod(ITEMS[g.id] && ITEMS[g.id].equip));   // clothing and worn gear (not wearSources: it calls derive, which calls femOf)
   return Math.round(clamp(v, -100, 100));
 }
 const presentationOf = c => { const f = femOf(c); return f <= -FEM_THRESHOLD ? "m" : f >= FEM_THRESHOLD ? "f" : "n"; };   // m | n | f: what the body reads as

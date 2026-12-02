@@ -8,7 +8,8 @@
 //   step flags: free (runs whenever open, does not use up the limit), once (per body), extra (not needed for "complete")
 // FS.goal(id, { template, steps, limit, failsafe, onComplete, overdose }): template = a form or variant id whose parts / organ types / colours / sizes
 // become steps first (in TF_PRIORITY order), then `steps`. Every form and variant is also a goal by its own id (template only).
-//   gender: a target organ configuration pushed by generated steps (GENDER_TARGETS / genderSteps below); `dimorph` on a form picks sexed parts by femininity.
+//   gender: a target organ configuration pushed by generated steps (GENDER_TARGETS / genderSteps below).
+//   Dimorphism is trait-driven (a mane, a crest): grant or remove with a goal step / { k: "trait" }, never by reading presentation.
 //   limit [2, 3]: like CoC initTransformation: 1 change, +1 for each roll of 1-in-N that hits (item mode). failsafe: a hook when an item changed nothing.
 //   onComplete / overdose: OPT-IN hooks { cond, chance, text, fx, flag, scene, badEnd }: onComplete fires on the use that completes the goal,
 //   overdose on a use when it was already complete. No goal has a default bad end (brandy t163u).
@@ -36,9 +37,7 @@ function templateSteps(id) {
   const V = VARIANTS[id], spec = V ? resolveSpec({ variant: id }) : { form: id }, F = FORMS[spec.form]; if (!F) return [];
   const sp = F.species, own = V ? spec : {}, op = own.parts || {}, steps = [];
   const order = (TF_PRIORITY[sp] || VISIBLE.concat(["genitals"])).slice(); if (!order.includes("genitals")) order.push("genitals");
-  const dim = F.dimorph || {};   // dimorph: { slot: { masc: id, fem: id } } picks by the body's femininity at the time (docs/BODY_SYSTEM.md); an explicit variant part wins
   order.forEach(slot => {
-    if (dim[slot] && !op[slot]) { const D = dim[slot]; steps.push({ id: slot + "_masc", if: { fem: { lt: 0 } }, set: { slot, id: D.masc } }, { id: slot + "_fem", if: { fem: { gte: 0 } }, set: { slot, id: D.fem } }); return; }
     if (slot === "genitals") {
       const ct = (own.organs && own.organs.cock && own.organs.cock.type) || cockTypeFor(sp), pt = (own.organs && own.organs.pussy && own.organs.pussy.type) || pussyTypeFor(sp);
       if (organDef("cock", ct)) steps.push({ id: "cocktype", organ: { op: "type", what: "cock", type: ct, which: "other" } });
@@ -85,7 +84,12 @@ function stepOpen(c, st) {
     if (["cock", "girth"].includes(G.what) && !hasCock(c)) return false; if (G.what === "balls" && !ballsOf(c)) return false; if (["pussy", "loose"].includes(G.what) && !pussyOf(c)) return false;
     if (G.to == null) return true; const v = growValue(c, G.what, G.which); return n > 0 ? v < G.to : v > G.to; }
   if (st.color) return !st.color.value || colorOf(c, st.color.what) !== st.color.value;
-  return true;   // fx / text steps: guard them with `if` or `once`
+  if (st.fx) {   // a trait / untrait fx step is open only while it would change something
+    const has = id => (c.traits || []).includes(id);
+    const grant = st.fx.filter(f => f.k === "trait"), drop = st.fx.filter(f => f.k === "untrait");
+    if (grant.length || drop.length) return grant.some(f => !has(f.id)) || drop.some(f => has(f.id));
+  }
+  return true;   // other fx / text steps: guard them with `if` or `once`
 }
 function applyStep(c, st, quiet) {
   let ok = false;

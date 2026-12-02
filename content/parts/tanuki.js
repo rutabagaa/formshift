@@ -24,15 +24,15 @@ FS.part("tail", "tanuki", { name: "ringed tail", noun: "tail", species: "tanuki"
 // The tanuki cock type carries the ball swell trait (reusable: any FS.genitals / FS.organ cock may set `swell`; or fx organ balls op swell).
 // swell: { rate: bonus inches of ball size per hour (uncapped), reset: share of the bonus lost on a climax (default 1), settle: share of it made permanent first, stages: [{ at, text }] }
 FS.genitals("tanuki", {
-  m: ["tanuki cock", "cock", ["cock", "male", "tanuki"], `(placeholder) Your tanuki cock is [cockadj] and [girthadj][if balls], over [ballcount] [ballsadj] balls the size of [ballobj][/if].`],
+  m: ["tanuki cock", "cock", ["cock", "male", "tanuki"], `Your tanuki cock is [cockcolor], [cockadj] and [girthadj][if furred], set in a ruff of soft fur[/if].[if balls] Under it hang [ballcount] [ballsadj] balls the size of [ballobj], round and low-slung, and they swell with every hour you go unrelieved.[/if]`],
   f: ["tanuki pussy", "pussy", ["pussy", "female", "tanuki"], `(placeholder) Your tanuki pussy is a neat furred slit, [vdepth] and [vloose].`],
   cards: [],
   swell: { rate: 0.012, reset: 1, settle: 0.1, stages: [
-    { at: 1, text: "(placeholder) Your balls feel fuller than they were: a little heavier, a little tighter." },
-    { at: 2.5, text: "(placeholder) Your balls have swollen noticeably; they sit low and heavy, and walking takes some care." },
-    { at: 4, text: "(placeholder) Your balls are swollen and tight, each the size of a fist, and every step makes them swing." },
-    { at: 6, text: "(placeholder) Your balls are huge and aching, too big to hide, pulling at you with every move." },
-    { at: 9, text: "(placeholder) Your balls are enormous, pinning you in place whenever you sit; they need to be emptied." } ] }
+    { at: 1, text: "A new fullness gathers low in you; your balls hang a little heavier than they did, and a little tighter, and they sway when you shift your weight. It is pleasant at first, and it builds with every hour you leave it be." },
+    { at: 2.5, text: "Your balls have swollen until anyone could see it; they hang low, the size of [ballobj] now, and walking takes some care; every step sends a slow, warm pulse through you." },
+    { at: 4, text: "Your balls are fist-sized and swinging with every step, tight and hot, and the weight of them pulls at you whenever you turn. You can feel your pulse in them, and they will go on wanting to be emptied until you see to it." },
+    { at: 6, text: "Your balls are huge and aching, the size of [ballobj], too big to hide under anything you could wear. They drag at you with every move, and the ache is constant, a hot pressure that leaves you little room to think of anything else." },
+    { at: 9, text: "Your balls are enormous, the size of [ballobj], and so full that they pin you in place; you cannot sit, kneel, or lie down without settling over them, and each breath you take moves them. They need to be emptied, and soon." } ] }
 });
 
 FS.species("tanuki", {

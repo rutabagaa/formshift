@@ -231,6 +231,7 @@ function check(ctx) {
   // lasting effects and gear (src/wear.js): shared fields
   function lintWear(kind, id, d, gear) {
     const ACTS = ["relieve", "cock", "pussy"], hole = h => ["vag", "ass", "mouth"].includes(h);
+    if (d.femMod != null && typeof d.femMod !== "number") E(kind, id, "femMod must be a number (added to the femininity score)");
     (d.blocks || []).forEach(a => { if (!ACTS.includes(a)) E(kind, id, `blocks "${a}" must be one of ${ACTS.join(", ")}`); });
     if (d.needTag != null && typeof d.needTag !== "string") E(kind, id, "needTag must be one tag name");
     if (d.until) walkCond(kind, id, d.until, "until");
@@ -310,7 +311,8 @@ function check(ctx) {
   });
   Object.keys(T.FORMS).forEach(id => { const f = T.FORMS[id]; const e = m => errors.push(`${T.SRC["form:" + id] || "(unknown)"}: form "${id}": ${m}`);
     if (!species.includes(f.species)) e(`unknown species "${f.species}"`); if (typeof f.height !== "number") e("needs a numeric height"); if (f.build != null && !T.BUILD_PRESETS[f.build]) e(`unknown build "${f.build}" (BUILD_PRESETS)`); if (f.torso != null) e("torso: is now build:");
-    if (f.gender != null) genderCheck(f.gender, e); Object.keys(f.dimorph || {}).forEach(sl => { const D = f.dimorph[sl]; ["masc", "fem"].forEach(k => { if (!(T.PARTS[sl] && T.PARTS[sl][D[k]])) e(`dimorph.${sl}.${k} "${D[k]}" is not a part of slot ${sl}`); }); });
+    if (f.gender != null) genderCheck(f.gender, e);
+    if (f.dimorph != null) e("dimorph is removed: dimorphism is trait-driven (docs/BODY_SYSTEM.md). Grant a mane or crest with a goal step or { k: \"trait\" }");
     if (f.parts && f.parts.horns != null && !(T.PARTS.horns && T.PARTS.horns[f.parts.horns])) e(`parts.horns "${f.parts.horns}" is not a horns part`);
     slots.forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][f.parts && f.parts[s]])) e(`parts.${s} "${f.parts && f.parts[s]}" is not a part of slot ${s}`); });
   });

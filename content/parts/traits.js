@@ -23,3 +23,14 @@ FS.trait("gold_ring", { name: "gold ring", desc: `A small gold ring pierces you 
 // Mudge: a slob. Clothes don't stay on him (an hourly chance to shed a worn item).
 FS.trait("slob", { name: "slob", stats: { charm: -5 }, desc: `Clothes never stay on this body for long; it runs hot and it itches, and before you know it you've peeled something off and left it somewhere.`,
   strips: { chance: 0.03, text: "Without really thinking about it, you peel off your [item] and stuff it in your pack. It's far too hot for it anyway." } });
+
+// Dimorphic species traits (docs/BODY_SYSTEM.md "Dimorphism is trait-driven"): granted or removed by a goal step, an item or an event
+// ({ k: "trait" | "untrait", id }), never auto-picked from presentation. Each carries femMod; Appearance uses desc, the grant line is tf.
+FS.trait("lion_mane", { name: "lion's mane", femMod: -45, tags: ["maned", "lion"],
+  desc: `(placeholder) A thick, dark mane frames your face and runs down your neck and shoulders.`,
+  tf: `(placeholder) A thick mane spills down your neck and shoulders.`,
+  untf: `(placeholder) The mane thins and falls away.` });
+FS.trait("horse_mane", { name: "stallion's crest", femMod: -20, tags: ["maned", "horse"],
+  desc: `(placeholder) A thick crest of mane runs down a muscled neck.`,
+  tf: `(placeholder) A heavy mane crests down your neck.`,
+  untf: `(placeholder) The crest of mane thins and falls away.` });

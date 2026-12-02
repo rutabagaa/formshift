@@ -150,6 +150,19 @@ FS.goal("cowgirl", { template: "bull", pickFrom: 99,
 - **Modes**: item (`{ k: "tf", goal }`, items, CoC-style: steps in order, each rolls its chance, up to the limit) and pick (`{ k: "tf", form, n }`, pressure, cards: exactly n changes, each among the first `pickFrom` open steps, default 3). Both are capped at `TF_STEP_MAX`.
 - `runGoal(c, id, { mode, n, bonus, quiet })` returns the changed step ids; `goalComplete(c, id)`.
 
+### Dimorphism is trait-driven
+
+**Standing rule:** presentation is read from what you have; it never picks a part or a trait. A dimorphic extra (a lion mane, a stallion crest) is a trait, or occasionally a separate part, that a TF step, an item or an event grants or removes (`{ k: "trait", id }` / `{ k: "untrait", id }`, or `tfPart` for a part). It carries its own `femMod`. Do not auto-select a sexed part from the femininity score (the old form `dimorph` field is removed: it made a loop, because the mane then pushed the score further masc).
+
+```js
+FS.trait("lion_mane", { name: "lion's mane", femMod: -45, tags: ["maned"], desc: "...", tf: "...", untf: "..." });
+FS.goal("lion", { template: "lion", steps: [
+  { id: "mane", extra: true, chance: 0.4, fx: [{ k: "trait", id: "lion_mane" }] }   // optional; not gated on presentation
+] });
+```
+
+A variant that should start with the extra lists it: `{ base: "lion", sex: "m", traits: ["lion_mane"] }`. `femMod` is summed from every source that can carry one: each part slot, the derived build / chest / rump parts, every organ type, traits, curses, and worn gear / clothing (`equip.femMod`).
+
 ### Gender targets
 
 A goal, form or variant may declare `gender`: the organ configuration its steps push toward. It generates ordinary steps (ids `g_pussy` `g_nopussy` `g_nocock` `g_cock` `g_fewercocks` `g_noballs` `g_balls` `g_rows`), so limit, chance, `pickFrom`, once and the failsafe all work, and `goalComplete` counts them.
@@ -163,8 +176,6 @@ gender: { if: { spGte: ["bull", 2] },          // guard on every generated step
 ```
 
 Rules: a cock is removed only once a wanted pussy exists (no neuter half-way); balls only follow a cock; a goal with no `gender` leaves your configuration alone. Used by `content/goals/cowgirl.js`. For another species or path add one `gender:` line to its goal (or the form / variant for a template-driven push).
-
-**Dimorphic species (horse, lion).** Cleaner choice: the goal stays gender-neutral and the form declares `dimorph: { head: { masc: "lion_maned", fem: "lion" } }`; the template then generates two guarded steps (`head_masc` if femininity < 0, `head_fem` if >= 0). Why: a gender push would stop a feminine body being mane-maned; with `dimorph` the mane follows PRESENTATION, and since `lion_maned` carries `femMod: -45` it drags the score masc, so a feminine body that takes the mane can read masculine (or androgynous) and the presentation fights the body. An explicit `parts.head` on a variant wins over `dimorph`.
 
 ## 9. NPCs
 
@@ -184,9 +195,9 @@ Every NPC and foe body is a full creature in this model (`npcBody(id)` caches `m
 
 ## 11. Femininity score
 
-`femOf(c)`: -100 (masc) .. +100 (fem), **derived**, plus one stored offset `c.fem`. Terms (`FEM` in `src/constants.js`): cock -20, pussy +20, balls -5; the biggest breast row `+6 per cup` (to +60) with flat at -15; hips +4 per point over 3, ass +2 over 3; tone -0.25 per point over 45; then every `femMod` number on: visible parts, the derived build / chest / rump parts, the primary cock / pussy / row-0 breast type, traits, curses, worn gear (`equip`); then `c.fem`. A plain male is about -40, a plain female about +35.
+`femOf(c)`: -100 (masc) .. +100 (fem), **derived**, plus one stored offset `c.fem`. Terms (`FEM` in `src/constants.js`): cock -20, pussy +20, balls -5; the biggest breast row `+6 per cup` (to +60) with flat at -15; hips +4 per point over 3, ass +2 over 3; tone -0.25 per point over 45; then every `femMod` number on: each visible part, the derived build / chest / rump parts, every organ type (each cock, the pussy, balls, every breast row), traits, curses, and worn gear / clothing (`equip.femMod`); then `c.fem`. A plain male is about -40, a plain female about +35.
 
-**Why derived plus an offset (not a stored, drifting base).** TiTS stores femininity and nudges it with items and events, clamping it by genital configuration; that needs drift bookkeeping and goes stale when parts change. Here parts, organs and frame already change through TFs, swaps and gear, so the score follows them for free, swaps carry it, and nothing can desync. `c.fem` (fx / variant `fem:`) covers hormone-like effects that are not a part. A part's `femMod` is how a mane (`lion_maned` -45) or stallion head (-20) fights the body.
+**Why derived plus an offset (not a stored, drifting base).** TiTS stores femininity and nudges it with items and events, clamping it by genital configuration; that needs drift bookkeeping and goes stale when parts change. Here parts, organs and frame already change through TFs, swaps and gear, so the score follows them for free, swaps carry it, and nothing can desync. `c.fem` (fx / variant `fem:`) covers hormone-like effects that are not a part. A trait's or part's `femMod` is how a mane (`lion_mane` -45) or stallion crest (`horse_mane` -20) fights the body: presentation is read from what you have, never the other way round.
 
 Readings: `masc` / `femme` / `andro` tags at +-20; `presentationOf(c)` m / n / f drives `presents` conds and `presentedPro` (auto pronouns); `[presentation]` / `[presentationadj]`; `femWord`.
 
@@ -202,8 +213,8 @@ Readings: `masc` / `femme` / `andro` tags at +-20; `presentationOf(c)` m / n / f
 
 ## 14. Deferred
 
-Not needed for the systems to work, so left for later: a tuned femininity weight table and a `femMod` pass over human / existing parts (only the mane and stallion head carry one); NPC reactions keyed on `fem` beyond `prefers` and `npcWants`; swell effects beyond stage text (mobility, lust or sensitivity by size, a pressure UI); taur / centaur horse body; per-species `SPECIES_STATS`; species cards and passives for horse / lion / dog / tanuki; female-specific and variant-specific mane / stallion parts beyond one head each; a heron form for Krayne (still a human-shaped placeholder with `race: "heron"`); converting old cock-type descriptions that mention balls to the `[if balls]` form (Writer); NPC `fem` offsets and traits; a Look-screen row for the score.
+Not needed for the systems to work, so left for later: a tuned femininity weight table and a `femMod` pass over human / existing parts (only `lion_mane` and `horse_mane` carry one); NPC reactions keyed on `fem` beyond `prefers` and `npcWants`; swell effects beyond stage text (mobility, lust or sensitivity by size, a pressure UI); taur / centaur horse body; per-species `SPECIES_STATS`; species cards and passives for horse / lion / dog / tanuki; a heron form for Krayne (still a human-shaped placeholder with `race: "heron"`); converting old cock-type descriptions that mention balls to the `[if balls]` form (Writer); NPC `fem` offsets and traits; a Look-screen row for the score.
 
 ## 16. Lint
 
-`scripts/lint_content.js` checks `gender` targets, `dimorph`, `prefers`, `fem`, organ `swell` ops, organ types, variants (base chain), goals (step kinds, part / build / organ ids, grow whats, hook conds), body specs on NPCs, enemies and variants (keys, ids, the old `torso` / `nums` / `genitals` shape), organ / colour / tf fx and the cond keys above.
+`scripts/lint_content.js` checks `gender` targets, rejects leftover `dimorph`, `prefers`, `fem`, organ `swell` ops, organ types, variants (base chain), goals (step kinds, part / build / organ ids, grow whats, hook conds), body specs on NPCs, enemies and variants (keys, ids, the old `torso` / `nums` / `genitals` shape), organ / colour / tf fx and the cond keys above.

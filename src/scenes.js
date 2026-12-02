@@ -197,8 +197,8 @@ function applyFx(list, src) {
       case "shipReport": if (state.flags.ship_stolen && !state.shipRecoverAt) state.shipRecoverAt = state.clock + 24 * SHIP_RECOVER_DAYS; break;   // the harbour office will bring your ship in
       case "bred": bodyBred(p); break;   // a breeder body (Trixie trait bred): softens the libido; sometimes it takes
       case "stripClothes": stripOne(p, f.slot || null, f.text); break;   // shed a worn item (slot optional) back into the pack   // leaving them be: no more stocks card this stint
-      case "trait": { const p = state.player; p.traits = p.traits || []; if (!p.traits.includes(f.id)) p.traits.push(f.id); break; }
-      case "untrait": state.player.traits = (state.player.traits || []).filter(t => t !== f.id); break;
+      case "trait": { const p = state.player, T = TRAITS[f.id]; p.traits = p.traits || []; if (T && !p.traits.includes(f.id)) { p.traits.push(f.id); if (T.tf) log("*" + prose(T.tf, { c: p }) + "*"); } break; }
+      case "untrait": { const p = state.player, T = TRAITS[f.id]; if (T && (p.traits || []).includes(f.id)) { if (T.untf) log("*" + prose(T.untf, { c: p }) + "*"); p.traits = p.traits.filter(t => t !== f.id); } else p.traits = (p.traits || []).filter(t => t !== f.id); break; }
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
       case "flagPart": state.flags[f.f] = !f.slot || f.slot === "genitals" ? primaryOrganRef(state.player) : partOf(state.player, f.slot); break;   // genitals: "cock:<type>" / "pussy:<type>"   // remember which part you have now (before a TF takes it)
       case "unlock": if (!state.flags[f.f]) { state.flags[f.f] = true; log(`*${US.unlockSail(ISLANDS[f.island].name)}*`); firstXp(f.f, "destination"); } break;   // discovering an island (its lock cond is this flag)

@@ -310,6 +310,8 @@ NPC fields `trueName` + `knownFlag`: the NPC shows as `name` until the flag is s
 ## Body traits
 
 `FS.trait(id, { name, desc })` (content/parts/traits.js). A body's `traits` list goes with it in a swap, reads as tags (`[if stank]`, `{ tag: "stank" }`), and the desc shows in Look at Yourself. Fx `{ k: "trait", id }` / `{ k: "untrait", id }`; a creature or NPC body spec may list `traits`. Traits: `stank`, `pithair`, `butthair`. Torso `obese` (tag `fat`).
+`femMod`: a number added to the femininity score (a mane, a crest; docs/BODY_SYSTEM.md). Optional `tf` / `untf`: the line logged when `{ k: "trait" }` / `{ k: "untrait" }` grants or removes it. Gear and curses take the same `femMod` on the `equip` block / the curse.
+
 Rule fields (the first trait with the field wins): `stats` {stat: n}; `maxLust`; `libidoFloor`; `relief { max, zero, lock, lockHours, zeroText, lockText }`; `bred { soften, chance, resetTo, days, text, tookText }`; `heat { every, days, lustHourly, libido, startText, endText }`; `strips { chance, text }` (`[item]` = the item shed); `forceWin { foeSex, foeLustGte, cond, scene }` (after a win the body plays that scene instead).
 Convict traits: `goblin_breeder` (Trixie), `vixen_heat`, `small_paws`, `gold_ring` (Alyssa), `slob` (Mudge). Fx `{ k: "bred" }`, `{ k: "stripClothes", slot?, text? }`. Conds `inHeat`, `bred`. Prose `[if inheat]`, `[if bred]`.
 Body stats: species (`SPECIES_STATS`), torso `stats`, trait `stats`, and a body spec's `bodyStats` all add to the body's stats. Body spec also takes `libido`, `organs` (types and sizes) and the rest of docs/BODY_SYSTEM.md section 6. NPC field `deck`: 10 card ids, the deck you get in their body.
