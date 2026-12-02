@@ -2,7 +2,14 @@
 
 // ---------------------------------------------------------------- islands, areas, time and the EVENT HAND
 function checkReqs(reqs) { for (const r of (reqs || [])) if (!checkCond(r.cond)) return r.why; return null; }
-function islandLock(id) { const L = ISLANDS[id].lock; return L && !checkCond(L.cond) ? L.why : null; }
+// Why you cannot sail to an island (null = you can): its discovery lock, then range tier (core upgrades), travel mode, and extra access requirements. Fields: docs/FORMATS.md "Islands and zones".
+const rangeNow = () => { let n = 0; while (n < RANGE_FLAGS.length && state.flags[RANGE_FLAGS[n]]) n++; return n; };
+function islandLock(id) {
+  const I = ISLANDS[id], L = I.lock; if (L && !checkCond(L.cond)) return L.why;
+  if ((I.range || 0) > rangeNow()) return I.rangeWhy || RANGE_WHY;
+  if (I.travel === "plane" && !state.flags.sea_plane) return PLANE_WHY;
+  return checkReqs(I.access);
+}
 const RARITY_W = { common: 2, local: 3, timed: 4, unique: 3 };
 const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique: "Unique", fixed: "Daily", ambush: "Trouble" };
 const EVENT_HAND_SIZE = 3;
@@ -25,7 +32,9 @@ function eventEligible(id) {
 // Areas roll lazily: when you look at one, the hours since its last roll are rolled one by one (at most CARD_CATCHUP of them).
 // Fixed cards (r: "fixed", hours: { from, to }, optional days and cond) are simply there in that window every day; picking one hides it until the next day's window.
 function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) ashore card at this place and hour; roll: also respect cooldowns
-  const e = EVENTS[id]; if (e.at === "sea" || e.at === "sentence" || e.r === "fixed" || meetDone(e)) return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
+  const e = EVENTS[id]; if (e.at === "sentence" || e.r === "fixed" || meetDone(e)) return false;   // sentence cards (st_*, pr_*) are only dealt by drawHand while you serve one
+  const seaLoc = !!(ISLANDS[loc] && ISLANDS[loc].sea);   // the open-sea zones deal ONLY at: "sea" events (cond { waters } picks the tier, area: <zone> a single zone; route events are voyage-only); everywhere else deals none
+  if ((e.at === "sea") !== seaLoc || (seaLoc && e.route)) return false;
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;   // once: true drops any event after it has been picked once (unique does the same for the rarity)
   if (e.weather && ![].concat(e.weather).includes(weatherAt(loc, hr))) return false;
   if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
@@ -82,7 +91,7 @@ function drawHand() {
   if (state.voyage) area = SEA;
   else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
   const A = area.ambush;
-  if (A && !state.noAmbush && rand() < A.chance) {
+  if (A && !state.noAmbush && rand() < ambushChance(area)) {
     const list = A.list.filter(x => checkCond(x.cond) && !(x.cooldown && state.ambushAt && state.ambushAt[x.enemy] != null && state.clock - state.ambushAt[x.enemy] < x.cooldown));   // cooldown: hours before this foe can roam in again
     if (list.length) {
       const pick = weightedPick(list); if (pick.cooldown) (state.ambushAt = state.ambushAt || {})[pick.enemy] = state.clock;
@@ -104,6 +113,7 @@ function drawHand() {
 function curHand() {
   if (!state || state.mode !== "explore") return null;
   if (sentenceDone()) return curHand();
+  if (state.pregDue && state.pregDue.length && firePregDue()) return curHand();   // a pregnancy ran its course (placeholder scene preg_birth / preg_lay)
   if (state.voyage) {
     if (state.voyage.stage >= 1) { finishVoyage(); return curHand(); }
     if (!state.hand) drawHand(); return state.hand;
@@ -123,8 +133,10 @@ function pickEvent(i) {
   if (state.voyage) state.voyage.stage = 1;
   if (EVENTS[id].r === "unique" || EVENTS[id].unique || EVENTS[id].once) state.flags["done_" + id] = true;
   state.flags["seen_" + id] = true;   // every picked event leaves seen_<id> (cond flag, or boost / cond on what you have seen)
+  const ac = accostOf(); if (ac && EVENTS[id].r === "common" && SCENES[ac.scene] && rand() < ac.chance) { runScene(ac.scene); return true; }   // accost hook: a generic explore card here may turn into this scene
   runScene("ev_" + id); return true;
 }
+const accostOf = () => { const A = state.loc && ISLANDS[state.loc].areas[state.area], x = A && A.accost; return x && (!x.cond || checkCond(x.cond)) ? x : null; };   // area.accost: { chance, scene, cond? }
 function fightAmbush() {
   const h = curHand(); if (!h || h.kind !== "ambush") return false;
   state.hand = null; state.noAmbush = true; state.turnCount++; advance(1); if (state.voyage) state.voyage.stage = 1; startCombat(h.enemy, { body: h.body }); return true;
@@ -147,26 +159,37 @@ function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
   const opt = areaOptions().find(o => o.id === id); if (!opt || opt.why) return false;
+  const fee = opt.air ? airFee(id) : 0; if (fee) { state.player.coin -= fee; log(`*You pay the pilot ${fee} coin.*`); }
   state.area = id; state.hand = null; state.turnCount++; if (opt.h) advance(opt.h);
+  if (opt.trek) { applyFx([{ k: "hp", n: -TREK.hp }], "auto"); logSys("*" + prose(TREK.text) + "*"); }   // trek hook (placeholder): a drain; later fewer choices
   const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
   log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
   if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
-  firstXp(key, A.landmark ? "landmark" : "area");
+  firstXp(key, A.landmark ? "landmark" : "area"); bountyProgress();
   return true;
 }
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
 function areaOptions() {
   const I = ISLANDS[state.loc]; if (state.sentence) return [];
   if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area && isFound(state.loc, a)).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
-  const L = I.areas[state.area].links || {}, own = Object.keys(L).filter(a => I.areas[a] && isFound(state.loc, a) && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]) }));
-  return own.concat(directTargets().filter(t => !own.some(o => o.id === t.id) && !(I.areas[t.id].lock && I.areas[t.id].lock.hidden && areaLock(t.id))).map(t => ({ id: t.id, name: I.areas[t.id].name, h: t.h, why: areaLock(t.id), danger: dangerText(I.areas[t.id]), direct: true })));   // links, then found landmarks (and, from a landmark, the dock and hubs)
+  const cur = I.areas[state.area], L = cur.links || {}, M = cur.linkMeta || {}, hid = a => !!(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a));
+  const own = Object.keys(L).filter(a => I.areas[a] && isFound(state.loc, a) && !hid(a)).map(a => { const trek = !!M[a];
+    return { id: a, name: I.areas[a].name, h: trek ? trekHours(L[a]) : moveHours(L[a]), why: areaLock(a) || climbWhy(M[a]), danger: dangerText(I.areas[a]), trek }; });
+  return own.concat(directTargets().filter(t => !own.some(o => o.id === t.id) && !hid(t.id)).map(t => { const fee = t.air ? airFee(t.id) : 0;
+    return { id: t.id, name: I.areas[t.id].name, h: t.h, why: areaLock(t.id) || (fee > state.player.coin ? `You need ${fee} coin.` : null), danger: dangerText(I.areas[t.id]), direct: true, air: !!t.air, trek: !!t.trek }; }));   // links, then found landmarks (from a landmark: the dock and hubs), then air routes
 }
 // Local moves cost nothing unless the link sets hours; a "slow" body (heavy taur, or a part tagged slow) takes the link's hours or 1.
 const moveHours = set => (set != null ? set : hasTag(state.player, "slow") ? 1 : 0);
+const trekHours = set => { let h = set != null ? set : TREK.h; if (hasPlanFlag(state.player, "quadruped") && !hasTag(state.player, "slow")) h = Math.max(1, h - 1); return h; };   // a quadruped that is not slow covers a trek a little faster
+const climbWhy = meta => (meta && meta.climb && hasPlanFlag(state.player, "noClimb") ? prose(US.noClimb) : null);
 const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; return L && !checkCond(L.cond) ? prose(L.why || "You cannot go there yet.") : null; };
 // Only places where random encounters can actually happen are marked (an ambush list with a chance above 0); safe and rough get no label.
-const hasEncounters = A => !!(A && A.ambush && A.ambush.chance > 0 && (A.ambush.list || []).length);
-const dangerText = A => (hasEncounters(A) ? prose(A.dangerLabel || DANGER.dangerous.label) : "");
+// danger: a level word ("safe" | "rough" | "dangerous") or { base, when: [{ cond, level }] } (the last matching `when` wins): the level sets the encounter chance unless the ambush gives its own.
+const dangerLevel = A => { const d = A && A.danger; if (!d) return "safe"; if (typeof d === "string") return d; let lv = d.base || "safe"; (d.when || []).forEach(x => { if (checkCond(x.cond)) lv = x.level; }); return lv; };
+const ambushChance = A => (A && A.ambush ? (A.ambush.chance != null ? A.ambush.chance : (DANGER[dangerLevel(A)] || DANGER.safe).chance) : 0);
+const hasEncounters = A => !!(A && A.ambush && ambushChance(A) > 0 && (A.ambush.list || []).some(x => checkCond(x.cond)));
+const dangerText = A => (hasEncounters(A) ? prose(A.dangerLabel || (dangerLevel(A) === "rough" ? DANGER.rough : DANGER.dangerous).label) : "");
+const airFee = a => { const x = ISLANDS[state.loc].areas[a].air; return x && x.cost && !checkCond(x.free) ? x.cost : 0; };   // area.air: { h, cost, free: cond, cond }: a sea-plane / paid pilot route from anywhere on the island
 const convName = cv => { const s = String(cv).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };   // a conversation with no label shows its key
 function lookAround() {   // the area's full desc again, no time (any island)
   if (!ashore()) return false;
@@ -184,10 +207,11 @@ function serviceActions() {
   curServices().forEach((s, i) => (s.area && s.area !== state.area) || (s.cond && !checkCond(s.cond)) ? null : out.push({ kind: "service", i, text: s.text, h: s.h || 1, why: checkReqs(s.reqs) }));
   npcsHere().forEach(n => talksWith(n).forEach(cv => { const C = DIALOGUE[n][cv]; out.push({ kind: "talk", npc: n, conv: cv, text: C.label ? prose(C.label, {}) : convName(cv), h: C.h == null ? TALK_HOURS : C.h, why: null }); }));
   if (exploreCandidates().length) out.push({ kind: "explore", text: US.explore, h: EXPLORE_HOURS, why: null });
-  if (state.area === I.dock) { out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });
+  if (state.area === I.dock || I.sea) { if (!I.sea) out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });   // open water: you are on your boat; sail from any zone
     if (!state.flags.ship_stolen) seaOptions().forEach(t => out.push({ kind: "voy", dest: t.dest, text: US.sailDirect(t.name, t.h), h: 0, why: t.why }));   // one click: cast off straight from the dock
-    if (state.flags.ship_stolen || leaveLock()) charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
-  thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
+    if (!I.sea && (state.flags.ship_stolen || leaveLock())) charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
+  bountyAt().forEach(id => out.push({ kind: "hunt", key: "bounty:" + id, text: US.bountyConfront(bountyTitle(id)), h: 1, why: null }));   // a bounty target here (src/bounty.js): the same Confront list
+  thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.label ? (th.named ? `Confront ${th.wearsName}, ${th.label} in your old body` : `Confront ${th.label}, wearing your old body`) : th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
 function doService(i) {
@@ -195,7 +219,8 @@ function doService(i) {
   const s = curServices()[i]; if (!s || checkReqs(s.reqs) || (s.area && s.area !== state.area) || (s.cond && !checkCond(s.cond))) return false;
   state.hand = null; state.turnCount++; advance(s.h || 1); runScene(s.scene); return true;
 }
-function doHunt(key) {   // key: the scenario of the thief to confront (default: the first one on this island)
+function doHunt(key) {   // key: the scenario of the thief to confront (default: the first one on this island); "bounty:<id>": a bounty target
+  if (key && String(key).startsWith("bounty:")) return ashore() ? confrontBounty(key.slice(7)) : false;
   const th = ashore() ? (key ? state.thieves[key] : thiefAt(state.loc)[0]) : null;
   if (!th || th.loc !== state.loc) return false;
   state.hand = null; advance(1); startCombat(th.by, { hunt: true, thiefKey: th.scenario }); return true;
@@ -203,7 +228,7 @@ function doHunt(key) {   // key: the scenario of the thief to confront (default:
 // ---------------------------------------------------------------- the ship (a location: sleep, look at yourself, sail, future content)
 function boardShip() {
   if (state.flags.ship_stolen) { log("*" + US.shipStolen + "*"); return false; }
-  if (!ashore() || state.area !== ISLANDS[state.loc].dock) return false;
+  if (!ashore() || ISLANDS[state.loc].sea || state.area !== ISLANDS[state.loc].dock) return false;   // (open water: you are already on the boat)
   state.aboard = true; state.hand = null; state.turnCount++; log(prose(SHIP.board)); return true;
 }
 function disembark() {
@@ -214,15 +239,36 @@ function shipSleep() {
   if (!state.aboard || state.voyage || state.mode !== "explore") return false;
   state.turnCount++; advance(SHIP.sleepHours); runScene("svc_ship"); return true;
 }
+// ---- open ocean (docs/WORLD.md "Open ocean"; WATERS in constants.js): the sea island's zones are the waters tiers. Boat only: a harbour sails out to its tier's zone, a zone sails to islands of its tier.
+const tierOf = id => WATERS_ORDER.find(t => Array.isArray(WATERS[t].islands) && WATERS[t].islands.includes(id)) || WATERS_ORDER.find(t => WATERS[t].islands === "*") || null;
+const zoneTier = zone => WATERS_ORDER.find(t => WATERS[t].zone === zone) || null;
+const voyageWaters = (a, b, zoneT) => WATERS_ORDER.slice().reverse().find(t => [a, b].some(x => t === ((ISLANDS[x] && ISLANDS[x].sea) ? zoneT : tierOf(x)))) || null;   // the higher tier of the two ends
+function watersNow() {   // the tier of the water you are on: a voyage's, or your sea zone's; null ashore
+  if (!state) return null; if (state.voyage) return state.voyage.waters || voyageWaters(state.voyage.from, state.voyage.dest, null);
+  const I = state.loc && ISLANDS[state.loc]; return I && I.sea ? zoneTier(state.area) : null;
+}
+const seaZoneLock = zone => { const L = ISLANDS.sea && ISLANDS.sea.areas[zone] && ISLANDS.sea.areas[zone].lock; return L && !checkCond(L.cond) ? prose(L.why || US.seaUpgradeWhy) : null; };
+function sailOut() {   // a harbour to its waters tier's zone: a short trip, no voyage hand (the zone deals its own)
+  const W = WATERS[tierOf(state.loc)], Z = W && ISLANDS.sea && ISLANDS.sea.areas[W.zone]; if (!Z || seaZoneLock(W.zone)) return false;
+  log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", Z.name));
+  advance(SEA_ENTER_H); state.turnCount++; moveTo("sea", false, W.zone); return true;
+}
 function seaOptions() {
-  return Object.keys(ISLANDS).filter(d => d !== state.loc && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: leaveLock() || islandLock(d) }));
+  const here = ISLANDS[state.loc], vis = d => !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d));
+  if (here && here.sea) { const t = zoneTier(state.area);   // open water: the islands of this zone's tier
+    return Object.keys(ISLANDS).filter(d => !ISLANDS[d].sea && tierOf(d) === t && vis(d)).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours("sea", d), why: leaveLock() || islandLock(d) })); }
+  const out = Object.keys(ISLANDS).filter(d => d !== state.loc && !ISLANDS[d].sea && vis(d)).map(d => ({ dest: d, name: ISLANDS[d].name, h: seaHours(state.loc, d), why: leaveLock() || islandLock(d) }));
+  const Wt = WATERS[tierOf(state.loc)]; if (Wt && ISLANDS.sea && ISLANDS.sea.areas[Wt.zone]) out.push({ dest: "sea", name: US.seaOut(ISLANDS.sea.areas[Wt.zone].name), h: SEA_ENTER_H, why: leaveLock() || seaZoneLock(Wt.zone) });   // out to the open water of your harbour's tier
+  return out;
 }
 // Sailing is a voyage in two legs. Most voyages (TRAVEL.eventChance) deal a sea hand between them; you arrive once it is resolved.
 // A curse with noLeave: "<island>" (Herd-Bound) keeps you from sailing away from that island.
 function leaveLock() { if (state.flags.ship_impounded) return US.impounded; return curseLeaveLock(); }
 function curseLeaveLock() { const p = state.player, id = (p.curses || []).find(k => CURSES[k] && CURSES[k].noLeave && CURSES[k].noLeave === state.loc); if (id) feel(p, id); return id ? CURSES[id].noLeaveWhy || "Something keeps you here." : null; }
 function sail(dest) {
-  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || islandLock(dest) || leaveLock() || state.flags.ship_stolen) return false;
+  if (!state.aboard || state.voyage || state.mode !== "explore" || !state.loc || !ISLANDS[dest] || dest === state.loc || leaveLock() || state.flags.ship_stolen) return false;
+  if (ISLANDS[dest].sea) return sailOut();   // dest "sea": out to your harbour's waters
+  if (islandLock(dest) || (ISLANDS[state.loc].sea && tierOf(dest) !== zoneTier(state.area))) return false;   // from open water only to islands of that tier
   log(prose(SHIP.cast).replace("[from]", ISLANDS[state.loc].name).replace("[to]", ISLANDS[dest].name));
   return startVoyage(dest, false);
 }
@@ -230,8 +276,8 @@ function sail(dest) {
 // you arrive on the dock, not aboard.
 const charterCost = dest => CHARTER_BASE + CHARTER_PER_H * seaHours(state.loc, dest);
 function charterOptions() {
-  if (!state.loc) return [];
-  return Object.keys(ISLANDS).filter(d => d !== state.loc && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => { const cost = charterCost(d);
+  if (!state.loc || ISLANDS[state.loc].sea) return [];
+  return Object.keys(ISLANDS).filter(d => d !== state.loc && !ISLANDS[d].sea && !ISLANDS[d].noCharter && !(ISLANDS[d].lock && ISLANDS[d].lock.hidden && islandLock(d))).map(d => { const cost = charterCost(d);
     return { dest: d, name: ISLANDS[d].name, cost, h: CHARTER_WAIT_H + seaHours(state.loc, d), why: islandLock(d) || curseLeaveLock() || (state.player.coin < cost ? US.charterPoor : null) }; });
 }
 function charter(dest) {
@@ -241,9 +287,9 @@ function charter(dest) {
   advance(CHARTER_WAIT_H); return startVoyage(dest, true);
 }
 function startVoyage(dest, chartered) {
-  const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2));
+  const total = seaHours(state.loc, dest), first = Math.max(1, Math.floor(total / 2)), wt = voyageWaters(state.loc, dest, zoneTier(state.area));
   advance(first); state.turnCount++;
-  state.voyage = { from: state.loc, dest, rest: total - first, stage: 0, charter: !!chartered }; state.loc = null; state.hand = null; state.noAmbush = false; state.aboard = false;
+  state.voyage = { from: state.loc, dest, rest: total - first, stage: 0, charter: !!chartered, waters: wt }; state.loc = null; state.hand = null; state.noAmbush = false; state.aboard = false;
   if (rand() >= TRAVEL.eventChance) state.voyage.stage = 1;
   curHand();   // settles an uneventful voyage straight away
   return true;
@@ -253,17 +299,19 @@ function finishVoyage() {
   advance(v.rest); state.voyage = null; state.hand = null; moveTo(v.dest, !v.charter && !AUTO_LAND);
 }
 function quickSail(dest) {   // sail from the dock without boarding first
-  if (!ashore() || state.area !== ISLANDS[state.loc].dock || state.flags.ship_stolen) return false;
+  if (!ashore() || (state.area !== ISLANDS[state.loc].dock && !ISLANDS[state.loc].sea) || state.flags.ship_stolen) return false;   // open water: sail from any zone
   state.aboard = true; if (sail(dest)) return true; state.aboard = false; return false;
 }
-function moveTo(dest, aboard) {
-  state.loc = dest; state.area = ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
+function moveTo(dest, aboard, area) {   // area: a zone to land in (open water), else the island's dock
+  state.loc = dest; state.area = (area && ISLANDS[dest].areas[area] ? area : null) || ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
   log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest })); firstXp(dest, "island");
   Object.keys(state.thieves || {}).forEach(k => {
     const th = state.thieves[k];
+    if (ISLANDS[dest].sea) return;   // open water: nobody to meet
     if (rand() < 0.4) th.loc = pickThiefLoc();
     if (th.loc === dest) { th.seen++; state.thiefKey = k; log("*Across the way, someone is wearing your old body, and doesn't seem to have noticed you yet.*"); }
   });
+  bountyProgress();   // a bounty lead may be right here
 }
 function islandNotes() { return Object.keys(NOTES).filter(f => state.flags[f] && NOTES[f].at === state.loc).map(f => NOTES[f].text); }
 function eventBadges(id) {   // what a card promises, read off its data (shown on the card face)
@@ -278,7 +326,8 @@ function eventBadges(id) {   // what a card promises, read off its data (shown o
 // ---------------------------------------------------------------- relieve (out-of-combat lust relief): lust only, never corruption
 function relieveText(c) {
   c = c || state.player; const d = derive(c), R = RELIEVE, pick = a => a[randInt(a.length)], k = cockOf(c), P = pussyOf(c);
-  const spOf = (kind, t) => { const s = (organDef(kind, t) || {}).species; return R[kind][s] ? s : "human"; };
+  // Flavour comes from the DOMINANT species (mainSpecies, by species score) when it has relieve lines, else from the organ's own species, else human. The lines must name body parts only through tags.
+  const ms = mainSpecies(c), spOf = (kind, t) => { const s = (organDef(kind, t) || {}).species; return R[kind][ms] ? ms : R[kind][s] ? s : "human"; };
   const sp = k ? spOf("cock", k.type) : P ? spOf("pussy", P.type) : "human", psp = P ? spOf("pussy", P.type) : sp, parts = [(!state.aboard && R.where[state.loc]) || R.where.sea];
   const hasCock = d.tags.has("cock"), hasPussy = d.tags.has("pussy");
   if (!hasCock && !hasPussy) parts.push(R.nothing);
@@ -288,7 +337,7 @@ function relieveText(c) {
   if (bustSize(c) >= 3) parts.push(R.extras.bust); else if (bustSize(c) === 0 && (hasCock || hasPussy)) parts.push(R.extras.flat);
   if (d.tags.has("tailed")) parts.push(R.extras.tail);
   if (d.tags.has("winged")) parts.push(R.extras.wings);
-  if (hasCock) parts.push(R.climax.cock[sp]); if (hasPussy) parts.push(R.climax.pussy[psp]);
+  if (hasCock) parts.push(R.climax.cock[sp] || R.climaxDefault.cock); if (hasPussy) parts.push(R.climax.pussy[psp] || R.climaxDefault.pussy);
   parts.push(pick(R.after));
   return prose(parts.join(" "), { c });
 }
@@ -355,6 +404,7 @@ function escapeSentence() {   // breaking out: the sentence ends now and the bou
 function goToPrison() {
   if (bountyOf("crown") >= BOUNTY_IMPOUND) state.flags.ship_impounded = true;
   state.voyage = null; state.loc = CROWN_PORTS[0]; state.area = ISLANDS[state.loc].dock; state.flags.been_in_prison = true;
+  if (ISLANDS[EXILE.island] && bountyOf("crown") >= EXILE.bounty) { state.loc = EXILE.island; state.area = ISLANDS[EXILE.island].areas[EXILE.area] ? EXILE.area : ISLANDS[EXILE.island].dock; state.flags.exiled_glacea = true; state.flags.found_glacea = true; }   // a huge bounty: Glacea, not the stocks
   startSentence("prison", PRISON_HOURS);
 }
 // ---- the Crown stocks: two named convicts take turns in them (a different one each day), unless one has already walked off in your body.
@@ -379,9 +429,7 @@ const stocksEndStint = () => { if (state.stocks) state.stocks.done = true; };   
 // they walk off in your body (with your bounty) as a thief you can hunt later. Hook flags: stocks_swapped_<npc>, <npc>_has_your_body.
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
-  // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
-  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = D.deck ? D.deck.map(id => ["Strike", "Guard", "Focus"].includes(id) ? mkInst(id, "Baseline") : mkInst(id, "Signature", { sig: true })) : foeDeck(ENEMIES[D.enemy], rec);
-  if (D.deck) rec.sigPool = (D.mutPool || D.deck).filter(id => !["Strike", "Guard", "Focus"].includes(id));   // mutations prefer the body's own cards rec.hp = derive(rec).maxHp;
+  const rec = npcBodyRec(id);   // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
   const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;

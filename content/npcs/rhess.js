@@ -1,0 +1,8 @@
+// [proposal] Rhess, a corvid thief and seaplane pilot. Susan / Doom (The Bad Guys 2) energy: wry, dry, deadpan-flirty, always two steps ahead, delighted with the con. Event-only; met at sea.
+FS.npc("rhess", { body: { variant: "rhess" }, name: "Rhess", unknownName: "Corvid in a flight jacket", pro: "she", level: 3,
+    desc: "A lean, glossy corvid in a beautifully cut flight jacket, who takes only what she needs and is always charming about it.",
+    look: `[Npcname] is a lean corvid woman with glossy blue-black feathers, a long, elegant beak, and bright, lazy eyes that look at everything twice. Her flight jacket is cut too well for the salt on its cuffs, and she wears it open over a plain shirt with a small, fine chain at the throat. She lounges the way a cat burglar lounges: one hip cocked, hands in plain view, as if the float of her plane were a sofa she had chosen on purpose.[if bigger_than_npc] She looks up at you and does not seem to mind the angle at all.[/if][if smaller_than_npc] She looks down at you with frank, cheerful appraisal.[/if][if stank] [Npche] wrinkles her beak at you, and grins anyway.[/if]`,
+    smell: `She smells of salt wind and warm engine metal, with something clean and bright under it, like orange peel.[if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    intro: `A seaplane is sitting on the swell with its lamp lit, and a lean corvid in a flight jacket is lounging on a float, a bottle hooked in two fingers, as though the open sea were her living room.`,
+    note: "[proposal] A wry, dry-witted thief who steals bodies the way other thieves steal watches. Always leaves a note. Met at sea, by her downed seaplane.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }] });

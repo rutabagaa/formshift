@@ -20,7 +20,7 @@ FS.part("arms", "stag", { name: "slender arms", noun: "hands", species: "stag", 
       desc: `Your arms are slim and tawny, ending in graceful hands with blunt, hoof-hard nails and dark leathery palms that are strangely soft for something so hard-edged.`,
       tf: `Your arms slim and furred; your nails thicken and darken into blunt little hooves that click against everything you pick up.`, passives: [], cards: [] });
 
-FS.part("lowerBody", "stag", { name: "stag-taur body", noun: "legs", species: "stag", tags: ["stag", "taur", "hooved"], heightMod: 8,
+FS.part("lowerBody", "stag", { name: "stag-taur body", noun: "legs", species: "stag", tags: ["stag", "taur", "hooved"], plan: "taur", heightMod: 8,
       desc: `Below the waist you are not a biped at all: your human-shaped torso rises from the shoulders of a long, deep-chested stag's body with a barrel as broad as a cart, four slender, powerful legs ending in cloven hooves, and a lithe, muscled rump behind. Your hooves ring on stone, your weight makes boards complain, and you will never, ever fit in a rowboat.`,
       tf: `Your spine lengthens and your hips slide backward; with a wrenching, joyous heave you drop onto four legs and a deer's barrel, hooves clicking on the ground where your feet were. You take two experimental steps. Then you *gallop* two experimental steps.`,
       passives: [{ id: "fourfold", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
@@ -31,7 +31,7 @@ FS.part("tail", "stag", { name: "short flag tail", noun: "tail", species: "stag"
       tf: `A short, fluffy tail sprouts above your rump, white on its underside, and flicks up the instant you notice it.`, passives: [], cards: [] });
 
 FS.genitals("stag", {
-  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cockadj] and [girthadj], tapered, and flaring at the tip. Behind it hangs a heavy pair of balls the size of [ballobj].`],
+  m: ["stag cock", "cock", ["cock", "male", "stag"], `Your stag-cock slides out of its sheath when you're worked up: [cockadj] and [girthadj], tapered, and flaring at the tip.[if balls] Behind it hang [ballcount] [ballsadj] balls the size of [ballobj].[/if]`],
   f: ["doe pussy", "pussy", ["pussy", "female", "stag"], `Your doe's pussy is a plush, dark-lipped cleft with a clit that peeks out when you're excited, [vdepth] and [vloose], and it gives off a scent that makes the local stags lift their heads and begin making questionable decisions.`],
   cards: ["Show Off"]
 });
@@ -45,9 +45,15 @@ FS.species("stag", {
             parts: { head: "stag", horns: "antlers", covering: "stag", arms: "stag", lowerBody: "stag", tail: "stag", wings: "none" },
             desc: "Four-legged, antlered, and far too much animal for a human boat." },
   relieve: {
-    cock: ["[x]Your stag-cock is [cockadj], [girthadj] and flaring at the tip. You pump it steadily, hips rocking, balls swinging against your palm, and a grunt builds low in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]Your stag-cock comes out of its sheath thick and slick, the whole [cockadj] length of it. You stroke it in long pulls, the flare swelling under your thumb, and your breathing turns into low, heavy groans.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
-    pussy: ["[x]Your stag-pussy is swollen and slick before you even touch it. You work it with long firm strokes, [vloose] and [vdepth], hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]","[x]You stroke the full, heavy folds of your stag-pussy, slick and swollen and impossible to ignore. Two fingers sink in, and the musk coming off you gets stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"],
-    climaxCock: "[x]You come with a deep bugling groan, hips jerking, shot after heavy shot.[|]You finish with a long, low breath.[/x]",
-    climaxPussy: "[x]You come with a deep bugling groan, thighs shaking, soaking the ground under you.[|]You finish with a long, low breath.[/x]"
+    cock: [
+      "[x]You stand with your [feet] apart and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and pump it steadily, hips rocking.[if cock:stag] The flare swells under your thumb, thick and slick.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], swing against your wrist.[/if] A low grunt builds in your chest.[|]You find a steady rhythm and work the old animal heat out of yourself.[/x]",
+      "[x]You stroke in long, deliberate pulls, and the musk of the rut comes off you in waves until your breath turns to deep, heavy groans.[if balls] Your [balls] draw up hard.[/if][|]You take your time and burn the heat off in long, slow strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You are swollen and slick before you even touch yourself. You work your [pussy], [vloose] and [vdepth], with long, firm strokes, hips rocking, and a low sound builds in you that is close to a bellow.[|]You find a steady rhythm and work the heat out of yourself.[/x]",
+      "[x]You stroke the full, heavy folds, slick and impossible to ignore, and press your [hand] in until the musk coming off you grows stronger.[|]You take your time and burn the heat off in long, slow strokes.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:stag], hips jerking, shot after heavy shot[/if].[|]You finish with a long, low breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound], thighs shaking, soaking the ground beneath you.[|]You finish with a long, low breath.[/x]"
   }
 });

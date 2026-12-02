@@ -22,15 +22,23 @@ const gearStat = (c, s) => wornGear(c).reduce((v, g) => v + (((ITEMS[g.id].equip
 function blockedBy(c, act) { const s = wearSources(c).find(x => (x.def.blocks || []).includes(act)); return s ? s.name : null; }
 // ---- fit: gear may not fit a taur, a giant, a tiny body; a TF can break the fit
 function gearFitWhy(c, E) {
-  const F = E && E.fit; if (!F) return null; const t = derive(c).tags, z = SIZE_IDX[sizeOf(c).id];
-  const bad = (F.tag && [].concat(F.tag).some(x => !t.has(x))) || (F.notTag && [].concat(F.notTag).some(x => t.has(x))) || (F.sizeMin && z < SIZE_IDX[F.sizeMin]) || (F.sizeMax && z > SIZE_IDX[F.sizeMax]);
-  return bad ? (F.why || US.gearNoFit) : null;
+  if (!E) return null;
+  const F = E.fit || {}, t = derive(c).tags, z = SIZE_IDX[sizeOf(c).id], flags = planFlagsOf(c);
+  const bad = (F.tag && [].concat(F.tag).some(x => !t.has(x))) || (F.notTag && [].concat(F.notTag).some(x => t.has(x)))
+    || (F.flag && [].concat(F.flag).some(x => !flags.has(x))) || (F.notFlag && [].concat(F.notFlag).some(x => flags.has(x)))
+    || (F.sizeMin && z < SIZE_IDX[F.sizeMin]) || (F.sizeMax && z > SIZE_IDX[F.sizeMax]);
+  if (bad) return F.why || US.gearNoFit;
+  // Default: noPants bodies cannot wear lower / under clothes unless the item is a skirt or wrap, or opts in with fit.allowFlag: "noPants".
+  if (hasPlanFlag(c, "noPants") && (E.slot === "lower" || E.slot === "under") && !E.skirt && !E.wrap && !([].concat((F.allowFlag) || []).includes("noPants")))
+    return US.gearNoPants;
+  if (hasPlanFlag(c, "noBoots") && E.boots) return US.gearNoBoots;
+  return null;
 }
 function curseLockOf(c, g) { const K = ITEMS[g.id].equip.cursed; return K && !checkCond(K.release || {}, c) ? K : null; }
 function gearSweep(c) {   // after the body changed: what no longer fits comes off (or bursts)
   if (!c || state.mode === "combat") return;
   wornGear(c).forEach(g => { const E = ITEMS[g.id].equip, why = E.cursed ? null : gearFitWhy(c, E); if (!why) return;
-    if (E.fit.burst) { c.gear = c.gear.filter(x => x !== g); if (g.u) c.deck = c.deck.map(i => i.item === g.u ? mkInst(i.was || "Strike", "Baseline") : i); log(`*${prose(E.fit.burstText || US.gearBursts(ITEMS[g.id].name))}*`); }
+    if (E.fit && E.fit.burst) { c.gear = c.gear.filter(x => x !== g); if (g.u) c.deck = c.deck.map(i => i.item === g.u ? mkInst(i.was || "Strike", "Baseline") : i); log(`*${prose(E.fit.burstText || US.gearBursts(ITEMS[g.id].name))}*`); }
     else { unequipGear(c, g.u); log(`*${prose(US.gearSlips(ITEMS[g.id].name))}*`); } if (c === state.player) c.deckSeen = deckIds(c); });
 }
 // ---- fx a lasting effect applies to the body

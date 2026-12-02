@@ -3,7 +3,7 @@ FS.card("Belly Flop", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust"
 FS.card("Wink and Grin", { replaces: "Flirt", fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust." });
 FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sailor", hp: 36, reason: "none",
     body: { form: "otter", sex: "m", pro: "he", height: 176, coin: 16 },
-    tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "footpaws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
     desc: `A sleek brown otter in a [pick]salt-stained[|]faded[/pick] sailor's vest and not much else, with a boarding axe slung easy over one shoulder. He smells of brine and [pick]old sweat[|]a long week at sea[/pick], and he's grinning at you like this is the best part of his day. His tail sways behind him, thick and heavy; his feet are bare and webbed, planted wide on the boards like he's never lost his footing in his life.`,
     mental: 26, weak: "lust", goal: "lust", moves: ["Boarding Axe", "Belly Flop", "Wink and Grin"] });

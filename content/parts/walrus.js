@@ -22,7 +22,7 @@ FS.part("tail", "walrus", { name: "walrus tail", noun: "tail", species: "walrus"
     desc: `[placeholder] A short, blunt stub of a tail sits over your rump.`,
     tf: `[placeholder] A short, blunt tail stub forms over your rump.` });
 FS.genitals("walrus", {
-  m: ["walrus cock", "cock", ["cock", "male", "walrus"], `[placeholder] Your walrus cock is [cockadj] and [girthadj], hidden in a thick sheath, with heavy balls the size of [ballobj] deep in the blubber.`],
+  m: ["walrus cock", "cock", ["cock", "male", "walrus"], `Your walrus cock is [cockadj] and [girthadj], hidden in a deep sheath[if balls], with [ballcount] [ballsadj] balls the size of [ballobj] deep in the blubber[/if].`],
   f: ["walrus pussy", "pussy", ["pussy", "female", "walrus"], `[placeholder] Your walrus pussy is a thick-lipped, slick slit, [vdepth] and [vloose].`],
   cards: ["Charm"]
 });
@@ -36,9 +36,15 @@ FS.species("walrus", {
             partOdds: { lowerBody: [{ id: "seal", w: 3 }, { id: "walrus", w: 1 }] },
             desc: "Huge, tusked and slow on land. A seal body with walrus tusks, bulk and bull genitals." },
   relieve: {
-    cock: ["[placeholder] You work your thick walrus cock out of its sheath and stroke it slow and heavy, [cockadj] and [girthadj]."],
-    pussy: ["[placeholder] You rub your thick-lipped walrus pussy with a flipper until your belly shakes."],
-    climaxCock: "[placeholder] You come with a deep bellow, belly rolling.",
-    climaxPussy: "[placeholder] You come with a deep bellow, belly rolling and tusks scraping the boards."
+    cock: [
+      "[x]You settle your bulk against a wall and work your [cock] free, [cockadj] and [girthadj], then stroke it slow and heavy with your [hand:adj] [hand].[if balls] Your [ballsadj] balls, the size of [ballobj], hang low.[/if][if fat] Your soft belly rolls with every pull.[/if][|]You settle in and take your time easing the pressure.[/x]",
+      "[x]You lean back and stroke in great, unhurried pulls, breath rumbling out of you in grunts.[if tusked] Your tusks tilt as your head falls back.[/if][|]You settle in and take your time.[/x]"
+    ],
+    pussy: [
+      "[x]You work your thick-lipped [pussy], [vloose] and [vdepth], with your [hand] until your belly shakes.[|]You settle in and take your time.[/x]",
+      "[x]You sprawl and rub with slow, heavy sweeps, grunting, until your whole body wobbles.[|]You settle in and take your time.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if fat], belly rolling[/if].[|]You finish with a deep, long breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound][if fat], belly rolling[/if][if tusked], tusks scraping the boards[/if].[|]You finish with a deep, long breath.[/x]"
   }
 });

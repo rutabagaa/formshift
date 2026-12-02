@@ -24,11 +24,11 @@ c.capMods, c.bodyStats, c.traits, c.height        // per-body cap mods, stat mod
 c.goalOnce, c.foeVariant                          // once-per-body goal steps done; a foe's variants-entry id
 ```
 
-**Derived, never stored:** the build word (`buildOf(c)`: weight + tone through `BUILD_RULES`), the chest display part (`chestOf`: biggest row through `CHEST_RULES`), the rump display part (`rumpOf`: taur or biped from lowerBody), gender (`genderOf`: male / female / herm / neuter), size category (`sizeOf`: height). `partOf(c, slot)` reads a stored or derived part, so `partOf(c, "torso")` is the build part.
+**Derived, never stored:** the build word (`buildOf(c)`: weight + tone through `BUILD_RULES`), the chest display part (`chestOf`: biggest row through `CHEST_RULES`), the rump display part (`rumpOf`: biped, taur, naga or feral from the lower-body plan), gender (`genderOf`: male / female / herm / neuter), size category (`sizeOf`: height). `partOf(c, slot)` reads a stored or derived part, so `partOf(c, "torso")` is the build part.
 
 **Limits.** No caps and no warnings: only floors (`ENDOW_FLOORS`) and two tops that are scales (`ENDOW_TOPS`: loose 5, tone 100). `clampEndow(key, v)`.
 
-**Organ types.** `ORGANS[kind][id]` for kind `cock`, `pussy`, `balls`, `breasts`: `{ name, noun, species, tags, desc, tf, color?, shape?, cards, passives }`. A type change keeps the numbers (no species rebase). Each species registers `cock` and `pussy` types under its own id (`FS.genitals`); extra types use `FS.organ` (in content: `canine`, `equine`, `pigpirate`, `fennec_vulpine`). The engine adds the `cock` / `pussy` / gender tags itself.
+**Organ types.** `ORGANS[kind][id]` for kind `cock`, `pussy`, `balls`, `breasts`: `{ name, noun, species, tags, desc, tf, color?, shape?, cards, passives }`. A type change keeps the numbers (no species rebase). Each species registers `cock` and `pussy` types under its own id (`FS.genitals`); extra types use `FS.organ` (in content: `canine`, `equine`, `pigpirate`, `fennec_vulpine`). `FS.genitals` entries may take an optional `tf` string (5th array slot, or a `tf` field on an object entry) for both cock and pussy; if it is omitted, the generic default is used. Type-change `tf` is run through `prose()`. The engine adds the `cock` / `pussy` / gender tags itself.
 
 ### Helpers (read)
 
@@ -53,6 +53,7 @@ c.goalOnce, c.foeVariant                          // once-per-body goal steps do
 | setGenitals | `{ k: "setGenitals", set, sex? }` | every cock / the pussy to type `set`. **Intended:** a forced `sex: "m"` / `"f"` REMOVES the other organ (and balls with the last cock), as the old single genitals slot did. Omit `sex` to keep what you have. |
 | hexGenitals | `{ k: "hexGenitals", id, cock: { type, len, girth }, balls: { size }, pussy: null \| {..}, curse, orient }` | pinned until `dispelHex`; your own organs are kept on `c.hex.prev`. |
 | cowgirl | `{ k: "cowgirl", n }` | legacy alias of `{ k: "tf", form: "cowgirl", n }`. |
+| plan | `{ k: "plan", to: "biped" \| "taur" \| "naga" \| "feral", hours? }` | a normal TF fx that sets the lower-body plan (`to`). Optional `hours` (aliases `for`, `duration`) times it out; nothing else depends on the timer. Cures and exits are ordinary content (another plan fx, or a form that carries a different `plan`). |
 
 Cards take the same `organ`, `color`, `grow` (with `which`) and `tf` (`goal` too); enemy `lossTf` takes `{ form | goal, n }`.
 
@@ -69,6 +70,10 @@ Choice `cond` keys (`checkCond`, `src/body.js`); the same work in goal step `if`
 - `color: [what, value]` / `notColor`
 - `tag` / `notTag` / `tagAny` (any tag below); `spGte: [species, n]` (parts of that species)
 - `npcTag: [npc id | null, tag(s)]`: the NPC's body has the tag(s) (null = the scene's NPC)
+- `plan: "naga"` (or `taur` / `feral` / `biped`): the current lower-body plan. Prose: `[if plan:naga]` or `[if naga]` (the plan id is also a tag).
+- `planFlag: "noHands"` (or a list): a restriction flag from the plan table, plus any `planFlags` / `notPlanFlags` on the lowerBody part. `{ flag: "noHands" }` works for the reserved plan-flag names too. Prose: `[if noHands]`, `[if planflag:noHands]`.
+- `understands: "panda"`: true if the player is not speaking that tongue, or the current NPC has `understands: ["panda"]`.
+
 
 ## 4. Tags
 
@@ -77,13 +82,14 @@ Choice `cond` keys (`checkCond`, `src/body.js`); the same work in goal step `if`
 - gender and organs: `male` (cock, no pussy) `female` (pussy, no cock) `herm` `neuter` `cock` `pussy` `balls` `multicock` / `multi` (2+ cocks) `multirow` (2+ breast rows) `breasts` / `flat`
 - sizes: `bigcock` / `tinycock` (the biggest cock) `bigbust` (biggest row) `bigass` `tiny` `small` `large` ...; `slow` (a taur with weight 50+ or very tall)
 - `masc` (score <= -20) `femme` (>= 20) `andro` (between): what the body reads as (section 11); `swelling` (ball swell running)
+- body plan: `biped` `taur` `naga` `feral`, plus restriction flags (`noPants`, `noHands`, `grip`, `quadruped`, `slither`, …) — see section 17
 - every tag on a visible part, on the derived torso / chest / rump parts (e.g. `fat` `obese` `soft`), and on each organ type (e.g. a species id)
 - species ids, `passing` `mixed` `monstrous` `supernatural` `corrupt`, traits, worn gear and lasting-effect tags
 - `hasTag(c, "cock:equine")` / `"pussy:human"`: an organ of that type
 
 ## 5. Prose tags
 
-`bodyWords(c)` builds one word map; the player reads it as `[word]`, the scene's NPC as `[npc<word>]` (same words, their body). Never numbers.
+`bodyWords(c)` builds one word map; the player reads it as `[word]`, the scene's NPC as `[npc<word>]` (same words, their body). Never numbers. `[a:phrase]` (or `[A:phrase]`) prints "a" or "an" plus the phrase by the first letter (`[a:ice bear cock]` → "an ice bear cock"); also the JS helper `article(s)`.
 
 `[cock]` (primary type name) `[cocks]` (per-type list from `cocksList`: "an equine cock and a canine cock", "two equine cocks and a human cock"; one cock of one type is just the name) `[cockcount]` `[cockadj]` `[girthadj]` `[flare]` `[ballsadj]` `[ballobj]` `[pussy]` `[sex]` (primary genital noun) `[cup]` (row 0) `[bustadj]` (biggest row) `[rowcount]` `[assadj]` `[hipsadj]` `[bellyadj]` `[build]` `[depthadj]` / `[vdepth]` `[vloose]` `[aloose]` `[mouthadj]` `[size]` `[gender]` `[presentation]` (masculine / androgynous / feminine) `[presentationadj]` (seven words, strongly masculine .. strongly feminine) `[ballcount]` `[balls]` ("heavy balls", empty with none) `[skincolor]` `[furcolor]` `[haircolor]` `[eyecolor]` `[cockcolor]`. Old aliases still print words: `[cocklen]` `[cockgirth]`. `[if fem:gte:25]` / `[if fem:lt:-20]` test the score; `[if masc]` `[if femme]` `[if andro]` the reading.
 
@@ -205,7 +211,7 @@ Readings: `masc` / `femme` / `andro` tags at +-20; `presentationOf(c)` m / n / f
 
 ## 12. Ball swell (organ trait)
 
-`balls.swell = { rate, reset, settle, stages }`, ticked by `swellTick(c, hours)` from `advance` and reset by `swellReset(c)` from `onClimax` (`src/player.js`). Modelled on TiTS Kui-Tan (balls swell as they fill while unreleased, drain on release, effects by size): the balls gain `rate` inches of `balls.bonus` per hour with **no cap** (`ballOf` = size + bonus, so every size word, cond and measurement sees it); a climax makes `settle` of the bonus permanent (`size`) and loses `reset` of it (default 1 = all). `stages: [{ at, first, again }]` (legacy `text` is `first`) print once as the bonus first passes `at` inches: `first` on the first cycle this save, `again` after a climax-reset (falls back to `first`). `c.swellSeen` records that a cycle has finished. `[if swelling]` while it runs; `measure: { swell: { gte: 3 } }` tests the bonus. Not tanuki-only: a cock type carries it (`swell:` on `FS.genitals` / `FS.organ`, copied to new balls and on a type change), or set it directly: `{ k: "organ", what: "balls", op: "swell", swell: {...} }` (`swell: null` clears), or in a body spec `organs: { balls: { swell: {...} } }`. Tanuki values (`content/parts/tanuki.js`): rate 0.012 (about a 2" gain over a week), settle 0.1.
+`balls.swell = { rate, reset, settle, stages }`, ticked by `swellTick(c, hours)` from `advance` and reset by `swellReset(c)` from `onClimax` (`src/player.js`). Modelled on TiTS Kui-Tan (balls swell as they fill while unreleased, drain on release, effects by size): the balls gain `rate` inches of `balls.bonus` per hour with **no cap** (`ballOf` = size + bonus, so every size word, cond and measurement sees it); a climax makes `settle` of the bonus permanent (`size`) and loses `reset` of it (default 1 = all). `stages: [{ at, first, again }]` (legacy `text` is `first`) print once as the bonus first passes `at` inches: `first` on the first cycle this save, `again` after a climax-reset (falls back to `first`). `c.swellSeen` records that a cycle has finished. `[if swelling]` while it runs; `measure: { swell: { gte: 3 } }` tests the bonus. Not tanuki-only: a cock type carries it (`swell:` on `FS.genitals` / `FS.organ`, copied to new balls and on a type change), or set it directly: `{ k: "organ", what: "balls", op: "swell", swell: {...} }` (`swell: null` clears), or in a body spec `organs: { balls: { swell: {...} } }`. Default stage prose is shared (`US.swellStages` in `src/strings.js`); a swell may override with its own `stages`. Tanuki values (`content/parts/tanuki.js`): rate 0.012 (about a 2" gain over a week), settle 0.1 — it carries the trait, not the lines.
 
 ## 13. Species added with this system
 
@@ -213,8 +219,82 @@ Readings: `masc` / `femme` / `andro` tags at +-20; `presentationOf(c)` m / n / f
 
 ## 14. Deferred
 
-Not needed for the systems to work, so left for later: a tuned femininity weight table and a `femMod` pass over human / existing parts (only `lion_mane` and `horse_mane` carry one); NPC reactions keyed on `fem` beyond `prefers` and `npcWants`; swell effects beyond stage text (mobility, lust or sensitivity by size, a pressure UI); taur / centaur horse body; per-species `SPECIES_STATS`; species cards and passives for horse / lion / dog / tanuki; a heron form for Krayne (still a human-shaped placeholder with `race: "heron"`); converting old cock-type descriptions that mention balls to the `[if balls]` form (Writer); NPC `fem` offsets and traits; a Look-screen row for the score.
+Not needed for the systems to work, so left for later: pregnancy offspring, fertility / virility stats, birth-count tracking, and belly size tied to a pregnancy stage (section 18 is the minimal framework); a tuned femininity weight table and a `femMod` pass over human / existing parts (only `lion_mane` and `horse_mane` carry one); NPC reactions keyed on `fem` beyond `prefers` and `npcWants`; swell effects beyond stage text (mobility, lust or sensitivity by size, a pressure UI); per-species `SPECIES_STATS`; species cards and passives for horse / lion / dog / tanuki; a heron form for Krayne (still a human-shaped placeholder with `race: "heron"`); converting old cock-type descriptions that mention balls to the `[if balls]` form (Writer); NPC `fem` offsets and traits; a Look-screen row for the score.
+
+## 15. Part words (flags) and relief voices
+
+**Rule.** A part keeps its full prose (`desc`, `tf`) for Look and TF scenes. For writing *variable* prose it also draws words from a small, shared flag system (modelled on TiTS part flags). The engine adds nothing per species: parts list flags, flags own the words.
+
+**Flags.** A fixed set of 13, in `content/parts/_flag_words.js` (`FS.flag(id, { adj, nouns })`): `furred` `scaled` `feathered` `smooth` `muzzled` `beaked` `fluffy` `long` `padded` `prehensile` `pawed` `hoofed` `taloned`. Each flag has ONE global word pool, filled once. `adj` = adjectives; `nouns` = alternative nouns by slot (only `covering` and `head`: fur / pelt, muzzle / snout, beak). **Constraint: no new flag, and no new feature noun or tag, without a line that needs it.** Prefer another word in an existing pool.
+
+**Listing flags.** On the part: `FS.part(..., { flags: ["muzzled"] })`; or in `content/parts/_flags.js` (`FS.partFlags({ "head:gnoll": ["muzzled"], ... })`) for a part whose file you do not want to touch. The two merge. The build fails on an unknown flag or a map entry for a missing part (`FS.finish`). Only obvious flags are mapped today; add more when a line needs them.
+
+**Optional per-species words**, only where they earn their place: `words: { adj: ["hyena-like"], word: ["gnoll fur"] }` on the part.
+
+**Tags.** `[covering]` and the other part nouns are unchanged (`[face] [covering] [hands] [legs] [tail] [wings] [horns] [chest] [ass]`). New:
+
+| Tag | Prints |
+|---|---|
+| `[hand]` `[foot]` | singular noun of arms / lowerBody (paw, hand, hoof, ...); part fields `hand` / `foot` override. `[hands]` is the plural, `[feet]` the plural of the foot (the part's `feet`, else from `hoofed` / `taloned` / `pawed`, else "feet") |
+| `[<part>:adj]` | one adjective from the part's flags, its species `words.adj`, its colour (covering) and its size word (chest, ass). Works for `face covering hands hand legs foot feet tail wings horns chest ass` |
+| `[<part>:word]` | the noun or a short phrase: the plain noun, a flag noun (muzzle, pelt), adjective + noun, or a species `words.word`. `hand` / `foot` use the plain singular only |
+| `[sound]` | a climax noise from the dominant species' voice block (below) |
+
+Capitalise the tag to capitalise the word (`[Covering:adj]`). A leading "a" is fixed to "an" when needed. `the sunlight warms your [covering:adj] [covering]`, `your [face:adj] [face:word]`.
+
+**Repetition and fallbacks.** Picks are random, and locked per `prose()` call: two `[covering:adj]` in one render read the same word (`locks` in `prose`). No adjective available: the tag prints nothing and eats its following space. No noun pool: the plain noun. A part with no flags still works (colour, size, noun). Put the stable noun in `[covering]` when a sentence needs it twice.
+
+**Relief and climax lines.** Out-of-combat relief (`relieveText`, `src/world.js`) picks its cock / pussy / climax lines from the **dominant species** (`mainSpecies`, by species score) when that species has `relieve` lines, else from the organ's own species, else human. If the species has no climax line, `RELIEVE.climaxDefault` (uses `[sound]` and `[hand]`) is used. Species may keep bespoke relieve and climax lines (later: per form or archetype), but they **must respect anatomy**: body parts only through tags and `[if]`. `node scripts/lint_relieve.js` lists hardcoded part words (paw, hand, hoof, cock, pussy, muzzle ...) in relief text; it does not fail the build.
+
+**Voices.** `SPECIES_NOISE[species] = { speech: [...], climax: [...] }` (`FS.voice`, `content/parts/_voices.js`; fallback `SPECIES_NOISE._`). `speech` = feral speech noises (`src/dialogue.js`), `climax` = what `[sound]` draws. Keys are species ids (the old `canine` / `equine` keys are now `dog` / `horse`).
 
 ## 16. Lint
 
 `scripts/lint_content.js` checks `gender` targets, rejects leftover `dimorph`, `prefers`, `fem`, organ `swell` ops, organ types, variants (base chain), goals (step kinds, part / build / organ ids, grow whats, hook conds), body specs on NPCs, enemies and variants (keys, ids, the old `torso` / `nums` / `genitals` shape), organ / colour / tf fx and the cond keys above.
+
+`scripts/lint_relieve.js`: hardcoded body words in relief text (section 15). Flags and part-flag maps are validated at `FS.finish`.
+
+## 17. Body plans
+
+A single lower-body **plan** field: `biped` | `taur` | `naga` | `feral`. It extends the old taur hook (a `taur` tag on the lower body, `bodyType`, the 3.4× weight, the rear-genital note, `[if taur]`) instead of replacing it. Taur lower bodies still carry the `taur` tag.
+
+**Where it comes from.** The lowerBody part's `plan` (a legacy `taur` tag still counts). Override with fx `{ k: "plan", to: "feral" }` or `{ k: "plan", to: "biped" }` — a normal TF fx. Optional `hours` times a temporary state out; nothing else depends on it. Feral is a full, permanent, playable plan, the same as taur or naga. Enter and leave through content (the fx, or a form whose lower body has that plan). There are no sources in this pass.
+
+**Restriction table** (`BODY_PLANS` in `src/constants.js`):
+
+| Plan | Flags |
+|---|---|
+| `biped` | (none) |
+| `taur` | `noPants`, `noBoots`, `awkwardSit`, `noClimb`, `quadruped`, `noSwimFast` |
+| `naga` | `noPants`, `noBoots`, `awkwardSit`, `noClimb`, `slither`, `swimFast` |
+| `feral` | `noPants`, `noBoots`, `awkwardSit`, `noHands`, `noClimb`, `quadruped`, `noSwimFast` |
+
+A part may add `planFlags: ["grip"]` or drop flags with `notPlanFlags` (the feral monkey keeps `grip` and drops `noClimb`). `noSit` is accepted as an alias of `awkwardSit`. `canUseHands` is false only when `noHands` is set and `grip` is not.
+
+**Conds and prose.** `{ plan: "naga" }`, `{ planFlag: "noHands" }`, `{ flag: "noHands" }` (reserved plan-flag names), `{ understands: "panda" }`. `[if plan:naga]`, `[if naga]`, `[if noHands]`, `[if grip]`, `[if quadruped]`, `[if slither]`.
+
+**Hooks wired (few, obvious):**
+
+- Equipping: `noPants` blocks lower / under clothes unless the item is a `skirt` or `wrap`, or `fit.allowFlag` includes `noPants`. `fit.notFlag` / `fit.flag` read plan flags. `noBoots` is ready for items marked `boots: true` (none yet).
+- Items that need hands: a held tool or weapon (`equip` with no `wear` line) will not equip while `noHands` and no `grip`. Consumable pack use still works: the line becomes a mouth-carry (`US.mouthUse`).
+- Travel: a quadruped that is not `slow` takes 1 hour less on a trek (min 1). A link `{ climb: true }` is blocked by `noClimb` (`US.noClimb`). No swim hook exists yet (`swimFast` / `noSwimFast` are table-only).
+- Fight: while `plan` is `feral`, grants `Pounce`, `Maul` and `Buck` replace baseline Strike / Guard. The feral lower bodies also list those cards in their mutation pools.
+
+**Forms and parts in this pass.**
+
+- Horse-taur: part `lowerBody.horse_taur`, form / goal `horse_taur`. Big and bulky (height 220, stocky). Equine cock type (sheath, flare); genitals at the rear via `TAUR_GENITAL_NOTE`; existing ball rules.
+- Naga: species `naga`, part `lowerBody.naga` (and head / covering / arms / `tail.naga_tip`), form / goal `naga`. Pussy type `slit`; cock type `hemipenes` (optional type; the default male body gets one). `feet: "coils"` so `[feet]` / `[foot]` never break. Rump display part `ass.naga`.
+- Feral forms (scaffold + flags, no sources): `feral_monkey` (species `monkey`, part `lowerBody.monkey_feral`, keeps `grip`, can climb), `feral_cow` (species `bull`, parts `arms.cow_feral` / `lowerBody.cow_feral`, breast type `udder`), `feral_skunk` (parts `arms.skunk_feral` / `lowerBody.skunk_feral`). Rump display part `ass.feral`.
+
+**Panda speech.** The panda form (`mainSpecies: "panda"`) turns on speech filter `panda`: quoted player lines become a short string of soft placeholder syllables (capped, punctuation kept). `{ understands: "panda" }` is true when the player is not speaking panda, or the NPC has `understands: ["panda"]`. The filter is skipped when that cond holds, so a listener who knows the tongue hears the line as written.
+
+## 18. NPC swaps, night counters, scene choices, pregnancy
+
+**NPC swap.** `{ k: "swap", npc: "merrin", scenario: "merrin_trick", named: true }` swaps you into that NPC's own body (`npcBodyRec`, shared with `stocksSwap`), in a thief slot named `scenario` (default `npc_<id>`). New scenario ids (`SWAP_SCENARIOS`): `en_gift`, `merrin_trick`, `kind_wreck`. `{ k: "swap", by: "imp" }` is still the imp deal (names swap). For an NPC swap the **names do not swap**: `[truename]` stays you, `[name]` is the body's name (the NPC's), `[thief]` is your old name, `[thiefreal]` / `[thiefreal:<scenario or npc id>]` the NPC's. `named: true` also learns the NPC's name. The thief roams like any thief (no pinning); the hunt, `win_hunt` / `hunt_offer` and `thief_swapback` all work; an NPC thief is labelled with the NPC's name. A scene with only `npc: "merrin"` finds that NPC's thief. The foe stats for the hunt come from `by`, else the NPC's `enemy`, else `imp`. A hunt scene `win_hunt_<scenario>` (no choices) is used for that thief if it exists. `{ k: "swapBack", scenario, text }`: `text` (prose) replaces the default line. Cond `{ thief: true | "<scenario>" }` is true when a thief wears your old body (any, or that slot).
+
+**Night counters.** `{ k: "nights", id, add }` (default 1; or `to`), `{ k: "nightsRoll", id, min, max }` (a hidden goal, inclusive). Conds: `{ nights: { id, gte | gt | lt | eq } }`, `{ nightsDone: id }` (count reached the rolled goal). State: `state.nights[id] = { n, goal }`.
+
+**Extra scene choices.** `FS.sceneChoice("svc_uncurse", { text, cond, why, fx, next })` adds an option to any scene from any file (before the last bare leave choice). Cond `{ extraChoices: "<scene>" }` is true when one of them is available. `svc_healer`'s "take this curse off me" uses it, so En's cleanse needs no hardcoding.
+
+**Pregnancy** (minimal). State lives on the body: `c.preg = { kind: "live" | "eggs", by, hours, stage }`, a `SWAP_KEYS` entry, so it travels with the body through a swap (yours or a stolen one). `{ k: "pregnant", kind: "live" | "eggs" | "none", by, hours?, scenario? }` marks the body you wear now (call it AFTER a swap to mark the body you just took; `scenario` marks that thief's body; `none` clears; a second call on a pregnant body does nothing). `PREGNANCY` (`src/constants.js`) is the one table: timeline `hours` and `stages` (`at` fraction, `belly`, `look`, `log`, all `[placeholder]`). It ticks in `advance()` for you and every thief body. Conds `{ pregnant: true | "eggs" | "live" | false }` (true: either kind), `{ eggs: true }`; tags `pregnant`, `eggs`, `live_preg`, so prose `[if pregnant]`, `[if eggs]`; `[belly]` prints the stage's belly phrase (empty if not pregnant); the Look page adds the stage's `look` line; entering a stage logs its `log` once (your body only). At the end the pregnancy is cleared and, on your own body, scene `preg_birth` (live) or `preg_lay` (eggs) fires in explore mode (flags `preg_kind`, `preg_by`); a stolen body that comes to term just sets `th.flags.pregDone` / `pregBy`. Saves: all lazy, no save bump.
+

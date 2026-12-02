@@ -18,7 +18,7 @@ FS.part("tail", "seal", { name: "thick seal tail", noun: "tail", species: "seal"
     desc: `[placeholder] A thick, heavy, blunt tail trails behind you, [if fat]wide as your thigh[else]strong and muscular[/if].`,
     tf: `[placeholder] A thick, heavy tail swells out above your rump, blunt and strong.` });
 FS.genitals("seal", {
-  m: ["seal cock", "cock", ["cock", "male", "seal"], `[placeholder] Your seal cock lives in a slit in the blubber and slides out slick when you are excited: [cockadj] and [girthadj], with [ballobj]-sized balls tucked inside.`],
+  m: ["seal cock", "cock", ["cock", "male", "seal"], `Your seal cock lives in a slit in your blubber and slides out slick when you are excited, [cockadj] and [girthadj][if balls], while your [ballcount] [ballsadj] balls, the size of [ballobj], stay tucked away inside[/if].`],
   f: ["seal pussy", "pussy", ["pussy", "female", "seal"], `[placeholder] Your seal pussy is a plump, slick slit, [vdepth] and [vloose], hidden in soft folds.`],
   cards: ["Charm"]
 });
@@ -31,9 +31,15 @@ FS.species("seal", {
             parts: { head: "seal", covering: "seal", arms: "seal", lowerBody: "seal", tail: "seal", wings: "none" },
             desc: "Round, slick and slow on land." },
   relieve: {
-    cock: ["[placeholder] You slide your seal cock out of its slit and work it slowly with a flipper, [cockadj] and slick."],
-    pussy: ["[placeholder] You part the soft folds of your seal pussy and rub until you are slick and shaking."],
-    climaxCock: "[placeholder] You come with a low, sleepy bark, belly quivering.",
-    climaxPussy: "[placeholder] You come with a low, sleepy bark, belly quivering and flippers kneading the boards."
+    cock: [
+      "[x]You flop onto your belly and slide your [cock] from its slit, [cockadj] and [girthadj], and work it slowly with your [hand:adj] [hand].[if balls] Your [ballsadj] balls, the size of [ballobj], sit warm beneath it.[/if] Your sleek body ripples with every pull.[|]You settle in and take your time easing the pressure.[/x]",
+      "[x]You rock gently against the ground and stroke in slow, sleepy pulls, eyes half closed, until a heavy warmth gathers in your belly.[if balls] Your [balls] draw up snug.[/if][|]You settle in and take your time.[/x]"
+    ],
+    pussy: [
+      "[x]You part the soft folds of your [pussy], [vloose] and [vdepth], and rub with your [hand] until you are slick and shaking.[|]You settle in and take your time.[/x]",
+      "[x]You roll onto your side and work yourself lazily, your belly quivering, until a low bark gathers in your throat.[|]You settle in and take your time.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], belly quivering.[|]You finish with a long, sleepy breath.[/x]",
+    climaxPussy: "[x]You cum with a [sound], belly quivering and your [hand] kneading the ground.[|]You finish with a long, sleepy breath.[/x]"
   }
 });

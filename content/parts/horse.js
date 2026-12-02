@@ -14,7 +14,7 @@ FS.part("arms", "horse", { name: "horse hands", noun: "hands", species: "horse",
     desc: `(placeholder) Your hands are broad and blunt-nailed, hard as hoof.`,
     tf: `(placeholder) Your nails thicken and darken into blunt little hooves.` });
 
-FS.part("lowerBody", "horse", { name: "horse legs", noun: "legs", species: "horse", tags: ["horse", "biped", "hooved"],
+FS.part("lowerBody", "horse", { name: "horse legs", noun: "legs", feet: "hooves", species: "horse", tags: ["horse", "biped", "hooved"],
     desc: `(placeholder) You stand on long, strong legs that end in hooves.`,
     tf: `(placeholder) Your legs lengthen and your feet harden into hooves.` });
 
@@ -40,9 +40,27 @@ FS.species("horse", {
     parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse", tail: "horse", wings: "none" },
     desc: "(placeholder) Tall, broad and hooved. The stallion crest is a grantable trait (horse_mane), not a sexed head." },
   relieve: {
-    cock: ["[x](placeholder) You take your horse cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x](placeholder) You work your horse pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
-    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You plant your [feet] and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke it in long, heavy pulls.[if cock:equine] It drops from its sheath, and the flare swells broad and dark.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], sway low and heavy.[/if] You snort, and shift your weight.[|]You take the edge off with a few quick strokes.[/x]",
+      "[x]You lean on a post and work yourself in slow, powerful strokes; your breath comes in snorts, and your [feet] shuffle and stamp as the pressure builds.[if balls] Your [balls] draw up hard against you.[/if][|]You take the edge off with a few quick strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You lean forward on your [hands], slide your [hand] back, and work your [pussy], [vloose] and [vdepth], in slow, firm circles until you nicker and your legs begin to tremble.[|]You take the edge off with a few quick touches.[/x]",
+      "[x]You rock into your own touch with deep, heavy breaths, and your [feet] stamp the ground as you grow wet and warm.[|]You take the edge off with a few quick touches.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:equine], the flare swollen wide, and thick ropes arc over the ground[/if], your [feet] stamping.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching around your [hand] in deep, heavy waves, your [feet] stamping.[|]You finish with a long breath out.[/x]"
   }
 });
+
+// Horse-taur lower body: a big, bulky, endowed equine half. Plan "taur" (extends the stag-taur plan, same flags).
+// Equine anatomy (sheath, flare) is the existing equine cock type; genitals sit at the rear (TAUR_GENITAL_NOTE); balls follow the usual rules.
+FS.part("lowerBody", "horse_taur", { name: "horse-taur body", noun: "legs", feet: "hooves", species: "horse", tags: ["horse", "taur", "hooved", "equine"], plan: "taur", heightMod: 12,
+    desc: `From the waist down you are a horse: a long, deep barrel of a body, four thick legs ending in heavy hooves, and a broad, muscled rump that sways when you walk. You take up a great deal of room, and you feel the ground take every step; you can lie down with your legs folded beneath you, but you will never fit in a chair, and your sex hangs low beneath the rear, between your hind legs.`,
+    tf: `Your spine lengthens and your hips slide back and broaden; you drop forward and catch yourself on your hands as a deep barrel swells out behind your ribs, and then four heavy legs form beneath you and four hooves strike the ground. You straighten up, shaking, as a horse below the waist.`,
+    passives: [{ id: "fourfold_horse", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
+    cards: ["Charge", "Kick"] });
+
+FS.form("horse_taur", { name: "Horse-taur", species: "horse", height: 220, build: "stocky",
+    parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse_taur", tail: "horse", wings: "none" },
+    desc: "A tall, bulky horse-taur: a person's upper body rising from a deep equine barrel, with four heavy legs, a broad rump, and the sex slung low beneath it." });

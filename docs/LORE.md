@@ -140,8 +140,8 @@ Names should sound island-coded; playful or on-the-nose is fine. Canon names: Pe
 
 ### 12.2 Libido, kinks, the ship [proposal, v0.7]
 - Libido (default 20, as in CoC) governs how fast Lust builds: Libido x 0.04 an hour out of combat (copied from CoC's hourly check, see `src/constants.js`). It is not a floor and it does not scale fight damage. It goes with the body in a swap.
-- Kinks (musk, paws, feet, size/hyper, imposed straight or gay fixation) add blocked "fantasize" cards to the combat hand, more often as Lust rises, but only against a foe with a matching tag. No match, no card. A healer can lift one.
-- **Pinned:** kinks have no general source yet. The only one is a placeholder hypnosis and pawplay loss to the Fennec Pirate (paws). The other kinks are implemented and wait for a source.
+- Kinks (musk, footpaws, feet, size/hyper, imposed same-sex or opposite-sex fixation) add blocked "fantasize" cards to the combat hand, more often as Lust rises, but only against a foe with a matching tag. No match, no card. A healer can lift one.
+- **Pinned:** kinks have no general source yet. The only one is a placeholder hypnosis and pawplay loss to the Fennec Pirate (footpaws). The other kinks are implemented and wait for a source.
 - The ship is a location, docked at each island's dock area. Voyages deal a small event hand most of the time, sometimes a boarding ambush. There is no free-travel chart.
 
 ### Nuki's voice [canon]

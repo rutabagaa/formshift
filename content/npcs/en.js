@@ -1,0 +1,8 @@
+// [proposal] En, a kitsune courtesan of Madame Ren's house. Event-only (no schedule): she is met through t_en_gift and t_en_night.
+FS.npc("en", { body: { variant: "en" }, name: "En", unknownName: "Plump kitsune courtesan", pro: "she", level: 2,
+    desc: "A plump, unhurried kitsune of Madame Ren's house, with several tails and a smile that is always about to become a laugh.",
+    look: `[Npcname] is a plump, soft kitsune with a gold-red coat gone cream along the belly and throat, and she carries herself like a woman who has never once hurried. Her silks sit loosely, and slip a little further whenever she moves. Several tails fan out behind her, thick and slow, and a small brass bell hangs on the longest of them and chimes whenever she turns. Her smile is lazy and warm, and her eyes are half-lidded and amber.[if bigger_than_npc] She has to tip her chin up to look at you, and she does it with obvious pleasure.[/if][if smaller_than_npc] She has to tip her head back to look up at you, and she does it with obvious pleasure.[/if][if stank] [Npche] does not draw back from you at all; she breathes in, and her smile deepens.[/if]`,
+    smell: `She smells of warm rice and fresh ink, with a sweet, low musk under it, like silk that has been kept in a drawer with a peach.[if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    intro: `A plump kitsune in loose silks is drifting along the Gilded Halls, tails swaying, a little brass bell chiming on the longest of them, and she is looking directly at you.`,
+    note: "[proposal] Courtesan of Madame Ren's house. Offers the Gift: three to five nights of company that end in a wedding-like exchange of bodies. Warm, teasing, unhurried.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }] });

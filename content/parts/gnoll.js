@@ -15,7 +15,7 @@ FS.part("tail", "gnoll", { name: "gnoll tail", noun: "tail", species: "gnoll", t
     desc: `A short, scruffy, dark-tipped tail hangs over your rump.`,
     tf: `A short, scruffy tail sprouts above your rump.` });
 FS.genitals("gnoll", {
-  m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `You have a thick gnoll cock, dark and blunt-tipped, [cockadj] and [girthadj], with a pair of heavy, furry balls the size of [ballobj] swinging under it.`],
+  m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `You have a gnoll cock, dark and blunt-tipped, [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj][if furred], furry[/if] balls the size of [ballobj] swinging under it[/if].`],
   f: ["gnoll pussy", "pussy", ["pussy", "female", "gnoll"], `Your gnoll pussy is dark, plump, and fur-lipped, [vdepth] and [vloose].`],
   cards: ["Wink"]
 });
@@ -28,9 +28,15 @@ FS.species("gnoll", {
             parts: { head: "gnoll", covering: "gnoll", arms: "gnoll", lowerBody: "gnoll", tail: "gnoll", wings: "none" },
             desc: "Big, spotted and loud." },
   relieve: {
-    cock: ["You grab your gnoll cock in one paw and stroke it fast and rough, until it's slick and throbbing."],
-    pussy: ["You rub your plump gnoll pussy with two fingers, then three, until your thighs are shaking."],
-    climaxCock: "You come with a high, cackling whoop, all over your paw.",
-    climaxPussy: "You come with a high, cackling whoop, thighs clamped tight on your hand."
+    cock: [
+      "[x]You grab your [cock] in your [hand:adj] [hand] and stroke it fast and rough, until it is slick and throbbing; a giggle wheezes out of you, and then another.[if balls] Your [ballsadj] balls slap your wrist, the size of [ballobj].[/if][|]You take care of yourself, giggling, until the tension eases.[/x]",
+      "[x]You spit into your [hand] and go at yourself with greedy, laughing pulls, [cockadj] and [girthadj], head thrown back so your jaw hangs open and your tongue lolls.[if balls] Your [balls] swing with every stroke.[/if][|]You take care of yourself, laughing, until the pressure eases.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your plump [pussy] with your [hand:adj] [hand], then work in deeper, [vloose] and [vdepth], laughing breathlessly until your thighs shake.[|]You rub yourself until the tension eases, laughing under your breath.[/x]",
+      "[x]You flop back and spread yourself with a cackle, and tease until you are dripping, the coarse [covering] at your thighs soaked through.[|]You flop back and take care of yourself, cackling softly.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:gnoll], jerking and spattering over your [hand][/if], and the laughter doesn't stop until long after.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], thighs clamped tight on your [hand], and the laughter doesn't stop until long after.[|]You finish with a long breath out.[/x]"
   }
 });

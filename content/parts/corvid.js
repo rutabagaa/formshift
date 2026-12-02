@@ -29,7 +29,7 @@ FS.part("wings", "corvid", { name: "black wings", noun: "wings", species: "corvi
       tf: `Your shoulder blades heave and sprout; black wings unfold, aching to be used, and immediately knock a lamp off a nearby table.`, passives: [], cards: ["Finisher"] });
 
 FS.genitals("corvid", {
-  m: ["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a short, glossy, spiralled cock [cockadj] and [girthadj] corkscrews out, followed by two swellings the size of [ballobj] no feather can hide.`],
+  m: ["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a glossy, spiralled cock, [cockadj] and [girthadj], corkscrews out[if balls], followed by [ballcount] balls the size of [ballobj] that no feather can hide[/if].`],
   f: ["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`],
   cards: ["Wink"]
 });
@@ -43,9 +43,15 @@ FS.species("corvid", {
             parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
             desc: "Black-feathered and winged." },
   relieve: {
-    cock: ["[x]Your corvid cock is a [cockadj] curve of slick warmth, and it throbs and clicks in your fingers. You trace along the curve with one fingertip and your breath stutters.[|]You tease yourself with a bird's curiosity, and it works.[/x]","[x]Your curved corvid cock jumps when you touch it, the whole [cockadj] length of oversensitive nerve. You stroke it, tickle it, squeeze it, and it makes you chirp.[|]You take the edge off in a quick, jittery session.[/x]"],
-    pussy: ["[x]Your corvid pussy is sleek, warm, and very sensitive. You slip a fingertip in, a [vdepth] [vloose] channel, and your whole body clicks and trembles. You rub slow circles and chitter.[|]You tease yourself with a bird's curiosity, and it works.[/x]","[x]You spread your corvid pussy with both hands and rub, press, and probe until you find the spot that makes you jerk and chirp.[|]You take the edge off in a quick, jittery session.[/x]"],
-    climaxCock: "[x]You come with a loud caw, a thin spatter, and a full body flutter.[|]You finish with a startled chirp.[/x]",
-    climaxPussy: "[x]You come with a loud caw and a full body flutter, slick all down your hand.[|]You finish with a startled chirp.[/x]"
+    cock: [
+      "[x]You perch yourself somewhere out of the wind and trace your [cock], [cockadj] and [girthadj], with one careful [hand]; it jumps at the touch, oversensitive, and your breath stutters.[if balls] Your [balls] draw up tight.[/if][|]You tease yourself with a bird's curiosity, and it works.[/x]",
+      "[x]You stroke, tickle and squeeze, quick and jittery, until the whole length of it twitches and you chirp.[if cock:corvid] It curves in your grip, and you click and tremble.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], tighten against you.[/if][|]You take the edge off in a quick, jittery session.[/x]"
+    ],
+    pussy: [
+      "[x]You slip your [hand] between your thighs and find your [pussy] sleek, warm, and very sensitive; it is [vloose] and [vdepth], and your whole body clicks and trembles as you rub slow circles.[|]You tease yourself with a bird's curiosity, and it works.[/x]",
+      "[x]You spread yourself and rub, press, and probe until you find the spot that makes you jerk and chirp, your [covering:adj] [covering] ruffling out.[|]You take the edge off in a quick, jittery session.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], a thin spatter, and a full body flutter.[|]You finish with a startled chirp.[/x]",
+    climaxPussy: "[x]You cum with a [sound] and a full body flutter, slick all down your [hand].[|]You finish with a startled chirp.[/x]"
   }
 });

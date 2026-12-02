@@ -12,16 +12,19 @@ Style: docs/STYLE.md. Short, plain, `[placeholder ...]` prose. No em dashes.
 |---|---|---|
 | `npcs/<id>.js` | one non-combat NPC (name, pronouns, tracks, stages, likes, schedule, fit, prejudice) | `FS.npc` |
 | `dialogue/<npc>.js` | every conversation with one NPC, plus shared nodes | `FS.dialogue` |
-| `areas/<island>.js` | an island's sub-areas: links in hours, danger, per-area services | `FS.areas` |
+| `areas/<island>.js` | an island's sub-areas in one file (Perryn): links in hours, danger, per-area services | `FS.areas` |
+| `zones/<island>.js` | one island's zones, one entry each: links, conditional danger, services, lock, accost / air hooks (docs/FORMATS.md (g)) | `FS.zone` |
+| `creation/presets.js` | character creation options: sex, shapes, origin stories (all data) | `FS.createOpt` |
 | `enemies/<id>.js` | one enemy plus its `win_<id>` and `lose_<id>` scenes (and any scenes only it uses) | `FS.enemy`, `FS.scene` |
 | `events/<island>/<id>.js` | one event; `events/common/` is for events that can happen anywhere | `FS.event` |
+| `bounties/<file>.js` | one or more bounty contracts (target, reward, issuer, leads, outcomes); docs/WORLD.md "Bounties" | `FS.bounty` |
 | `sea_events/<id>.js` | one event on the voyage between islands | `FS.event` with `at: "sea"` |
 | `kinks/<id>.js` | one kink (its card is made for you) | `FS.kink` |
 | `curses/<id>.js` | one curse (file name is the id, lower case with underscores) | `FS.curse` |
 | `parts/<species>.js` | one species: its parts, genitals, form preset, relief text | `FS.part`, `FS.genitals`, `FS.species` |
 | `rumours/<island>.js` | notice-board rumours (title, text, cond, fx, lead) | `FS.rumour` |
 | `games/<id>.js` | one gambling table (stakes, odds, outcomes) | `FS.game` |
-| `islands/<id>.js` | one island, its areas, ambush lists, services, notes | `FS.island`, `FS.note`, `FS.relieveWhere` |
+| `islands/<id>.js` | one island: meta, range / access / travel, notes (its places are zones) | `FS.island`, `FS.note`, `FS.relieveWhere` |
 | `cards/*.js` | a group of ordinary cards | `FS.card` |
 | `items/<id>.js` | one item | `FS.item` |
 | `bad_ends/<id>.js` | one bad end | `FS.badEnd` |
@@ -101,7 +104,7 @@ FS.kink("tails", { name: "Tails", card: "Fantasize: Tails", text: "Tails hold yo
     lines: { tailed: `You watch the [race]'s tail sway and lose your place.` } });
 ```
 
-A kink card only appears against a foe whose `kinkTags` include one of the kink's `tags`. No match, no card; there is no fallback. Every tag needs a line. Orientation kinks (`orient: "straight"` or `"gay"`) have `lines: { m, f }` and match on the foe's sex. Kinks have no general source yet: grant one from the dev launcher, or from a scene with `{ k: "kink", id: "tails" }`.
+A kink card only appears against a foe whose `kinkTags` include one of the kink's `tags`. No match, no card; there is no fallback. Every tag needs a line. Orientation fixation kinks (`fixate_same`, `fixate_opposite`; `orient: "gay"` or `"straight"` is the orientation word they apply) have `lines: { m, f }` and match on the foe's sex. Kinks have no general source yet: grant one from the dev launcher, or from a scene with `{ k: "kink", id: "tails" }`.
 
 ### Curse
 

@@ -7,7 +7,7 @@ const itemUsable = id => !!(ITEMS[id] && ITEMS[id].use);
 function useItem(id) {   // from the pack, outside combat only: applies its `use` effects and uses one up
   const p = state.player, it = ITEMS[id];
   if (state.mode !== "explore" || !itemUsable(id) || !(p.items[id] > 0)) return false;
-  p.items[id]--; log(`*You use the ${it.name}.*`); applyFx(it.use, "choice"); return true;
+  p.items[id]--; log(`*${canUseHands(p) ? "You use the " + it.name + "." : prose(US.mouthUse(it.name))}*`); applyFx(it.use, "choice"); return true;
 }
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these)
@@ -54,7 +54,7 @@ function cardSource(id, c) {
   if (card.kink) return "Kink: " + KINKS[card.kink].name;
   if (card.takeover) return "Lust takeover";
   if (card.item) return US.packSrc;
-  const inst = c && (c.deck || []).find(x => x.id === id); if (!inst) return MENTAL_FLIPS.some(f => f.card === id) ? "Mental" : "Special";
+  const inst = c && (c.deck || []).find(x => x.id === id); if (!inst) return (FIGHT_GRANTS.find(f => f.card === id) || {}).src || "Special";
   return inst.item && gearOf(c, inst.item) ? ITEMS[gearOf(c, inst.item).id].name : inst.src;
 }
 function handSize(c) {
@@ -348,10 +348,11 @@ function startCombat(enemyId, opts) {
   noteDeckChanges();
   const hunted = opts.hunt ? state.thieves[opts.thiefKey || state.thiefKey] : null, body = hunted ? hunted.rec : (opts.body || makeFoeBody(enemyId));
   if (hunted) { state.thiefKey = hunted.scenario; hunted.met++; }
-  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, thiefKey: hunted ? hunted.scenario : null, body, turn: 0, clearHead: false, takeLevel: 0, swaps: [], flash: [], dissolve: [], log: [] };
+  state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, bounty: opts.bounty || null, thiefKey: hunted ? hunted.scenario : null, body, turn: 0, clearHead: false, takeLevel: 0, swaps: [], flash: [], dissolve: [], log: [] };
   const cb = state.combat;
   cb.me = makeFighter(true, p, null); cb.enemy = makeFighter(false, body, e);
-  if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)";
+  if (opts.bounty && bountyDef(opts.bounty) && (bountyDef(opts.bounty).targetName || NPCS[bountyDef(opts.bounty).target])) cb.enemy.name = bountyTargetName(bountyDef(opts.bounty));   // a bounty on a named target
+  if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${thiefLabel(hunted)}, in your old body)` : thiefLabel(hunted) + " (in your old body)";
   p.deckSeen = deckIds(p);
   if (state.devItemCards) cb.me.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top
   state.mode = "combat"; state.scene = null; state.hand = null;
@@ -570,8 +571,9 @@ function checkCombatEnd() {
 // Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mental", "submit"; tags byHp / byLust / byMental / bySubmit).
 // Hunting a stocks convict (a thief with an npc, e.g. Mudge): use their foe's own win_ / lose_ scene when it exists and has no choices of its own
 // (so the swap-back offer can follow); otherwise the generic win_hunt / lose_hunt.
-function huntScene(kind, id) { const th = state.thieves && state.thieves[state.thiefKey], sid = kind + "_" + id, S = SCENES[sid];
-  return th && th.npc && S && !(S.choices || []).length && !S.variants ? sid : null; }
+function huntScene(kind, id) { const th = state.thieves && state.thieves[state.thiefKey]; if (!th || !th.npc) return null;
+  const sid = [kind + "_" + th.scenario, kind + "_" + id].find(x => { const S = SCENES[x]; return S && !(S.choices || []).length && !S.variants; });   // win_hunt_<scenario> (an NPC swap's own scene), else <kind>_<enemy id>
+  return sid || null; }
 // forceWin { foeSex, foeLustGte, cond, scene }: the worn body takes the choice away after a win (Trixie uses beaten men; Alyssa's paw urge)
 function forcedWin(foeSex, foeLust) {
   const R = traitRule(state.player, "forceWin"); if (!R || !SCENES[R.scene]) return null;
@@ -616,10 +618,10 @@ function endCombat(result, cause) {
     gainXp(state.player, XP_WIN + XP_PER_FOE_LEVEL * (body.level || def.level || 1), "win:" + id);   // beating, overcoming or breaking a foe all count
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a Mental victory.*` : `*${def.name} is beaten.*`);
     if (hunt && cb.thiefKey && state.thieves[cb.thiefKey] && state.thieves[cb.thiefKey].withShip) recoverShip("hunt");
-    const fw = forcedWin(foeSex, foeLust), own = !fw && hunt && huntScene("win", id); runScene(fw || own || (hunt ? "win_hunt" : "win_" + id));
+    const fw = forcedWin(foeSex, foeLust), own = !fw && hunt && huntScene("win", id); runScene(fw || own || (cb.bounty ? bountyWinScene(cb.bounty) : hunt ? "win_hunt" : "win_" + id));
     if ((own || (fw && hunt)) && state.mode === "explore") runScene("hunt_offer", null, true);   // a convict's own win scene, then the usual take-your-body-back choice      // victories NEVER grant corruption; only a player's choice inside can
   } else {
-    state.losses[id] = (state.losses[id] || 0) + 1;
+    state.losses[id] = (state.losses[id] || 0) + 1; if (cb.bounty && bountyRec(cb.bounty)) bountyRec(cb.bounty).losses = (bountyRec(cb.bounty).losses || 0) + 1;   // a lost bounty fight takes the normal loss path; the contract stays active
     const p = state.player;
     p.hp = Math.max(1, Math.round(derive(p).maxHp * 0.5)); p.lust = Math.min(p.lust, 30);
     log(`*You lose to ${def.name}${cause === "lust" ? " (overwhelmed by lust)" : cause === "mental" ? " (your mind gives out)" : cause === "submit" ? " (you submit)" : ""}.*`);

@@ -16,7 +16,7 @@ function poolEntries() {
       out.push({ key: "pool:" + pid + ":" + e.card, card: e.card, need: e.need ? { allOf: [P.need || {}, e.need] } : P.need || {}, form: P.form || null, revert: P.revert !== false, pool: pid }); }); });
   SLOT_IDS.forEach(sl => Object.keys(PARTS[sl]).forEach(id => (PARTS[sl][id].cards || []).forEach(card => {
     out.push({ key: "part:" + sl + ":" + id + ":" + card, card, need: { part: [sl, id] }, form: PARTS[sl][id].species || null, revert: true, part: [sl, id] }); })));
-  DECK_RULES.forEach((r, i) => { if (MENTAL_FLIPS.some(f => f.card === r.card)) return; const form = formOf(r.cond);
+  DECK_RULES.forEach((r, i) => { if (FIGHT_GRANTS.some(f => f.card === r.card)) return; const form = formOf(r.cond);
     out.push({ key: "rule:" + i + ":" + r.card, card: r.card, need: r.cond, form, revert: !!form || !!r.cond.tag, rule: true }); });
   return (ENTRIES_CACHE = out);
 }
@@ -162,7 +162,9 @@ function stripOne(c, slot, text) {
 }
 function equipWhy(c, g) {
   if (state.mode === "combat") return US.notNow;
-  { const E = ITEMS[g.id].equip, fw = !g.on && gearFitWhy(c, E); if (fw) return fw;   // does not fit this body (src/wear.js)
+  { const E = ITEMS[g.id].equip;
+    if (!g.on && !canUseHands(c) && !E.wear) return US.noHandsWear;   // a held tool or weapon: mouth-carry is for simple pack use, not wielding; feral grants are the fight alternative
+    const fw = !g.on && gearFitWhy(c, E); if (fw) return fw;   // does not fit this body (src/wear.js)
     if (!g.on && E.wear) { const s = clothSlotFor(c, g), held = wornClothes(c).find(x => x !== g && x.slot === s && curseLockOf(c, x)); if (held) return US.slotHeld(ITEMS[held.id].name); } }
   if (g.on || !g.card) return null;
   return c.deck.some(x => !x.item && !x.from && x.src === "Baseline" && (x.id === "Strike" || x.id === "Guard")) ? null : US.noFreeSlot;
@@ -198,12 +200,12 @@ function setGearSkill(c, u, skill) {   // the gunsmith / trainer: the item gives
 function setProtect(c, gu, cardU) { const g = gearOf(c, gu); if (!g || !g.on) return false; g.protect = g.protect === cardU ? null : cardU; return true; }
 const gearCount = (c, id) => (c.gear || []).filter(g => g.id === id).length;
 // ---- what a fight plays with: the stored deck, the temporary Mental flips, and one card per consumable you carry (the Pack)
-function mentalFlips(c, ids) {
-  ids = ids.slice(); const m = mentalOf(c);
-  MENTAL_FLIPS.forEach(f => { if (!checkCond(f.cond, c)) return;
-    let i = ids.findIndex((x, j) => x === f.over && !(c.deck[j] || {}).item); if (i < 0) i = ids.findIndex((x, j) => (x === "Strike" || x === "Guard") && !(c.deck[j] || {}).item);
+function grantIds(c, ids) {   // the fight-only grants (FIGHT_GRANTS): each one whose cond holds takes its `over` card, else a baseline Strike / Guard
+  ids = ids.slice();
+  FIGHT_GRANTS.forEach(f => { if (!CARDS[f.card] || !checkCond(f.cond, c)) return; const overs = [].concat(f.over || []);
+    let i = ids.findIndex((x, j) => overs.includes(x) && !(c.deck[j] || {}).item); if (i < 0) i = ids.findIndex((x, j) => (x === "Strike" || x === "Guard") && !(c.deck[j] || {}).item);
     if (i >= 0) ids[i] = f.card; });
   return ids;
 }
 const packCards = c => Object.keys(c.items || {}).filter(k => ITEMS[k] && ITEMS[k].cardId && c.items[k] > 0).map(k => ITEMS[k].cardId);
-function combatIds(c, me) { return mentalFlips(c, deckIds(c)).concat(me ? packCards(c) : []); }
+function combatIds(c, me) { return grantIds(c, deckIds(c)).concat(me ? packCards(c) : []); }

@@ -79,6 +79,35 @@ function measurements(c) {
   rows.push(["Mouth / throat", `takes ${unitLen(holeCapAbs(c, "mouth"))} across`]);
   return rows;
 }
+// Lower-body plan (docs/BODY_SYSTEM.md "Body plans"): c.plan is an optional override (fx { k: "plan", to }, optional hours).
+// Else the lowerBody part's `plan`, else a legacy "taur" tag, else biped. Duration is optional and nothing else depends on it.
+function planExpire(c) { if (c && c.planUntil != null && state && state.clock >= c.planUntil) { delete c.plan; delete c.planUntil; } }
+function lowerPlan(c) {
+  const p = c && c.parts && PARTS.lowerBody && PARTS.lowerBody[c.parts.lowerBody];
+  if (p && p.plan && BODY_PLANS[p.plan]) return p.plan;
+  if (p && (p.tags || []).includes("taur")) return "taur";
+  return "biped";
+}
+function planOf(c) {
+  if (!c) return "biped";
+  planExpire(c);
+  return (c.plan && BODY_PLANS[c.plan]) ? c.plan : lowerPlan(c);
+}
+function planFlagsOf(c) {
+  const pl = planOf(c), p = c && c.parts && PARTS.lowerBody && PARTS.lowerBody[c.parts.lowerBody], s = new Set((BODY_PLANS[pl] && BODY_PLANS[pl].flags) || []);
+  ((p && p.planFlags) || []).forEach(f => s.add(f));
+  ((p && p.notPlanFlags) || []).forEach(f => s.delete(f));
+  return s;
+}
+const hasPlanFlag = (c, f) => { const s = planFlagsOf(c); return s.has(f) || (f === "noSit" && s.has("awkwardSit")) || (f === "awkwardSit" && s.has("noSit")); };
+const canUseHands = c => !hasPlanFlag(c, "noHands") || hasPlanFlag(c, "grip");   // feral monkey keeps grip: simple use and holding still work
+function setPlan(c, to, hours) {
+  if (!c || !BODY_PLANS[to]) return false;
+  c.plan = to;
+  if (hours) c.planUntil = (state && state.clock || 0) + hours; else delete c.planUntil;
+  if (c === (state && state.player)) gearSweep(c);
+  return true;
+}
 function derive(c) {
   const tags = new Set(), passives = [], cards = [], species = {};
   let heightMod = 0, hpMod = 0, nonhuman = 0;
@@ -107,7 +136,11 @@ function derive(c) {
   const height = c.height + heightMod;
   if (tags.has("taur") || height >= 195) tags.add("large");
   if (height < 155) tags.add("small");
+  if (c.preg && PREGNANCY[c.preg.kind]) { tags.add("pregnant"); tags.add(c.preg.kind === "eggs" ? "eggs" : "live_preg"); }   // [if pregnant] (either kind) [if eggs]
+  const pl = planOf(c);
+  tags.add(pl); planFlagsOf(c).forEach(f => tags.add(f));
   if (tags.has("taur") && ((c.body.weight || 0) >= 50 || height >= 210)) tags.add("slow");   // a heavy taur body: local moves take time (a part may also carry the "slow" tag)
+  if (pl === "feral" && ((c.body.weight || 0) >= 50 || height >= 210)) tags.add("slow");   // a heavy feral body, same hook
   if (height < TINY_CM) tags.add("tiny");   // under 4'0": cannot reach things set at hip height for an average person (the Gloryhole)
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {}, big = biggestCock(c), cl = big ? big.len : 0, bust = bustSize(c);
@@ -123,7 +156,7 @@ function derive(c) {
   });
   Object.keys(species).forEach(sp => { if (sp !== "human" && species[sp] >= ATTUNE_PARTS) passives.push({ id: "attuned_" + sp, source: "attunement", text: `Attuned to the ${SPECIES_LABEL[sp]}: your ${sp} transformation cards add double pressure.`, mods: {} }); });
   const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
-  return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus + LEVEL_HP * ((c.level || 1) - 1), bodyType: tags.has("taur") ? "taur" : "biped" };
+  return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus + LEVEL_HP * ((c.level || 1) - 1), bodyType: pl };
 }
 // Mental as a fight sees it: the working copy while a fight is on (the erosion is temporary), else the creature's own.
 function mentalOf(c) { const cb = state && state.combat; if (cb && cb.me && c === state.player) return cb.me.mental; if (cb && cb.enemy && c === cb.body) return cb.enemy.mental; return c.mental; }
@@ -276,8 +309,26 @@ function checkCond(k, c) {
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
-  if (k.flag && !(state.flags || {})[k.flag]) return false;
-  if (k.notFlag && arr(k.notFlag).some(f => (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
+  if (k.bounty) { const x = k.bounty, bid = x.id || bountyCur(); if (!bid || !bountyIs(bid, x.state || "active")) return false; }   // (id omitted: the current contract) { bounty: { id, state: "open" | "active" | "done" | "turnin" | "bribe" | "release" | [..] } }
+  if (k.bountyOutcome && !bountyOutcomeDef(bountyCur(), k.bountyOutcome)) return false;   // { bountyOutcome: "bribe" }: the current contract allows that outcome
+  if (k.waters != null && ![].concat(k.waters).includes(watersNow())) return false;   // { waters: "inner" | "outer" | "distant" | [..] }: the open water you are sailing or anchored in (voyage or a sea zone); false ashore
+  if (k.pregnant != null) { const pr = c.preg && PREGNANCY[c.preg.kind] ? c.preg : null, w = k.pregnant; if (!(w === true ? !!pr : w === false ? !pr : !!pr && pr.kind === w)) return false; }   // { pregnant: true } any kind; "eggs" / "live" a kind; false: not
+  if (k.eggs != null && !!(c.preg && c.preg.kind === "eggs") !== !!k.eggs) return false;   // { eggs: true }
+  if (k.nights) { const n = ((state.nights || {})[k.nights.id] || {}).n || 0; if ((k.nights.gte != null && n < k.nights.gte) || (k.nights.gt != null && n <= k.nights.gt) || (k.nights.lt != null && n >= k.nights.lt) || (k.nights.eq != null && n !== k.nights.eq)) return false; }   // { nights: { id, gte | gt | lt | eq } }
+  if (k.nightsDone) { const x = (state.nights || {})[k.nightsDone]; if (!(x && x.goal != null && x.n >= x.goal)) return false; }   // { nightsDone: id }: the counter has reached its rolled goal
+  if (k.thief && !(typeof k.thief === "string" ? (state.thieves || {})[k.thief] : curThief())) return false;   // { thief: "en_gift" } a thief wears your old body in that slot; true: any
+  if (k.extraChoices && !extraChoicesShown(k.extraChoices)) return false;   // { extraChoices: "svc_uncurse" }: a choice added with FS.sceneChoice would show there
+  if (k.plan && planOf(c) !== k.plan) return false;   // { plan: "naga" }
+  if (k.planFlag && !arr(k.planFlag).every(f => hasPlanFlag(c, f))) return false;   // { planFlag: "noHands" }
+  if (k.understands) {   // { understands: "panda" }: true if you are not speaking that tongue, or the NPC lists it on understands
+    const lang = k.understands, speaking = mainSpecies(c) === lang;
+    if (speaking) { const n = k.npc || (typeof curScope === "function" && curScope().npc) || (state.talk && state.talk.npc); const d = n && typeof npcDef === "function" && npcDef(n); if (!(d && (d.understands || []).includes(lang))) return false; }
+  }
+  if (k.flag) {   // story flags, or a reserved plan-flag name (noPants, noHands, grip, ...)
+    if (PLAN_FLAG_SET.has(k.flag)) { if (!hasPlanFlag(c, k.flag)) return false; }
+    else if (!(state.flags || {})[k.flag]) return false;
+  }
+  if (k.notFlag && arr(k.notFlag).some(f => PLAN_FLAG_SET.has(f) ? hasPlanFlag(c, f) : (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
   if (k.mainSpecies && !arr(k.mainSpecies).includes(mainSpecies(c))) return false;   // the species most of the body is (speech voices)
   if (k.shipReported != null && !!(state.shipRecoverAt) !== !!k.shipReported) return false;   // the stolen ship is reported (the Crown is bringing it in)

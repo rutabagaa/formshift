@@ -31,7 +31,8 @@ function explore() {   // costs EXPLORE_HOURS; EXPLORE_FIND chance to find one (
 function directTargets() {
   const I = ISLANDS[state.loc], cur = I.areas[state.area], out = [];
   Object.keys(I.areas).forEach(a => { const A = I.areas[a]; if (a === state.area) return;
-    if ((A.landmark && isFound(state.loc, a)) || (cur && cur.landmark && (a === I.dock || A.hub))) out.push({ id: a, h: A.travelH != null ? A.travelH : LANDMARK_TRAVEL_H, direct: true }); });
+    if ((A.landmark && isFound(state.loc, a)) || (cur && cur.landmark && (a === I.dock || A.hub))) out.push({ id: a, h: A.travelH != null ? A.travelH : I.travel === "trek" ? TREK.h : LANDMARK_TRAVEL_H, direct: true, trek: I.travel === "trek" });
+    else if (A.air && checkCond(A.air.cond)) out.push({ id: a, h: A.air.h != null ? A.air.h : 1, direct: true, air: true }); });   // air: a sea-plane / paid pilot route to this zone from anywhere
   return out;
 }
 // ---- ambient flavour: short lines for a quiet moment (waiting, resting, an empty table, a failed explore). Area field flavour, then the island's. Entry: "text" or { text, tod, weather, cond }.

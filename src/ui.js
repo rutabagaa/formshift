@@ -57,7 +57,7 @@ function whereHtml() {
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
   if (state.aboard) return `<b>${US.yourShip}</b> &middot; ${US.dockedAt} ${esc(I.name)}<br>${esc(prose(SHIP.desc))}`;
   const dg = dangerText(I.areas[state.area]);
-  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(I.areas[state.area].danger)}">${esc(dg)}</span>` : ""}<br>${lore(esc(I.desc))}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
+  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(dangerLevel(I.areas[state.area]))}">${esc(dg)}</span>` : ""}<br>${lore(esc(I.desc))}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
 }
 function renderSheet() {
   if (isPc98()) return sheetPc98();

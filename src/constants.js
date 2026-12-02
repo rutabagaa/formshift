@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 41;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 42;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -184,8 +184,9 @@ const MUT_GAIN = 0.12, MUT_TICK = 0.04, MUT_BREAK = 0.35;
 const MUT_COPY_MAX = 1;   // a mutation never adds a card the deck already holds this many of
 const CARD_CLEANSE_COST = 15;   // the healer, per mutated card (a lock accessory's cards can't be cleansed while it is worn)
 const GEAR_SKILL_COST = 20;     // the Port Perryn gunsmith: change which card from its pool an item gives
-// Temporary combat flips from Mental (never stored; they end with the fight): the card takes `over`, else a baseline Strike / Guard.
-const MENTAL_FLIPS = [{ card: "Cold Logic", cond: { mentalGte: 70 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 30 }, over: "Focus" }, { card: "Intrusive Thought", cond: { mentalLt: 15 }, over: "Focus" }];
+// Fight-only granted cards (FS.grant, content/cards/grants.js): never stored, they end with the fight. While `cond` holds the card takes a `over` card (id or list), else a baseline
+// Strike / Guard. Re-checked after every card, so they come and go as Mental, Lust, curses and parts change. `src` is the label shown on the card. Docs: docs/COMBAT.md.
+const FIGHT_GRANTS = [];
 const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, rare TF cards, Corruption, Mental)
   { card: "Swipe", cond: { tag: "clawed" } }, { card: "Stomp", cond: { tag: "hooved" } },
   // Species attack / utility: unlocked by part count (not only mainSpecies). These must not add pressure.
@@ -296,7 +297,65 @@ const START_ISLAND = "perryn";
 const START_GEAR = ["pistol", "travel_clothes", "travel_trousers", "smallclothes"];
 // Clothing slots (item equip.slot: upper, lower, under, or acc = the first free accessory slot). Mudge's body sheds them (trait strips).
 const CLOTH_SLOTS = ["upper", "lower", "under", "acc1", "acc2", "acc3"];   // gear a new run starts with, equipped
-const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
+// Lower-body plans (docs/BODY_SYSTEM.md "Body plans"): one field, biped | taur | naga | feral.
+// The plan comes from the lowerBody part's `plan` (and a legacy "taur" tag), or from fx { k: "plan", to }.
+// Flags are the playable restrictions; a part may add planFlags (e.g. grip) or drop some with notPlanFlags.
+const BODY_PLANS = {
+  biped: { flags: [] },
+  taur:  { flags: ["noPants", "noBoots", "awkwardSit", "noClimb", "quadruped", "noSwimFast"] },
+  naga:  { flags: ["noPants", "noBoots", "awkwardSit", "noClimb", "slither", "swimFast"] },
+  feral: { flags: ["noPants", "noBoots", "awkwardSit", "noHands", "noClimb", "quadruped", "noSwimFast"] }
+};
+const PLAN_IDS = Object.keys(BODY_PLANS);
+const PLAN_FLAGS = ["noPants", "noBoots", "noSit", "awkwardSit", "noHands", "grip", "noClimb", "noSwimFast", "swimFast", "quadruped", "slither"];
+const PLAN_FLAG_SET = new Set(PLAN_FLAGS);
+// Swap scenarios (thief slots) used by content, besides enemy ids and stocks_<npc>: en_gift (En's Gift), merrin_trick (Merrin), kind_wreck (Rhess). Lint accepts these in canSwap / swap fx.
+const SWAP_SCENARIOS = ["en_gift", "merrin_trick", "kind_wreck"];
+// Pregnancy (docs/BODY_SYSTEM.md "Pregnancy"): c.preg = { kind: "live" | "eggs", by, hours, stage } lives on the BODY (a swap key), so it travels with the body.
+// hours = how long the timeline runs (PLACEHOLDER numbers). stages: `at` = fraction of the timeline; `belly` = the [belly] tag while in that stage; `look` = a Look line; `log` = shown once on entering the stage
+// (your own body only). `scene` = the placeholder event fired when the timeline ends (your own body: queued; a stolen body: th.flags.pregDone = kind). Stage belly / look / log filled by Writer (swap drafts).
+const PREGNANCY = {
+  live: { hours: 336, scene: "preg_birth", stages: [
+    { at: 0, id: "early", belly: "a small, tight roundness",
+      look: "There is [belly] low on you, easy to miss until your [hand] finds it.",
+      log: "" },
+    { at: 0.3, id: "showing", belly: "a rounded belly",
+      look: "You carry [belly] now, warm and plain to see. [if tailed]Your [tail] has learned to make room for it.[/if] [if winged]Your [wings] sit a little higher when you stand.[/if]",
+      log: "Your belly has begun to show, a soft curve you cannot quite hide." },
+    { at: 0.6, id: "round", belly: "a heavy, round belly",
+      look: "You sit with [belly] filling your lap, tight and restless, and something turns in it when you breathe. [if breasts]Your [chest] sits high and tender above it.[/if]",
+      log: "Your belly is heavy now, and something moves in it." },
+    { at: 0.85, id: "heavy", belly: "a very heavy belly",
+      look: "You carry [belly], hanging low and huge, and your [legs] stand a little apart to make room for it. You keep a [hand] under it when you walk. [if breasts]Your [chest] is full and sore against the top of it.[/if]",
+      log: "You are very near your time; your belly is low and heavy, and it will not be long." } ] },
+  eggs: { hours: 168, scene: "preg_lay", stages: [
+    { at: 0, id: "early", belly: "a small, tight roundness",
+      look: "There is [belly] low on you, a close, clustered weight rather than a single swell.",
+      log: "" },
+    { at: 0.4, id: "full", belly: "a belly full of eggs",
+      look: "You carry [belly], firm and smooth, and the shapes of them sit close together under your [hand]. [if tailed]Your [tail] rides a little high to clear the new curve.[/if] [if winged]Your [wings] shift when you stoop.[/if]",
+      log: "The eggs have grown; your belly is round and firm with them." },
+    { at: 0.8, id: "heavy", belly: "a belly heavy with eggs",
+      look: "You carry [belly], tight, low, packed and ready, and when you press gently with your [hands] you can feel each one. [if breasts]Your [chest] is tender above the weight of them.[/if]",
+      log: "The eggs are ready; you will have to lay them soon." } ] }
+};
+// OPEN OCEAN (docs/WORLD.md "Open ocean"): the "sea" island (content/islands/sea.js) has one zone per waters tier. THE one place that maps tiers, zones and islands:
+//   zone = the sea island's zone for that tier; islands = the islands TAGGED with the tier (list, or "*" = every island not named in another tier). A harbour sails out to the zone of its own island's tier;
+//   from a zone you sail to islands of that tier, or move to the next zone by its link (outer_reaches and distant_tides are locked by the boat upgrade flags on the zones). A voyage between islands is the higher of its two tiers.
+const WATERS = {
+  inner:   { zone: "inner_waters",  islands: ["perryn", "tsuzumi", "scalefall", "stangus"] },
+  outer:   { zone: "outer_reaches", islands: ["jungle", "desert"] },
+  distant: { zone: "distant_tides", islands: "*" }
+};
+const WATERS_ORDER = ["inner", "outer", "distant"];
+const SEA_ENTER_H = 2, SEA_ZONE_H = 4;   // hours: a harbour out to its sea zone; a sea zone to an island (placeholder numbers)
+const seaHours = (a, b) => ((a === "sea" || b === "sea") ? SEA_ZONE_H : 0) || SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
+// Bounties (src/bounty.js). Default outcome numbers (a FS.bounty `outcomes` entry overrides any of them): turnin pays `reward` and rep with the issuer; bribe pays a share of the reward and costs issuer rep,
+// gives rep with the target's side (`side`); release is free, costs issuer rep and gives side rep. PLACEHOLDER numbers.
+const BOUNTY_MAX_ACTIVE = 3;
+const BOUNTY_OUTCOMES = { turnin: { issuerRep: 5, sideRep: 0 }, bribe: { coinPct: 0.5, issuerRep: -3, sideRep: 2 }, release: { coinPct: 0, issuerRep: -2, sideRep: 3 } };
+const BOUNTY_POOL_DAYS = 5, BOUNTY_POOL_OPEN = 2;   // default refresh and how many a pool posts at a time
+const BOUNTY_DANGER_REWARD = { safe: 0.75, rough: 1, dangerous: 1.5 };   // a rolled reward is scaled by the last lead zone's danger
 
 
 
@@ -309,21 +368,22 @@ const RELIEVE = {
   where: {},   // per island: FS.relieveWhere (content/islands/*.js)
   cock: {}, pussy: {},   // per species: FS.species({ relieve }) (content/parts/*.js)
   extras: {
-    taur_cock: `[x]Being a taur makes this a problem. You can't reach your own cock, so you rear up against a tree, hooves scraping, and get a hand under your barrel. A hoof slips. You swear and keep going.[|]Being a taur makes this awkward, and you improvise with a tree and some balance, but you get there.[/x]`,
-    taur_pussy: `[x]Being a taur makes this a problem. Your hands can't reach, so you back up to a low branch and grind on it, hooves shuffling, tail flicked out of the way. It works.[|]Being a taur makes this awkward, and you improvise with a branch and some balance, but you get there.[/x]`,
+    taur_cock: `[x]Being a taur makes this a problem. You can't reach your own [sex], so you rear up against a tree, [feet] scraping, and get a [hand] under your barrel. A [foot] slips. You swear and keep going.[|]Being a taur makes this awkward, and you improvise with a tree and some balance, but you get there.[/x]`,
+    taur_pussy: `[x]Being a taur makes this a problem. Your [hands] can't reach, so you back up to a low branch and grind on it, [feet] shuffling[if tailed], [tail] flicked out of the way[/if]. It works.[|]Being a taur makes this awkward, and you improvise with a branch and some balance, but you get there.[/x]`,
     tail: `[x]Your [tail] curls up your thigh and joins in, pressing wherever it can reach.[|]Your [tail] flicks along with you.[/x]`,
     wings: `[x]Your [wings] flare out and shake. One wingtip drags down your side and you gasp.[|]Your [wings] twitch along with you.[/x]`,
-    bust: `[x]With your other hand you squeeze one of your [cup] cup breasts and roll the nipple under your thumb until it goes hard.[|]You give your chest some attention while you're at it.[/x]`,
-    flat: `[x]With your other hand you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
-    bigcock: `[x]It is [cockadj], and it takes both hands to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
-    smallcock: `[x]It is [cockadj], so there's not much to grip, but the head is sensitive and you tease it until your toes curl.[|]It's a small job and a sweet one.[/x]`,
-    bigballs: `[x]Your balls are the size of [ballobj] and heavy, and your hand is slick with precum by the time you squeeze them.[|]There's a lot of tension to work out.[/x]`,
-    deeppussy: `[x]Your pussy is [vdepth], so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
+    bust: `[x][if breasts]With your other [hand] you squeeze one of your [cup] cup breasts and roll a nipple until it goes hard.[/if][|]You give your chest some attention while you're at it.[/x]`,
+    flat: `[x]With your other [hand] you rub across your flat chest and pinch a nipple until you gasp.[|]You give your chest some attention while you're at it.[/x]`,
+    bigcock: `[x]It is [cockadj], and it takes both [hands] to do the job right, and the head still bumps your chin.[|]There's a lot of you to take care of.[/x]`,
+    smallcock: `[x]It is [cockadj], so there's not much to grip, but the head is sensitive and you tease it until you shiver.[|]It's a small job and a sweet one.[/x]`,
+    bigballs: `[x][if balls]Your [balls] are the size of [ballobj], and your [hand] is slick with precum by the time you squeeze them.[/if][|]There's a lot of tension to work out.[/x]`,
+    deeppussy: `[x]Your [pussy] is [vdepth], so you have to reach to find the spot. When you find it, you grab the ground.[|]It's a thorough job.[/x]`
   },
   climax: { cock: {}, pussy: {} },
+  climaxDefault: { cock: "You cum with a [sound], all over your [hand].", pussy: "You cum with a [sound], thighs clamped tight on your [hand]." },   // placeholder: used when the dominant species has no climax line
   after: [
     `You lie back and breathe. The edge is off.`,
-    `You wipe your hand on the grass and lie there until your legs work again.`,
+    `You wipe your [hand] on the grass and lie there until your legs work again.`,
     `You stay put a few minutes with your eyes shut. When you stand up your head is quiet.`
   ],
   nothing: `You're not wound up right now. You give yourself a quick touch anyway, and it's pleasant.`,
@@ -334,7 +394,7 @@ const RELIEVE = {
 // Body-aware; goes through prose(). The enemy's own loss scene follows.
 const TAKEOVER_LOSS = [
   `[x]You stopped reading your cards a while ago. Your hand is between your legs, [if cock]around your [cockadj] cock[/if][if pussy]rubbing at your wet pussy[/if], and your knees are already on the ground. You don't decide to finish. You just do.[|]Your hands move on their own, your knees give out, and you stop trying to fight.[/x]`,
-  `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you come, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
+  `[x]There is nothing in your head but the next stroke. You drop your weapon, sink to the floor, and work yourself in front of everyone[if taur], rump high and tail thrown aside[/if]. When you cum, you say thank you.[|]You drop everything, sink to the floor, and give in.[/x]`,
   `[x]Every card you draw is another hand on you. [if breasts]You squeeze your breasts and moan.[/if] [if cock]Your cock is leaking onto your wrist.[/if] [if pussy]Your thighs are slick.[/if] You can't tell where the fight ended. You just know you lost.[|]Everything in your head turns to one thing, and you stop fighting it.[/x]`
 ];
 
@@ -393,6 +453,12 @@ const STATUSES = {
 // ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.
 const NPC_TRACKS = { affection: { start: 0, min: -100, max: 100 }, lust: { start: 0, min: 0, max: 100 } };   // an NPC's own `affection` / `lust` fields override these
 const DANGER = { safe: { chance: 0, label: "Safe" }, rough: { chance: 0.25, label: "Rough" }, dangerous: { chance: 0.45, label: "Dangerous" } };   // sub-area danger: default encounter chance and label
+// ---- Island reach (docs/FORMATS.md "Islands and zones"). `range`: the tier an island needs (0 at the start; 1 after the first core upgrade, 2 after the second, 3 maxed). The upgrades are PLACEHOLDER flags a ship system will set.
+// `access`: [{ cond, why }] extra requirements (e.g. hull_reinforced for Scalefall). `travel`: "sail" (default), "trek" (zone links are treks), "plane" (needs the sea_plane flag). `noCharter`: no passage on other people's boats.
+const RANGE_FLAGS = ["core_upgrade_1", "core_upgrade_2", "core_upgrade_3"];
+const RANGE_WHY = "[placeholder: your ship's core cannot make that crossing yet]", PLANE_WHY = "[placeholder: that island is only reached by sea-plane]";
+const TREK = { h: 6, hp: 3, text: "[placeholder] The crossing is long and dry, and it takes it out of you." };   // a trek link: hours (unless the link sets them) and a small HP drain; later: fewer choices, stat drain
+const EXILE = { bounty: 1500, island: "glacea", area: "prison" };   // PLACEHOLDER threshold: a Crown bounty this big sends you to Glacea's prison instead of Perryn's cells
 const STAGE_RATCHET = true;   // true: NPC stages at or above 0 never drop once reached (only negative stages can take over); false: stages follow the value both ways
 const TALK_HOURS = 1;   // a conversation costs this many hours unless the conversation sets h
 // Speech filters rewrite the player's dialogue lines (the original is shown struck through). First match wins; a hand-written choice `alt` always beats them.
@@ -420,7 +486,10 @@ const SPEECH_FILTERS = [
   { id: "seal", cond: { mainSpecies: "seal" }, rule: "seal" },
   { id: "eel", cond: { mainSpecies: "eel" }, rule: "eel" },
   { id: "walrus", cond: { mainSpecies: "walrus" }, rule: "walrus" },
+  { id: "panda", cond: { mainSpecies: "panda", not: { understands: "panda" } }, rule: "panda" },   // panda form: a foreign tongue; skipped if the listener understands panda
   { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
 ];
-const SPECIES_NOISE = { canine: ["*wuff*", "*arf*"], rat: ["*squeak*", "*chitter*"], pig: ["*oink*", "*snort*"], bull: ["*snort*", "*mmrf*"], equine: ["*nicker*", "*whinny*"],
-  corvid: ["*caw*", "*krr*"], otter: ["*chirp*", "*squeak*"], seal: ["*arf*", "*orrk*"], eel: ["*hiss*", "*glub*"], walrus: ["*bellow*", "*hroo*"], stag: ["*snort*", "*bell*"], demon: ["*hss*"], _: ["*grr*", "*huff*"] };
+// Species noise blocks, one per species id (mainSpecies): speech = feral speech noises (dialogue.js), climax = what [sound] draws in relief / sex prose. `_` is the fallback for both.
+// Add or extend with FS.voice (content/parts/_voices.js); a species with no block uses `_`.
+const SPECIES_NOISE = { _: { speech: ["*grr*", "*huff*"], climax: ["gasp", "groan", "shudder", "moan"] } };
+const voiceOf = (sp, kind) => ((SPECIES_NOISE[sp] || {})[kind] || SPECIES_NOISE._[kind]);

@@ -22,17 +22,12 @@ FS.part("tail", "tanuki", { name: "ringed tail", noun: "tail", species: "tanuki"
     tf: `(placeholder) A thick, ringed tail grows out above your rump.` });
 
 // The tanuki cock type carries the ball swell trait (reusable: any FS.genitals / FS.organ cock may set `swell`; or fx organ balls op swell).
-// swell: { rate: bonus inches of ball size per hour (uncapped), reset: share of the bonus lost on a climax (default 1), settle: share of it made permanent first, stages: [{ at, text }] }
+// swell: { rate, reset, settle } — numbers only. Default stage lines live on US.swellStages (src/strings.js) so any species can carry the trait. Override with `stages` only if this type needs its own.
 FS.genitals("tanuki", {
-  m: ["tanuki cock", "cock", ["cock", "male", "tanuki"], `(placeholder) Your tanuki cock is [cockadj] and [girthadj][if balls], over [ballcount] [ballsadj] balls the size of [ballobj][/if].`],
+  m: ["tanuki cock", "cock", ["cock", "male", "tanuki"], `Your tanuki cock is [cockcolor], [cockadj] and [girthadj][if furred], set in a ruff of soft fur[/if].[if balls] Under it hang [ballcount] [ballsadj] balls the size of [ballobj], round and low-slung, and they swell with every hour you go unrelieved.[/if]`],
   f: ["tanuki pussy", "pussy", ["pussy", "female", "tanuki"], `(placeholder) Your tanuki pussy is a neat furred slit, [vdepth] and [vloose].`],
   cards: [],
-  swell: { rate: 0.012, reset: 1, settle: 0.1, stages: [
-    { at: 1, text: "(placeholder) Your balls feel fuller than they were: a little heavier, a little tighter." },
-    { at: 2.5, text: "(placeholder) Your balls have swollen noticeably; they sit low and heavy, and walking takes some care." },
-    { at: 4, text: "(placeholder) Your balls are swollen and tight, each the size of a fist, and every step makes them swing." },
-    { at: 6, text: "(placeholder) Your balls are huge and aching, too big to hide, pulling at you with every move." },
-    { at: 9, text: "(placeholder) Your balls are enormous, pinning you in place whenever you sit; they need to be emptied." } ] }
+  swell: { rate: 0.012, reset: 1, settle: 0.1 }   // stage prose is shared (US.swellStages in src/strings.js); override with `stages` only if this type needs its own
 });
 
 FS.species("tanuki", {
@@ -44,9 +39,15 @@ FS.species("tanuki", {
     parts: { head: "tanuki", covering: "tanuki", arms: "tanuki", lowerBody: "tanuki", tail: "tanuki", wings: "none" },
     desc: "(placeholder) Round, masked and mischievous. The balls swell (see docs/BODY_SYSTEM.md, Ball swell)." },
   relieve: {
-    cock: ["[x](placeholder) You take your tanuki cock in hand, [cockadj] and [girthadj], and work it until the tension eases.[|](placeholder) You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x](placeholder) You work your tanuki pussy with your fingers, [vdepth] and [vloose], until the tension eases.[|](placeholder) You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x](placeholder) You come with a shudder and a groan.[|](placeholder) You finish with a long breath out.[/x]",
-    climaxPussy: "[x](placeholder) You come with a shudder and a gasp.[|](placeholder) You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You plop down and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and work it with cheerful, thorough strokes.[if balls] Your [ballsadj] balls, the size of [ballobj], are round and tight with pressure, and you cup them in your other [hand] and squeeze.[/if][if swelling] They are swollen with pent-up weight, and every touch makes you chirrup.[/if][|]You plop down and take the edge off with cheerful strokes.[/x]",
+      "[x]You hum to yourself and stroke, round and comfortable, until your hips begin to rock.[if tailed] Your [tail] fluffs out behind you.[/if][if balls] Your [balls] shift heavily with each pull.[/if][|]You hum to yourself and take the edge off.[/x]"
+    ],
+    pussy: [
+      "[x]You lie back in a comfortable heap, slide your [hand] between your thighs, and work your [pussy], [vloose] and [vdepth], with cheerful, thorough care until you chirrup.[|]You lie back and take the edge off, humming.[/x]",
+      "[x]You giggle, then gasp, as your [hand] finds the right place, and you rub until your legs kick and your soft belly shakes.[|]You giggle and take care of yourself until the tension eases.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], spilling over your [hand][if swelling], and the weight in you drains out in long, thick pulses[/if].[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], and your whole round body shivers.[|]You finish with a long breath out.[/x]"
   }
 });

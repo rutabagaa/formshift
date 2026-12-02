@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", units: "imperial", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "organs", "capMods", "race", "goalOnce", "foeVariant", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "organs", "capMods", "race", "goalOnce", "foeVariant", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat", "preg"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -274,6 +274,19 @@ const MIGRATIONS = [
   { from: 40, note: "v0.24: NPC names stay hidden until learnName (rec.named / knownFlag); talking no longer reveals them. Existing conversations keep the names already seen.",
     run(s) {
       Object.keys(s.npcs || {}).forEach(id => { const r = s.npcs[id]; if (r && r.talks) r.named = true; });
+      return s; } },
+  { from: 41, note: "v0.25: kinks renamed (paws -> footpaws; gay / straight fixations -> fixate_same / fixate_opposite); areas became zones (old area ids map to the new ones through AREA_ALIAS); the placeholder core upgrades (island range) and the Scalefall hull follow what an old save had already reached",
+    run(s) {
+      const KR = { paws: "footpaws", gay: "fixate_same", straight: "fixate_opposite" }, kr = a => (a || []).map(k => KR[k] || k).filter((k, i, arr) => arr.indexOf(k) === i);
+      saveBodies(s).forEach(c => { if (c.kinks) c.kinks = kr(c.kinks); });
+      Object.keys(s.thieves || {}).forEach(k => { if (s.thieves[k].kinks) s.thieves[k].kinks = kr(s.thieves[k].kinks); });
+      const fix = k => { const [i, a] = String(k).split(":"); return a && AREA_ALIAS[i] && AREA_ALIAS[i][a] ? i + ":" + AREA_ALIAS[i][a] : k; };
+      ["found", "explored", "visited", "areaCards"].forEach(t => { const old = s[t] || {}, n = {}; Object.keys(old).forEach(k => { const f = fix(k); if (!(f in n) || f === k) n[f] = old[k]; }); s[t] = n; });
+      if (s.loc && s.area && AREA_ALIAS[s.loc] && AREA_ALIAS[s.loc][s.area]) s.area = AREA_ALIAS[s.loc][s.area];
+      s.hand = null;
+      const f = s.flags = s.flags || {};
+      if (f.found_jungle) f.core_upgrade_1 = true;   // the jungle is range 1: a save that already knew it keeps the way
+      if (f.scalefall_open) f.hull_reinforced = true;   // Scalefall needs a reinforced hull: a save that already knew the way has one
       return s; } },
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }

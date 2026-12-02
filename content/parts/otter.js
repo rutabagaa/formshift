@@ -23,7 +23,7 @@ FS.part("tail", "otter", { name: "otter tail", noun: "tail", species: "otter", t
     tf: `A thick, muscular tail grows out above your rump.` });
 
 FS.genitals("otter", {
-  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cockadj] and [girthadj], with balls the size of [ballobj] under it.`],
+  m: ["otter cock", "cock", ["cock", "male", "otter"], `Your otter cock slides out of its furry sheath when you are excited: [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj] balls the size of [ballobj] under it[/if].`],
   f: ["otter pussy", "pussy", ["pussy", "female", "otter"], `Your otter pussy is a damp slit in dark fur, [vdepth] and [vloose].`],
   cards: ["Charm"]
 });
@@ -37,9 +37,15 @@ FS.species("otter", {
             parts: { head: "otter", covering: "otter", arms: "otter", lowerBody: "otter", tail: "otter", wings: "none" },
             desc: "Sleek, wet and salty." },
   relieve: {
-    cock: ["[x]Your otter cock slides out of its sheath into your paw, the whole [cockadj] length of it, and you work it with quick, wet strokes.[|]You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x]You rub your damp otter pussy through the fur and slip two fingers in, [vdepth].[|]You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x]You come with a chirp, hips twitching, and the fur at your belly gets sticky.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a chirp, thighs shaking, soaking the fur.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You flop onto your back and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and work it with quick, wet strokes.[if cock:otter] It slides from its sheath, slick and eager.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], bounce with every pull.[/if][|]You take the edge off with a few quick strokes.[/x]",
+      "[x]You roll in the shallows, or the nearest thing to it, and stroke yourself in playful, splashing pulls, grinning at nothing.[if balls] Your [balls] hang slick and heavy.[/if][|]You take the edge off with a few quick strokes.[/x]"
+    ],
+    pussy: [
+      "[x]You rub your damp [pussy] through the sleek [covering] and slip in, [vloose] and [vdepth], twisting and giggling as you go.[|]You take the edge off with a few quick touches.[/x]",
+      "[x]You wriggle onto your belly and work yourself against your [hand], playful and unhurried, until you are soaked and squeaking.[|]You take the edge off with a few quick touches.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound], hips twitching, and your [covering] gets sticky.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], thighs shaking, soaking your [covering].[|]You finish with a long breath out.[/x]"
   }
 });

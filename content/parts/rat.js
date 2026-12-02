@@ -26,7 +26,7 @@ FS.part("tail", "rat", { name: "rat tail", noun: "tail", species: "rat", tags: [
       tf: `A tail pushes out at the base of your spine, scaled, bare, and eager to coil around the nearest thing. It finds your own leg. You pretend that didn't happen.`, passives: [], cards: [] });
 
 FS.genitals("rat", {
-  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, pink, ridged rat-cock slides out of its furry sheath when you're excited: the whole [cockadj] length of squirmy enthusiasm, [girthadj], glistening with a musky, clinging slick that makes everything it touches smell like you. Two [ballsadj] balls the size of [ballobj] ride behind it, twitchy and never, ever bored.`],
+  m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, ridged rat-cock slides out of its furry sheath when you're excited: the whole [cockadj] length of squirmy enthusiasm, [girthadj] and [cockcolor], glistening with a musky, clinging slick that makes everything it touches smell like you.[if balls] Behind it ride [ballcount] [ballsadj] balls the size of [ballobj], twitchy and never, ever bored.[/if]`],
   f: ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with a [vdepth], [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
   cards: ["Tempt"]
 });
@@ -38,11 +38,19 @@ FS.species("rat", {
   tfPriority: ["tail","head","covering","arms","lowerBody","horns","genitals"],
   form: { name: "Rat-morph", species: "rat",  height: 168, build: "wiry",
             parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
-            desc: "Small, quick and musky." },
+            organs: { breastRows: [{ size: 3 }, { size: 2 }, { size: 2 }] },
+            gender: { breastRows: 3 },
+            desc: "Small, quick and musky. Several breast rows by default." },
   relieve: {
-    cock: ["[x]Your rat-cock is the whole [cockadj] length of ridged, slick, twitching cock, and it jumps the moment you touch it. You work it fast and sloppy, [if tailed]tail lashing behind you, [/if]balls slapping your wrist.[|]You get things going quickly and finish quickly.[/x]","[x]You run your thumb up the underside of your rat-cock, over every ridge, and your whole body squirms. [if tailed]Your tail-tip flicks. [/if]You squeak, and keep going.[|]You work it out of your system in a fast, flustered rush.[/x]"],
-    pussy: ["[x]Your rat-pussy is hot, tight, and already slick. You push two fingers in and work them fast, [if tailed]tail curling, [/if]hips jerking, a [vdepth] tight channel clamping down on every thrust.[|]You get things going quickly and finish quickly.[/x]","[x]You reach down and your rat-pussy is soaked and twitching round your fingertips. You rub quick circles on your clit, [if tailed]tail lashing, [/if]and a thin whine builds in your throat until you bite your own knuckle to keep it down.[|]You work it out of your system in a fast, flustered rush.[/x]"],
-    climaxCock: "[x]You come with a squeak that echoes down the tunnel, jerking and spurting in sticky pulses.[|]You finish with a quick, high squeak.[/x]",
-    climaxPussy: "[x]You come with a squeak that echoes down the tunnel, soaking your hand, heels kicking.[|]You finish with a quick, high squeak.[/x]"
+    cock: [
+      "[x]You duck into a shadowed corner and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], twitching and eager, and work it fast and sloppy.[if cock:rat] Every ridge shivers under your touch, and you squirm.[/if][if tailed] Your [tail] lashes behind you.[/if][if balls] Your [balls] slap your wrist.[/if][|]You get things going quickly and finish quickly.[/x]",
+      "[x]You run your [hand] up the underside, over every ridge, and your whole body squirms.[if tailed] Your [tail] tip flicks.[/if] You squeak, and keep going, quicker, until your knees want to buckle.[if balls] Your [ballsadj] balls draw up tight.[/if][|]You work it out of your system in a fast, flustered rush.[/x]"
+    ],
+    pussy: [
+      "[x]You push into your [pussy], [vloose] and [vdepth], and work in fast, flustered strokes, hips jerking, until it is hot and slick.[if tailed] Your [tail] curls tight round your thigh.[/if][|]You get things going quickly and finish quickly.[/x]",
+      "[x]You rub quick, tight circles and a thin whine builds in your throat until you bite your own knuckle to keep it down.[if tailed] Your [tail] lashes behind you.[/if][|]You work it out of your system in a fast, flustered rush.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound] that echoes down the tunnel[if cock:rat], jerking and spurting in sticky pulses[/if].[|]You finish with a quick, high squeak.[/x]",
+    climaxPussy: "[x]You cum with a [sound] that echoes down the tunnel, soaking your [hand], heels kicking.[|]You finish with a quick, high squeak.[/x]"
   }
 });

@@ -13,7 +13,7 @@ FS.part("arms", "fennec", { name: "fennec paws", noun: "paws", species: "fennec"
     desc: `Your hands are small padded paws with neat black claws.`,
     tf: `Your hands shrink into small padded paws.` });
 
-FS.part("lowerBody", "fennec", { name: "fennec legs", noun: "legs", species: "fennec", tags: ["fennec", "biped"], heightMod: -10,
+FS.part("lowerBody", "fennec", { name: "fennec legs", noun: "legs", feet: "paws", species: "fennec", tags: ["fennec", "biped"], heightMod: -10,
     desc: `You stand on light legs that bend backward at the ankle, with padded feet.`,
     tf: `Your legs go light and your feet pad out.`,
     passives: [{ id: "fleet", text: "Fleet: +1 block at the start of each turn.", mods: { startBlock: 1 } }] });
@@ -40,9 +40,15 @@ FS.species("fennec", {
             parts: { head: "fennec", covering: "fennec", arms: "fennec", lowerBody: "fennec", tail: "fennec", wings: "none" },
             desc: "Small, quick and big-eared." },
   relieve: {
-    cock: ["[x]Your fennec cock slides out of its sheath into your paw, the whole [cockadj] length of it, with the knot swelling at the base. You stroke it quick and hard.[|]You take the edge off with a few quick strokes.[/x]"],
-    pussy: ["[x]You rub your small fennec pussy and slip a finger in, then two.[|]You take the edge off with a few quick touches.[/x]"],
-    climaxCock: "[x]You come with a yip, knot swollen, spurting in pulses.[|]You finish with a long breath out.[/x]",
-    climaxPussy: "[x]You come with a yip, clenching hard, ears flat.[|]You finish with a long breath out.[/x]"
+    cock: [
+      "[x]You curl up small and take your [cock] in your [hand:adj] [hand], [cockadj] and [girthadj], and stroke it quick and light while your big ears twitch with every pull.[if cock:fennec] It slips from its sheath, and the knot swells at the base.[/if][if balls] Your [ballsadj] balls, the size of [ballobj], tighten against you.[/if][|]You curl up small and take the edge off with a few quick strokes.[/x]",
+      "[x]You tease yourself in short, greedy bursts, hips wriggling, ears flattening whenever you slow down.[if cock:fennec] The knot swells as you squeeze, and you whine at how tight it feels.[/if][if balls] Your [balls] tuck up warm against you.[/if][|]You tease yourself in short bursts until the pressure eases.[/x]"
+    ],
+    pussy: [
+      "[x]You ease your [hand] between your thighs, over the [covering:adj] [covering], and find yourself soft and wet. You slip into your small, [vloose] [pussy], [vdepth], and your ears flick with every touch.[|]You ease your [hand] down and take the edge off gently.[/x]",
+      "[x]You rub slow, slippery circles until your [pussy] clenches and your legs start to shake, and you bite back a whine so that no one wanders over to look.[|]You rub slow circles until the tension eases.[/x]"
+    ],
+    climaxCock: "[x]You cum with a [sound][if cock:fennec], knot swollen, spurting in pulses[/if], your ears pinned flat.[|]You finish with a long breath out.[/x]",
+    climaxPussy: "[x]You cum with a [sound], clenching hard, your ears pinned flat.[|]You finish with a long breath out.[/x]"
   }
 });

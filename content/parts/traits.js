@@ -27,10 +27,10 @@ FS.trait("slob", { name: "slob", stats: { charm: -5 }, desc: `Clothes never stay
 // Dimorphic species traits (docs/BODY_SYSTEM.md "Dimorphism is trait-driven"): granted or removed by a goal step, an item or an event
 // ({ k: "trait" | "untrait", id }), never auto-picked from presentation. Each carries femMod; Appearance uses desc, the grant line is tf.
 FS.trait("lion_mane", { name: "lion's mane", femMod: -45, tags: ["maned", "lion"],
-  desc: `(placeholder) A thick, dark mane frames your face and runs down your neck and shoulders.`,
-  tf: `(placeholder) A thick mane spills down your neck and shoulders.`,
-  untf: `(placeholder) The mane thins and falls away.` });
+  desc: `A thick, dark mane frames your [face] and spills down your neck and shoulders. It is a heavy, masculine thing, and it leads the reading of you: whatever else is true of this body, you come across as [presentationadj].`,
+  tf: `Hair pushes thick and dark along your neck and shoulders, filling out into a full mane.`,
+  untf: `The mane thins, comes away in your hands, and is gone, leaving your neck bare.` });
 FS.trait("horse_mane", { name: "stallion's crest", femMod: -20, tags: ["maned", "horse"],
-  desc: `(placeholder) A thick crest of mane runs down a muscled neck.`,
-  tf: `(placeholder) A heavy mane crests down your neck.`,
-  untf: `(placeholder) The crest of mane thins and falls away.` });
+  desc: `A thick crest of mane runs down your neck from just above your [face]. It has a stallion's weight to it, and it leans the reading of you toward the masculine; as you are, you come across as [presentationadj].`,
+  tf: `Hair thickens along the crest of your neck and falls in a heavy mane.`,
+  untf: `The crest of mane thins and falls away, leaving your neck bare.` });

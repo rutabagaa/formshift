@@ -17,6 +17,8 @@ FS.sea({ name: "At sea", desc: `Open water; [if night]the stars are out in their
     { enemy: "walrus_bull", w: 1, escape: { text: "Row past his spit", cond: { anyOf: [{ statGte: { might: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 5 }] } }
   ] } });
 
-FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9, "perryn-jungle": 14, "stangus-jungle": 12, "tsuzumi-jungle": 12, "scalefall-jungle": 10 });
+FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9, "perryn-jungle": 14, "stangus-jungle": 12, "tsuzumi-jungle": 12, "scalefall-jungle": 10,
+    // Zone skeleton islands (placeholder hours; any pair not listed sails in the default 8):
+    "scalefall-cavalier_wreck": 3, "perryn-cavalier_wreck": 14, "perryn-desert": 16, "stangus-desert": 14, "tsuzumi-desert": 13, "scalefall-desert": 11, "jungle-desert": 8, "perryn-glacea": 18, "perryn-erdwyl": 16, "perryn-kirr_vashah": 20, "perryn-pencreak": 24 });
 
-FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yourself.");
+FS.relieveWhere("sea", "You find a corner of the boat and get your [hand] on yourself.");

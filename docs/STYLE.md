@@ -21,8 +21,10 @@ Do:
 - Keep sentences short to medium. Vary length by feel, not by formula.
 - Second person, present tense for scenes the player is in.
 - Be explicit when the scene is sexual: use body words ("cock", "pussy", "ass", "cum") and say what goes where.
+- For the climax verb, always write "cum", "cums", "cumming", or "cummed" ("You cum with a groan", "when he cums", "keep from cumming"). Never use "come", "comes", "coming", or "came" for orgasm. The ordinary verb is unchanged ("come here", "comes back", "when you come round").
 
 Do not:
+- Use "come" as the climax verb. Write "cum" (see above). Leave the ordinary verb alone.
 - Explain the joke, wink at the reader, or comment on the scene as a narrator.
 - Close a paragraph on a quip or a rhetorical flourish.
 - Pad with hedged similes ("something like", "almost as if", "a bit like").

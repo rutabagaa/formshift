@@ -51,6 +51,8 @@ function condTrue(name, c, first, th) {
       if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
       return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
     if (p[0] === "wants") return npcWants(p.length >= 2 ? p[1] : curScope().npc);   // [if wants] / [if wants:<npc>]: that NPC is into you (npc field attracted)
+    if (p[0] === "plan" && p.length >= 2) return planOf(c) === last;   // [if plan:naga]
+    if (p[0] === "planflag" && p.length >= 2) return hasPlanFlag(c, last);   // [if planflag:noHands]
     if (p[0] === "flag" && p.length >= 3) return !!state && String(state.flags[p[1]]) === p[2];   // [if flag:<flag>:<value>] (e.g. flag:retriever_gave:cock)
     if (p[0] === "flag" && p.length >= 2) return !!(state && state.flags[last]);   // [if flag:<flag>] (e.g. tam_funded, tam_gift)
     if (p[0] === "wanted") return isWanted(p.length >= 2 ? last : "crown");   // [if wanted] / [if wanted:<faction>]: a bounty on this body, and you still match the poster
@@ -75,11 +77,43 @@ function condTrue(name, c, first, th) {
   if (["morning", "afternoon", "evening", "night"].includes(name)) return todNow() === name;
   return hasTag(c, name);
 }
-const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
+const SCALED_SPECIES = ["reptile", "dragon", "kobold", "naga"];
 // The species most of this body is (the highest-weighted species in derive(); "human" when nothing else is).
 function mainSpecies(c) { const d = derive(c), keys = Object.keys(d.species || {}).sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1)); return d.nonhuman && keys.length ? keys[0] : (keys[0] || "human"); }
 // Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
 const proseRand = () => Math.random();
+// ---- Part words (docs/BODY_SYSTEM.md "Part words"): [covering:adj] [covering:word] [face:adj] [hand:word] ... draw from the part's FLAGS (FS.flag word pools), its colour and size word,
+// and any species `words: { adj: [], word: [] }` on the part. A pick is locked per prose() call (`locks`); an empty pool falls back (adj: nothing, word: the plain noun).
+const SLOT_TAG = { face: "head", covering: "covering", hands: "arms", hand: "arms", legs: "lowerBody", foot: "lowerBody", feet: "lowerBody", tail: "tail", wings: "wings", horns: "horns", chest: "chest", ass: "ass" };
+const singularNoun = n => /hooves$/.test(n) ? n.replace(/hooves$/, "hoof") : n === "feet" ? "foot" : n.replace(/s$/, "");
+function flagsOf(slot, id) { const d = PARTS[slot] && PARTS[slot][id]; return d ? [...new Set([].concat(d.flags || [], PART_FLAGS[slot + ":" + id] || []))] : []; }
+function feetNoun(c) {   // plural: the lowerBody part's own `feet`, else from its flags, else "feet" (naga / slither: "coils", so [feet] never breaks)
+  const id = partOf(c, "lowerBody"), lp = PARTS.lowerBody[id] || {}, f = flagsOf("lowerBody", id);
+  if (lp.feet) return lp.feet;
+  if ((typeof hasPlanFlag === "function" && hasPlanFlag(c, "slither")) || (typeof planOf === "function" && planOf(c) === "naga")) return "coils";
+  return f.includes("hoofed") ? "hooves" : f.includes("taloned") ? "talons" : f.includes("pawed") ? "paws" : "feet";
+}
+const handNoun = c => { const p = PARTS.arms[partOf(c, "arms")] || {}; return p.hand || singularNoun(p.noun || "hands"); };
+const footNoun = c => { const p = PARTS.lowerBody[partOf(c, "lowerBody")] || {}; return p.foot || singularNoun(feetNoun(c)); };
+function partNoun(c, tag, slot, d) { return tag === "hand" ? handNoun(c) : tag === "foot" ? footNoun(c) : tag === "feet" ? feetNoun(c) : d.noun || tag; }
+function partAdjs(c, slot, id, d) {
+  const fl = flagsOf(slot, id), out = []; fl.forEach(f => out.push(...((FLAGS[f] || {}).adj || []))); out.push(...((d.words || {}).adj || []));
+  if (slot === "covering") { const col = colorOf(c, fl.some(f => f === "furred" || f === "feathered") ? "fur" : "skin"); if (col) out.push(col); }
+  if (slot === "chest" && bustSize(c) > 0) out.push(adjFor("bust", bustSize(c)));
+  if (slot === "ass") out.push(adjFor("ass", c.body.ass));
+  return out.filter(Boolean);
+}
+function partWord(c, tag, kind, locks) {   // null: not a part tag (leave the text alone)
+  const slot = SLOT_TAG[tag]; if (!slot || !c || !c.body) return null; const key = tag + ":" + kind; if (key in locks) return locks[key];
+  const id = partOf(c, slot), d = (PARTS[slot] || {})[id] || {}, one = a => a[Math.floor(proseRand() * a.length)], adjs = partAdjs(c, slot, id, d); let v = "";
+  if (kind === "adj") v = adjs.length ? one(adjs) : "";
+  else {
+    const noun = partNoun(c, tag, slot, d), single = tag === "hand" || tag === "foot", fl = flagsOf(slot, id);
+    const alts = single ? [] : fl.reduce((a, f) => a.concat(((FLAGS[f] || {}).nouns || {})[slot] || []), []), base = one([noun].concat(alts));
+    v = one([base].concat(adjs.length ? [one(adjs) + " " + base] : [], single ? [] : (d.words || {}).word || []));
+  }
+  return (locks[key] = v);
+}
 // One pass over the tag language, innermost first, with a stack so [x], [if] and [pick] nest in any order.
 // [x]a[|]b[/x]  [if cond]a[else]b[/if]  [pick]a[|]b[|]c[/pick]. A tag that does not match its opener is left as plain text.
 function proseTags(s, c, first, th) {
@@ -120,17 +154,23 @@ function bodyWords(c) {
     ballcount: ballsOf(c) ? countWord(ballsOf(c).count || 2) : "", balls: ballsOf(c) ? `${adjFor("ball", ballOf(c))} balls` : "",
     cock: cn, cocks: cocksList(c), cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
     sex: k ? (organDef("cock", k.type) || {}).noun || "cock" : P ? (organDef("pussy", P.type) || {}).noun || "pussy" : "groin" };
+  w.belly = (pregStage(c) || {}).belly || "";   // [belly]: the pregnancy stage's belly phrase (PREGNANCY in constants.js); empty when not pregnant
   w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.vdepth = w.depthadj;
   COLOR_KEYS.forEach(x => { w[x.replace(/s$/, "") + "color"] = colorOf(c, x); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
   return w;
 }
 const npcBodyWords = id => { const b = id && npcDef(id) ? npcBody(id) : null; return b ? bodyWords(b) : {}; };
 // ctx: { c: the creature (default you), pro, id: a text id for [if first] (scene:<id>, area:<island>:<area>, arrive:<island>); the id is marked seen after the render }
+// Indefinite article: "a" or "an" plus the phrase, by the first letter (vowel → an). [a:ice bear cock] → "an ice bear cock"; [A:...] capitalises the article.
+const article = (s, cap) => { s = String(s || "").trim(); if (!s) return s; const a = /^[aeiou]/i.test(s) ? "an" : "a"; return (cap ? a[0].toUpperCase() + a.slice(1) : a) + " " + s; };
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
   const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
   const th = thiefFor(ctx.scenario);   // [thief] tags and [if thief:..] read this thief: ctx.scenario, else the scene's, else the current one
   let out = proseTags(String(s), c, first, th);
+  const locks = {};   // part-word picks lock for this whole call: two [covering:adj] read the same
+  out = out.replace(/(\b[Aa] )?\[(\w+):(adj|word)\]( ?)/g, (m, art, t, kind, sp) => { const lw = t.toLowerCase(), v = partWord(c, lw, kind, locks); if (v === null) return m;
+    const w = v && lw !== t ? v[0].toUpperCase() + v.slice(1) : v; return (art ? art[0] + (/^[aeiou]/i.test(w) ? "n" : "") + " " : "") + w + (w ? sp : ""); });
   if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
   const num = bodyWords(c);
   num.npcsize = ((m) => (m ? m.cat : ""))(c === (state && state.player) && curScope().npc ? npcMods(curScope().npc) : null);
@@ -145,6 +185,8 @@ function prose(s, ctx) {
     { const v = npcVals(cv); ["he", "him", "his", "hers", "himself"].forEach(k => { num["stocks" + k] = cv ? v["npc" + k] : ""; }); }   // [stockshe] [stockshim] [stockshis] [stockshers] [stockshimself] (capitalised: [Stockshe])
     num.wantedname = perceivedName(state.player);   // the name on your poster: the same as [name]
     num.sentenceleft = state.sentence ? String(Math.max(0, Math.ceil(state.sentence.until - state.clock))) : "0"; num.impoundfee = String(IMPOUND_FEE); num.shipreportfee = String(SHIP_REPORT_FEE); }   // bounty, the stocks, sentences
+  if (state) { const bc = bountyCur(), B = bc && bountyDef(bc);   // [btarget] [btitle] [breward] [bissuer] [bposter] [blead]: the current bounty contract (fx bountyCur / the board)
+    num.btarget = B ? bountyTargetName(B) : ""; num.btitle = B ? bountyTitle(bc) : ""; num.breward = B ? String(B.reward || 0) : ""; num.bissuer = B ? (FACTIONS[B.issuer] || B.issuer || "") : ""; num.bposter = B && /\[bposter\]/.test(out) ? prose(B.poster || "") : ""; num.blead = B && /\[blead\]/.test(out) ? (bountyHint(bc) || "") : ""; }   // only when used: they run prose() themselves
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
@@ -160,6 +202,10 @@ function prose(s, ctx) {
     if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(curScope().npc, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }   // what you carry that triggered the NPC's prejudice (empty if none)
     else if (/^(npc(name|he|him|his|hers|himself)|liketag|disliketag)$/.test(lower)) v = npcVals(curScope().npc)[lower];   // the scene's NPC
     else if (pro[lower]) v = pro[lower];
+    else if (lower === "feet") v = feetNoun(c);   // plural: the part's own `feet`, else from its flags (hoofed, taloned, pawed), else "feet"
+    else if (lower === "hand") v = handNoun(c);   // singular of the arms noun (paw, hand, claw); [hands] is the plural
+    else if (lower === "foot") v = footNoun(c);
+    else if (lower === "sound") v = voiceOf(mainSpecies(c), "climax")[Math.floor(proseRand() * voiceOf(mainSpecies(c), "climax").length)];   // a climax noise from the dominant species (SPECIES_NOISE), generic fallback
     else if (nouns[t]) v = PARTS[nouns[t]][partOf(c, nouns[t])].noun;
     else if (/^npc/.test(lower) && npcBodyWords(curScope().npc)[lower.slice(3)] !== undefined) v = npcBodyWords(curScope().npc)[lower.slice(3)];   // [npccockadj] [npccup] [npcbuild] ...: the scene NPC's body, same words as yours
     else if (t === "height") v = c.body ? sizeOf(c).id : "";   // a size WORD (tiny ... giant), never a number
@@ -170,6 +216,7 @@ function prose(s, ctx) {
     else return m;
     return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
   });
+  out = out.replace(/\[([Aa]):([^\]]+)\]/g, (m, A, phrase) => article(phrase, A === "A"));   // [a:ice bear cock] / [A:...]
   return out;
 }
 
@@ -192,6 +239,7 @@ function describeBody(c) {
   paras.push(r(P("chest").desc + (rowsOf(c).length > 1 ? " " + US.lookRows : "")));
   { const L = wearSources(c).map(s => s.def.look).filter(Boolean); if (L.length) paras.push(r(L.join(" "))); }   // lasting effects and worn gear that show (curse / equip `look`)
   if (bellyOf(c) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r((bellyOf(c) >= 3 ? US.lookBelly : "") + (d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? US.lookUsed : "")).trim());
+  { const st = pregStage(c); if (st && st.look) paras.push(r(st.look)); }   // the pregnancy stage's Look line
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   // genitals: the primary cock's type desc, a line for any more cocks, the pussy's type desc; nothing at all reads as smooth
   const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {}, ck = k && organDef("cock", k.type);

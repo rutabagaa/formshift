@@ -8,7 +8,8 @@ FS.areas("perryn", {
     services: [
       { text: "Read the notice board", scene: "svc_board", h: 0 },
       { text: "Rent a bunk (5 coin)", scene: "svc_bunk", h: 8, reqs: [{ cond: { coinGte: 5 }, why: "You need 5 coin." }] },
-      { text: "Visit the harbour office", scene: "svc_harbour_office", h: 1, cond: { not: { npcUnlocked: "krayne" } } }
+      { text: "Visit the harbour office", scene: "svc_harbour_office", h: 1, cond: { not: { npcUnlocked: "krayne" } } },
+      { text: "Read the bounty board", scene: "svc_bounty_board", h: 0 }   // the one bounty board (src/bounty.js)
     ],
     links: { market_street: true, underdock: true, fishery: true } },
   market_street: { name: "Market Street", danger: "safe", drawChance: 0.38, hub: true,
@@ -35,7 +36,7 @@ FS.areas("perryn", {
           { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
         ] } },
   fishery: { name: "Fishery", danger: "rough", hub: true,
-    flavour: [`A knife goes through a fish with a wet crack; the head goes in one bucket, and the rest in another.`, `{Gulls|Terns|Kites|Sea birds} squabble over a barrel of heads until a seal-woman throws a bucket of water at them.`, { text: `Fog rolls in off the lagoon, and the crews at the far tables turn into grey shapes with knives.`, weather: ["fog"] }, { text: `A boat comes in heavy, and [npcname:marrow]'s voice carries the length of the boardwalk, calling the crews to the nets.`, tod: ["morning"] }, { text: `[placeholder: evening at the fishery; a joke, a shared smoke, the lagoon going pink]`, tod: ["evening", "night"] }, { text: `Rain sluices the gutting tables clean quicker than any bucket, and nobody complains.`, weather: ["rain"] }],
+    flavour: [`A knife goes through a fish with a wet crack; the head goes in one bucket, and the rest in another.`, `{Gulls|Terns|Kites} squabble over a barrel of heads until a seal-woman throws a bucket of water at them.`, { text: `Fog rolls in off the lagoon, and the crews at the far tables turn into grey shapes with knives.`, weather: ["fog"] }, { text: `A boat comes in heavy, and [npcname:marrow]'s voice carries the length of the boardwalk, calling the crews to the nets.`, tod: ["morning"] }, { text: `[placeholder: evening at the fishery; a joke, a shared smoke, the lagoon going pink]`, tod: ["evening", "night"] }, { text: `Rain sluices the gutting tables clean quicker than any bucket, and nobody complains.`, weather: ["rain"] }],
     desc: `The Fishery sits on the far side of the lagoon, where the water turns cloudy and the gulls gather thickest. Long gutting tables run the length of the boardwalk, slick with scales, and crews of seal- and otter-folk work through the day's catch with short, quick knives. The smell reaches you long before any of it comes into view. [if night]At night the tables are scrubbed down and empty, and the crews drink in a loose huddle around a brazier, watching you without much warmth.[else]Nobody stops working when you pass, but they all look, and nobody seems especially pleased to have a visitor.[/if]`,
     brief: `The Fishery stinks of fish guts, as always, and the crews [if night]huddle around their brazier[else]keep gutting[/if] without giving you more than a glance.` },
   // Landmarks (Phase D): hidden until found by exploring, a rumour or an event; then you can walk to them directly from anywhere on the island. Writer text (batch 1).
