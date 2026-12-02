@@ -333,7 +333,7 @@ function patrolChance() {
   if (!state.voyage && !CROWN_PORTS.includes(state.loc)) return 0;
   const b = bountyOf("crown"); return b < BOUNTY_PATROL.from ? 0 : Math.min(BOUNTY_PATROL.max, b * BOUNTY_PATROL.per);
 }
-const PATROL_ESCAPE = { text: "[placeholder: keep your head down]", cond: { statGte: { grace: 7 } }, h: 1, fx: [] };
+const PATROL_ESCAPE = { text: "[placeholder: keep your head down]", cond: { statGte: { grace: 42 } }, h: 1, fx: [] };
 // ---- sentences: a locked stretch of hours (prison, the Crown stocks). state.sentence = { kind, until, release, clear }: no walking, services, talks or sailing;
 // the hand is that kind's cards; when the clock passes `until` the release scene runs (scene <kind>_release unless set).
 function startSentence(kind, h, opts) {

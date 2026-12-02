@@ -59,14 +59,14 @@ function devPart(slot, id) {
   if (slot === "genitals" && PARTS.genitals[id + "_" + sexOf(p)]) id += "_" + sexOf(p);   // "genitals:otter" means the otter one for your sex
   id = devFind(PARTS[slot], id, "part of " + slot, P => P.name); transformPart(p, slot, id);
 }
-const DEV_SETTERS = { lust: (p, v) => { p.lust = clamp(v, 0, 100); }, libido: (p, v) => { p.libido = clamp(v, 0, 100); }, corr: (p, v) => { p.corruption = clamp(v, 0, 100); }, corruption: (p, v) => { p.corruption = clamp(v, 0, 100); },
+const DEV_SETTERS = { lust: (p, v) => { p.lust = clamp(v, 0, maxLust(p)); }, libido: (p, v) => { p.libido = clamp(v, 0, capOf(p, "libido")); }, corr: (p, v) => { p.corruption = clamp(v, 0, 100); }, corruption: (p, v) => { p.corruption = clamp(v, 0, 100); },
   mental: (p, v) => { p.mental = clamp(v, 1, 100); }, coin: (p, v) => { p.coin = Math.max(0, v); }, hp: (p, v) => { p.hp = clamp(v, 1, derive(p).maxHp); } };
 function devSet(map) {
   const p = state.player;
   Object.keys(map).forEach(k => {
     const v = +map[k]; if (!Number.isFinite(v)) throw new Error(`set: "${k}" needs a number`);
     if (DEV_SETTERS[k]) DEV_SETTERS[k](p, v);
-    else if (STATS.includes(k)) p.stats[k] = clamp(v, 1, STAT_MAX);
+    else if (STATS.includes(k)) p.stats[k] = Math.max(0, v);
     else if (k === "day") state.clock = (Math.max(1, v) - 1) * 24 + hourNow();
     else if (k === "hour") state.clock = (dayNow() - 1) * 24 + clamp(v, 0, 23);
     else throw new Error(`set: unknown field "${k}" (lust libido corr mental coin hp day hour ${STATS.join(" ")})`);
@@ -118,12 +118,12 @@ function devCommand(cmd) {   // one "name:arg:arg" command
   }
 }
 function devPreset(mode) {   // the older fixed screenshot states
-  const p = state.player; p.stats.charm = 6; p.stats.grace = 6; p.stats.wit = 5; p.coin = 34;
+  const p = state.player; p.stats.charm = 36; p.stats.grace = 36; p.stats.wit = 30; p.coin = 34;
   if (mode === "hand") { moveTo("tsuzumi"); state.clock = 24 + 19; state.flags.dragon_noticed = true; state.hand = { kind: "events", cards: ["t_floor", "t_show", "t_passage"] }; }
   if (mode === "ambush") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
   if (mode === "combat") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
   if (mode === "ship") { state.clock = 24 + 17; boardShip(); }
-  if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 4; startCombat("orc"); }
+  if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 24; startCombat("orc"); }
   if (mode === "lookenemy") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("fennec"); }
 }
 const DEV_PRESETS = ["hand", "ambush", "combat", "ship", "kink", "lookenemy", "look", "lookmeasure", "lookrecords"];
@@ -169,7 +169,7 @@ function devLauncher() {
     <fieldset><legend>TRANSFORM</legend><select id="dv_form">${opts(Object.keys(FORMS).map(f => [f, FORMS[f].name]))}</select> <button data-dv="form">Whole body</button><br>
       <select id="dv_slot">${opts(Object.keys(PARTS).map(s => [s, s]))}</select> <select id="dv_part"></select> <button data-dv="part">Apply part</button></fieldset>
     <fieldset><legend>NUMBERS</legend>${field("lust", "Lust", Math.round(p.lust), 0, 100)}${field("libido", "Libido", Math.round(p.libido), 0, 100)}${field("corr", "Corruption", Math.round(p.corruption), 0, 100)}${field("mental", "Mental", Math.round(p.mental), 1, 100)}${field("hp", "HP", Math.round(p.hp), 1, 999)}${field("coin", "Coin", p.coin, 0, 99999)}<br>
-      ${STATS.map(s => field("st_" + s, STAT_NAMES[s], p.stats[s], 1, STAT_MAX)).join("")}<br>${field("day", "Day", dayNow(), 1, 999)}${field("hour", "Hour", hourNow(), 0, 23)} <button data-dv="set">Apply numbers</button> <button data-dv="adv6">+6h</button> <button data-dv="adv1">+1h</button></fieldset>
+      ${STATS.map(s => field("st_" + s, STAT_NAMES[s], p.stats[s], 0, 200)).join("")}<br>${field("day", "Day", dayNow(), 1, 999)}${field("hour", "Hour", hourNow(), 0, 23)} <button data-dv="set">Apply numbers</button> <button data-dv="adv6">+6h</button> <button data-dv="adv1">+1h</button></fieldset>
     <fieldset><legend>KINKS</legend>${Object.keys(KINKS).map(k => `<label class="dvc"><input type="checkbox" data-dvk="${k}"${p.kinks.includes(k) ? " checked" : ""}> ${esc(KINKS[k].name)}</label>`).join("")}</fieldset>
     <fieldset><legend>CURSES</legend>${Object.keys(CURSES).map(c => `<label class="dvc"><input type="checkbox" data-dvc="${esc(c)}"${p.curses.includes(c) ? " checked" : ""}> ${esc(c)}</label>`).join("")}</fieldset>
     <fieldset><legend>ITEMS</legend><select id="dv_item">${opts(Object.keys(ITEMS).map(i => [i, ITEMS[i].name]))}</select> <button data-dv="give">+1</button> <button data-dv="take">-1</button> <span class="small" id="dvItems"></span></fieldset>

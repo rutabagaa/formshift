@@ -87,8 +87,8 @@ FS.dialogue("otter_deckhand", {
                       choice: { text: "...", next: "voice" } }],
         choices: [
           { text: "[placeholder: ask about his ship]", once: true, fx: [...], next: "ship" },
-          { text: "...", check: { stat: "charm", dc: 8, mods: { otter: 2, corrupt: -1 } }, pass: "story_ok", fail: "story_bad" },
-          { text: "...", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
+          { text: "...", check: { stat: "charm", dc: 60, mods: { otter: 20, corrupt: -10 } }, pass: "story_ok", fail: "story_bad" },
+          { text: "...", check: { stat: "might", dc: 70, red: true }, pass: "dare_ok", fail: "dare_bad" },
           { text: "...", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
           { text: "...", next: [{ cond: { seen: "ship" }, node: "a" }, "b"] },   // branch list, last is the fallback
           { text: "...", back: "hello" },
@@ -100,7 +100,7 @@ FS.dialogue("otter_deckhand", {
 ```
 
 - Shown in the main text area: narration, then `NAME: line`, then numbered clickable lines. Your pick is echoed as `YOU: line`.
-- Checks: d10 + stat + mods against the DC. The button shows the net chance and the mods from your form. White by default: after a fail it locks until a new day, or until affection or the affection stage changes. `red: true` is one chance only.
+- Checks: d100 + stat + mods against the DC (see "Stats"). The button shows the net chance and the mods from your form. White by default: after a fail it locks until a new day, or until affection or the affection stage changes. `red: true` is one chance only.
 - `mods` keys are body or species tags (`otter`, `furred`, `corrupt`, ...). The lint warns on unknown tags.
 - `once: true` greys the choice after use; `once: "hide"` removes it.
 - **Choice gates** (dialogue, scene and event choices alike): `cond` plus `ifUnmet` says what a failing cond does.
@@ -174,7 +174,7 @@ Any effect may add `chance`, `if` (a cond on the caster) or `vs` (on the target:
 
 A few tag fields change numbers:
 - `boosts` + `stat`: +1 per `STAT_CARD_DIV` (4) points of the stat on that effect kind. Physical uses Might, Lust uses Charm, Mental uses Wit, Defence uses Grace. Hex uses Will instead, and Potion uses no stat (`overrides`).
-- `resist`: the target's stat takes 1 off per 4. Hex and Mental use Will. `mods.mentalResist` takes more off Mental.
+- `resist`: the target's stat takes 1 off per `STAT_CARD_DIV` (20). Hex and Mental use Will. `mods.mentalResist` takes more off Mental.
 - `plusNoBlock`: the Potion splash. `plusMentalBelow`: Hypnosis.
 - `scaleSp` / `per` / `cap`: Cow.
 
@@ -228,6 +228,15 @@ FS.event("p_gloryhole", { blurb: "A hole in a wall under the bridge.", warn: "tf
 
 Menu > New starts a clinical step sequence in the main UI (scene text + option buttons, both layouts), not a floating overlay. One short prompt per step, a running summary, Back, and a confirm screen that reuses `describeBody`. Engine: `src/create.js`. Writer copy: `US.create` in `src/strings.js` (placeholder). Choices: origin, name (inline field) and pronouns, build, height (short / average / tall, which nudges height into a size category), body (male / female), endowments as named presets (only the relevant ones), skin tone (skipped for an orc covering), attraction, and a background (four placeholders: a flag, ±1 on two stats, a little coin). `identity.orig` is written on confirm, then the existing `intro_pencreak` / `intro_currents` play. `skipIntro` (dev) and a New run after a bad end skip the wizard and reuse the last confirmed options.
 
+## Stats
+
+Six stats (might, grace, wit, will, charm, luck) on a ~0-100 scale; new characters start about 12-30 (base 18, origins and background nudge it). Floor 0. There is **no hard cap in code**: each body has a base cap per stat (`c.caps`, default `STAT_CAP_DEFAULT` 100) and **cap mods** move it. The same table caps `lust` (max Lust, `maxLust(c)`) and `libido`.
+- **Cap mods** (`capMods: { wit: -15, lust: 20 }`, keys = stats, `lust`, `libido`): on a **part**, a **trait**, a **curse** (while active), worn gear (`equip.capMods`), a **status**, a species while it is most of the body (`SPECIES_CAPS` in `src/constants.js`: bull, gnoll, demon), or a player flag (`FLAG_CAPS`: bimbo). Fx `{ k: "cap", s: "wit", n: -20 }` moves the body's base cap for good. A stat is held between 0 and its cap (`statOf`); a gain stops at the cap, a loss always lands. Examples: minotaur / bovine (Wit cap -40, Might +30, lust and libido +30), bull head (Wit -10), gnoll head (-15), Cowbell (Wit -15), Scholar's Spectacles (Wit +10), Drunk (Wit -20), bimbo flag (Wit -50, Charm +25, libido +25).
+- **Conversion from the old 1-10 scale:** base x6; additive modifiers (curse, gear, species, torso, trait, status, level gain, `bodyStats`, the `stat` and `selfStat` fx) x5 (`STAT_STEP`; a level adds +5); `statGte` thresholds x6; gate and escape numbers x6; `dumbAs.witBelow` x6 (18 and 12); DC = 10 x old - 20; dialogue check `mods` x10.
+- **Checks:** d100 + stat (+ mods) >= DC. Chance = (101 + stat - DC) / 100. A DC of 60 is a 60% test for an 18-stat character; each 5 points moves it 5%. Flee: d100 + Grace + Luck against the foe's (`FLEE_FOE_STAT` 18).
+- **Cards:** +1 per `STAT_CARD_DIV` (20) points of the matching stat (and the target's Will takes 1 off per 20). Hand size: `3 + floor(Wit / HAND_WIT_DIV)` (18), held to 3-5. Gambling: chance moves `statPer` (default `BET_STAT_PER` 0.0033) per point above `BET_STAT_MID` (30).
+- **Sheet:** a stat shows `value/cap` when its cap is not 100 (the Lust bar and Libido do the same). Saves: migration to v37 multiplies each body's stats x6, `lvStats` and `bodyStats` x5, and stores the default caps.
+
 ## XP
 
 Levels and XP belong to the body: a swap trades them, and every foe body has a level (enemy field `level`, default 1). XP comes from:
@@ -241,7 +250,7 @@ Levels and XP belong to the body: a swap trades them, and every foe body has a l
 Each level costs `XP_BASE + XP_STEP` per level above 1 (placeholder, gentle) and gives `LEVEL_HP` max HP plus +1 to the next stat in `LEVEL_STATS`. The numbers are in `src/constants.js`.
 
 ```js
-choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { xp: 15, text: `...`, fx: [...] }, fail: { text: `...` } }]
+choices: [{ text: "Mend it", check: { stat: "might", dc: 70 }, pass: { xp: 15, text: `...`, fx: [...] }, fail: { text: `...` } }]
 ```
 
 ## Tam's fund

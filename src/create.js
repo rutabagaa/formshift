@@ -17,10 +17,10 @@ const CREATE_NUMS = {   // narrower than ENDOW_LIMITS, so later TFs and fit stil
 };
 const CREATE_SKINS = ["pale", "fair", "tan", "brown", "dark"];
 const CREATE_BG = {
-  harbour:   { stats: { might: 1, grace: 1 }, coin: 5, flag: "bg_harbour" },
-  clerk:     { stats: { wit: 1, will: 1 }, coin: 8, flag: "bg_clerk" },
-  busker:    { stats: { charm: 1, luck: 1 }, coin: 5, flag: "bg_busker" },
-  runner:    { stats: { luck: 1, grace: 1 }, coin: 10, flag: "bg_runner" }
+  harbour:   { stats: { might: 5, grace: 5 }, coin: 5, flag: "bg_harbour" },
+  clerk:     { stats: { wit: 5, will: 5 }, coin: 8, flag: "bg_clerk" },
+  busker:    { stats: { charm: 5, luck: 5 }, coin: 5, flag: "bg_busker" },
+  runner:    { stats: { luck: 5, grace: 5 }, coin: 10, flag: "bg_runner" }
 };
 const createName = o => (o && o.name && String(o.name).trim()) ? String(o.name).trim().slice(0, 24) : "Wanderer";
 function createSteps(o) {
@@ -49,7 +49,7 @@ function characterFromOpts(opts) {   // the starting body for a new run (creatio
     name: createName(o), pro: PRONOUNS[o.pro] ? o.pro : null, torso: PARTS.torso[o.torso] ? o.torso : (ORIGINS[origin] || {}).torso, height: createHeightCm(o),
     numbers: createNumbers(o), hpFrac: 1, mental: 70, coin: 20 + ((bg && bg.coin) || 0) });
   if (o.skin && CREATE_SKINS.indexOf(o.skin) >= 0 && (ORIGINS[origin] || {}).covering !== "orc") c.colors = Object.assign({}, c.colors || {}, { skin: o.skin });
-  if (bg && bg.stats) Object.keys(bg.stats).forEach(s => { c.stats[s] = clamp((c.stats[s] || 0) + bg.stats[s], 1, STAT_MAX); });
+  if (bg && bg.stats) Object.keys(bg.stats).forEach(s => { c.stats[s] = Math.max(0, (c.stats[s] || 0) + bg.stats[s]); });
   return c;
 }
 function applyCreateBody() {

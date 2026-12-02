@@ -19,7 +19,8 @@ function makeCreature(o) {
   const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1, belly: bellyFor(o.torso || (useOrigin ? og.torso : f.torso)), girthMult: 1, stretchV: 0, stretchA: 0, stretchM: 0, gapeV: 0,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
   const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
-    stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
+    stats: Object.assign({}, (og && og.stats) || { might: STAT_BASE_DEFAULT, grace: STAT_BASE_DEFAULT, wit: STAT_BASE_DEFAULT, will: STAT_BASE_DEFAULT, charm: STAT_BASE_DEFAULT, luck: STAT_BASE_DEFAULT }, o.stats || {}),
+    caps: CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}),
     parts, body, height: o.height || (useOrigin ? og.height : f.height),
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
@@ -475,4 +476,4 @@ function bodyBred(c) {
   else { c.libido = Math.max(0, (c.libido || 0) - R.soften); log("*" + prose(R.text) + "*"); }
   return true;
 }
-const maxLust = c => (c && c.traits && traitRule(c, "maxLust")) || LUST_MAX;   // max Lust: a body trait may lower it (Trixie)
+const maxLust = c => Math.max(1, ((c && c.traits && traitRule(c, "maxLust")) || baseCap(c, "lust")) + capModOf(c, "lust"));   // max Lust: a body trait may set it (Trixie); the "lust" cap and its capMods can raise it past 100

@@ -4,5 +4,5 @@ FS.event("s_cowgirl_feed", { r: "local", w: 4, at: "stangus", area: "farmlands",
     choices: [
       { text: "Let her feed you", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 8 }, { k: "mental", n: -2 }, { k: "hp", n: 10 }] },
       { text: "Fight her off", fx: [{ k: "combat", enemy: "cowgirl" }] },
-      { text: "Slip away", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you duck under her arm and away]` }, fail: { text: `[placeholder: she catches you by the collar, laughing]`, fx: [{ k: "combat", enemy: "cowgirl" }] } }
+      { text: "Slip away", check: { stat: "grace", dc: 70 }, pass: { text: `[placeholder: you duck under her arm and away]` }, fail: { text: `[placeholder: she catches you by the collar, laughing]`, fx: [{ k: "combat", enemy: "cowgirl" }] } }
     ] });

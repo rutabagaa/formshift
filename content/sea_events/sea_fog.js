@@ -1,2 +1,2 @@
 FS.event("sea_fog", { r: "timed", at: "sea", time: ["morning"], blurb: "Fog closes in.", title: "A Bank of Fog", h: 1, text: `[placeholder: fog closes in around the ship]`,
-    choices: [{ text: "Steer by the sound of the water", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you find a drifting purse]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you scrape a reef]`, fx: [{ k: "hp", n: -4 }] } }] });
+    choices: [{ text: "Steer by the sound of the water", check: { stat: "wit", dc: 70 }, pass: { text: `[placeholder: you find a drifting purse]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "wit", n: 5 }] }, fail: { text: `[placeholder: you scrape a reef]`, fx: [{ k: "hp", n: -4 }] } }] });

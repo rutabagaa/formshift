@@ -99,6 +99,7 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   /* scene choices as pseudo-cards under the text (simpler than hand cards); they wrap, never scroll sideways */
   #choicebar { flex: none; padding: 8px; }
+  .stat small.cap, .small small.cap { opacity: .6; font-weight: normal; font-size: 10px; margin-left: 1px; }
   .cname { display: block; margin: 0 0 8px; font-size: 13px; color: var(--muted); } .cname input { width: 14em; margin-left: 6px; }
   #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   /* dialogue transcript (both looks): speaker names in caps and colour, inline numbered choices, older exchanges dimmed */

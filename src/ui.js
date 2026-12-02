@@ -25,8 +25,8 @@ function bar(label, v, max, cls) {
   return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${Math.round(v)}/${Math.round(max)}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
 }
 function statsHtml(p) {   // effective stats: base plus curse modifiers (a modified stat is outlined and explained on hover)
-  return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0);
-    return `<div class="stat${mod ? " modded" : ""}" title="${esc(STAT_USE[s] + (mod ? " (base " + p.stats[s] + ", curses " + (mod > 0 ? "+" : "") + mod + ")" : ""))}"><span>${STAT_NAMES[s]}</span><b>${v}</b></div>`; }).join("")}</div>`;
+  return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0), cap = capOf(p, s), capShown = cap !== STAT_CAP_DEFAULT || v > STAT_CAP_DEFAULT;
+    return `<div class="stat${mod ? " modded" : ""}" title="${esc(STAT_USE[s] + (mod ? " (base " + p.stats[s] + ", other " + (mod > 0 ? "+" : "") + mod + ")" : "") + (capShown ? " (cap " + cap + ")" : ""))}"><span>${STAT_NAMES[s]}</span><b>${v}${capShown ? `<small class="cap">/${cap}</small>` : ""}</b></div>`; }).join("")}</div>`;
 }
 function recordsHtml() {   // read-only, ONE record: what your character understands about themselves now (the original is hidden backend truth)
   const R = recordLines();
@@ -69,7 +69,7 @@ function renderSheet() {
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     ${levelHtml(p)}
-    <div class="small">${US.coin}: <b>${p.coin}</b>${state.debt ? ` (${US.debtNow(state.debt)})` : ""} &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
+    <div class="small">${US.coin}: <b>${p.coin}</b>${state.debt ? ` (${US.debtNow(state.debt)})` : ""} &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}${capOf(p, "libido") !== STAT_CAP_DEFAULT ? `<small class="cap">/${capOf(p, "libido")}</small>` : ""}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
     ${notorietyHtml(p)}${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
@@ -523,7 +523,7 @@ function debugHtml() {
     <button data-dbg="launcher" style="margin:4px 0">Open dev launcher</button>
     <div class="small">Shift form:</div>${Object.keys(FORMS).map(f => `<button data-dbg="form:${f}">${f}</button>`).join(" ")}
     <div class="small" style="margin-top:6px">Stats / items:</div>
-    <button data-dbg="lust:+20">Lust +20</button> <button data-dbg="corr:+20">Corr +20</button> <button data-dbg="mental:-20">Mental -20</button> <button data-dbg="coin:+50">+50 coin</button> <button data-dbg="stats:+2">All stats +2</button>
+    <button data-dbg="lust:+20">Lust +20</button> <button data-dbg="corr:+20">Corr +20</button> <button data-dbg="mental:-20">Mental -20</button> <button data-dbg="coin:+50">+50 coin</button> <button data-dbg="stats:+10">All stats +10</button>
     <div class="small" style="margin-top:6px">Fight:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="fight:${f}">${f}</button>`).join(" ")}
     <div class="small" style="margin-top:6px">Force an ambush here:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="ambush:${f}">${f}</button>`).join(" ")}</div>`;
 }
@@ -536,7 +536,7 @@ function wireDebug() {
     else if (k === "corr") { p.corruption = clamp(p.corruption + 20, 0, 99); }
     else if (k === "mental") p.mental = clamp(p.mental - 20, 1, 100);
     else if (k === "coin") p.coin += 50;
-    else if (k === "stats") STATS.forEach(s => { p.stats[s] = clamp(p.stats[s] + 2, 1, STAT_MAX); });
+    else if (k === "stats") STATS.forEach(s => { p.stats[s] = Math.max(0, p.stats[s] + 10); });
     else if (k === "fight") { if (state.mode !== "combat") startCombat(v); }
     else if (k === "ambush") { if (state.mode === "explore") debugAmbush(v); }
     render();

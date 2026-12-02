@@ -35,7 +35,7 @@ const UI_STRINGS = {
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
   revealH: "Your moveset changes", packSrc: "Pack", noFreeSlot: "No Strike or Guard left for it.", equip: "Equip", unequip: "Put away", wear: "Wear", unwear: "Take off",
   warnTip: { tf: "Heavy: transformation", badend: "Heavy: a bad end is possible", kink: "Heavy: an unusual kink" },
-  levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st) => `Level ${n}. Max HP +${hp}, ${st} +1.`,
+  levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st, g) => `Level ${n}. Max HP +${hp}, ${st} +${g || 1}.`,
   orientLbl: "Into", orientShort: o => `into ${o}`, orientNow: o => `(placeholder) You only want ${o} now.`,
   joinsCrew: n => `${n} joins your crew.`,
   noRelieveLocked: "Not with your hands locked in the boards.", noRelieveBody: "Your body won't let you, not yet.", reliefLocked: "(placeholder) You try, and your body just won't finish.", reliefNothing: "(placeholder) It doesn't help at all.",

@@ -13,8 +13,8 @@ FS.dialogue("otter_deckhand", {
           choice: { text: "[placeholder: let the voice do the talking]", next: "voice" } }],
         choices: [
           { text: "\"So what do you do for work?\"", once: true, fx: [{ k: "affection", n: 3 }], next: "ship" },
-          { text: "\"Want to hear a story?\"", check: { stat: "charm", dc: 8, mods: { otter: 2, furred: 1, corrupt: -1 } }, pass: "story_ok", fail: "story_bad" },
-          { text: "\"I bet I can drink you under the table.\"", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
+          { text: "\"Want to hear a story?\"", check: { stat: "charm", dc: 60, mods: { otter: 20, furred: 10, corrupt: -10 } }, pass: "story_ok", fail: "story_bad" },
+          { text: "\"I bet I can drink you under the table.\"", check: { stat: "might", dc: 70, red: true }, pass: "dare_ok", fail: "dare_bad" },
           { text: "\"Tell me about that loft over the nets.\"", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
           { text: "\"Where do the cattle barges go?\"", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
           // Two routes, one or the other: crew (needs TAM_CREW_AFFECTION; open until the fund is settled) or the fund (closes once he joins)

@@ -16,12 +16,12 @@ FS.areas("perryn", {
     desc: `Below the bridges, the colour drains out of Perryn. The walkways are narrow and slick, barely above the waterline, and [if night]the only light comes from doorways[else]the light comes down in stripes between the planks[/if]. The doors down here open onto rooms nobody rents twice[if corrupt], and something in the dark seems to know you[/if]. People pass close enough to touch you, and some of them do.`,
     brief: `The Underdock is as dark and narrow as you remember, and [pick]somebody brushes past you a little too closely[|]a door creaks shut just as you glance at it[|]water drips steadily from the bridges overhead[/pick].`,
     encounters: { chance: 0.4, list: [
-          { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-          { enemy: "goblin_f", w: 2, escape: { text: "Shove past her", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } },
-          { enemy: "otter", w: 2, escape: { text: "Talk him down", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
-          { enemy: "fennec", w: 2, escape: { text: "Out-think her", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
-          { enemy: "size_thief", w: 1, cooldown: 36, cond: { flag: "met_size_orc" }, escape: { text: "Slip him in the crowd", cond: { anyOf: [{ statGte: { grace: 7 } }, { statGte: { wit: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-          { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
+          { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd", cond: { anyOf: [{ statGte: { grace: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
+          { enemy: "goblin_f", w: 2, escape: { text: "Shove past her", cond: { anyOf: [{ statGte: { might: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 5 }] } },
+          { enemy: "otter", w: 2, escape: { text: "Talk him down", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
+          { enemy: "fennec", w: 2, escape: { text: "Out-think her", cond: { anyOf: [{ statGte: { wit: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } },
+          { enemy: "size_thief", w: 1, cooldown: 36, cond: { flag: "met_size_orc" }, escape: { text: "Slip him in the crowd", cond: { anyOf: [{ statGte: { grace: 42 } }, { statGte: { wit: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
+          { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
         ] } },
   fishery: { name: "Fishery", danger: "rough", hub: true,
     flavour: [`[placeholder] A knife goes through a fish with a wet crack.`, `[placeholder] Gulls argue over a barrel of heads.`, { text: `[placeholder] The fog makes the gutting tables look like an altar.`, weather: ["fog"] }],

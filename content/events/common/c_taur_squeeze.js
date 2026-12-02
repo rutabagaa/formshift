@@ -1,2 +1,2 @@
 FS.event("c_taur_squeeze", { r: "common", blurb: "The way ahead is narrow.", title: "Tight Quarters", h: 1, cond: { tag: "taur" }, text: `[placeholder: the way ahead is narrow, and you are a taur]`,
-    choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 8 }, pass: { text: `[placeholder: you make it]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you scrape yourself]`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] });
+    choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 60 }, pass: { text: `[placeholder: you make it]`, fx: [{ k: "stat", s: "grace", n: 5 }] }, fail: { text: `[placeholder: you scrape yourself]`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] });

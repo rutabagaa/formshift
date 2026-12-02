@@ -15,9 +15,9 @@ FS.card("Flick of the Tail", { tags: ["Lust", "Defence"], fx: [{ k: "lust", n: 7
 FS.card("Gnoll Haymaker", { tags: ["Physical"], fx: [{ k: "dmg", n: 18, chance: 0.5 }], text: "Deal 18 damage, half the time." });
 FS.card("Sit On Them", { tags: ["Physical", "Musk"], tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 10 }, { k: "skip" }], text: "Deal 10 damage. Apply 10 lust. The target skips their next move. Wound up a turn ahead. Cooldown 3." });
 FS.card("Pit Stuff", { tags: ["Musk", "Lust"], cd: 2, fx: [{ k: "lust", n: 14 }, { k: "mental", n: 6 }], text: "Apply 14 lust. Erode 6 Mental. Cooldown 2." });
-FS.card("Meathead", { tags: ["Physical"], fx: [{ k: "dmg", n: 8 }, { k: "selfStat", s: "wit", n: -1 }, { k: "selfStat", s: "might", n: 1 }], text: "Deal 8 damage. For good: Wit -1, Might +1." });
-FS.card("Brain Rattle", { tags: ["Defence"], fx: [{ k: "block", n: 6 }, { k: "selfStat", s: "wit", n: -1 }, { k: "selfStat", s: "might", n: 1 }], text: "Gain 6 block. For good: Wit -1, Might +1." });
-FS.card("Wild Swing", { tags: ["Physical"], dumbAs: { witBelow: 3, card: "Belch" }, fx: [{ k: "dmg", n: 12, chance: 0.6 }], text: "Deal 12 damage, more often than not." });
-FS.card("Rough Shove", { tags: ["Physical"], dumbAs: { witBelow: 2, card: "Ball Scratch" }, fx: [{ k: "dmg", n: 7 }, { k: "weaken" }], text: "Deal 7 damage. The target's next attack deals half." });
+FS.card("Meathead", { tags: ["Physical"], fx: [{ k: "dmg", n: 8 }, { k: "selfStat", s: "wit", n: -5 }, { k: "selfStat", s: "might", n: 5 }], text: "Deal 8 damage. For good: Wit -5, Might +5." });
+FS.card("Brain Rattle", { tags: ["Defence"], fx: [{ k: "block", n: 6 }, { k: "selfStat", s: "wit", n: -5 }, { k: "selfStat", s: "might", n: 5 }], text: "Gain 6 block. For good: Wit -5, Might +5." });
+FS.card("Wild Swing", { tags: ["Physical"], dumbAs: { witBelow: 18, card: "Belch" }, fx: [{ k: "dmg", n: 12, chance: 0.6 }], text: "Deal 12 damage, more often than not." });
+FS.card("Rough Shove", { tags: ["Physical"], dumbAs: { witBelow: 12, card: "Ball Scratch" }, fx: [{ k: "dmg", n: 7 }, { k: "weaken" }], text: "Deal 7 damage. The target's next attack deals half." });
 FS.card("Belch", { tags: ["Musk"], fx: [{ k: "lust", n: 3 }], text: "Apply 3 lust." });
 FS.card("Ball Scratch", { tags: ["Musk"], fx: [{ k: "selfLust", n: 3 }], text: "Gain 3 lust." });

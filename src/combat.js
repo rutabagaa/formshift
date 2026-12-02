@@ -96,10 +96,10 @@ function syncDeck(F) {
 // Level = floor(Lust / TAKEOVER_STEP), 0..6. During a fight, level/6 of the ordinary cards in hand + draw pile are swapped
 // for takeover cards (body-aware, mostly harmful or dead). Swaps are recorded so Focus-style "clear your head" can undo some;
 // all of it lives in combat piles only, so it ends with the fight. At level 6 everything you draw is a takeover card.
-function takeoverLevel(c) {   // a curse can shift the level up (only once Lust is 5+, so a calm fight stays calm)
+function takeoverLevel(c) {   // (Lust steps scale up with a max Lust above 100, so a bigger meter takes longer to fill.) A curse can shift the level up (only once Lust is 5+, so a calm fight stays calm)
   const shift = c.lust >= 5 ? (c.curses || []).reduce((s, id) => s + ((CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) || 0), 0) : 0;
-  if (shift && Math.floor(c.lust / TAKEOVER_STEP) + shift > 0) (c.curses || []).forEach(id => { if (CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) feel(c, id); });
-  return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP) + shift);
+  if (shift && Math.floor(c.lust / (TAKEOVER_STEP * Math.max(1, maxLust(c) / LUST_MAX))) + shift > 0) (c.curses || []).forEach(id => { if (CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) feel(c, id); });
+  return Math.min(TAKEOVER_MAX, Math.floor(c.lust / (TAKEOVER_STEP * Math.max(1, maxLust(c) / LUST_MAX))) + shift);
 }
 function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && !k.kink && (!k.needTag || hasTag(c, k.needTag)) && (!k.needAny || k.needAny.some(t => hasTag(c, t))) && (!k.notTag || !hasTag(c, k.notTag)); }
 function takeoverPick(level, c) {
@@ -203,7 +203,7 @@ function lustGainHook(n) {
   (p.curses || []).forEach(id => {
     const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= maxLust(p)) return;
     if (T.needs === "attracted" && attractedTo(p, fs) !== true) return;
-    if (rand() < T.chance) { p.lust = 100; feel(p, id); log(`*${T.text}*`); }
+    if (rand() < T.chance) { p.lust = maxLust(p); feel(p, id); log(`*${T.text}*`); }
   });
 }
 function randomKink() { const own = state.player.kinks, pool = Object.keys(KINKS).filter(k => !own.includes(k) && !KINKS[k].orient); return pool.length ? pool[randInt(pool.length)] : null; }
@@ -574,12 +574,12 @@ function endCombat(result, cause) {
     checkEnds();
   }
 }
-// Flee: a contested roll, your Grace + Luck + d10 against the foe's. Success leaves the fight with no loss; failure loses the turn. Placeholder log lines.
+// Flee: a contested roll, your Grace + Luck + d100 against the foe's. Success leaves the fight with no loss; failure loses the turn. Placeholder log lines.
 const canFlee = () => state.mode === "combat" && !!state.combat && !ENEMIES[state.combat.enemyId].unfleeable && !state.combat.noFlee;
 function flee() {
   if (!canFlee()) return false;
   const cb = state.combat, e = ENEMIES[cb.enemyId], p = state.player, fs = k => (e[k] == null ? FLEE_FOE_STAT : e[k]);
-  const mine = randInt(10) + 1 + statOf(p, "grace") + statOf(p, "luck"), theirs = randInt(10) + 1 + fs("grace") + fs("luck");
+  const mine = randInt(CHECK_DIE) + 1 + statOf(p, "grace") + statOf(p, "luck"), theirs = randInt(CHECK_DIE) + 1 + fs("grace") + fs("luck");
   log(`*(placeholder: you try to get away. You ${mine}, ${e.name} ${theirs}.)*`);
   if (mine > theirs) { log("*(placeholder: you get clear of the fight)*"); cb.body.hp = derive(cb.body).maxHp; state.lastEnd = "flee"; state.combat = null; state.mode = "explore"; state.hand = null; state.noAmbush = true; advance(1); return true; }
   log("*(placeholder: they cut you off, and you lose the turn)*"); finishMyTurn(); return false;

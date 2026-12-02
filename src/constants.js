@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 36;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 37;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -57,7 +57,7 @@ const HOLES = { vag: { name: "pussy", key: "stretchV" }, ass: { name: "rear", ke
 const UNIT_NOTE = "settings.units: imperial (default) or metric; only the character sheet shows numbers";
 // Levels (placeholder, gentle): XP to the next level is XP_BASE + XP_STEP per level above 1. Each level: +LEVEL_HP max HP and +1 to the next stat in LEVEL_STATS.
 const XP_BASE = 30, XP_STEP = 15, LEVEL_MAX = 20, LEVEL_HP = 4;
-const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"];
+const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"], LEVEL_STAT_GAIN = 5;   // +5 (one old point) to the next stat per level
 const XP_WIN = 6, XP_PER_FOE_LEVEL = 4;   // a won fight (beaten, overcome or broken): XP_WIN + XP_PER_FOE_LEVEL x the foe's level
 const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with someone
 // Token XP for firsts (exploration, investigation, being nosy), each paid once per key for the whole run via gainXpOnce. Small on purpose.
@@ -69,9 +69,9 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
 // Crown patrols: in a Crown port or at sea, while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
-const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 2, luck: 2, might: -2 }, fennec: { wit: 3, grace: 2, might: -3 }, gnoll: { might: 4, will: 1, wit: -3, charm: -2 },
-  otter: { grace: 2, charm: 1, will: -1 }, bull: { might: 4, grace: -2, wit: -1 }, stag: { grace: 2, will: 1, charm: -1 }, demon: { charm: 3, will: -2, luck: 1 },
-  rat: { luck: 3, grace: 1, might: -2 }, corvid: { wit: 2, luck: 2, might: -2 }, pig: { might: 2, will: 2, charm: -2 }, seal: { will: 1, charm: 1, grace: -2, luck: 1 }, eel: { grace: 3, wit: 1, might: -2 }, walrus: { might: 3, will: 2, grace: -3, charm: -1 }, canine: { will: 2, charm: 1 }, equine: { might: 3, grace: 1, wit: -2 } };
+const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 10, luck: 10, might: -10 }, fennec: { wit: 15, grace: 10, might: -15 }, gnoll: { might: 20, will: 5, wit: -15, charm: -10 },
+  otter: { grace: 10, charm: 5, will: -5 }, bull: { might: 20, grace: -10, wit: -5 }, stag: { grace: 10, will: 5, charm: -5 }, demon: { charm: 15, will: -10, luck: 5 },
+  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
@@ -115,15 +115,25 @@ const TAUR_GENITAL_NOTE = `[if taur] On your taur frame it sits low and to the r
 
 // ---------------------------------------------------------------- ORIGINS (soft defaults: just a starting body and stat lean; every part can be transformed away)
 const ORIGINS = {
-  human: { label: "human", art: "a human", height: 176, torso: "lean",   head: "human", covering: "human", stats: { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 4 } },
-  elf:   { label: "elf",   art: "an elf",   height: 180, torso: "lean",   head: "elf",   covering: "human", stats: { might: 2, grace: 3, wit: 5, will: 5, charm: 3, luck: 3 } },
-  orc:   { label: "orc",   art: "an orc",   height: 192, torso: "stocky", head: "orc",   covering: "orc",   stats: { might: 5, grace: 4, wit: 2, will: 3, charm: 3, luck: 3 } }
+  human: { label: "human", art: "a human", height: 176, torso: "lean",   head: "human", covering: "human", stats: { might: 18, grace: 18, wit: 18, will: 18, charm: 18, luck: 24 } },
+  elf:   { label: "elf",   art: "an elf",   height: 180, torso: "lean",   head: "elf",   covering: "human", stats: { might: 12, grace: 18, wit: 30, will: 30, charm: 18, luck: 18 } },
+  orc:   { label: "orc",   art: "an orc",   height: 192, torso: "stocky", head: "orc",   covering: "orc",   stats: { might: 30, grace: 24, wit: 12, will: 18, charm: 18, luck: 18 } }
 };
 // ---------------------------------------------------------------- OVERWORLD STATS (names are placeholders; see docs/LORE.md section 10)
 const STATS = ["might", "grace", "wit", "will", "charm", "luck"];
 const STAT_NAMES = { might: "Might", grace: "Grace", wit: "Wit", will: "Will", charm: "Charm", luck: "Luck" };
 const STAT_USE = { might: "force, lifting, intimidation; Physical cards", grace: "climbing, sneaking, balance; Defence cards", wit: "reading, spotting tells, haggling; your hand size in a fight, Mental cards", will: "resisting pushes and deals; Hexes, and resisting Hexes and Mental cards", charm: "persuasion, seduction, bargaining; Lust cards", luck: "chance events" };
-const STAT_MAX = 10;
+// Stats are on a ~0-100 scale. There is no hard cap in code: each character carries a default cap per stat (STAT_CAP_DEFAULT, stored in c.caps) that parts, species,
+// curses, gear, statuses and flags can raise or lower (`capMods`, see statCap in src/player.js). The floor is 0. Other capped meters use the same table: "lust" (max Lust) and "libido".
+// Old 1-10 values were converted as: base x6, additive modifiers x5 (STAT_STEP: one old +1), thresholds x6, DCs 10 x old - 20 (d100 + stat >= DC), level gain +5.
+const STAT_CAP_DEFAULT = 100, STAT_STEP = 5, STAT_BASE_DEFAULT = 18, CHECK_DIE = 100;
+const CAP_KEYS = ["might", "grace", "wit", "will", "charm", "luck", "lust", "libido"];
+const SPECIES_CAPS = {   // cap changes while that species is most of the body (placeholders: a deep change reshapes what you can become)
+  bull: { wit: -40, might: 30, lust: 30, libido: 30 },     // minotaur / bovine: duller, stronger, hotter
+  gnoll: { wit: -25, might: 15 },
+  demon: { lust: 25, will: -20 }
+};
+const FLAG_CAPS = { bimbo: { wit: -50, charm: 25, libido: 25 } };   // while the player has this flag (a bimbo effect would set it)
 const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neither: "nobody in particular" };
 // ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
 // Ashore event cards (src/world.js): hourly draw chance per area (an area's drawChance overrides), max random cards per area (cap overrides),
@@ -224,12 +234,12 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }
 ];
 // Hand size from Wit: 3 + Wit/3 (Wit 3 = 4 cards), held to 3..5 before modifiers (mods.handSize), at least 2. Mental under 15: one fewer.
-const HAND_BASE = 3, HAND_WIT_DIV = 3, HAND_MIN = 3, HAND_MAX = 5;
+const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 3, HAND_MAX = 5;
 // Mental is the third track (no separate bar): only some cards erode it (the Mental tag: hypnosis, the fennec, herd conditioning, some demons).
 // In a fight the loss is temporary (it comes back when the fight ends), but hitting 0 loses the fight and costs MENTAL_BREAK_COST for real.
 // A foe's Mental is its def.mental. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (see the tag table, content/tags.js).
 const MENTAL_BREAK_COST = 5;
-const STAT_CARD_DIV = 4;
+const STAT_CARD_DIV = 20;   // +1 per 20 points of the card's stat (old: per 4 on the 1-10 scale)
 const PASS_BLOCK = 3;          // passing your turn (no card) braces you for this much block
 const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a full-blooded foe is not 7 stronger)
 const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the foe's weak track lands x1.5
@@ -325,8 +335,9 @@ const PIG_PIRATE_NAME = "Cap'n Grunt";   // round brackets on purpose: it is use
 
 // Masturbating needs Lust of at least this fraction of your max Lust (a percentage, because max Lust can change later; maxLust(c) in engine1.js).
 const MASTURBATE_MIN_PCT = 0.3, LUST_MAX = 100;
-// Fleeing a fight: your Grace + Luck + d10 against the foe's (enemy def grace / luck, default below) + d10; ties go to the foe. Enemy flag `unfleeable: true` (or fx combat unfleeable) turns it off.
-const FLEE_FOE_STAT = 3;
+// Fleeing a fight: your Grace + Luck + d100 against the foe's (enemy def grace / luck, default below) + d100; ties go to the foe. Enemy flag `unfleeable: true` (or fx combat unfleeable) turns it off.
+const FLEE_FOE_STAT = 18;
+const BET_STAT_MID = 30, BET_STAT_PER = 0.0033;   // gambling: chance moves BET_STAT_PER per point of the table's stat above BET_STAT_MID (old: 0.02 per point over 5)
 // Colours for [cockcolor] [skincolor] [furcolor]. A genitals / covering part may carry its own `color`; otherwise the species default here; otherwise DEFAULT_COLORS.
 // A character may override with c.colors = { cock, skin, fur }.
 const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", seal: "grey", eel: "dark", walrus: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
@@ -353,8 +364,8 @@ const BEG_FOE_CHANCE = 0.5, BEG_FOE_LUST = 5;
 // Timed statuses (applied with the fx { k: "status", id }). hours: how long it lasts. stats: stat modifiers while it lasts.
 // autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).
 const STATUSES = {
-  drunk: { name: "Drunk", hours: 4, stats: { charm: 1, wit: -2 }, autoChoice: 0.15, text: "Charm +1, Wit -2, and now and then a choice makes itself." },
-  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -1, grace: -1 }, text: "Might -1, Grace -1." }
+  drunk: { name: "Drunk", hours: 4, stats: { charm: 5, wit: -10 }, capMods: { wit: -20 }, autoChoice: 0.15, text: "Charm +5, Wit -10, and now and then a choice makes itself." },
+  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -5, grace: -5 }, text: "Might -5, Grace -5." }
 };
 
 // ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.

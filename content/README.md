@@ -63,7 +63,7 @@ FS.event("p_lost_cat", { blurb: "A cat is crying somewhere.", r: "local", at: "p
     text: `[placeholder: a cat is stuck on a mooring post]`,
     choices: [
       { text: "Help it down", fx: [{ k: "coin", n: 2 }] },
-      { text: "Try to coax it (Charm 6)", check: { stat: "charm", dc: 6 }, pass: { text: `[placeholder: it comes]`, fx: [{ k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: it hisses]` } },
+      { text: "Try to coax it (Charm 40)", check: { stat: "charm", dc: 40 }, pass: { text: `[placeholder: it comes]`, fx: [{ k: "stat", s: "charm", n: 5 }] }, fail: { text: `[placeholder: it hisses]` } },
       { text: "Leave it" }
     ] });
 ```
@@ -107,7 +107,7 @@ A kink card only appears against a foe whose `kinkTags` include one of the kink'
 
 ```js
 // content/curses/clumsy.js
-FS.curse("Clumsy", { removeCost: 15, stats: { grace: -2 }, text: "Grace -2." });
+FS.curse("Clumsy", { removeCost: 15, stats: { grace: -10 }, text: "Grace -10." });
 ```
 
 Optional `compelLust: 50` compels sexual cards at that much Lust. Optional `onLustGain: { chance, needs: "attracted", text }` (Hair Trigger: a Lust gain in a fight may put you straight to 100) and `dispel: { coin, item, why }` (the curse can only be removed by the healer's dispel: that much coin plus one of that item, never by a normal lift; see `curses/hair_trigger.js`). Reference it from a scene with `{ k: "curse", pool: ["Clumsy"] }` or from an enemy's `lossCurse`.
@@ -178,7 +178,7 @@ Items with `use` get a Use button in Look at yourself > Pack (greyed out in a fi
 
 - **Islands start locked and hidden.** Only Perryn is known. An island's `lock: { cond: { flag: X }, hidden: true, why }` hides it as a ship destination until flag X is set. Discover one with the fx `{ k: "unlock", f: X, island: id }` (it logs "New destination: ..."; the lint checks the flag matches the island's lock). Found by: `p_rumour_tsuzumi` / `p_rumour_angus` (Perryn docks, `w: 8`), `t_dragon_home` (WIP, unlocks Scalefall via flag `scalefall_open`), and the jungle (`sea_jungle_smoke` at sea or `f_jungle_view` on Scalefall). Events take an optional draw weight `w`. Old saves keep every island they had. Dev: `#dev=unlock`; `#dev=island:<id>` also discovers it.
 - **Masturbate** needs Lust of at least `MASTURBATE_MIN_PCT` (30%) of `maxLust(c)`; the greyed-out reason names your genitals (`relieveWhy`).
-- **Flee** (combat side panel): your Grace + Luck + d10 against the foe's (enemy `grace` / `luck`, default `FLEE_FOE_STAT`); success ends the fight with no loss, failure loses the turn. Enemy `unfleeable: true`, or `unfleeable: true` on a `combat` fx, turns it off.
+- **Flee** (combat side panel): your Grace + Luck + d100 against the foe's (enemy `grace` / `luck`, default `FLEE_FOE_STAT`); success ends the fight with no loss, failure loses the turn. Enemy `unfleeable: true`, or `unfleeable: true` on a `combat` fx, turns it off.
 - **Balls**: the backend size is `ballOf(c)` (inches across). Appearance says `balls the size of [ballobj]`, from the `BALL_OBJECTS` table in `src/constants.js` (marbles ... beach balls); Measurements (the character sheet) keeps the number; prose uses words only.
 
 ## Prose tags added (v0.9.3)

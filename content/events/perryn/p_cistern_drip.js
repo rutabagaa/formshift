@@ -1,3 +1,3 @@
 FS.event("p_cistern_drip", { r: "local", at: "perryn", area: "old_cistern", blurb: "Something moves in the black water.", title: "The Black Water", h: 1, boost: [{ cond: { weather: ["rain", "storm"] }, mult: 3 }],
     text: `[placeholder: something pale turns over in the cistern's black water. [if rain]The rain has raised the level to your ankles.[/if]]`,
-    choices: [{ text: "Look closer", check: { stat: "wit", dc: 8 }, pass: { text: `[placeholder: it is a drowned lamp, still burning, with a coin tied to it]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: it was only a fish. A big one.]` } }, { text: "Leave it" }] });
+    choices: [{ text: "Look closer", check: { stat: "wit", dc: 60 }, pass: { text: `[placeholder: it is a drowned lamp, still burning, with a coin tied to it]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: it was only a fish. A big one.]` } }, { text: "Leave it" }] });

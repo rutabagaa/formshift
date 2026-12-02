@@ -12,8 +12,8 @@ function gainCorruption(n, src) {
   checkEnds();
 }
 function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
-function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); if (b < 100 && c.lust >= 100 && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
-function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
+function addLust(c, n) { const b = c.lust, top = maxLust(c); c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, top); if (b < top && c.lust >= top && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
+function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, capOf(p, "libido"));
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
 // ---- income streams (INCOME): state.income[id] = { perDay, src } pays perDay coin a day, with a log line, until stopped. Data-driven: fx income
 // { id, perDay, src } starts or replaces one, incomeSet { id, perDay } changes the amount, incomeStop { id } ends it; cond incomeActive: id.
@@ -40,9 +40,9 @@ function gainXp(c, n, why, label) {   // label: a short reason, shown as a muted
   if (c === state.player) log(`*${label ? US.xpFirst(n, label) : US.xpGain(n)}*`);
   while (c.xp >= xpNeed(c.level) && c.level < LEVEL_MAX) {
     c.xp -= xpNeed(c.level); c.level++;
-    const st = LEVEL_STATS[(c.level - 2) % LEVEL_STATS.length]; c.lvStats = Object.assign({}, c.lvStats); c.lvStats[st] = (c.lvStats[st] || 0) + 1;
+    const st = LEVEL_STATS[(c.level - 2) % LEVEL_STATS.length]; c.lvStats = Object.assign({}, c.lvStats); c.lvStats[st] = (c.lvStats[st] || 0) + LEVEL_STAT_GAIN;
     c.hp = Math.min(derive(c).maxHp, c.hp + LEVEL_HP);
-    if (c === state.player) log(`*${US.levelUp(c.level, LEVEL_HP, STAT_NAMES[st])}*`);
+    if (c === state.player) log(`*${US.levelUp(c.level, LEVEL_HP, STAT_NAMES[st], LEVEL_STAT_GAIN)}*`);
   }
 }
 // one-time XP (a choice's or outcome's xp field): paid once per key for the whole run
@@ -104,23 +104,45 @@ function bodyNatures(p, h, day0) {
   const H = traitRule(p, "heat"); if (H && dayNow() !== day0) { const was = ((day0 - 1) % H.every) < H.days, now = inHeat(p); if (now && !was) log("*" + prose(H.startText) + "*"); if (was && !now) log("*" + prose(H.endText) + "*"); }
   const S = traitRule(p, "strips"); if (S) for (let i = 0; i < h; i++) if (rand() < S.chance && stripOne(p, null, S.text)) break;
 }
-function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
+function statOf(c, s) {   // base stat plus modifiers, held between 0 and the stat's cap (statCap): no fixed ceiling in code
   c = c || state.player; let v = (c.stats || {})[s] || 0;
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s] && activeCurse(c, id)) v += k.stats[s]; });
   v += gearStat(c, s);   // worn gear (equip.stats): a sidegrade, one stat up and another down
   v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
   v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
   if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
-  return Math.max(0, v);
+  return clamp(v, 0, capOf(c, s));
+}
+// Caps: every stat (and "lust" = max Lust, "libido") has a per-character base cap c.caps[key] (default STAT_CAP_DEFAULT) plus capMods from the body's parts,
+// its main species (SPECIES_CAPS), traits, active curses, worn gear (equip.capMods), statuses and flags (FLAG_CAPS). The fx { k: "cap", s, n } moves the base cap.
+function capModOf(c, key) {
+  if (!c || !c.parts) return 0; let v = 0;
+  Object.keys(c.parts).forEach(sl => { const d = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (d && d.capMods && d.capMods[key]) v += d.capMods[key]; });
+  const sp = SPECIES_CAPS[mainSpecies(c)]; if (sp && sp[key]) v += sp[key];
+  (c.traits || []).forEach(t => { const m = (TRAITS[t] || {}).capMods; if (m && m[key]) v += m[key]; });
+  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.capMods && k.capMods[key] && activeCurse(c, id)) v += k.capMods[key]; });
+  wornGear(c).forEach(g => { const m = ITEMS[g.id].equip.capMods; if (m && m[key]) v += m[key]; });
+  if (c === state.player) {
+    Object.keys(STATUSES).forEach(id => { const m = STATUSES[id].capMods; if (hasStatus(id) && m && m[key]) v += m[key]; });
+    Object.keys(FLAG_CAPS).forEach(f => { if (state.flags && state.flags[f] && FLAG_CAPS[f][key]) v += FLAG_CAPS[f][key]; });
+  }
+  return v;
+}
+const baseCap = (c, key) => ((c && c.caps && c.caps[key] != null) ? c.caps[key] : STAT_CAP_DEFAULT);
+const capOf = (c, key) => Math.max(0, baseCap(c, key) + capModOf(c, key));
+function addCap(key, n) {
+  const p = state.player; if (!CAP_KEYS.includes(key) || !n) return;
+  p.caps = Object.assign({}, p.caps); p.caps[key] = Math.max(0, baseCap(p, key) + n);
+  log(`*${STAT_NAMES[key] || (key === "lust" ? "Lust" : "Libido")} cap ${n > 0 ? "+" : ""}${n}.*`);
 }
 const hasStatus = id => !!(state && state.status && state.status[id] > state.clock);   // timed statuses (STATUSES in constants.js): state.status[id] is the clock hour they end
 function addStatus(id) { const S = STATUSES[id]; state.status[id] = state.clock + S.hours; log(`*${S.name}: ${S.text} (about ${S.hours} hours)*`); }
 function addStat(s, n) {
-  const p = state.player, before = p.stats[s]; p.stats[s] = clamp(before + n, 1, STAT_MAX);
+  const p = state.player, before = p.stats[s]; p.stats[s] = Math.max(0, Math.min(before + n, Math.max(capOf(p, s), before)));   // a gain stops at the cap; a loss always lands
   if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
 }
-function checkChance(stat, dc) { return clamp((11 - (dc - statOf(state.player, stat))) / 10, 0, 1); }   // d10 + stat >= dc
-function rollCheck(stat, dc) { feelStat(state.player, stat); const roll = randInt(10) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
+function checkChance(stat, dc) { return clamp((CHECK_DIE + 1 - (dc - statOf(state.player, stat))) / CHECK_DIE, 0, 1); }   // d100 + stat >= dc
+function rollCheck(stat, dc) { feelStat(state.player, stat); const roll = randInt(CHECK_DIE) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
 // ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
 function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
   if (!sex) return null;

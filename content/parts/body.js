@@ -7,14 +7,14 @@ FS.part("wings", "none", { name: "no wings", noun: "wings", species: null, tags:
 // Horns and antlers: their own slot, separate from the head (like wings and tail), so they can be gained and lost on their own. "none" is the default.
 FS.part("horns", "none", { name: "no horns", noun: "horns", species: null, tags: [], desc: ``, tf: `Your horns shrink back into your skull and are gone, leaving two sore, smooth patches.` });
 
-FS.part("torso", "lean", { stats: { grace: 1, wit: 1 }, name: "lean build",   noun: "build", species: null, tags: [], hpMod: 0, desc: `Your build is lean and long-muscled, built for walking all day and being underestimated by anyone who doesn't.` });
+FS.part("torso", "lean", { stats: { grace: 5, wit: 5 }, name: "lean build",   noun: "build", species: null, tags: [], hpMod: 0, desc: `Your build is lean and long-muscled, built for walking all day and being underestimated by anyone who doesn't.` });
 
-FS.part("torso", "stocky", { stats: { might: 2, grace: -1 }, name: "stocky build", noun: "build", species: null, tags: [], hpMod: 8, desc: `Your build is broad and stocky, with a thick neck, thick wrists, and a centre of gravity lower than most people's.` });
+FS.part("torso", "stocky", { stats: { might: 10, grace: -5 }, name: "stocky build", noun: "build", species: null, tags: [], hpMod: 8, desc: `Your build is broad and stocky, with a thick neck, thick wrists, and a centre of gravity lower than most people's.` });
 
-FS.part("torso", "soft", { stats: { charm: 2, might: -1 }, name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
+FS.part("torso", "soft", { stats: { charm: 10, might: -5 }, name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
 
-FS.part("torso", "obese", { stats: { might: 3, grace: -4, will: 1 }, name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `You are fat: a huge, heavy gut that sags down over your lap, thick rolls at your sides, and big thighs that rub together when you walk.` });
-FS.part("torso", "wiry", { stats: { grace: 2, might: -1 }, name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles and a metabolism that treats dinner as a suggestion.` });
+FS.part("torso", "obese", { stats: { might: 15, grace: -20, will: 5 }, name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `You are fat: a huge, heavy gut that sags down over your lap, thick rolls at your sides, and big thighs that rub together when you walk.` });
+FS.part("torso", "wiry", { stats: { grace: 10, might: -5 }, name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles and a metabolism that treats dinner as a suggestion.` });
 
 FS.part("chest", "flat", { name: "flat chest", noun: "chest", species: null, tags: ["flat"],
       desc: `Your chest is broad and flat, with small dark nipples [if furred]peeking out of the [covering][else]set in smooth [covering][/if] that tighten at the slightest breeze. It's a good chest. It just isn't a shelf.` });

@@ -1,7 +1,7 @@
 // The bull species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
 
-FS.part("head", "bull", { name: "bull head", noun: "muzzle", species: "bull", tags: ["bull"], cards: ["Heavy Strike"],
+FS.part("head", "bull", { capMods: { wit: -10 }, name: "bull head", noun: "muzzle", species: "bull", tags: ["bull"], cards: ["Heavy Strike"],
     desc: `Your head is a bull's: a broad wet muzzle and a ring of dark skin around the nostrils.`,
     tf: `Your face pushes out into a bull's muzzle.` });
 
@@ -14,7 +14,7 @@ FS.part("covering", "bull", { name: "bull hide", noun: "fur", color: "brown", sp
     desc: `Short, coarse brown hide covers you, thick over the shoulders and neck.`,
     tf: `Coarse brown hide spreads over your skin.` });
 
-FS.part("arms", "bull", { name: "heavy arms", noun: "hands", species: "bull", tags: ["bull"], cards: ["Hard Strike"],
+FS.part("arms", "bull", { capMods: { might: 10 }, name: "heavy arms", noun: "hands", species: "bull", tags: ["bull"], cards: ["Hard Strike"],
     desc: `Your arms are thick and corded, ending in big hands with blunt nails.`,
     tf: `Your arms thicken and your hands go broad and blunt.` });
 

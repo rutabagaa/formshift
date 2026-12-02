@@ -30,7 +30,7 @@ function showNode(id, again) {
 // ---- choices
 const choiceKey = (t, ch, i) => t.conv + "." + t.node + "." + (ch.id || i);
 const checkMods = ch => Object.keys((ch.check && ch.check.mods) || {}).filter(tg => hasTag(state.player, tg) || !!derive(state.player).species[tg]).reduce((s, tg) => s + ch.check.mods[tg], 0);
-const checkPct = ch => clamp((11 - (ch.check.dc - statOf(state.player, ch.check.stat) - checkMods(ch))) / 10, 0, 1);
+const checkPct = ch => clamp((CHECK_DIE + 1 - (ch.check.dc - statOf(state.player, ch.check.stat) - checkMods(ch))) / CHECK_DIE, 0, 1);
 function nodeChoices() {   // the node's choices plus any interject choices whose cond holds; the same list (and order) for rendering and choosing
   const t = state.talk, n = t && dNode(t.npc, t.conv, t.node); if (!n) return [];
   const list = (n.choices || []).concat((n.interject || []).filter(x => x.choice && checkCond(x.cond)).map(x => Object.assign({ voice: true }, x.choice)));
@@ -67,7 +67,7 @@ function chooseTalk(i) {
   if (ch.check) {
     const r = npcRec(t.npc), prev = r.checks[key];
     if (prev && prev.pass) next = ch.pass;
-    else { const roll = randInt(10) + 1, st = statOf(state.player, ch.check.stat), md = checkMods(ch), total = roll + st + md, pass = total >= ch.check.dc, sg = stageOf(t.npc, "affection");
+    else { const roll = randInt(CHECK_DIE) + 1, st = statOf(state.player, ch.check.stat), md = checkMods(ch), total = roll + st + md, pass = total >= ch.check.dc, sg = stageOf(t.npc, "affection");
       log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}${ch.check.red ? ", red" : ""}): rolled ${roll} + ${st}${md ? (md > 0 ? " + " : " - ") + Math.abs(md) : ""} = ${total}. ${pass ? "Success" : "Failure"}.*`);
       r.checks[key] = { pass, day: dayNow(), aff: r.affection, stage: sg ? sg.id : null }; next = pass ? ch.pass : ch.fail; }
   } else if (ch.back) { showNode(ch.back, true); return true; }

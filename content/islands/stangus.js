@@ -12,12 +12,12 @@ FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
       farmlands: { name: "Farmlands", drawChance: 0.33, desc: `[placeholder: describe the farmlands]`,
         ambush: { chance: 0.25, list: [
           { enemy: "cowgirl", w: 2 }, { enemy: "herd_bull", w: 2, cond: { flag: "beat_cowgirl" } },
-          { enemy: "minotaur", w: 1, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
+          { enemy: "minotaur", w: 1, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } }
         ] } },
       backfields: { name: "Back Fields", desc: `[placeholder: describe the back fields]`,
         ambush: { chance: 0.45, list: [
           { enemy: "herd_bull", w: 3, cond: { flag: "beat_cowgirl" } },
-          { enemy: "minotaur", w: 3, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
+          { enemy: "minotaur", w: 3, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } }
         ] } }
     },
     services: [

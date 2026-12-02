@@ -1,2 +1,2 @@
 FS.event("s_cart", { r: "local", at: "stangus", area: "landing", blurb: "A farmer is loading a hay cart.", title: "A Hay Cart", h: 1, text: `[placeholder: a farmer is loading a hay cart at the landing and needs a hand]`,
-    choices: [{ text: "Help load", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: you earn a few coins]`, fx: [{ k: "coin", n: 6 }] }, fail: { text: `[placeholder: you strain yourself]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Move on" }] });
+    choices: [{ text: "Help load", check: { stat: "might", dc: 60 }, pass: { text: `[placeholder: you earn a few coins]`, fx: [{ k: "coin", n: 6 }] }, fail: { text: `[placeholder: you strain yourself]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Move on" }] });

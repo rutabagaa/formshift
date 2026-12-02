@@ -92,12 +92,12 @@ function rollOutcome(list) {
   if (pn && state.mode !== "combat" && state.mode !== "end") runScene(pn, null, true);
 }
 // ---- Gambling (Phase C). A scene with game: "<id>" lists that table's stakes (content/games/*.js) as choices; each carries bet: { game, stake }.
-// Chance = the stake's (or table's) base + (stat - 5) x statPer + streak x wins in a row (capped at 3), kept between BET_MIN and BET_MAX. The choice shows the odds in WORDS only.
+// Chance = the stake's (or table's) base + (stat - BET_STAT_MID) x statPer + streak x wins in a row (capped at 3), kept between BET_MIN and BET_MAX. The choice shows the odds in WORDS only.
 // A coin stake wins pay x its coin (net coin x (pay - 1)) or loses it; win / lose carry { text, fx, next }. After a bet you stay at the table (the same scene) unless an outcome says next.
 const oddsWords = c => (ODDS_WORDS.find(o => c < o[0]) || ODDS_WORDS[ODDS_WORDS.length - 1])[1];
 function betChance(g, st) {
   let c = st.chance != null ? st.chance : g.chance;
-  if (g.stat) c += (statOf(state.player, g.stat) - 5) * (g.statPer || 0.02);
+  if (g.stat) c += (statOf(state.player, g.stat) - BET_STAT_MID) * (g.statPer || BET_STAT_PER);
   if (g.streak) c += Math.min(3, state.flags["streak_" + g.id] || 0) * g.streak;
   return clamp(c, BET_MIN, BET_MAX);
 }
@@ -140,6 +140,7 @@ function applyFx(list, src) {
       case "healFull": p.hp = derive(p).maxHp; break;
       case "coin": p.coin = Math.max(0, p.coin + f.n); break;
       case "stat": addStat(f.s, f.n); break;
+      case "cap": addCap(f.s, f.n); break;   // fx { k: "cap", s: stat | "lust" | "libido", n }: moves that cap for good (the body's base cap)
       case "time": advance(f.n); break;
       case "pressure": applyPressure(f.form, f.n); break;
       case "item": if (ITEMS[f.id].equip) { const n = f.n == null ? 1 : f.n;   // gear: each copy is its own instance with a fresh card; losing one drops an unequipped copy (it keeps its state wherever it goes)

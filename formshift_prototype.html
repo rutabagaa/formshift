@@ -221,6 +221,7 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   /* scene choices as pseudo-cards under the text (simpler than hand cards); they wrap, never scroll sideways */
   #choicebar { flex: none; padding: 8px; }
+  .stat small.cap, .small small.cap { opacity: .6; font-weight: normal; font-size: 10px; margin-left: 1px; }
   .cname { display: block; margin: 0 0 8px; font-size: 13px; color: var(--muted); } .cname input { width: 14em; margin-left: 6px; }
   #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   /* dialogue transcript (both looks): speaker names in caps and colour, inline numbered choices, older exchanges dimmed */
@@ -788,7 +789,7 @@ FS.seaHours = pairs => Object.assign(SEA_HOURS, pairs);           // sailing hou
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 36;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 37;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -829,7 +830,7 @@ const HOLES = { vag: { name: "pussy", key: "stretchV" }, ass: { name: "rear", ke
 const UNIT_NOTE = "settings.units: imperial (default) or metric; only the character sheet shows numbers";
 // Levels (placeholder, gentle): XP to the next level is XP_BASE + XP_STEP per level above 1. Each level: +LEVEL_HP max HP and +1 to the next stat in LEVEL_STATS.
 const XP_BASE = 30, XP_STEP = 15, LEVEL_MAX = 20, LEVEL_HP = 4;
-const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"];
+const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"], LEVEL_STAT_GAIN = 5;   // +5 (one old point) to the next stat per level
 const XP_WIN = 6, XP_PER_FOE_LEVEL = 4;   // a won fight (beaten, overcome or broken): XP_WIN + XP_PER_FOE_LEVEL x the foe's level
 const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with someone
 // Token XP for firsts (exploration, investigation, being nosy), each paid once per key for the whole run via gainXpOnce. Small on purpose.
@@ -841,9 +842,9 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
 // Crown patrols: in a Crown port or at sea, while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
-const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 2, luck: 2, might: -2 }, fennec: { wit: 3, grace: 2, might: -3 }, gnoll: { might: 4, will: 1, wit: -3, charm: -2 },
-  otter: { grace: 2, charm: 1, will: -1 }, bull: { might: 4, grace: -2, wit: -1 }, stag: { grace: 2, will: 1, charm: -1 }, demon: { charm: 3, will: -2, luck: 1 },
-  rat: { luck: 3, grace: 1, might: -2 }, corvid: { wit: 2, luck: 2, might: -2 }, pig: { might: 2, will: 2, charm: -2 }, seal: { will: 1, charm: 1, grace: -2, luck: 1 }, eel: { grace: 3, wit: 1, might: -2 }, walrus: { might: 3, will: 2, grace: -3, charm: -1 }, canine: { will: 2, charm: 1 }, equine: { might: 3, grace: 1, wit: -2 } };
+const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 10, luck: 10, might: -10 }, fennec: { wit: 15, grace: 10, might: -15 }, gnoll: { might: 20, will: 5, wit: -15, charm: -10 },
+  otter: { grace: 10, charm: 5, will: -5 }, bull: { might: 20, grace: -10, wit: -5 }, stag: { grace: 10, will: 5, charm: -5 }, demon: { charm: 15, will: -10, luck: 5 },
+  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
@@ -887,15 +888,25 @@ const TAUR_GENITAL_NOTE = `[if taur] On your taur frame it sits low and to the r
 
 // ---------------------------------------------------------------- ORIGINS (soft defaults: just a starting body and stat lean; every part can be transformed away)
 const ORIGINS = {
-  human: { label: "human", art: "a human", height: 176, torso: "lean",   head: "human", covering: "human", stats: { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 4 } },
-  elf:   { label: "elf",   art: "an elf",   height: 180, torso: "lean",   head: "elf",   covering: "human", stats: { might: 2, grace: 3, wit: 5, will: 5, charm: 3, luck: 3 } },
-  orc:   { label: "orc",   art: "an orc",   height: 192, torso: "stocky", head: "orc",   covering: "orc",   stats: { might: 5, grace: 4, wit: 2, will: 3, charm: 3, luck: 3 } }
+  human: { label: "human", art: "a human", height: 176, torso: "lean",   head: "human", covering: "human", stats: { might: 18, grace: 18, wit: 18, will: 18, charm: 18, luck: 24 } },
+  elf:   { label: "elf",   art: "an elf",   height: 180, torso: "lean",   head: "elf",   covering: "human", stats: { might: 12, grace: 18, wit: 30, will: 30, charm: 18, luck: 18 } },
+  orc:   { label: "orc",   art: "an orc",   height: 192, torso: "stocky", head: "orc",   covering: "orc",   stats: { might: 30, grace: 24, wit: 12, will: 18, charm: 18, luck: 18 } }
 };
 // ---------------------------------------------------------------- OVERWORLD STATS (names are placeholders; see docs/LORE.md section 10)
 const STATS = ["might", "grace", "wit", "will", "charm", "luck"];
 const STAT_NAMES = { might: "Might", grace: "Grace", wit: "Wit", will: "Will", charm: "Charm", luck: "Luck" };
 const STAT_USE = { might: "force, lifting, intimidation; Physical cards", grace: "climbing, sneaking, balance; Defence cards", wit: "reading, spotting tells, haggling; your hand size in a fight, Mental cards", will: "resisting pushes and deals; Hexes, and resisting Hexes and Mental cards", charm: "persuasion, seduction, bargaining; Lust cards", luck: "chance events" };
-const STAT_MAX = 10;
+// Stats are on a ~0-100 scale. There is no hard cap in code: each character carries a default cap per stat (STAT_CAP_DEFAULT, stored in c.caps) that parts, species,
+// curses, gear, statuses and flags can raise or lower (`capMods`, see statCap in src/player.js). The floor is 0. Other capped meters use the same table: "lust" (max Lust) and "libido".
+// Old 1-10 values were converted as: base x6, additive modifiers x5 (STAT_STEP: one old +1), thresholds x6, DCs 10 x old - 20 (d100 + stat >= DC), level gain +5.
+const STAT_CAP_DEFAULT = 100, STAT_STEP = 5, STAT_BASE_DEFAULT = 18, CHECK_DIE = 100;
+const CAP_KEYS = ["might", "grace", "wit", "will", "charm", "luck", "lust", "libido"];
+const SPECIES_CAPS = {   // cap changes while that species is most of the body (placeholders: a deep change reshapes what you can become)
+  bull: { wit: -40, might: 30, lust: 30, libido: 30 },     // minotaur / bovine: duller, stronger, hotter
+  gnoll: { wit: -25, might: 15 },
+  demon: { lust: 25, will: -20 }
+};
+const FLAG_CAPS = { bimbo: { wit: -50, charm: 25, libido: 25 } };   // while the player has this flag (a bimbo effect would set it)
 const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neither: "nobody in particular" };
 // ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
 // Ashore event cards (src/world.js): hourly draw chance per area (an area's drawChance overrides), max random cards per area (cap overrides),
@@ -996,12 +1007,12 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }
 ];
 // Hand size from Wit: 3 + Wit/3 (Wit 3 = 4 cards), held to 3..5 before modifiers (mods.handSize), at least 2. Mental under 15: one fewer.
-const HAND_BASE = 3, HAND_WIT_DIV = 3, HAND_MIN = 3, HAND_MAX = 5;
+const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 3, HAND_MAX = 5;
 // Mental is the third track (no separate bar): only some cards erode it (the Mental tag: hypnosis, the fennec, herd conditioning, some demons).
 // In a fight the loss is temporary (it comes back when the fight ends), but hitting 0 loses the fight and costs MENTAL_BREAK_COST for real.
 // A foe's Mental is its def.mental. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (see the tag table, content/tags.js).
 const MENTAL_BREAK_COST = 5;
-const STAT_CARD_DIV = 4;
+const STAT_CARD_DIV = 20;   // +1 per 20 points of the card's stat (old: per 4 on the 1-10 scale)
 const PASS_BLOCK = 3;          // passing your turn (no card) braces you for this much block
 const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a full-blooded foe is not 7 stronger)
 const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the foe's weak track lands x1.5
@@ -1097,8 +1108,9 @@ const PIG_PIRATE_NAME = "Cap'n Grunt";   // round brackets on purpose: it is use
 
 // Masturbating needs Lust of at least this fraction of your max Lust (a percentage, because max Lust can change later; maxLust(c) in engine1.js).
 const MASTURBATE_MIN_PCT = 0.3, LUST_MAX = 100;
-// Fleeing a fight: your Grace + Luck + d10 against the foe's (enemy def grace / luck, default below) + d10; ties go to the foe. Enemy flag `unfleeable: true` (or fx combat unfleeable) turns it off.
-const FLEE_FOE_STAT = 3;
+// Fleeing a fight: your Grace + Luck + d100 against the foe's (enemy def grace / luck, default below) + d100; ties go to the foe. Enemy flag `unfleeable: true` (or fx combat unfleeable) turns it off.
+const FLEE_FOE_STAT = 18;
+const BET_STAT_MID = 30, BET_STAT_PER = 0.0033;   // gambling: chance moves BET_STAT_PER per point of the table's stat above BET_STAT_MID (old: 0.02 per point over 5)
 // Colours for [cockcolor] [skincolor] [furcolor]. A genitals / covering part may carry its own `color`; otherwise the species default here; otherwise DEFAULT_COLORS.
 // A character may override with c.colors = { cock, skin, fur }.
 const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", seal: "grey", eel: "dark", walrus: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
@@ -1125,8 +1137,8 @@ const BEG_FOE_CHANCE = 0.5, BEG_FOE_LUST = 5;
 // Timed statuses (applied with the fx { k: "status", id }). hours: how long it lasts. stats: stat modifiers while it lasts.
 // autoChoice: chance that an event-start scene picks a random non-Decline choice for you (and logs it).
 const STATUSES = {
-  drunk: { name: "Drunk", hours: 4, stats: { charm: 1, wit: -2 }, autoChoice: 0.15, text: "Charm +1, Wit -2, and now and then a choice makes itself." },
-  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -1, grace: -1 }, text: "Might -1, Grace -1." }
+  drunk: { name: "Drunk", hours: 4, stats: { charm: 5, wit: -10 }, capMods: { wit: -20 }, autoChoice: 0.15, text: "Charm +5, Wit -10, and now and then a choice makes itself." },
+  weak_knees: { name: "Weak knees", hours: 2, stats: { might: -5, grace: -5 }, text: "Might -5, Grace -5." }
 };
 
 // ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.
@@ -1170,12 +1182,12 @@ CUR_FILE = "content/tags/tags.js";
 // plusMentalBelow [under, +n], scaleSp / per / cap (+1 per `per` parts of that species, up to cap). Most tags just explain; few change numbers. See docs/FORMATS.md.
 
 // ---- kinds of card (most are read off what the card does)
-FS.tag("Physical", { boosts: ["dmg"], stat: "might", text: "A blow. Block soaks it. +1 damage per 4 Might." });
-FS.tag("Lust", { boosts: ["lust"], stat: "charm", text: "Teasing. +1 lust per 4 Charm. Who the target fancies matters." });
-FS.tag("Defence", { boosts: ["block"], stat: "grace", text: "Block lasts until your next turn. +1 block per 4 Grace." });
-FS.tag("Mental", { boosts: ["mental"], stat: "wit", resist: "will", text: "Erodes Mental, which ignores block. +1 per 4 Wit; the target's Will takes 1 off per 4. The loss comes back after the fight, unless it hits 0." });
-FS.tag("Hex", { boosts: ["dmg", "lust"], stat: "will", overrides: true, resist: "will", text: "Lust magic. Uses Will instead of Might or Charm (+1 per 4); the target's Will takes 1 off per 4. Brands and wards key off Hexes." });
-FS.tag("Ranged", { boosts: ["dmg"], stat: "luck", overrides: true, text: "A shot from range. +1 damage per 4 Luck instead of Might." });
+FS.tag("Physical", { boosts: ["dmg"], stat: "might", text: "A blow. Block soaks it. +1 damage per 20 Might." });
+FS.tag("Lust", { boosts: ["lust"], stat: "charm", text: "Teasing. +1 lust per 20 Charm. Who the target fancies matters." });
+FS.tag("Defence", { boosts: ["block"], stat: "grace", text: "Block lasts until your next turn. +1 block per 20 Grace." });
+FS.tag("Mental", { boosts: ["mental"], stat: "wit", resist: "will", text: "Erodes Mental, which ignores block. +1 per 20 Wit; the target's Will takes 1 off per 20. The loss comes back after the fight, unless it hits 0." });
+FS.tag("Hex", { boosts: ["dmg", "lust"], stat: "will", overrides: true, resist: "will", text: "Lust magic. Uses Will instead of Might or Charm (+1 per 20); the target's Will takes 1 off per 20. Brands and wards key off Hexes." });
+FS.tag("Ranged", { boosts: ["dmg"], stat: "luck", overrides: true, text: "A shot from range. +1 damage per 20 Luck instead of Might." });
 FS.tag("Potion", { boosts: ["dmg", "lust"], stat: null, overrides: true, plusNoBlock: 2, text: "Thrown or drunk. No stat bonus. Splash: +2 against a target with no block." });
 FS.tag("Hypnosis", { plusMentalBelow: [30, 2], text: "A trance trick. +2 against a target whose Mental is under 30." });
 FS.tag("Transformation", { text: "A rare TF card: it progresses your form or your affinity for it, or transforms you further. Marked with a Transformation frame." });
@@ -1235,14 +1247,14 @@ FS.part("wings", "none", { name: "no wings", noun: "wings", species: null, tags:
 // Horns and antlers: their own slot, separate from the head (like wings and tail), so they can be gained and lost on their own. "none" is the default.
 FS.part("horns", "none", { name: "no horns", noun: "horns", species: null, tags: [], desc: ``, tf: `Your horns shrink back into your skull and are gone, leaving two sore, smooth patches.` });
 
-FS.part("torso", "lean", { stats: { grace: 1, wit: 1 }, name: "lean build",   noun: "build", species: null, tags: [], hpMod: 0, desc: `Your build is lean and long-muscled, built for walking all day and being underestimated by anyone who doesn't.` });
+FS.part("torso", "lean", { stats: { grace: 5, wit: 5 }, name: "lean build",   noun: "build", species: null, tags: [], hpMod: 0, desc: `Your build is lean and long-muscled, built for walking all day and being underestimated by anyone who doesn't.` });
 
-FS.part("torso", "stocky", { stats: { might: 2, grace: -1 }, name: "stocky build", noun: "build", species: null, tags: [], hpMod: 8, desc: `Your build is broad and stocky, with a thick neck, thick wrists, and a centre of gravity lower than most people's.` });
+FS.part("torso", "stocky", { stats: { might: 10, grace: -5 }, name: "stocky build", noun: "build", species: null, tags: [], hpMod: 8, desc: `Your build is broad and stocky, with a thick neck, thick wrists, and a centre of gravity lower than most people's.` });
 
-FS.part("torso", "soft", { stats: { charm: 2, might: -1 }, name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
+FS.part("torso", "soft", { stats: { charm: 10, might: -5 }, name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
 
-FS.part("torso", "obese", { stats: { might: 3, grace: -4, will: 1 }, name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `You are fat: a huge, heavy gut that sags down over your lap, thick rolls at your sides, and big thighs that rub together when you walk.` });
-FS.part("torso", "wiry", { stats: { grace: 2, might: -1 }, name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles and a metabolism that treats dinner as a suggestion.` });
+FS.part("torso", "obese", { stats: { might: 15, grace: -20, will: 5 }, name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `You are fat: a huge, heavy gut that sags down over your lap, thick rolls at your sides, and big thighs that rub together when you walk.` });
+FS.part("torso", "wiry", { stats: { grace: 10, might: -5 }, name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles and a metabolism that treats dinner as a suggestion.` });
 
 FS.part("chest", "flat", { name: "flat chest", noun: "chest", species: null, tags: ["flat"],
       desc: `Your chest is broad and flat, with small dark nipples [if furred]peeking out of the [covering][else]set in smooth [covering][/if] that tighten at the slightest breeze. It's a good chest. It just isn't a shelf.` });
@@ -1262,7 +1274,7 @@ CUR_FILE = "content/parts/bull.js";
 // The bull species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
 
-FS.part("head", "bull", { name: "bull head", noun: "muzzle", species: "bull", tags: ["bull"], cards: ["Heavy Strike"],
+FS.part("head", "bull", { capMods: { wit: -10 }, name: "bull head", noun: "muzzle", species: "bull", tags: ["bull"], cards: ["Heavy Strike"],
     desc: `Your head is a bull's: a broad wet muzzle and a ring of dark skin around the nostrils.`,
     tf: `Your face pushes out into a bull's muzzle.` });
 
@@ -1275,7 +1287,7 @@ FS.part("covering", "bull", { name: "bull hide", noun: "fur", color: "brown", sp
     desc: `Short, coarse brown hide covers you, thick over the shoulders and neck.`,
     tf: `Coarse brown hide spreads over your skin.` });
 
-FS.part("arms", "bull", { name: "heavy arms", noun: "hands", species: "bull", tags: ["bull"], cards: ["Hard Strike"],
+FS.part("arms", "bull", { capMods: { might: 10 }, name: "heavy arms", noun: "hands", species: "bull", tags: ["bull"], cards: ["Hard Strike"],
     desc: `Your arms are thick and corded, ending in big hands with blunt nails.`,
     tf: `Your arms thicken and your hands go broad and blunt.` });
 
@@ -1544,7 +1556,7 @@ FS.species("fennec", {
 });
 CUR_FILE = "content/parts/gnoll.js";
 // The gnoll species (placeholder descs: Writer fills them in). Only Mudge (convict_gnoll) has this body for now; enemy "gnoll" carries his moves.
-FS.part("head", "gnoll", { name: "gnoll head", noun: "face", species: "gnoll", tags: ["gnoll", "furred"], cards: ["Wild Strike"],
+FS.part("head", "gnoll", { capMods: { wit: -15 }, name: "gnoll head", noun: "face", species: "gnoll", tags: ["gnoll", "furred"], cards: ["Wild Strike"],
     desc: `Your face is a gnoll's: a short, blunt hyena muzzle with a wet black nose, round ears that never quite lie flat, and a wide mouth crowded with big yellow teeth.`,
     tf: `Your face pushes out into a blunt hyena muzzle, your ears round off, and your teeth come in big and yellow.` });
 FS.part("covering", "gnoll", { name: "spotted fur", noun: "fur", color: "dun", species: "gnoll", tags: ["gnoll", "furred"],
@@ -1941,21 +1953,21 @@ FS.trait("butthair", { name: "butt hair", desc: `Coarse, curly hair grows thick 
 // Convict bodies' natures (placeholder descs and lines: Writer fills them in). Rule fields: see docs/FORMATS.md (Body traits).
 // Trixie: goblin breeder. A ridiculous libido that never drops below its floor; relief barely helps; she has a lower max Lust; she uses beaten men.
 // Only being bred (fx bred, also a lust loss to a male foe) softens the libido, and a lucky one ("it took") resets it for a while.
-FS.trait("goblin_breeder", { name: "goblin breeder", stats: { will: -2 },
+FS.trait("goblin_breeder", { name: "goblin breeder", stats: { will: -10 },
   desc: `(placeholder) Your body wants one thing, all the time, and it isn't shy about it.`,
   libidoFloor: 90, maxLust: 80,
   relief: { max: 10, zero: 0.3, lock: 0.2, lockHours: 4, zeroText: "(placeholder) Your goblin body just wants more. It doesn't help.", lockText: "(placeholder) You get close, and closer, and your body simply won't let you finish." },
   bred: { soften: 15, chance: 0.25, resetTo: 35, days: 5, text: "(placeholder) Your body settles a little, for now.", tookText: "(placeholder) Something settles deep inside you. For once, your body is quiet." },
   forceWin: { foeSex: "m", foeLustGte: 25, scene: "trixie_use" } });
 // Alyssa: a vixen's heat, a few days in every cycle; small paws she wants worshipped.
-FS.trait("vixen_heat", { name: "vixen heat", stats: { will: -1 },
+FS.trait("vixen_heat", { name: "vixen heat", stats: { will: -5 },
   desc: `(placeholder) Every few days your body goes into heat, and for a while there's nothing else.`,
   heat: { every: 5, days: 2, lustHourly: 3, libido: 100, startText: "(placeholder) Heat comes over you like a fever. Your body wants, badly.", endText: "(placeholder) The heat breaks. You can think again." },
   forceWin: { cond: { anyOf: [{ inHeat: true }, { lustGte: 50 }] }, scene: "alyssa_paws" } });
-FS.trait("small_paws", { name: "small paws", stats: { grace: 1 }, desc: `(placeholder) Your small, soft-padded paws are a constant temptation, mostly to you: you want them worshipped.` });
+FS.trait("small_paws", { name: "small paws", stats: { grace: 5 }, desc: `(placeholder) Your small, soft-padded paws are a constant temptation, mostly to you: you want them worshipped.` });
 FS.trait("gold_ring", { name: "gold ring", desc: `(placeholder) A small gold ring pierces your sex and catches the light.` });
 // Mudge: a slob. Clothes don't stay on him (an hourly chance to shed a worn item).
-FS.trait("slob", { name: "slob", stats: { charm: -1 }, desc: `(placeholder) Clothes never stay on this body for long.`,
+FS.trait("slob", { name: "slob", stats: { charm: -5 }, desc: `(placeholder) Clothes never stay on this body for long.`,
   strips: { chance: 0.03, text: "(placeholder) You absently peel off your [item] and leave it in your pack. It's too hot for it anyway." } });
 CUR_FILE = "content/parts/walrus.js";
 // The walrus species: a walrus bull, huge and tusked. It reuses seal parts for skin, flippers, body and tail (weighted CoC-style odds: lowerBody is usually
@@ -2070,10 +2082,10 @@ FS.card("Flick of the Tail", { tags: ["Lust", "Defence"], fx: [{ k: "lust", n: 7
 FS.card("Gnoll Haymaker", { tags: ["Physical"], fx: [{ k: "dmg", n: 18, chance: 0.5 }], text: "Deal 18 damage, half the time." });
 FS.card("Sit On Them", { tags: ["Physical", "Musk"], tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 10 }, { k: "skip" }], text: "Deal 10 damage. Apply 10 lust. The target skips their next move. Wound up a turn ahead. Cooldown 3." });
 FS.card("Pit Stuff", { tags: ["Musk", "Lust"], cd: 2, fx: [{ k: "lust", n: 14 }, { k: "mental", n: 6 }], text: "Apply 14 lust. Erode 6 Mental. Cooldown 2." });
-FS.card("Meathead", { tags: ["Physical"], fx: [{ k: "dmg", n: 8 }, { k: "selfStat", s: "wit", n: -1 }, { k: "selfStat", s: "might", n: 1 }], text: "Deal 8 damage. For good: Wit -1, Might +1." });
-FS.card("Brain Rattle", { tags: ["Defence"], fx: [{ k: "block", n: 6 }, { k: "selfStat", s: "wit", n: -1 }, { k: "selfStat", s: "might", n: 1 }], text: "Gain 6 block. For good: Wit -1, Might +1." });
-FS.card("Wild Swing", { tags: ["Physical"], dumbAs: { witBelow: 3, card: "Belch" }, fx: [{ k: "dmg", n: 12, chance: 0.6 }], text: "Deal 12 damage, more often than not." });
-FS.card("Rough Shove", { tags: ["Physical"], dumbAs: { witBelow: 2, card: "Ball Scratch" }, fx: [{ k: "dmg", n: 7 }, { k: "weaken" }], text: "Deal 7 damage. The target's next attack deals half." });
+FS.card("Meathead", { tags: ["Physical"], fx: [{ k: "dmg", n: 8 }, { k: "selfStat", s: "wit", n: -5 }, { k: "selfStat", s: "might", n: 5 }], text: "Deal 8 damage. For good: Wit -5, Might +5." });
+FS.card("Brain Rattle", { tags: ["Defence"], fx: [{ k: "block", n: 6 }, { k: "selfStat", s: "wit", n: -5 }, { k: "selfStat", s: "might", n: 5 }], text: "Gain 6 block. For good: Wit -5, Might +5." });
+FS.card("Wild Swing", { tags: ["Physical"], dumbAs: { witBelow: 18, card: "Belch" }, fx: [{ k: "dmg", n: 12, chance: 0.6 }], text: "Deal 12 damage, more often than not." });
+FS.card("Rough Shove", { tags: ["Physical"], dumbAs: { witBelow: 12, card: "Ball Scratch" }, fx: [{ k: "dmg", n: 7 }, { k: "weaken" }], text: "Deal 7 damage. The target's next attack deals half." });
 FS.card("Belch", { tags: ["Musk"], fx: [{ k: "lust", n: 3 }], text: "Apply 3 lust." });
 FS.card("Ball Scratch", { tags: ["Musk"], fx: [{ k: "selfLust", n: 3 }], text: "Gain 3 lust." });
 CUR_FILE = "content/cards/cow.js";
@@ -2274,7 +2286,7 @@ FS.pool("pig", { need: { spGte: ["pig", 1] }, form: "pig",
 CUR_FILE = "content/games/chohan.js";
 // Gambling tier 2 (Phase C): cho-han in the tanuki parlour on the veranda. Call even (cho) or odd (han). Light mechanic: a streak (up to +3 wins in a row, +4 chance each) and "watch the dealer" (a free
 // scene choice that sets flag streak_chohan to 2 so the next call is a little better). Luck helps. One stake is on credit: a loss adds debt to Nuki (fx debt, cond debtGte).
-FS.game("chohan", { name: "Cho-Han", tier: "parlour", chance: 0.46, stat: "luck", statPer: 0.015, streak: 0.04, h: 1,
+FS.game("chohan", { name: "Cho-Han", tier: "parlour", chance: 0.46, stat: "luck", statPer: 0.0025, streak: 0.04, h: 1,
   win: `[placeholder] The cup lifts. [pick]Two dice, and the sum is what you called.[|]The tanuki dealer reads the dice aloud and pushes your winnings over without looking at you.[/pick]`,
   lose: `[placeholder] The cup lifts. [pick]The sum is the other one.[|]The dealer clicks her tongue, sympathetic as a cat.[/pick]`,
   stakes: [
@@ -2287,7 +2299,7 @@ FS.game("chohan", { name: "Cho-Han", tier: "parlour", chance: 0.46, stat: "luck"
 CUR_FILE = "content/games/nuki_table.js";
 // Gambling tier 3 (Phase C, corrected): Nuki's high table, coin stakes only. Body, size, curse, shape, service and ship stakes were cut (see DESIGN.md TODO: tanuki servant as a true loss / bad end; a flexible tanuki form from a Dedication; Ace's Dormaus Valley gambling as the model for high-stakes body bets).
 // Odds in words only. Debt and credit live on the mid-tier cho-han table. Placeholder text.
-FS.game("nuki_table", { name: "Nuki's Table", tier: "high", chance: 0.45, stat: "wit", statPer: 0.01, h: 1,
+FS.game("nuki_table", { name: "Nuki's Table", tier: "high", chance: 0.45, stat: "wit", statPer: 0.0017, h: 1,
   win: `[placeholder] The cards turn, and the table goes quiet. Nuki smiles as if he'd planned it.`,
   lose: `[placeholder] The cards turn, and Nuki sighs, so sorry, and reaches for your coin.`,
   stakes: [
@@ -2299,7 +2311,7 @@ CUR_FILE = "content/games/shells.js";
 // Gambling tier 1 (Phase C): the street shell game on Tsuzumi's pier. Cheap, small stakes, wit helps. Format: docs/FORMATS.md, "Gambling".
 // FS.game(id, { name, tier, chance, stat, statPer, streak, h, win, lose, again, stakes: [{ id, text, coin, pay, chance, cond, win: { text, fx, next }, lose: {...} }] })
 // The scene that hosts it (content/scenes/gambling.js, game: "shells") lists the stakes as choices, each shown with its odds in words. Placeholder text: Writer fills it in.
-FS.game("shells", { name: "Shell Game", tier: "street", chance: 0.38, stat: "wit", statPer: 0.03, h: 1,
+FS.game("shells", { name: "Shell Game", tier: "street", chance: 0.38, stat: "wit", statPer: 0.005, h: 1,
   win: `[placeholder] [pick]You follow the right shell and tap it. The little pea is under it.[|]The dealer lifts it with a sigh. The pea is there, and your coin is back, doubled.[/pick]`,
   lose: `[placeholder] [pick]You tap a shell. It's empty. The dealer's grin doesn't change.[|]You were sure it was the left one. It was not the left one.[/pick]`,
   stakes: [
@@ -2336,16 +2348,16 @@ FS.curse("Bull-Broken", { removeCost: 80, tags: ["Curse", "Herd", "Instinct"], i
 CUR_FILE = "content/curses/cowbell.js";
 // One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
 // A lock accessory: locks (slots) + lockSp "bull" hold every cow part in those slots as it is (other parts can still turn cow); lockGrowth stops a size shrinking.
-FS.curse("Cowbell", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u266A", brief: "A bell you cannot take off", locks: ["head", "covering"], lockSp: "bull", lockForm: "bull", mutate: "Moo", stats: { wit: -1 },
-  text: "[placeholder] A brass bell on a leather collar. Your cow head and hide stay as they are. A Moo gets into your deck, and no cow card can be cleansed while you wear it. Wit -1." });
+FS.curse("Cowbell", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u266A", brief: "A bell you cannot take off", locks: ["head", "covering"], lockSp: "bull", lockForm: "bull", mutate: "Moo", capMods: { wit: -15 }, stats: { wit: -5 },
+  text: "[placeholder] A brass bell on a leather collar. Your cow head and hide stay as they are. A Moo gets into your deck, and no cow card can be cleansed while you wear it. Wit -5." });
 CUR_FILE = "content/curses/demons_brand.js";
-FS.curse("Demon's Brand", { removeCost: 35, tags: ["Curse", "Brand", "Demon"], icon: "\u26E7", brief: "A mark that answers to demons", mods: { lustTakenVs_demon: 25, lustTakenTag_Hex: 25, cardBonus_Demon: 3 }, stats: { will: -2 },
-  text: "You take 25% more lust from Demon foes, and 25% more from Hexes (they stack). Your own Demon cards hit 3 harder. Will -2." });
+FS.curse("Demon's Brand", { removeCost: 35, tags: ["Curse", "Brand", "Demon"], icon: "\u26E7", brief: "A mark that answers to demons", mods: { lustTakenVs_demon: 25, lustTakenTag_Hex: 25, cardBonus_Demon: 3 }, stats: { will: -10 },
+  text: "You take 25% more lust from Demon foes, and 25% more from Hexes (they stack). Your own Demon cards hit 3 harder. Will -10." });
 CUR_FILE = "content/curses/ear_tag.js";
 // One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
 // A lock accessory: locks (slots) + lockSp "bull" hold every cow part in those slots as it is (other parts can still turn cow); lockGrowth stops a size shrinking.
-FS.curse("Ear Tag", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u25B2", brief: "Tagged, like stock", locks: ["head", "horns"], lockSp: "bull", lockForm: "bull", stats: { will: -1 },
-  text: "[placeholder] A yellow tag punched through one ear, with a herd number on it. Your cow head and horns stay as they are. Will -1." });
+FS.curse("Ear Tag", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u25B2", brief: "Tagged, like stock", locks: ["head", "horns"], lockSp: "bull", lockForm: "bull", stats: { will: -5 },
+  text: "[placeholder] A yellow tag punched through one ear, with a herd number on it. Your cow head and horns stay as they are. Will -5." });
 CUR_FILE = "content/curses/hair_trigger.js";
 // Hair Trigger: in a fight against a foe your orientation applies to, any Lust you gain has a chance to take you straight to 100 (the normal lust-defeat scene follows).
 // onLustGain.chance is the chance per Lust gain. dispel: this curse can only be removed by the dispel (healer: coin plus the item), never by a normal lift.
@@ -2396,24 +2408,24 @@ FS.curse("Nipple Rings", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon
 CUR_FILE = "content/curses/nose_ring.js";
 // One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
 // A lock accessory: locks (slots) + lockSp "bull" hold every cow part in those slots as it is (other parts can still turn cow); lockGrowth stops a size shrinking.
-FS.curse("Nose Ring", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u25CE", brief: "Easy to lead", locks: ["head", "lowerBody"], lockSp: "bull", lockForm: "bull", mods: { lustTakenVs_bull: 25 }, stats: { grace: -1 },
-  text: "[placeholder] A ring through your nose, just right for leading you by. Your cow head and legs stay as they are. Bulls inflict 25% more lust on you. Grace -1." });
+FS.curse("Nose Ring", { removeCost: 60, tags: ["Curse", "Herd", "Lock"], icon: "\u25CE", brief: "Easy to lead", locks: ["head", "lowerBody"], lockSp: "bull", lockForm: "bull", mods: { lustTakenVs_bull: 25 }, stats: { grace: -5 },
+  text: "[placeholder] A ring through your nose, just right for leading you by. Your cow head and legs stay as they are. Bulls inflict 25% more lust on you. Grace -5." });
 CUR_FILE = "content/curses/rut.js";
-FS.curse("Rut", { removeCost: 15, tags: ["Curse", "Instinct"], compelLust: 50, icon: "\u2668", brief: "You get carried away", cards: ["Rutting Shove"], stats: { might: 1, charm: 1, wit: -2 }, text: "While Lust is 50+, your sexual cards are compelled. Rutting Shove takes a Guard slot. Might +1, Charm +1, Wit -2 (a smaller hand)." });
+FS.curse("Rut", { removeCost: 15, tags: ["Curse", "Instinct"], compelLust: 50, icon: "\u2668", brief: "You get carried away", cards: ["Rutting Shove"], stats: { might: 5, charm: 5, wit: -10 }, text: "While Lust is 50+, your sexual cards are compelled. Rutting Shove takes a Guard slot. Might +5, Charm +5, Wit -10 (a smaller hand)." });
 FS.card("Rutting Shove", { tags: ["Instinct"], replaces: "Guard", fx: [{ k: "dmg", n: 11 }, { k: "lust", n: 4 }, { k: "selfLust", n: 5 }], text: "Deal 11 damage. Apply 4 lust. Gain 5 lust." });
 CUR_FILE = "content/curses/sensitive_spot.js";
-FS.curse("Sensitive Spot", { removeCost: 15, tags: ["Curse"], icon: "\u2737", brief: "Too sensitive by half", mods: { lustTakenPct: 25 }, stats: { grace: -1 }, text: "You take 25% more lust. Grace -1." });
+FS.curse("Sensitive Spot", { removeCost: 15, tags: ["Curse"], icon: "\u2737", brief: "Too sensitive by half", mods: { lustTakenPct: 25 }, stats: { grace: -5 }, text: "You take 25% more lust. Grace -5." });
 CUR_FILE = "content/items/binding_salt.js";
 FS.item("binding_salt", { name: "Binding Salt", text: "A pinch of grey salt in a twist of paper, cold to the touch. Healers use it to break hexes that won't lift." });
 CUR_FILE = "content/items/brigandine.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.item("brigandine", { name: "Brigandine Vest", text: "[placeholder item] A stiff leather vest with riveted plates, heavy and hot.",
-    equip: { slot: "upper", wear: "(placeholder) You are wearing a stiff brigandine vest, plates riveted under the leather.", stats: { might: 1, grace: -1 }, mods: { openBlock: 2 },
+    equip: { slot: "upper", wear: "(placeholder) You are wearing a stiff brigandine vest, plates riveted under the leather.", stats: { might: 5, grace: -5 }, mods: { openBlock: 2 },
       fit: { notTag: ["taur"], sizeMin: "small", sizeMax: "large", why: "(placeholder) It was cut for a body between small and large, on two legs. Yours is not." } } });
 CUR_FILE = "content/items/chastity_belt.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.item("chastity_belt", { name: "Chastity Belt", text: "[placeholder item] A narrow iron belt with a lock, sold as a curiosity. It locks itself.",
-    equip: { slot: "under", wear: "(placeholder) A narrow iron chastity belt is locked around your hips.", stats: { will: -1 }, mods: { lustTakenPct: 15 }, tags: ["chaste"], blocks: ["relieve", "cock", "pussy"],
+    equip: { slot: "under", wear: "(placeholder) A narrow iron chastity belt is locked around your hips.", stats: { will: -5 }, mods: { lustTakenPct: 15 }, tags: ["chaste"], blocks: ["relieve", "cock", "pussy"],
       tick: { every: 4, lust: 2, text: `(placeholder) The iron is cool and unyielding, and you cannot do a thing about it.` },
       cursed: { release: { item: "chastity_key" }, consume: { item: "chastity_key" }, onWear: `(placeholder) The lock snaps shut by itself. Of course it does.`, why: "(placeholder) The lock is shut and the keyhole is tiny. You need the key." },
       fit: { notTag: ["taur"], sizeMax: "huge" }, look: `(placeholder) An iron belt sits snug around your hips, and the little lock swings when you move.` } });
@@ -2426,7 +2438,7 @@ FS.item("cooling_tonic", { name: "Cooling Tonic", text: "A little blue bottle of
 CUR_FILE = "content/items/demon_earrings.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.item("demon_earrings", { name: "Demon's Earrings", text: "[placeholder item] A pair of dark red studs that hum faintly. They go on easily. They come off only with salt.",
-    equip: { slot: "acc", wear: "(placeholder) A pair of dark red studs gleams in your ears.", stats: { charm: 2, will: -2 }, tags: ["earringed"],
+    equip: { slot: "acc", wear: "(placeholder) A pair of dark red studs gleams in your ears.", stats: { charm: 10, will: -10 }, tags: ["earringed"],
       tick: { every: 8, corr: 1, pressure: { form: "demon", n: 1 }, text: `(placeholder) The studs warm against your ears, and something under your skin leans a little toward them.` },
       cursed: { release: { item: "binding_salt" }, consume: { item: "binding_salt" }, onWear: `(placeholder) The studs slide in and click, and when you reach up to feel them, they are not coming out.`, why: "(placeholder) The studs will not budge. A pinch of binding salt might loosen them." },
       look: `(placeholder) Two dark red studs glow in your ears, and your eyes look a little too bright.` } });
@@ -2435,7 +2447,7 @@ FS.item("dragon_token", { name: "Dragon Token", text: "[placeholder item] A scal
 CUR_FILE = "content/items/gamblers_coin.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.item("gamblers_coin", { name: "Gambler's Coin", text: "[placeholder item] A worn coin on a cord. Lucky, they say. It costs you your nerve.",
-    equip: { slot: "acc", wear: "(placeholder) A worn gambler's coin hangs from a cord at your neck.", stats: { luck: 2, will: -1 } } });
+    equip: { slot: "acc", wear: "(placeholder) A worn gambler's coin hangs from a cord at your neck.", stats: { luck: 10, will: -5 } } });
 CUR_FILE = "content/items/grog_bottle.js";
 FS.item("grog_bottle", { name: "Grog Bottle", text: "A corked bottle of rough grog. It smells strong enough to strip paint.",
     use: [{ k: "status", id: "drunk" }],                                                   // used from the pack, outside combat
@@ -2447,7 +2459,7 @@ FS.item("hammer", { name: "Smith's Hammer", text: "[placeholder item] A heavy cr
 CUR_FILE = "content/items/handlers_collar.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.item("handlers_collar", { name: "Handler's Collar", text: "[placeholder item] A heavy leather collar with a brass ring and a lock. Whoever fits it to you owns the key; here, that is the price of your freedom.",
-    equip: { slot: "acc", wear: "(placeholder) A heavy leather collar with a brass ring is locked around your neck.", stats: { charm: 1, will: -2 }, tags: ["collared"],
+    equip: { slot: "acc", wear: "(placeholder) A heavy leather collar with a brass ring is locked around your neck.", stats: { charm: 5, will: -10 }, tags: ["collared"],
       cursed: { release: { coinGte: 300 }, consume: { coin: 300 }, onWear: `(placeholder) The collar locks with a small, final sound.`, why: "(placeholder) The collar is locked. A buyout of 300 coin would open it." },
       look: `(placeholder) A heavy collar sits at your throat, and the ring on it begs to be pulled.` } });
 CUR_FILE = "content/items/healing_ration.js";
@@ -2457,7 +2469,7 @@ FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hard
 CUR_FILE = "content/items/lace_corset.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.item("lace_corset", { name: "Lace Corset", text: "[placeholder item] A tight laced corset. It does wonders for the figure and nothing for the lungs. It will not survive growth.",
-    equip: { slot: "upper", wear: "(placeholder) You are laced into a tight corset that cinches your waist.", stats: { charm: 2, might: -1 }, mods: { lustTakenPct: 10 },
+    equip: { slot: "upper", wear: "(placeholder) You are laced into a tight corset that cinches your waist.", stats: { charm: 10, might: -5 }, mods: { lustTakenPct: 10 },
       fit: { notTag: ["bigbust", "fat", "taur"], sizeMax: "average", burst: true, why: "(placeholder) There is not enough of the corset to go around you.", burstText: "(placeholder) The laces snap with a crack like a pistol shot and the corset flies off in two pieces." } } });
 CUR_FILE = "content/items/linen_skirt.js";
 // Plain clothes (the outfitter). No stat trade-off.
@@ -2466,11 +2478,11 @@ FS.item("linen_skirt", { name: "Linen Skirt", text: "[placeholder item] A plain 
 CUR_FILE = "content/items/parrying_dagger.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.item("parrying_dagger", { name: "Parrying Dagger", text: "[placeholder item] A long dagger with a swept guard. Gives you a Parry card in place of a Strike or Guard.",
-    equip: { pool: ["Parry"], skill: "Parry", stats: { grace: 1, might: -1 } } });
+    equip: { pool: ["Parry"], skill: "Parry", stats: { grace: 5, might: -5 } } });
 CUR_FILE = "content/items/pickpocket_gloves.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.item("pickpocket_gloves", { name: "Pickpocket's Gloves", text: "[placeholder item] Thin black gloves with the fingertips cut away. Quick hands, weaker grip.",
-    equip: { slot: "acc", wear: "(placeholder) You are wearing thin black gloves with the fingertips cut away.", stats: { grace: 1, might: -1 },
+    equip: { slot: "acc", wear: "(placeholder) You are wearing thin black gloves with the fingertips cut away.", stats: { grace: 5, might: -5 },
       fit: { notTag: ["clawed"], why: "(placeholder) Your claws tear straight through the fingertips. They are not made for hands like yours." } } });
 CUR_FILE = "content/items/pistol.js";
 // The starting fantasy pistol (START_GEAR). Gear: each pistol is its own instance and owns its card, mutations and all. The gunsmith changes which card it gives.
@@ -2483,7 +2495,7 @@ FS.item("sailor_jersey", { name: "Sailor's Jersey", text: "[placeholder item] A 
 CUR_FILE = "content/items/scholars_spectacles.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
 FS.item("scholars_spectacles", { name: "Scholar's Spectacles", text: "[placeholder item] Round lenses in a wire frame. You see more; people see less of you.",
-    equip: { slot: "acc", wear: "(placeholder) A pair of round wire spectacles sits on your nose.", stats: { wit: 2, charm: -1 },
+    equip: { slot: "acc", wear: "(placeholder) A pair of round wire spectacles sits on your nose.", stats: { wit: 10, charm: -5 }, capMods: { wit: 10 },
       fit: { notTag: ["tiny"], why: "(placeholder) The frames are made for a bigger face." } } });
 CUR_FILE = "content/items/sea_charm.js";
 FS.item("sea_charm", { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." });
@@ -2586,7 +2598,7 @@ FS.scene("svc_outfitter", { text: `[placeholder: a cramped outfitter's stall. Ra
     choices: [
       { text: "A sailor's jersey (12 coin)", cond: { coinGte: 12, notItem: "sailor_jersey" }, why: "You need 12 coin.", fx: [{ k: "coin", n: -12 }, { k: "item", id: "sailor_jersey" }] },
       { text: "A linen skirt (10 coin)", cond: { coinGte: 10, notItem: "linen_skirt" }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "item", id: "linen_skirt" }] },
-      { text: "Lace Corset (30 coin): Charm +2, Might -1, a slim fit only", cond: { coinGte: 30, notItem: "lace_corset" }, why: "You need 30 coin.", fx: [{ k: "coin", n: -30 }, { k: "item", id: "lace_corset" }] },
+      { text: "Lace Corset (30 coin): Charm +10, Might -5, a slim fit only", cond: { coinGte: 30, notItem: "lace_corset" }, why: "You need 30 coin.", fx: [{ k: "coin", n: -30 }, { k: "item", id: "lace_corset" }] },
       { text: "Leave" }
     ] });
 FS.scene("svc_curios", { text: `[placeholder: a curio stall wedged in beside the springs. Most of the stock is junk. The tanuki behind the counter will sell you a key, if you look like you need one.]`,
@@ -2707,7 +2719,7 @@ CUR_FILE = "content/npcs/convict_fennec.js";
 // (thief scenario "stocks_convict_fennec", flags stocks_swapped_convict_fennec, convict_fennec_has_your_body). No schedule: met in the stocks.
 FS.npc("convict_fennec", { size: "tiny", nums: { girth: 0, vag: 1.2, ass: 0.9, mouth: 1.2 }, name: "Alyssa", pro: "she", species: "fennec", sex: "f", enemy: "fennec",
   body: { form: "fennec", sex: "f", pro: "she", height: 94, torso: "soft", numbers: { breasts: 4, ass: 7 }, libido: 70, genitals: "fennec_vulpine_f",
-    traits: ["vixen_heat", "small_paws", "gold_ring"], bodyStats: { wit: 4, charm: 3, might: -4, will: -2 } },
+    traits: ["vixen_heat", "small_paws", "gold_ring"], bodyStats: { wit: 20, charm: 15, might: -20, will: -10 } },
   mutPool: ["Paw Tease", "Toe Curl", "Worship Me", "Flick of the Tail", "Whisper", "Hypnotise", "Pocket Watch"],
   deck: ["Hypnotise", "Whisper", "Pocket Watch", "Sand Toss", "Paw Tease", "Toe Curl", "Worship Me", "Flick of the Tail", "Focus", "Guard"],
   intro: `Alyssa is a tiny, sand-furred fennec with enormous ears, an even more enormous chest, and big, wet eyes that are very good at getting her what she wants.`, note: "Convict in the Crown stocks. Named, returning.",
@@ -2718,7 +2730,7 @@ CUR_FILE = "content/npcs/convict_gnoll.js";
 // (thief scenario "stocks_convict_gnoll", flags stocks_swapped_convict_gnoll, convict_gnoll_has_your_body). No schedule: met in the stocks.
 FS.npc("convict_gnoll", { size: "large", nums: { cockLen: 7, girth: 2.1, ass: 2.2, mouth: 2.8 }, name: "Mudge", pro: "he", species: "gnoll", sex: "m", enemy: "gnoll",
   body: { form: "gnoll", sex: "m", pro: "he", height: 190, torso: "obese", numbers: { ass: 10 }, libido: 75,
-    traits: ["stank", "pithair", "butthair", "slob"], bodyStats: { might: 5, will: 2, wit: -4, grace: -2, charm: -3 } },
+    traits: ["stank", "pithair", "butthair", "slob"], bodyStats: { might: 25, will: 10, wit: -20, grace: -10, charm: -15 } },
   mutPool: ["Pit Stuff", "Sit On Them", "Belly Flop", "Meathead", "Brain Rattle", "Wild Swing", "Gnoll Haymaker", "Belch"],
   deck: ["Gnoll Haymaker", "Belly Flop", "Sit On Them", "Pit Stuff", "Meathead", "Brain Rattle", "Wild Swing", "Rough Shove", "Guard", "Focus"],
   intro: `Mudge is a huge, fat, spotted gnoll with a sagging belly, hairy pits, and a wheezy giggle, and you can smell him from the jetty. The Crown locked him up for indecency, which he's very proud of.`, note: "Convict in the Crown stocks. Named, returning. Locked up for indecency.",
@@ -2729,7 +2741,7 @@ CUR_FILE = "content/npcs/convict_goblin.js";
 // (thief scenario "stocks_convict_goblin", flags stocks_swapped_convict_goblin, convict_goblin_has_your_body). No schedule: met in the stocks.
 FS.npc("convict_goblin", { size: "tiny", nums: { girth: 0, vag: 1.1, ass: 0.8, mouth: 1.1 }, name: "Trixie", pro: "she", species: "goblin", sex: "f", enemy: "goblin_f",
   body: { form: "goblin", sex: "f", pro: "she", height: 124, torso: "soft", numbers: { breasts: 5, ass: 9 }, libido: 95,
-    traits: ["goblin_breeder"], bodyStats: { might: -2, grace: 3, will: -3, charm: 3, luck: 2 } },
+    traits: ["goblin_breeder"], bodyStats: { might: -10, grace: 15, will: -15, charm: 15, luck: 10 } },
   mutPool: ["Jiggle", "Grab and Grind", "Breeding Press", "Lust Draught", "Big Jug", "Squeal", "Bratty Pout"],   // what her body turns cards into (mutations prefer these)
   deck: ["Hip Bump", "Jiggle", "Grab and Grind", "Lust Draught", "Big Jug", "Breeding Press", "Bratty Pout", "Squeal", "Focus", "Guard"],
   intro: `Trixie is a goblin woman, all soft green curves and gold earrings, with a grin full of far too many teeth and a mouth to match.`, note: "Convict in the Crown stocks. Named, returning.",
@@ -2926,8 +2938,8 @@ FS.dialogue("otter_deckhand", {
           choice: { text: "[placeholder: let the voice do the talking]", next: "voice" } }],
         choices: [
           { text: "\"So what do you do for work?\"", once: true, fx: [{ k: "affection", n: 3 }], next: "ship" },
-          { text: "\"Want to hear a story?\"", check: { stat: "charm", dc: 8, mods: { otter: 2, furred: 1, corrupt: -1 } }, pass: "story_ok", fail: "story_bad" },
-          { text: "\"I bet I can drink you under the table.\"", check: { stat: "might", dc: 9, red: true }, pass: "dare_ok", fail: "dare_bad" },
+          { text: "\"Want to hear a story?\"", check: { stat: "charm", dc: 60, mods: { otter: 20, furred: 10, corrupt: -10 } }, pass: "story_ok", fail: "story_bad" },
+          { text: "\"I bet I can drink you under the table.\"", check: { stat: "might", dc: 70, red: true }, pass: "dare_ok", fail: "dare_bad" },
           { text: "\"Tell me about that loft over the nets.\"", cond: { stage: "drinking_buddy" }, why: "He does not know you well enough yet.", next: "loft" },
           { text: "\"Where do the cattle barges go?\"", once: true, fx: [{ k: "unlock", f: "found_angus", island: "stangus" }], next: "angus" },
           // Two routes, one or the other: crew (needs TAM_CREW_AFFECTION; open until the fund is settled) or the fund (closes once he joins)
@@ -3391,8 +3403,8 @@ FS.island("scalefall", { name: "Scalefall", short: "Scalefall", dock: "beach",
       beach: { name: "Black Beach", desc: `[placeholder: describe the black beach where your ship is pulled up]` },
       flats: { name: "Ash Flats", desc: `[placeholder: describe the ash flats]`,
         ambush: { chance: 0.45, list: [
-          { enemy: "imp", w: 3, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } },
-          { enemy: "orc", w: 1, escape: { text: "Face him down", cond: { statGte: { will: 7 } }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
+          { enemy: "imp", w: 3, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } },
+          { enemy: "orc", w: 1, escape: { text: "Face him down", cond: { statGte: { will: 42 } }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
         ] } },
       roost: { name: "Roost", desc: `[placeholder: describe the dragon roost]` }
     },
@@ -3421,12 +3433,12 @@ FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
       farmlands: { name: "Farmlands", drawChance: 0.33, desc: `[placeholder: describe the farmlands]`,
         ambush: { chance: 0.25, list: [
           { enemy: "cowgirl", w: 2 }, { enemy: "herd_bull", w: 2, cond: { flag: "beat_cowgirl" } },
-          { enemy: "minotaur", w: 1, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
+          { enemy: "minotaur", w: 1, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } }
         ] } },
       backfields: { name: "Back Fields", desc: `[placeholder: describe the back fields]`,
         ambush: { chance: 0.45, list: [
           { enemy: "herd_bull", w: 3, cond: { flag: "beat_cowgirl" } },
-          { enemy: "minotaur", w: 3, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } }
+          { enemy: "minotaur", w: 3, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } }
         ] } }
     },
     services: [
@@ -3457,8 +3469,8 @@ FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
       springs: { name: "Hot Springs", desc: `[placeholder: describe the hot springs]` },
       path: { name: "Lantern Path", desc: `[placeholder: describe the lantern path]`,
         ambush: { chance: 0.4, list: [
-          { enemy: "orc", w: 3, escape: { text: "Show you are a guest", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
-          { enemy: "fennec", w: 1, escape: { text: "Out-think her", cond: { statGte: { wit: 6 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } }
+          { enemy: "orc", w: 3, escape: { text: "Show you are a guest", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
+          { enemy: "fennec", w: 1, escape: { text: "Out-think her", cond: { statGte: { wit: 36 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } }
         ] } }
     },
     services: [
@@ -3494,12 +3506,12 @@ FS.areas("perryn", {
     desc: `Below the bridges, the colour drains out of Perryn. The walkways are narrow and slick, barely above the waterline, and [if night]the only light comes from doorways[else]the light comes down in stripes between the planks[/if]. The doors down here open onto rooms nobody rents twice[if corrupt], and something in the dark seems to know you[/if]. People pass close enough to touch you, and some of them do.`,
     brief: `The Underdock is as dark and narrow as you remember, and [pick]somebody brushes past you a little too closely[|]a door creaks shut just as you glance at it[|]water drips steadily from the bridges overhead[/pick].`,
     encounters: { chance: 0.4, list: [
-          { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-          { enemy: "goblin_f", w: 2, escape: { text: "Shove past her", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } },
-          { enemy: "otter", w: 2, escape: { text: "Talk him down", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
-          { enemy: "fennec", w: 2, escape: { text: "Out-think her", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
-          { enemy: "size_thief", w: 1, cooldown: 36, cond: { flag: "met_size_orc" }, escape: { text: "Slip him in the crowd", cond: { anyOf: [{ statGte: { grace: 7 } }, { statGte: { wit: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-          { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 7 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 1 }] } }
+          { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd", cond: { anyOf: [{ statGte: { grace: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
+          { enemy: "goblin_f", w: 2, escape: { text: "Shove past her", cond: { anyOf: [{ statGte: { might: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 5 }] } },
+          { enemy: "otter", w: 2, escape: { text: "Talk him down", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
+          { enemy: "fennec", w: 2, escape: { text: "Out-think her", cond: { anyOf: [{ statGte: { wit: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } },
+          { enemy: "size_thief", w: 1, cooldown: 36, cond: { flag: "met_size_orc" }, escape: { text: "Slip him in the crowd", cond: { anyOf: [{ statGte: { grace: 42 } }, { statGte: { wit: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
+          { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
         ] } },
   fishery: { name: "Fishery", danger: "rough", hub: true,
     flavour: [`[placeholder] A knife goes through a fish with a wet crack.`, `[placeholder] Gulls argue over a barrel of heads.`, { text: `[placeholder] The fog makes the gutting tables look like an altar.`, weather: ["fog"] }],
@@ -3523,10 +3535,10 @@ FS.areas("perryn", {
 });
 CUR_FILE = "content/events/common/c_curse_itch.js";
 FS.event("c_curse_itch", { r: "common", blurb: "Your curse stirs.", title: "Your Curse Acts Up", h: 1, cond: { hasCurse: true }, text: `[placeholder: your curse acts up]`,
-    choices: [{ text: "Ride it out", check: { stat: "will", dc: 8 }, pass: { text: `[placeholder: it passes]`, fx: [{ k: "mental", n: 2 }] }, fail: { text: `[placeholder: it does not pass]`, fx: [{ k: "lust", n: 12 }] } }, { text: "Ignore it" }] });
+    choices: [{ text: "Ride it out", check: { stat: "will", dc: 60 }, pass: { text: `[placeholder: it passes]`, fx: [{ k: "mental", n: 2 }] }, fail: { text: `[placeholder: it does not pass]`, fx: [{ k: "lust", n: 12 }] } }, { text: "Ignore it" }] });
 CUR_FILE = "content/events/common/c_driftwood.js";
 FS.event("c_driftwood", { r: "common", blurb: "Something has washed up on the shore.", title: "Something Washed Up", h: 2, text: `[placeholder: something has washed up on the shore]`,
-    choices: [{ text: "Search the tideline", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you find something worth selling]`, fx: [{ k: "coin", n: 12 }, { k: "stat", s: "luck", n: 1 }] }, fail: { text: `[placeholder: you find nothing]` } }, { text: "Leave it" }] });
+    choices: [{ text: "Search the tideline", check: { stat: "luck", dc: 70 }, pass: { text: `[placeholder: you find something worth selling]`, fx: [{ k: "coin", n: 12 }, { k: "stat", s: "luck", n: 5 }] }, fail: { text: `[placeholder: you find nothing]` } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/common/c_drink.js";
 // A stranger's drink: one entry from the weighted pool below is rolled each time (w = weight; the player cannot see which). Add a drink by adding an entry.
 // Risky drinks have low weights. Odds and the result show in the log in dev mode only.
@@ -3546,13 +3558,13 @@ FS.event("c_drink", { r: "common", blurb: "A stranger offers you a cloudy drink.
 CUR_FILE = "content/events/common/c_flirt.js";
 FS.event("c_flirt", { r: "common", blurb: "Someone is looking your way.", title: "Someone Catches Your Eye", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: someone you find attractive is looking at you]`,
     choices: [
-      { text: "\"Hello. I saw you looking.\"", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: it works]`, fx: [{ k: "lust", n: 6, lib: true }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: it does not work]`, fx: [{ k: "mental", n: -1 }] } },
+      { text: "\"Hello. I saw you looking.\"", check: { stat: "charm", dc: 70 }, pass: { text: `[placeholder: it works]`, fx: [{ k: "lust", n: 6, lib: true }, { k: "stat", s: "charm", n: 5 }] }, fail: { text: `[placeholder: it does not work]`, fx: [{ k: "mental", n: -1 }] } },
       { text: "Walk on" }
     ] });
 CUR_FILE = "content/events/common/c_odd_job.js";
 FS.event("c_odd_job", { r: "common", blurb: "Someone needs a hand with a job.", title: "Odd Job", h: 3, text: `[placeholder: someone needs a hand with a job]`,
     choices: [
-      { text: "Haul and lift", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: you do the work well]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: you do the work badly]`, fx: [{ k: "coin", n: 3 }, { k: "hp", n: -3 }] } },
+      { text: "Haul and lift", check: { stat: "might", dc: 60 }, pass: { text: `[placeholder: you do the work well]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 5 }] }, fail: { text: `[placeholder: you do the work badly]`, fx: [{ k: "coin", n: 3 }, { k: "hp", n: -3 }] } },
       { text: "Run errands", fx: [{ k: "coin", n: 5 }] },
       { text: "Walk away" }
     ] });
@@ -3560,7 +3572,7 @@ CUR_FILE = "content/events/common/c_quiet.js";
 FS.event("c_quiet", { r: "common", blurb: "A quiet spot to rest.", title: "A Quiet Spot", h: 2, text: `[placeholder: you find a quiet spot and rest]`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }, { k: "lust", n: -4 }] });
 CUR_FILE = "content/events/common/c_taur_squeeze.js";
 FS.event("c_taur_squeeze", { r: "common", blurb: "The way ahead is narrow.", title: "Tight Quarters", h: 1, cond: { tag: "taur" }, text: `[placeholder: the way ahead is narrow, and you are a taur]`,
-    choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 8 }, pass: { text: `[placeholder: you make it]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you scrape yourself]`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] });
+    choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 60 }, pass: { text: `[placeholder: you make it]`, fx: [{ k: "stat", s: "grace", n: 5 }] }, fail: { text: `[placeholder: you scrape yourself]`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] });
 CUR_FILE = "content/events/common/c_wing_loop.js";
 FS.event("c_wing_loop", { r: "common", blurb: "Open sky, and room to stretch your wings.", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `[placeholder: you stretch your wings and take a short flight]`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] });
 CUR_FILE = "content/events/jungle/j_fig_hollow.js";
@@ -3572,7 +3584,7 @@ FS.event("meet_krayne", { r: "local", at: "perryn", area: "southern_docks", meet
     text: `(placeholder) A tall heron in a stiff coat steps into your path, clipboard first. Mooring fees, he says. Overdue.`,
     choices: [
       { text: "Pay the fee (5 coin).", cond: { coinGte: 5 }, fx: [{ k: "coin", n: -5 }, { k: "unlockNpc", id: "krayne" }], next: "meet_krayne_ok" },
-      { text: "\"I've only just arrived. Can we let the fee go?\"", check: { stat: "charm", dc: 9 },
+      { text: "\"I've only just arrived. Can we let the fee go?\"", check: { stat: "charm", dc: 70 },
         pass: { text: `(placeholder) He sighs, makes a note, and lets it go. "Hm. Yes. Come by the office if you need anything. Properly."`, fx: [{ k: "unlockNpc", id: "krayne" }] },
         fail: { text: `(placeholder) He does not care for that. He makes a note, a long one, and walks off.` } },
       { text: "\"You can shove your clipboard.\"", fx: [{ k: "loseNpc", id: "krayne" }], next: "meet_krayne_lost" } ] });
@@ -3594,7 +3606,7 @@ FS.event("meet_ned", { r: "local", at: "perryn", area: "market_street", time: ["
     text: `(placeholder) A skewer seller waves something grilled and dripping under your nose. "Two coin. Best on the street."`,
     choices: [
       { text: "Buy one (2 coin).", cond: { coinGte: 2 }, fx: [{ k: "coin", n: -2 }, { k: "unlockNpc", id: "perryn_local" }], next: "meet_ned_ok" },
-      { text: "\"Two coin for a skewer? I'll give you one.\"", check: { stat: "charm", dc: 8 },
+      { text: "\"Two coin for a skewer? I'll give you one.\"", check: { stat: "charm", dc: 60 },
         pass: { text: `(placeholder) He laughs and lets you have it for one. You'll be back, he says.`, fx: [{ k: "coin", n: -1 }, { k: "unlockNpc", id: "perryn_local" }] },
         fail: { text: `(placeholder) He snorts and turns to the next customer. Maybe another day.` } },
       { text: "Walk past." } ] });
@@ -3617,10 +3629,10 @@ FS.event("p_agent", { r: "local", at: "perryn", area: "underdock", blurb: "A wel
 CUR_FILE = "content/events/perryn/p_brand.js";
 // events that only appear while you carry a particular curse (curses are conditions: they change which cards you are dealt)
 FS.event("p_brand", { r: "local", at: "perryn", area: "southern_docks", cond: { curse: "Demon's Brand" }, blurb: "A sailor is staring at your brand.", title: "A Sailor Sees the Brand", h: 1, text: `A sailor on a stack of crates has stopped mid-sandwich and is staring openly at your brand, the way you'd stare at a snake on the dinner table. A couple of his mates nudge each other and look too.`,
-    choices: [{ text: "Show it off", check: { stat: "charm", dc: 8 }, pass: { text: `You give them a proper look at it, and a wink, and tell them a story about how you got it that gets taller with every sentence. By the end of it they're laughing, the sailor has pressed a coin into your hand "for luck", and someone has put a drink in the other.`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `You turn it toward them with a grin, and it goes badly. The sailor drops his sandwich, his mates make signs against evil with their fingers, and the whole lot of them back off down the jetty without taking their eyes off you.`, fx: [{ k: "mental", n: -3 }] } }, { text: "Cover it up" }] });
+    choices: [{ text: "Show it off", check: { stat: "charm", dc: 60 }, pass: { text: `You give them a proper look at it, and a wink, and tell them a story about how you got it that gets taller with every sentence. By the end of it they're laughing, the sailor has pressed a coin into your hand "for luck", and someone has put a drink in the other.`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `You turn it toward them with a grin, and it goes badly. The sailor drops his sandwich, his mates make signs against evil with their fingers, and the whole lot of them back off down the jetty without taking their eyes off you.`, fx: [{ k: "mental", n: -3 }] } }, { text: "Cover it up" }] });
 CUR_FILE = "content/events/perryn/p_bridge.js";
 FS.event("p_bridge", { r: "unique", at: "perryn", area: "underdock", blurb: "A bridge is broken.", title: "A Broken Bridge", h: 3, text: `One of the plank bridges that crosses the Underdock has given way in the middle, and the two halves hang down into the water like a pair of broken arms. Folk have been jumping the gap, or going the long way round, or falling in, from the look of the wet footprints, and nobody seems to think it's their job to fix it. A pile of old planks and a coil of rope sit on the walkway beside it.`,
-    choices: [{ text: "Mend it", check: { stat: "might", dc: 9 }, pass: { xp: 15, text: `It takes you most of the afternoon, up to your knees in black water, hauling planks and lashing them tight, but when you're done, the bridge holds. A goblin trots across it to test it, stamps twice in the middle, and tosses you a few coins on the way past. "Not bad. Somebody'll put a toll on that by tomorrow, see if they don't."`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `You do what you can, which isn't much: a plank slips, the rope burns through your grip, and you take a hard knock on the edge of a piling before you get it lashed together at all. It's crooked, and it creaks, but people can get across it, mostly.`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "hp", n: -4 }] } }, { text: "Leave it" }] });
+    choices: [{ text: "Mend it", check: { stat: "might", dc: 70 }, pass: { xp: 15, text: `It takes you most of the afternoon, up to your knees in black water, hauling planks and lashing them tight, but when you're done, the bridge holds. A goblin trots across it to test it, stamps twice in the middle, and tosses you a few coins on the way past. "Not bad. Somebody'll put a toll on that by tomorrow, see if they don't."`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "coin", n: 10 }, { k: "stat", s: "might", n: 5 }] }, fail: { text: `You do what you can, which isn't much: a plank slips, the rope burns through your grip, and you take a hard knock on the edge of a piling before you get it lashed together at all. It's crooked, and it creaks, but people can get across it, mostly.`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "hp", n: -4 }] } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/perryn/p_cast_off_vest.js";
 // Loot source for the Brigandine Vest (no longer sold). Placeholder text.
 FS.event("p_cast_off_vest", { r: "local", at: "perryn", area: "southern_docks", once: true, blurb: "A stiff vest hangs on a hook.", title: "A Cast-Off Vest", h: 1,
@@ -3632,10 +3644,10 @@ FS.event("p_cast_off_vest", { r: "local", at: "perryn", area: "southern_docks", 
 CUR_FILE = "content/events/perryn/p_cistern_drip.js";
 FS.event("p_cistern_drip", { r: "local", at: "perryn", area: "old_cistern", blurb: "Something moves in the black water.", title: "The Black Water", h: 1, boost: [{ cond: { weather: ["rain", "storm"] }, mult: 3 }],
     text: `[placeholder: something pale turns over in the cistern's black water. [if rain]The rain has raised the level to your ankles.[/if]]`,
-    choices: [{ text: "Look closer", check: { stat: "wit", dc: 8 }, pass: { text: `[placeholder: it is a drowned lamp, still burning, with a coin tied to it]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: it was only a fish. A big one.]` } }, { text: "Leave it" }] });
+    choices: [{ text: "Look closer", check: { stat: "wit", dc: 60 }, pass: { text: `[placeholder: it is a drowned lamp, still burning, with a coin tied to it]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: it was only a fish. A big one.]` } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/perryn/p_dice.js";
 FS.event("p_dice", { r: "local", at: "perryn", area: "southern_docks", blurb: "Some otter sailors are playing dice.", title: "Otter Dice Game", h: 1, cond: { coinGte: 5 }, text: `Down at the end of a jetty, a handful of otter-folk sailors have turned a barrel on its end and are rolling bone dice across the top, cheering and groaning by turns. Coins change hands faster than you can follow. One of them, a scruffy fellow with a notched ear, spots you watching and shoves a stool your way with his foot. "Five coin to sit in, [pick]mate[|]friend[|]sweetheart[/pick]. Unless you're scared."`,
-    choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `The dice tumble, wobble, and land your way. The table erupts; the notched-ear otter swears loudly, claps you on the back hard enough to hurt, and pushes a little pile of coin across the barrel to you.`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `The dice land badly - very badly, judging by the cheer that goes up. The notched-ear otter sweeps your coin off the barrel with a grin. "Better luck next tide."`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
+    choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 70 }, pass: { text: `The dice tumble, wobble, and land your way. The table erupts; the notched-ear otter swears loudly, claps you on the back hard enough to hurt, and pushes a little pile of coin across the barrel to you.`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `The dice land badly - very badly, judging by the cheer that goes up. The notched-ear otter sweeps your coin off the barrel with a grin. "Better luck next tide."`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
 CUR_FILE = "content/events/perryn/p_dock_fog.js";
 FS.event("p_dock_fog", { r: "local", at: "perryn", area: "southern_docks", weather: ["fog"], once: true, blurb: "A ship sounds its horn in the fog.", title: "Horn in the Fog", h: 1,
     text: `[placeholder: the fog is so thick the water has gone. A ship sounds its horn somewhere near and doesn't appear.]`,
@@ -3731,7 +3743,7 @@ FS.event("p_market", { r: "fixed", at: "perryn", area: "southern_docks", hours: 
 CUR_FILE = "content/events/perryn/p_nets.js";
 // The seal-woman here is Marrow, forewoman of the Fishery (content/npcs/marrow.js).
 FS.event("p_nets", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 5, to: 9 }, blurb: "Crews haul in the nets.", title: "Nets at Dawn", h: 2, text: `In the grey light before sunrise, the fishing crews are hauling in their nets along the docks, hand over hand, heavy and dripping and glittering with the night's catch. A broad seal-woman at the end of the line spots you standing about and jerks her head at the rope. "You've got hands, haven't you?"`,
-    choices: [{ text: "Lend a hand", check: { stat: "might", dc: 8 }, pass: { text: `You grab hold and pull with the rest of them, and between you, the net comes up heaving with fish. Once it's all landed, the seal-woman presses a few damp coins into your palm. "Not bad, for a landlubber."`, fx: [{ k: "coin", n: 8 }, { k: "affection", npc: "marrow", n: 3 }, { k: "rep", f: "freeholders", n: 2 }] }, fail: { text: `You grab hold and pull, but mostly you end up in the way - stepping on the net, tangling your feet, and at one point nearly going in after the fish. The seal-woman sighs and takes the rope back off you. "Go on. Shoo."` } }, { text: "Leave them to it" }] });
+    choices: [{ text: "Lend a hand", check: { stat: "might", dc: 60 }, pass: { text: `You grab hold and pull with the rest of them, and between you, the net comes up heaving with fish. Once it's all landed, the seal-woman presses a few damp coins into your palm. "Not bad, for a landlubber."`, fx: [{ k: "coin", n: 8 }, { k: "affection", npc: "marrow", n: 3 }, { k: "rep", f: "freeholders", n: 2 }] }, fail: { text: `You grab hold and pull, but mostly you end up in the way - stepping on the net, tangling your feet, and at one point nearly going in after the fish. The seal-woman sighs and takes the rope back off you. "Go on. Shoo."` } }, { text: "Leave them to it" }] });
 CUR_FILE = "content/events/perryn/p_poster.js";
 // The Crown's wanted poster: a fixed card in Crown ports (CROWN_PORTS) while you're wanted, i.e. your body has a Crown bounty AND still looks like the form on the poster
 // (c.wantedAs.crown). Change enough (a TF, a swap) and the poster stops being you. Placeholder: Writer fills it in.
@@ -3747,7 +3759,7 @@ FS.event("p_rain_market", { r: "local", at: "perryn", area: "market_street", wea
     choices: [{ text: "Squeeze in and wait it out", fx: [{ k: "lust", n: 6 }, { k: "mental", n: 1 }] }, { text: "Run for it" }] });
 CUR_FILE = "content/events/perryn/p_ropes.js";
 FS.event("p_ropes", { r: "local", at: "perryn", area: "underdock", blurb: "Rope bridges sway between the houses.", title: "The Rope Bridges", h: 2, text: `Above the Underdock walkways, old rope bridges sway between the stilt houses, sagging and frayed, half of them missing planks. Nobody uses them anymore, and whatever's been dropped or hidden up there has likely stayed there.`,
-    choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 9 }, pass: { text: `You go up hand over hand, and the ropes creak and swing, but they hold, and halfway across you find a little leather purse tied tight to one of the posts, green with damp. Whoever hid it hasn't come back for it.`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `A plank snaps under your foot, the rope twists out of your hands, and you go down hard onto the walkway below, to the great amusement of everybody on it.`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });
+    choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 70 }, pass: { text: `You go up hand over hand, and the ropes creak and swing, but they hold, and halfway across you find a little leather purse tied tight to one of the posts, green with damp. Whoever hid it hasn't come back for it.`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 5 }] }, fail: { text: `A plank snaps under your foot, the rope twists out of your hands, and you go down hard onto the walkway below, to the great amusement of everybody on it.`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });
 CUR_FILE = "content/events/perryn/p_rumour_angus.js";
 // Discovery: a drunk sailor's rumour that unlocks St. Angus. Same pattern as p_rumour_tsuzumi.
 FS.event("p_rumour_angus", { r: "local", w: 8, at: "perryn", area: "southern_docks", cond: { notFlag: "found_angus" }, blurb: "A drunk sailor grabs your sleeve.", title: "A Drunk Sailor's Rumour", h: 1,
@@ -3788,23 +3800,23 @@ FS.event("p_toll", { r: "local", at: "perryn", area: "underdock", cond: { flag: 
 CUR_FILE = "content/events/perryn/p_wall.js";
 FS.event("p_wall", { r: "unique", at: "perryn", area: "southern_docks", blurb: "Names are scratched into a wall.", title: "The Wall of Tributes", h: 1, text: `Behind the harbourmaster's shack, the planks of an old sea wall are covered in names. Some are carved neatly, some are scratched with a nail or a fishhook, and a few are worn so smooth by salt and weather that you can only feel them with your fingers. A handful you recognise from the songs back home. Down near the waterline, older than all the rest, someone has gouged ROSEN into the wood in deep, jagged letters.
 
-There is a rusty nail lying on the ledge, as if it were left there for you. You add your own name to the wall, [truename], beneath the others.`, fx: [{ k: "flag", f: "perryn_wall_read" }, { k: "stat", s: "will", n: 1 }, { k: "mental", n: -2 }] });
+There is a rusty nail lying on the ledge, as if it were left there for you. You add your own name to the wall, [truename], beneath the others.`, fx: [{ k: "flag", f: "perryn_wall_read" }, { k: "stat", s: "will", n: 5 }, { k: "mental", n: -2 }] });
 CUR_FILE = "content/events/scalefall/f_ash.js";
 FS.event("f_ash", { r: "local", at: "scalefall", area: "flats", blurb: "Ash flats under a red sky.", title: "Walk the Ash", h: 3, text: `[placeholder: you walk the ash flats under a red sky]`,
-    choices: [{ text: "Push on", check: { stat: "will", dc: 9 }, pass: { text: `[placeholder: you find coin in the ash]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "will", n: 1 }] }, fail: { text: `[placeholder: the heat wears you down]`, fx: [{ k: "hp", n: -6 }] } }, { text: "Turn back" }] });
+    choices: [{ text: "Push on", check: { stat: "will", dc: 70 }, pass: { text: `[placeholder: you find coin in the ash]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "will", n: 5 }] }, fail: { text: `[placeholder: the heat wears you down]`, fx: [{ k: "hp", n: -6 }] } }, { text: "Turn back" }] });
 CUR_FILE = "content/events/scalefall/f_cinder_cave.js";
 FS.event("f_cinder_cave", { r: "local", at: "scalefall", area: "cinder_cave", once: true, blurb: "Scratches too high to be yours.", title: "The Cinder Cave", h: 1, text: `[placeholder: the scratches on the walls are claw marks, and the lowest are at head height. [if tiny]You could walk under them.[else]You would not need to jump.[/if]]`, choices: [{ text: "Trace them with a hand", fx: [{ k: "mental", n: 2 }] }, { text: "Leave quietly" }] });
 CUR_FILE = "content/events/scalefall/f_door.js";
 FS.event("f_door", { r: "unique", at: "scalefall", area: "roost", blurb: "A sealed door in the rock.", title: "The Sealed Door", h: 3, text: `[placeholder: a sealed door in the rock]`,
-    choices: [{ text: "Force it", check: { stat: "might", dc: 11 }, pass: { xp: 20, text: `[placeholder: it opens on a store room]`, fx: [{ k: "flag", f: "hoard_open" }, { k: "coin", n: 40 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: it does not open, and you hurt your shoulder]`, fx: [{ k: "hp", n: -8 }] } }, { text: "Leave it" }] });
+    choices: [{ text: "Force it", check: { stat: "might", dc: 90 }, pass: { xp: 20, text: `[placeholder: it opens on a store room]`, fx: [{ k: "flag", f: "hoard_open" }, { k: "coin", n: 40 }, { k: "stat", s: "might", n: 5 }] }, fail: { text: `[placeholder: it does not open, and you hurt your shoulder]`, fx: [{ k: "hp", n: -8 }] } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/scalefall/f_egg.js";
-FS.event("f_egg", { r: "unique", at: "scalefall", area: "flats", blurb: "A cracked eggshell in the ash.", title: "A Cracked Egg", h: 2, text: `[placeholder: a cracked eggshell lies in the ash]`, fx: [{ k: "flag", f: "egg_found" }, { k: "coin", n: 20 }, { k: "stat", s: "luck", n: 1 }] });
+FS.event("f_egg", { r: "unique", at: "scalefall", area: "flats", blurb: "A cracked eggshell in the ash.", title: "A Cracked Egg", h: 2, text: `[placeholder: a cracked eggshell lies in the ash]`, fx: [{ k: "flag", f: "egg_found" }, { k: "coin", n: 20 }, { k: "stat", s: "luck", n: 5 }] });
 CUR_FILE = "content/events/scalefall/f_ember.js";
 FS.event("f_ember", { r: "timed", at: "scalefall", area: "flats", time: ["evening"], blurb: "Embers fall from an orange sky.", title: "Ember Dusk", h: 2, text: `[placeholder: the sky goes orange and embers fall]`,
-    choices: [{ text: "Watch and think", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you notice a pattern in the embers]`, fx: [{ k: "stat", s: "wit", n: 1 }, { k: "coin", n: 6 }] }, fail: { text: `[placeholder: embers burn your sleeve]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Take cover" }] });
+    choices: [{ text: "Watch and think", check: { stat: "wit", dc: 70 }, pass: { text: `[placeholder: you notice a pattern in the embers]`, fx: [{ k: "stat", s: "wit", n: 5 }, { k: "coin", n: 6 }] }, fail: { text: `[placeholder: embers burn your sleeve]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Take cover" }] });
 CUR_FILE = "content/events/scalefall/f_hall.js";
 FS.event("f_hall", { r: "local", at: "scalefall", area: "roost", blurb: "A hall full of dragons.", title: "The Dragon Hall", h: 2, text: `[placeholder: describe a hall of dragons. They watch you]`,
-    choices: [{ text: "Stand your ground", check: { stat: "will", dc: 10 }, pass: { text: `[placeholder: they nod]`, fx: [{ k: "stat", s: "will", n: 1 }, { k: "flag", f: "dragon_respect" }] }, fail: { text: `[placeholder: they stare you down]`, fx: [{ k: "mental", n: -4 }] } }, { text: "Look at the floor" }] });
+    choices: [{ text: "Stand your ground", check: { stat: "will", dc: 80 }, pass: { text: `[placeholder: they nod]`, fx: [{ k: "stat", s: "will", n: 5 }, { k: "flag", f: "dragon_respect" }] }, fail: { text: `[placeholder: they stare you down]`, fx: [{ k: "mental", n: -4 }] } }, { text: "Look at the floor" }] });
 CUR_FILE = "content/events/scalefall/f_jungle_view.js";
 // Discovery (one of two ways): from the roost you can see a huge jungle island on the horizon. Unlocks (Jungle Isle). The other way is the sea event sea_jungle_smoke.
 FS.event("f_jungle_view", { r: "local", w: 4, at: "scalefall", area: "roost", cond: { notFlag: "found_jungle" }, blurb: "A high ledge with a long view.", title: "Green on the Horizon", h: 1,
@@ -3812,21 +3824,21 @@ FS.event("f_jungle_view", { r: "local", w: 4, at: "scalefall", area: "roost", co
     fx: [{ k: "unlock", f: "found_jungle", island: "jungle" }] });
 CUR_FILE = "content/events/scalefall/f_ledge.js";
 FS.event("f_ledge", { r: "local", at: "scalefall", area: "flats", blurb: "A cracked ledge over the lava.", title: "A Ledge Over Lava", h: 2, text: `[placeholder: a cracked ledge crosses a lava flow]`,
-    choices: [{ text: "Cross it", check: { stat: "grace", dc: 10 }, pass: { text: `[placeholder: you cross and find a cache]`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you slip and burn]`, fx: [{ k: "hp", n: -8 }] } }, { text: "Go around" }] });
+    choices: [{ text: "Cross it", check: { stat: "grace", dc: 80 }, pass: { text: `[placeholder: you cross and find a cache]`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "grace", n: 5 }] }, fail: { text: `[placeholder: you slip and burn]`, fx: [{ k: "hp", n: -8 }] } }, { text: "Go around" }] });
 CUR_FILE = "content/events/scalefall/f_ormund.js";
 FS.event("f_ormund", { r: "local", at: "scalefall", area: "roost", blurb: "Ormund is at home.", title: "Ormund at Home", h: 1, text: `[placeholder: describe Ormund, a huge dragon, at home on Scalefall. Romanceable]`,
-    choices: [{ text: "Approach him", check: { stat: "charm", dc: 11 }, pass: { text: `[placeholder: he is interested]`, fx: [{ k: "flag", f: "ormund_noticed" }, { k: "lust", n: 10 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: he is distracted]` } }, { text: "Keep your distance" }] });
+    choices: [{ text: "Approach him", check: { stat: "charm", dc: 90 }, pass: { text: `[placeholder: he is interested]`, fx: [{ k: "flag", f: "ormund_noticed" }, { k: "lust", n: 10 }, { k: "stat", s: "charm", n: 5 }] }, fail: { text: `[placeholder: he is distracted]` } }, { text: "Keep your distance" }] });
 CUR_FILE = "content/events/scalefall/f_roost_night.js";
 FS.event("f_roost_night", { r: "timed", at: "scalefall", area: "roost", time: ["night"], blurb: "The dragons are asleep.", title: "Sleeping Dragons", h: 2, text: `[placeholder: the dragons sleep on the ridge. Their hoard is right there]`,
-    choices: [{ text: "Sneak in", check: { stat: "grace", dc: 11 }, pass: { text: `[placeholder: you take a handful of coin]`, fx: [{ k: "coin", n: 25 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: something wakes]`, fx: [{ k: "combat", enemy: "imp" }] } }, { text: "Leave them to sleep" }] });
+    choices: [{ text: "Sneak in", check: { stat: "grace", dc: 90 }, pass: { text: `[placeholder: you take a handful of coin]`, fx: [{ k: "coin", n: 25 }, { k: "stat", s: "grace", n: 5 }] }, fail: { text: `[placeholder: something wakes]`, fx: [{ k: "combat", enemy: "imp" }] } }, { text: "Leave them to sleep" }] });
 CUR_FILE = "content/events/scalefall/f_traders.js";
 FS.event("f_traders", { r: "local", at: "scalefall", area: "roost", blurb: "Kobold traders set out their wares.", title: "Kobold Traders", h: 1, text: `[placeholder: kobold traders set out their wares]`,
-    choices: [{ text: "Haggle", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: you get a fair price for something]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they get the better of you]`, fx: [{ k: "coin", n: -4 }] } }, { text: "Browse" }] });
+    choices: [{ text: "Haggle", check: { stat: "charm", dc: 70 }, pass: { text: `[placeholder: you get a fair price for something]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they get the better of you]`, fx: [{ k: "coin", n: -4 }] } }, { text: "Browse" }] });
 CUR_FILE = "content/events/scalefall/f_warm.js";
 FS.event("f_warm", { r: "local", at: "scalefall", area: "roost", blurb: "The stone here is warm.", title: "Warm Stone", h: 4, text: `[placeholder: you sleep against the warm stone of the roost]`, fx: [{ k: "healFull" }, { k: "lust", n: -10 }, { k: "pressure", form: "demon", n: 1 }] });
 CUR_FILE = "content/events/scalefall/f_wreck.js";
 FS.event("f_wreck", { r: "local", at: "scalefall", area: "beach", blurb: "A burnt wreck on the black sand.", title: "A Wreck on the Beach", h: 2, text: `[placeholder: a burnt wreck is half buried in the black sand]`,
-    choices: [{ text: "Search it", check: { stat: "luck", dc: 9 }, pass: { text: `[placeholder: you find coin in the hull]`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `[placeholder: nothing left but ash]` } }, { text: "Leave it" }] });
+    choices: [{ text: "Search it", check: { stat: "luck", dc: 70 }, pass: { text: `[placeholder: you find coin in the hull]`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `[placeholder: nothing left but ash]` } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/sentence/pr_cell.js";
 // A prison card (dealt only while you serve a prison sentence; placeholder text: Writer fills it in).
 FS.event("pr_cell", { r: "common", at: "sentence", sentence: "prison", blurb: "The cell is cold and damp.", title: "Four Walls", h: 2,
@@ -3869,7 +3881,7 @@ CUR_FILE = "content/events/sentence/st_pegs.js";
 // A stocks card (dealt only while you serve a stocks sentence; placeholder text: Writer fills it in).
 FS.event("st_pegs", { r: "common", at: "sentence", sentence: "stocks", blurb: "One of the pegs is loose.", title: "Loose Pegs", h: 1,
     text: `When you lean hard to one side, something in the stocks creaks. You lean again, and find it: one of the old wooden pegs that hold the boards shut, worn smooth and grey and sitting looser in its hole than it ought to. The officer is [pick]down the far end of the docks, arguing with a fishwife[|]busy with something in the ledger[|]looking the other way, out at a Crown ship coming in[/pick].`,
-    choices: [{ text: "Work at the peg.", check: { stat: "grace", dc: 12 }, pass: { text: `You wriggle and shove and rock the whole frame on its base[if stocks:convict_gnoll], belly squeaking on the planks[/if][if stocks:convict_fennec], small as you are, with every bit of your weight behind it[/if], and bit by bit you feel the peg start to creep up out of its hole.`, fx: [{ k: "escapeSentence" }], next: "stocks_escape" }, fail: { text: `You wriggle and shove until you're out of breath, and the peg doesn't budge. When you look up, the officer is standing over you with the chalk in hand. "Nice try, [wantedname]." Then the peg gets a good thump with the heel of the ledger, and it sits as tight as the rest of them.` } },
+    choices: [{ text: "Work at the peg.", check: { stat: "grace", dc: 100 }, pass: { text: `You wriggle and shove and rock the whole frame on its base[if stocks:convict_gnoll], belly squeaking on the planks[/if][if stocks:convict_fennec], small as you are, with every bit of your weight behind it[/if], and bit by bit you feel the peg start to creep up out of its hole.`, fx: [{ k: "escapeSentence" }], next: "stocks_escape" }, fail: { text: `You wriggle and shove until you're out of breath, and the peg doesn't budge. When you look up, the officer is standing over you with the chalk in hand. "Nice try, [wantedname]." Then the peg gets a good thump with the heel of the ledger, and it sits as tight as the rest of them.` } },
       { text: "Leave it" } ] });
 CUR_FILE = "content/events/sentence/st_pressure.js";
 // A stocks card (dealt only while you serve a stocks sentence; placeholder text: Writer fills it in).
@@ -3881,7 +3893,7 @@ CUR_FILE = "content/events/stangus/s_bull.js";
 FS.event("s_bull", { r: "local", at: "stangus", area: "backfields", blurb: "A minotaur stands in the path.", title: "A Bull in the Path", h: 1, text: `[placeholder: a minotaur stands in the path, huge and in rut, and the wind is carrying his scent straight to you]`,
     choices: [
       { text: "Fight him", fx: [{ k: "combat", enemy: "minotaur" }] },
-      { text: "Slip past", check: { stat: "grace", dc: 10 }, pass: { text: `[placeholder: you get past him]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: he notices you]`, fx: [{ k: "combat", enemy: "minotaur" }] } },
+      { text: "Slip past", check: { stat: "grace", dc: 80 }, pass: { text: `[placeholder: you get past him]`, fx: [{ k: "stat", s: "grace", n: 5 }] }, fail: { text: `[placeholder: he notices you]`, fx: [{ k: "combat", enemy: "minotaur" }] } },
       { text: "Turn back" }
     ] });
 CUR_FILE = "content/events/stangus/s_bull_guard.js";
@@ -3890,7 +3902,7 @@ FS.event("s_bull_guard", { r: "local", w: 5, at: "stangus", area: "farmlands", c
     text: `[placeholder: the Herd Bull is waiting at the gate this time. He knows what you did. He steps out into the lane, snorting, and lowers his horns.]`,
     choices: [
       { text: "Fight him", fx: [{ k: "combat", enemy: "herd_bull", unfleeable: true }] },
-      { text: "Run for it", check: { stat: "grace", dc: 13 }, pass: { text: `[placeholder: you vault a fence and keep running]` }, fail: { text: `[placeholder: he runs you down in a dozen strides]`, fx: [{ k: "combat", enemy: "herd_bull", unfleeable: true }] } }
+      { text: "Run for it", check: { stat: "grace", dc: 110 }, pass: { text: `[placeholder: you vault a fence and keep running]` }, fail: { text: `[placeholder: he runs you down in a dozen strides]`, fx: [{ k: "combat", enemy: "herd_bull", unfleeable: true }] } }
     ] });
 CUR_FILE = "content/events/stangus/s_bull_watch.js";
 // The Herd Bull before you have beaten a cowgirl: he watches, nothing more. After (flag beat_cowgirl) s_bull_guard and the ambush lists bring him in hostile.
@@ -3899,7 +3911,7 @@ FS.event("s_bull_watch", { r: "local", at: "stangus", area: "farmlands", cond: {
     choices: [{ text: "Keep your distance" }] });
 CUR_FILE = "content/events/stangus/s_cart.js";
 FS.event("s_cart", { r: "local", at: "stangus", area: "landing", blurb: "A farmer is loading a hay cart.", title: "A Hay Cart", h: 1, text: `[placeholder: a farmer is loading a hay cart at the landing and needs a hand]`,
-    choices: [{ text: "Help load", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: you earn a few coins]`, fx: [{ k: "coin", n: 6 }] }, fail: { text: `[placeholder: you strain yourself]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Move on" }] });
+    choices: [{ text: "Help load", check: { stat: "might", dc: 60 }, pass: { text: `[placeholder: you earn a few coins]`, fx: [{ k: "coin", n: 6 }] }, fail: { text: `[placeholder: you strain yourself]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Move on" }] });
 CUR_FILE = "content/events/stangus/s_cowgirl_feed.js";
 // A doting cowgirl wants to feed you up until you are a fitting member of the herd. Fighting her (and winning) is what makes the Herd Bull hostile.
 FS.event("s_cowgirl_feed", { r: "local", w: 4, at: "stangus", area: "farmlands", blurb: "A big cowgirl leans over the fence.", warn: "tf", title: "A Doting Cowgirl", h: 1,
@@ -3907,7 +3919,7 @@ FS.event("s_cowgirl_feed", { r: "local", w: 4, at: "stangus", area: "farmlands",
     choices: [
       { text: "Let her feed you", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 8 }, { k: "mental", n: -2 }, { k: "hp", n: 10 }] },
       { text: "Fight her off", fx: [{ k: "combat", enemy: "cowgirl" }] },
-      { text: "Slip away", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you duck under her arm and away]` }, fail: { text: `[placeholder: she catches you by the collar, laughing]`, fx: [{ k: "combat", enemy: "cowgirl" }] } }
+      { text: "Slip away", check: { stat: "grace", dc: 70 }, pass: { text: `[placeholder: you duck under her arm and away]` }, fail: { text: `[placeholder: she catches you by the collar, laughing]`, fx: [{ k: "combat", enemy: "cowgirl" }] } }
     ] });
 CUR_FILE = "content/events/stangus/s_dairy.js";
 FS.event("s_dairy", { r: "local", at: "stangus", area: "farmlands", blurb: "A cowgirl at the dairy door has a cup for you.", warn: "tf", title: "A Cup at the Dairy", h: 1,
@@ -3915,17 +3927,17 @@ FS.event("s_dairy", { r: "local", at: "stangus", area: "farmlands", blurb: "A co
     choices: [{ text: "Drink it", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 5 }, { k: "mental", n: -1 }] }, { text: "Decline" }] });
 CUR_FILE = "content/events/stangus/s_dance.js";
 FS.event("s_dance", { r: "fixed", at: "stangus", area: "farmlands", hours: { from: 19, to: 23 }, days: ["fri", "sat"], blurb: "A dance in the big barn.", title: "Barn Dance", h: 3, text: `[placeholder: the farms hold a dance in the big barn]`,
-    choices: [{ text: "Dance", check: { stat: "grace", dc: 9 }, pass: { text: `[placeholder: you dance well]`, fx: [{ k: "lust", n: 8 }, { k: "coin", n: 4 }, { k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: you dance badly]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Sit it out" }] });
+    choices: [{ text: "Dance", check: { stat: "grace", dc: 70 }, pass: { text: `[placeholder: you dance well]`, fx: [{ k: "lust", n: 8 }, { k: "coin", n: 4 }, { k: "stat", s: "grace", n: 5 }] }, fail: { text: `[placeholder: you dance badly]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Sit it out" }] });
 CUR_FILE = "content/events/stangus/s_farmhand.js";
 FS.event("s_farmhand", { r: "local", at: "stangus", area: "farmlands", blurb: "A farmhand leans on a fence.", title: "A Farmhand", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: a farmhand you find attractive leans on a fence]`,
-    choices: [{ text: "\"Mind if I join you a minute?\"", check: { stat: "charm", dc: 8 }, pass: { text: `[placeholder: a pleasant hour]`, fx: [{ k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: they are busy]` } }, { text: "Move on" }] });
+    choices: [{ text: "\"Mind if I join you a minute?\"", check: { stat: "charm", dc: 60 }, pass: { text: `[placeholder: a pleasant hour]`, fx: [{ k: "lust", n: 8 }, { k: "stat", s: "charm", n: 5 }] }, fail: { text: `[placeholder: they are busy]` } }, { text: "Move on" }] });
 CUR_FILE = "content/events/stangus/s_flock.js";
 FS.event("s_flock", { r: "local", at: "stangus", area: "landing", blurb: "Some sheep hand out tracts at the landing.", title: "The Temperance Flock", h: 1,
     text: `[placeholder: two rams and a ewe of the {{Temperance Flock}} hand out tracts at the landing. They look at the dairy road, then at you, and press a tract into your hand a little harder.]`,
     choices: [{ text: "Take a tract and listen", fx: [{ k: "mental", n: 2 }] }, { text: "Walk on" }] });
 CUR_FILE = "content/events/stangus/s_harvest.js";
 FS.event("s_harvest", { r: "local", at: "stangus", area: "farmlands", blurb: "The harvest needs hands.", title: "Harvest Help", h: 3, text: `[placeholder: the harvest needs hands]`,
-    choices: [{ text: "Work the rows", check: { stat: "might", dc: 8 }, pass: { text: `[placeholder: a good day's work]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 1 }] }, fail: { text: `[placeholder: a poor day's work]`, fx: [{ k: "coin", n: 4 }] } }, { text: "Move on" }] });
+    choices: [{ text: "Work the rows", check: { stat: "might", dc: 60 }, pass: { text: `[placeholder: a good day's work]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 5 }] }, fail: { text: `[placeholder: a poor day's work]`, fx: [{ k: "coin", n: 4 }] } }, { text: "Move on" }] });
 CUR_FILE = "content/events/stangus/s_herd_breakfast.js";
 FS.event("s_herd_breakfast", { r: "fixed", at: "stangus", area: "farmlands", hours: { from: 5, to: 9 }, blurb: "The herd sets a place for you.", warn: "tf", title: "Breakfast with the Herd", h: 2,
     text: `[placeholder: the cowgirls of {{Hollis Farm}} sit you down at the long table and keep filling your cup. Every one of them has an opinion on how much you need to grow.]`,
@@ -3946,7 +3958,7 @@ CUR_FILE = "content/events/stangus/s_standing_stone.js";
 FS.event("s_standing_stone", { r: "local", at: "stangus", area: "standing_stone", once: true, blurb: "The stone is warm and worn.", title: "The Standing Stone", h: 1, text: `[placeholder: the stone is warm under your palm, and worn smooth at exactly the height of a cow's flank. [if tiny]You would have to climb it to reach the smooth part.[/if]]`, choices: [{ text: "Lean against it", fx: [{ k: "lust", n: 5 }] }, { text: "Leave it" }] });
 CUR_FILE = "content/events/stangus/s_well.js";
 FS.event("s_well", { r: "unique", at: "stangus", area: "farmlands", blurb: "An old well choked with weeds.", title: "The Old Well", h: 2, text: `[placeholder: the old well is choked with weeds]`,
-    choices: [{ text: "Clear it", check: { stat: "wit", dc: 9 }, pass: { xp: 15, text: `[placeholder: you clear it and find coin at the bottom]`, fx: [{ k: "flag", f: "well_cleared" }, { k: "coin", n: 15 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you clear it badly]`, fx: [{ k: "flag", f: "well_cleared" }] } }, { text: "Leave it" }] });
+    choices: [{ text: "Clear it", check: { stat: "wit", dc: 70 }, pass: { xp: 15, text: `[placeholder: you clear it and find coin at the bottom]`, fx: [{ k: "flag", f: "well_cleared" }, { k: "coin", n: 15 }, { k: "stat", s: "wit", n: 5 }] }, fail: { text: `[placeholder: you clear it badly]`, fx: [{ k: "flag", f: "well_cleared" }] } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/tsuzumi/t_curious_box.js";
 // Loot source for the Chastity Belt (no longer sold). The Small Iron Key is still sold at the curio stall while the belt is worn. Placeholder text.
 FS.event("t_curious_box", { r: "local", at: "tsuzumi", area: "springs", once: true, blurb: "A small iron box, unlabelled.", title: "A Curious Box", h: 1,
@@ -3957,7 +3969,7 @@ FS.event("t_curious_box", { r: "local", at: "tsuzumi", area: "springs", once: tr
     ] });
 CUR_FILE = "content/events/tsuzumi/t_dragon.js";
 FS.event("t_dragon", { r: "local", at: "tsuzumi", area: "veranda", blurb: "A dragon guest and his kobolds.", title: "A Dragon and His Kobolds", h: 1, text: `[placeholder: describe the huge dragon guest and his kobold caravan. Ormund. Romanceable]`,
-    choices: [{ text: "\"Good day. I'm [name].\"", check: { stat: "charm", dc: 10 }, pass: { text: `[placeholder: the dragon notices you]`, fx: [{ k: "flag", f: "dragon_noticed" }, { k: "lust", n: 6 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: the kobolds shoo you off]` } }, { text: "Admire from a distance" }] });
+    choices: [{ text: "\"Good day. I'm [name].\"", check: { stat: "charm", dc: 80 }, pass: { text: `[placeholder: the dragon notices you]`, fx: [{ k: "flag", f: "dragon_noticed" }, { k: "lust", n: 6 }, { k: "stat", s: "charm", n: 5 }] }, fail: { text: `[placeholder: the kobolds shoo you off]` } }, { text: "Admire from a distance" }] });
 CUR_FILE = "content/events/tsuzumi/t_dragon_home.js";
 // WIP: the dragon Ormund, a guest at Tsuzumi Isle, tells you the way to Scalefall (his homeland). Unlocks Scalefall (flag scalefall_open). Needs you to have caught his notice (flag dragon_noticed, from t_dragon). To be written properly.
 FS.event("t_dragon_home", { r: "local", w: 5, at: "tsuzumi", area: "veranda", cond: { flag: "dragon_noticed", notFlag: "scalefall_open" }, blurb: "Ormund is out on the veranda.", title: "[WIP] Ormund Talks of Home", h: 1,
@@ -3966,9 +3978,9 @@ FS.event("t_dragon_home", { r: "local", w: 5, at: "tsuzumi", area: "veranda", co
 CUR_FILE = "content/events/tsuzumi/t_floor.js";
 FS.event("t_floor", { r: "fixed", at: "tsuzumi", area: "veranda", hours: { from: 18, to: 4 }, blurb: "The gaming floor is busy.", title: "The Gaming Floor", h: 1, cond: { coinGte: 5 },
     text: `[placeholder: describe the gaming floor. Gambling as a transformation mechanic is not designed yet; this is a plain coin bet]`,
-    choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 9 }, pass: { text: `"Oho, a lucky streak! There are good things in store for you tonight, my friend, I can certainly tell."`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "luck", n: 1 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
+    choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 70 }, pass: { text: `"Oho, a lucky streak! There are good things in store for you tonight, my friend, I can certainly tell."`, fx: [{ k: "coin", n: 15 }, { k: "stat", s: "luck", n: 5 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
 CUR_FILE = "content/events/tsuzumi/t_fox_shrine.js";
-FS.event("t_fox_shrine", { r: "local", at: "tsuzumi", area: "fox_steps", once: true, blurb: "A shrine with fried tofu offerings.", title: "The Fox Shrine", h: 1, text: `[placeholder: at the top of the steps, a small shrine, a bowl of fried tofu, and a stone fox that is watching you rather closely.]`, choices: [{ text: "Leave an offering (3 coin)", cond: { coinGte: 3 }, fx: [{ k: "coin", n: -3 }, { k: "stat", s: "luck", n: 1 }] }, { text: "Eat the tofu", fx: [{ k: "stat", s: "luck", n: -1 }, { k: "mental", n: -2 }] }, { text: "Leave" }] });
+FS.event("t_fox_shrine", { r: "local", at: "tsuzumi", area: "fox_steps", once: true, blurb: "A shrine with fried tofu offerings.", title: "The Fox Shrine", h: 1, text: `[placeholder: at the top of the steps, a small shrine, a bowl of fried tofu, and a stone fox that is watching you rather closely.]`, choices: [{ text: "Leave an offering (3 coin)", cond: { coinGte: 3 }, fx: [{ k: "coin", n: -3 }, { k: "stat", s: "luck", n: 5 }] }, { text: "Eat the tofu", fx: [{ k: "stat", s: "luck", n: -5 }, { k: "mental", n: -2 }] }, { text: "Leave" }] });
 CUR_FILE = "content/events/tsuzumi/t_greet.js";
 FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", blurb: "A tanuki comes out to meet you.", title: "Nuki Greets You", h: 1,
     text: `A tanuki waddles out from behind the bar to meet you. He stands about 4'4", round in the face and rounder in the tummy, in a moss-green haori over a waistcoat that strains at its bottom button. Under it, his fundoshi does its best with a heavy pair of balls. His bushy tail sways behind him. He looks you over from head to toe, slow, the way a shopkeeper looks over stock, and grins with all his teeth.\n"Well, well! Always a pleasure to see a new guest... tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
@@ -3977,10 +3989,10 @@ CUR_FILE = "content/events/tsuzumi/t_kitchen_staff.js";
 FS.event("t_kitchen_staff", { r: "local", at: "tsuzumi", area: "back_kitchen", blurb: "The cooks are shouting about a missing ladle.", title: "Back Kitchen", h: 1, text: `[placeholder: the cooks are shouting about a missing ladle. One of them hands you a tray without looking, as if you worked there.]`, choices: [{ text: "Carry the tray out", fx: [{ k: "coin", n: 4 }] }, { text: "Slip out the back" }] });
 CUR_FILE = "content/events/tsuzumi/t_kitsune.js";
 FS.event("t_kitsune", { r: "local", at: "tsuzumi", area: "veranda", blurb: "A snooty kitsune guest.", title: "A Snooty Kitsune", h: 1, text: `[placeholder: describe the snooty kitsune guest. Romanceable]`,
-    choices: [{ text: "\"Excuse me. Might I sit with you?\"", check: { stat: "charm", dc: 11 }, pass: { text: `[placeholder: she is amused]`, fx: [{ k: "flag", f: "kitsune_amused" }, { k: "lust", n: 8 }, { k: "stat", s: "charm", n: 1 }] }, fail: { text: `[placeholder: she is not amused]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Leave her be" }] });
+    choices: [{ text: "\"Excuse me. Might I sit with you?\"", check: { stat: "charm", dc: 90 }, pass: { text: `[placeholder: she is amused]`, fx: [{ k: "flag", f: "kitsune_amused" }, { k: "lust", n: 8 }, { k: "stat", s: "charm", n: 5 }] }, fail: { text: `[placeholder: she is not amused]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Leave her be" }] });
 CUR_FILE = "content/events/tsuzumi/t_lanterns.js";
 FS.event("t_lanterns", { r: "local", at: "tsuzumi", area: "path", blurb: "Paper lanterns drift by on their own.", title: "Drifting Lanterns", h: 2, text: `[placeholder: paper lanterns drift along the path with nobody holding them]`,
-    choices: [{ text: "Follow them", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you learn something]`, fx: [{ k: "mental", n: 3 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you lose the path]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Ignore them" }] });
+    choices: [{ text: "Follow them", check: { stat: "wit", dc: 70 }, pass: { text: `[placeholder: you learn something]`, fx: [{ k: "mental", n: 3 }, { k: "stat", s: "wit", n: 5 }] }, fail: { text: `[placeholder: you lose the path]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Ignore them" }] });
 CUR_FILE = "content/events/tsuzumi/t_ledger.js";
 FS.event("t_ledger", { r: "unique", at: "tsuzumi", area: "veranda", npc: "nuki", blurb: "Nuki has a guest book.", title: "The Guest Book", h: 1,
     text: `[placeholder: Nuki writes your name in the guest book]\nNuki leans back in his seat, almost to the degree that you think he'd tip over.`, fx: [{ k: "flag", f: "nuki_guest" }, { k: "coin", n: 20 }] });
@@ -4018,20 +4030,20 @@ CUR_FILE = "content/events/tsuzumi/t_springs.js";
 FS.event("t_springs", { r: "local", at: "tsuzumi", area: "springs", blurb: "The hot springs are steaming.", title: "Soak in the Springs", h: 2, text: `[placeholder: you soak in the hot springs]`, fx: [{ k: "hp", n: 10 }, { k: "mental", n: 3 }, { k: "lust", n: -8 }] });
 CUR_FILE = "content/sea_events/sea_barge.js";
 FS.event("sea_barge", { r: "local", at: "sea", route: ["stangus"], blurb: "A cattle barge passes.", title: "A Cattle Barge", h: 1, text: `[placeholder: a cattle barge passes on its way to St. Angus. A minotaur deckhand watches you across the water]`,
-    choices: [{ text: "Wave", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: he grins and waves back]`, fx: [{ k: "lust", n: 8 }] }, fail: { text: `[placeholder: he looks away]` } }, { text: "Look away" }] });
+    choices: [{ text: "Wave", check: { stat: "charm", dc: 70 }, pass: { text: `[placeholder: he grins and waves back]`, fx: [{ k: "lust", n: 8 }] }, fail: { text: `[placeholder: he looks away]` } }, { text: "Look away" }] });
 CUR_FILE = "content/sea_events/sea_boat.js";
 FS.event("sea_boat", { r: "common", at: "sea", blurb: "A small trading boat hails you.", title: "A Trader's Boat", h: 1, text: `[placeholder: a small trading boat hails you]`,
-    choices: [{ text: "Haggle", check: { stat: "charm", dc: 9 }, pass: { text: `[placeholder: you sell something for a fair price]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they get the better of you]`, fx: [{ k: "coin", n: -4 }] } }, { text: "Sail past" }] });
+    choices: [{ text: "Haggle", check: { stat: "charm", dc: 70 }, pass: { text: `[placeholder: you sell something for a fair price]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: they get the better of you]`, fx: [{ k: "coin", n: -4 }] } }, { text: "Sail past" }] });
 CUR_FILE = "content/sea_events/sea_bottle.js";
-FS.event("sea_bottle", { r: "unique", at: "sea", blurb: "A bottle bobs beside the hull.", title: "A Message in a Bottle", h: 1, text: `[placeholder: a bottle bobs beside the hull with a note inside. The note is a map that does not match any chart you have seen]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "luck", n: 1 }] });
+FS.event("sea_bottle", { r: "unique", at: "sea", blurb: "A bottle bobs beside the hull.", title: "A Message in a Bottle", h: 1, text: `[placeholder: a bottle bobs beside the hull with a note inside. The note is a map that does not match any chart you have seen]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "luck", n: 5 }] });
 CUR_FILE = "content/sea_events/sea_dolphins.js";
 FS.event("sea_dolphins", { r: "common", at: "sea", blurb: "Dolphins race the bow.", title: "Dolphins", h: 1, text: `[placeholder: dolphins race the bow for an hour]`, fx: [{ k: "mental", n: 3 }, { k: "lust", n: -3 }] });
 CUR_FILE = "content/sea_events/sea_flotsam.js";
 FS.event("sea_flotsam", { r: "common", at: "sea", blurb: "Crates and rope float past.", title: "Flotsam", h: 1, text: `[placeholder: crates and rope float past the ship]`,
-    choices: [{ text: "Haul it in", check: { stat: "luck", dc: 8 }, pass: { text: `[placeholder: one crate is sealed and dry]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: it is all rotten]` } }, { text: "Sail on" }] });
+    choices: [{ text: "Haul it in", check: { stat: "luck", dc: 60 }, pass: { text: `[placeholder: one crate is sealed and dry]`, fx: [{ k: "coin", n: 10 }] }, fail: { text: `[placeholder: it is all rotten]` } }, { text: "Sail on" }] });
 CUR_FILE = "content/sea_events/sea_fog.js";
 FS.event("sea_fog", { r: "timed", at: "sea", time: ["morning"], blurb: "Fog closes in.", title: "A Bank of Fog", h: 1, text: `[placeholder: fog closes in around the ship]`,
-    choices: [{ text: "Steer by the sound of the water", check: { stat: "wit", dc: 9 }, pass: { text: `[placeholder: you find a drifting purse]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "wit", n: 1 }] }, fail: { text: `[placeholder: you scrape a reef]`, fx: [{ k: "hp", n: -4 }] } }] });
+    choices: [{ text: "Steer by the sound of the water", check: { stat: "wit", dc: 70 }, pass: { text: `[placeholder: you find a drifting purse]`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "wit", n: 5 }] }, fail: { text: `[placeholder: you scrape a reef]`, fx: [{ k: "hp", n: -4 }] } }] });
 CUR_FILE = "content/sea_events/sea_jungle_smoke.js";
 // Discovery (one of two ways): at sea, you glimpse a huge green island. Unlocks (Jungle Isle). The other way is f_jungle_view on Scalefall.
 FS.event("sea_jungle_smoke", { r: "local", w: 3, at: "sea", cond: { notFlag: "found_jungle" }, blurb: "A green smudge on the horizon.", title: "A Green Smudge on the Horizon", h: 1,
@@ -4046,10 +4058,10 @@ FS.event("sea_seal_rock", { r: "local", at: "sea", blurb: "A rock of basking sea
     choices: [{ text: "Row in and lie among them", fx: [{ k: "tf", form: "seal", n: 1 }, { k: "lust", n: -10 }] }, { text: "Toss them a fish", fx: [{ k: "mental", n: 2 }] }, { text: "Row on" }] });
 CUR_FILE = "content/sea_events/sea_squall.js";
 FS.event("sea_squall", { r: "common", at: "sea", blurb: "A squall is coming.", title: "A Squall", h: 1, text: `[placeholder: a squall comes down on the ship]`,
-    choices: [{ text: "Ride it out", check: { stat: "grace", dc: 8 }, pass: { text: `[placeholder: you keep the ship steady]`, fx: [{ k: "stat", s: "grace", n: 1 }] }, fail: { text: `[placeholder: the sea throws you across the deck]`, fx: [{ k: "hp", n: -6 }] } }] });
+    choices: [{ text: "Ride it out", check: { stat: "grace", dc: 60 }, pass: { text: `[placeholder: you keep the ship steady]`, fx: [{ k: "stat", s: "grace", n: 5 }] }, fail: { text: `[placeholder: the sea throws you across the deck]`, fx: [{ k: "hp", n: -6 }] } }] });
 CUR_FILE = "content/sea_events/sea_wreck.js";
 FS.event("sea_wreck", { r: "local", at: "sea", route: ["perryn", "scalefall"], blurb: "A burnt wreck drifts by.", title: "A Burnt Wreck", h: 2, text: `[placeholder: a burnt wreck drifts on the way to Scalefall]`,
-    choices: [{ text: "Board it", check: { stat: "luck", dc: 10 }, pass: { text: `[placeholder: you find a cache]`, fx: [{ k: "coin", n: 20 }] }, fail: { text: `[placeholder: you are not alone aboard it]`, fx: [{ k: "combat", enemy: "fennec" }] } }, { text: "Sail past" }] });
+    choices: [{ text: "Board it", check: { stat: "luck", dc: 80 }, pass: { text: `[placeholder: you find a cache]`, fx: [{ k: "coin", n: 20 }] }, fail: { text: `[placeholder: you are not alone aboard it]`, fx: [{ k: "combat", enemy: "fennec" }] } }, { text: "Sail past" }] });
 CUR_FILE = "content/ship.js";
 // The player's ship (a hub stub for now), the open sea (its boarding ambush list), and sailing hours between islands.
 FS.ship({
@@ -4061,13 +4073,13 @@ FS.ship({
 
 FS.sea({ name: "At sea", desc: `Open water; [if night]the stars are out in their strange new places, and the wake glows faintly green behind you[else]the boat rises and falls on a long, lazy swell, and the sea is so clear you can see [pick]fish[|]a turtle[|]the shadow of something very big[/pick] far below[/if]. There is nothing else on the horizon in any direction.`,
   ambush: { chance: 0.3, list: [
-    { enemy: "goblin_m", w: 2, escape: { text: "Outrun them", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-    { enemy: "goblin_f", w: 1, escape: { text: "Outrun them", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-    { enemy: "otter", w: 2, escape: { text: "Bluff them off", cond: { anyOf: [{ statGte: { charm: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 1 }] } },
-    { enemy: "fennec", w: 1, escape: { text: "Out-sail her", cond: { anyOf: [{ statGte: { wit: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
-    { enemy: "seal_matron", w: 1, escape: { text: "Steer wide of the rock", cond: { anyOf: [{ statGte: { wit: 5 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 1 }] } },
-    { enemy: "moray", w: 1, escape: { text: "Keep clear of the wreck-water", cond: { anyOf: [{ statGte: { grace: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 1 }] } },
-    { enemy: "walrus_bull", w: 1, escape: { text: "Row past his spit", cond: { anyOf: [{ statGte: { might: 6 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 1 }] } }
+    { enemy: "goblin_m", w: 2, escape: { text: "Outrun them", cond: { anyOf: [{ statGte: { grace: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
+    { enemy: "goblin_f", w: 1, escape: { text: "Outrun them", cond: { anyOf: [{ statGte: { grace: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
+    { enemy: "otter", w: 2, escape: { text: "Bluff them off", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
+    { enemy: "fennec", w: 1, escape: { text: "Out-sail her", cond: { anyOf: [{ statGte: { wit: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } },
+    { enemy: "seal_matron", w: 1, escape: { text: "Steer wide of the rock", cond: { anyOf: [{ statGte: { wit: 30 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } },
+    { enemy: "moray", w: 1, escape: { text: "Keep clear of the wreck-water", cond: { anyOf: [{ statGte: { grace: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
+    { enemy: "walrus_bull", w: 1, escape: { text: "Row past his spit", cond: { anyOf: [{ statGte: { might: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 5 }] } }
   ] } });
 
 FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9, "perryn-jungle": 14, "stangus-jungle": 12, "tsuzumi-jungle": 12, "scalefall-jungle": 10 });
@@ -4080,7 +4092,7 @@ FS.relieveWhere("sea", "You find a corner of the boat and get your hand on yours
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", units: "imperial", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -4312,6 +4324,15 @@ const MIGRATIONS = [
     Object.keys(s.npcs || {}).forEach(k => { if (s.npcs[k] && s.npcs[k].talks > 0) s.xpGot["talk:" + k] = true; });
     Object.keys(s.flags || {}).forEach(k => { if (/^found_|_open$/.test(k)) s.xpGot["destination:" + k] = true; });
     if (s.loc) s.xpGot["island:" + s.loc] = true;
+    return s; } },
+  { from: 36, note: "v0.20: stats on a 0-100 scale: base x6, level gains and body / drain modifiers x5, default caps stored per body", run: s => {
+    saveBodies(s).forEach(c => {
+      if (c.statsScaled) return;   // (a body only ever converts once)
+      const mul = (o, k) => { if (o) Object.keys(o).forEach(x => { if (typeof o[x] === "number") o[x] = Math.round(o[x] * k); }); };
+      mul(c.stats, 6); mul(c.lvStats, 5); mul(c.bodyStats, 5);
+      c.caps = Object.assign(CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}), c.caps || {});
+      c.statsScaled = true;
+    });
     return s; } }
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
@@ -4336,7 +4357,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
     const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
     c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; fillBodyDefaults(c); fillWearDefaults(c); syncChest(c);
-    c.stats = Object.assign({ might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, c.stats || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
+    c.stats = Object.assign({ might: STAT_BASE_DEFAULT, grace: STAT_BASE_DEFAULT, wit: STAT_BASE_DEFAULT, will: STAT_BASE_DEFAULT, charm: STAT_BASE_DEFAULT, luck: STAT_BASE_DEFAULT }, c.stats || {}); c.caps = Object.assign(CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}), c.caps || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   s.thieves = s.thieves || {}; s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
   Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
   fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
@@ -4351,7 +4372,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
   if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
   s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
-  s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, 100);
+  s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, maxLust(s.player));
   return s;
 }
 // ---- save slots (localStorage): "auto" plus SAVE_SLOTS manual slots. Each slot is its own key (SLOT_PREFIX + id); SLOT_META_KEY holds the
@@ -4407,7 +4428,8 @@ function makeCreature(o) {
   const body = { cockLen: base.cockLen, vagDepth: base.vagDepth, vagLoose: base.vagLoose, analLoose: 1, belly: bellyFor(o.torso || (useOrigin ? og.torso : f.torso)), girthMult: 1, stretchV: 0, stretchA: 0, stretchM: 0, gapeV: 0,
     breasts: sex === "f" ? BREAST_START.f + (o.form === "demon" ? 2 : 0) : 0, ass: sex === "f" ? 5 : 3 };
   const c = { label: f.name, name: o.name || "", pro: o.pro || (sex === "f" ? "she" : "he"), orient: o.orient || "both", origin: o.origin || "human",
-    stats: Object.assign({}, (og && og.stats) || { might: 3, grace: 3, wit: 3, will: 3, charm: 3, luck: 3 }, o.stats || {}),
+    stats: Object.assign({}, (og && og.stats) || { might: STAT_BASE_DEFAULT, grace: STAT_BASE_DEFAULT, wit: STAT_BASE_DEFAULT, will: STAT_BASE_DEFAULT, charm: STAT_BASE_DEFAULT, luck: STAT_BASE_DEFAULT }, o.stats || {}),
+    caps: CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}),
     parts, body, height: o.height || (useOrigin ? og.height : f.height),
     hp: 1, lust: o.lust || 0, corruption: o.corruption || 0, mental: o.mental == null ? 70 : o.mental, coin: o.coin == null ? 10 : o.coin, items: {}, gear: [], deck: baselineDeck(), curses: [], level: o.level || 1, xp: 0, felt: {}, libido: o.libido == null ? LIBIDO_BASE : o.libido, kinks: [], moves: [], learned: [] };
   if (o.numbers) Object.assign(c.body, o.numbers);
@@ -4863,7 +4885,7 @@ function bodyBred(c) {
   else { c.libido = Math.max(0, (c.libido || 0) - R.soften); log("*" + prose(R.text) + "*"); }
   return true;
 }
-const maxLust = c => (c && c.traits && traitRule(c, "maxLust")) || LUST_MAX;   // max Lust: a body trait may lower it (Trixie)
+const maxLust = c => Math.max(1, ((c && c.traits && traitRule(c, "maxLust")) || baseCap(c, "lust")) + capModOf(c, "lust"));   // max Lust: a body trait may set it (Trixie); the "lust" cap and its capMods can raise it past 100
 // ---------------------------------------------------------------- src/player.js: stat changes, time, overworld stats, orientation, records, ends
 
 // ---------------------------------------------------------------- stat changes (the Corruption choke-point lives here)
@@ -4878,8 +4900,8 @@ function gainCorruption(n, src) {
   checkEnds();
 }
 function cleanse(n) { state.player.corruption = clamp(state.player.corruption - n, 0, 100); log(`*{c}Corruption -${n}.{/c}*`); }
-function addLust(c, n) { const b = c.lust; c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, 100); if (b < 100 && c.lust >= 100 && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
-function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, 100);
+function addLust(c, n) { const b = c.lust, top = maxLust(c); c.lust = clamp(Math.round((c.lust + n) * 100) / 100, 0, top); if (b < top && c.lust >= top && c === state.player && !state.combat) deckBreak(c, "lust"); }   // max Lust out of a fight: the threshold roll (in a fight, the loss rolls it)
+function addLibido(n) { const p = state.player, b = p.libido; p.libido = clamp(b + n, 0, capOf(p, "libido"));
   if (p.libido !== b) log(`*Libido ${n > 0 ? "+" : ""}${p.libido - b}. Your Lust now builds ${p.libido > b ? "faster" : "slower"} as the hours pass.*`); }
 // ---- income streams (INCOME): state.income[id] = { perDay, src } pays perDay coin a day, with a log line, until stopped. Data-driven: fx income
 // { id, perDay, src } starts or replaces one, incomeSet { id, perDay } changes the amount, incomeStop { id } ends it; cond incomeActive: id.
@@ -4906,9 +4928,9 @@ function gainXp(c, n, why, label) {   // label: a short reason, shown as a muted
   if (c === state.player) log(`*${label ? US.xpFirst(n, label) : US.xpGain(n)}*`);
   while (c.xp >= xpNeed(c.level) && c.level < LEVEL_MAX) {
     c.xp -= xpNeed(c.level); c.level++;
-    const st = LEVEL_STATS[(c.level - 2) % LEVEL_STATS.length]; c.lvStats = Object.assign({}, c.lvStats); c.lvStats[st] = (c.lvStats[st] || 0) + 1;
+    const st = LEVEL_STATS[(c.level - 2) % LEVEL_STATS.length]; c.lvStats = Object.assign({}, c.lvStats); c.lvStats[st] = (c.lvStats[st] || 0) + LEVEL_STAT_GAIN;
     c.hp = Math.min(derive(c).maxHp, c.hp + LEVEL_HP);
-    if (c === state.player) log(`*${US.levelUp(c.level, LEVEL_HP, STAT_NAMES[st])}*`);
+    if (c === state.player) log(`*${US.levelUp(c.level, LEVEL_HP, STAT_NAMES[st], LEVEL_STAT_GAIN)}*`);
   }
 }
 // one-time XP (a choice's or outcome's xp field): paid once per key for the whole run
@@ -4970,23 +4992,45 @@ function bodyNatures(p, h, day0) {
   const H = traitRule(p, "heat"); if (H && dayNow() !== day0) { const was = ((day0 - 1) % H.every) < H.days, now = inHeat(p); if (now && !was) log("*" + prose(H.startText) + "*"); if (was && !now) log("*" + prose(H.endText) + "*"); }
   const S = traitRule(p, "strips"); if (S) for (let i = 0; i < h; i++) if (rand() < S.chance && stripOne(p, null, S.text)) break;
 }
-function statOf(c, s) {   // base stat plus curse modifiers (never below 0)
+function statOf(c, s) {   // base stat plus modifiers, held between 0 and the stat's cap (statCap): no fixed ceiling in code
   c = c || state.player; let v = (c.stats || {})[s] || 0;
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s] && activeCurse(c, id)) v += k.stats[s]; });
   v += gearStat(c, s);   // worn gear (equip.stats): a sidegrade, one stat up and another down
   v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
   v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
   if (c === state.player) Object.keys(STATUSES).forEach(id => { if (hasStatus(id) && STATUSES[id].stats && STATUSES[id].stats[s]) v += STATUSES[id].stats[s]; });
-  return Math.max(0, v);
+  return clamp(v, 0, capOf(c, s));
+}
+// Caps: every stat (and "lust" = max Lust, "libido") has a per-character base cap c.caps[key] (default STAT_CAP_DEFAULT) plus capMods from the body's parts,
+// its main species (SPECIES_CAPS), traits, active curses, worn gear (equip.capMods), statuses and flags (FLAG_CAPS). The fx { k: "cap", s, n } moves the base cap.
+function capModOf(c, key) {
+  if (!c || !c.parts) return 0; let v = 0;
+  Object.keys(c.parts).forEach(sl => { const d = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (d && d.capMods && d.capMods[key]) v += d.capMods[key]; });
+  const sp = SPECIES_CAPS[mainSpecies(c)]; if (sp && sp[key]) v += sp[key];
+  (c.traits || []).forEach(t => { const m = (TRAITS[t] || {}).capMods; if (m && m[key]) v += m[key]; });
+  (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.capMods && k.capMods[key] && activeCurse(c, id)) v += k.capMods[key]; });
+  wornGear(c).forEach(g => { const m = ITEMS[g.id].equip.capMods; if (m && m[key]) v += m[key]; });
+  if (c === state.player) {
+    Object.keys(STATUSES).forEach(id => { const m = STATUSES[id].capMods; if (hasStatus(id) && m && m[key]) v += m[key]; });
+    Object.keys(FLAG_CAPS).forEach(f => { if (state.flags && state.flags[f] && FLAG_CAPS[f][key]) v += FLAG_CAPS[f][key]; });
+  }
+  return v;
+}
+const baseCap = (c, key) => ((c && c.caps && c.caps[key] != null) ? c.caps[key] : STAT_CAP_DEFAULT);
+const capOf = (c, key) => Math.max(0, baseCap(c, key) + capModOf(c, key));
+function addCap(key, n) {
+  const p = state.player; if (!CAP_KEYS.includes(key) || !n) return;
+  p.caps = Object.assign({}, p.caps); p.caps[key] = Math.max(0, baseCap(p, key) + n);
+  log(`*${STAT_NAMES[key] || (key === "lust" ? "Lust" : "Libido")} cap ${n > 0 ? "+" : ""}${n}.*`);
 }
 const hasStatus = id => !!(state && state.status && state.status[id] > state.clock);   // timed statuses (STATUSES in constants.js): state.status[id] is the clock hour they end
 function addStatus(id) { const S = STATUSES[id]; state.status[id] = state.clock + S.hours; log(`*${S.name}: ${S.text} (about ${S.hours} hours)*`); }
 function addStat(s, n) {
-  const p = state.player, before = p.stats[s]; p.stats[s] = clamp(before + n, 1, STAT_MAX);
+  const p = state.player, before = p.stats[s]; p.stats[s] = Math.max(0, Math.min(before + n, Math.max(capOf(p, s), before)));   // a gain stops at the cap; a loss always lands
   if (p.stats[s] !== before) log(`*${STAT_NAMES[s]} ${n > 0 ? "+" : ""}${p.stats[s] - before}.*`);
 }
-function checkChance(stat, dc) { return clamp((11 - (dc - statOf(state.player, stat))) / 10, 0, 1); }   // d10 + stat >= dc
-function rollCheck(stat, dc) { feelStat(state.player, stat); const roll = randInt(10) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
+function checkChance(stat, dc) { return clamp((CHECK_DIE + 1 - (dc - statOf(state.player, stat))) / CHECK_DIE, 0, 1); }   // d100 + stat >= dc
+function rollCheck(stat, dc) { feelStat(state.player, stat); const roll = randInt(CHECK_DIE) + 1, total = roll + statOf(state.player, stat); return { roll, total, pass: total >= dc }; }
 // ---------------------------------------------------------------- orientation: attraction nudges lust dealt AND taken against sexed enemies
 function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are neutral)
   if (!sex) return null;
@@ -5483,10 +5527,10 @@ const CREATE_NUMS = {   // narrower than ENDOW_LIMITS, so later TFs and fit stil
 };
 const CREATE_SKINS = ["pale", "fair", "tan", "brown", "dark"];
 const CREATE_BG = {
-  harbour:   { stats: { might: 1, grace: 1 }, coin: 5, flag: "bg_harbour" },
-  clerk:     { stats: { wit: 1, will: 1 }, coin: 8, flag: "bg_clerk" },
-  busker:    { stats: { charm: 1, luck: 1 }, coin: 5, flag: "bg_busker" },
-  runner:    { stats: { luck: 1, grace: 1 }, coin: 10, flag: "bg_runner" }
+  harbour:   { stats: { might: 5, grace: 5 }, coin: 5, flag: "bg_harbour" },
+  clerk:     { stats: { wit: 5, will: 5 }, coin: 8, flag: "bg_clerk" },
+  busker:    { stats: { charm: 5, luck: 5 }, coin: 5, flag: "bg_busker" },
+  runner:    { stats: { luck: 5, grace: 5 }, coin: 10, flag: "bg_runner" }
 };
 const createName = o => (o && o.name && String(o.name).trim()) ? String(o.name).trim().slice(0, 24) : "Wanderer";
 function createSteps(o) {
@@ -5515,7 +5559,7 @@ function characterFromOpts(opts) {   // the starting body for a new run (creatio
     name: createName(o), pro: PRONOUNS[o.pro] ? o.pro : null, torso: PARTS.torso[o.torso] ? o.torso : (ORIGINS[origin] || {}).torso, height: createHeightCm(o),
     numbers: createNumbers(o), hpFrac: 1, mental: 70, coin: 20 + ((bg && bg.coin) || 0) });
   if (o.skin && CREATE_SKINS.indexOf(o.skin) >= 0 && (ORIGINS[origin] || {}).covering !== "orc") c.colors = Object.assign({}, c.colors || {}, { skin: o.skin });
-  if (bg && bg.stats) Object.keys(bg.stats).forEach(s => { c.stats[s] = clamp((c.stats[s] || 0) + bg.stats[s], 1, STAT_MAX); });
+  if (bg && bg.stats) Object.keys(bg.stats).forEach(s => { c.stats[s] = Math.max(0, (c.stats[s] || 0) + bg.stats[s]); });
   return c;
 }
 function applyCreateBody() {
@@ -5783,10 +5827,10 @@ function syncDeck(F) {
 // Level = floor(Lust / TAKEOVER_STEP), 0..6. During a fight, level/6 of the ordinary cards in hand + draw pile are swapped
 // for takeover cards (body-aware, mostly harmful or dead). Swaps are recorded so Focus-style "clear your head" can undo some;
 // all of it lives in combat piles only, so it ends with the fight. At level 6 everything you draw is a takeover card.
-function takeoverLevel(c) {   // a curse can shift the level up (only once Lust is 5+, so a calm fight stays calm)
+function takeoverLevel(c) {   // (Lust steps scale up with a max Lust above 100, so a bigger meter takes longer to fill.) A curse can shift the level up (only once Lust is 5+, so a calm fight stays calm)
   const shift = c.lust >= 5 ? (c.curses || []).reduce((s, id) => s + ((CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) || 0), 0) : 0;
-  if (shift && Math.floor(c.lust / TAKEOVER_STEP) + shift > 0) (c.curses || []).forEach(id => { if (CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) feel(c, id); });
-  return Math.min(TAKEOVER_MAX, Math.floor(c.lust / TAKEOVER_STEP) + shift);
+  if (shift && Math.floor(c.lust / (TAKEOVER_STEP * Math.max(1, maxLust(c) / LUST_MAX))) + shift > 0) (c.curses || []).forEach(id => { if (CURSES[id] && CURSES[id].mods && CURSES[id].mods.takeoverShift) feel(c, id); });
+  return Math.min(TAKEOVER_MAX, Math.floor(c.lust / (TAKEOVER_STEP * Math.max(1, maxLust(c) / LUST_MAX))) + shift);
 }
 function takeoverOk(id, c) { const k = CARDS[id]; return !!k.takeover && !k.kink && (!k.needTag || hasTag(c, k.needTag)) && (!k.needAny || k.needAny.some(t => hasTag(c, t))) && (!k.notTag || !hasTag(c, k.notTag)); }
 function takeoverPick(level, c) {
@@ -5890,7 +5934,7 @@ function lustGainHook(n) {
   (p.curses || []).forEach(id => {
     const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= maxLust(p)) return;
     if (T.needs === "attracted" && attractedTo(p, fs) !== true) return;
-    if (rand() < T.chance) { p.lust = 100; feel(p, id); log(`*${T.text}*`); }
+    if (rand() < T.chance) { p.lust = maxLust(p); feel(p, id); log(`*${T.text}*`); }
   });
 }
 function randomKink() { const own = state.player.kinks, pool = Object.keys(KINKS).filter(k => !own.includes(k) && !KINKS[k].orient); return pool.length ? pool[randInt(pool.length)] : null; }
@@ -6261,12 +6305,12 @@ function endCombat(result, cause) {
     checkEnds();
   }
 }
-// Flee: a contested roll, your Grace + Luck + d10 against the foe's. Success leaves the fight with no loss; failure loses the turn. Placeholder log lines.
+// Flee: a contested roll, your Grace + Luck + d100 against the foe's. Success leaves the fight with no loss; failure loses the turn. Placeholder log lines.
 const canFlee = () => state.mode === "combat" && !!state.combat && !ENEMIES[state.combat.enemyId].unfleeable && !state.combat.noFlee;
 function flee() {
   if (!canFlee()) return false;
   const cb = state.combat, e = ENEMIES[cb.enemyId], p = state.player, fs = k => (e[k] == null ? FLEE_FOE_STAT : e[k]);
-  const mine = randInt(10) + 1 + statOf(p, "grace") + statOf(p, "luck"), theirs = randInt(10) + 1 + fs("grace") + fs("luck");
+  const mine = randInt(CHECK_DIE) + 1 + statOf(p, "grace") + statOf(p, "luck"), theirs = randInt(CHECK_DIE) + 1 + fs("grace") + fs("luck");
   log(`*(placeholder: you try to get away. You ${mine}, ${e.name} ${theirs}.)*`);
   if (mine > theirs) { log("*(placeholder: you get clear of the fight)*"); cb.body.hp = derive(cb.body).maxHp; state.lastEnd = "flee"; state.combat = null; state.mode = "explore"; state.hand = null; state.noAmbush = true; advance(1); return true; }
   log("*(placeholder: they cut you off, and you lose the turn)*"); finishMyTurn(); return false;
@@ -6593,12 +6637,12 @@ function rollOutcome(list) {
   if (pn && state.mode !== "combat" && state.mode !== "end") runScene(pn, null, true);
 }
 // ---- Gambling (Phase C). A scene with game: "<id>" lists that table's stakes (content/games/*.js) as choices; each carries bet: { game, stake }.
-// Chance = the stake's (or table's) base + (stat - 5) x statPer + streak x wins in a row (capped at 3), kept between BET_MIN and BET_MAX. The choice shows the odds in WORDS only.
+// Chance = the stake's (or table's) base + (stat - BET_STAT_MID) x statPer + streak x wins in a row (capped at 3), kept between BET_MIN and BET_MAX. The choice shows the odds in WORDS only.
 // A coin stake wins pay x its coin (net coin x (pay - 1)) or loses it; win / lose carry { text, fx, next }. After a bet you stay at the table (the same scene) unless an outcome says next.
 const oddsWords = c => (ODDS_WORDS.find(o => c < o[0]) || ODDS_WORDS[ODDS_WORDS.length - 1])[1];
 function betChance(g, st) {
   let c = st.chance != null ? st.chance : g.chance;
-  if (g.stat) c += (statOf(state.player, g.stat) - 5) * (g.statPer || 0.02);
+  if (g.stat) c += (statOf(state.player, g.stat) - BET_STAT_MID) * (g.statPer || BET_STAT_PER);
   if (g.streak) c += Math.min(3, state.flags["streak_" + g.id] || 0) * g.streak;
   return clamp(c, BET_MIN, BET_MAX);
 }
@@ -6641,6 +6685,7 @@ function applyFx(list, src) {
       case "healFull": p.hp = derive(p).maxHp; break;
       case "coin": p.coin = Math.max(0, p.coin + f.n); break;
       case "stat": addStat(f.s, f.n); break;
+      case "cap": addCap(f.s, f.n); break;   // fx { k: "cap", s: stat | "lust" | "libido", n }: moves that cap for good (the body's base cap)
       case "time": advance(f.n); break;
       case "pressure": applyPressure(f.form, f.n); break;
       case "item": if (ITEMS[f.id].equip) { const n = f.n == null ? 1 : f.n;   // gear: each copy is its own instance with a fresh card; losing one drops an unequipped copy (it keeps its state wherever it goes)
@@ -6750,7 +6795,7 @@ function showNode(id, again) {
 // ---- choices
 const choiceKey = (t, ch, i) => t.conv + "." + t.node + "." + (ch.id || i);
 const checkMods = ch => Object.keys((ch.check && ch.check.mods) || {}).filter(tg => hasTag(state.player, tg) || !!derive(state.player).species[tg]).reduce((s, tg) => s + ch.check.mods[tg], 0);
-const checkPct = ch => clamp((11 - (ch.check.dc - statOf(state.player, ch.check.stat) - checkMods(ch))) / 10, 0, 1);
+const checkPct = ch => clamp((CHECK_DIE + 1 - (ch.check.dc - statOf(state.player, ch.check.stat) - checkMods(ch))) / CHECK_DIE, 0, 1);
 function nodeChoices() {   // the node's choices plus any interject choices whose cond holds; the same list (and order) for rendering and choosing
   const t = state.talk, n = t && dNode(t.npc, t.conv, t.node); if (!n) return [];
   const list = (n.choices || []).concat((n.interject || []).filter(x => x.choice && checkCond(x.cond)).map(x => Object.assign({ voice: true }, x.choice)));
@@ -6787,7 +6832,7 @@ function chooseTalk(i) {
   if (ch.check) {
     const r = npcRec(t.npc), prev = r.checks[key];
     if (prev && prev.pass) next = ch.pass;
-    else { const roll = randInt(10) + 1, st = statOf(state.player, ch.check.stat), md = checkMods(ch), total = roll + st + md, pass = total >= ch.check.dc, sg = stageOf(t.npc, "affection");
+    else { const roll = randInt(CHECK_DIE) + 1, st = statOf(state.player, ch.check.stat), md = checkMods(ch), total = roll + st + md, pass = total >= ch.check.dc, sg = stageOf(t.npc, "affection");
       log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}${ch.check.red ? ", red" : ""}): rolled ${roll} + ${st}${md ? (md > 0 ? " + " : " - ") + Math.abs(md) : ""} = ${total}. ${pass ? "Success" : "Failure"}.*`);
       r.checks[key] = { pass, day: dayNow(), aff: r.affection, stage: sg ? sg.id : null }; next = pass ? ch.pass : ch.fail; }
   } else if (ch.back) { showNode(ch.back, true); return true; }
@@ -7190,7 +7235,7 @@ function patrolChance() {
   if (!state.voyage && !CROWN_PORTS.includes(state.loc)) return 0;
   const b = bountyOf("crown"); return b < BOUNTY_PATROL.from ? 0 : Math.min(BOUNTY_PATROL.max, b * BOUNTY_PATROL.per);
 }
-const PATROL_ESCAPE = { text: "[placeholder: keep your head down]", cond: { statGte: { grace: 7 } }, h: 1, fx: [] };
+const PATROL_ESCAPE = { text: "[placeholder: keep your head down]", cond: { statGte: { grace: 42 } }, h: 1, fx: [] };
 // ---- sentences: a locked stretch of hours (prison, the Crown stocks). state.sentence = { kind, until, release, clear }: no walking, services, talks or sailing;
 // the hand is that kind's cards; when the clock passes `until` the release scene runs (scene <kind>_release unless set).
 function startSentence(kind, h, opts) {
@@ -7359,7 +7404,7 @@ const UI_STRINGS = {
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
   revealH: "Your moveset changes", packSrc: "Pack", noFreeSlot: "No Strike or Guard left for it.", equip: "Equip", unequip: "Put away", wear: "Wear", unwear: "Take off",
   warnTip: { tf: "Heavy: transformation", badend: "Heavy: a bad end is possible", kink: "Heavy: an unusual kink" },
-  levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st) => `Level ${n}. Max HP +${hp}, ${st} +1.`,
+  levelBar: n => `Level ${n}`, xpGain: n => `+${n} XP.`, levelUp: (n, hp, st, g) => `Level ${n}. Max HP +${hp}, ${st} +${g || 1}.`,
   orientLbl: "Into", orientShort: o => `into ${o}`, orientNow: o => `(placeholder) You only want ${o} now.`,
   joinsCrew: n => `${n} joins your crew.`,
   noRelieveLocked: "Not with your hands locked in the boards.", noRelieveBody: "Your body won't let you, not yet.", reliefLocked: "(placeholder) You try, and your body just won't finish.", reliefNothing: "(placeholder) It doesn't help at all.",
@@ -7508,8 +7553,8 @@ function bar(label, v, max, cls) {
   return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${Math.round(v)}/${Math.round(max)}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
 }
 function statsHtml(p) {   // effective stats: base plus curse modifiers (a modified stat is outlined and explained on hover)
-  return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0);
-    return `<div class="stat${mod ? " modded" : ""}" title="${esc(STAT_USE[s] + (mod ? " (base " + p.stats[s] + ", curses " + (mod > 0 ? "+" : "") + mod + ")" : ""))}"><span>${STAT_NAMES[s]}</span><b>${v}</b></div>`; }).join("")}</div>`;
+  return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0), cap = capOf(p, s), capShown = cap !== STAT_CAP_DEFAULT || v > STAT_CAP_DEFAULT;
+    return `<div class="stat${mod ? " modded" : ""}" title="${esc(STAT_USE[s] + (mod ? " (base " + p.stats[s] + ", other " + (mod > 0 ? "+" : "") + mod + ")" : "") + (capShown ? " (cap " + cap + ")" : ""))}"><span>${STAT_NAMES[s]}</span><b>${v}${capShown ? `<small class="cap">/${cap}</small>` : ""}</b></div>`; }).join("")}</div>`;
 }
 function recordsHtml() {   // read-only, ONE record: what your character understands about themselves now (the original is hidden backend truth)
   const R = recordLines();
@@ -7552,7 +7597,7 @@ function renderSheet() {
     <div class="small" id="clockTxt">${esc(timeText())}</div>
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     ${levelHtml(p)}
-    <div class="small">${US.coin}: <b>${p.coin}</b>${state.debt ? ` (${US.debtNow(state.debt)})` : ""} &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
+    <div class="small">${US.coin}: <b>${p.coin}</b>${state.debt ? ` (${US.debtNow(state.debt)})` : ""} &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}${capOf(p, "libido") !== STAT_CAP_DEFAULT ? `<small class="cap">/${capOf(p, "libido")}</small>` : ""}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
     ${notorietyHtml(p)}${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
@@ -8006,7 +8051,7 @@ function debugHtml() {
     <button data-dbg="launcher" style="margin:4px 0">Open dev launcher</button>
     <div class="small">Shift form:</div>${Object.keys(FORMS).map(f => `<button data-dbg="form:${f}">${f}</button>`).join(" ")}
     <div class="small" style="margin-top:6px">Stats / items:</div>
-    <button data-dbg="lust:+20">Lust +20</button> <button data-dbg="corr:+20">Corr +20</button> <button data-dbg="mental:-20">Mental -20</button> <button data-dbg="coin:+50">+50 coin</button> <button data-dbg="stats:+2">All stats +2</button>
+    <button data-dbg="lust:+20">Lust +20</button> <button data-dbg="corr:+20">Corr +20</button> <button data-dbg="mental:-20">Mental -20</button> <button data-dbg="coin:+50">+50 coin</button> <button data-dbg="stats:+10">All stats +10</button>
     <div class="small" style="margin-top:6px">Fight:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="fight:${f}">${f}</button>`).join(" ")}
     <div class="small" style="margin-top:6px">Force an ambush here:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="ambush:${f}">${f}</button>`).join(" ")}</div>`;
 }
@@ -8019,7 +8064,7 @@ function wireDebug() {
     else if (k === "corr") { p.corruption = clamp(p.corruption + 20, 0, 99); }
     else if (k === "mental") p.mental = clamp(p.mental - 20, 1, 100);
     else if (k === "coin") p.coin += 50;
-    else if (k === "stats") STATS.forEach(s => { p.stats[s] = clamp(p.stats[s] + 2, 1, STAT_MAX); });
+    else if (k === "stats") STATS.forEach(s => { p.stats[s] = Math.max(0, p.stats[s] + 10); });
     else if (k === "fight") { if (state.mode !== "combat") startCombat(v); }
     else if (k === "ambush") { if (state.mode === "explore") debugAmbush(v); }
     render();
@@ -8154,7 +8199,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
     .concat(shownCurses(p).map(id => li(curseName(id), curseBrief(id))), shownKinks(p).map(id => li(KINKS[id].name, kinkBrief(id)))).join("");
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(nameNote() || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
       ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
-      <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${notorietyHtml(p)}${statsHtml(p)}`) +
+      <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}${capOf(p, "libido") !== STAT_CAP_DEFAULT ? `<small class="cap">/${capOf(p, "libido")}</small>` : ""}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${notorietyHtml(p)}${statsHtml(p)}`) +
     pcSec("form", US.formH, `<div class="small">${esc(bodyFormLine(p))}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +
     pcSec("passives", US.passives, `<div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : US.none}</div>`);
@@ -8333,14 +8378,14 @@ function devPart(slot, id) {
   if (slot === "genitals" && PARTS.genitals[id + "_" + sexOf(p)]) id += "_" + sexOf(p);   // "genitals:otter" means the otter one for your sex
   id = devFind(PARTS[slot], id, "part of " + slot, P => P.name); transformPart(p, slot, id);
 }
-const DEV_SETTERS = { lust: (p, v) => { p.lust = clamp(v, 0, 100); }, libido: (p, v) => { p.libido = clamp(v, 0, 100); }, corr: (p, v) => { p.corruption = clamp(v, 0, 100); }, corruption: (p, v) => { p.corruption = clamp(v, 0, 100); },
+const DEV_SETTERS = { lust: (p, v) => { p.lust = clamp(v, 0, maxLust(p)); }, libido: (p, v) => { p.libido = clamp(v, 0, capOf(p, "libido")); }, corr: (p, v) => { p.corruption = clamp(v, 0, 100); }, corruption: (p, v) => { p.corruption = clamp(v, 0, 100); },
   mental: (p, v) => { p.mental = clamp(v, 1, 100); }, coin: (p, v) => { p.coin = Math.max(0, v); }, hp: (p, v) => { p.hp = clamp(v, 1, derive(p).maxHp); } };
 function devSet(map) {
   const p = state.player;
   Object.keys(map).forEach(k => {
     const v = +map[k]; if (!Number.isFinite(v)) throw new Error(`set: "${k}" needs a number`);
     if (DEV_SETTERS[k]) DEV_SETTERS[k](p, v);
-    else if (STATS.includes(k)) p.stats[k] = clamp(v, 1, STAT_MAX);
+    else if (STATS.includes(k)) p.stats[k] = Math.max(0, v);
     else if (k === "day") state.clock = (Math.max(1, v) - 1) * 24 + hourNow();
     else if (k === "hour") state.clock = (dayNow() - 1) * 24 + clamp(v, 0, 23);
     else throw new Error(`set: unknown field "${k}" (lust libido corr mental coin hp day hour ${STATS.join(" ")})`);
@@ -8392,12 +8437,12 @@ function devCommand(cmd) {   // one "name:arg:arg" command
   }
 }
 function devPreset(mode) {   // the older fixed screenshot states
-  const p = state.player; p.stats.charm = 6; p.stats.grace = 6; p.stats.wit = 5; p.coin = 34;
+  const p = state.player; p.stats.charm = 36; p.stats.grace = 36; p.stats.wit = 30; p.coin = 34;
   if (mode === "hand") { moveTo("tsuzumi"); state.clock = 24 + 19; state.flags.dragon_noticed = true; state.hand = { kind: "events", cards: ["t_floor", "t_show", "t_passage"] }; }
   if (mode === "ambush") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("goblin_m"); }
   if (mode === "combat") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 20; p.lust = 38; startCombat("imp"); playCard(0); }
   if (mode === "ship") { state.clock = 24 + 17; boardShip(); }
-  if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 4; startCombat("orc"); }
+  if (mode === "kink") { moveTo("tsuzumi"); state.area = "path"; state.clock = 24 + 20; p.lust = 62; p.libido = 30; p.kinks = ["musk", "straight"]; p.stats.charm = 24; startCombat("orc"); }
   if (mode === "lookenemy") { moveTo("perryn"); state.area = "underdock"; state.clock = 24 + 14; debugAmbush("fennec"); }
 }
 const DEV_PRESETS = ["hand", "ambush", "combat", "ship", "kink", "lookenemy", "look", "lookmeasure", "lookrecords"];
@@ -8443,7 +8488,7 @@ function devLauncher() {
     <fieldset><legend>TRANSFORM</legend><select id="dv_form">${opts(Object.keys(FORMS).map(f => [f, FORMS[f].name]))}</select> <button data-dv="form">Whole body</button><br>
       <select id="dv_slot">${opts(Object.keys(PARTS).map(s => [s, s]))}</select> <select id="dv_part"></select> <button data-dv="part">Apply part</button></fieldset>
     <fieldset><legend>NUMBERS</legend>${field("lust", "Lust", Math.round(p.lust), 0, 100)}${field("libido", "Libido", Math.round(p.libido), 0, 100)}${field("corr", "Corruption", Math.round(p.corruption), 0, 100)}${field("mental", "Mental", Math.round(p.mental), 1, 100)}${field("hp", "HP", Math.round(p.hp), 1, 999)}${field("coin", "Coin", p.coin, 0, 99999)}<br>
-      ${STATS.map(s => field("st_" + s, STAT_NAMES[s], p.stats[s], 1, STAT_MAX)).join("")}<br>${field("day", "Day", dayNow(), 1, 999)}${field("hour", "Hour", hourNow(), 0, 23)} <button data-dv="set">Apply numbers</button> <button data-dv="adv6">+6h</button> <button data-dv="adv1">+1h</button></fieldset>
+      ${STATS.map(s => field("st_" + s, STAT_NAMES[s], p.stats[s], 0, 200)).join("")}<br>${field("day", "Day", dayNow(), 1, 999)}${field("hour", "Hour", hourNow(), 0, 23)} <button data-dv="set">Apply numbers</button> <button data-dv="adv6">+6h</button> <button data-dv="adv1">+1h</button></fieldset>
     <fieldset><legend>KINKS</legend>${Object.keys(KINKS).map(k => `<label class="dvc"><input type="checkbox" data-dvk="${k}"${p.kinks.includes(k) ? " checked" : ""}> ${esc(KINKS[k].name)}</label>`).join("")}</fieldset>
     <fieldset><legend>CURSES</legend>${Object.keys(CURSES).map(c => `<label class="dvc"><input type="checkbox" data-dvc="${esc(c)}"${p.curses.includes(c) ? " checked" : ""}> ${esc(c)}</label>`).join("")}</fieldset>
     <fieldset><legend>ITEMS</legend><select id="dv_item">${opts(Object.keys(ITEMS).map(i => [i, ITEMS[i].name]))}</select> <button data-dv="give">+1</button> <button data-dv="take">-1</button> <span class="small" id="dvItems"></span></fieldset>
