@@ -6,8 +6,8 @@ FS.card("Bellow", { tags: ["Cow", "Conditioning"], replaces: "Flirt", fx: [{ k: 
 FS.card("Claim", { tags: ["Cow", "Musk"], replaces: "Focus", cd: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 14 }, { k: "tf", form: "bull", n: 1, chance: 0.3 }], text: "Deal 6 damage. Apply 14 lust. A 3 in 10 chance a part turns bovine. Cooldown 2." });
 FS.card("Stamp and Snort", { tags: ["Cow"], replaces: "Guard", fx: [{ k: "block", n: 10 }, { k: "dmg", n: 6 }], text: "Gain 10 block. Deal 6 damage." });
 FS.card("Frenzy", { tags: ["Cow"], replaces: "Strike", cd: 2, fx: [{ k: "dmg", n: 9 }, { k: "dmg", n: 7, vs: { hpBelow: 0.5 } }], text: "Deal 9 damage. +7 if the target is under half HP. Cooldown 2." });
-FS.enemy("herd_bull", { name: "Herd Bull", species: "bull", archetype: "jealous herd guard", sex: "m", hp: 54, reason: "converter", heightRange: [230, 245], unfleeable: true,
-    body: { form: "bull", sex: "m", pro: "he", height: 236, torso: "stocky", coin: 12, numbers: { cockLen: 20 } },
+FS.enemy("herd_bull", { name: "Herd Bull", species: "bull", archetype: "jealous herd guard", hp: 54, reason: "converter", heightRange: [230, 245], unfleeable: true,
+    body: { form: "bull", sex: "m", pro: "he", height: 236, build: "stocky", organs: { cock: { len: 20 } }, coin: 12 },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 70, resist: 0.25, likes: ["cow"], dislikes: [], note: "[placeholder] Possessive. Every cow on the farm is his, and you hurt one." },
     desc: `[placeholder: the Herd Bull of {{Hollis Farm}}. Nearly eight feet of black hide, horns like a gate, a ring through his nose. He has seen what you did to one of his cows, and he lowers his head.]`,

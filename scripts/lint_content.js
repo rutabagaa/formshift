@@ -3,15 +3,15 @@
 // Used by scripts/build.js (a failing lint stops the build); run on its own with: node scripts/lint_content.js
 const vm = require("vm"), fs = require("fs"), path = require("path");
 
-const TABLES = ["WEATHER", "RUMOURS", "GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "MENTAL_FLIPS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE",
+const TABLES = ["WEATHER", "RUMOURS", "GAMES", "TRAITS", "FACTIONS", "ORIENTATIONS", "PRONOUNS", "POOLS", "MENTAL_FLIPS", "START_GEAR", "DECK_SIZE", "TAGS", "LORE", "LORE_AKA", "BASE_SPARE", "CARDS", "CURSES", "ITEMS", "ENEMIES", "KINKS", "BAD_ENDS", "ISLANDS", "SCENES", "EVENTS", "NOTES", "NPCS", "FORMS", "PARTS", "SPECIES_LABEL", "ENDOW_BASE", "GENITAL_SHAPE", "ORGANS", "VARIANTS", "GOALS", "BUILD_PRESETS",
   "TF_PRIORITY", "SEA_HOURS", "SHIP", "SEA", "RELIEVE", "SRC", "ORIGINS", "STATS", "TOD", "BASE_DECK", "DECK_RULES", "TF_CURSES", "START_ISLAND", "SLOT_IDS", "STATUSES", "PIG_PIRATE_NAME", "WEEKDAYS", "DIALOGUE", "AREA_SETS", "DANGER", "SPEECH_FILTERS"];
 const RARITIES = ["common", "local", "timed", "unique", "fixed"], REASONS = ["none", "contagious", "converter"];
-const SCENE_FX = ["cap", "shipReport", "unlockNpc", "loseNpc", "correctName", "bred", "stocksDecline", "stripClothes", "stocksReport", "trait", "untrait", "bounty", "clearBounty", "payBounty", "sentence", "escapeSentence", "prison", "stocksSwap", "income", "incomeSet", "incomeStop", "tamFund", "rep", "recruit", "deckFrom", "climax", "xp", "stretch", "capacity", "pro", "deckRoll", "cleanseCard", "gearSkill", "cowgirl", "roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "debt", "discover", "rumour", "poster", "flagPart", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk", "clearDrain", "color"];
-const CARD_FX = ["selfStat", "foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mental", "selfMental", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow", "cowgirl", "drain", "buff"];
+const SCENE_FX = ["organ", "cap", "shipReport", "unlockNpc", "loseNpc", "correctName", "bred", "stocksDecline", "stripClothes", "stocksReport", "trait", "untrait", "bounty", "clearBounty", "payBounty", "sentence", "escapeSentence", "prison", "stocksSwap", "income", "incomeSet", "incomeStop", "tamFund", "rep", "recruit", "deckFrom", "climax", "xp", "stretch", "capacity", "pro", "deckRoll", "cleanseCard", "gearSkill", "cowgirl", "roll", "rename", "badEnd", "learn", "lust", "mental", "coin", "stat", "pressure", "hp", "flag", "unflag", "combat", "healFull", "corr", "cleanse", "tf", "tfPart", "curse", "libido", "item", "kink", "unkink", "uncurse", "uncurseAll", "time", "moveTo", "swap", "swapBack", "rollFlag", "unlock", "grow", "record", "board", "status", "sizeThief", "returnInches", "debt", "discover", "rumour", "poster", "flagPart", "setGenitals", "hexGenitals", "dispelHex", "affection", "npcFlag", "npcPro", "npcAway", "talk", "clearDrain", "color"];
+const CARD_FX = ["selfStat", "foeLust", "dmg", "block", "draw", "heal", "lust", "selfLust", "selfDmg", "pressure", "mental", "selfMental", "skip", "weaken", "expose", "corr", "tf", "tfPart", "grow", "cowgirl", "drain", "buff", "organ", "color"];
 const CARD_KEYS = ["text", "tags", "fx", "trig", "replaces", "cd", "tele", "keepOnSwap", "exhaust", "unplayable", "clear", "junk", "filler", "tf", "sp", "takeover", "level", "needAny", "needTag", "notTag", "kink", "item", "flavor", "dumbAs"];
-const COND_KEYS = ["color", "notColor", "incomeActive", "notIncome", "presents", "hasCock", "hasPussy", "npcWants", "npcAway", "npcHere", "tamFundGte", "tamFundLt", "tamFundAfford", "part", "mutCard", "tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
+const COND_KEYS = ["color", "notColor", "notPart", "gender", "hasBalls", "cockType", "notCockType", "pussyType", "notPussyType", "build", "variant", "measure", "npcTag", "incomeActive", "notIncome", "presents", "hasCock", "hasPussy", "npcWants", "npcAway", "npcHere", "tamFundGte", "tamFundLt", "tamFundAfford", "part", "mutCard", "tag", "notTag", "tagAny", "corrGte", "corrLt", "mentalGte", "mentalLt", "lustGte", "lustLt", "coinGte", "spGte", "hasCurse", "item", "notItem", "statGte", "hasKink", "kink", "canSwap", "aboard", "libidoGte",
   "curse", "notCurse", "orient", "notOrient", "tod", "notTod", "dayGte", "flag", "notFlag", "enemyLustGte", "blocked", "notBlocked", "fit", "fitVag", "fitAss", "fits", "fitsStretch", "tooBig", "npcFits", "npcFitsStretch", "npcTooBig", "insert", "size", "sizeGte", "sizeLte", "biggerThanNpc", "smallerThanNpc", "sameSizeNpc", "gaped", "weather", "notWeather", "found", "rumour", "debtGte", "debtLt", "prej", "notPrej", "npc", "stage", "lustStage", "affectionGte", "affectionLt", "npcLustGte", "npcLustLt", "npcFlag", "notNpcFlag", "seen", "notSeen", "status", "notStatus", "anyOf", "allOf", "bountyGte", "bountyLt", "wanted", "notWanted", "bountyAfford", "repGte", "sentenced", "stocksPrisoner", "stocksOpen", "misnamed", "npcKnowsName", "mainSpecies", "shipReported", "npcUnlocked", "npcLost", "not", "inHeat", "bred", "wearing", "notWearing"];
-const ENEMY_KEYS = ["level", "deck", "name", "species", "archetype", "sex", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mental", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "size", "nums", "lasting"];
+const ENEMY_KEYS = ["level", "deck", "name", "species", "archetype", "hp", "reason", "body", "tags", "kinkTags", "corruptionOnLoss", "lossCurse", "lossCurseChance", "lossTf", "lossChoice", "lust", "desc", "moves", "mental", "weak", "goal", "heightRange", "variants", "grace", "luck", "unfleeable", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "lasting"];
 const SIZE_IDS = ["tiny", "small", "average", "large", "huge", "giant"];   // keep in step with SIZES in src/constants.js
 const BLURB_MAX = 60;   // event card line length
 const EVENT_KEYS = ["once", "weather", "boost", "sea", "blurb", "warn", "r", "title", "h", "text", "fx", "choices", "cond", "at", "area", "time", "route", "cooldown", "w", "npc", "scenario", "lasts", "hours", "days", "unique", "sentence", "meets"];
@@ -41,9 +41,10 @@ function check(ctx) {
   const E = (kind, id, msg) => errors.push(`${file(kind, id)}: ${kind} "${id}": ${msg}`);
   const warnings = [], W = (kind, id, msg) => warnings.push(`${file(kind, id)}: ${kind} "${id}": ${msg}`);   // cross-reference findings that may be legit: reported, never fail the build
   // every tag a body can carry: part tags, species ids, and the tags derive() adds (src/body.js); byLust / byHp are hasTag() specials
-  const knownTags = new Set(["passing", "supernatural", "mixed", "monstrous", "large", "small", "tiny", "corrupt", "bigcock", "tinycock", "bigbust", "bigass", "byLust", "byHp", "byMental", "bySubmit", "naked", "topless", "bare_below"]);
+  const knownTags = new Set(["passing", "supernatural", "mixed", "monstrous", "large", "small", "tiny", "corrupt", "bigcock", "tinycock", "bigbust", "bigass", "male", "female", "herm", "neuter", "cock", "pussy", "balls", "multicock", "multi", "multirow", "slow", "byLust", "byHp", "byMental", "bySubmit", "naked", "topless", "bare_below"]);
   Object.keys(T.PARTS).forEach(s => Object.keys(T.PARTS[s]).forEach(p => (T.PARTS[s][p].tags || []).concat(T.PARTS[s][p].species || []).forEach(x => knownTags.add(x))));
   Object.keys(T.SPECIES_LABEL).forEach(x => knownTags.add(x));
+  Object.keys(T.ORGANS || {}).forEach(k => Object.keys(T.ORGANS[k]).forEach(o => (T.ORGANS[k][o].tags || []).forEach(x => knownTags.add(x))));   // organ type tags
   Object.keys(T.CURSES).forEach(id => (T.CURSES[id].bodyTags || []).forEach(x => knownTags.add(x)));   // lasting effects and worn gear read as tags (src/wear.js)
   Object.keys(T.ITEMS).forEach(id => ((T.ITEMS[id].equip || {}).tags || []).forEach(x => knownTags.add(x)));
   Object.keys(T.TRAITS || {}).forEach(x => { knownTags.add(x); ((T.TRAITS[x] || {}).tags || []).forEach(t => knownTags.add(t)); });   // body traits read as tags ([if stank])
@@ -93,7 +94,8 @@ function check(ctx) {
       if (f.cond) walkCond(kind, id, f.cond, w);
       if (!(cardFx ? CARD_FX : SCENE_FX).includes(f.k)) { E(kind, id, `${w}: unknown effect kind "${f.k}"`); return; }
       if ((f.k === "capacity" || (f.k === "stretch" && f.hole)) && !["vag", "ass", "mouth"].includes(f.hole)) E(kind, id, `${w}: ${f.k} hole "${f.hole}" must be vag, ass or mouth`);
-      if ((f.k === "tf" || f.k === "pressure") && !(f.k === "pressure" && (f.form === "foe" || f.form === "self")) && !has(T.FORMS, f.form)) E(kind, id, `${w}: ${f.k} form "${f.form}" does not exist`);
+      if ((f.k === "tf" || f.k === "pressure") && !(f.k === "pressure" && (f.form === "foe" || f.form === "self")) && !goalId(f.goal || f.form)) E(kind, id, `${w}: ${f.k} ${f.goal ? "goal" : "form"} "${f.goal || f.form}" is not a form, variant or goal`);
+      if (f.k === "organ") organFxCheck(f, m => E(kind, id, `${w}: organ ${m}`));
       if (f.k === "tfPart" && !(T.PARTS[f.slot] && T.PARTS[f.slot][f.id])) E(kind, id, `${w}: tfPart part "${f.slot}.${f.id}" does not exist`);
       if (f.k === "curse") (f.pool || (f.id ? [f.id] : [])).forEach(c => { if (!has(T.CURSES, c)) E(kind, id, `${w}: curse "${c}" does not exist`); });
       if (f.k === "uncurse" && f.id && f.id !== "any" && !has(T.CURSES, f.id)) E(kind, id, `${w}: uncurse "${f.id}" does not exist`);
@@ -105,8 +107,8 @@ function check(ctx) {
       if (f.k === "unlock" && !(f.f && has(T.ISLANDS, f.island) && T.ISLANDS[f.island].lock && T.ISLANDS[f.island].lock.cond.flag === f.f)) E(kind, id, `${w}: unlock needs { f, island } where f is the flag in that island's lock cond`);
       if (f.k === "status" && !has(T.STATUSES, f.id)) E(kind, id, `${w}: status "${f.id}" does not exist (STATUSES in src/constants.js)`);
       if (f.k === "setGenitals" && f.sex != null && f.sex !== "m" && f.sex !== "f") E(kind, id, `${w}: setGenitals sex must be "m" or "f"`);
-      if (f.k === "setGenitals" && !["m", "f"].every(sx => has(T.PARTS.genitals, f.set + "_" + sx))) E(kind, id, `${w}: setGenitals "${f.set}" needs parts ${f.set}_m and ${f.set}_f`);
-      if (f.k === "hexGenitals") { if (!has(T.PARTS.genitals, f.part)) E(kind, id, `${w}: hexGenitals part "${f.part}" does not exist`); [].concat(f.curse || []).forEach(k => { if (!has(T.CURSES, k)) E(kind, id, `${w}: hexGenitals curse "${k}" does not exist`); }); if (f.orient && !has(T.ORIENTATIONS, f.orient)) E(kind, id, `${w}: hexGenitals orient "${f.orient}" is not an orientation`); }
+      if (f.k === "setGenitals" && !["cock", "pussy"].every(kd => has(T.ORGANS[kd], f.set))) E(kind, id, `${w}: setGenitals "${f.set}" needs a cock and a pussy type of that id (FS.organ / FS.genitals)`);
+      if (f.k === "hexGenitals") { if (f.part != null) E(kind, id, `${w}: hexGenitals uses { cock: { type, len, girth }, balls, pussy } now, not part`); if (f.cock && !has(T.ORGANS.cock, f.cock.type)) E(kind, id, `${w}: hexGenitals cock type "${f.cock.type}" does not exist`); [].concat(f.curse || []).forEach(k => { if (!has(T.CURSES, k)) E(kind, id, `${w}: hexGenitals curse "${k}" does not exist`); }); if (f.orient && !has(T.ORIENTATIONS, f.orient)) E(kind, id, `${w}: hexGenitals orient "${f.orient}" is not an orientation`); }
       if (f.k === "deckFrom" && !(has(T.ENEMIES, f.enemy) && T.ENEMIES[f.enemy].deck)) E(kind, id, `${w}: deckFrom enemy "${f.enemy}" needs a stored deck`);
       if (f.k === "income" && (typeof f.id !== "string" || typeof f.perDay !== "number" || typeof f.src !== "string")) E(kind, id, `${w}: income needs id, perDay (a number) and src (who pays)`);
       if ((f.k === "incomeSet" || f.k === "incomeStop") && typeof f.id !== "string") E(kind, id, `${w}: ${f.k} needs an id`);
@@ -217,7 +219,7 @@ function check(ctx) {
           if (f.k === "pro" && !T.PRONOUNS[f.pro]) E("curse", id, `spread stage ${i}: pronouns "${f.pro}" do not exist`);
           if (f.k === "kink" && !has(T.KINKS, f.id)) E("curse", id, `spread stage ${i}: kink "${f.id}" does not exist`); }); }); }
     (c.tags || []).forEach(t => { if (!has(T.TAGS, t)) E("curse", id, `tag "${t}" is not in the tag table (content/tags/)`); });
-    (c.locks || []).forEach(sl => { if (!T.SLOT_IDS.includes(sl)) E("curse", id, `locks slot "${sl}" is not a slot`); });
+    (c.locks || []).forEach(sl => { if (!T.SLOT_IDS.includes(sl) && sl !== "genitals") E("curse", id, `locks slot "${sl}" is not a slot`); });
     if (c.lockSp && !species.includes(c.lockSp)) E("curse", id, `lockSp "${c.lockSp}" is not a species`);
     if (c.lockForm && !species.includes(c.lockForm)) E("curse", id, `lockForm "${c.lockForm}" is not a species`);
     [].concat(c.mutate || []).forEach(x => { if (!has(T.CARDS, x)) E("curse", id, `mutate card "${x}" does not exist`); });
@@ -258,6 +260,26 @@ function check(ctx) {
     else { if (!Array.isArray(k.tags) || !k.tags.length) E("kink", id, "needs a tags list"); (k.tags || []).forEach(tg => { if (!k.lines[tg]) E("kink", id, `tag "${tg}" has no line in lines`); }); }
     Object.keys(k.lines).forEach(tg => { if (!k.orient && !(k.tags || []).includes(tg)) E("kink", id, `line "${tg}" is not in tags, so it can never be chosen`); });
   });
+  // body-spec helpers (variants, NPC / foe bodies, goals): docs/BODY_SYSTEM.md
+  function goalId(x) { return !!x && (has(T.FORMS, x) || has(T.VARIANTS, x) || has(T.GOALS, x)); }
+  function organFxCheck(f, e) {
+    if (!["cock", "pussy", "balls", "breasts"].includes(f.what)) { e(`what "${f.what}" must be cock, pussy, balls or breasts`); return; }
+    if (f.op && !["add", "remove", "type"].includes(f.op)) e(`op "${f.op}" must be add, remove or type`);
+    if (f.type && (f.what === "cock" || f.what === "pussy") && !has(T.ORGANS[f.what], f.type)) e(`${f.what} type "${f.type}" does not exist`);
+  }
+  function bodySpecCheck(b, e) {
+    if (b.variant != null && !has(T.VARIANTS, b.variant)) e(`variant "${b.variant}" does not exist`);
+    if (b.form != null && !has(T.FORMS, b.form)) e(`form "${b.form}" is not a form`);
+    if (b.sex != null && !["m", "f", "herm", "neuter"].includes(b.sex)) e(`sex "${b.sex}" must be m, f, herm or neuter`);
+    if (b.build != null && !T.BUILD_PRESETS[b.build]) e(`build "${b.build}" is not a build (BUILD_PRESETS)`);
+    if (b.size != null && !SIZE_IDS.includes(b.size)) e(`size "${b.size}" must be one of ${SIZE_IDS.join(", ")}`);
+    ["torso", "nums", "genitals", "numbers"].forEach(k => { if (b[k] != null) e(`${k} is the old body shape: use build / frame / organs (docs/BODY_SYSTEM.md)`); });
+    Object.keys(b.parts || {}).forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][b.parts[s]]) || ["torso", "chest", "ass"].includes(s)) e(`parts.${s} "${b.parts[s]}" is not a visible part`); });
+    const O = b.organs || {};
+    [].concat(O.cocks || [], O.cock || []).forEach(k => { if (k && k.type && !has(T.ORGANS.cock, k.type)) e(`organs cock type "${k.type}" does not exist`); });
+    if (O.pussy && O.pussy.type && !has(T.ORGANS.pussy, O.pussy.type)) e(`organs pussy type "${O.pussy.type}" does not exist`);
+    Object.keys(O).forEach(k => { if (!["cocks", "cock", "balls", "pussy", "breasts", "breastRows", "anus"].includes(k)) e(`organs.${k} is not a known key`); });
+  }
   // ---- species, parts, forms, genitals, relief text
   Object.keys(T.PARTS).forEach(slot => Object.keys(T.PARTS[slot]).forEach(id => { const p = T.PARTS[slot][id], k = "part " + slot;
     const e = (m) => errors.push(`${T.SRC[k + ":" + id] || "(generated)"}: part ${slot}.${id}: ${m}`);
@@ -272,27 +294,46 @@ function check(ctx) {
     const e = (m) => errors.push(`${T.SRC["species:" + sp] || "(unknown)"}: species "${sp}": ${m}`);
     if (!T.ENDOW_BASE[sp]) e("needs endow {cockLen, vagDepth, vagLoose}"); else ["cockLen", "vagDepth", "vagLoose"].forEach(f => { if (typeof T.ENDOW_BASE[sp][f] !== "number") e(`endow.${f} must be a number`); });
     if (!T.GENITAL_SHAPE[sp]) e("needs shape {girth, ball, flare, flareName}"); else ["girth", "ball", "flare"].forEach(f => { if (typeof T.GENITAL_SHAPE[sp][f] !== "number") e(`shape.${f} must be a number`); });
-    if (!T.TF_PRIORITY[sp]) e("needs tfPriority (the order slots transform in)"); else T.TF_PRIORITY[sp].concat(["genitals"]).forEach(s => { if (!T.PARTS[s]) e(`tfPriority names unknown slot "${s}"`); });
-    ["m", "f"].forEach(sx => { if (!T.PARTS.genitals[sp + "_" + sx]) e(`needs genitals "${sp}_${sx}" (FS.genitals)`); });
+    if (!T.TF_PRIORITY[sp]) e("needs tfPriority (the order slots transform in)"); else T.TF_PRIORITY[sp].filter(s => s !== "genitals").forEach(s => { if (!T.PARTS[s]) e(`tfPriority names unknown slot "${s}"`); });
+    ["cock", "pussy"].forEach(kd => { if (!T.ORGANS[kd][sp]) e(`needs a ${kd} type "${sp}" (FS.genitals)`); });
     const R = T.RELIEVE;
     if (!(R.cock[sp] && R.cock[sp].length) || !(R.pussy[sp] && R.pussy[sp].length)) e("needs relieve.cock and relieve.pussy text"); if (!R.climax.cock[sp] || !R.climax.pussy[sp]) e("needs relieve.climaxCock and relieve.climaxPussy");
   });
   Object.keys(T.FORMS).forEach(id => { const f = T.FORMS[id]; const e = m => errors.push(`${T.SRC["form:" + id] || "(unknown)"}: form "${id}": ${m}`);
-    if (!species.includes(f.species)) e(`unknown species "${f.species}"`); if (typeof f.height !== "number") e("needs a numeric height"); if (!T.PARTS.torso[f.torso]) e(`unknown torso "${f.torso}"`);
+    if (!species.includes(f.species)) e(`unknown species "${f.species}"`); if (typeof f.height !== "number") e("needs a numeric height"); if (f.build != null && !T.BUILD_PRESETS[f.build]) e(`unknown build "${f.build}" (BUILD_PRESETS)`); if (f.torso != null) e("torso: is now build:");
     if (f.parts && f.parts.horns != null && !(T.PARTS.horns && T.PARTS.horns[f.parts.horns])) e(`parts.horns "${f.parts.horns}" is not a horns part`);
     slots.forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][f.parts && f.parts[s]])) e(`parts.${s} "${f.parts && f.parts[s]}" is not a part of slot ${s}`); });
   });
-  Object.keys(T.ORIGINS).forEach(id => { const o = T.ORIGINS[id]; ["head", "covering"].forEach(s => { if (!T.PARTS[s][o[s]]) errors.push(`src/constants.js: origin "${id}": ${s} "${o[s]}" is not a part`); }); if (!T.PARTS.torso[o.torso]) errors.push(`src/constants.js: origin "${id}": unknown torso`); });
+  Object.keys(T.ORIGINS).forEach(id => { const o = T.ORIGINS[id]; ["head", "covering"].forEach(s => { if (!T.PARTS[s][o[s]]) errors.push(`src/constants.js: origin "${id}": ${s} "${o[s]}" is not a part`); }); if (!T.BUILD_PRESETS[o.build]) errors.push(`src/constants.js: origin "${id}": unknown build`); });
+  // ---- organs, variants, goals (docs/BODY_SYSTEM.md)
+  Object.keys(T.ORGANS).forEach(kd => Object.keys(T.ORGANS[kd]).forEach(oid => { const o = T.ORGANS[kd][oid], e = m => errors.push(`${T.SRC["organ:" + kd + ":" + oid] || T.SRC["organ:" + oid] || "(content)"}: ${kd} type "${oid}": ${m}`);
+    ["name", "noun", "desc"].forEach(f => { if (typeof o[f] !== "string" || !o[f]) e(`needs a ${f}`); }); if (o.species != null && !species.includes(o.species)) e(`unknown species "${o.species}"`);
+    (o.cards || []).forEach(c => { if (!has(T.CARDS, c)) e(`card "${c}" does not exist`); }); }));
+  Object.keys(T.VARIANTS).forEach(vid => { const v = T.VARIANTS[vid], e = m => E("variant", vid, m), seen = new Set([vid]);
+    let b = v.base; while (b && has(T.VARIANTS, b) && !seen.has(b)) { seen.add(b); b = T.VARIANTS[b].base; }
+    if (seen.has(b)) e(`base chain loops at "${b}"`); else if (!has(T.FORMS, b)) e(`base "${v.base}" is not a form or variant`);
+    bodySpecCheck(Object.assign({}, v, { base: undefined }), e); });
+  const STEP_KS = ["set", "organ", "grow", "color", "fx", "text"], GROW_WHATS = ["cock", "girth", "balls", "bust", "rows", "pussy", "loose", "ass", "hips", "belly", "weight", "tone", "height", "cocks", "anal"];
+  Object.keys(T.GOALS).forEach(gid => { const g = T.GOALS[gid], e = m => E("goal", gid, m);
+    if (g.template && !goalId(g.template)) e(`template "${g.template}" is not a form or variant`);
+    (g.steps || []).forEach((st, i) => { const w = `step ${i + 1}${st.id ? ` (${st.id})` : ""}`, ks = STEP_KS.filter(k => st[k] != null);
+      if (!ks.length) { e(`${w}: needs one of ${STEP_KS.join(", ")}`); return; }
+      if (st.set) [].concat(st.set.id || [], (st.set.pick || []).map(o => o.id)).forEach(x => { if (st.set.slot === "torso" ? !T.BUILD_PRESETS[x] : !(T.PARTS[st.set.slot] && T.PARTS[st.set.slot][x])) e(`${w}: ${st.set.slot} "${x}" is not a part / build`); });
+      if (st.organ) organFxCheck(st.organ, m => e(`${w}: ${m}`));
+      if (st.grow && !GROW_WHATS.includes(st.grow.what)) e(`${w}: grow what "${st.grow.what}" is unknown (${GROW_WHATS.join(", ")})`);
+      if (st.color && !["skin", "fur", "hair", "eyes", "cock"].includes(st.color.what)) e(`${w}: color what "${st.color.what}" is unknown`);
+      if (st.if) walkCond("goal", gid, st.if, w + " if"); });
+    ["onComplete", "overdose"].forEach(h => { if (g[h] && g[h].cond) walkCond("goal", gid, g[h].cond, h); if (g[h] && g[h].badEnd && !has(T.BAD_ENDS, g[h].badEnd)) e(`${h}: bad end "${g[h].badEnd}" does not exist`); }); });
   // ---- enemies (and their scenes)
   Object.keys(T.ENEMIES).forEach(id => { const en = T.ENEMIES[id]; const e = m => E("enemy", id, m);
     if (!isObj(en)) return; unknownKeys("enemy", id, en, ENEMY_KEYS);
     ["name", "species", "archetype", "desc"].forEach(f => { if (typeof en[f] !== "string" || !en[f]) e(`needs a ${f}`); });
     if (!has(T.SPECIES_LABEL, en.species)) e(`unknown species "${en.species}" (known: ${species.join(", ")})`);
-    if (!["m", "f"].includes(en.sex)) e('sex must be "m" or "f" (every foe has a real body)'); if (!(en.hp > 0)) e("needs hp above 0");
+    if (!(en.hp > 0)) e("needs hp above 0");
     if (!REASONS.includes(en.reason)) e(`reason must be one of ${REASONS.join(", ")} (why a loss may change you; see docs/COMBAT_AUDIT.md)`);
     if (!isObj(en.body)) e("needs a body spec, e.g. { form: \"orc\", sex: \"m\", pro: \"he\", height: 190 }");
-    else { if (!has(T.FORMS, en.body.form)) e(`body.form "${en.body.form}" is not a form (known: ${Object.keys(T.FORMS).join(", ")}; orc/elf use the human form)`); if (en.body.sex !== en.sex) e(`body.sex "${en.body.sex}" must match sex "${en.sex}"`);
-      Object.keys(en.body.parts || {}).forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][en.body.parts[s]])) e(`body.parts.${s} "${en.body.parts[s]}" is not a part`); }); }
+    else bodySpecCheck(en.body, e);
+    (en.variants || []).forEach(v => { if (v.variant && !has(T.VARIANTS, v.variant)) e(`variants entry "${v.id}": body variant "${v.variant}" does not exist`); });
     if (!Array.isArray(en.tags) || !Array.isArray(en.kinkTags)) e("needs tags and kinkTags lists");
     if (!isObj(en.lust) || typeof en.lust.max !== "number" || typeof en.lust.resist !== "number" || !Array.isArray(en.lust.likes) || !Array.isArray(en.lust.dislikes)) e("lust needs { max, resist, likes[], dislikes[] }");
     if (en.deck && (!Array.isArray(en.deck) || en.deck.length !== T.DECK_SIZE || en.deck.some(x => !has(T.CARDS, x)))) e(`deck must list ${T.DECK_SIZE} known cards`);
@@ -302,7 +343,7 @@ function check(ctx) {
     if (en.heightRange && !(Array.isArray(en.heightRange) && en.heightRange.length === 2 && en.heightRange[0] <= en.heightRange[1])) e("heightRange must be [lo, hi] in cm");
     (en.variants || []).forEach((v, i) => { const w = `variant ${i + 1} ("${v.id}")`; if (!v.id || !v.label || typeof v.desc !== "string") e(`${w} needs id, label and desc`);
       Object.keys(v.parts || {}).forEach(s => { if (!(T.PARTS[s] && T.PARTS[s][v.parts[s]])) e(`${w}: part ${s} "${v.parts[s]}" does not exist`); }); });
-    if (en.lossTf && !has(T.FORMS, en.lossTf.form)) e(`lossTf form "${en.lossTf.form}" does not exist`);
+    if (en.lossTf && !goalId(en.lossTf.goal || en.lossTf.form)) e(`lossTf "${en.lossTf.goal || en.lossTf.form}" is not a form, variant or goal`);
     (Array.isArray(en.lossCurse) ? en.lossCurse : en.lossCurse ? [en.lossCurse] : []).forEach(c => { if (!has(T.CURSES, c)) e(`lossCurse "${c}" does not exist`); });
     if (en.lossChoice && !sceneOk(en.lossChoice)) e(`lossChoice scene "${en.lossChoice}" does not exist`);
     if ((en.lossTf || en.corruptionOnLoss || en.lossChoice) && en.reason === "none") e('a loss that transforms or corrupts you needs a reason other than "none"');
@@ -322,14 +363,14 @@ function check(ctx) {
   Object.keys(T.ENEMIES).forEach(id => fitCheck("enemy", id, T.ENEMIES[id]));
   // size and nums (NPC and enemy): a size category id; nums are absolute inches
   const sizeCheck = (kind, id, d) => { if (d.size != null && !SIZE_IDS.includes(d.size)) E(kind, id, `size "${d.size}" must be one of ${SIZE_IDS.join(", ")}`);
-    if (d.nums) Object.keys(d.nums).forEach(k => { if (!["cockLen", "girth", "vag", "ass", "mouth"].includes(k)) E(kind, id, `nums.${k} is not a known key (cockLen, girth, vag, ass, mouth)`); else if (typeof d.nums[k] !== "number" || d.nums[k] < 0) E(kind, id, `nums.${k} must be a number of inches`); }); };
-  Object.keys(T.ENEMIES).forEach(id => sizeCheck("enemy", id, T.ENEMIES[id])); Object.keys(T.NPCS).forEach(id => sizeCheck("npc", id, T.NPCS[id]));
-  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "size", "nums", "intro", "pro", "body", "affection", "lust", "stages", "lustStages", "likes", "dislikes", "schedule", "species", "sex", "crew", "attracted", "enemy", "trueName", "knownFlag", "unknownName", "stubbornName", "nameFixedSay", "nameStubbornSay", "deck", "stocksDays", "mutPool", "unlock", "desc", "faction", "level", "look", "smell", "compare", "height", "build"]);
+    if (d.nums || d.sex || d.height || d.build) E(kind, id, "nums / sex / height / build live in the body spec now (docs/BODY_SYSTEM.md)"); };
+  Object.keys(T.ENEMIES).forEach(id => sizeCheck("enemy", id, T.ENEMIES[id])); Object.keys(T.NPCS).forEach(id => { sizeCheck("npc", id, T.NPCS[id]); if (T.NPCS[id].body) bodySpecCheck(T.NPCS[id].body, m => E("npc", id, "body: " + m)); });
+  Object.keys(T.NPCS).forEach(id => { const n = T.NPCS[id]; unknownKeys("npc", id, n, ["name", "note", "fit", "prefer", "fitVag", "preferVag", "fitAss", "preferAss", "prejudice", "intro", "pro", "body", "affection", "lust", "stages", "lustStages", "likes", "dislikes", "schedule", "crew", "attracted", "enemy", "trueName", "knownFlag", "unknownName", "stubbornName", "nameFixedSay", "nameStubbornSay", "deck", "stocksDays", "mutPool", "unlock", "desc", "faction", "level", "look", "smell", "compare"]);
     if (n.enemy && !has(T.ENEMIES, n.enemy)) E("npc", id, `enemy "${n.enemy}" does not exist`);
     if (n.attracted) walkCond("npc", id, n.attracted, "attracted");
     if (n.crew != null && !["now", "future"].includes(n.crew)) E("npc", id, 'crew must be "now" (can be recruited) or "future"');
     if (n.pro != null && !["he", "she", "they", "auto"].includes(n.pro)) E("npc", id, 'pro must be "he", "she", "they" or "auto" (from the body)');
-    if (n.body && !has(T.FORMS, n.body.form)) E("npc", id, `body.form "${n.body.form}" is not a form`);
+    if (n.body && !n.body.form && !n.body.variant) E("npc", id, "body needs a variant or a form (docs/BODY_SYSTEM.md)");
     ["affection", "lust"].forEach(k => { if (n[k] != null && (!isObj(n[k]) || Object.keys(n[k]).some(x => !["start", "min", "max"].includes(x)))) E("npc", id, `${k} must be { start, min, max }`); });
     ["stages", "lustStages"].forEach(k => { if (n[k] == null) return; if (!Array.isArray(n[k])) { E("npc", id, `${k} must be a list`); return; } const seen = [];
       n[k].forEach((s, i) => { if (!s.id || seen.includes(s.id)) E("npc", id, `${k}[${i}] needs a unique id`); seen.push(s.id); if (s.at != null && typeof s.at !== "number") E("npc", id, `${k} "${s.id}": at must be a number`);

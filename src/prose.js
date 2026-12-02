@@ -9,6 +9,7 @@ function speciesLabel(k, c) {
 }
 function raceLabel(c) {
   const d = derive(c), keys = Object.keys(d.species);
+  if (c.race && !d.nonhuman) return c.race;   // a variant's race label (placeholder species with no form yet)
   if (!d.nonhuman) return d.tags.has("elf") && !d.tags.has("orc") ? "elf" : d.tags.has("orc") && !d.tags.has("elf") ? "orc" : "human";
   if (!keys.length) return "human";
   const lab = k => speciesLabel(k, c);
@@ -33,7 +34,8 @@ function condTrue(name, c, first, th) {
       const kind = p[0].replace(/^npc/, "").replace(/^fitsstretch$/, "stretch"); return holeOk(holeState(p[0].startsWith("npc") ? "out" : "in", last, who()), kind);
     }
     if (p[0] === "blocked" && p.length >= 2) return !!blockedBy(c, last);   // [if blocked:relieve] / [if blocked:cock]: a chastity device or curse shuts that act off
-    if (p[0] === "gaped" && p.length >= 2) return last === "ass" ? (c.body.analLoose || 1) >= 3 : last === "vag" ? (c.body.gapeV || 0) >= 2 : false;   // [if gaped:ass] / [if gaped:vag]: visibly stretched out right now
+    if (p[0] === "npctag" && p.length >= 2) { const nb = npcBody(p.length >= 3 ? p[1] : curScope().npc); return !!nb && hasTag(nb, last); }   // [if npctag:cock] / [if npctag:<npc>:herm]: the NPC's body tags
+    if (p[0] === "gaped" && p.length >= 2) return last === "ass" ? analLoose(c) >= 3 : last === "vag" ? (c.body.gapeV || 0) >= 2 : false;   // [if gaped:ass] / [if gaped:vag]: visibly stretched out right now
     if (p[0] === "size" && p.length >= 2) return sizeOf(c).id === last;   // [if size:large]: your size category
     if (p[0] === "sizegte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] >= SIZE_IDX[last];   // [if sizegte:large]: large or bigger
     if (p[0] === "sizelte" && p.length >= 2) return SIZE_IDX[sizeOf(c).id] <= SIZE_IDX[last];
@@ -102,6 +104,23 @@ function proseTags(s, c, first, th) {
   while (stack.length > 1) { const f = stack.pop(); add(flat(f)); }
   return root.br[0];
 }
+// Body words for prose: the SAME map for you ([cockadj]) and for the scene's NPC ([npccockadj]); never a number. The primary cock is cocks[0].
+//   [cock] [cocks] [cockcount] [pussy] [sex] [cockadj] [girthadj] [ballsadj] [ballobj] [bustadj] [cup] [rowcount] [assadj] [hipsadj] [bellyadj] [build]
+//   [depthadj] [vdepth] [vloose] [aloose] [mouthadj] [size] [gender] + colours. Old aliases kept: [cocklen] [cockgirth] [flare] [balls].
+function bodyWords(c) {
+  if (!c || !c.body) return {};
+  const k = cockOf(c), P = pussyOf(c), n = cocksOf(c).length, cn = k ? organName("cock", k.type) : "";
+  const w = { cockadj: k ? adjFor("cock", k.len) : "", girthadj: k ? adjFor("girth", k.girth) : "", flare: k ? adjFor("girth", flareOf(c) || k.girth) : "", ballsadj: adjFor("ball", ballOf(c)), ballobj: ballObj(ballOf(c)),
+    bustadj: adjFor("bust", bustSize(c)), cup: cupOf(rowsOf(c)[0].size || 1), rowcount: countWord(rowsOf(c).length), assadj: adjFor("ass", c.body.ass), hipsadj: adjFor("hips", hipsOf(c) - waistOf(c)),
+    bellyadj: adjFor("belly", bellyOf(c)), build: buildName(c), depthadj: P ? adjFor("depth", P.depth) : "", vloose: P ? LOOSE_WORDS[P.loose] || "snug" : "", aloose: ANAL_WORDS[analLoose(c)] || "tight",
+    mouthadj: adjFor("mouth", holeCap(c, "mouth")), size: sizeOf(c).id, gender: genderOf(c),
+    cock: cn, cocks: n > 1 ? `${countWord(n)} ${cn}s` : cn, cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
+    sex: k ? (organDef("cock", k.type) || {}).noun || "cock" : P ? (organDef("pussy", P.type) || {}).noun || "pussy" : "groin" };
+  w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.balls = w.ballsadj; w.vdepth = w.depthadj;
+  COLOR_KEYS.forEach(x => { w[x.replace(/s$/, "") + "color"] = colorOf(c, x); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
+  return w;
+}
+const npcBodyWords = id => { const b = id && npcDef(id) ? npcBody(id) : null; return b ? bodyWords(b) : {}; };
 // ctx: { c: the creature (default you), pro, id: a text id for [if first] (scene:<id>, area:<island>:<area>, arrive:<island>); the id is marked seen after the render }
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
@@ -109,19 +128,13 @@ function prose(s, ctx) {
   const th = thiefFor(ctx.scenario);   // [thief] tags and [if thief:..] read this thief: ctx.scenario, else the scene's, else the current one
   let out = proseTags(String(s), c, first, th);
   if (ctx.id && state) { state.seenText = state.seenText || {}; state.seenText[ctx.id] = true; }
-  const b = c.body || {};
-  // Prose never shows a body number: [cocklen] [cockgirth] [flare] [balls] [vdepth] are kept only so old text still reads (they now give the same words as [cockadj] [girthadj] [ballsadj] [depthadj]).
-  const num = { cocklen: c.body ? adjFor("cock", b.cockLen) : "", girthadj: c.body ? adjFor("girth", girthOf(c)) : "", cockgirth: c.body ? adjFor("girth", girthOf(c)) : "", flare: c.body ? adjFor("girth", flareOf(c) || girthOf(c)) : "", balls: c.body ? adjFor("ball", ballOf(c)) : "",
-    bellyadj: adjFor("belly", b.belly || 0), hipsadj: c.body ? adjFor("hips", hipsOf(c) - waistOf(c)) : "", mouthadj: c.body ? adjFor("mouth", holeCap(c, "mouth")) : "", aloose: ANAL_WORDS[b.analLoose || 1] || "tight",
-    size: c.body ? sizeOf(c).id : "", npcsize: ((m) => (m ? m.cat : ""))(c === (state && state.player) && curScope().npc ? npcMods(curScope().npc) : null), depthadj: adjFor("depth", b.vagDepth),
-    ballobj: c.body ? ballObj(ballOf(c)) : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
-    cup: cupOf(b.breasts || 1), bustadj: adjFor("bust", b.breasts), vdepth: adjFor("depth", b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
-  out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj|girthadj|bellyadj|hipsadj|mouthadj|depthadj|cocklen|cockgirth|flare|balls|vdepth|size|npcsize)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
-  COLOR_KEYS.forEach(k => { num[k.replace(/s$/, "") + "color"] = colorOf(c, k); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
+  const num = bodyWords(c);
+  num.npcsize = ((m) => (m ? m.cat : ""))(c === (state && state.player) && curScope().npc ? npcMods(curScope().npc) : null);
+  out = out.replace(/\b([Aa]) \[((?:npc)?(?:cockadj|ballsadj|bustadj|assadj|girthadj|bellyadj|hipsadj|mouthadj|depthadj|cocklen|cockgirth|flare|balls|vdepth|size|build|cock))\]/g, (m, a, t) => { const v = t.startsWith("npc") && t !== "npcsize" ? (npcBodyWords(curScope().npc)[t.slice(3)] || "") : (num[t] || ""); return a + (/^[aeiou]/i.test(v) ? "n" : "") + " [" + t + "]"; });
   const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
     ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
   Object.assign(num, thiefVals(th));
-  if (state) { const F = state.flags || {}, G = PARTS.genitals, pn = id => (G[id] ? G[id].name : "");
+  if (state) { const F = state.flags || {}, pn = organRefName;
     num.stoleninches = F.stolen_inches ? fmtNum(F.stolen_inches) : "0";   // Rughar's haul (the size thief)
     num.retrievertook = pn(F.retriever_took); num.clydesdaletook = pn(F.clydesdale_took); }   // the genitals the gloryhole partners took off you
   if (state) { const cv = stocksCur(); num.bounty = String(bountyOf("crown")); num.stocksname = cv ? npcName(cv) : "";
@@ -129,7 +142,7 @@ function prose(s, ctx) {
     num.wantedname = perceivedName(state.player);   // the name on your poster: the same as [name]
     num.sentenceleft = state.sentence ? String(Math.max(0, Math.ceil(state.sentence.until - state.clock))) : "0"; num.impoundfee = String(IMPOUND_FEE); num.shipreportfee = String(SHIP_REPORT_FEE); }   // bounty, the stocks, sentences
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
-  const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", sex: "genitals", chest: "chest", ass: "ass" };
+  const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", chest: "chest", ass: "ass" };
   out = out.replace(/\[(\w+)(?::(\w+))?\]/g, (m, t, arg) => {
     const lower = t.toLowerCase(); let v;
     if (arg) {   // scoped forms: [thief:imp] [thiefhe:imp] [Thiefhe:imp] [thiefreal:imp], [prejtag:<npc>] [prejreaction:<npc>]
@@ -143,10 +156,10 @@ function prose(s, ctx) {
     if (lower === "prejtag" || lower === "prejreaction") { const pm = prejudiceOf(curScope().npc, state.player); v = pm ? (lower === "prejtag" ? pm.tag : pm.reaction) : ""; }   // what you carry that triggered the NPC's prejudice (empty if none)
     else if (/^(npc(name|he|him|his|hers|himself)|liketag|disliketag)$/.test(lower)) v = npcVals(curScope().npc)[lower];   // the scene's NPC
     else if (pro[lower]) v = pro[lower];
-    else if (nouns[t]) v = PARTS[nouns[t]][c.parts[nouns[t]]].noun;
+    else if (nouns[t]) v = PARTS[nouns[t]][partOf(c, nouns[t])].noun;
+    else if (/^npc/.test(lower) && npcBodyWords(curScope().npc)[lower.slice(3)] !== undefined) v = npcBodyWords(curScope().npc)[lower.slice(3)];   // [npccockadj] [npccup] [npcbuild] ...: the scene NPC's body, same words as yours
     else if (t === "height") v = c.body ? sizeOf(c).id : "";   // a size WORD (tiny ... giant), never a number
     else if (num[lower] !== undefined) v = num[lower];
-    else if (t === "build") v = PARTS.torso[c.parts.torso].name.replace(" build", "");
     else if (t === "race") v = raceLabel(c);
     else if (t === "name") v = (c === state.player && npcKnowsYou(curScope().npc) ? trueName() : perceivedName(c)) || "you";   // what the speaker calls you: your body's name, unless you corrected them   // perceived: the body's known name, else yours
     else if (t === "truename") v = (c === state.player ? trueName() : c.name) || "you";   // your own name, whatever body you are in
@@ -165,23 +178,26 @@ const trueName = () => (state && state.player && state.player.name) || "";
 const nameNote = () => perceivedName() || trueName();   // the sheet shows only the perceived name; Records keep the true one
 function describeBody(c) {
   c = c || state.player;
-  const P = slot => PARTS[slot][c.parts[slot]], r = s => prose(s, { c }), d = derive(c);
+  const P = slot => PARTS[slot][partOf(c, slot)], r = s => prose(s, { c }), d = derive(c);
   const race = raceLabel(c), art = /^[aeiou]/i.test(race) ? "an" : "a";
   const taurLine = d.tags.has("taur") ? ` Your animal half is a long way from chest to rump.` : "";
   const paras = [];
   paras.push(r(`You are ${art} ${race}, [height] in size.${taurLine} ${P("torso").desc}`));
   paras.push(r([P("head").desc, P("horns").desc, P("covering").desc].filter(Boolean).join(" ")));
   paras.push(r([P("arms").desc, P("wings").desc].filter(Boolean).join(" ")));
-  paras.push(r(P("chest").desc));
+  paras.push(r(P("chest").desc + (rowsOf(c).length > 1 ? " (placeholder) Below them sit [rowcount] rows of breasts in all." : "")));
   { const L = wearSources(c).map(s => s.def.look).filter(Boolean); if (L.length) paras.push(r(L.join(" "))); }   // lasting effects and worn gear that show (curse / equip `look`)
-  if ((c.body.belly || 0) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r(`(placeholder) ${(c.body.belly || 0) >= 3 ? "Your belly is [bellyadj] and shows it. " : ""}${d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? "Whoever has been in you has left you [vloose] and used to it. " : ""}`.trim()));
+  if (bellyOf(c) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r(`(placeholder) ${bellyOf(c) >= 3 ? "Your belly is [bellyadj] and shows it. " : ""}${d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? "Whoever has been in you has left you [vloose] and used to it. " : ""}`.trim()));
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
+  // genitals: the primary cock's type desc, a line for any more cocks, the pussy's type desc; nothing at all reads as smooth
+  const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {};
   const g = settings.hideExplicit
-    ? `Below the waist you are [if male]male[else]female[/if]-bodied, ${speciesLabel(P("genitals").species, c)} in shape, and you will leave the details to yourself.`
-    : P("genitals").desc + TAUR_GENITAL_NOTE;
+    ? `Below the waist you are ${genderOf(c) === "neuter" ? "smooth" : `[gender]-bodied, ${speciesLabel(sp.species || "human", c)} in shape`}, and you will leave the details to yourself.`
+    : [k ? organDef("cock", k.type).desc : "", cocksOf(c).length > 1 ? "(placeholder) Beside it hang the rest of your [cocks]." : "", k && !ballsOf(c) ? "(placeholder) There are no balls under it." : "",
+       pu ? organDef("pussy", pu.type).desc : "", !k && !pu ? "(placeholder) Between your legs you are smooth and featureless." : ""].filter(Boolean).join(" ") + TAUR_GENITAL_NOTE;
   paras.push(r(g));
-  if (!settings.hideExplicit) {   // the rear hole: how it looks follows its looseness (body.analLoose, stretched by sex scenes, recovering with time)
-    const al = c.body.analLoose || 1, w = ANAL_WORDS[al];
+  if (!settings.hideExplicit) {   // the rear hole: how it looks follows its looseness (organs.anus.loose, stretched by sex scenes, recovering with time)
+    const al = analLoose(c), w = ANAL_WORDS[al];
     paras.push(r(`(placeholder) ${d.tags.has("tailed") ? "Under your tail, between" : "Between"} your cheeks sits a ${w} pucker${al >= 4 ? " that no longer quite closes, pink and puffy at the rim" : al >= 3 ? ", soft and a little swollen" : ", closed up neat"}.`));
   }
   { const T = (c.traits || []).map(t => TRAITS[t] && TRAITS[t].desc).filter(Boolean); if (T.length) paras.push(r(T.join(" "))); }   // body traits (stank, body hair)

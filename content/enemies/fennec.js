@@ -3,7 +3,7 @@ FS.card("Hypnotise", { tags: ["Hypnosis"], replaces: "Focus", cd: 3, fx: [{ k: "
 FS.card("Whisper", { tags: ["Hypnosis"], replaces: "Flirt", fx: [{ k: "mental", n: 13 }], text: "Erode 13 Mental." });
 FS.card("Pocket Watch", { tags: ["Hypnosis"], tele: true, cd: 3, fx: [{ k: "mental", n: 26 }], text: "Erode 26 Mental. Wound up a turn ahead. Cooldown 3." });
 FS.card("Sand Toss", { replaces: "Guard", fx: [{ k: "dmg", n: 4 }, { k: "weaken" }, { k: "block", n: 4 }], text: "Deal 4 damage. The target's next attack deals half. Gain 4 block." });
-FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", sex: "f", hp: 36, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
+FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", hp: 36, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
    
     body: { form: "fennec", sex: "f", pro: "she", coin: 18 },
     tags: ["fennec", "pirate", "furred"], kinkTags: ["paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,

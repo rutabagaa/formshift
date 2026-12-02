@@ -29,7 +29,7 @@ FS.species("goblin", {
   endow: {"cockLen":5,"vagDepth":5,"vagLoose":2},
   shape: {"girth":0.25,"ball":0.3,"flare":1,"flareName":""},
   tfPriority: ["head","covering","arms","lowerBody","tail","wings","horns","genitals"],
-  form: { name: "Goblin", species: "goblin", height: 144, torso: "wiry",
+  form: { name: "Goblin", species: "goblin", height: 144, build: "wiry",
             parts: { head: "goblin", covering: "goblin", arms: "goblin", lowerBody: "goblin", tail: "none", wings: "none" },
             desc: "Small, green and pushy." },
   relieve: {

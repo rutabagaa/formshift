@@ -127,7 +127,7 @@ function takeoverStats(cb) {
 // Kinks are imposed conditions. "Fantasize" blocked cards of each kind you carry enter your hand and draw pile more often as Lust climbs.
 function kinkLine(kinkId, def, body) {   // the line for this kink against this foe, or "" when the foe has nothing that fits (then no card appears)
   const K = KINKS[kinkId]; if (!K) return ""; const p = state.player; let line = null;
-  if (K.orient) { const fs = body ? sexOf(body) : (def && def.sex); if (fs && attractedTo(p, fs) && K.lines[fs]) line = K.lines[fs]; }
+  if (K.orient) { const fs = foeSexOf(body); if (fs && attractedTo(p, fs) && K.lines[fs]) line = K.lines[fs]; }
   else for (const tg of K.tags) if (def && kinkTagsOf(def, body).includes(tg) && K.lines[tg]) { line = K.lines[tg]; break; }
   return line ? prose(line, { c: body || p }) : "";
 }
@@ -148,48 +148,57 @@ function removeKink(id) {
   p.kinks.splice(i, 1); log(`*Kink lifted: ${KINKS[id].name}.*`); return true;
 }
 // ---------------------------------------------------------------- body-changing event effects (the Gloryhole and its comebacks)
-// Size thief: a cock over 3" is cut to 1"; a cock of 3" or less is taken whole and you are left with a pussy. The inches go in state.flags.stolen_inches (the big orc who took them recurs in other events; flag met_size_orc).
+// Size thief: a primary cock over 3" is cut to 1"; at 3" or less every cock (and so the balls) is taken whole and you are left with a pussy. The inches go in
+// state.flags.stolen_inches and the organs in state.stolen { cocks, balls } (the big orc who took them recurs in other events; flag met_size_orc).
 function sizeThief() {
-  const p = state.player, b = p.body; if (p.hex) return;
-  if (!derive(p).tags.has("cock")) { growBody(p, "bust", -1); return; }   // no cock: the drain takes from the bust instead (grow/shrink, no curse)
-  if (b.cockLen < 3) {
-    const sp = PARTS.genitals[p.parts.genitals].species || "human", f = PARTS.genitals[sp + "_f"] ? sp + "_f" : "human_f";
-    state.stolen = { genitals: p.parts.genitals, cockLen: b.cockLen }; state.flags.stolen_inches = b.cockLen; setPart(p, "genitals", f);
-    log(`*Your cock is gone, and you have a pussy where it was. (It is stored with the orc, for now.)*`);
+  const p = state.player, O = p.organs; if (p.hex) return;
+  if (!hasCock(p)) { growBody(p, "bust", -1); return; }   // no cock: the drain takes from the bust instead (grow/shrink, no curse)
+  if (cockOf(p).len < 3) {
+    const sp = (organDef("cock", cockOf(p).type) || {}).species || "human";
+    state.stolen = { cocks: JSON.parse(JSON.stringify(O.cocks)), balls: O.balls ? Object.assign({}, O.balls) : null }; state.flags.stolen_inches = cockOf(p).len;
+    O.cocks = []; O.balls = null; if (!O.pussy) O.pussy = newPussy(pussyTypeFor(sp));
+    log(`*Your cock is gone, and you have a pussy where it was. (It is stored with the orc, for now.)*`); organDone(p);
   } else {
-    const before = b.cockLen; growBody(p, "cock", 1 - before);   // shrink through the ordinary grow/shrink path
-    const lost = Math.round((before - b.cockLen) * 10) / 10;
+    const before = cockOf(p).len; growBody(p, "cock", 1 - before);   // shrink through the ordinary grow/shrink path
+    const lost = Math.round((before - cockOf(p).len) * 10) / 10;
     state.flags.stolen_inches = Math.round(((state.flags.stolen_inches || 0) + lost) * 10) / 10;
     log(`*(The rest is stolen.)*`);
   }
 }
 function returnInches() {
-  const p = state.player, n = state.flags.stolen_inches; if (!n) return;
-  if (state.stolen && !derive(p).tags.has("cock") && !p.hex) { setPart(p, "genitals", state.stolen.genitals); p.body.cockLen = clampEndow("cockLen", state.stolen.cockLen); }
-  else if (derive(p).tags.has("cock")) p.body.cockLen = clampEndow("cockLen", p.body.cockLen + n);
+  const p = state.player, n = state.flags.stolen_inches, O = p.organs; if (!n) return;
+  if (state.stolen && state.stolen.cocks && !hasCock(p) && !p.hex) { O.cocks = state.stolen.cocks; O.balls = state.stolen.balls || newBalls(O.cocks[0]); }
+  else if (hasCock(p)) { const k = O.cocks[0], was = k.len; k.len = round1(k.len + n); k.girth = round1(k.girth * k.len / was); }
   else return;
-  delete state.stolen; delete state.flags.stolen_inches; log(`*Your cock is back, with every stolen inch.*`);
+  delete state.stolen; delete state.flags.stolen_inches; organDone(p); log(`*Your cock is back, with every stolen inch.*`);
 }
-// Canine / equine: the whole genitals set of the species (sheath and knot or flare, with balls). `sex` ("m" cock set, "f" pussy set) forces which one; without it the set matches you. A hex blocks it.
+// Canine / equine (fx setGenitals { set, sex }): the species' whole set (sheath and knot or flare, with balls). sex "m" makes every cock that type (one is added
+// if you have none) and takes any pussy; "f" makes the pussy that type (added if none) and takes any cocks; no sex converts what you have. A hex or lock blocks it.
 function setGenitalsSet(set, sex) {
-  const p = state.player, id = set + "_" + (sex || sexOf(p)); if (p.hex || !PARTS.genitals[id]) return;
-  setPart(p, "genitals", id); log("*" + prose(PARTS.genitals[id].tf, { c: p }) + "*");
+  const p = state.player, O = p.organs; if (p.hex || organLocked(p, "cock") || organLocked(p, "pussy")) return;
+  const wantC = sex === "m" || (!sex && hasCock(p)), wantP = sex === "f" || (!sex && !!pussyOf(p));
+  if (wantC && !organDef("cock", set)) return; if (wantP && !organDef("pussy", set)) return;
+  if (wantC) { if (!O.cocks.length) O.cocks.push(newCock(set)); O.cocks.forEach(k => { k.type = set; delete k.color; }); if (!O.balls) O.balls = newBalls(O.cocks[0]); }
+  if (wantP) { if (!O.pussy) O.pussy = newPussy(set); O.pussy.type = set; delete O.pussy.color; }
+  if (sex === "m") O.pussy = null; if (sex === "f") { O.cocks = []; O.balls = null; }
+  organDone(p); log("*" + prose(organDef(wantC ? "cock" : "pussy", set).tf, { c: p }) + "*");
 }
-// The pig hex: a dedicated genitals part, the curse and an imposed orientation kink, all pinned until dispelHex. Your previous genitals and numbers are stored on c.hex (it travels with the body).
+// The pig hex (fx hexGenitals { id, cock: { type, len, girth }, balls: { size }, pussy: null | {...}, curse, orient }): those genitals, the curses and an imposed
+// orientation, all pinned until dispelHex. Your own genitals are stored on c.hex.prev (it travels with the body).
 function hexGenitals(f) {
-  const p = state.player, b = p.body; if (p.hex) return;
+  const p = state.player, O = p.organs; if (p.hex) return;
   const replaced = p.kinks.filter(k => KINKS[k] && KINKS[k].orient && k !== f.kink);
-  p.hex = { id: f.id || "hex", part: f.part, spread: 0, prev: { genitals: p.parts.genitals, cockLen: b.cockLen, vagDepth: b.vagDepth, vagLoose: b.vagLoose, ballMult: b.ballMult, orient: p.orient }, replaced: [], kinkLocked: null, curses: [] };
-  p.parts.genitals = f.part; if (f.cockLen) b.cockLen = f.cockLen; if (f.ballMult) b.ballMult = f.ballMult;
+  p.hex = { id: f.id || "hex", type: f.cock ? f.cock.type : null, spread: 0, prev: { cocks: JSON.parse(JSON.stringify(O.cocks)), balls: O.balls ? Object.assign({}, O.balls) : null, pussy: O.pussy ? Object.assign({}, O.pussy) : null, orient: p.orient }, replaced: [], kinkLocked: null, curses: [] };
+  O.cocks = f.cock ? [newCock(f.cock.type, f.cock)] : []; O.balls = O.cocks.length ? newBalls(O.cocks[0], f.balls || {}) : null; O.pussy = f.pussy ? newPussy(f.pussy.type || "human", f.pussy) : null;
   [].concat(f.curse || []).forEach(k => { if (CURSES[k] && !p.curses.includes(k)) { p.curses.push(k); p.hex.curses.push(k); } });   // the hex's curses go when it breaks
   if (f.orient && ORIENTATIONS[f.orient]) { p.orient = f.orient; p.hex.orientSet = f.orient; }   // an orientation change, not a kink: it is part of who the hex makes you (restored when it breaks)
-  state.flags.pig_hexed = true; syncChest(p);
-  log(`*Your genitals are now ${PARTS.genitals[f.part].name}, and they will not change back until the hex is broken.${f.orient ? " " + US.orientNow(ORIENTATIONS[f.orient]) : ""}*`);
+  state.flags.pig_hexed = true; organDone(p);
+  log(`*Your genitals are now ${sexWords(p)}, and they will not change back until the hex is broken.${f.orient ? " " + US.orientNow(ORIENTATIONS[f.orient]) : ""}*`);
 }
 // The hex spreading (curse field spread: { chance, stages: [{ text, fx }] }): each climax (onClimax, src/player.js) while the hexed genitals are yours may push it one
 // stage further. Stage parts are real TFs and stay when the hex breaks; only the genitals go back. Returns true if it spread.
 function hexSpread(p) {
-  const h = p.hex; if (!h || p.parts.genitals !== h.part) return false;
+  const h = p.hex; if (!h || (h.type && !cocksOf(p).some(k => k.type === h.type))) return false;
   const id = (p.curses || []).find(k => CURSES[k] && CURSES[k].spread), S = id && CURSES[id].spread;
   if (!S || (h.spread || 0) >= S.stages.length || rand() >= S.chance) return false;
   const st = S.stages[h.spread || 0]; h.spread = (h.spread || 0) + 1; feel(p, id);
@@ -197,20 +206,20 @@ function hexSpread(p) {
   return true;
 }
 function dispelHex(curse) {
-  const p = state.player, h = p.hex, b = p.body; if (curse) removeCurse(curse, true);
+  const p = state.player, h = p.hex, O = p.organs; if (curse) removeCurse(curse, true);
   if (!h) return;
   (h.curses || []).forEach(k => { if (k !== curse && p.curses.includes(k)) removeCurse(k, true); });
   if (h.orientSet && p.orient === h.orientSet && h.prev.orient) p.orient = h.prev.orient;
-  p.parts.genitals = h.prev.genitals; b.cockLen = h.prev.cockLen; b.vagDepth = h.prev.vagDepth; b.vagLoose = h.prev.vagLoose; if (h.prev.ballMult == null) delete b.ballMult; else b.ballMult = h.prev.ballMult;
+  O.cocks = h.prev.cocks || []; O.balls = O.cocks.length ? h.prev.balls : null; O.pussy = h.prev.pussy || null;
   if (h.kinkLocked) p.kinks = p.kinks.filter(k => k !== h.kinkLocked);
   (h.replaced || []).forEach(k => { if (!p.kinks.includes(k)) p.kinks.push(k); });
-  delete p.hex; syncChest(p); log("*The hex breaks. Your own body comes back.*");
+  delete p.hex; organDone(p); log("*The hex breaks. Your own body comes back.*");
 }
 // Hair Trigger and its kind (curse field onLustGain: { chance, needs: "attracted", text }): when Lust rises in a fight, and the foe is one your orientation applies to,
 // the chance may put you straight to 100 Lust, and the normal lust-defeat flow takes it from there. Called only where a combat-end check follows.
 function lustGainHook(n) {
   const cb = state.combat, p = state.player; if (!cb || !(n > 0) || p.lust >= maxLust(p)) return;
-  const fs = cb.body ? sexOf(cb.body) : ENEMIES[cb.enemyId].sex;
+  const fs = foeSexOf(cb.body);
   (p.curses || []).forEach(id => {
     const T = CURSES[id] && CURSES[id].onLustGain; if (!T || p.lust >= maxLust(p)) return;
     if (T.needs === "attracted" && attractedTo(p, fs) !== true) return;
@@ -273,31 +282,31 @@ function enemyLustMult(e, c) {
   return m;
 }
 // A foe's body is rolled when it is drawn. def.heightRange [lo, hi] (cm) is the final standing height; def.variants is a list of
-// { id, label, desc, parts, numbers, kinkTags }: one is rolled (or chosen with variantId) and stored on the body as c.variant, so Look shows it and a body swap uses it.
+// { id, label, desc, variant, kinkTags }: one is rolled (or chosen with variantId); its body variant (FS.variant) builds the body and the entry id is kept as c.foeVariant.
 function makeFoeBody(id, variantId) {   // a real creature in the same part model as the player
   const def = ENEMIES[id]; if (!def.body) return null;
-  const spec = Object.assign({ size: def.size }, def.body, { name: def.name, level: def.level || 1 }), vs = def.variants || [];
+  const spec = Object.assign({}, def.body, { name: def.name, level: def.level || 1 }), vs = def.variants || [];
   const v = vs.length ? (variantId ? vs.find(x => x.id === variantId) : vs[randInt(vs.length)]) : null;
   if (variantId && vs.length && !v) throw new Error(`${id} has no variant "${variantId}" (${vs.map(x => x.id).join(", ")})`);
-  if (v && v.numbers) spec.numbers = Object.assign({}, spec.numbers, v.numbers);
+  if (v && v.variant) spec.variant = v.variant;   // a variants entry names a body variant (content/variants/foes.js)
   const c = makeCreature(spec);
-  if (v) { Object.assign(c.parts, v.parts || {}); c.variant = v.id; }
+  if (v) c.foeVariant = v.id;
   if (def.heightRange) { const r = def.heightRange; c.height = r[0] + randInt(r[1] - r[0] + 1); c.height -= derive(c).heightCm - c.height; }   // final height, part modifiers included
   c.moves = (def.moves || []).slice();   // the foe's signature moves (kept for reference; the stored deck is what plays)
   c.deck = foeDeck(def, c);               // a real stored 10-card deck: a swap hands it over whole
   c.hp = derive(c).maxHp; return c;
 }
-const kinkTagsOf = (def, body) => { const v = body && body.variant && ((def && def.variants) || []).find(x => x.id === body.variant); return ((def && def.kinkTags) || []).concat(v && v.kinkTags || []); };
+const kinkTagsOf = (def, body) => { const v = body && body.foeVariant && ((def && def.variants) || []).find(x => x.id === body.foeVariant); return ((def && def.kinkTags) || []).concat(v && v.kinkTags || []); };
 // opts: {hunt: fight the foe wearing your old body, body: a body drawn earlier, lead: keep the text of the event that started this fight}
 // ---------------------------------------------------------------- the Look panel for a foe (third person; the same part model as yours)
 function foeLook(id, body) {
   const def = ENEMIES[id], c = body || makeFoeBody(id), d = derive(c), race = raceLabel(c);
-  const P = slot => PARTS[slot][c.parts[slot]], build = P("torso").name.replace(" build", "");
-  const partRows = [["Head", "head"], ["Covering", "covering"], ["Arms", "arms"], ["Legs", "lowerBody"], ["Tail", "tail"], ["Wings", "wings"], ["Horns", "horns"], ["Sex", "genitals"]]
-    .filter(r => P(r[1]).species !== null || r[1] === "genitals").map(r => [r[0], P(r[1]).name]);
+  const P = slot => PARTS[slot][c.parts[slot]], build = buildName(c);
+  const partRows = [["Head", "head"], ["Covering", "covering"], ["Arms", "arms"], ["Legs", "lowerBody"], ["Tail", "tail"], ["Wings", "wings"], ["Horns", "horns"]]
+    .filter(r => P(r[1]).species !== null).map(r => [r[0], P(r[1]).name]).concat([["Sex", sexWords(c)]]);
   const rows = measurements(c).filter(r => !settings.hideExplicit || ["Size", "Height", "Weight", "Build"].includes(r[0]));
-  const flags = kinkTagsOf(def, c).slice(), vr = c.variant && (def.variants || []).find(x => x.id === c.variant);
-  return { id, name: def.name, species: speciesLabel(def.species, c), archetype: def.archetype, sex: sexOf(c) === "f" ? "female" : "male", reason: def.reason,
+  const flags = kinkTagsOf(def, c).slice(), vr = c.foeVariant && (def.variants || []).find(x => x.id === c.foeVariant);
+  return { id, name: def.name, species: speciesLabel(def.species, c), archetype: def.archetype, sex: genderOf(c), reason: def.reason,
     paras: [prose(def.desc, { c }), `${artOf(race)} (${build} build), ${sizeOf(c).id} in size.`.replace(/^./, m => m.toUpperCase())].concat(vr ? [prose(vr.desc, { c })] : []),
     parts: partRows, rows, flags, tags: Array.from(d.tags) };
 }
@@ -421,7 +430,7 @@ function lustInto(A, T, base, tags) {   // tags: the card's tags (lustTakenTag_<
   tags = tags || [];   // the real lust a card lands: the target's resistances, attraction, mods
   const cb = state.combat, def = ENEMIES[cb.enemyId], p = state.player, mA = getMods(bodyOf(A)), mT = getMods(bodyOf(T));
   if (T.lustMax <= 0) return 0;
-  let mult = (1 + (mA.lustDealtPct || 0) / 100) * orientMult(p, def);
+  let mult = (1 + (mA.lustDealtPct || 0) / 100) * orientMult(p, cb.body);
   if (!T.me) mult *= enemyLustMult(def, p);
   else { let pct = mT.lustTakenPct || 0; const fs = sexOf(bodyOf(A)); Object.keys(mT).forEach(k => { const m = /^lustTakenVs_(\w+)$/.exec(k), t = /^lustTakenTag_(\w+)$/.exec(k), x = /^lustTakenSex_(\w+)$/.exec(k);
     if (m && hasTag(bodyOf(A), m[1])) pct += mT[k]; if (t && tags.includes(t[1])) pct += mT[k]; if (x && fs === x[1]) pct += mT[k]; }); mult *= (1 + pct / 100) * (p.lust >= 70 ? 0.75 : 1);
@@ -479,7 +488,8 @@ function applyCard(A, id) {
         if (!form || !FORMS[form] || form === "human") { msg.push("nothing to push toward"); break; }
         applyPressure(form, n * ((derive(pl).species[form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${form} pressure`); tfDone = true; } break;
       case "corr": if (A.me) gainCorruption(f.n, "choice:" + id); else cb.body.corruption = clamp((cb.body.corruption || 0) + f.n, 0, 100); msg.push(`+${f.n} Corruption to ${A.me ? "you" : A.name}`); break;
-      case "tf": { const ch = transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
+      case "organ": { if (organFx(bodyOf(T), f, !T.me)) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
+      case "tf": { const ch = f.goal ? runGoal(bodyOf(T), f.goal, { bonus: f.n || 0, quiet: !T.me }) : transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
       case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }
       case "cowgirl": { const b = bodyOf(T); cowgirlTf(b, f.n || 1, !T.me); tfDone = true; msg.push(`${T.me ? "you" : T.name} fill out, more cow`); break; }
       case "selfStat": if (A.me) { const p = state.player; p.bodyStats = p.bodyStats || {}; p.bodyStats[f.s] = (p.bodyStats[f.s] || 0) + f.n; msg.push(`${STAT_NAMES[f.s]} ${f.n > 0 ? "+" : ""}${f.n} for good`); } break;   // the body's own stats (bodyStats): permanent
@@ -494,7 +504,7 @@ function applyCard(A, id) {
         const applied = applyFightStat(A, f.s, f.n);
         msg.push(applied ? `${applied > 0 ? "+" : ""}${applied} ${STAT_NAMES[f.s]}` : `${STAT_NAMES[f.s]} unchanged`);
         break; }
-      case "grow": { const b = bodyOf(T), what = f.what === "auto" ? (derive(b).tags.has("cock") ? "cock" : "bust") : f.what; if (T.me) growBody(b, what, f.n); else growBody(b, what, f.n, true); tfDone = true; break; }
+      case "grow": { const b = bodyOf(T), what = f.what === "auto" ? (derive(b).tags.has("cock") ? "cock" : "bust") : f.what; growBody(b, what, f.n, !T.me, f.which); tfDone = true; break; }
     }
   });
   if (A.weak && card.fx.some(f => f.k === "dmg")) A.weak = 0;
@@ -620,7 +630,7 @@ function endCombat(result, cause) {
     runScene((hunt && huntScene("lose", id)) || (hunt ? "lose_hunt" : "lose_" + id), "loss");
     if (cause === "lust" && foeSex === "m") bodyBred(p);   // a breeder body (Trixie) taken by a male foe
     if (!hunt && def.corruptionOnLoss) gainCorruption(def.corruptionOnLoss, "loss:" + id);
-    if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
+    if (!hunt && def.lossTf && state.mode !== "end") transformToward(state.player, def.lossTf.goal || def.lossTf.form, def.lossTf.n);   // only clearly thematic losses transform you (see docs/COMBAT_AUDIT.md)
     if (!hunt && def.lossCurse && state.mode !== "end" && rand() < (def.lossCurseChance == null ? 1 : def.lossCurseChance)) addCurse(def.lossCurse);
     state.player.hp = Math.max(state.player.hp, Math.round(derive(state.player).maxHp * 0.5));
     checkEnds();
@@ -650,7 +660,7 @@ function statusIcons(F) {
     out.push({ g: n > 0 ? "+" : "\u2212", t: US.stFightStat(n, STAT_NAMES[s]), tip: n > 0 ? US.stFightBuffTip : US.stFightDrainTip, cls: n > 0 ? "" : "warn" }); });
   if (F.me) {
     (p.curses || []).forEach(id => { const C = CURSES[id]; if (!C || !(felt(p, id) || dbgView())) return; let t = C.brief || id;
-      if (C.onLustGain && dbgView()) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? sexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
+      if (C.onLustGain && dbgView()) { const on = C.onLustGain.needs !== "attracted" || attractedTo(p, cb ? foeSexOf(cb.body) : null) === true; t = US.stOdds(Math.round((on ? C.onLustGain.chance : 0) * 100)); }
       if (C.compelLust != null) t += p.lust >= C.compelLust ? " (" + US.stOn + ")" : "";
       out.push({ g: C.icon || "\u2620", t: id + ": " + t, tip: dbgView() ? C.text : C.brief || id, curse: id, cls: "curse" }); });
     if (cb) kinksVs(p, cb.enemyId, cb.body).filter(k => !KINKS[k].orient).forEach(k => out.push({ g: "\u2665", t: KINKS[k].name, tip: dbgView() ? KINKS[k].text : kinkBrief(k), cls: "kink" }));

@@ -1,4 +1,6 @@
-// Species-neutral body parts: tailless / wingless, torso builds, chests, and rumps.
+// Species-neutral body parts: tailless / wingless, and the three DISPLAY slots the engine derives (never stored on a body; docs/BODY_SYSTEM.md):
+//   torso = the build word from weight + tone (BUILD_RULES in src/constants.js), chest = from the biggest breast row (CHEST_RULES), ass = biped or taur rump.
+// Their tags / stats / hpMod / desc apply like any part. Stats and hpMod on the six new builds are first-pass numbers for brandy to tune.
 
 FS.part("tail", "none", { name: "no tail", noun: "tail", species: null, tags: [], desc: ``, tf: `Your tail withdraws, shrinking until the last of it is gone. Your butt feels strangely underdressed.`, passives: [], cards: [] });
 
@@ -11,10 +13,17 @@ FS.part("torso", "lean", { stats: { grace: 5, wit: 5 }, name: "lean build",   no
 
 FS.part("torso", "stocky", { stats: { might: 10, grace: -5 }, name: "stocky build", noun: "build", species: null, tags: [], hpMod: 8, desc: `Your build is broad and stocky, with a thick neck, thick wrists, and a centre of gravity lower than most people's.` });
 
-FS.part("torso", "soft", { stats: { charm: 10, might: -5 }, name: "soft build",   noun: "build", species: null, tags: [], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
+FS.part("torso", "soft", { stats: { charm: 10, might: -5 }, name: "soft build",   noun: "build", species: null, tags: ["soft"], hpMod: 2, desc: `Your build is soft and rounded, comfortable in the middle and gentle at the edges.` });
 
-FS.part("torso", "obese", { stats: { might: 15, grace: -20, will: 5 }, name: "obese build", noun: "build", species: null, tags: ["fat"], hpMod: 10, desc: `You are fat: a huge, heavy gut that sags down over your lap, thick rolls at your sides, and big thighs that rub together when you walk.` });
+FS.part("torso", "obese", { stats: { might: 15, grace: -20, will: 5 }, name: "obese build", noun: "build", species: null, tags: ["fat", "obese"], hpMod: 10, desc: `You are fat: a huge, heavy gut that sags down over your lap, thick rolls at your sides, and big thighs that rub together when you walk.` });
 FS.part("torso", "wiry", { stats: { grace: 10, might: -5 }, name: "wiry build",   noun: "build", species: null, tags: [], hpMod: 3, desc: `Your build is wiry and tight, all tendon and sharp angles and a metabolism that treats dinner as a suggestion.` });
+
+FS.part("torso", "lithe", { stats: { grace: 10, charm: 5, might: -10 }, name: "lithe build", noun: "build", species: null, tags: ["lithe"], hpMod: 0, desc: `(placeholder) Your build is lithe: slight, light and quick.` });
+FS.part("torso", "average", { stats: {}, name: "average build", noun: "build", species: null, tags: [], hpMod: 2, desc: `(placeholder) Your build is unremarkable: not thin, not heavy, not especially strong.` });
+FS.part("torso", "muscular", { stats: { might: 10, will: 5 }, name: "muscular build", noun: "build", species: null, tags: ["muscular"], hpMod: 6, desc: `(placeholder) Your build is muscular: hard, defined and strong.` });
+FS.part("torso", "chubby", { stats: { charm: 5, will: 5, grace: -5 }, name: "chubby build", noun: "build", species: null, tags: ["soft"], hpMod: 5, desc: `(placeholder) Your build is chubby: soft and padded all over.` });
+FS.part("torso", "fat", { stats: { might: 10, grace: -10, will: 5 }, name: "fat build", noun: "build", species: null, tags: ["fat"], hpMod: 8, desc: `(placeholder) Your build is fat: a round gut and thick everywhere.` });
+FS.part("torso", "morbid", { stats: { might: 15, grace: -30, will: 10 }, name: "morbidly obese build", noun: "build", species: null, tags: ["fat", "obese"], hpMod: 14, desc: `(placeholder) You are enormously fat, so heavy that every movement is an effort.` });
 
 FS.part("chest", "flat", { name: "flat chest", noun: "chest", species: null, tags: ["flat"],
       desc: `Your chest is broad and flat, with small dark nipples [if furred]peeking out of the [covering][else]set in smooth [covering][/if] that tighten at the slightest breeze. It's a good chest. It just isn't a shelf.` });

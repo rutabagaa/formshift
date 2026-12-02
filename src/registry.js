@@ -6,7 +6,12 @@
 const FS = {};                    // the public API object; ui.js fills in the rest and exposes it as window.FS
 let CUR_FILE = "(unknown file)";  // set by the build before each content file runs, so errors can name the file
 const SRC = {};                   // "enemy:orc" -> "content/enemies/orc.js"
-const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass", "genitals"];
+// Part slots. The first seven are stored on a body (c.parts); torso / chest / ass are DISPLAY parts derived from the frame and breasts (build word, chest, rump).
+// Genitals are organs, not parts: FS.organ below (docs/BODY_SYSTEM.md).
+const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "torso", "chest", "ass"];
+const ORGAN_KINDS = ["cock", "pussy", "balls", "breasts"];
+const ORGANS = {}; ORGAN_KINDS.forEach(k => { ORGANS[k] = {}; });
+const VARIANTS = {}, GOALS = {};
 const RUMOURS = {}, GAMES = {}, POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
@@ -68,16 +73,28 @@ FS.part = (slot, id, def) => {
   if (!PARTS[slot]) throw new Error(`content: part "${id}" has unknown slot "${slot}" (${CUR_FILE}); slots are ${SLOT_IDS.join(", ")}`);
   return reg("part " + slot, PARTS[slot], id, Object.assign({ passives: [], cards: [] }, def));
 };
-// Genital parts per species and sex. spec: { m: [name, noun, tags, desc], f: [...], cards: [...], passives: [...] } (m / f optional).
+// FS.organ(kind, id, def): an organ TYPE (kind: cock | pussy | balls | breasts). def: { name, noun, species, tags, desc, tf, color, shape (cock: { girth, ball, flare,
+// flareName }), cards, passives }. A body's organs point at a type by id (c.organs.cocks[i].type). The engine adds cock / pussy / male / female / herm itself,
+// so an organ's tags carry only its own flavour (its species, "vulpine", "pierced").
+const ORGAN_TF = name => `Between your legs, a deep, warm, ticklish shift rolls through you as your sex remakes itself into a ${name}. You peek. It's a *really* good one.`;
+FS.organ = (kind, id, def) => {
+  if (!ORGANS[kind]) throw new Error(`content: organ "${id}" has unknown kind "${kind}" (${CUR_FILE}); kinds are ${ORGAN_KINDS.join(", ")}`);
+  const tags = (def.tags || []).filter(t => !["cock", "pussy", "male", "female"].includes(t));
+  return reg("organ " + kind, ORGANS[kind], id, Object.assign({ passives: [], cards: [], tf: ORGAN_TF(def.name || id) }, def, { tags }));
+};
+// Shorthand for a species' cock and pussy types (both get the species id). spec: { m: [name, noun, tags, desc], f: [...], cards, passives } (m / f optional).
 FS.genitals = (sp, spec) => {
-  ["m", "f"].forEach(sx => {
+  [["m", "cock"], ["f", "pussy"]].forEach(([sx, kind]) => {
     if (!spec[sx]) return;
     const [name, noun, tags, desc] = spec[sx];
-    FS.part("genitals", sp + "_" + sx, { name, noun, species: sp, tags, desc,
-      tf: `Between your legs, a deep, warm, ticklish shift rolls through you as your sex remakes itself into a ${name}. You peek. It's a *really* good one.`,
-      passives: spec.passives || [], cards: spec.cards || [] });
+    FS.organ(kind, sp, { name, noun, species: sp, tags, desc, passives: spec.passives || [], cards: spec.cards || [] });
   });
 };
+// FS.variant(id, def): a named body = a base (a form id or another variant id) + overrides, in the body-spec shape makeCreature reads
+// (parts, build / frame, organs, height, size, colors, traits, capMods, bodyStats, label, race, sex...). NPCs, foes and goals point at it. docs/BODY_SYSTEM.md
+FS.variant = (id, def) => { if (!def.base) throw new Error(`content: variant "${id}" needs a base (a form or variant id) (${CUR_FILE})`); return reg("variant", VARIANTS, id, def); };
+// FS.goal(id, def): a TF goal (src/goals.js): { template, limit, steps, failsafe, onComplete, overdose }. docs/BODY_SYSTEM.md
+FS.goal = (id, def) => reg("goal", GOALS, id, def);
 // A species: label, body-number baselines, genital shape, TF slot priority, the matching Form preset and its out-of-combat relief text.
 //   label, labelF (female name, optional), labelTaurF / labelTaur (taur names, optional)
 //   relieve: { cock: [prose, ...], pussy: [prose, ...], climaxCock: prose, climaxPussy: prose }

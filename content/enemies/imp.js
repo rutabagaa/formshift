@@ -2,16 +2,16 @@
 FS.card("Brimstone Kiss", { tags: ["Hex", "Demon"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }, { k: "corr", n: 1 }], text: "Apply 12 lust. The caster gains 1 Corruption." });
 FS.card("Hellfire", { tags: ["Hex", "Demon"], tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
 FS.card("Fine Print", { tags: ["Demon"], replaces: "Guard", fx: [{ k: "block", n: 6 }, { k: "mental", n: 7 }], text: "Gain 6 block. Erode 7 Mental." });
-FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", sex: "m", hp: 40, reason: "converter",
-    body: { form: "demon", sex: "m", pro: "he", corruption: 35, coin: 25 },
+FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", hp: 40, reason: "converter",
+    body: { variant: "imp", sex: "m", pro: "he", corruption: 35, coin: 25 },
     heightRange: [61, 91],   // 2'0" to 3'0", rolled per imp
     // Each imp rolls one variant when it is drawn. It is kept on the body (so Look shows it) and the Deal swaps you into that exact body.
-    // Both: imp horns (the horns slot) and an imp tail. Small wings only on Smooth (owner call). Balls follow body.ballMult.
+    // Bodies: content/variants/foes.js (imp = a demon variant; imp_hooved / imp_smooth build on it). Small wings only on Smooth (owner call).
     variants: [
       { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a short cock and a big pair of balls, no wings]`,
-        parts: { head: "imp", horns: "imp_horns", covering: "imp_skin", arms: "imp", lowerBody: "imp_goat", tail: "imp", wings: "none" }, numbers: { cockLen: 3, ballMult: 4.3 }, kinkTags: ["musky"] },
+        variant: "imp_hooved", kinkTags: ["musky"] },
       { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, small wings, and a puny cock and balls]`,
-        parts: { head: "imp", horns: "imp_horns", covering: "imp_skin", arms: "imp", lowerBody: "imp_clawed", tail: "imp", wings: "imp" }, numbers: { cockLen: 2, ballMult: 0.8 }, kinkTags: ["feet"] }
+        variant: "imp_smooth", kinkTags: ["feet"] }
     ],
     tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
     lust: { max: 50, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },

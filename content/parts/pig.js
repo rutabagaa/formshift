@@ -34,7 +34,7 @@ FS.species("pig", {
   endow: {"cockLen":4,"vagDepth":6,"vagLoose":2},
   shape: {"girth":0.5,"ball":0.3,"flare":1,"flareName":""},
   tfPriority: ["tail","head","covering","arms","lowerBody","horns","genitals"],
-  form: { name: "Pig Pirate", species: "pig", height: 168, torso: "stocky",
+  form: { name: "Pig Pirate", species: "pig", height: 168, build: "stocky",
             parts: { head: "pigpirate", covering: "pigpirate", arms: "pigpirate", lowerBody: "pigpirate", tail: "pigpirate", wings: "none" },
             desc: "Pink, heavy, rum-soaked and loud." },
   relieve: {

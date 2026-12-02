@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", units: "imperial", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "organs", "capMods", "race", "goalOnce", "foeVariant", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -177,8 +177,8 @@ const MIGRATIONS = [
         c.gear.forEach(x => { const it = ITEMS[x.id]; if (x.on && it && it.equip && it.equip.wear) x.slot = it.equip.slot === "acc" ? "acc1" : it.equip.slot || "upper"; });
         if (hadOutfit && c === s.player) ["travel_trousers", "smallclothes"].forEach(id => { if (!c.gear.some(x => x.id === id)) { const g = addGear(c, id); if (g) { g.on = true; g.slot = ITEMS[id].equip.slot; } } });
         const cv = ["convict_goblin", "convict_fennec", "convict_gnoll"].find(id => NPCS[id] && NPCS[id].name === c.bodyName); if (!cv) return;
-        const B = NPCS[cv].body; c.traits = (B.traits || []).slice(); if (B.bodyStats) c.bodyStats = Object.assign({}, B.bodyStats); if (B.libido != null) c.libido = Math.max(c.libido || 0, B.libido);
-        if (B.genitals && PARTS.genitals[B.genitals]) c.parts.genitals = B.genitals; if (B.numbers) Object.assign(c.body, B.numbers); if (B.height) c.height = B.height; syncChest(c); });
+        const B = NPCS[cv].body || {}; c.traits = (B.traits || []).slice(); if (B.bodyStats) c.bodyStats = Object.assign({}, B.bodyStats); if (B.libido != null) c.libido = Math.max(c.libido || 0, B.libido);
+        if (B.height) c.height = B.height; });   // (their genitals / numbers came from the old body block; v38 rebuilds organs from the old parts anyway)
     } finally { state = prev; }
     return s; } },
   { from: 26, note: "v0.11.9: convict bodies mutate toward their own cards (sigPool); any that went generic turn back; ship theft and chartering", run: s => {
@@ -246,18 +246,46 @@ const MIGRATIONS = [
       c.caps = Object.assign(CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}), c.caps || {});
       c.statsScaled = true;
     });
-    return s; } }
+    return s; } },
+  { from: 37, note: "v0.21: the body standard (docs/BODY_SYSTEM.md): organs (cocks / balls / pussy / breast rows / anus) and frame (weight / tone / hips) replace the genitals, torso, chest and ass slots and the old numbers on every body (yours, swap records, foe bodies); the hex's saved genitals, the size thief's haul and the gloryhole flags become organ records / refs; foe variants move to foeVariant", run: s => {
+    const prev = typeof state === "undefined" ? null : state; state = s;
+    try {
+      const legacyOrgans = (g, n) => upgradeLegacyBody({ parts: { genitals: g, torso: "lean" }, body: Object.assign({ ass: 3 }, n) }).organs;
+      saveBodies(s).forEach(c => {
+        const h = c.hex;
+        if (h && h.prev && h.prev.genitals) { const pv = h.prev, O = legacyOrgans(pv.genitals, { cockLen: pv.cockLen, vagDepth: pv.vagDepth, vagLoose: pv.vagLoose, ballMult: pv.ballMult });
+          h.prev = { cocks: O.cocks, balls: O.balls, pussy: O.pussy, orient: pv.orient }; }
+        if (h && h.part != null) { h.type = legacyOrganRef(h.part).split(":")[1]; delete h.part; }
+        upgradeLegacyBody(c);
+        if (c.variant && !VARIANTS[c.variant]) { c.foeVariant = c.variant; delete c.variant; }   // the old field held an enemy's variants-entry id
+      });
+      if (s.stolen && s.stolen.genitals) { const O = legacyOrgans(s.stolen.genitals, { cockLen: s.stolen.cockLen }); s.stolen = { cocks: O.cocks, balls: O.balls }; }
+      const F = s.flags || {}; ["retriever_took", "clydesdale_took"].forEach(k => { if (F[k] && !String(F[k]).includes(":")) F[k] = legacyOrganRef(F[k]); });
+    } finally { state = prev; }
+    return s; } },
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
-// the v0.13 body numbers and their defaults (migration 29 and validate): belly by build, cock girth x1, no stretch, no gape
+// LEGACY (migration 29 only, old-shape bodies): the v0.13 body numbers and their defaults. validate uses fixOrgans.
 function fillBodyDefaults(c) {
   const b = c.body, t = c.parts && c.parts.torso;
   if (b.belly == null) b.belly = bellyFor(t); if (b.girthMult == null) b.girthMult = 1; if (b.gapeV == null) b.gapeV = 0;
   ["stretchV", "stretchA", "stretchM"].forEach(k => { if (b[k] == null) b[k] = 0; });
 }
 // a repaired (bad or missing) part falls back to the plain human one, never to whatever content file happens to load first
-const DEFAULT_PARTS = { torso: "lean", chest: "flat", ass: "biped", genitals: "human_m" };
+const DEFAULT_PARTS = { horns: "none" };
 const defaultPart = slot => FORMS.human.parts[slot] || DEFAULT_PARTS[slot] || Object.keys(PARTS[slot])[0];
+// validate's body repair (the current shape, docs/BODY_SYSTEM.md): frame numbers defaulted and floored, organ records whole, unknown organ types back to human, balls only with a cock.
+function fixOrgans(c) {
+  c.body = Object.assign({ weight: 25, tone: 45, belly: 0, hips: 3, ass: 3, stretchV: 0, stretchA: 0, stretchM: 0, gapeV: 0 }, c.body || {});
+  ["weight", "tone", "belly", "hips", "ass"].forEach(k => { c.body[k] = clampEndow(k, Number(c.body[k]) || 0); });
+  const O = c.organs = Object.assign({ cocks: [], balls: null, pussy: null, breastRows: [], anus: { loose: 1 } }, c.organs || {});
+  O.cocks = (Array.isArray(O.cocks) ? O.cocks : []).filter(Boolean).map(k => Object.assign(k, { type: ORGANS.cock[k.type] ? k.type : "human", len: clampEndow("len", k.len || 6), girth: clampEndow("girth", k.girth || 1.2) }));
+  if (!O.cocks.length) O.balls = null; else if (O.balls) O.balls = Object.assign({ count: 2 }, O.balls, { size: clampEndow("balls", O.balls.size || 1.7) });
+  if (O.pussy) Object.assign(O.pussy, { type: ORGANS.pussy[O.pussy.type] ? O.pussy.type : "human", depth: clampEndow("depth", O.pussy.depth || 6), loose: clampEndow("loose", O.pussy.loose || 2) });
+  O.breastRows = (Array.isArray(O.breastRows) ? O.breastRows : []).filter(Boolean); if (!O.breastRows.length) O.breastRows.push({ size: 0 });
+  O.anus = Object.assign({ loose: 1 }, O.anus); O.anus.loose = clamp(Math.round(O.anus.loose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]);
+  c.colors = c.colors || {};
+}
 function migrate(s) {
   if (!s || typeof s !== "object") throw new Error("bad save");
   let v = s.saveVersion || 1;
@@ -267,9 +295,9 @@ function migrate(s) {
 }
 function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
   s.debt = Math.max(0, s.debt || 0); s.ambushAt = s.ambushAt || {}; s.found = s.found || {}; s.explored = s.explored || {}; s.rumours = s.rumours || {};
-  const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); Object.keys(PARTS).forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
-    const B = ENDOW_BASE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species]; c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
-    c.body = Object.assign({ cockLen: B.cockLen, vagDepth: B.vagDepth, vagLoose: B.vagLoose, analLoose: 1, breasts: 0, ass: 3 }, c.body || {}); c.body.analLoose = clamp(Math.round(c.body.analLoose) || 1, ANAL_LIMITS[0], ANAL_LIMITS[1]); if (!PRONOUNS[c.pro]) c.pro = "they"; delete c.body.cockGirth; delete c.body.ball; fillBodyDefaults(c); fillWearDefaults(c); syncChest(c);
+  const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); VISIBLE.forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
+    fixOrgans(c); c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
+    if (!PRONOUNS[c.pro]) c.pro = "they"; fillWearDefaults(c);
     c.stats = Object.assign({ might: STAT_BASE_DEFAULT, grace: STAT_BASE_DEFAULT, wit: STAT_BASE_DEFAULT, will: STAT_BASE_DEFAULT, charm: STAT_BASE_DEFAULT, luck: STAT_BASE_DEFAULT }, c.stats || {}); c.caps = Object.assign(CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}), c.caps || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   s.thieves = s.thieves || {}; s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
   Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
@@ -284,7 +312,7 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
   if (s.voyage) s.loc = null;
   if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
   if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
-  s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: "m", date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+  s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: sexOf(s.player), date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, maxLust(s.player));
   return s;
 }

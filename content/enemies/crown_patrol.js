@@ -1,6 +1,6 @@
 // A Crown Maritime Company patrol (placeholder: reuses the otter pirate's cards and a human body until lion / unicorn parts exist). Dealt by bounty, not by any
 // area list: see BOUNTY_PATROL in src/constants.js. Losing means prison (fx prison); beating them raises your Crown bounty.
-FS.enemy("crown_patrol", { name: "Crown Marine", species: "human", archetype: "lawman", sex: "m", hp: 40, reason: "none",
+FS.enemy("crown_patrol", { name: "Crown Marine", species: "human", archetype: "lawman", hp: 40, reason: "none",
     body: { form: "human", sex: "m", pro: "he", height: 185, coin: 10 },
     tags: ["crown"], kinkTags: ["uniform"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 45, resist: 2, likes: [], dislikes: [], note: "By the book." },

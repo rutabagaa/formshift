@@ -2,9 +2,9 @@
 FS.card("Needle Bite", { replaces: "Strike", fx: [{ k: "dmg", n: 9 }, { k: "lust", n: 4 }], text: "Deal 9 damage. Apply 4 lust." });
 FS.card("Constrict", { tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }, { k: "tf", form: "eel", n: 1, chance: 0.3 }], text: "Deal 10 damage. Apply 12 lust. A 3 in 10 chance a part turns eel. Wound up a turn ahead. Cooldown 3." });
 FS.card("Shock", { replaces: "Flirt", fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 8 }, { k: "weaken" }], text: "Deal 5 damage. Apply 8 lust. The target's next attack deals half." });
-FS.enemy("moray", { name: "Moray", species: "eel", archetype: "coiling lurker", sex: "f", hp: 34, reason: "converter", size: "large",
-    nums: { vag: 4.0, ass: 1.8, mouth: 1.6 },
-    body: { form: "eel", sex: "f", pro: "she", height: 190, coin: 14 },
+FS.enemy("moray", { name: "Moray", species: "eel", archetype: "coiling lurker", hp: 34, reason: "converter", 
+    
+    body: { form: "eel", sex: "f", pro: "she", height: 190, size: "large", frame: { stretchV: 1.2, stretchA: 0.04, stretchM: -0.72 }, coin: 14 },
     tags: ["eel", "aquatic", "tailed"], kinkTags: ["wet", "tail", "tentacles"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "eel", n: 1 },
     lust: { max: 38, resist: 0, likes: ["tailed", "slick"], dislikes: [], note: "[placeholder] Patient, slick, and quick when it matters." },
     desc: `[placeholder: a long, dark eel-woman rising out of the water beside the hull, her lower half still coiled below the surface, her pale eyes fixed on [if tailed]your tail[else]your legs[/if].]`,

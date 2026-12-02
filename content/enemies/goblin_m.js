@@ -2,7 +2,7 @@
 FS.card("Cutlass Slash", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
 FS.card("Lunge", { tele: true, cd: 3, fx: [{ k: "dmg", n: 17 }], text: "Deal 17 damage. Wound up a turn ahead. Cooldown 3." });
 FS.card("Jeer", { replaces: "Flirt", fx: [{ k: "dmg", n: 4 }, { k: "weaken" }], text: "Deal 4 damage. The target's next attack deals half." });
-FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", sex: "m", hp: 28, reason: "none",
+FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", hp: 28, reason: "none",
     body: { form: "goblin", sex: "m", pro: "he", height: 140, coin: 12 },
     tags: ["goblin", "pirate"], kinkTags: ["sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 30, resist: -0.25, likes: ["small"], dislikes: [], note: "Quick to pick a fight, and quicker to lose his head over a pretty face." },

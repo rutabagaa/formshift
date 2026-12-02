@@ -143,7 +143,7 @@ function applyFx(list, src) {
       case "stat": addStat(f.s, f.n); break;
       case "cap": addCap(f.s, f.n); break;   // fx { k: "cap", s: stat | "lust" | "libido", n }: moves that cap for good (the body's base cap)
       case "time": advance(f.n); break;
-      case "pressure": applyPressure(f.form, f.n); break;
+      case "pressure": applyPressure(f.form, f.n); break;   // TF pressure toward a form / variant / goal id (src/goals.js)
       case "item": if (ITEMS[f.id].equip) { const n = f.n == null ? 1 : f.n;   // gear: each copy is its own instance with a fresh card; losing one drops an unequipped copy (it keeps its state wherever it goes)
           for (let k = 0; k < n; k++) addGear(p, f.id);
           for (let k = 0; k < -n; k++) { const i = (p.gear || []).findIndex(g => g.id === f.id && !g.on); if (i >= 0) p.gear.splice(i, 1); }
@@ -158,8 +158,8 @@ function applyFx(list, src) {
       case "setGenitals": setGenitalsSet(f.set, f.sex); break;
       case "hexGenitals": hexGenitals(f); break;
       case "dispelHex": dispelHex(f.curse); break;
-      case "grow": growBody(p, f.what, f.n); break;
-      case "color": setColor(p, f.what, f.value || (f.pick ? pick(f.pick) : null)); break;   // fx { k: "color", what: skin|fur|hair|eyes|cock, value | pick: [...] }
+      case "grow": growBody(p, f.what, f.n, false, f.which); break;
+      case "color": setColor(p, f.what, f.value || pickOne(f.pick)); break;   // fx { k: "color", what: skin|fur|hair|eyes|cock, value | pick: [...] }
       case "discover": discover(f.area, f.island); break;   // fx { k: "discover", area, island? }: a landmark becomes known (and walkable)
       case "rumour": readRumour(f.id); break;
       case "poster": log(posterText() || US.boardEmpty); break;
@@ -200,12 +200,13 @@ function applyFx(list, src) {
       case "trait": { const p = state.player; p.traits = p.traits || []; if (!p.traits.includes(f.id)) p.traits.push(f.id); break; }
       case "untrait": state.player.traits = (state.player.traits || []).filter(t => t !== f.id); break;
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
-      case "flagPart": state.flags[f.f] = state.player.parts[f.slot || "genitals"]; break;   // remember which part you have now (before a TF takes it)
+      case "flagPart": state.flags[f.f] = !f.slot || f.slot === "genitals" ? primaryOrganRef(state.player) : partOf(state.player, f.slot); break;   // genitals: "cock:<type>" / "pussy:<type>"   // remember which part you have now (before a TF takes it)
       case "unlock": if (!state.flags[f.f]) { state.flags[f.f] = true; log(`*${US.unlockSail(ISLANDS[f.island].name)}*`); firstXp(f.f, "destination"); } break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
-      case "tf": transformToward(p, f.form, f.n); break;
-      case "cowgirl": cowgirlTf(p, f.n || 1); break;   // progressive cowgirl TF (src/body.js)
+      case "tf": if (f.goal) runGoal(p, f.goal, { bonus: f.n || 0 }); else transformToward(p, f.form, f.n); break;   // { goal, n }: a goal in item mode (n = bonus changes); { form, n }: n changes toward a form / variant (pick mode)
+      case "organ": organFx(p, f); break;   // { k: "organ", op: add | remove | type, what: cock | pussy | balls | breasts, type, which, ... } (src/anatomy.js)
+      case "cowgirl": cowgirlTf(p, f.n || 1); break;   // LEGACY alias of { k: "tf", form: "cowgirl", n } (the cowgirl goal, content/goals/cowgirl.js; src/goals.js)
       case "tfPart": transformPart(p, f.slot, f.id); break;
       case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
       case "swapBack": doSwapBack(f.scenario); break;

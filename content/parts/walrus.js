@@ -31,7 +31,7 @@ FS.species("walrus", {
   endow: {"cockLen":9,"vagDepth":7,"vagLoose":3},
   shape: {"girth":0.3,"ball":0.35,"flare":1,"flareName":""},
   tfPriority: ["horns","head","covering","arms","lowerBody","tail","wings","genitals"],
-  form: { name: "Walrus-morph", species: "walrus", height: 200, torso: "obese",
+  form: { name: "Walrus-morph", species: "walrus", height: 200, build: "obese",
             parts: { head: "walrus", covering: "seal", arms: "seal", lowerBody: "seal", tail: "seal", horns: "walrus", wings: "none" },
             partOdds: { lowerBody: [{ id: "seal", w: 3 }, { id: "walrus", w: 1 }] },
             desc: "Huge, tusked and slow on land. A seal body with walrus tusks, bulk and bull genitals." },

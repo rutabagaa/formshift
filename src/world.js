@@ -272,18 +272,18 @@ function eventBadges(id) {   // what a card promises, read off its data (shown o
 
 // ---------------------------------------------------------------- relieve (out-of-combat lust relief): lust only, never corruption
 function relieveText(c) {
-  c = c || state.player; const d = derive(c), b = c.body, R = RELIEVE, pick = a => a[randInt(a.length)];
-  const sp = PARTS.genitals[c.parts.genitals].species, parts = [(!state.aboard && R.where[state.loc]) || R.where.sea];
+  c = c || state.player; const d = derive(c), R = RELIEVE, pick = a => a[randInt(a.length)], k = cockOf(c), P = pussyOf(c);
+  const spOf = (kind, t) => { const s = (organDef(kind, t) || {}).species; return R[kind][s] ? s : "human"; };
+  const sp = k ? spOf("cock", k.type) : P ? spOf("pussy", P.type) : "human", psp = P ? spOf("pussy", P.type) : sp, parts = [(!state.aboard && R.where[state.loc]) || R.where.sea];
   const hasCock = d.tags.has("cock"), hasPussy = d.tags.has("pussy");
   if (!hasCock && !hasPussy) parts.push(R.nothing);
-  if (hasCock) { parts.push(pick(R.cock[sp])); if (b.cockLen >= 10) parts.push(R.extras.bigcock); else if (b.cockLen < 5) parts.push(R.extras.smallcock); if (ballOf(c) >= 3.5) parts.push(R.extras.bigballs); }
-  if (hasPussy) { parts.push(pick(R.pussy[sp])); if (b.vagDepth >= 10) parts.push(R.extras.deeppussy); }
+  if (hasCock) { parts.push(pick(R.cock[sp])); if (k.len >= 10) parts.push(R.extras.bigcock); else if (k.len < 5) parts.push(R.extras.smallcock); if (ballOf(c) >= 3.5) parts.push(R.extras.bigballs); }
+  if (hasPussy) { parts.push(pick(R.pussy[psp])); if (P.depth >= 10) parts.push(R.extras.deeppussy); }
   if (d.tags.has("taur")) parts.push(hasCock ? R.extras.taur_cock : R.extras.taur_pussy);
-  if (b.breasts >= 3) parts.push(R.extras.bust); else if (b.breasts === 0 && (hasCock || hasPussy)) parts.push(R.extras.flat);
+  if (bustSize(c) >= 3) parts.push(R.extras.bust); else if (bustSize(c) === 0 && (hasCock || hasPussy)) parts.push(R.extras.flat);
   if (d.tags.has("tailed")) parts.push(R.extras.tail);
   if (d.tags.has("winged")) parts.push(R.extras.wings);
-  if (hasCock) parts.push(R.climax.cock[sp]); if (hasPussy && !hasCock) parts.push(R.climax.pussy[sp]);
-  if (hasCock && hasPussy) parts.push(R.climax.pussy[sp]);
+  if (hasCock) parts.push(R.climax.cock[sp]); if (hasPussy) parts.push(R.climax.pussy[psp]);
   parts.push(pick(R.after));
   return prose(parts.join(" "), { c });
 }
@@ -292,8 +292,8 @@ function relieveWhy(c) {   // why you cannot masturbate right now (null if you c
   { const bb = blockedBy(c, "relieve"); if (bb) return US.noRelieveWorn(bb); }   // a chastity device or curse (src/wear.js)
   if (c.reliefLockUntil && state.clock < c.reliefLockUntil) return US.noRelieveBody;   // a body trait (reliefLock) shut it off for a while
   const need = Math.ceil(maxLust(c) * MASTURBATE_MIN_PCT); if (c.lust >= need) return null;
-  const g = PARTS.genitals[c.parts.genitals];
-  return `(placeholder: your ${g ? g.name : "body"} is not interested yet. Lust ${Math.round(c.lust)} of ${maxLust(c)}, you need ${need}.)`;
+  const g = cockOf(c) ? organName("cock", cockOf(c).type) : pussyOf(c) ? organName("pussy", pussyOf(c).type) : "";
+  return `(placeholder: your ${g || "body"} is not interested yet. Lust ${Math.round(c.lust)} of ${maxLust(c)}, you need ${need}.)`;
 }
 function doRelieve() {
   if (!state || state.mode !== "explore" || ((state.loc || state.voyage) && inAmbush()) || relieveWhy(state.player)) return false;

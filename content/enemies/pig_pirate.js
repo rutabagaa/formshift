@@ -4,9 +4,9 @@ FS.card("Hog Charge", { tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Dea
 FS.card("Belly Bump", { replaces: "Guard", fx: [{ k: "block", n: 6 }, { k: "dmg", n: 4 }], text: "Gain 6 block. Deal 4 damage." });
 FS.card("Chode Slap", { replaces: "Flirt", fx: [{ k: "lust", n: 9 }, { k: "dmg", n: 3 }], text: "Apply 9 lust. Deal 3 damage." });
 FS.card("Rum Breath", { fx: [{ k: "mental", n: 6 }, { k: "lust", n: 4 }], text: "Erode 6 Mental. Apply 4 lust." });
-FS.enemy("pig_pirate", { name: PIG_PIRATE_NAME, species: "pig", archetype: "pirate captain", sex: "m", hp: 50, level: 3, reason: "none",
+FS.enemy("pig_pirate", { name: PIG_PIRATE_NAME, species: "pig", archetype: "pirate captain", hp: 50, level: 3, reason: "none",
     body: { form: "pig", sex: "m", pro: "he", coin: 30 },
-    variants: [{ id: "grunt", label: "Grunt", desc: "[placeholder: the pig pirate himself]", parts: { genitals: "pigpirate_m" }, numbers: { cockLen: 4, ballMult: 2.2 } }],
+    variants: [{ id: "grunt", label: "Grunt", desc: "[placeholder: the pig pirate himself]", variant: "pig_grunt" }],
     tags: ["pig", "pirate"], kinkTags: ["musky", "salty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 45, resist: 0.1, likes: [], dislikes: [], note: "[placeholder] Loud, sweaty and pleased with himself." },
     desc: `[placeholder: describe the pig pirate. A stout, tattooed boar in a stained captain's coat, a brass ring through his snout, reeking of rum]`,

@@ -6,9 +6,9 @@ FS.card("Greedy Grip", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "lust
 FS.card("Siphon", { fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 8 }, { k: "grow", what: "auto", n: -1 }], text: "Deal 4 damage. Apply 8 lust. Take an inch from your cock (or a bit of your bust)." });
 FS.card("Measure Up", { replaces: "Guard", fx: [{ k: "block", n: 8 }, { k: "weaken" }], text: "Gain 8 block. The target's next attack deals half." });
 FS.card("Take a Little More", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "grow", what: "auto", n: -2 }], text: "Deal 12 damage. Take two inches from your cock (or your bust). Wound up a turn ahead. Cooldown 3." });
-FS.enemy("size_thief", { name: "Buff orc", species: "human", archetype: "greedy heavy", sex: "m", hp: 46, reason: "contagious", size: "huge",
-    nums: { cockLen: 14, girth: 3.6, ass: 2.6, mouth: 3.4 },
-    body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 230, torso: "stocky", coin: 20, numbers: { cockLen: 14 } },
+FS.enemy("size_thief", { name: "Buff orc", species: "human", archetype: "greedy heavy", hp: 46, reason: "contagious", 
+    
+    body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 230, build: "stocky", size: "huge", frame: { stretchA: 0.23, stretchM: 0.12 }, organs: { cock: { len: 14, girth: 2.25 } }, coin: 20 },
     tags: ["orc", "muscle", "big"], kinkTags: ["big", "huge", "sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 45, resist: 0.1, likes: ["small"], dislikes: [], note: "[placeholder] Likes them small, and smaller after." },
     desc: `[placeholder: the buff orc from the gloryhole, tusks and a gold ring, [if cock][if tiny]looking you over like a snack[else]looking you up and down and stopping at your crotch[/if][else]looking you up and down and stopping at your chest[/if]. He cracks his knuckles and smiles.]`,

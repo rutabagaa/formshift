@@ -46,7 +46,7 @@ FS.species("human", {
   endow: {"cockLen":6,"vagDepth":6,"vagLoose":2},
   shape: {"girth":0.24,"ball":0.28,"flare":1,"flareName":""},
   tfPriority: ["head","covering","arms","lowerBody","tail","wings","horns","genitals"],
-  form: { name: "Human",        species: "human",  height: 176, torso: "lean",
+  form: { name: "Human",        species: "human",  height: 176, build: "lean",
             parts: { head: "human", covering: "human", arms: "human", lowerBody: "human", tail: "none", wings: "none" },
             desc: "Baseline human. The default body." },
   relieve: {

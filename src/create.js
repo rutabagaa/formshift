@@ -33,21 +33,21 @@ function createSteps(o) {
   return steps;
 }
 function createHeightCm(o) { return (ORIGINS[o.origin] || ORIGINS.human).height + (CREATE_HEIGHT[o.height] || 0); }
-function createNumbers(o) {
-  const n = CREATE_NUMS;
-  return { ass: n.ass[o.ass], belly: bellyFor(o.torso), girthMult: o.sex === "m" ? n.girth[o.girth] : 1, ballMult: o.sex === "m" ? n.balls[o.balls] : 1,
-    cockLen: o.sex === "m" ? n.cock[o.cock] : (ENDOW_BASE.human || {}).cockLen || 6,
-    breasts: o.sex === "f" ? n.breasts[o.breasts] : 0,
-    vagDepth: o.sex === "f" ? n.vagDepth[o.vagDepth] : (ENDOW_BASE.human || {}).vagDepth || 6,
-    vagLoose: o.sex === "f" ? n.vagLoose[o.vagLoose] : (ENDOW_BASE.human || {}).vagLoose || 2 };
+// The creation picks as body-spec overrides (src/anatomy.js makeCreature): frame ass / hips and the organs for the chosen sex.
+// girth / balls picks are multipliers on the human shape for that length.
+function createSpec(o) {
+  const n = CREATE_NUMS, S = GENITAL_SHAPE.human, frame = { ass: n.ass[o.ass], hips: n.ass[o.ass] }, organs = {};
+  if (o.sex === "m") { const len = n.cock[o.cock]; organs.cock = { len, girth: Math.round(len * S.girth * n.girth[o.girth] * 10) / 10 }; organs.balls = { size: Math.round(len * S.ball * n.balls[o.balls] * 10) / 10 }; }
+  else { organs.breasts = n.breasts[o.breasts]; organs.pussy = { depth: n.vagDepth[o.vagDepth], loose: n.vagLoose[o.vagLoose] }; }
+  return { frame, organs };
 }
 function characterFromOpts(opts) {   // the starting body for a new run (creation confirm, skipIntro, a New run after a bad end)
   const raw = opts || {}, o = Object.assign({}, CREATE_DEFAULTS, raw);
   if (!raw.background) o.background = null;   // skipIntro / an old New run has no background unless one was confirmed
   const bg = CREATE_BG[o.background], origin = ORIGINS[o.origin] ? o.origin : "human";
   const c = makeCreature({ form: "human", sex: o.sex === "m" ? "m" : "f", origin, orient: ORIENTATIONS[o.orient] ? o.orient : "both",
-    name: createName(o), pro: PRONOUNS[o.pro] ? o.pro : null, torso: PARTS.torso[o.torso] ? o.torso : (ORIGINS[origin] || {}).torso, height: createHeightCm(o),
-    numbers: createNumbers(o), hpFrac: 1, mental: 70, coin: 20 + ((bg && bg.coin) || 0) });
+    name: createName(o), pro: PRONOUNS[o.pro] ? o.pro : null, build: BUILD_PRESETS[o.torso] ? o.torso : (ORIGINS[origin] || {}).build, height: createHeightCm(o),
+    frame: createSpec(o).frame, organs: createSpec(o).organs, hpFrac: 1, mental: 70, coin: 20 + ((bg && bg.coin) || 0) });
   if (o.skin && CREATE_SKINS.indexOf(o.skin) >= 0 && (ORIGINS[origin] || {}).covering !== "orc") c.colors = Object.assign({}, c.colors || {}, { skin: o.skin });
   if (bg && bg.stats) Object.keys(bg.stats).forEach(s => { c.stats[s] = Math.max(0, (c.stats[s] || 0) + bg.stats[s]); });
   return c;
@@ -134,7 +134,7 @@ function chooseCreate(id) {
   if (id === "confirm") { finishCreate(); return; }
   const [field, value] = id.split(":");
   if (field === "pro") { createReadName(); state.create.opts.pro = value; }
-  else if (field === "origin") { state.create.opts.origin = value; if (ORIGINS[value] && ORIGINS[value].torso) state.create.opts.torso = ORIGINS[value].torso; }
+  else if (field === "origin") { state.create.opts.origin = value; if (ORIGINS[value] && ORIGINS[value].build) state.create.opts.torso = ORIGINS[value].build; }
   else if (field === "torso" || field === "height" || field === "sex" || field === "ass" || field === "breasts" || field === "cock" || field === "girth" || field === "balls" || field === "vagDepth" || field === "vagLoose" || field === "skin" || field === "orient" || field === "background") {
     state.create.opts[field] = value;
   } else return;

@@ -51,12 +51,13 @@ function debugAmbush(enemy, variant) {
   state.hand = { kind: "ambush", enemy, body: makeAmbushBody(enemy, variant), escape: hit && hit.escape && checkCond(hit.escape.cond) ? hit.escape : null };
 }
 function devForm(id) {
-  id = devFind(FORMS, id, "form", F => F.name); const p = state.player, f = FORMS[id], sex = sexOf(p);
-  Object.keys(f.parts).forEach(s => setPart(p, s, f.parts[s])); setPart(p, "genitals", f.species + "_" + sex); setPart(p, "torso", f.torso); log(`*(dev) Body set to ${f.name}.*`);
+  id = devFind(FORMS, id, "form", F => F.name); const p = state.player, f = FORMS[id];
+  Object.keys(f.parts).forEach(s => setPart(p, s, f.parts[s])); setPart(p, "torso", f.build);
+  cocksOf(p).forEach((k, i) => setCockType(p, i, cockTypeFor(f.species), true)); if (pussyOf(p)) setPussyType(p, pussyTypeFor(f.species), true); log(`*(dev) Body set to ${f.name}.*`);
 }
 function devPart(slot, id) {
-  slot = devFind(PARTS, slot, "slot"); const p = state.player;
-  if (slot === "genitals" && PARTS.genitals[id + "_" + sexOf(p)]) id += "_" + sexOf(p);   // "genitals:otter" means the otter one for your sex
+  slot = (slot === "cock" || slot === "pussy") ? slot : devFind(PARTS, slot, "slot"); const p = state.player;
+  if (slot === "cock" || slot === "pussy") { id = devFind(ORGANS[slot], id, slot + " type", P => P.name); organFx(p, { k: "organ", op: "type", what: slot, which: "all", type: id }); return; }   // "cock:otter": every cock to that type
   id = devFind(PARTS[slot], id, "part of " + slot, P => P.name); transformPart(p, slot, id);
 }
 const DEV_SETTERS = { lust: (p, v) => { p.lust = clamp(v, 0, maxLust(p)); }, libido: (p, v) => { p.libido = clamp(v, 0, capOf(p, "libido")); }, corr: (p, v) => { p.corruption = clamp(v, 0, 100); }, corruption: (p, v) => { p.corruption = clamp(v, 0, 100); },
@@ -157,7 +158,7 @@ function devLauncher() {
   const islandOpts = opts(Object.keys(ISLANDS).map(i => [i, ISLANDS[i].name]), state.loc);
   const evGroups = {}; Object.keys(EVENTS).forEach(id => { const g = EVENTS[id].at || "common"; (evGroups[g] = evGroups[g] || []).push([id, `${EVENTS[id].title} (${id})`]); });
   const eventOpts = Object.keys(evGroups).map(g => `<optgroup label="${esc(g)}">${opts(evGroups[g])}</optgroup>`).join("");
-  const partSlots = Object.keys(PARTS).filter(s => s !== "genitals");
+  const partSlots = VISIBLE.slice();
   const num = (id, v, lo, hi) => `<input type="number" id="dv_${id}" value="${Math.round(v * 10) / 10}" min="${lo}" max="${hi}" step="any">`;
   const field = (id, label, v, lo, hi) => `<label class="dvf">${label} ${num(id, v, lo, hi)}</label>`;
   const html = `<style>.dvl fieldset{border:1px solid var(--c-dev-border);border-radius:var(--radius-6px);margin:8px 0;padding:6px 10px}.dvl legend{color:var(--c-dev-accent);font-size:12px;letter-spacing:1px}.dvl select,.dvl input[type=number]{background:var(--c-dev-bg);color:var(--c-dev-fg);border:1px solid var(--c-dev-border);padding:2px 4px;font-size:13px}.dvl input[type=number]{width:64px}#overlay .dvl label.dvf{display:inline-block;margin:2px 8px 2px 0;font-size:12px}#overlay .dvl label.dvc{display:inline-block;margin:2px 10px 2px 0;font-size:12px}.dvl button{font-size:12px;padding:3px 8px}</style>
@@ -167,7 +168,7 @@ function devLauncher() {
       <select id="dv_scene">${opts(Object.keys(SCENES).filter(s => !/^ev_/.test(s)).map(s => [s, s]))}</select> <button data-dv="scene">Run scene</button></fieldset>
     <fieldset><legend>FIGHT</legend><select id="dv_enemy">${opts(Object.keys(ENEMIES).map(e => [e, `${ENEMIES[e].name} (${e})`]))}</select> <button data-dv="fight">Fight</button> <button data-dv="ambush">Ambush hand</button> <button data-dv="lookenemy">Look at foe</button></fieldset>
     <fieldset><legend>TRANSFORM</legend><select id="dv_form">${opts(Object.keys(FORMS).map(f => [f, FORMS[f].name]))}</select> <button data-dv="form">Whole body</button><br>
-      <select id="dv_slot">${opts(Object.keys(PARTS).map(s => [s, s]))}</select> <select id="dv_part"></select> <button data-dv="part">Apply part</button></fieldset>
+      <select id="dv_slot">${opts(VISIBLE.concat(["torso", "cock", "pussy"]).map(s => [s, s]))}</select> <select id="dv_part"></select> <button data-dv="part">Apply part</button></fieldset>
     <fieldset><legend>NUMBERS</legend>${field("lust", "Lust", Math.round(p.lust), 0, 100)}${field("libido", "Libido", Math.round(p.libido), 0, 100)}${field("corr", "Corruption", Math.round(p.corruption), 0, 100)}${field("mental", "Mental", Math.round(p.mental), 1, 100)}${field("hp", "HP", Math.round(p.hp), 1, 999)}${field("coin", "Coin", p.coin, 0, 99999)}<br>
       ${STATS.map(s => field("st_" + s, STAT_NAMES[s], p.stats[s], 0, 200)).join("")}<br>${field("day", "Day", dayNow(), 1, 999)}${field("hour", "Hour", hourNow(), 0, 23)} <button data-dv="set">Apply numbers</button> <button data-dv="adv6">+6h</button> <button data-dv="adv1">+1h</button></fieldset>
     <fieldset><legend>KINKS</legend>${Object.keys(KINKS).map(k => `<label class="dvc"><input type="checkbox" data-dvk="${k}"${p.kinks.includes(k) ? " checked" : ""}> ${esc(KINKS[k].name)}</label>`).join("")}</fieldset>
@@ -177,7 +178,7 @@ function devLauncher() {
   overlay(html, () => {
     const msg = t => { $("dvMsg").textContent = t; }, val = id => $("dv_" + id).value;
     const fillAreas = () => { const I = ISLANDS[val("island")]; $("dv_area").innerHTML = opts(Object.keys(I.areas).map(a => [a, I.areas[a].name]), state.loc === val("island") ? state.area : I.dock); };
-    const fillParts = () => { const sl = val("slot"); $("dv_part").innerHTML = opts(Object.keys(PARTS[sl]).map(i => [i, PARTS[sl][i].name])); };
+    const fillParts = () => { const sl = val("slot"), T = ORGANS[sl] || PARTS[sl]; $("dv_part").innerHTML = opts(Object.keys(T).map(i => [i, T[i].name])); };
     const items = () => { $("dvItems").textContent = Object.keys(state.player.items).filter(i => state.player.items[i] > 0).map(i => `${i} x${state.player.items[i]}`).join(", ") || "(none)"; };
     fillAreas(); fillParts(); items(); $("dv_island").onchange = fillAreas; $("dv_slot").onchange = fillParts;
     const run = (label, fn) => { try { fn(); msg("Done: " + label); } catch (e) { msg("Error: " + e.message); } render(); };

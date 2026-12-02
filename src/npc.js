@@ -33,7 +33,7 @@ function thiefFor(scenario) {   // explicit scenario: that slot only. Otherwise 
 }
 // Fit (CoC Edryn style). Your cock AREA is length x girth in inches. NPC data: fit {min, max} (what they can take; below min is too small, above max too big), prefer {min, max} (a soft window).
 // Orifice versions: fitVag / preferVag and fitAss / preferAss (same area measure, for that hole). No cock: every fit cond is false. No data for that key: only "ok" is true.
-const cockArea = c => (c && c.body && derive(c).tags.has("cock") ? Math.round(c.body.cockLen * girthOf(c) * 10) / 10 : 0);
+const cockArea = c => (c && c.organs && hasCock(c) ? Math.round(cockOf(c).len * girthOf(c) * 10) / 10 : 0);   // the primary cock
 const FIT_KEYS = { fit: ["fit", "prefer"], fitvag: ["fitVag", "preferVag"], fitass: ["fitAss", "preferAss"] };
 function fitState(kind, npcId, c, want) {   // want: small | big | ok | prefer
   c = c || state.player; const d = npcDef(npcId), keys = FIT_KEYS[kind.toLowerCase()]; if (!d || !keys || !derive(c).tags.has("cock")) return false;
@@ -111,7 +111,7 @@ const NPC_BODY = {};   // built once per load from the NPC's `body` spec (not sa
 function npcBody(id) {
   const d = npcDef(id); if (!d) return null;
   if (state.combat && state.combat.enemyId === id && state.combat.body) return state.combat.body;
-  if (!NPC_BODY[id]) NPC_BODY[id] = NPCS[id] ? (d.body ? makeCreature(Object.assign({ name: d.name, size: d.size }, d.body)) : null) : (d.body ? makeCreature(Object.assign({ size: d.size }, d.body, { name: d.name })) : null);
+  if (!NPC_BODY[id]) NPC_BODY[id] = d.body ? makeCreature(Object.assign({}, d.body, { name: d.name })) : null;   // every NPC / foe def has a body spec (variant or form + overrides)
   return NPC_BODY[id];
 }
 function npcPro(id) {

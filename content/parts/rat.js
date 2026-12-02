@@ -36,7 +36,7 @@ FS.species("rat", {
   endow: {"cockLen":4.5,"vagDepth":4.5,"vagLoose":1},
   shape: {"girth":0.2,"ball":0.26,"flare":1,"flareName":""},
   tfPriority: ["tail","head","covering","arms","lowerBody","horns","genitals"],
-  form: { name: "Rat-morph", species: "rat",  height: 168, torso: "wiry",
+  form: { name: "Rat-morph", species: "rat",  height: 168, build: "wiry",
             parts: { head: "rat", covering: "rat", arms: "rat", lowerBody: "rat", tail: "rat", wings: "none" },
             desc: "Small, quick and musky." },
   relieve: {

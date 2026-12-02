@@ -37,10 +37,10 @@ FS.genitals("stag", {
 });
 
 // Equine genitals set (used by the Gloryhole's "picky equine" outcome): sheath and flare, with balls.
-FS.part("genitals", "equine_m", { color: "mottled black", name: "equine cock", noun: "cock", species: "stag", tags: ["cock", "male", "stag"], cards: ["Show Off"],
+FS.organ("cock", "equine", { color: "mottled black", name: "equine cock", noun: "cock", species: "stag", tags: ["cock", "male", "stag"], cards: ["Show Off"],
   desc: `[placeholder: an equine cock in a sheath, [cockadj], flaring at the tip, over heavy balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is an equine one now: sheath, flare and a heavy pair of balls]` });
-FS.part("genitals", "equine_f", { color: "dark", name: "equine pussy", noun: "pussy", species: "stag", tags: ["pussy", "female", "stag"], cards: ["Show Off"],
+FS.organ("pussy", "equine", { color: "dark", name: "equine pussy", noun: "pussy", species: "stag", tags: ["pussy", "female", "stag"], cards: ["Show Off"],
   desc: `[placeholder: an equine pussy, dark-lipped, [vdepth] and [vloose]]`,
   tf: `[placeholder: your pussy is an equine one now, dark-lipped and wide]` });
 
@@ -49,7 +49,7 @@ FS.species("stag", {
   endow: {"cockLen":11,"vagDepth":9,"vagLoose":3},
   shape: {"girth":0.2,"ball":0.24,"flare":1.4,"flareName":"flare"},
   tfPriority: ["lowerBody","head","horns","covering","tail","arms","genitals"],
-  form: { name: "Stag-taur",    species: "stag",   height: 170, torso: "stocky",
+  form: { name: "Stag-taur",    species: "stag",   height: 170, build: "stocky",
             parts: { head: "stag", horns: "antlers", covering: "stag", arms: "stag", lowerBody: "stag", tail: "stag", wings: "none" },
             desc: "Four-legged, antlered, and far too much animal for a human boat." },
   relieve: {

@@ -24,7 +24,7 @@ FS.species("gnoll", {
   endow: {"cockLen":7,"vagDepth":7,"vagLoose":3},
   shape: {"girth":0.3,"ball":0.35,"flare":1,"flareName":""},
   tfPriority: ["head","covering","arms","lowerBody","tail","wings","horns","genitals"],
-  form: { name: "Gnoll", species: "gnoll", height: 188, torso: "stocky",
+  form: { name: "Gnoll", species: "gnoll", height: 188, build: "stocky",
             parts: { head: "gnoll", covering: "gnoll", arms: "gnoll", lowerBody: "gnoll", tail: "gnoll", wings: "none" },
             desc: "Big, spotted and loud." },
   relieve: {

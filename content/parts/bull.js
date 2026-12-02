@@ -38,7 +38,7 @@ FS.species("bull", {
   endow: {"cockLen":12,"vagDepth":9,"vagLoose":3},
   shape: {"girth":0.22,"ball":0.3,"flare":1,"flareName":""},
   tfPriority: ["lowerBody","head","horns","tail","covering","arms","wings","genitals"],
-  form: { name: "Minotaur", species: "bull", height: 195, torso: "stocky",
+  form: { name: "Minotaur", species: "bull", height: 195, build: "stocky",
             parts: { horns: "bull_horns", head: "bull", covering: "bull", arms: "bull", lowerBody: "bull", tail: "bull", wings: "none" },
             desc: "Huge, horned and rutting." },
   relieve: {

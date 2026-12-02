@@ -27,7 +27,7 @@ FS.species("seal", {
   endow: {"cockLen":5,"vagDepth":6,"vagLoose":2},
   shape: {"girth":0.25,"ball":0.2,"flare":1,"flareName":""},
   tfPriority: ["covering","tail","arms","lowerBody","head","wings","horns","genitals"],
-  form: { name: "Seal-morph", species: "seal", height: 160, torso: "obese",
+  form: { name: "Seal-morph", species: "seal", height: 160, build: "obese",
             parts: { head: "seal", covering: "seal", arms: "seal", lowerBody: "seal", tail: "seal", wings: "none" },
             desc: "Round, slick and slow on land." },
   relieve: {

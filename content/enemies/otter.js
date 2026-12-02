@@ -1,7 +1,7 @@
 FS.card("Boarding Axe", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
 FS.card("Belly Flop", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust", n: 8 }], text: "Deal 12 damage. Apply 8 lust. Wound up a turn ahead. Cooldown 3." });
 FS.card("Wink and Grin", { replaces: "Flirt", fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust." });
-FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sailor", sex: "m", hp: 36, reason: "none",
+FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sailor", hp: 36, reason: "none",
     body: { form: "otter", sex: "m", pro: "he", height: 176, coin: 16 },
     tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },

@@ -33,7 +33,7 @@ FS.species("otter", {
   endow: {"cockLen":6,"vagDepth":5.5,"vagLoose":2},
   shape: {"girth":0.2,"ball":0.26,"flare":1,"flareName":""},
   tfPriority: ["tail","head","covering","arms","lowerBody","wings","horns","genitals"],
-  form: { name: "Otter-morph", species: "otter", height: 168, torso: "soft",
+  form: { name: "Otter-morph", species: "otter", height: 168, build: "soft",
             parts: { head: "otter", covering: "otter", arms: "otter", lowerBody: "otter", tail: "otter", wings: "none" },
             desc: "Sleek, wet and salty." },
   relieve: {

@@ -57,8 +57,8 @@ function setPro(c, pro, why) {
 }
 // the rear hole: a sex scene stretches it (n steps), and it closes back up over time (ANAL_RECOVER_H per step, see advance)
 function stretchRear(c, n) {
-  const b = c.body, was = b.analLoose || 1; b.analLoose = clamp(was + (n || 1), ANAL_LIMITS[0], ANAL_LIMITS[1]); b.analT = state.clock;
-  if (c === state.player && b.analLoose !== was) log(`*${US.rearStretch(ANAL_WORDS[b.analLoose])}*`);
+  const A = c.organs.anus, was = A.loose || 1; A.loose = clamp(was + (n || 1), ANAL_LIMITS[0], ANAL_LIMITS[1]); A.t = state.clock;
+  if (c === state.player && A.loose !== was) log(`*${US.rearStretch(ANAL_WORDS[A.loose])}*`);
 }
 function addMental(n) { const b = state.player.mental; state.player.mental = clamp(state.player.mental + n, 0, 100); if (b > 0 && state.player.mental <= 0) deckBreak(state.player, "mental"); checkEnds(); }
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
@@ -80,7 +80,7 @@ function advance(h) {
   if (state.mode === "combat" || !h) return;
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
-  { const b = p.body; while (b.analLoose > ANAL_LIMITS[0] && state.clock - (b.analT || 0) >= ANAL_RECOVER_H) { b.analLoose--; b.analT = (b.analT || 0) + ANAL_RECOVER_H; }
+  { const b = p.body, A = p.organs.anus; while (A.loose > ANAL_LIMITS[0] && state.clock - (A.t || 0) >= ANAL_RECOVER_H) { A.loose--; A.t = (A.t || 0) + ANAL_RECOVER_H; }
     while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
   stocksTick();   // the Crown stocks: stints come and go with the hours
@@ -124,6 +124,7 @@ function statOf(c, s) {   // base stat plus modifiers, held between 0 and the st
 function capModOf(c, key) {
   if (!c || !c.parts) return 0; let v = 0;
   Object.keys(c.parts).forEach(sl => { const d = PARTS[sl] && PARTS[sl][c.parts[sl]]; if (d && d.capMods && d.capMods[key]) v += d.capMods[key]; });
+  if (c.capMods && c.capMods[key]) v += c.capMods[key];   // the body's own (a variant's capMods)
   const sp = SPECIES_CAPS[mainSpecies(c)]; if (sp && sp[key]) v += sp[key];
   (c.traits || []).forEach(t => { const m = (TRAITS[t] || {}).capMods; if (m && m[key]) v += m[key]; });
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.capMods && k.capMods[key] && activeCurse(c, id)) v += k.capMods[key]; });
@@ -179,8 +180,10 @@ function attractedTo(c, sex) {   // sex: "m" | "f" | null (unsexed enemies are n
   if (kk.includes("gay")) return sex === sexOf(c);
   const o = c.orient; return o === "both" || (o === "men" && sex === "m") || (o === "women" && sex === "f");
 }
-function orientMult(c, enemyDef) {   // an imposed orientation kink doubles the swing
-  const a = attractedTo(c, enemyDef && enemyDef.sex), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
+// The sex attraction reads off a body (a foe's or an NPC's): "m" | "f" (sexOf, herms read "f"), null when it has no genitals at all.
+const foeSexOf = b => (b && b.organs && genderOf(b) !== "neuter" ? sexOf(b) : null);
+function orientMult(c, foeBody) {   // an imposed orientation kink doubles the swing
+  const a = attractedTo(c, foeSexOf(foeBody)), k = (c.kinks || []).some(x => KINKS[x] && KINKS[x].orient) ? 2 : 1;
   return a === null ? 1 : a ? 1 + ORIENT_MULT * k : 1 - ORIENT_MULT * k;
 }
 // ---------------------------------------------------------------- records (v0.7: ONE record)
@@ -226,7 +229,7 @@ function checkEnds() {
 function bodyStatMod(c, s) {
   if (!c || !c.parts) return 0; let v = 0;
   const sp = mainSpecies(c); v += ((SPECIES_STATS[sp] || {})[s]) || 0;
-  const T = PARTS.torso && PARTS.torso[c.parts.torso]; v += ((T && T.stats) || {})[s] || 0;
+  const T = PARTS.torso[buildOf(c)]; v += ((T && T.stats) || {})[s] || 0;   // the build word's stats (derived from weight / tone)
   (c.traits || []).forEach(t => { v += (((TRAITS[t] || {}).stats) || {})[s] || 0; });
   return v + (((c.bodyStats || {})[s]) || 0);
 }

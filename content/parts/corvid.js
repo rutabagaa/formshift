@@ -39,7 +39,7 @@ FS.species("corvid", {
   endow: {"cockLen":3.5,"vagDepth":4,"vagLoose":1},
   shape: {"girth":0.19,"ball":0.25,"flare":1,"flareName":""},
   tfPriority: ["wings","arms","head","covering","tail","lowerBody","horns","genitals"],
-  form: { name: "Corvid-morph", species: "corvid", height: 172, torso: "wiry",
+  form: { name: "Corvid-morph", species: "corvid", height: 172, build: "wiry",
             parts: { head: "corvid", covering: "corvid", arms: "corvid", lowerBody: "corvid", tail: "corvid", wings: "corvid" },
             desc: "Black-feathered and winged." },
   relieve: {

@@ -90,7 +90,7 @@ function deckRoll(c, chance, entries, why) {
 }
 // on gaining a part: the entries that part (or its species) opens
 function deckOnGain(c, slot, id) {
-  const pt = PARTS[slot][id]; if (!pt || !c.deck) return;
+  const pt = ORGANS[slot] ? ORGANS[slot][id] : (PARTS[slot] || {})[id]; if (!pt || !c.deck) return;   // a part, or an organ type (slot "cock" / "pussy")
   const es = poolEntries().filter(e => (e.part && e.part[0] === slot && e.part[1] === id) || (pt.species && e.form === pt.species));
   deckRoll(c, MUT_GAIN, es, US.deckWhy.gain);
 }

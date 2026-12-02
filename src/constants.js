@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 37;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 38;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -30,15 +30,23 @@ const PRONOUNS = {
 // Slots in fixed description / transformation-priority order.
 const SLOTS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns", "genitals"];
 
-const BAND_BY_BUILD = { lean: 32, wiry: 30, soft: 36, stocky: 38 };   // chest band (inches) at 5'7"
-const BREAST_START = { m: 0, f: 3 };            // cup rating at creation (demon women get +2)
-// Body numbers have floors only, never a cap (brandy t163u): words and fit scale with the number and the size category. vagLoose is a 1-5 word scale, so it keeps its top.
-const ENDOW_FLOORS = { cockLen: 0.5, vagDepth: 1, vagLoose: 1, breasts: 0, ass: 0, belly: 0, girthMult: 0.1, ballMult: 0.1, stretchV: 0, stretchA: 0, stretchM: 0 };
-const ENDOW_TOPS = { vagLoose: 5 };
+const BREAST_START = { m: 0, f: 3 };            // cup rating of a new female / herm body (a form may set bustF)
+// ---- THE BODY MODEL (docs/BODY_SYSTEM.md; code in src/anatomy.js)
+// Body numbers have floors only, never a cap (brandy t163u): words and fit scale with the number and the size category. Looseness (1-5) and tone (0-100) are scales, so they keep a top.
+// Stretch may sit below 0: a body built tighter than the base hole (a small NPC).
+const ENDOW_FLOORS = { len: 0.5, girth: 0.1, balls: 0.2, depth: 1, loose: 1, bust: 0, ass: 0, hips: 0, belly: 0, weight: 0, tone: 0, stretchV: -3, stretchA: -3, stretchM: -3 };
+const ENDOW_TOPS = { loose: 5, tone: 100 };
+const GIRTH_STEP = 0.15, BALL_STEP = 0.25, WEIGHT_STEP = 5, TONE_STEP = 5;   // grow fx: one n of girth (in), balls (in across), weight and tone (points)
+// Frame: c.body.weight (fat, 0 skeletal .. 40 average .. 100+ morbid, no top) and c.body.tone (muscle 0-100). The build word is derived: the first rule that matches wins.
+const BUILD_RULES = [{ id: "morbid", wGte: 100 }, { id: "obese", wGte: 80 }, { id: "fat", wGte: 65 }, { id: "stocky", wGte: 50, tGte: 60 }, { id: "chubby", wGte: 50 },
+  { id: "muscular", wGte: 30, tGte: 65 }, { id: "soft", wGte: 30, tLt: 31 }, { id: "average", wGte: 30 }, { id: "wiry", tGte: 55 }, { id: "lean", wGte: 15 }, { id: "lithe" }];
+// A spec's `build: "<id>"` is shorthand for these weight / tone numbers (each lands inside its own rule above).
+const BUILD_PRESETS = { lithe: { weight: 10, tone: 40 }, lean: { weight: 25, tone: 45 }, wiry: { weight: 20, tone: 60 }, average: { weight: 40, tone: 45 }, soft: { weight: 40, tone: 20 },
+  muscular: { weight: 40, tone: 75 }, stocky: { weight: 55, tone: 65 }, chubby: { weight: 55, tone: 30 }, fat: { weight: 70, tone: 25 }, obese: { weight: 85, tone: 15 }, morbid: { weight: 110, tone: 10 } };
+const CHEST_RULES = [[0, "flat"], [4, "modest"], [Infinity, "full"]];   // the chest display part from the biggest breast row: the first row whose top (cups) is >= it
 const CUPS = ["flat", "A", "B", "C", "D", "DD", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "Z"];
-const ENDOW_NAMES = { cockLen: "cock length", vagDepth: "depth", vagLoose: "looseness", breasts: "breast size", ass: "ass", belly: "belly", girthMult: "cock girth", ballMult: "balls" };
 const LOOSE_WORDS = ["", "tight", "snug", "accommodating", "roomy", "cavernous"];
-// The rear hole: body.analLoose 1 (tight) to 5. Sex scenes raise it (fx { k: "stretch", n }); it closes back up one step every ANAL_RECOVER_H hours, down to 1.
+// The rear hole: organs.anus.loose 1 (tight) to 5. Sex scenes raise it (fx { k: "stretch", n }); it closes back up one step every ANAL_RECOVER_H hours, down to 1.
 const ANAL_LIMITS = [1, 5];
 const ANAL_RECOVER_H = 48;
 const ANAL_WORDS = ["", "tight", "snug", "relaxed", "loose", "gaping"];
@@ -91,9 +99,8 @@ const STOCKS_HOURS = 12, STOCKS_BOUNTY = 400, ESCAPE_BOUNTY_X = 2;
 // The loan outcome: Tam works his own ship and pays you TAM_LOAN_INCOME coin a day for good (an income stream, see INCOME in src/player.js).
 // Tam's crew route (instead of the fund): offered once his affection reaches TAM_CREW_AFFECTION. His attraction gate (masc only) makes it masc-only for now.
 const TAM_FUND_GOAL = 180, TAM_LOAN_INCOME = 5, TAM_CREW_AFFECTION = 30;
-const COW_PRO_PARTS = 4;   // cowgirl TF: once female with this many cow parts, your pronouns become she/her (once per body; logged)
 // Balls are described by comparison to an object (CoC style) in Appearance. The size lives in the backend as ballOf(c), the diameter of each ball in inches
-// (cock length x species shape x body.ballMult); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").
+// (organs.balls.size, in inches); Measurements still shows the number. [ballobj] is the plural noun below ("balls the size of [ballobj]").
 // [max diameter in inches, objects]: the first row whose max exceeds the size wins. Writer: change the words freely.
 const BALL_OBJECTS = [[0.8, "marbles"], [1.2, "grapes"], [1.7, "walnuts"], [2.2, "plums"], [2.7, "eggs"], [3.2, "apples"], [3.8, "oranges"], [4.8, "grapefruits"], [7, "cantaloupes"], [99, "beach balls"]];
 const ADJ = {   // [threshold, word] ascending: the first row whose threshold exceeds the number wins
@@ -117,9 +124,9 @@ const TAUR_GENITAL_NOTE = `[if taur] On your taur frame it sits low and to the r
 
 // ---------------------------------------------------------------- ORIGINS (soft defaults: just a starting body and stat lean; every part can be transformed away)
 const ORIGINS = {
-  human: { label: "human", art: "a human", height: 176, torso: "lean",   head: "human", covering: "human", stats: { might: 18, grace: 18, wit: 18, will: 18, charm: 18, luck: 24 } },
-  elf:   { label: "elf",   art: "an elf",   height: 180, torso: "lean",   head: "elf",   covering: "human", stats: { might: 12, grace: 18, wit: 30, will: 30, charm: 18, luck: 18 } },
-  orc:   { label: "orc",   art: "an orc",   height: 192, torso: "stocky", head: "orc",   covering: "orc",   stats: { might: 30, grace: 24, wit: 12, will: 18, charm: 18, luck: 18 } }
+  human: { label: "human", art: "a human", height: 176, build: "lean",   head: "human", covering: "human", stats: { might: 18, grace: 18, wit: 18, will: 18, charm: 18, luck: 24 } },
+  elf:   { label: "elf",   art: "an elf",   height: 180, build: "lean",   head: "elf",   covering: "human", stats: { might: 12, grace: 18, wit: 30, will: 30, charm: 18, luck: 18 } },
+  orc:   { label: "orc",   art: "an orc",   height: 192, build: "stocky", head: "orc",   covering: "orc",   stats: { might: 30, grace: 24, wit: 12, will: 18, charm: 18, luck: 18 } }
 };
 // ---------------------------------------------------------------- OVERWORLD STATS (names are placeholders; see docs/LORE.md section 10)
 const STATS = ["might", "grace", "wit", "will", "charm", "luck"];
@@ -251,8 +258,9 @@ const ATTUNE_PARTS = 4;           // visible parts of one species that make you 
 const SPECIES_KIN = { walrus: ["seal"] };  // once you have a unique part of the key, these species' parts also count toward it (walrus reuses seal body parts)
 const MAX_CURSES = 8;             // persistent curses carried at once (the St. Angus herd can stack several)
 const HEIGHT_STEP = 8, HEIGHT_MIN = 60;   // no top: past giant only the words change
+const GOAL_CHANCE = 0.5;   // a goal step's chance in item mode when it sets none (src/goals.js)
+const GOAL_FAILSAFE = { fx: [{ k: "hp", n: 5 }, { k: "lust", n: 3 }] };   // an item goal that changed nothing (CoC: a small heal and some lust); a goal may set its own or false
 const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2
-const COWGIRL_BUST = 14;   // cowgirl TF grows breasts 2 cups a step until this cup index, then 1   // grow { what: "height" }: cm per step, and the cap
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.
 const TF_CURSES = [

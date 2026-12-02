@@ -1,6 +1,6 @@
 // The gnoll: Mudge's moves (convict_gnoll), and the foe you fight if you hunt him down in your old body. Not in any encounter table. Placeholder.
-FS.enemy("gnoll", { name: "Gnoll", species: "gnoll", archetype: "brute", sex: "m", hp: 42, reason: "none",
-    body: { form: "gnoll", sex: "m", pro: "he", torso: "obese", coin: 6, traits: ["stank", "pithair", "butthair"] },
+FS.enemy("gnoll", { name: "Gnoll", species: "gnoll", archetype: "brute", hp: 42, reason: "none",
+    body: { form: "gnoll", sex: "m", pro: "he", build: "obese", coin: 6, traits: ["stank", "pithair", "butthair"] },
     tags: ["gnoll", "furred"], kinkTags: ["musky", "huge"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: [], dislikes: [], note: "Loud, filthy and shameless." },
     desc: `[if species:gnoll]A huge, fat, spotted gnoll, belly first, with sweat-dark tufts of hair poking out of his armpits and a wheezy giggle, and you can smell him from here.[else]It's Mudge, wearing your old body - [race], [legs] and all - and making himself very much at home in it. There's a grease stain down the front, the whole of it smells of cheap rum and somebody else's bed, and [if cock]your old cock is half-hard and on show for anybody who looks[else]it's sitting with its knees wide open for anybody who looks[/if]. It grins at you with Mudge's grin. "Hehehe. Hello, Mudge."[/if]`,

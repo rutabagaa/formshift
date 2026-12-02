@@ -2,9 +2,9 @@
 FS.card("Blubber Bump", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 3 }], text: "Deal 8 damage. Gain 3 block." });
 FS.card("Warm Roll", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust", n: 10 }, { k: "tf", form: "seal", n: 1, chance: 0.3 }], text: "Deal 12 damage. Apply 10 lust. A 3 in 10 chance a part turns seal. Wound up a turn ahead. Cooldown 3." });
 FS.card("Seal Hug", { replaces: "Flirt", fx: [{ k: "lust", n: 11 }, { k: "block", n: 4 }], text: "Apply 11 lust. Gain 4 block." });
-FS.enemy("seal_matron", { name: "Seal Matron", species: "seal", archetype: "sunning matron", sex: "f", hp: 42, reason: "converter", size: "large",
-    nums: { vag: 3.2, ass: 2.4, mouth: 2.2 },
-    body: { form: "seal", sex: "f", pro: "she", height: 168, coin: 18 },
+FS.enemy("seal_matron", { name: "Seal Matron", species: "seal", archetype: "sunning matron", hp: 42, reason: "converter", 
+    
+    body: { form: "seal", sex: "f", pro: "she", height: 168, size: "large", frame: { stretchV: 0.56, stretchA: 0.52, stretchM: -0.24 }, coin: 18 },
     tags: ["seal", "fat", "aquatic"], kinkTags: ["fat", "musky", "wet", "big"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "seal", n: 1 },
     lust: { max: 45, resist: 0.05, likes: ["fat", "slow"], dislikes: ["thin"], note: "[placeholder] Soft, slick and in no hurry." },
     desc: `[placeholder: a huge, slick, grey seal-woman sprawled across a wet rock, belly rolling, tail thick as a barrel, [if fat]giving your own soft shape a long, approving look[else]giving you a long, hungry look[/if].]`,

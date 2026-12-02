@@ -72,7 +72,7 @@ FS.species("demon", {
   endow: {"cockLen":8,"vagDepth":7,"vagLoose":2},
   shape: {"girth":0.23,"ball":0.28,"flare":1,"flareName":""},
   tfPriority: ["wings","head","horns","tail","covering","arms","lowerBody","genitals"],
-  form: { name: "Demon",        species: "demon",  height: 182, torso: "lean",
+  form: { name: "Demon",        species: "demon",  height: 182, build: "lean", bustF: 5,
             parts: { head: "demon", horns: "demon_horns", covering: "demon", arms: "demon", lowerBody: "demon", tail: "demon", wings: "demon" },
             desc: "Horned, winged and warm to the touch." },
   relieve: {

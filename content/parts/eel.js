@@ -26,7 +26,7 @@ FS.species("eel", {
   endow: {"cockLen":7,"vagDepth":8,"vagLoose":2},
   shape: {"girth":0.15,"ball":0.15,"flare":1,"flareName":""},
   tfPriority: ["tail","covering","head","arms","lowerBody","wings","horns","genitals"],
-  form: { name: "Eel-morph", species: "eel", height: 182, torso: "wiry",
+  form: { name: "Eel-morph", species: "eel", height: 182, build: "wiry",
             parts: { head: "eel", covering: "eel", arms: "eel", lowerBody: "eel", tail: "eel", wings: "none" },
             desc: "Long, dark and slick." },
   relieve: {

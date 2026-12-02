@@ -34,11 +34,12 @@ function gearSweep(c) {   // after the body changed: what no longer fits comes o
     else { unequipGear(c, g.u); log(`*${prose(US.gearSlips(ITEMS[g.id].name))}*`); } if (c === state.player) c.deckSeen = deckIds(c); });
 }
 // ---- fx a lasting effect applies to the body
-const GROW_KEY = { bust: "breasts", belly: "belly", ass: "ass", cock: "cockLen", girth: "girthMult", balls: "ballMult" };
-function bodyFx(p, list, why) {
-  list.forEach(f => { const key = GROW_KEY[f.what];
+function bodyFx(p, list, why) {   // grow { what, n, max, min, which }: max / min read growValue (src/anatomy.js), in that number's own units
+  list.forEach(f => {
     switch (f.k) {
-      case "grow": if (key && f.n > 0 && f.max != null && (p.body[key] || 0) >= f.max) break; if (key && f.n < 0 && f.min != null && (p.body[key] || 0) <= f.min) break; growBody(p, f.what, f.n); break;
+      case "grow": { const v = growValue(p, f.what, f.which); if (f.n > 0 && f.max != null && v >= f.max) break; if (f.n < 0 && f.min != null && v <= f.min) break; growBody(p, f.what, f.n, false, f.which); break; }
+      case "organ": organFx(p, f); break;
+      case "color": setColor(p, f.what, f.value || pickOne(f.pick)); break;
       case "capacity": growHole(p, f.hole, f.n); break;
       case "corr": gainCorruption(f.n, "choice:" + why); break;
       case "libido": addLibido(f.n); break;

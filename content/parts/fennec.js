@@ -27,15 +27,15 @@ FS.genitals("fennec", {
   f: ["fennec pussy", "pussy", ["pussy", "female", "fennec"], `Your fennec pussy is a small, neat slit in pale fur, [vdepth] and [vloose].`],
   cards: ["Wink"]
 });
-// Alyssa's own (npc body field genitals: "fennec_vulpine_f"): placeholder desc for Writer.
-FS.part("genitals", "fennec_vulpine_f", { name: "vulpine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec", "vulpine", "pierced"],
+// Alyssa's own pussy type (her variant, content/variants/npcs.js): placeholder desc for Writer.
+FS.organ("pussy", "fennec_vulpine", { name: "vulpine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec", "vulpine", "pierced"],
   desc: `(placeholder) Your vulpine pussy is dark and puffy, [vdepth] and [vloose], with a little gold ring through it.`, cards: ["Wink"] });
 
 // Canine genitals set (used by the Gloryhole's "picky canine" outcome): sheath and knot, with balls. Same species numbers as the fennec parts.
-FS.part("genitals", "canine_m", { color: "red", name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
+FS.organ("cock", "canine", { color: "red", name: "canine cock", noun: "cock", species: "fennec", tags: ["cock", "male", "fennec"], cards: ["Wink"],
   desc: `[placeholder: a canine cock in a furred sheath, [cockadj], swelling at the knot, over balls the size of [ballobj]]`,
   tf: `[placeholder: your cock is a canine one now: sheath, knot and a heavy pair of balls]` });
-FS.part("genitals", "canine_f", { color: "red", name: "canine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec"], cards: ["Wink"],
+FS.organ("pussy", "canine", { color: "red", name: "canine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec"], cards: ["Wink"],
   desc: `[placeholder: a canine pussy in pale fur, [vdepth] and [vloose]]`,
   tf: `[placeholder: your pussy is a canine one now, furred and warm]` });
 
@@ -44,7 +44,7 @@ FS.species("fennec", {
   endow: {"cockLen":5,"vagDepth":5,"vagLoose":1},
   shape: {"girth":0.21,"ball":0.27,"flare":1.4,"flareName":"knot"},
   tfPriority: ["tail","head","covering","arms","lowerBody","wings","horns","genitals"],
-  form: { name: "Fennec-morph", species: "fennec", height: 158, torso: "lean",
+  form: { name: "Fennec-morph", species: "fennec", height: 158, build: "lean",
             parts: { head: "fennec", covering: "fennec", arms: "fennec", lowerBody: "fennec", tail: "fennec", wings: "none" },
             desc: "Small, quick and big-eared." },
   relieve: {

@@ -207,12 +207,12 @@ const iconsHtml = list => list.length ? `<div class="sticons">${list.map(x => `<
 // and Look / Smell / Compare (free: no time passes). NPC fields: desc, faction, level, look, smell, compare, height, build.
 const relWord = n => US.rel[n <= -30 ? 0 : n < -5 ? 1 : n < 10 ? 2 : n < 30 ? 3 : n < 60 ? 4 : 5];
 const repWord = n => US.repW[n <= -10 ? 0 : n < 0 ? 1 : n < 5 ? 2 : n < 15 ? 3 : n < 30 ? 4 : 5];
-function npcHeightCm(id) { const d = npcDef(id), b = npcBody(id); return b ? derive(b).heightCm : d.height || (FORMS[d.species] && FORMS[d.species].height) || 170; }
+function npcHeightCm(id) { const d = npcDef(id), b = npcBody(id); return b ? derive(b).heightCm : 170; }
 function compareLines(id) {
   const d = npcDef(id); if (d.compare) return prose(d.compare);
   const r = derive(state.player).heightCm / npcHeightCm(id);
   const h = r >= 3 ? US.cmp.palmThem : r >= 1.6 ? US.cmp.tower : r >= 1.15 ? US.cmp.taller : r > 0.87 ? US.cmp.even : r > 0.62 ? US.cmp.shorter : r > 0.34 ? US.cmp.towered : US.cmp.palmYou;
-  const b = npcBody(id), nb = d.build || (b && PARTS.torso[b.parts.torso] ? PARTS.torso[b.parts.torso].name : null), pb = PARTS.torso[state.player.parts.torso];
+  const b = npcBody(id), nb = b ? PARTS.torso[buildOf(b)].name : null, pb = PARTS.torso[buildOf(state.player)];
   let sz = ""; const nm = npcMods(id);   // size category and (unless explicit text is hidden) how you would fit each other: words only
   if (nm) { const me = modsOf(state.player); sz = " " + US.cmp.size(me.cat, nm.cat, SIZE_IDX[me.cat] - SIZE_IDX[nm.cat]);
     if (!settings.hideExplicit) {
@@ -254,7 +254,7 @@ function renderCombat() {
   const e = cb.enemy, me = cb.me, def = ENEMIES[cb.enemyId], L = def.lust;
   const lustInfo = L.max <= 0 ? `<div class="small">${US.foeLustImmune}${dbgView() ? " " + esc(L.note) : ""}</div>`   // trait notes and the attraction line: Debug view only
     : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + (!dbgView() ? "" : `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`);
-  const att = attractedTo(state.player, def.sex), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
+  const att = attractedTo(state.player, foeSexOf(cb.body)), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
   const pl = e.plan, big = pl && (pl.windup || pl.fire);
   $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${deckHasMental(me) || e.mental < e.mentalStart ? bar(US.foeMentalBar, e.mental, e.mentalStart, "f-mental") : ""}${orientInfo}${iconsHtml(statusIcons(e))}<div class="intent${big ? " big" : ""}">${US.next}: ${esc(planText(e))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
@@ -531,7 +531,7 @@ function wireDebug() {
   $("actions").querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => {
     const [k, v] = b.getAttribute("data-dbg").split(":"), p = state.player;
     if (k === "launcher") { devLauncher(); return; }
-    if (k === "form") { const f = FORMS[v], sex = sexOf(p); Object.keys(f.parts).forEach(s => setPart(p, s, f.parts[s])); setPart(p, "genitals", f.species + "_" + sex); setPart(p, "torso", f.torso); log(`*(debug) Body set to ${f.name}.*`); }
+    if (k === "form") devForm(v);
     else if (k === "lust") p.lust = clamp(p.lust + 20, 0, 99);
     else if (k === "corr") { p.corruption = clamp(p.corruption + 20, 0, 99); }
     else if (k === "mental") p.mental = clamp(p.mental - 20, 1, 100);
@@ -549,8 +549,8 @@ if (typeof window !== "undefined") {
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, deckIds, deriveDeck, deckRoll, deckBreak, deckSync, addGear, equipGear, unequipGear, setGearSkill, setProtect, cleanseCard, poolEntries, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
     useItem, itemUsable, noteDeckChanges, statusIcons, cardTags, cardTip, statBonus, mentalOf, leaveLock, slotLocked, lore, tipHtml, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, presentationScore, presentedPro, flee, canFlee, relieveWhy,
-    saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, syncChest,  checkEnds, checkCond, planText, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
-    DATA: { POOLS, TAGS, LORE, LORE_AKA, BASE_SPARE, SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BAND_BY_BUILD, RELIEVE, ENDOW_BASE, ENDOW_FLOORS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
+    saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, genderOf, runGoal, goalOf, organFx, cocksOf, cockOf, pussyOf, ballsOf, rowsOf, buildOf, partOf, growValue, bodyWords,  checkEnds, checkCond, planText, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
+    DATA: { POOLS, TAGS, LORE, LORE_AKA, BASE_SPARE, SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BUILD_RULES, BUILD_PRESETS, RELIEVE, ENDOW_BASE, ENDOW_FLOORS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;
 }
 

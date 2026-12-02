@@ -118,7 +118,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
 }
 function bodyFormLine(p) {   // BODY section: size word, build, and the single dominant species (origin if the body is still human)
   const d = derive(p), size = sizeOf(p).id;
-  const build = ((PARTS.torso[p.parts.torso] || {}).name || p.parts.torso).replace(/ build$/, "");
+  const build = buildName(p);
   const keys = Object.keys(d.species || {}).sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1));
   const top = keys[0], sp = (!top || top === "human" || !d.nonhuman) ? ((ORIGINS[p.origin] && ORIGINS[p.origin].label) || "human") : (SPECIES_LABEL[top] || top);
   return size + " \u00b7 " + build + " \u00b7 " + sp;

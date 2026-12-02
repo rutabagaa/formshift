@@ -4,8 +4,8 @@ FS.card("Swelling Draught", { tags: ["Potion"], replaces: "Strike", cd: 2, fx: [
 FS.card("Green Tonic", { tags: ["Potion"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 9 }], text: "Throw a potion: apply 9 lust. Cooldown 3." });
 FS.card("Big Jug", { tags: ["Potion"], tele: true, cd: 3, fx: [{ k: "lust", n: 22 }], text: "Throw a big jug: apply 22 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, prejudice: { orc: "hostile" },   // placeholder fit (cock area, inches) and prejudice
-    name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 34, reason: "none",
-    body: { form: "goblin", sex: "f", pro: "she", height: 144, coin: 14, numbers: { breasts: 8, ass: 8 } },
+    name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", hp: 34, reason: "none",
+    body: { form: "goblin", sex: "f", pro: "she", height: 144, frame: { ass: 8, hips: 8 }, organs: { breasts: 8 }, coin: 14 },
     tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "Pushy and very horny. She wants a breeding partner, and she isn't one for asking nicely." },
     desc: `A goblin pirate woman, short and very curvy, with green skin, gold hoops in her long ears, and a bandolier of little stoppered bottles slung across a chest that her open shirt does almost nothing to hold in. She looks you over the way a cook looks over a joint of meat, and licks her lips.`,
