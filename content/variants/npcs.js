@@ -16,3 +16,4 @@ FS.variant("alyssa", { base: "fennec", build: "soft", sex: "f", height: 94, size
 FS.variant("mudge", { base: "gnoll", build: "obese", sex: "m", height: 190, size: "large", frame: { ass: 10, stretchA: 0.36, stretchM: 0.24 }, organs: { cock: { girth: 1.68 } }, pro: "he", libido: 75, traits: ["stank", "pithair", "butthair", "slob"], bodyStats: { might: 25, will: 10, wit: -20, grace: -10, charm: -15 } });
 FS.variant("ren", { base: "human", sex: "f", race: "kitsune", height: 170, size: "average", build: "lean" }); // placeholder (faction stub)
 FS.variant("nokot", { base: "human", sex: "m", race: "ogre", height: 240, size: "huge", build: "stocky" }); // placeholder (faction stub)
+FS.variant("seal_man", { base: "seal", sex: "m", height: 165, size: "large", build: "fat", frame: { belly: 7, stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 8.5, girth: 2 } } }); // [proposal] Selki, beach seal-man

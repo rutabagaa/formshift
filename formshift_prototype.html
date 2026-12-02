@@ -3422,6 +3422,16 @@ FS.npc("rughar", { body: { variant: "rughar" }, desc: "A very big orc with a gol
     pro: "he", intro: `An orc, broad as a door, is leaning on a piling under the bridge with his arms folded and a gold ring glinting on one tusk. The front of his trousers bulges, heavy and obvious,[if flag:stolen_inches], and you've a fair idea whose inches some of that is[/if].`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["night"], cond: { flag: "met_size_orc" } }] });
+CUR_FILE = "content/npcs/seal_man.js";
+// Selki, the beach seal-man ([proposal]: name, the swimmer backstory, and the sunning habit are new canon). Event-only: no schedule, so he never shows on the sidebar.
+// He is met in p_seal_man (first meeting) and found again in p_seal_man_sun. The name comes out through learnName (seal_man_lie_first, seal_man_who).
+FS.npc("seal_man", { body: { variant: "seal_man" }, name: "Selki", unknownName: "Nude seal-man", pro: "he", level: 2,
+    desc: "A short, hefty-bellied seal-man who walks out of the sea as if he owned the shore, and who has never been embarrassed by anything.",
+    look: `[Npche] is a [npcsize] seal-man, short and very round, with a heavy, pale belly that sits out in front of him and a thick layer of blubber under silver-grey fur. The fur darkens to slate along his back and pales to cream under the jaw and all the way down that belly, which has a soft, comfortable hang to it. His whiskers are long and carefully kept, his eyes are large, dark, and unhurried, and he wears nothing at all and shows no sign of having thought about it. A thick, strong tail rests on the shingle behind him. Below his navel the fur parts over a soft slit, and when he catches you looking, he lets you look.[if femme] His own gaze is warm and frankly appreciative, and it does not hurry.[/if][if seal] He considers you the way one considers a cousin met unexpectedly at a ball: with interest, and some amusement.[/if][if smaller_than_npc] You have to tilt your head back to meet his eyes, and he waits patiently for you to finish.[/if][if bigger_than_npc] He has to tilt his head back to meet your eyes, and he does it with obvious pleasure.[/if][if stank] His nostrils flare once at your scent, and he is far too well mannered to remark on it.[/if]`,
+    smell: `He smells of cold salt and clean wet fur, with a faint warm musk underneath, like a shell that has been held in the sun.[if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    intro: `A plump seal-man is walking up out of the surf, entirely at his ease, water sheeting off a pale, heavy belly.`,
+    note: "Event-only beach seal-man. Courteous, amused, unembarrassed. A gentle top.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/tanuki_porter.js";
 // The tanuki porter at Nuki's resort (svc_room, t_porters). Placeholder numbers (cock AREA = length x girth in inches).
 FS.npc("tanuki_porter", { body: { variant: "tanuki_porter" }, name: "Tanuki Porter", note: "[placeholder] Small, plump and professional. Trusts nobody who looks like a monster.",
@@ -3614,6 +3624,21 @@ FS.dialogue("rughar", {
       wall: { say: `"Good wall." He nods at it, very serious. "Everybody puts it through. Little ones, big ones. I take a bit off the big ones." He grins. "More off the little ones. Every bit makes me bigger." Then he looks down at the front of you, measuring, and sniffs. [if cock]"Come back when it grows."[else]"Nothing there for me now. Shame."[/if]`, choices: [{ text: "Ask something else.", back: "hello" }] }
     } }
 });
+CUR_FILE = "content/enemies/beach_crab.js";
+// Perryn Beach: a crab. No TF and no lust (lust.max 0 makes it immune). Placeholder numbers; mechanics are Dev's.
+// DEV: no crab species or creature body exists; the body below is a human placeholder (it needs a creature body with no genitals), and its pronoun "it" is a placeholder too.
+FS.card("Crab Pinch", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }], text: "Deal 7 damage." });
+FS.card("Crab Shell Up", { replaces: "Guard", fx: [{ k: "block", n: 6 }], text: "Gain 6 block." });
+FS.enemy("beach_crab", { name: "Shore Crab", species: "human", archetype: "territorial crab", hp: 22, reason: "none",
+    body: { form: "human", sex: "m", pro: "it", height: 45, size: "tiny", coin: 4 },
+    tags: ["crab"], kinkTags: [], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 0, resist: 0, likes: [], dislikes: [], note: "A crab. Not interested." },
+    desc: `A big rust-red shore crab, broad as a dinner plate, sidles out from under a ledge of weed with one oversized claw held high like a challenge. Its eyes stand up on stalks and swivel to follow you, and it clicks its smaller claws together in a quick dry rattle that sounds very much like a warning.`,
+    mental: 10, weak: "hp", goal: "hp", moves: ["Crab Pinch", "Crab Shell Up"] });
+FS.scene("win_beach_crab", { npc: "beach_crab", text: `The crab goes over on its back, legs paddling the air, and then rights itself with a scuttle and a final dignified click before it backs away into the weed. The big claw it dropped lies on the stones, still twitching a little, and the meat in it looks very good indeed.`,
+    choices: [{ text: "Crack the claw for the meat", fx: [{ k: "item", id: "healing_ration" }] }, { text: "Leave it" }] });
+FS.scene("lose_beach_crab", { npc: "beach_crab", text: `You stumble on the wet stones, and the crab is on you at once, nipping at your [foot], snatching at your purse-string, and dragging a few coins out into the weed before it retreats, clicking in what sounds very like triumph.[if naked] You are left sitting on the shingle with nothing to cover the insult.[/if]`,
+    fx: [{ k: "coin", n: -3 }, { k: "mental", n: -2 }] });
 CUR_FILE = "content/enemies/cowgirl.js";
 // Cowgirl: a huge, doting farmgirl of Hollis Farm who wants to feed you until you're one of the herd (a converter: her milk turns you into a cowgirl, mid-fight and on a loss).
 // Beating one sets the flag beat_cowgirl, and from then on the Herd Bull (herd_bull.js) treats you as a threat.
@@ -3875,6 +3900,26 @@ FS.enemy("pig_pirate", { name: PIG_PIRATE_NAME, species: "pig", archetype: "pira
 
 FS.scene("win_pig_pirate", { text: `[placeholder: win scene, the pig pirate]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 15 }] }, { text: "Walk away" }] });
 FS.scene("lose_pig_pirate", { text: `[placeholder: loss scene, the pig pirate]`, fx: [{ k: "mental", n: -4 }, { k: "coin", n: -10 }] });
+CUR_FILE = "content/enemies/rat_mugger.js";
+// Perryn Beach: a ratfolk mugger. Polite, nervous, and quick. Placeholder numbers; mechanics are Dev's.
+FS.card("Rat Cosh Swing", { replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
+FS.card("Rat Dirty Grin", { replaces: "Flirt", fx: [{ k: "lust", n: 8 }], text: "Apply 8 lust." });
+FS.card("Rat Lunge", { tele: true, cd: 3, fx: [{ k: "dmg", n: 14 }], text: "Deal 14 damage. Wound up a turn ahead. Cooldown 3." });
+FS.enemy("rat_mugger", { name: "Rat Mugger", species: "rat", archetype: "nervous footpad", hp: 30, reason: "none",
+    body: { form: "rat", sex: "m", pro: "he", height: 150, coin: 14 },
+    tags: ["rat"], kinkTags: ["sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 30, resist: 0, likes: ["small"], dislikes: [], note: "Likes them small. Quick to lose his head over a kind word." },
+    desc: `A wiry, twitchy rat-man in a patched brown coat, with a big pair of ears, a nervous pink nose, and a thin knife he holds very carefully, as though he were afraid of dropping it. He talks fast, and he apologises as he goes, and his tail lashes the shingle behind him in quick little arcs.`,
+    mental: 20, weak: "lust", goal: "hp", moves: ["Rat Cosh Swing", "Rat Dirty Grin", "Rat Lunge"] });
+FS.scene("win_rat_mugger", { npc: "rat_mugger", text: `The rat-man sits down hard on the shingle with his knife skittering away and his hands up, ears flat. "All right, all right! I was only doing my job, which is a poor one." He holds up a little purse, sweating. "There. It is every coin I have, and it is yours. Please don't hit me again."[if much_smaller_than_npc] He looks up a very long way at you, and visibly swallows.[/if][if bigger_than_npc] You are so much larger than he is that his whiskers are shaking.[/if]`,
+    choices: [
+      { text: "Take his purse", fx: [{ k: "coin", n: 14 }] },
+      { text: "\"You can make it up to me another way.\"", cond: { hasCock: true, notBlocked: "cock" }, ifUnmet: "hide", fx: [{ k: "lust", n: -50 }], next: "win_rat_mugger_mouth" },
+      { text: "Walk away" }
+    ] });
+FS.scene("win_rat_mugger_mouth", { npc: "rat_mugger", text: `He blinks, then understands, and his whole face lights up. "Oh! Yes. Gladly. I am very good at this, I promise." He is on his knees before you can say another word, nimble fingers working you free, and his mouth is warm and eager and quick. He works your [cockadj] cock with a rat's fussy attention, tongue darting, and when you set a hand on his head, his ears flatten and he moans with it.[if balls] He cups your [ballsadj] balls in his other hand, as though weighing them, and rolls them gently.[/if][if much_smaller_than_npc] He has to stretch to manage it, and he does, with a great deal of enthusiasm.[/if] When you cum, he swallows, wipes his mouth on his sleeve, and beams up at you, visibly delighted. "Better than the purse," he says. "Honestly."` });
+FS.scene("lose_rat_mugger", { npc: "rat_mugger", text: `You go down on the shingle, and the rat-man is on you, quick and light, with his knee on your wrist and his small paws in your pockets. "Sorry," he says, "sorry, truly, it is only business," and he comes up with your purse and shakes it, apologising to it. [if bare_below]He glances at how little you have on below the waist, and his nose twitches. "Ah. Well. Nothing to take down there, is there. Not that I would be so rude as to look." He looks. His ears go pink, and he leaves in a hurry.[else]Then he hops up, doffs an imaginary cap, and scampers away along the wrack line with your coin jingling in his coat.[/if]`,
+    fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] });
 CUR_FILE = "content/enemies/seal_matron.js";
 // The Seal Matron: a huge, soft, slick seal-woman on a rock, a sea ambush (content/ship.js). A loss turns you toward the seal form (the source of the seal species). Placeholder text and numbers.
 FS.card("Blubber Bump", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 3 }], text: "Deal 8 damage. Gain 3 block." });
@@ -4346,6 +4391,84 @@ FS.event("p_agent", { r: "local", at: "perryn", area: "underdock", blurb: "A wel
       { text: "Sign", fx: [{ k: "corr", n: 8 }, { k: "coin", n: 30 }, { k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 5 }] },
       { text: "Decline" }
     ] });
+CUR_FILE = "content/events/perryn/p_beach_bottle.js";
+// Perryn Beach: a bottle with a letter, a potion, or a purse in it. Notes each have their own flavour (note_d is a small luck bump).
+FS.event("p_beach_bottle", { r: "local", at: "perryn", area: "beach", cooldown: 12, h: 1,
+    blurb: "A green bottle rolls in with the tide.", title: "A Message in a Bottle",
+    text: `A green glass bottle rides in on the last of a wave and rolls up the shingle to rest against your [foot], stoppered with wax and tarred cord. Something is inside it.`,
+    choices: [
+      { text: "Pull the cork", roll: [
+        { id: "potion_tonic", w: 3, text: `There is no note. The bottle holds a small measure of cold blue tonic, the sort a healer sells for settling a fever, still sealed against the salt.`, fx: [{ k: "item", id: "cooling_tonic" }] },
+        { id: "potion_salt", w: 2, text: `Inside, folded small, is a twist of paper with a pinch of grey salt in it, cold to the touch, and a thumbprint of tar on the paper.`, fx: [{ k: "item", id: "binding_salt" }] },
+        { id: "coins", w: 3, text: `A little stream of coin spills out into your palm, with two small pearls rolling after it, as if somebody had sent their savings to sea in the hope of finding a kind hand.`, fx: [{ k: "coin", n: 15 }] },
+        { id: "note_a", w: 1, text: `A single sheet, written in a neat hand that has gone brown at the edges: "Dearest Tamsin, I have written this letter eleven times and posted none of them. I am not a brave man, but I am putting this one in the sea, and the sea can be brave for me. I think of you whenever the lamps come on." There is no address, and the ink has run at the bottom.`, fx: [{ k: "mental", n: 2 }] },
+        { id: "note_b", w: 1, text: `A page torn from a copybook, with a drawing of a long-legged bird and a lopsided ship in blue crayon. Underneath, in painstaking capitals: "I AM SEVEN. IF YOU FIND THIS PLEASE WRITE BACK. I LIVE AT THE LIGHTHOUSE. I HAVE A CAT." You fold it carefully and tuck it away.`, fx: [{ k: "mental", n: 3 }] },
+        { id: "note_c", w: 1, text: `Scented paper, signed with a lipstick kiss: "To whoever is lucky enough to read this: I am lonely, and I live on a sunlit island with a very large bed and a very fine view, and I have been told I give excellent massages. Come ashore, and I promise you will not regret it. Bring a friend, if you like. Bring two." The postscript is a drawing of something that makes you blush right down to your [foot].`, fx: [{ k: "lust", n: 12 }] },
+        { id: "note_d", w: 1, text: `A salt-stained scrap, in a hurried, scratching hand: "If you are reading this, I am past help, but the treasure is not. Count three lamps from the south mole, and look beneath the third." There is nothing more. It is probably nothing, but you feel luckier for having it.`, fx: [{ k: "stat", s: "luck", n: 3 }] }
+      ] },
+      { text: "Leave it to the tide" }
+    ] });
+CUR_FILE = "content/events/perryn/p_beach_crab.js";
+// Perryn Beach: a crab guards a rock pool. A fight (no TF, no lust), a grace check to slip by, or leave.
+FS.event("p_beach_crab", { r: "local", at: "perryn", area: "beach", h: 1,
+    blurb: "A big crab is guarding a rock pool.", title: "Something in the Shallows",
+    text: `Among the rocks at the water's edge there is a pool the colour of green glass, with a small pale gleam at the bottom of it, and sitting on the lip like a toll collector is a crab as big as a dinner plate. It raises its great claw as you come near, and the stalks of its eyes lean toward you.`,
+    choices: [
+      { text: "Fight it", fx: [{ k: "combat", enemy: "beach_crab" }] },
+      { text: "Step around it carefully", check: { stat: "grace", dc: 45 },
+        pass: { text: `You slide along the far side of the pool on your toes, and the crab turns to follow but never quite catches up. The gleam at the bottom is a small pearl, and the crab is left to resent you from its rock.`, fx: [{ k: "coin", n: 6 }], xp: 3 },
+        fail: { text: `Your [foot] skids on the weed, and the crab takes the chance to give it a sharp, businesslike pinch before it retreats to its ledge. The pearl, if there is one, stays where it is.`, fx: [{ k: "mental", n: -2 }] } },
+      { text: "Leave" }
+    ] });
+CUR_FILE = "content/events/perryn/p_beach_dip.js";
+// Perryn Beach: a quiet swim. Small Mental recovery and XP.
+FS.event("p_beach_dip", { r: "local", at: "perryn", area: "beach", weather: ["clear", "overcast"], h: 2,
+    blurb: "The water is clear and quiet today.", title: "A Calming Dip",
+    text: `The sea is [pick]glass-calm[|]clear and green and barely moving[/pick] this morning, and the foam at the edge of the shingle is hardly more than a lace of bubbles. There is nobody else on the beach at all.[if slow] You were never built for the shore, and you feel the water calling you.[/if][if winged] Your [wings] lift a little at the thought of it, and settle again.[/if]`,
+    choices: [
+      { text: "Wade in and float", fx: [{ k: "mental", n: 12 }, { k: "lust", n: -10 }, { k: "xp", n: 4, key: "beach_dip", why: "a quiet moment in the sea" }],
+        next: "beach_dip_float" },
+      { text: "Paddle about in the shallows", fx: [{ k: "mental", n: 6 }] , next: "beach_dip_paddle" },
+      { text: "Leave" }
+    ] });
+FS.scene("beach_dip_float", { text: `You wade out until the water takes your weight, and lie back, and let it hold you.[if naked] The cool of it moves over every part of you, and nothing at all is in the way.[/if][if furred] Your [covering] sleeks flat and heavy, and drifts about you like weed.[/if][if tailed] Your [tail] trails behind you, loose and weightless.[/if] Overhead, a gull turns lazily on the wind. You stay there, with your head tipped back and the world gone muffled and slow, until the knots in your head have all quietly come undone.` });
+FS.scene("beach_dip_paddle", { text: `You paddle about in the shallows with the water to your knees, turning over pebbles and watching small crabs scurry sideways out of your way. It is not much, but it is warm, and nobody wants anything from you, and by the time you wade back out your shoulders have come down from around your ears.` });
+CUR_FILE = "content/events/perryn/p_beach_mugger.js";
+// Perryn Beach: a polite mugging. Pay him, talk him down (charm), buy him off with a lewd favour (optional, size-aware), or fight (rat_mugger).
+FS.event("p_beach_mugger", { r: "local", at: "perryn", area: "beach", time: ["afternoon", "evening"], npc: "rat_mugger", h: 1,
+    blurb: "A rat-man steps out from behind a boat.", title: "A Polite Mugging",
+    text: `A rat-man steps out from behind an upturned fishing boat with a thin knife in one hand and a cap in the other, and it takes you a moment to notice that the cap is held out for coins. "Good afternoon," he says, and the words come out rather fast. "I am so sorry to trouble you. I am collecting a small donation for the Beach Preservation Society. It is voluntary, in a sense. Ten coin would do."[if smaller_than_npc] He glances up at you and adds, quickly, "Eight, to a person of your standing."[/if]`,
+    choices: [
+      { text: "Pay him (10 coin)", cond: { coinGte: 10 }, why: "You haven't the coin.", fx: [{ k: "coin", n: -10 }], next: "rat_mugger_paid" },
+      { text: "\"I'll make it worth your while instead.\"", cond: { notBlocked: "relieve" }, ifUnmet: "hide", next: "rat_mugger_payoff" },
+      { text: "\"Put that away. We both know you won't use it.\"", check: { stat: "charm", dc: 60 },
+        pass: { text: `He looks at the knife, then at you, and his shoulders slump. "No, I wouldn't, would I." He tucks it away with a shamefaced smile. "I am not very good at this. Have a pleasant afternoon." He hurries off with his tail low, and you hear him muttering all the way up the beach.`, xp: 5 },
+        fail: { text: `He bristles, deeply wounded, and the knife comes back up, shaking a little. "That is quite rude, you know. I have feelings. The price is twenty now."`, next: "rat_mugger_double" } },
+      { text: "Fight him", fx: [{ k: "combat", enemy: "rat_mugger" }] }
+    ] });
+
+FS.scene("rat_mugger_paid", { npc: "rat_mugger", text: `He counts the coins twice, bobs a little bow, and tips you his cap. "Thank you, thank you. The Society is grateful, and so am I. Do mind the third plank on the quay, it is loose." He is gone around the boat before you can ask whether the Society exists.` });
+
+FS.scene("rat_mugger_double", { npc: "rat_mugger", text: `He holds out the cap again, ears flat, and waits with an expression of great and wounded dignity.`,
+    choices: [
+      { text: "Pay him (20 coin)", cond: { coinGte: 20 }, why: "You haven't the coin.", fx: [{ k: "coin", n: -20 }], next: "rat_mugger_paid" },
+      { text: "Fight him", fx: [{ k: "combat", enemy: "rat_mugger" }] }
+    ] });
+
+FS.scene("rat_mugger_payoff", { npc: "rat_mugger", text: `His whiskers go still. "I beg your pardon?" Then he understands, and his ears swing forward, and the knife goes quietly back into his coat. "Well. That is a much better offer than ten coin. I am entirely at your disposal. Tell me how you would like it, and I shall do my best."[if smaller_than_npc] He looks you over from top to bottom, and swallows.[/if]`,
+    choices: [
+      { text: "Let him use his mouth", fx: [{ k: "lust", n: -40 }], next: "rat_mugger_mouth" },
+      { text: "\"Use my rear.\"", cond: { notBlocked: "relieve", fits: "ass" }, ifUnmet: "hide", fx: [{ k: "lust", n: -60 }], next: "rat_mugger_ass" },
+      { text: "\"Use my rear. It will be a stretch.\"", cond: { notBlocked: "relieve", fitsStretch: "ass", tooBig: "ass" }, ifUnmet: "hide", fx: [{ k: "stretch", n: 2, hole: "ass" }, { k: "lust", n: -60 }], next: "rat_mugger_ass" },
+      { text: "\"I do not think you will fit. Find another way.\"", cond: { notBlocked: "relieve", tooBig: "ass" }, ifUnmet: "hide", fx: [{ k: "lust", n: -30 }], next: "rat_mugger_wontfit" },
+      { text: "\"On second thought, here is ten coin.\"", cond: { coinGte: 10 }, ifUnmet: "hide", fx: [{ k: "coin", n: -10 }], next: "rat_mugger_paid" }
+    ] });
+
+FS.scene("rat_mugger_mouth", { npc: "rat_mugger", text: `He is on his knees at once, fussy and eager, and his nimble paws work you out of whatever is in the way. His mouth is small and hot and very quick; he works at you with a rat's single-minded attention, tongue darting, nose twitching, tail thumping the shingle behind him in time. [if cock]Your [cockadj] cock fills his mouth, and he takes all he can and pumps the rest with his fist.[else][if pussy]He parts your [pussy] with careful paws and goes at it with enthusiasm, whiskers brushing your thighs.[else]He finds the places you like and works them with unexpected skill.[/if][/if] When you cum, he makes a muffled, delighted noise, and keeps going until you push him gently off. "I will put this down as paid in full," he says, hoarse and glowing.` });
+
+FS.scene("rat_mugger_ass", { npc: "rat_mugger", text: `He is very careful, and very polite about it, and asks twice if you are ready before he does anything at all. His cock is a slim, quick thing, pink and eager, and it slides in with only a little persuasion.[if toobig:ass] He is somewhat more than you were built for after all, and he stops, nose twitching, and then goes on in short, shallow pushes until you open for him, stretched.[else] He fits you comfortably, [aloose], and he lets out a high, delighted squeak.[/if][if tailed] He keeps well clear of your [tail], and apologises to it.[/if] He thrusts in quick little bursts, clutching your hips with both paws, and when he cums it is with a shudder and a stammered apology. "Sorry! So sorry. That was very quick." He pats your back, flushed to the tips of his ears, and tucks his cap under his arm. "We are square."` }); // lint-ok: paws
+
+FS.scene("rat_mugger_wontfit", { npc: "rat_mugger", text: `He looks, and looks again, and winces. "Ah. I see. No, I would not like to be responsible for that." He is not dismayed, only thoughtful, and a moment later his small paws are at your hips and his mouth is on you instead, thorough and enthusiastic, until you cum. Then he sits back, dabs his whiskers, and strokes himself off beside you, quick and apologetic, with a little squeak at the end. "Will that do?"` });
 CUR_FILE = "content/events/perryn/p_brand.js";
 // events that only appear while you carry a particular curse (curses are conditions: they change which cards you are dealt)
 FS.event("p_brand", { r: "local", at: "perryn", area: "southern_docks", cond: { curse: "Demon's Brand" }, blurb: "A sailor is staring at your brand.", title: "A Sailor Sees the Brand", h: 1, text: `A sailor on a stack of crates has stopped mid-sandwich and is staring openly at your brand, the way you'd stare at a snake on the dinner table. A couple of his mates nudge each other and look too.`,
@@ -4464,6 +4587,70 @@ CUR_FILE = "content/events/perryn/p_nets.js";
 // The seal-woman here is Marrow, forewoman of the Fishery (content/npcs/marrow.js).
 FS.event("p_nets", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 5, to: 9 }, blurb: "Crews haul in the nets.", title: "Nets at Dawn", h: 2, text: `In the grey light before sunrise, the fishing crews are hauling in their nets along the docks, hand over hand, heavy and dripping and glittering with the night's catch. A broad seal-woman at the end of the line spots you standing about and jerks her head at the rope. "You've got hands, haven't you?"`,
     choices: [{ text: "Lend a hand", check: { stat: "might", dc: 60 }, pass: { text: `You grab hold and pull with the rest of them, and between you, the net comes up heaving with fish. Once it's all landed, the seal-woman presses a few damp coins into your palm. "Not bad, for a landlubber."`, fx: [{ k: "coin", n: 8 }, { k: "affection", npc: "marrow", n: 3 }, { k: "rep", f: "freeholders", n: 2 }] }, fail: { text: `You grab hold and pull, but mostly you end up in the way - stepping on the net, tangling your feet, and at one point nearly going in after the fish. The seal-woman sighs and takes the rope back off you. "Go on. Shoo."` } }, { text: "Leave them to it" }] });
+CUR_FILE = "content/events/perryn/p_orgy_mess.js";
+// [proposal] Perryn Beach: the leavings of a party nobody admits to. Loot is a luck check; crossing the mess is a grace check, and a slip rolls corruption, a disease (placeholder) or 1-3 truly random TFs.
+// DEV: no { k: "tf", form: "random" } or random-part fx exists. The pool below is built at load time from live PARTS, ORGANS and BUILD_PRESETS (every visible slot x every part in it, every cock/pussy type as add/remove/type, balls and breasts add/remove, and extreme grow steps). A real engine fx would replace BEACH_TF. Organ type/remove/add can no-op if the body already lacks or already has that organ; a "set or add" op would land more reliably.
+// DEV: the disease is a placeholder (flag beach_sickness, small lust / mental hit). Please look at TiTS's SSTDs for a real system.
+// DEV: no item-sell mechanic exists, so the jewellery pays out as coin at once.
+var BEACH_TF;
+(function () {
+  const parts = [], organs = [], grows = [];
+  const always = ["head", "covering", "arms", "lowerBody"];
+  ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"].forEach(slot => {
+    Object.keys(PARTS[slot] || {}).forEach(id => {
+      if (id === "none" && always.includes(slot)) return;
+      parts.push({ id: "beachtf_" + slot + "_" + id, w: 1, reason: "contagious", fx: [{ k: "tfPart", slot, id }] });
+    });
+  });
+  Object.keys(BUILD_PRESETS || {}).forEach(id => {
+    parts.push({ id: "beachtf_torso_" + id, w: 1, reason: "contagious", fx: [{ k: "tfPart", slot: "torso", id }] });
+  });
+  Object.keys((ORGANS && ORGANS.cock) || {}).forEach(type => {
+    organs.push({ id: "beachtf_addcock_" + type, w: 1, reason: "contagious", fx: [{ k: "organ", op: "add", what: "cock", type }] });
+    organs.push({ id: "beachtf_typecock_" + type, w: 1, reason: "contagious", fx: [{ k: "organ", op: "type", what: "cock", type }] });
+  });
+  Object.keys((ORGANS && ORGANS.pussy) || {}).forEach(type => {
+    organs.push({ id: "beachtf_addpussy_" + type, w: 1, reason: "contagious", fx: [{ k: "organ", op: "add", what: "pussy", type }] });
+    organs.push({ id: "beachtf_typepussy_" + type, w: 1, reason: "contagious", fx: [{ k: "organ", op: "type", what: "pussy", type }] });
+  });
+  organs.push({ id: "beachtf_removecock", w: 2, reason: "contagious", fx: [{ k: "organ", op: "remove", what: "cock" }] });
+  organs.push({ id: "beachtf_removepussy", w: 2, reason: "contagious", fx: [{ k: "organ", op: "remove", what: "pussy" }] });
+  organs.push({ id: "beachtf_addballs", w: 2, reason: "contagious", fx: [{ k: "organ", op: "add", what: "balls" }] });
+  organs.push({ id: "beachtf_removeballs", w: 2, reason: "contagious", fx: [{ k: "organ", op: "remove", what: "balls" }] });
+  organs.push({ id: "beachtf_addbreasts", w: 2, reason: "contagious", fx: [{ k: "organ", op: "add", what: "breasts", size: 3 }] });
+  organs.push({ id: "beachtf_removebreasts", w: 2, reason: "contagious", fx: [{ k: "organ", op: "remove", what: "breasts" }] });
+  [
+    ["cock", 2], ["cock", -2], ["girth", 2], ["balls", 2], ["bust", 2], ["bust", -2],
+    ["belly", 2], ["ass", 2], ["hips", 2], ["pussy", 2], ["weight", 2], ["height", 2], ["height", -2]
+  ].forEach(([what, n], i) => {
+    grows.push({ id: "beachtf_grow_" + what + (n < 0 ? "_down" : "") + "_" + i, w: 1, reason: "contagious", fx: [{ k: "grow", what, n }] });
+  });
+  // Balanced categories so a gendered change is about as likely as a part swap, and a size swing is not rare.
+  BEACH_TF = { k: "roll", list: [
+    { id: "beachtf_cat_part", w: 3, reason: "contagious", fx: [{ k: "roll", list: parts }] },
+    { id: "beachtf_cat_organ", w: 3, reason: "contagious", fx: [{ k: "roll", list: organs }] },
+    { id: "beachtf_cat_grow", w: 2, reason: "contagious", fx: [{ k: "roll", list: grows }] }
+  ] };
+})();
+FS.event("p_orgy_mess", { r: "local", at: "perryn", area: "beach", warn: "tf", h: 1,
+    blurb: "Trampled sand, torn cloth, and a tide of mess.", title: "The Morning After",
+    text: `Someone had a very good night here. The sand above the tideline is trampled flat in a wide ring, with [pick]three rumpled blankets and a split wine skin[|]a heap of cushions gone damp with dew and a string of paper lanterns burnt down to their wires[/pick] in the middle of it, and a great many [pick]cups[|]discarded shirts[|]single stockings[/pick] scattered around as though a gale had gone through a wedding. Between them, glistening in the early light, are wide, wet patches of the other thing the night left behind, and the whole beach smells faintly sweet and thoroughly spent.[if stank] Even you notice it, which is saying something.[/if] Here and there, something small and bright glints in the muck.`,
+    choices: [
+      { text: "Pick through the leavings for anything worth taking", check: { stat: "luck", dc: 50 },
+        pass: { text: `Under a blanket, among the damp cushions, your fingers close on [pick]a small gold ring with a tiny red stone[|]a loop of gold earring, one pearl still hanging from it[/pick], and a few coins fallen between the folds. A pawnbroker on the quay would give you a fair price for the jewellery without asking where it came from.`, fx: [{ k: "coin", n: 18 }], xp: 4 },
+        fail: { text: `You turn over every cushion and sift the sand through your fingers, and find nothing but sand, a button, and a peeled grape.` } },
+      { text: "Pick your way across the mess", check: { stat: "grace", dc: 55 },
+        pass: { text: `You cross the ring light and quick, choosing every footfall, and come out the far side with clean [feet] and a dropped coin you noticed on the way.`, fx: [{ k: "coin", n: 3 }], xp: 3 },
+        fail: { text: `Halfway across, you put a [foot] down in exactly the wrong place. It is warm, and it is slick, and it clings.`,
+          fx: [{ k: "roll", list: [
+            { id: "corrupt", w: 4, text: `It sticks to you, and a slow, warm flush climbs through you, and the thing that frightens you is how much you do not mind it. {{Corruption}} sits a little deeper in you afterward, like a coin in a pocket.`, fx: [{ k: "corr", n: 3 }] },
+            { id: "sickness", w: 3, text: `By noon you are itching in places you will not name, flushed hot and clammy with a low fever, and you spend the afternoon being very careful about where you sit.`, fx: [{ k: "lust", n: 10 }, { k: "mental", n: -4 }, { k: "flag", f: "beach_sickness" }] },
+            { id: "tf_one", w: 3, reason: "contagious", text: `A warmth starts somewhere you cannot place, then rearranges you, and when it fades you are not quite as you were.`, fx: [BEACH_TF] },
+            { id: "tf_two", w: 2, reason: "contagious", text: `The mess clings, and a strange heat moves through you in two long waves; each one leaves a change behind.`, fx: [BEACH_TF, BEACH_TF] },
+            { id: "tf_three", w: 1, reason: "contagious", text: `The warmth pours through the whole of you in three long surges, and each one leaves you slightly different than the last.`, fx: [BEACH_TF, BEACH_TF, BEACH_TF] }
+          ] }] } },
+      { text: "Walk around it" }
+    ] });
 CUR_FILE = "content/events/perryn/p_poster.js";
 // The Crown's wanted poster: a fixed card in Crown ports (CROWN_PORTS) while you're wanted, i.e. your body has a Crown bounty AND still looks like the form on the poster
 // (c.wantedAs.crown). Change enough (a TF, a swap) and the poster stops being you. Placeholder: Writer fills it in.
@@ -4490,6 +4677,98 @@ CUR_FILE = "content/events/perryn/p_rumour_tsuzumi.js";
 FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "southern_docks", cond: { notFlag: "found_tsuzumi" }, blurb: "Two sailors argue about an island.", title: "Sailors' Gossip", h: 1,
     text: `A pair of sailors are lounging on the crates by the water, comparing notes on the best places to drink, and it isn't long before one of them brings up an island a few miles out east. "Casino, proper beds, food brought right to you - best hospitality you'll find out here," he says, then pulls a face. "Bit weird, mind. The folk there." His friend nods along like that settles it; when you ask, they point you the right way easily enough.`,
     fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }] });
+CUR_FILE = "content/events/perryn/p_seal_man.js";
+// [proposal] Selki, the beach seal-man (Zaguan-style: composed, courteous, unbothered by nudity). First meeting; femme-presenting players are propositioned, everyone else gets a friendly hello.
+// Event-level fx sets met_seal_man, so whatever you do he can be found sunning himself later (p_seal_man_sun). The shared sex scenes live here and are reused by id from p_seal_man_sun.
+// The name is learned in seal_man_lie_first or seal_man_who (learnName). Every sex choice checks fits / fitsStretch / tooBig with the scene NPC and offers a fallback and a refusal.
+FS.event("p_seal_man", { r: "local", at: "perryn", area: "beach", cond: { notFlag: "met_seal_man" }, time: ["morning", "afternoon"], npc: "seal_man", h: 1,
+    blurb: "A seal-man is walking up out of the surf.", title: "Out of the Surf",
+    fx: [{ k: "flag", f: "met_seal_man" }],
+    text: `The shingle is quiet until the water breaks; a broad grey head rises out of the surf, then shoulders, then the rest of him, and a seal-man wades up the beach with the sea running off him in sheets. He is wearing nothing at all, and he is entirely at ease about it: [pick]he walks as though the beach were a drawing room and the tide a servant who had just shown him in[|]he stops to wring out his whiskers, one side and then the other, in no hurry whatsoever[/pick]. He is [npcsize] and very round, silver-grey, dark with wet along the back, and pale down a heavy, comfortable belly, and he does not trouble to turn away from you.[if femme] His eyes find you, and stay, and travel down and back up again with the unembarrassed pleasure of a man admiring a view. "Good morning," he says. "I find I am very taken with you, and I dislike wasting a feeling. Would you care to lie down with me? There is a dry, warm patch behind the rocks, and nobody comes there."[if naked] He gives a small, approving nod at how little you are wearing.[/if][if tailed] His glance rests on your [tail] a moment longer than politeness requires.[/if][else] He gives you a courteous nod, as one does to a neighbour. "Good morning. Forgive the state of me; the water was too good to leave my clothes on for." He wrings out a whisker. "I swim in most mornings, and I lie on the rocks in the afternoons when the sun is out. You will find me there, if you ever want company."[/if]`,
+    choices: [
+      { text: "\"Yes. Lead the way.\"", cond: { tag: "femme" }, ifUnmet: "hide", next: "seal_man_lie_first" },
+      { text: "\"You are very forward.\"", cond: { tag: "femme" }, ifUnmet: "hide", next: "seal_man_forward" },
+      { text: "\"Not today, thank you.\"", cond: { tag: "femme" }, ifUnmet: "hide", next: "seal_man_decline" },
+      { text: "\"Good morning. Don't mind me.\"", cond: { anyOf: [{ tag: "masc" }, { tag: "andro" }] }, ifUnmet: "hide", next: "seal_man_hello" },
+      { text: "Leave" }
+    ] });
+
+FS.scene("seal_man_forward", { npc: "seal_man", text: `He laughs, low and easy, and spreads his hands as if to show that he has nothing hidden about him, which is plainly true. "Forward is the only direction I have ever found worth the trouble. I would sooner ask and be told no than spend a week wondering." His tail sweeps the shingle once, slowly. "The offer stands, and it will keep."`,
+    choices: [
+      { text: "\"All right. I am curious.\"", next: "seal_man_lie_first" },
+      { text: "\"Another time, perhaps.\"", next: "seal_man_decline" },
+      { text: "Leave" }
+    ] });
+
+FS.scene("seal_man_decline", { npc: "seal_man", text: `[if named][Npcname][else]The seal-man[/if] inclines his head with perfect grace, and nothing in his face falls or sours. "Then the morning is still a good one, and I am glad to have met you." He turns toward the flat grey rocks at the far end of the beach and stretches, unselfconscious, his heavy belly catching the light. "I will be there on the clear afternoons, with the sun on my back. Come and sit, if you like. Sitting is also very pleasant."` });
+
+FS.scene("seal_man_hello", { npc: "seal_man", text: `"Not at all," he says, and means it. He sits down on a flat stone, entirely unhurried, and the two of you talk for a little while about the tide, the weather, and which of the Port Town cooks is honest about the age of her fish. He is good company: attentive, dry, and never once awkward about the fact that he is naked. When he stands to go, he shakes your [hand] with a firm, damp grip. "The rocks past the point are warm after noon. I am on them most clear afternoons, should you want company."`,
+    fx: [{ k: "xp", n: 3, key: "seal_man_hello", why: "made friends with a seal-man" }] });
+
+// The shared choices, used by seal_man_lie_first and seal_man_lie.
+const SEALMAN_SEX = [
+  { text: "\"Take me.\"", cond: { hasPussy: true, notBlocked: "pussy", fits: "vag" }, ifUnmet: "hide", fx: [{ k: "lust", n: -80 }, { k: "flag", f: "seal_man_had" }, { k: "xp", n: 5, key: "seal_man_first", why: "accepted a seal-man's invitation" }], next: "seal_man_take_vag" },
+  { text: "\"Take me. It will be a stretch.\"", cond: { hasPussy: true, notBlocked: "pussy", fitsStretch: "vag", tooBig: "vag" }, ifUnmet: "hide", fx: [{ k: "stretch", n: 2, hole: "vag" }, { k: "lust", n: -80 }, { k: "flag", f: "seal_man_had" }, { k: "xp", n: 5, key: "seal_man_first", why: "accepted a seal-man's invitation" }], next: "seal_man_take_vag" },
+  { text: "\"Use my rear.\"", cond: { notBlocked: "relieve", fits: "ass" }, ifUnmet: "hide", fx: [{ k: "lust", n: -80 }, { k: "flag", f: "seal_man_had" }, { k: "xp", n: 5, key: "seal_man_first", why: "accepted a seal-man's invitation" }], next: "seal_man_take_ass" },
+  { text: "\"Use my rear. It will be a stretch.\"", cond: { notBlocked: "relieve", fitsStretch: "ass", tooBig: "ass" }, ifUnmet: "hide", fx: [{ k: "stretch", n: 2, hole: "ass" }, { k: "lust", n: -80 }, { k: "flag", f: "seal_man_had" }, { k: "xp", n: 5, key: "seal_man_first", why: "accepted a seal-man's invitation" }], next: "seal_man_take_ass" },
+  { text: "\"Let me taste you.\"", cond: { notBlocked: "relieve", fits: "mouth" }, ifUnmet: "hide", fx: [{ k: "lust", n: -60 }, { k: "flag", f: "seal_man_had" }], next: "seal_man_mouth" },
+  { text: "\"I want you, but I do not think I can take all of you. Find another way.\"", cond: { allOf: [{ tooBig: "ass" }, { anyOf: [{ hasPussy: false }, { tooBig: "vag" }] }] }, ifUnmet: "hide", fx: [{ k: "lust", n: -60 }, { k: "flag", f: "seal_man_had" }], next: "seal_man_wont_fit" },
+  { text: "\"On second thought, not today.\"", next: "seal_man_refuse" }
+];
+
+FS.scene("seal_man_lie_first", { npc: "seal_man", fx: [{ k: "learnName", npc: "seal_man" }],
+    text: `He leads you around the shoulder of the cliff to a hollow between two warm rocks, floored with dry sand and out of sight of the town, and spreads himself down on it as if it were his own bed. "Selki," he says, and offers you his hand as though you had just been introduced at a dinner. "You may use it, if you need something to call." He looks up at you from the sand, calm and patient, with the sun on his whiskers. "Tell me what you would like. I would like it to be what you want."[if bare_below] He does not remark on how little you have on below the waist, but his eyes make a quiet, contented survey of it.[/if]`,
+    choices: SEALMAN_SEX });
+
+FS.scene("seal_man_lie", { npc: "seal_man",
+    text: `[Npcname] makes room for you on the warm stone, and the two of you lie there a while in the sun, shoulder to shoulder, listening to the water. After a time he turns his head and looks at you, slow and warm and plain. "Well," he says. "What would you like?"[if bare_below] His eyes rest on how little you are wearing below the waist, and he smiles, contentedly.[/if]`,
+    choices: SEALMAN_SEX });
+
+FS.scene("seal_man_take_vag", { npc: "seal_man", text: `He rolls over you with slow, deliberate grace, his heavy belly settling warm against you like the tide coming in, and the slit below his navel has already parted; his cock slides out slick and warm, [npccockadj] and [npcgirthadj], and finds your [pussy].[if toobig:vag] It is more than you were built for, and he feels it at once and stops, then goes on in small, patient pushes, until you give and take him, stretched wide and gasping, [vdepth] and then deeper.[else] It slides in with a long, slow stroke, and you take all of it, [vloose], and he groans against your neck.[/if][if smaller_than_npc] He is a great warm weight above you, and he gathers you in his arms as though you were made to fit there.[/if][if bigger_than_npc] You have more of the frame than he does; he looks up at you, delighted, and lets you set the pace with your [legs] locked around him.[/if][if balls] Your [ballcount] [ballsadj] balls, the size of [ballobj], are tucked warm between you, and his belly presses them every time he moves.[/if] His rhythm is unhurried, each thrust a long rolling wave that builds and builds until you are shaking under him. When he cums, it is with a soft, shuddering breath and his whole length held deep inside you, and he stays there, panting slow, with the sea whispering on the other side of the rocks. "Thank you," he murmurs. "That was a gift."` });
+
+FS.scene("seal_man_take_ass", { npc: "seal_man", text: `"Steady," he says, and turns you gently, and runs one warm broad hand down your spine as he settles behind you. His cock slides out of its slit, slick and heavy, [npccockadj] and [npcgirthadj], and he presses it to your [ass] with a patience that feels almost like courtesy.[if toobig:ass] It is far more than you were built to take, and you both know it; he goes in by slow, small degrees, stopping whenever you breathe in sharply, until your body gives and he is seated inside you, filling you, [aloose].[else] It goes in with one long, steady push, [aloose], and he lets out a breath that is half a laugh.[/if][if smaller_than_npc] He is so much the larger that he can fold himself over you like a blanket, one hand braced beside your head.[/if][if bigger_than_npc] He has to climb a little to manage it, and laughs into your shoulder when his knee slips on the sand.[/if][if tailed] Your [tail] is held aside, out of the way, by a careful hand.[/if][if balls] His belly rocks your [ballsadj] balls against the sand with every thrust, and the friction is its own slow pleasure.[/if] He takes you in long, unhurried strokes, until your fingers dig into the stone, and when he cums it is with his brow pressed between your shoulders and a low, grateful sound. He holds you until you have both stopped shaking.` });
+
+FS.scene("seal_man_mouth", { npc: "seal_man", text: `He lies back on the warm stone and lets you settle between his knees, and the slit below his navel has already opened; his cock slides out to meet you, [npccockadj], [npcgirthadj], and tasting of clean salt and warm skin.[if toobig:mouth] There is a good deal more of him than your mouth can hold, and he never pushes; he strokes your head and tells you to take only as much as you like, and you work the rest with your [hands].[else] You take him in, and your [mouthadj] mouth is just equal to it, and he sighs and lets his head fall back.[/if][if smaller_than_npc] He is a long way up from where you are, and one broad hand cups the back of your head, very lightly.[/if] He is patient, and quiet, and he tells you when you are doing well. When he cums, he does it with a rumbling groan and a hand that does not tighten at all, and you swallow what you can.` });
+
+FS.scene("seal_man_wont_fit", { npc: "seal_man", text: `He looks at you, then at himself, and understands without a word. "Never mind," he says, with no disappointment at all. "I would not hurt you for the world." He draws you down beside him instead, and his hands are warm and thorough and entirely patient, and his mouth is better still; he takes his time with you, and when you cum, he looks quietly delighted about it. Afterward he strokes himself off against your hip, easy and unashamed, and cums with a long contented sigh into the warm sand.` });
+
+FS.scene("seal_man_refuse", { npc: "seal_man", text: `"Of course," he says, at once, and without the faintest trace of reproach. He sits up, brushes sand from his chest, and smiles. "A thing is only worth having if it is wanted, and you have been gracious to ask yourself the question. Stay and lie in the sun with me, if you like. It is a very good sun."` });
+CUR_FILE = "content/events/perryn/p_seal_man_sun.js";
+// [proposal] Selki sunning himself: the repeatable follow-up to p_seal_man (any outcome of that meeting sets met_seal_man). An event, not a sidebar NPC.
+// Sex scenes are shared with p_seal_man (seal_man_lie_first / seal_man_lie, SEALMAN_SEX). The trade is a PLACEHOLDER (DEV: trade system).
+FS.event("p_seal_man_sun", { r: "local", at: "perryn", area: "beach", cond: { flag: "met_seal_man" }, time: ["morning", "afternoon"], weather: ["clear"], cooldown: 10, npc: "seal_man", h: 1,
+    blurb: "A seal-man is sunning himself on a rock.", title: "Sunning on the Shore",
+    text: `[if named][Npcname][else]The seal-man[/if] is stretched out on a flat grey rock above the tideline, [pick]one arm folded behind his head and the other resting on his heavy belly[|]his pale belly risen in the sun, his tail trailing in a tide pool and his whiskers lifting in the breeze[/pick]. He is nude, and wholly at ease about it, and when your shadow falls across him he opens one dark eye and smiles without sitting up. "Ah," he says. "[pick]Good company, at last[|]The day improves[/pick]."`,
+    choices: [
+      { text: "Lie down beside him", cond: { notNamed: "seal_man" }, ifUnmet: "hide", next: "seal_man_lie_first" },
+      { text: "Lie down beside him", cond: { named: "seal_man" }, ifUnmet: "hide", next: "seal_man_lie" },
+      { text: "\"Tell me about yourself.\"", next: "seal_man_ask" },
+      { text: "\"Do you have anything to trade?\"", next: "seal_man_trade" },
+      { text: "Leave" }
+    ] });
+
+FS.scene("seal_man_ask", { npc: "seal_man", text: `He turns his head on the warm stone and looks at you with that calm, amused attention of his, as if he had been waiting for the question and was pleased it had been put to him.`,
+    choices: [
+      { text: "\"Who are you, exactly?\"", cond: { notNamed: "seal_man" }, ifUnmet: "hide", next: "seal_man_who" },
+      { text: "\"Tell me again who you are.\"", cond: { named: "seal_man" }, ifUnmet: "hide", next: "seal_man_who_known" },
+      { text: "Leave" }
+    ] });
+
+FS.scene("seal_man_who", { npc: "seal_man", fx: [{ k: "learnName", npc: "seal_man" }],
+    text: `He sits up slowly, settling his belly between his knees. "Selki," he says, and the word has the weight of something he does not often hand out. "I am a swimmer, mostly. I answer to the tide, and to nobody's payroll, and I am rather fond of both arrangements. This stretch of shore suits me, and so I come to be warm on it when the sun is kind." He smiles, slow and sidelong. "That is nearly all there is to know. The rest is better told on the rock."`,
+    choices: [
+      { text: "Lie down beside him", next: "seal_man_lie" },
+      { text: "Leave" }
+    ] });
+
+FS.scene("seal_man_who_known", { npc: "seal_man", text: `[Npcname] chuckles, a soft rumble in his chest. "Still Selki, still a swimmer, and still fond of warm stone and good company." He tips his head. "I am glad to be asked twice. It means somebody has been thinking of me."`,
+    choices: [
+      { text: "Lie down beside him", next: "seal_man_lie" },
+      { text: "Leave" }
+    ] });
+
+FS.scene("seal_man_trade", { npc: "seal_man", text: `He sits up, brushing grains of sand from his belly. "Trade? I have little but what the sea gives me, and the sea is mostly generous with shells, smooth stones, and the odd bottle that has been a long way." He gestures at the rock beside him. "I am no merchant, but I am no miser either. We can come to terms." [placeholder: Selki's goods and prices (Dev: trade system)]`,
+    choices: [{ text: "Leave" }] });
 CUR_FILE = "content/events/perryn/p_steps_deal.js";
 FS.event("p_steps_deal", { r: "local", at: "perryn", area: "smugglers_steps", blurb: "A boat comes in without lamps.", title: "A Quiet Landing", h: 1, boost: [{ cond: { wanted: "crown" }, mult: 2 }],
     text: `A boat noses in to the landing without lamps, her oars muffled in rags, and stops just short of the bottom step. A voice from the dark asks whether you're the one who asks no questions. [if wanted]From the way it asks, you suspect it knows exactly who you are.[else]You suppose you could be.[/if]`,

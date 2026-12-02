@@ -76,6 +76,13 @@ Open `formshift_prototype.html` in a browser to play. If lint_content fails, it 
 
 ## Engine-deferred (Dev-owned, not Writer)
 
-Stuck cards; lean mutations; next-hand overwrite (`docs/COMBAT.md`). Relieve extras dedupe (shared `RELIEVE.extras` can repeat a beat already in a species line; leave as-is for now). Sea-plane, trek, and core-upgrade sources; Nuki courier; repointing old area ids onto the zone map; femininity weight tuning; swell *effects* (mobility / lust by size, a pressure UI — stage text is already shared); taur horse body; Look-screen femininity row; Port Keene on `CROWN_PORTS` (still `["perryn"]`); species cards / passives / `SPECIES_STATS` for horse, lion, dog, tanuki; Krayne's heron form.
+Stuck cards; lean mutations; next-hand overwrite (`docs/COMBAT.md`). Relieve extras dedupe (shared `RELIEVE.extras` can repeat a beat already in a species line; leave as-is for now).
+- Random TF fx (`{ k: "tf", form: "random" }`, or random `tfPart` / `organ`); `p_orgy_mess` builds its own pool for now.
+- Organ op "set or add" (type-change that adds the organ if missing, so random rolls land more reliably).
+- SSTDs / `beach_sickness` (currently a flag plus lust and mental; look at TiTS SSTDs: status with duration, symptoms, a cure).
+- Crab creature body (no genitals); `beach_crab` is a human stand-in. Placeholder crab and rat-mugger foe numbers.
+- Selki's trade system (`seal_man_trade` is flavour plus a placeholder).
+- Item selling (orgy jewellery currently pays out as coin because there is no sell mechanic).
+- Beach encounters / ambushes (the zone is still `danger: "safe"`; crab and mugger are event cards). Sea-plane, trek, and core-upgrade sources; Nuki courier; repointing old area ids onto the zone map; femininity weight tuning; swell *effects* (mobility / lust by size, a pressure UI — stage text is already shared); taur horse body; Look-screen femininity row; Port Keene on `CROWN_PORTS` (still `["perryn"]`); species cards / passives / `SPECIES_STATS` for horse, lion, dog, tanuki; Krayne's heron form.
 
 Done after batch approval, so you can use them now: default swell stages live on `US.swellStages` (tanuki no longer owns the lines); `colorNow`, the `grow*` lines, `organLocked` and the other organ-change strings go through `prose()`, so tags work.
