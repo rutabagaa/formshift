@@ -1,9 +1,9 @@
 // hunts: you fight whoever is wearing your old body (win_hunt / lose_hunt for every thief)
-FS.scene("win_hunt", { text: `[placeholder: win scene, the thief wearing your old body]`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] });
+FS.scene("win_hunt", { text: `The thief goes down hard and stays down, and for a moment you just stand there and look at yourself: your own old face, flushed and scowling up at you, on a body you used to know from the inside. It has been worn [pick]carelessly[|]like a coat that was never meant to go back[|]hard, and enjoyed[/pick]; there are marks on it you didn't put there. "Alright," the thief says, breathing hard. "Alright. You win."`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] });
 
 // hunt_offer: the take-your-body-back choice alone, chained after a convict's own win scene (huntScene in src/combat.js)
 FS.scene("hunt_offer", { text: `Your old body is right there in front of you, and in no state to run.`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] });
 
-FS.scene("thief_swapback", { text: `[placeholder: you take your body back]` });
+FS.scene("thief_swapback", { text: `You put your [hands] on [thiefhim], and the thief doesn't fight it. The world tips: your weight slides out from under you and pours back into a body that fits, every old ache and habit settling back where it belongs, and then you're looking out of your own eyes again, down at [thiefhim], blinking up at you from the body you've been wearing. You flex your [hands]. They're yours.` });
 
-FS.scene("lose_hunt", { text: `[placeholder: loss scene, the thief in your old body. It takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -8 }] });
+FS.scene("lose_hunt", { text: `You end up on your back, and it's your own old face grinning down at you, your own old weight pinning you to the ground; the thief knows exactly where to push, because that body used to be yours to look after. "Should've let it go," the thief says, and goes through your pockets, quick and easy. "Mine now. Get used to it." The thief strolls off with your coin, in your body, and doesn't look back.`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -8 }] });

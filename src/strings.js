@@ -112,24 +112,24 @@ const UI_STRINGS = {
   whoTitle: "Who are you?", name: "Name", proLabel: "Pronouns", attractedTo: "Attracted to", attractedNote: "(nudges lust dealt and taken against enemies you are, or are not, attracted to)", origin: "Origin", bodyLabel: "Body",
   sexF: "female (pussy, breasts)", sexM: "male (cock, flat chest)", originNote: "Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.", begin: "Begin",
   proOpts: [["he", "he/him"], ["she", "she/her"], ["they", "they/them"]],
-  // Character creation (clinical, US.create). All of these are placeholder copy for Writer.
+  // Character creation (clinical, US.create). Writer copy, short TiTS / CoC step screens.
   create: {
     prompt: {
-      origin: "Origin?",
-      name: "Name and pronouns?",
-      build: "Build?",
-      height: "Height?",
-      sex: "Body?",
-      ass: "Rear?",
-      breasts: "Chest?",
-      cock: "Cock?",
-      girth: "Girth?",
-      balls: "Balls?",
-      vagDepth: "Depth?",
-      vagLoose: "Looseness?",
-      skin: "Skin?",
-      orient: "Attracted to?",
-      background: "Background?"
+      origin: "Select your origin. Your people, and the body you start in.",
+      name: "Enter your name, then select your pronouns.",
+      build: "Select your build.",
+      height: "Select your height.",
+      sex: "Select your sex.",
+      ass: "Select the size of your rear.",
+      breasts: "Select the size of your breasts.",
+      cock: "Select the length of your cock.",
+      girth: "Select the thickness of your cock.",
+      balls: "Select the size of your balls.",
+      vagDepth: "Select the depth of your pussy.",
+      vagLoose: "Select how tight your pussy is.",
+      skin: "Select your skin tone.",
+      orient: "Select who you are attracted to.",
+      background: "Select your work in Pencreak, before the storm."
     },
     origin: { human: "Human", elf: "Elf", orc: "Orc" },
     build: { lean: "Lean", wiry: "Wiry", soft: "Soft", stocky: "Stocky" },
@@ -149,16 +149,16 @@ const UI_STRINGS = {
     into: { men: "into men", women: "into women", both: "into men and women", neither: "into nobody in particular" },
     bg: { harbour: "Harbour hand", clerk: "Harbour clerk", busker: "Busker", runner: "Runner" },
     bgLine: {
-      harbour: "[placeholder] You hauled rope on the Pencreak docks.",
-      clerk: "[placeholder] You copied ledgers in the harbour office.",
-      busker: "[placeholder] You played for coins on the harbour steps.",
-      runner: "[placeholder] You ran packages the Crown would rather not see."
+      harbour: "You hauled rope and crates on the Pencreak docks; it left you strong in the arms and quick on your feet.",
+      clerk: "You copied ledgers in the Pencreak harbour office; it left you sharp with figures and hard to rattle.",
+      busker: "You played for coins on the Pencreak harbour steps; you learned to charm a crowd, and to know a lucky night.",
+      runner: "You ran packages around Pencreak that the Crown would rather not have seen; you were quick, and usually lucky."
     },
     back: "Back",
     confirmAsk: "Does this look right?",
     confirmYes: "Yes, this is me",
     namePh: "Name",
-    noRecord: "(placeholder) You have not finished saying who you are."
+    noRecord: "No record yet. Finish creating your character."
   }
 };
 const US = UI_STRINGS;

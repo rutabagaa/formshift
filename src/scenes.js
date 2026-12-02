@@ -119,6 +119,7 @@ function applyFx(list, src) {
   list.forEach(f => {
     if (state.mode === "end") return;
     const p = state.player;
+    if (f.cond && !checkCond(f.cond, p)) return;
     switch (f.k) {
       case "corr":
         if (src !== "choice") throw new Error("Corruption fx is only allowed inside a player choice (scene fx source: " + src + ")");

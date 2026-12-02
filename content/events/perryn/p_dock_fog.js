@@ -1,3 +1,3 @@
 FS.event("p_dock_fog", { r: "local", at: "perryn", area: "southern_docks", weather: ["fog"], once: true, blurb: "A ship sounds its horn in the fog.", title: "Horn in the Fog", h: 1,
-    text: `[placeholder: the fog is so thick the water has gone. A ship sounds its horn somewhere near and doesn't appear.]`,
+    text: `The fog is so thick that the water has gone; the jetty runs out into grey nothing a few planks past your boat. Somewhere very close, a ship sounds her horn, long and low, and you can hear her timbers creak, and the water slap at her hull, and her crew calling to one another. She never comes into sight. After a while the horn sounds again, further off.`,
     choices: [{ text: "Listen", fx: [{ k: "mental", n: 2 }] }, { text: "Go back inside" }] });

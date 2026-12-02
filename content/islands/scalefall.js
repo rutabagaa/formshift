@@ -1,13 +1,13 @@
 FS.island("scalefall", { name: "Scalefall", short: "Scalefall", dock: "beach",
-    flavour: [`[placeholder] Ash drifts down in a thin, silent snow.`, `[placeholder] The ground ticks as it cools.`, { text: `[placeholder] Something very large shifts in its sleep, a long way off.`, tod: ["night"] }],
+    flavour: [`Ash drifts down in a thin, silent snow, and settles on everything.`, `The ground ticks as it cools.`, { text: `Something very large shifts in its sleep, a long way off, and the rocks shift with it.`, tod: ["night"] }, `A warm gust comes up out of a crack in the ground and smells of struck flint.`, { text: `Far overhead, the shape of a dragon crosses the cloud and is gone.`, tod: ["morning", "afternoon"] }],
     weather: { clear: 3, overcast: 4, rain: 0.5, fog: 2, storm: 1 },
     desc: `[placeholder: describe Scalefall, a scorched dragon homeland]`,
     lock: { cond: { flag: "scalefall_open" }, hidden: true, why: `[placeholder: you do not know the way yet. The dragon at Tsuzumi Isle might]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at Scalefall]`,
     areas: {
       cinder_cave: { name: "Cinder Cave", landmark: true, discover: { from: ["flats"], w: 1 }, travelH: 1,
-        found: `[placeholder: a draught of warm air leads you to a crack in the rock, big enough to walk into]`,
-        desc: `[placeholder: a warm cave floored with soft grey ash, and old scratches on the walls too high to be yours.]`, brief: `[placeholder: the Cinder Cave, warm and close.]` },
+        found: `A draught of warm air on your face leads you to a crack in the rock, tall and narrow, and big enough to walk into.`,
+        desc: `The Cinder Cave is warm and close, the floor deep in soft grey ash that puffs up around every step. The walls are scored with old scratches, long and parallel, high up the walls, and spaced wider apart than any hand. [if night]The rock gives off a faint red glow from deep in the back.[else]It's dim, and quiet, and smells of a hearth gone cold.[/if]`, brief: `The Cinder Cave is warm and close, and the ash still holds your old footprints.` },
       beach: { name: "Black Beach", desc: `[placeholder: describe the black beach where your ship is pulled up]` },
       flats: { name: "Ash Flats", desc: `[placeholder: describe the ash flats]`,
         ambush: { chance: 0.45, list: [

@@ -1,12 +1,12 @@
 // Meeting Krayne in person. Refuse and he won't see you personally; the harbour office (bounty, impound, stolen ship) stays open through his clerk (svc_harbour_office).
 FS.event("meet_krayne", { r: "local", at: "perryn", area: "southern_docks", meets: "krayne", npc: "krayne", h: 1,
     blurb: "A heron with a clipboard wants a word.", title: "Mooring Fees",
-    text: `(placeholder) A tall heron in a stiff coat steps into your path, clipboard first. Mooring fees, he says. Overdue.`,
+    text: `A tall grey heron in a black waistcoat steps into your path with a clipboard held out in front of him like a shield, and peers at you over a pair of tiny round spectacles. "Hm. Yes. You'll be the skiff at the end of the south jetty." He finds a line with one long, ink-stained finger. "Mooring fees. Five coin, payable on arrival. You arrived" - he checks - "some days ago, by my reckoning. They are overdue."[if wanted] His eyes go to your face, and stay there a moment longer than you'd like.[/if]`,
     choices: [
       { text: "Pay the fee (5 coin).", cond: { coinGte: 5 }, fx: [{ k: "coin", n: -5 }, { k: "unlockNpc", id: "krayne" }], next: "meet_krayne_ok" },
       { text: "\"I've only just arrived. Can we let the fee go?\"", check: { stat: "charm", dc: 70 },
-        pass: { text: `(placeholder) He sighs, makes a note, and lets it go. "Hm. Yes. Come by the office if you need anything. Properly."`, fx: [{ k: "unlockNpc", id: "krayne" }] },
-        fail: { text: `(placeholder) He does not care for that. He makes a note, a long one, and walks off.` } },
+        pass: { text: `He looks at you for a long moment, then sighs, and makes a small note in the margin. "Hm. Yes. New arrivals are customarily allowed some latitude." He tucks the pencil behind his crest. "Elias Krayne, harbour-master. Come by the office if you need anything. Properly, mind."`, fx: [{ k: "unlockNpc", id: "krayne" }] },
+        fail: { text: `"Let it go," he repeats, as if the words taste of something. He makes a note, a long one, underlines part of it twice, and walks off down the jetty without another word.` } },
       { text: "\"You can shove your clipboard.\"", fx: [{ k: "loseNpc", id: "krayne" }], next: "meet_krayne_lost" } ] });
-FS.scene("meet_krayne_ok", { text: `(placeholder) He counts the coin twice, stamps something, and introduces himself: Elias Krayne, harbour-master.` });
-FS.scene("meet_krayne_lost", { text: `(placeholder) He looks at you over his spectacles for a long time. From now on, you'll be dealing with his clerk.` });
+FS.scene("meet_krayne_ok", { text: `He counts the coin twice, sorts it by mint, and stamps something on his clipboard with a little brass stamp he keeps in his waistcoat pocket. "Paid in full. Hm. Yes. Good." He offers you a hand like a bundle of dry twigs. "Elias Krayne, harbour-master. The office is the shack with the stones on the papers. Name, vessel, and purpose, if you please, next time you're passing."` });
+FS.scene("meet_krayne_lost", { text: `He looks at you over his spectacles for a very long time, without blinking, and then writes something down that takes up most of a page. "Hm. Yes. I see." He tucks the clipboard under his arm. "From now on, you will be dealing with my clerk." He turns on his heel and stalks off up the jetty, very upright, and doesn't look back.` });

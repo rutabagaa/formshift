@@ -50,7 +50,7 @@ function check(ctx) {
   const npcOk = id => has(T.NPCS, id) || has(T.ENEMIES, id);
   const tagRef = (kind, id, tg, where) => {   // a body tag, or "slot:part id"
     if (typeof tg !== "string") return;
-    if (/^(rain|fog|storm|overcast|clear|fits|fitsstretch|toobig|npcfits|npcfitsstretch|npctoobig|size|sizegte|sizelte|npcsize|gaped|insert|bigger_than_npc|smaller_than_npc|same_size_npc|much_bigger_than_npc|much_smaller_than_npc)(:|$)/.test(tg)) return;   // engine conds (Phase A, src/prose.js condTrue)
+    if (/^(rain|fog|storm|overcast|clear|fits|fitsstretch|toobig|npcfits|npcfitsstretch|npctoobig|size|sizegte|sizelte|npcsize|gaped|insert|bigger_than_npc|smaller_than_npc|same_size_npc|much_bigger_than_npc|much_smaller_than_npc|blocked)(:|$)/.test(tg)) return;   // engine conds (Phase A, src/prose.js condTrue), including [if blocked:cock|pussy|relieve]
     if (tg.indexOf(":") > 0) { const [s, pid] = tg.split(":"); if (!(T.PARTS[s] && T.PARTS[s][pid])) W(kind, id, `${where}: tag "${tg}" names part ${s}.${pid}, which does not exist`); }
     else if (!knownTags.has(tg)) W(kind, id, `${where}: tag "${tg}" is not carried by any part or derived by the engine`);
   };
@@ -90,6 +90,7 @@ function check(ctx) {
     fx.forEach((f, i) => {
       const w = `${where} fx[${i}]`;
       if (!isObj(f) || typeof f.k !== "string") { E(kind, id, `${w}: each effect needs a "k" (kind)`); return; }
+      if (f.cond) walkCond(kind, id, f.cond, w);
       if (!(cardFx ? CARD_FX : SCENE_FX).includes(f.k)) { E(kind, id, `${w}: unknown effect kind "${f.k}"`); return; }
       if ((f.k === "capacity" || (f.k === "stretch" && f.hole)) && !["vag", "ass", "mouth"].includes(f.hole)) E(kind, id, `${w}: ${f.k} hole "${f.hole}" must be vag, ass or mouth`);
       if ((f.k === "tf" || f.k === "pressure") && !(f.k === "pressure" && (f.form === "foe" || f.form === "self")) && !has(T.FORMS, f.form)) E(kind, id, `${w}: ${f.k} form "${f.form}" does not exist`);

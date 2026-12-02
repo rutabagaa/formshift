@@ -1958,25 +1958,25 @@ FS.trait("stank", { name: "stank", desc: `You stink: a thick, sour musk of old s
 FS.trait("pithair", { name: "pit hair", desc: `Thick, wiry tufts of hair sprout from your armpits, matted and damp more often than not.` });
 FS.trait("butthair", { name: "butt hair", desc: `Coarse, curly hair grows thick between your cheeks and down the backs of your thighs.` });
 
-// Convict bodies' natures (placeholder descs and lines: Writer fills them in). Rule fields: see docs/FORMATS.md (Body traits).
+// Convict bodies' natures (Writer text, batch 1). Rule fields: see docs/FORMATS.md (Body traits).
 // Trixie: goblin breeder. A ridiculous libido that never drops below its floor; relief barely helps; she has a lower max Lust; she uses beaten men.
 // Only being bred (fx bred, also a lust loss to a male foe) softens the libido, and a lucky one ("it took") resets it for a while.
 FS.trait("goblin_breeder", { name: "goblin breeder", stats: { will: -10 },
-  desc: `(placeholder) Your body wants one thing, all the time, and it isn't shy about it.`,
+  desc: `This body wants to be bred, all day and every day, and it isn't shy about saying so; the want sits low in your belly from waking to sleeping, and it only quiets for a while after somebody has finished inside you.`,
   libidoFloor: 90, maxLust: 80,
-  relief: { max: 10, zero: 0.3, lock: 0.2, lockHours: 4, zeroText: "(placeholder) Your goblin body just wants more. It doesn't help.", lockText: "(placeholder) You get close, and closer, and your body simply won't let you finish." },
-  bred: { soften: 15, chance: 0.25, resetTo: 35, days: 5, text: "(placeholder) Your body settles a little, for now.", tookText: "(placeholder) Something settles deep inside you. For once, your body is quiet." },
+  relief: { max: 10, zero: 0.3, lock: 0.2, lockHours: 4, zeroText: "You get yourself there, and it doesn't help one bit; the body only wants more, and it wants it from somebody else.", lockText: "You get close, and closer, and the body simply won't let you finish. It has its mind set on something else." },
+  bred: { soften: 15, chance: 0.25, resetTo: 35, days: 5, text: "The ache low in your belly settles a little, for now.", tookText: "Something settles deep inside you, warm and sure, and for once the body is quiet." },
   forceWin: { foeSex: "m", foeLustGte: 25, scene: "trixie_use" } });
 // Alyssa: a vixen's heat, a few days in every cycle; small paws she wants worshipped.
 FS.trait("vixen_heat", { name: "vixen heat", stats: { will: -5 },
-  desc: `(placeholder) Every few days your body goes into heat, and for a while there's nothing else.`,
-  heat: { every: 5, days: 2, lustHourly: 3, libido: 100, startText: "(placeholder) Heat comes over you like a fever. Your body wants, badly.", endText: "(placeholder) The heat breaks. You can think again." },
+  desc: `Every few days this body comes into heat, and for a day or two there is very little room in your head for anything else.`,
+  heat: { every: 5, days: 2, lustHourly: 3, libido: 100, startText: "The heat comes on like a fever: your skin goes hot, your thighs press together of their own accord, and every scent on the breeze seems to be about you.", endText: "The heat breaks all at once, and you can think in whole sentences again." },
   forceWin: { cond: { anyOf: [{ inHeat: true }, { lustGte: 50 }] }, scene: "alyssa_paws" } });
-FS.trait("small_paws", { name: "small paws", stats: { grace: 5 }, desc: `(placeholder) Your small, soft-padded paws are a constant temptation, mostly to you: you want them worshipped.` });
-FS.trait("gold_ring", { name: "gold ring", desc: `(placeholder) A small gold ring pierces your sex and catches the light.` });
+FS.trait("small_paws", { name: "small paws", stats: { grace: 5 }, desc: `Your small, soft-padded paws are a constant temptation, mostly to you; you catch yourself wiggling your toes at people, and wanting them looked at, kissed, and properly worshipped.` });
+FS.trait("gold_ring", { name: "gold ring", desc: `A small gold ring pierces you between the legs; it catches the light when you're bare, and you feel it with every step when you're not.` });
 // Mudge: a slob. Clothes don't stay on him (an hourly chance to shed a worn item).
-FS.trait("slob", { name: "slob", stats: { charm: -5 }, desc: `(placeholder) Clothes never stay on this body for long.`,
-  strips: { chance: 0.03, text: "(placeholder) You absently peel off your [item] and leave it in your pack. It's too hot for it anyway." } });
+FS.trait("slob", { name: "slob", stats: { charm: -5 }, desc: `Clothes never stay on this body for long; it runs hot and it itches, and before you know it you've peeled something off and left it somewhere.`,
+  strips: { chance: 0.03, text: "Without really thinking about it, you peel off your [item] and stuff it in your pack. It's far too hot for it anyway." } });
 CUR_FILE = "content/parts/walrus.js";
 // The walrus species: a walrus bull, huge and tusked. It reuses seal parts for skin, flippers, body and tail (weighted CoC-style odds: lowerBody is usually
 // seal legs, sometimes unique walrus bulk). Unique walrus bits are the head, tusks, bulk legs, obese torso and walrus (bull) genitals. The covering / arms / tail
@@ -2335,25 +2335,25 @@ FS.game("shells", { name: "Shell Game", tier: "street", chance: 0.38, stat: "wit
 CUR_FILE = "content/rumours/perryn.js";
 // Notice-board rumours (Phase D). FS.rumour(id, { title, text, at, cond, fx, lead, until }): `title` is the line on the board, `text` is shown when you read it, `at` an island id (omit for any),
 // `cond` when it is posted, `fx` what reading does (discover a landmark, set a flag, ...), `lead` a line kept under Leads on the map until `until` (a cond) holds. Unread ones are posted a few at a time each day.
-// Placeholder text: Writer fills it in.
-FS.rumour("r_cistern", { at: "perryn", title: "Scrawl: \"WATER GOES DOWN\"", text: `[placeholder: a note scratched in the board: if you go down under the bridge and lift a loose plank, there is a stair to somewhere dry.]`,
-  fx: [{ k: "discover", area: "old_cistern", island: "perryn" }], lead: `[placeholder] Someone says there is a stair down under the bridge.`, until: { found: "perryn:old_cistern" } });
-FS.rumour("r_lamp", { at: "perryn", title: "Notice: lamp-keeper wanted", text: `[placeholder: the old harbour lamp needs a keeper. Ask at the Fishery. Pay in fish.]`,
-  fx: [{ k: "discover", area: "lamp_stair", island: "perryn" }], lead: `[placeholder] The old lamp past the Fishery wants a keeper.`, until: { found: "perryn:lamp_stair" } });
-FS.rumour("r_thief", { at: "perryn", cond: { flag: "met_size_orc" }, title: "Warning: a big orc under the bridge", text: `[placeholder: a hand-lettered warning: a big orc has been taking more than coin from folk under the bridge. Travel in company. [if cock]He seems to prefer a certain kind of customer.[/if]]`,
-  lead: `[placeholder] The Size-Thief is said to roam the Underdock. Beat him and he gives some back.`, until: { notFlag: "met_size_orc" } });
-FS.rumour("r_seals", { at: "perryn", title: "Fishwives' talk: seals", text: `[placeholder: the fishwives say a rock out at sea is crowded with seals so fat they can't be bothered to dive, and that some folk who go to lie among them come back changed.]`,
-  lead: `[placeholder] A rock of fat seals at sea. Sailing has a chance to find it.` });
-FS.rumour("r_bounty", { at: "perryn", cond: { bountyGte: 1 }, title: "Crown notice: reward offered", text: `[placeholder: the Crown has put up a reward for a person who matches a description. You read it twice. [if wanted]It is you.[else]It is almost certainly not you.[/if]]`,
-  lead: `[placeholder] The Crown is looking for someone like you. Pay it off at the harbour office or lie low.` });
-FS.rumour("r_nuki", { at: "tsuzumi", title: "Card on the pier: \"Stay, stay\"", text: `[placeholder: a card in lovely brush-work: Nuki's House keeps a high table, and the stakes are, it says, whatever you can bear to lose.]`,
-  lead: `[placeholder] Nuki's high table takes more than coin. Mind your tab.`, until: { debtGte: 1 } });
-FS.rumour("r_fox", { at: "tsuzumi", title: "Gossip: the fox steps", text: `[placeholder: the porters say there is a shrine up the Lantern Path that only shows at dusk.]`,
-  fx: [{ k: "discover", area: "fox_steps", island: "tsuzumi" }], lead: `[placeholder] A shrine on the Lantern Path, at dusk.`, until: { found: "tsuzumi:fox_steps" } });
-FS.rumour("r_stone", { at: "stangus", title: "Overheard: the old stone", text: `[placeholder: the herders say the big stone in the back fields is warm all year, and that the herd will not go near it after dark.]`,
-  fx: [{ k: "discover", area: "standing_stone", island: "stangus" }], lead: `[placeholder] A warm stone in the back fields.`, until: { found: "stangus:standing_stone" } });
-FS.rumour("r_cinder", { at: "scalefall", title: "Scratched in the ash: a cave", text: `[placeholder: someone has scratched a crude map in the ash by the beach: a cave, and a warning.]`,
-  fx: [{ k: "discover", area: "cinder_cave", island: "scalefall" }], lead: `[placeholder] A cave on the Ash Flats.`, until: { found: "scalefall:cinder_cave" } });
+// Writer text (batch 1).
+FS.rumour("r_cistern", { at: "perryn", title: "Scrawl: \"WATER GOES DOWN\"", text: `Somebody has scratched it into the corner of the board with a knife: WATER GOES DOWN. Under it, smaller, as if added later: under the bridge, the plank that rocks. Stair to somewhere dry.`,
+  fx: [{ k: "discover", area: "old_cistern", island: "perryn" }], lead: `Somebody says there's a stair down under the bridge, beneath a loose plank.`, until: { found: "perryn:old_cistern" } });
+FS.rumour("r_lamp", { at: "perryn", title: "Notice: lamp-keeper wanted", text: `A neat, faded notice: LAMP-KEEPER WANTED for the old harbour lamp past the Fishery. Must not mind heights, gulls, or the smell. Ask at the Fishery. Pay in fish. Someone has written underneath, in a different hand, "it's been empty for years, just go up."`,
+  fx: [{ k: "discover", area: "lamp_stair", island: "perryn" }], lead: `The old harbour lamp past the Fishery wants a keeper.`, until: { found: "perryn:lamp_stair" } });
+FS.rumour("r_thief", { at: "perryn", cond: { flag: "met_size_orc" }, title: "Warning: a big orc under the bridge", text: `A hand-lettered warning, nailed up crooked: MIND THE BIG ORC UNDER THE BRIDGE. He takes more than coin. Travel in company. [if cock]Somebody has added, in pencil, that he seems to prefer a certain kind of customer, and somebody else has drawn a rude picture to explain.[/if]`,
+  lead: `A big orc roams the Underdock, taking more than coin. They say if you beat him, he gives some of it back.`, until: { notFlag: "met_size_orc" } });
+FS.rumour("r_seals", { at: "perryn", title: "Fishwives' talk: seals", text: `Not a notice at all, only the fishwives talking by the board: there's a rock out at sea, they say, so crowded with seal-folk that the ones on top can't be bothered to dive. They lie about in the sun all day, fat and happy, and some who've gone to lie among them have come back fatter and happier, and a good deal more seal.`,
+  lead: `A rock out at sea, crowded with lazy seal-folk. A sailor might come across it.` });
+FS.rumour("r_bounty", { at: "perryn", cond: { bountyGte: 1 }, title: "Crown notice: reward offered", text: `A Crown notice, with the Company's crest at the top: REWARD OFFERED for a person answering to a description, wanted on Crown business. You read it twice. [if wanted]The likeness is close; it is you.[else]It might have been you, once; it doesn't look much like you now.[/if]`,
+  lead: `The Crown is looking for somebody like you. It could be paid off at the harbour office, or you could lie low.` });
+FS.rumour("r_nuki", { at: "tsuzumi", title: "Card on the pier: \"Stay, stay\"", text: `A card pinned to the pier post, in lovely brushwork on thick cream paper: Nuki's House keeps a high table for honoured guests, it says, and the stakes are whatever you can bear to lose. It's signed with a little drawing of a tanuki, smiling.`,
+  lead: `Nuki's high table takes more than coin. Mind your tab.`, until: { debtGte: 1 } });
+FS.rumour("r_fox", { at: "tsuzumi", title: "Gossip: the fox steps", text: `The porters were talking about it on their break: there's a shrine up off the Lantern Path, with a stair of little red gates, and you can only find the way to it at dusk. One of them says the foxes keep it. The other says not to be silly, and then doesn't say anything else.`,
+  fx: [{ k: "discover", area: "fox_steps", island: "tsuzumi" }], lead: `A shrine off the Lantern Path, that only shows at dusk.`, until: { found: "tsuzumi:fox_steps" } });
+FS.rumour("r_stone", { at: "stangus", title: "Overheard: the old stone", text: `Overheard by the trough: the herders say the big stone in the back fields is warm all year round, even in the frost, and that the herd won't go near it after dark, though they'll rub up against it all day long.`,
+  fx: [{ k: "discover", area: "standing_stone", island: "stangus" }], lead: `A standing stone in the back fields, warm all year round.`, until: { found: "stangus:standing_stone" } });
+FS.rumour("r_cinder", { at: "scalefall", title: "Scratched in the ash: a cave", text: `Somebody has scratched a crude map into the packed ash by the beach with a stick: the shoreline, the flats, a crack in the rock marked with a circle, and beside it a word you take to be a warning, though the wind has already blurred half the letters.`,
+  fx: [{ k: "discover", area: "cinder_cave", island: "scalefall" }], lead: `A cave in the rock somewhere out on the Ash Flats.`, until: { found: "scalefall:cinder_cave" } });
 CUR_FILE = "content/curses/bull_broken.js";
 // One of the St. Angus herd's curses, mostly from losing to the Herd Bull (content/enemies/herd_bull.js rolls one effect each loss).
 FS.curse("Bull-Broken", { removeCost: 80, tags: ["Curse", "Herd", "Instinct"], icon: "\u2649", brief: "Bulls take the fight out of you", autoLoseVs: "bull",
@@ -2432,103 +2432,103 @@ FS.curse("Sensitive Spot", { removeCost: 15, tags: ["Curse"], icon: "\u2737", br
 CUR_FILE = "content/items/binding_salt.js";
 FS.item("binding_salt", { name: "Binding Salt", text: "A pinch of grey salt in a twist of paper, cold to the touch. Healers use it to break hexes that won't lift." });
 CUR_FILE = "content/items/brigandine.js";
-// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
-FS.item("brigandine", { name: "Brigandine Vest", text: "[placeholder item] A stiff leather vest with riveted plates, heavy and hot.",
-    equip: { slot: "upper", wear: "(placeholder) You are wearing a stiff brigandine vest, plates riveted under the leather.", stats: { might: 5, grace: -5 }, mods: { openBlock: 2 },
-      fit: { notTag: ["taur"], sizeMin: "small", sizeMax: "large", why: "(placeholder) It was cut for a body between small and large, on two legs. Yours is not." } } });
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
+FS.item("brigandine", { name: "Brigandine Vest", text: "A stiff leather vest with steel plates riveted on the inside, heavy and hot. It'll turn a blade, and it won't let you bend.",
+    equip: { slot: "upper", wear: "You are wearing a stiff brigandine vest, the plates riveted under the leather creaking when you move.", stats: { might: 5, grace: -5 }, mods: { openBlock: 2 },
+      fit: { notTag: ["taur"], sizeMin: "small", sizeMax: "large", why: "It was cut for somebody between small and large, standing on two legs, and it won't close around you." } } });
 CUR_FILE = "content/items/chastity_belt.js";
-// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
-FS.item("chastity_belt", { name: "Chastity Belt", text: "[placeholder item] A narrow iron belt with a lock, sold as a curiosity. It locks itself.",
-    equip: { slot: "under", wear: "(placeholder) A narrow iron chastity belt is locked around your hips.", stats: { will: -5 }, mods: { lustTakenPct: 15 }, tags: ["chaste"], blocks: ["relieve", "cock", "pussy"],
-      tick: { every: 4, lust: 2, text: `(placeholder) The iron is cool and unyielding, and you cannot do a thing about it.` },
-      cursed: { release: { item: "chastity_key" }, consume: { item: "chastity_key" }, onWear: `(placeholder) The lock snaps shut by itself. Of course it does.`, why: "(placeholder) The lock is shut and the keyhole is tiny. You need the key." },
-      fit: { notTag: ["taur"], sizeMax: "huge" }, look: `(placeholder) An iron belt sits snug around your hips, and the little lock swings when you move.` } });
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
+FS.item("chastity_belt", { name: "Chastity Belt", text: "A narrow iron belt with a little lock, sold as a curiosity. The lock closes by itself, and there's no key on it.",
+    equip: { slot: "under", wear: "A narrow iron chastity belt is locked snug around your hips.", stats: { will: -5 }, mods: { lustTakenPct: 15 }, tags: ["chaste"], blocks: ["relieve", "cock", "pussy"],
+      tick: { every: 4, lust: 2, text: `The iron sits cool and unyielding between your legs, and you can't do a thing about it.` },
+      cursed: { release: { item: "chastity_key" }, consume: { item: "chastity_key" }, onWear: `The lock snaps shut by itself with a neat little click, and when you try it, it doesn't give at all.`, why: "The lock is shut fast, and the keyhole is tiny. You'll need the key." },
+      fit: { notTag: ["taur"], sizeMax: "huge" }, look: `An iron belt sits snug around your hips, and the little lock swings against you when you walk.` } });
 CUR_FILE = "content/items/chastity_key.js";
-FS.item("chastity_key", { name: "Small Iron Key", text: "[placeholder item] A small iron key. It opens a chastity belt, and only that." });
+FS.item("chastity_key", { name: "Small Iron Key", text: "A small iron key with a fussy little bow. It opens a chastity belt, and nothing else." });
 CUR_FILE = "content/items/cooling_tonic.js";
 FS.item("cooling_tonic", { name: "Cooling Tonic", text: "A little blue bottle of cold, bitter tonic. One swallow takes the heat out of you.",
     use: [{ k: "lust", n: -25 }],
     card: { tags: ["Potion"], fx: [{ k: "selfLust", n: -20 }, { k: "selfMental", n: 4 }], text: "Lose 20 lust. Win back up to 4 Mental." } });
 CUR_FILE = "content/items/demon_earrings.js";
-// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
-FS.item("demon_earrings", { name: "Demon's Earrings", text: "[placeholder item] A pair of dark red studs that hum faintly. They go on easily. They come off only with salt.",
-    equip: { slot: "acc", wear: "(placeholder) A pair of dark red studs gleams in your ears.", stats: { charm: 10, will: -10 }, tags: ["earringed"],
-      tick: { every: 8, corr: 1, pressure: { form: "demon", n: 1 }, text: `(placeholder) The studs warm against your ears, and something under your skin leans a little toward them.` },
-      cursed: { release: { item: "binding_salt" }, consume: { item: "binding_salt" }, onWear: `(placeholder) The studs slide in and click, and when you reach up to feel them, they are not coming out.`, why: "(placeholder) The studs will not budge. A pinch of binding salt might loosen them." },
-      look: `(placeholder) Two dark red studs glow in your ears, and your eyes look a little too bright.` } });
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
+FS.item("demon_earrings", { name: "Demon's Earrings", text: "A pair of dark red studs that hum faintly when you hold them, and are warm, as if somebody had just taken them out. They go in easily. Getting them out is another matter.",
+    equip: { slot: "acc", wear: "A pair of dark red studs gleams in your ears.", stats: { charm: 10, will: -10 }, tags: ["earringed"],
+      tick: { every: 8, corr: 1, pressure: { form: "demon", n: 1 }, text: `The studs warm against your ears, and something under your skin leans a little towards them.` },
+      cursed: { release: { item: "binding_salt" }, consume: { item: "binding_salt" }, onWear: `The studs slide in and click, and when you reach up to take them out again, they won't come.`, why: "The studs won't budge. A pinch of binding salt might loosen them." },
+      look: `Two dark red studs glow in your ears, and your eyes have a brightness about them that wasn't there before.` } });
 CUR_FILE = "content/items/dragon_token.js";
-FS.item("dragon_token", { name: "Dragon Token", text: "[placeholder item] A scale on a cord. Proof you have been to Scalefall." });
+FS.item("dragon_token", { name: "Dragon Token", text: "A single dark scale the size of your palm, hung on a leather cord. Anybody who knows dragons will know where you've been." });
 CUR_FILE = "content/items/gamblers_coin.js";
-// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
-FS.item("gamblers_coin", { name: "Gambler's Coin", text: "[placeholder item] A worn coin on a cord. Lucky, they say. It costs you your nerve.",
-    equip: { slot: "acc", wear: "(placeholder) A worn gambler's coin hangs from a cord at your neck.", stats: { luck: 10, will: -5 } } });
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
+FS.item("gamblers_coin", { name: "Gambler's Coin", text: "A worn old coin on a cord, the face rubbed smooth by somebody's thumb. Lucky, they say. It makes you want to bet on things.",
+    equip: { slot: "acc", wear: "A worn gambler's coin hangs on a cord at your neck.", stats: { luck: 10, will: -5 } } });
 CUR_FILE = "content/items/grog_bottle.js";
 FS.item("grog_bottle", { name: "Grog Bottle", text: "A corked bottle of rough grog. It smells strong enough to strip paint.",
     use: [{ k: "status", id: "drunk" }],                                                   // used from the pack, outside combat
     card: { tags: ["Potion"], replaces: "Focus", fx: [{ k: "selfLust", n: 6 }, { k: "selfMental", n: 10 }, { k: "draw", n: 1 }], text: "Liquid courage: win back up to 10 Mental. Gain 6 lust. Draw 1." } });   // in a fight it takes the Focus slot
 CUR_FILE = "content/items/hammer.js";
 // A smith's hammer (the Port Perryn gunsmith sells it). Gear with a Might-flavoured pool.
-FS.item("hammer", { name: "Smith's Hammer", text: "[placeholder item] A heavy cross-peen hammer, the handle dark with other people's sweat.",
+FS.item("hammer", { name: "Smith's Hammer", text: "A heavy cross-peen hammer, its handle dark with other people's sweat. It does one thing, and does it hard.",
     equip: { pool: ["Hammer Blow", "Crushing Swing", "Anvil Stance"], skill: "Hammer Blow" } });
 CUR_FILE = "content/items/handlers_collar.js";
-// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
-FS.item("handlers_collar", { name: "Handler's Collar", text: "[placeholder item] A heavy leather collar with a brass ring and a lock. Whoever fits it to you owns the key; here, that is the price of your freedom.",
-    equip: { slot: "acc", wear: "(placeholder) A heavy leather collar with a brass ring is locked around your neck.", stats: { charm: 5, will: -10 }, tags: ["collared"],
-      cursed: { release: { coinGte: 300 }, consume: { coin: 300 }, onWear: `(placeholder) The collar locks with a small, final sound.`, why: "(placeholder) The collar is locked. A buyout of 300 coin would open it." },
-      look: `(placeholder) A heavy collar sits at your throat, and the ring on it begs to be pulled.` } });
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
+FS.item("handlers_collar", { name: "Handler's Collar", text: "A heavy leather collar with a brass ring and a lock. Whoever fits it to you holds the key; here, the key is a price.",
+    equip: { slot: "acc", wear: "A heavy leather collar with a brass ring is locked around your neck.", stats: { charm: 5, will: -10 }, tags: ["collared"],
+      cursed: { release: { coinGte: 300 }, consume: { coin: 300 }, onWear: `The collar closes around your throat, and the lock shuts with a small, final sound.`, why: "The collar is locked. Somebody would have to buy you out of it." },
+      look: `A heavy collar sits at your throat, and the brass ring on the front is just the right size for a finger, or a leash.` } });
 CUR_FILE = "content/items/healing_ration.js";
 FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hardtack and salt fish. It tastes awful, and it mends you.",
     use: [{ k: "hp", n: 15 }],
     card: { fx: [{ k: "heal", n: 16 }], text: "Heal 16." } });
 CUR_FILE = "content/items/lace_corset.js";
-// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
-FS.item("lace_corset", { name: "Lace Corset", text: "[placeholder item] A tight laced corset. It does wonders for the figure and nothing for the lungs. It will not survive growth.",
-    equip: { slot: "upper", wear: "(placeholder) You are laced into a tight corset that cinches your waist.", stats: { charm: 10, might: -5 }, mods: { lustTakenPct: 10 },
-      fit: { notTag: ["bigbust", "fat", "taur"], sizeMax: "average", burst: true, why: "(placeholder) There is not enough of the corset to go around you.", burstText: "(placeholder) The laces snap with a crack like a pistol shot and the corset flies off in two pieces." } } });
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
+FS.item("lace_corset", { name: "Lace Corset", text: "A tight, laced corset in black and cream. It does wonders for the figure and nothing at all for the lungs, and it won't survive much growing.",
+    equip: { slot: "upper", wear: "You are laced into a tight corset that cinches your waist[if breasts] and lifts your [bustadj] chest[/if].", stats: { charm: 10, might: -5 }, mods: { lustTakenPct: 10 },
+      fit: { notTag: ["bigbust", "fat", "taur"], sizeMax: "average", burst: true, why: "There isn't enough of the corset to go around you.", burstText: "The laces go with a crack like a pistol shot, and the corset flies off you in two pieces." } } });
 CUR_FILE = "content/items/linen_skirt.js";
 // Plain clothes (the outfitter). No stat trade-off.
-FS.item("linen_skirt", { name: "Linen Skirt", text: "[placeholder item] A plain linen skirt, mid-calf, easy to move in.",
-    equip: { slot: "lower", wear: "(placeholder) You are wearing a plain linen skirt[if taur], hitched up around your animal half[/if][if tailed], with a slit cut for your tail[/if]." } });
+FS.item("linen_skirt", { name: "Linen Skirt", text: "A plain linen skirt, mid-calf, cool and easy to move in.",
+    equip: { slot: "lower", wear: "You are wearing a plain linen skirt[if taur], hitched up around your animal half[/if][if tailed], with a slit cut for your [tail][/if]." } });
 CUR_FILE = "content/items/parrying_dagger.js";
-// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
-FS.item("parrying_dagger", { name: "Parrying Dagger", text: "[placeholder item] A long dagger with a swept guard. Gives you a Parry card in place of a Strike or Guard.",
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
+FS.item("parrying_dagger", { name: "Parrying Dagger", text: "A long dagger with a swept guard, made for catching a blade rather than cutting with it. Light in the hand, but it won't hit hard.",
     equip: { pool: ["Parry"], skill: "Parry", stats: { grace: 5, might: -5 } } });
 CUR_FILE = "content/items/pickpocket_gloves.js";
-// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
-FS.item("pickpocket_gloves", { name: "Pickpocket's Gloves", text: "[placeholder item] Thin black gloves with the fingertips cut away. Quick hands, weaker grip.",
-    equip: { slot: "acc", wear: "(placeholder) You are wearing thin black gloves with the fingertips cut away.", stats: { grace: 5, might: -5 },
-      fit: { notTag: ["clawed"], why: "(placeholder) Your claws tear straight through the fingertips. They are not made for hands like yours." } } });
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
+FS.item("pickpocket_gloves", { name: "Pickpocket's Gloves", text: "Thin black gloves with the fingertips cut away. Quick hands, and a weaker grip.",
+    equip: { slot: "acc", wear: "You are wearing thin black gloves with the fingertips cut away.", stats: { grace: 5, might: -5 },
+      fit: { notTag: ["clawed"], why: "Your claws go straight through the fingertips. These weren't made for hands like yours." } } });
 CUR_FILE = "content/items/pistol.js";
 // The starting fantasy pistol (START_GEAR). Gear: each pistol is its own instance and owns its card, mutations and all. The gunsmith changes which card it gives.
-FS.item("pistol", { name: "Pistol", text: "[placeholder item] A short flintlock with a brass-capped grip. It has never once misfired, which is its own kind of strange.",
+FS.item("pistol", { name: "Pistol", text: "A short flintlock with a brass-capped grip. It has never once misfired, and nobody in Pencreak could ever tell you why.",
     equip: { pool: ["Perfect Shot", "Lucky Shot", "Pistol-Whip"], skill: "Perfect Shot" } });
 CUR_FILE = "content/items/sailor_jersey.js";
 // Plain clothes (the outfitter). No stat trade-off.
-FS.item("sailor_jersey", { name: "Sailor's Jersey", text: "[placeholder item] A thick knitted jersey, salt-faded, the sort a deckhand wears.",
-    equip: { slot: "upper", wear: "(placeholder) You are wearing a thick, salt-faded sailor's jersey." } });
+FS.item("sailor_jersey", { name: "Sailor's Jersey", text: "A thick knitted jersey, salt-faded and patched at the elbows, the sort every deckhand on the docks seems to own.",
+    equip: { slot: "upper", wear: "You are wearing a thick, salt-faded sailor's jersey." } });
 CUR_FILE = "content/items/scholars_spectacles.js";
-// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Placeholder text and numbers.
-FS.item("scholars_spectacles", { name: "Scholar's Spectacles", text: "[placeholder item] Round lenses in a wire frame. You see more; people see less of you.",
-    equip: { slot: "acc", wear: "(placeholder) A pair of round wire spectacles sits on your nose.", stats: { wit: 10, charm: -5 }, capMods: { wit: 10 },
-      fit: { notTag: ["tiny"], why: "(placeholder) The frames are made for a bigger face." } } });
+// Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
+FS.item("scholars_spectacles", { name: "Scholar's Spectacles", text: "Round lenses in a thin wire frame. You see more through them, and people take you a little less seriously.",
+    equip: { slot: "acc", wear: "A pair of round wire spectacles sits on your [face].", stats: { wit: 10, charm: -5 }, capMods: { wit: 10 },
+      fit: { notTag: ["tiny"], why: "The frames are made for a bigger face than yours, and slide straight off." } } });
 CUR_FILE = "content/items/sea_charm.js";
-FS.item("sea_charm", { name: "Sea-glass Charm", text: "[placeholder item] A lucky trinket. Lets you slip out of some ambushes." });
+FS.item("sea_charm", { name: "Sea-glass Charm", text: "A smooth green chip of sea-glass on a knotted string. Sailors swear by them for getting out of trouble, and you've seen it work." });
 CUR_FILE = "content/items/smallclothes.js";
 // Starting clothes, underwear slot (see travel_clothes.js).
-FS.item("smallclothes", { name: "Smallclothes", text: "[placeholder item] Plain linen underthings.",
-    equip: { slot: "under", wear: "(placeholder) Plain linen smallclothes underneath." } });
+FS.item("smallclothes", { name: "Smallclothes", text: "Plain linen underthings, nothing to look at.",
+    equip: { slot: "under", wear: "Plain linen smallclothes underneath." } });
 CUR_FILE = "content/items/travel_clothes.js";
 // The starting clothes (START_GEAR). Clothing is gear with equip.wear (the line the body description shows) and equip.slot:
 // upper, lower, under, or acc (the first free of acc1..acc3). One item per slot; wearing another swaps it out. No card.
-FS.item("travel_clothes", { name: "Traveller's Shirt and Coat", text: "[placeholder item] A linen shirt and a long coat, salt-stained from the crossing.",
-    equip: { slot: "upper", wear: "(placeholder) You are wearing a linen shirt and a long, salt-stained coat." } });
+FS.item("travel_clothes", { name: "Traveller's Shirt and Coat", text: "A linen shirt and a long wool coat, both stiff with salt from the crossing.",
+    equip: { slot: "upper", wear: "You are wearing a linen shirt and a long coat, still salt-stained from the crossing." } });
 CUR_FILE = "content/items/travel_trousers.js";
 // Starting clothes, lower body slot (see travel_clothes.js).
-FS.item("travel_trousers", { name: "Wool Trousers", text: "[placeholder item] Sturdy wool trousers.",
-    equip: { slot: "lower", wear: "(placeholder) Wool trousers[if taur], cut and tied around your animal half as best you could[/if][if tailed], with a slit cut for your tail[/if]." } });
+FS.item("travel_trousers", { name: "Wool Trousers", text: "Sturdy wool trousers, a little itchy, made to last.",
+    equip: { slot: "lower", wear: "You are wearing wool trousers[if taur], cut and tied around your animal half as best you could manage[/if][if tailed], with a slit cut for your [tail][/if]." } });
 CUR_FILE = "content/items/ward_charm.js";
 // A warding charm: while worn, it protects one card you pick in SELF > Deck from mutation.
-FS.item("ward_charm", { name: "Warding Charm", text: "[placeholder item] A knot of red thread around a chip of bone. It hums when you hold a card in mind.",
+FS.item("ward_charm", { name: "Warding Charm", text: "A knot of red thread wound tight around a chip of bone. When you hold something in your mind, it hums, as if it were holding on to it with you.",
     equip: { protect: true } });
 CUR_FILE = "content/kinks/feet.js";
 FS.kink("feet", { name: "Feet", card: "Fantasize: Feet", text: "Bare feet fix your attention. Fantasize cards appear as Lust climbs, against foes who fit.",
@@ -2577,11 +2577,20 @@ FS.badEnd("herd", { title: "Part of the Herd", text: `[placeholder: bad end. Bel
 CUR_FILE = "content/bad_ends/hollow.js";
 FS.badEnd("hollow", { title: "Hollow", text: `[placeholder: bad end. Your Mental ran out and nothing in you minds anymore.]` });
 CUR_FILE = "content/scenes/convict_forms.js";
-// Forced victory scenes for the convict bodies (trait forceWin): the body takes the choice away after a win. Placeholders for Writer.
-// trixie_use: in Trixie's body, after beating a male foe whose Lust was 25 or more. fx bred: maybe it takes (flag-free; body.bredUntil, cond { bred: true }, [if bred]).
-FS.scene("trixie_use", { text: `(placeholder) Your goblin body doesn't ask. Before you've caught your breath, you're on top of your beaten foe, using them until your body is satisfied.`, fx: [{ k: "bred" }] });
+// Forced victory scenes for the convict bodies (trait forceWin): the body takes the choice away after a win. Writer text (batch 1, unapproved).
+// trixie_use: in Trixie's body, after beating a male foe whose Lust was 25 or more. fx bred: maybe it takes (flag-free; body.bredUntil, cond { bred: true }, [if bred]). Not applied on the chastity / oral branch (cond notBlocked: pussy).
+FS.scene("trixie_use", { text: `You haven't caught your breath before this body is moving. It shoves your beaten foe flat on his back, gets your [hands] on him, and scrambles up on top[if breasts], your [bustadj] tits swinging as you throw a leg over[/if]; he's still hard from the fight, and the body knows it before you do.
+[if blocked:pussy]The iron round your hips won't let him in, and the body takes that badly. It slides down him instead, wraps your mouth around his cock, and sucks him hard and sloppy, cheeks hollowed and [hands] braced on his thighs, until he bucks and spills over your tongue; you swallow every drop as if it were owed to you, and the ache below the belt doesn't ease one bit.[else][if pussy]You're already soaked. You take hold of him, drag the head of his cock along the lips of your pussy, and sink down until your [assadj] rump meets his hips.[else]You spit in your palm, slick him, and sink down onto him, slow at first and then not slow at all, until your [assadj] rump meets his hips.[/if]
+"There we go, gorgeous," you hear yourself say, in a voice that's hardly your own. "Just you lie still and let me 'ave ya."
+You mean to stop, or at least to slow down, and the body does neither. You ride him in long, greedy rolls of the hips, [pick]wet and loud[|]slick and quick[|]grunting with every bounce[/pick], and come down with all your weight to take him deeper; whether he's a great sprawled bulk or somebody no bigger than you, the need doesn't care. He groans under you, close already, and the want in you only climbs.[if cock] Your own cock slaps against your belly the whole while, and nobody touches it.[/if]
+You slam down hard and come with a raw shout, [if pussy]your pussy clutching at him in waves[else]clenching tight around him[/if]; that's enough for him, and he spends himself deep in you, pulse after pulse, until his cum is leaking out around him and running down your thighs. You keep grinding until he softens, and until the body, at last, is satisfied - for now.[/if]
+You stay sat on him a while, breathing hard, with your [hands] spread on his chest. He doesn't try to get up, and you don't let him.`, fx: [{ k: "bred", cond: { notBlocked: "pussy" } }] });
 // alyssa_paws: in Alyssa's body, in heat or with Lust 50+, after any win.
-FS.scene("alyssa_paws", { text: `(placeholder) The urge is too strong. You plant a small paw on your beaten foe's face and don't let them up until they've worshipped every toe.` });
+FS.scene("alyssa_paws", { text: `[if inheat]The heat has hold of you[else]The want has hold of you[/if], and it won't let you do the sensible thing. You push your beaten foe down before they can get up, step over them, and set one [if small_paws]small, soft-padded paw[else]bare foot[/if] square on their face.
+"Hold still," you hear yourself say, sweet as anything. "You're going to kiss every one of them, and you're going to be grateful."
+They squirm at first. You press down until they stop; then you feel the first kiss land on your sole, and another, and then their tongue, warm and wet between your toes. It goes straight up your [legs] to your belly, and lower, and your breath catches. When the first one is clean you swap, and make them start again from the heel.
+[if blocked:relieve]By the time they've done both you're shaking with it, and the iron round your hips won't let you do a thing about it; you grind your sole against their mouth until the worst of the ache has nowhere left to go.[else][if pussy]By the time they've done both you're dripping, and you rub yourself off right there above their face, toes curled against their mouth, until you come with a yelp.[else][if cock]By the time they've done both you're hard and leaking, and you stroke yourself off right there above their face, toes curled against their mouth, until you spill across their chest.[else]By the time they've done both you're flushed all over, and you grind your sole against their mouth until the ache peaks and breaks.[/if][/if][/if]
+You step off them, flex your toes, and walk away without looking back.` });
 CUR_FILE = "content/scenes/core.js";
 FS.scene("escape", { text: `You get clear of the trouble, and you keep [pick]moving[|]walking[|]going[/pick] until you're sure it isn't following.` });
 
@@ -2633,14 +2642,14 @@ FS.scene("svc_harbour_office", { text: `(placeholder) A tired clerk behind the c
 FS.scene("svc_harbour_done", { text: `(placeholder) The clerk stamps a form and files it. "Next."` });
 CUR_FILE = "content/scenes/hunt.js";
 // hunts: you fight whoever is wearing your old body (win_hunt / lose_hunt for every thief)
-FS.scene("win_hunt", { text: `[placeholder: win scene, the thief wearing your old body]`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] });
+FS.scene("win_hunt", { text: `The thief goes down hard and stays down, and for a moment you just stand there and look at yourself: your own old face, flushed and scowling up at you, on a body you used to know from the inside. It has been worn [pick]carelessly[|]like a coat that was never meant to go back[|]hard, and enjoyed[/pick]; there are marks on it you didn't put there. "Alright," the thief says, breathing hard. "Alright. You win."`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] });
 
 // hunt_offer: the take-your-body-back choice alone, chained after a convict's own win scene (huntScene in src/combat.js)
 FS.scene("hunt_offer", { text: `Your old body is right there in front of you, and in no state to run.`, choices: [{ text: "Take your body back", fx: [{ k: "swapBack" }], next: "thief_swapback" }, { text: "Let it keep running" }] });
 
-FS.scene("thief_swapback", { text: `[placeholder: you take your body back]` });
+FS.scene("thief_swapback", { text: `You put your [hands] on [thiefhim], and the thief doesn't fight it. The world tips: your weight slides out from under you and pours back into a body that fits, every old ache and habit settling back where it belongs, and then you're looking out of your own eyes again, down at [thiefhim], blinking up at you from the body you've been wearing. You flex your [hands]. They're yours.` });
 
-FS.scene("lose_hunt", { text: `[placeholder: loss scene, the thief in your old body. It takes coin]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -8 }] });
+FS.scene("lose_hunt", { text: `You end up on your back, and it's your own old face grinning down at you, your own old weight pinning you to the ground; the thief knows exactly where to push, because that body used to be yours to look after. "Should've let it go," the thief says, and goes through your pockets, quick and easy. "Mine now. Get used to it." The thief strolls off with your coin, in your body, and doesn't look back.`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -8 }] });
 CUR_FILE = "content/scenes/intro.js";
 // The voyage from Pencreak. Played after character creation confirms (src/create.js), or immediately when skipIntro is set.
 FS.scene("intro_pencreak", { text: `The town of Pencreak sits nestled amongst high, rocky cliffs on an isolated coast. Thatched and tile-roofed houses surround the bustling harbor, home to sailors and merchants alike; for your quiet corner of the world, it is as close to a metropolis as most will know. But every few years, strong winds rise from the south, and grave whispers circle amongst the elders. The waves grow tall, and within days, the town is consumed by an unending storm - the kind that threatens to destroy everything in its path.
@@ -2720,10 +2729,10 @@ FS.scene("svc_gunsmith", { text: `[placeholder: a cramped shop of oiled steel an
       { text: "Leave" }
     ] });
 CUR_FILE = "content/npcs/clydesdale.js";
-// A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_clydesdale is set. Placeholder: Writer fills it in.
-FS.npc("clydesdale", { size: "huge", nums: { cockLen: 18, girth: 3.4, ass: 2.4, mouth: 3.2 }, desc: "(placeholder) A huge, slow-spoken draft horse.", level: 4, height: 240, build: "massive",
-    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
-    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+// A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_clydesdale is set. Writer text (batch 1).
+FS.npc("clydesdale", { size: "huge", nums: { cockLen: 18, girth: 3.4, ass: 2.4, mouth: 3.2 }, desc: "A huge, slow-spoken draft horse who takes his company where it comes.", level: 4, height: 240, build: "massive",
+    look: `The Clydesdale is enormous, even stooped nearly double under the beams: a bay draft horse with a broad white blaze, a black mane that falls past his shoulders, and great shaggy white feathers around hooves the size of buckets. He moves slowly, like somebody who has learned the hard way what he can knock over, and he wears nothing but a pair of loose canvas trousers that do very little to hide how much horse there is in the front of them.[if flag:clydesdale_gave:cock] The bulge has a familiar shape to it now.[/if] He catches your eye and gives you a slow, lazy wink.[if much_smaller_than_npc] You come up to somewhere around his belt, and he looks down at you with frank, unhurried interest.[/if][if bigger_than_npc] It's a rare thing for him to meet anybody his own size, and he looks very pleased about it.[/if][if stank] [Npche] keeps a step back from you, as far as the beams allow.[/if]`,
+    smell: `He smells of horse, strongly and honestly: hay, sweat, and warm hide, and a thick, heavy musk that comes off him in waves whenever he shifts his weight.[if stank] Mostly, though, you smell yourself, and he snorts at you, not unkindly.[/if][if inheat] Your body notices [npchis] scent far too much, and your knees go a little soft.[/if]`,
     name: "The Clydesdale", unknownName: "Big Clydesdale", stubbornName: true, pro: "he", species: "equine", sex: "m",
   intro: `A Clydesdale is stooping under the low beams of the bridge, huge and heavy and in no hurry, with his great feathered hooves planted in the wet. He catches your eye and winks.`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
@@ -2762,38 +2771,38 @@ FS.npc("convict_goblin", { size: "tiny", nums: { girth: 0, vag: 1.1, ass: 0.8, m
   intro: `Trixie is a goblin woman, all soft green curves and gold earrings, with a grin full of far too many teeth and a mouth to match.`, note: "Convict in the Crown stocks. Named, returning.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/crown_officer.js";
-// The Crown Maritime officer who keeps the stocks on the Southern Docks (p_stocks). Placeholder: Writer fills it in.
-FS.npc("crown_officer", { size: "average", nums: { cockLen: 6, girth: 1.5, ass: 1.4, mouth: 2.0 }, desc: "(placeholder) A lion in a white Crown coat, keeping the stocks.", faction: "crown", level: 4, height: 195, build: "broad",
-    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
-    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
-    name: "Crown officer", pro: "he", species: "human", sex: "m",
+// The Crown Maritime officer who keeps the stocks on the Southern Docks (p_stocks). Writer text (batch 1).
+FS.npc("crown_officer", { size: "average", nums: { cockLen: 6, girth: 1.5, ass: 1.4, mouth: 2.0 }, desc: "A lion in a white Crown coat, keeping the stocks and the sentence board.", faction: "crown", level: 4, height: 195, build: "broad",
+    look: `The officer is a lion, broad and tall and very upright, with a thick mane trimmed close and tied back so it sits neatly under the collar of a white Crown coat. The brass buttons are polished bright enough to see yourself in, and there isn't a speck of dock-muck anywhere on the coat. A ledger lives under one arm and a stub of chalk in one paw, and [npchis] amber eyes move along the docks in a slow, steady sweep. [if wanted]Those eyes stop on you, and stay, and the paw holding the chalk goes still.[else]Those eyes pass over you without stopping, which is about the best anybody can hope for.[/if][if stank] [Npche] keeps a step back from you, and makes a note.[/if]`,
+    smell: `[Npche] smells of starch, brass polish, and pipe smoke, and under it of big cat, warm and dusty, like a rug left out in the sun.[if stank] Mostly, though, you smell yourself, and [npche] has noticed; the chalk taps once against the board.[/if][if inheat] Your body notices [npchis] scent far too much, and you have to stop yourself leaning in.[/if]`,
+    name: "Crown officer", pro: "he", species: "lion", sex: "m",
   intro: `A Crown officer in a white coat and polished brass buttons stands beside the stocks, a lion with a ledger tucked under one arm and a stub of chalk for the sentence board, watching the docks with the patience of somebody who is paid by the hour.`, note: "Crown Maritime Company officer. Keeps the stocks.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/krayne.js";
-// Elias Krayne: heron, male, he/him. Port Perryn's harbourmaster, a Dickensian accountant who keeps the harbour ledgers. Harbour office, Southern Docks. Placeholder: Writer fills it in.
-FS.npc("krayne", { size: "average", nums: { cockLen: 5, girth: 1.2, ass: 1.3, mouth: 1.8 }, desc: "(placeholder) The harbour-master. Ledgers, stamps, spectacles.", faction: "crown", level: 3, height: 200, build: "tall and spindly",
-    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
-    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+// Elias Krayne: heron, male, he/him. Port Perryn's harbourmaster, a Dickensian accountant who keeps the harbour ledgers. Harbour office, Southern Docks. Writer text (batch 1).
+FS.npc("krayne", { size: "average", nums: { cockLen: 5, girth: 1.2, ass: 1.3, mouth: 1.8 }, desc: "The harbour-master. Ledgers, stamps, and spectacles, and a long memory for a debt.", faction: "crown", level: 3, height: 200, build: "tall and spindly",
+    look: `Elias Krayne is a thin grey heron, very tall and very narrow, folded into a black waistcoat with a watch-chain and a row of brass buttons kept bright. A pair of tiny round spectacles perches on his long beak, and he looks over them, never through them, when he means to be listened to. His fingers are stained with ink to the second knuckle[if afternoon], and there's a quill tucked behind his crest that he seems to have forgotten about[/if]. [if wanted]His eyes keep going from your face to a page of his ledger and back again, comparing.[else]He looks you over once, the way he'd look over a bill of lading, and appears to find you in order.[/if][if bigger_than_npc] He has to tip his head back to look at you, which he does with visible reluctance.[/if][if stank] [Npche] keeps a step back from you, with a handkerchief held to his beak.[/if]`,
+    smell: `He smells of ink, lamp oil, and dry paper, with a faint, sharp fishiness under it that no amount of starch has ever quite covered.[if stank] Mostly, though, you smell yourself; he has noticed, and he has made a note of it.[/if][if inheat] Your body notices [npchis] scent far too much, and you catch yourself breathing in past the ink and paper for the man underneath.[/if]`,
     unlock: "meet_krayne", name: "Elias Krayne", unknownName: "Harbour-master", pro: "he", species: "heron", sex: "m",
   intro: `The harbour office is a cramped little shack, packed floor to ceiling with ledgers, maps, and loose papers weighed down with stones against the wind. Behind the desk sits Elias Krayne, a thin grey heron in a waistcoat, quill scratching away.`, note: "Harbourmaster. Counts everything, trusts nothing he hasn't counted.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });   // at the harbour by day, on Market Street in the evening, and off the sidebar at night
 CUR_FILE = "content/npcs/lantern_fixer.js";
 // The Lantern Guild's fixer: a female goblin, she/her, in the Underdock (the Underbridge). The name is a PLACEHOLDER. Flagged as a future crew recruit (crew: "future").
-FS.npc("lantern_fixer", { size: "tiny", nums: { girth: 0, vag: 1.1, ass: 0.8, mouth: 1.1 }, desc: "(placeholder) A goblin who fixes lamps, and other things.", level: 2, height: 105, build: "small and scrappy",
-    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
-    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+FS.npc("lantern_fixer", { size: "tiny", nums: { girth: 0, vag: 1.1, ass: 0.8, mouth: 1.1 }, desc: "A Lantern Guild fixer. Sorts things out under the bridge, for a fee.", level: 2, height: 105, build: "small and scrappy",
+    look: `Pell is a small, scrappy goblin woman with sharp green features, long ears notched along the edges, and a coat several sizes too big with the sleeves rolled to the elbow; every pocket of it clinks. She has a great many teeth and a way of smiling with all of them at once, and her eyes are always moving: your face, your [hands], your purse, the way out.[if wants] Then they settle somewhere lower on you, and stay there a good while longer than is polite.[/if][if much_bigger_than_npc] She has to crane her neck to look you in the eye, and it doesn't stop her looking down on you.[/if][if stank] [Npche] keeps a step back from you, with a hand over her nose.[/if]`,
+    smell: `She smells of lamp oil and hot tin, of the river-damp under the bridge, and of something sharp and herbal that she might be chewing.[if stank] Mostly, though, you smell yourself; she breathes through her mouth until you step back.[/if][if inheat] Your body notices [npchis] scent far too much, and from her grin, she knows it.[/if]`,
     name: "Pell", unknownName: "Goblin fixer", stubbornName: true, pro: "she", attracted: { hasCock: true },   // only wants players with a cock
     species: "goblin", sex: "f", crew: "future",
   intro: `A goblin woman is leaning in a doorway under the bridge with her arms folded, beside a lantern on a hook whose glass has been painted over until only a thin slot of light gets out. She looks you up and down, slow, the way a fence prices a pocket watch[if wants], and takes a good while longer over the front of your trousers[/if], and doesn't say a word until she's done.`, note: "Lantern Guild fixer. Name is a placeholder. A future crew recruit.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "contact", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"] }] });
 CUR_FILE = "content/npcs/marrow.js";
-// Marrow: seal, female, she/her. Forewoman of the Fishery (the seal-woman in p_nets). Placeholder: Writer fills it in.
-FS.npc("marrow", { size: "large", nums: { girth: 0, vag: 3.0, ass: 1.8, mouth: 2.6 }, desc: "(placeholder) Forewoman of the fishery. Loud, broad and wet.", faction: "freeholders", level: 3, height: 185, build: "heavyset",
-    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
-    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+// Marrow: seal, female, she/her. Forewoman of the Fishery (the seal-woman in p_nets). Writer text (batch 1).
+FS.npc("marrow", { size: "large", nums: { girth: 0, vag: 3.0, ass: 1.8, mouth: 2.6 }, desc: "Forewoman of the Fishery. Loud, broad, and wet to the elbows.", faction: "freeholders", level: 3, height: 185, build: "heavyset",
+    look: `Marrow is a big seal-woman, broad in the shoulder and broader in the hip, with sleek grey fur dappled darker along her back and forearms as thick as mooring posts. She works in a leather apron that's more fish-scale than leather by now, sleeves rolled to the shoulder, and keeps a short gutting knife on her belt that she's never seen without. Her whiskers are long, and her eyes are black and wet, and they don't miss much.[if seal] She gives you a longer look than she gives most, the way she might look over a cousin.[/if][if slow] She watches you shuffle about on land and grunts. "Built for the water, you. Shame about the boardwalk."[/if][if smaller_than_npc] She has a good head on you, and she uses it to look down at you.[/if][if stank] Even she, who stands over fish guts all day, keeps a step back from you.[/if]`,
+    smell: `She smells exactly like the Fishery: brine, fish blood, and wet fur, with seal musk underneath, warm and oily and strong.[if stank] Mostly, though, you smell yourself, and she wrinkles her nose at you.[/if][if inheat] Your body notices [npchis] scent far too much, fish and all.[/if]`,
     unlock: "meet_marrow", name: "Marrow", unknownName: "Seal forewoman", pro: "she", species: "seal", sex: "f",
   intro: `Marrow, the Fishery's forewoman, is a broad seal-woman with thick forearms and a knife on her belt, and she runs the gutting tables like a ship's deck.`, note: "Forewoman of the Fishery. Blunt, hard-working.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 10 }],
@@ -2806,9 +2815,9 @@ FS.npc("nuki", { size: "small", nums: { girth: 1.2, ass: 1.1, mouth: 1.6 }, name
 CUR_FILE = "content/npcs/otter_deckhand.js";
 // Tam, the otter deckhand (id kept as otter_deckhand so saves carry over): a lewd otter who is into guys. Male, he/him. Seen in p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
-FS.npc("otter_deckhand", { size: "small", nums: { cockLen: 5, girth: 1.2, ass: 1.1, mouth: 1.6 }, desc: "(placeholder) Otterfolk deckhand, quick hands and a quicker grin.", faction: "freeholders", level: 2, height: 160, build: "wiry",
-    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
-    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+FS.npc("otter_deckhand", { size: "small", nums: { cockLen: 5, girth: 1.2, ass: 1.1, mouth: 1.6 }, desc: "Otterfolk deckhand. Quick paws, a quicker grin, and usually a grog not far off.", faction: "freeholders", level: 2, height: 160, build: "wiry",
+    look: `Tam is a lean, scruffy otter-person with sleek brown fur gone pale and salty at the tips, a deckhand's rough paws, and a thick tail that never quite stays still. [if evening]His vest hangs open, damp at the collar from the heat of the bar[else]He works in a sleeveless vest and rolled-up trousers, and both have seen better days[/if]; his whiskers twitch whenever he's thinking something over. [if wants]He catches you looking, and looks right back, slow and pleased, down and up again.[else]He gives you a friendly nod and goes back to whatever his paws were doing.[/if][if species:otter] He seems especially glad to see a fellow otter, and his tail says so.[/if][if bigger_than_npc] He has to tip his head back to look you in the eye, and doesn't seem to mind the view.[/if][if smaller_than_npc] He has to look down at you, and you get the feeling he enjoys it.[/if][if stank] [Npche] keeps a step back from you.[/if]`,
+    smell: `Tam smells of salt water, tar, and grog, with warm, wet otter underneath it all and a sharper musk when he's been working[if evening]; tonight it's mostly grog[/if].[if stank] Mostly, though, you smell yourself, and so does he; his nose wrinkles, though he's too polite to say so.[/if][if inheat] Your body notices [npchis] scent far too much, and you catch yourself leaning closer to get more of it.[/if]`,
     unlock: "meet_tam", name: "Tam", unknownName: "Otterfolk sailor", pro: "he", attracted: { presents: "masc" },   // only warms to masc-presenting players
     species: "otter", sex: "m", crew: "now",
   intro: `Tam is a lean, scruffy otter with a deckhand's rough paws and a grin that's never far off, who spends his days on whatever boat needs hands and his evenings drinking the pay on Market Street. [if evening]He's propped on a stool at the end of the bar with a grog in his paw[else]He's sitting on a crate on the docks, mending a net[/if], and he looks up as you come over[if wants], and takes his time looking you over, too[/if].`, note: "Tam. A lewd otter deckhand, into guys. Easygoing, takes a lot, likes a lot.",
@@ -2823,27 +2832,27 @@ FS.npc("otter_deckhand", { size: "small", nums: { cockLen: 5, girth: 1.2, ass: 1
       { at: "perryn:southern_docks", tod: ["morning", "afternoon"] }, { at: "perryn:market_street", tod: ["evening"] }] });
 CUR_FILE = "content/npcs/perryn_local.js";
 // A human Perryn local. The name is a PLACEHOLDER (Writer picks the real one). Human, male, he/him. Market Street by day.
-FS.npc("perryn_local", { size: "average", nums: { cockLen: 6, girth: 1.5, ass: 1.4, mouth: 2.0 }, desc: "(placeholder) Sells skewers on Market Street.", faction: "freeholders", level: 1, height: 175, build: "stocky",
-    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
-    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+FS.npc("perryn_local", { size: "average", nums: { cockLen: 6, girth: 1.5, ass: 1.4, mouth: 2.0 }, desc: "Sells fish skewers on Market Street. The gossip is free.", faction: "freeholders", level: 1, height: 175, build: "stocky",
+    look: `Ned is a stocky human with a sunburnt nose, fair hair sticking out from under a knitted cap, and a long apron spotted with grease and coal-dust. He's quick with his tongs and quicker with a grin, and one eye is always on the gulls. [if human]He seems glad of another human face, and doesn't try to hide it.[else][if monstrous]He takes you in, all of you, and his eyebrows go up and stay there a while before he remembers his manners.[else]He looks you over with a friendly sort of curiosity, the way he'd look over a new catch.[/if][/if][if stank] [Npche] keeps a step back from you, and fans the smoke your way.[/if]`,
+    smell: `He smells of charcoal smoke, grilled fish, and salt, and faintly of the lemon he squeezes over everything he sells.[if stank] Mostly, though, you smell yourself, and you can see him thinking about his customers.[/if][if inheat] Your body notices [npchis] scent far too much; under the smoke he smells of a man who's been working over hot coals all morning.[/if]`,
     unlock: "meet_ned", name: "Ned Pike", unknownName: "Skewer seller", pro: "he", species: "human", sex: "m",
-  intro: `A lanky human with a sunburnt nose is grilling fish skewers over a half-barrel of coals at the corner of Market Street, and losing a running war with the gulls.`, note: "A Perryn local. Name is a placeholder.",
+  intro: `A stocky human with a sunburnt nose is grilling fish skewers over a half-barrel of coals at the corner of Market Street, and losing a running war with the gulls.`, note: "A Perryn local. Name is a placeholder.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "friendly", at: 15 }],
     schedule: [{ at: "perryn:market_street", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/retriever.js";
-// A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_retriever is set. Placeholder: Writer fills it in.
-FS.npc("retriever", { size: "average", nums: { cockLen: 7, girth: 1.9, ass: 1.6, mouth: 2.3 }, desc: "(placeholder) An eager golden retriever.", level: 2, height: 180, build: "athletic",
-    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
-    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+// A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_retriever is set. Writer text (batch 1).
+FS.npc("retriever", { size: "average", nums: { cockLen: 7, girth: 1.9, ass: 1.6, mouth: 2.3 }, desc: "An eager golden retriever who never seems to run out of evening.", level: 2, height: 180, build: "athletic",
+    look: `The retriever is a big, friendly golden dog-person with a thick, feathery coat, a lolling grin, and a tail that hasn't stopped wagging since you arrived. He's athletic in an easy, careless way, all long limbs and broad chest under a sleeveless shirt, and his shorts are cut very short indeed.[if flag:retriever_gave:cock] The front of them sits fuller than it ought to, and when he catches you looking he wags even harder.[/if][if species:canine] He sniffs the air in your direction, and his ears come right up as though he's found a friend.[/if][if stank] He doesn't keep back from you at all; if anything, he leans in.[/if]`,
+    smell: `He smells of warm dog, sweat, and sea air, with a sharp, eager musk underneath that gets stronger the longer he looks at you.[if stank] He gets a good noseful of you, and his tail goes even harder.[/if][if inheat] Your body notices [npchis] scent far too much, and from the way his nose is working, he's noticed yours.[/if]`,
     name: "The retriever", unknownName: "Golden retriever", stubbornName: true, pro: "he", species: "canine", sex: "m",
   intro: `A golden retriever in a sleeveless shirt is lounging against the pilings under the bridge, tail going like mad, and when he catches you looking, he grins and winks.`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"], cond: { flag: "met_retriever" } }] });
 CUR_FILE = "content/npcs/rughar.js";
-// A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_size_orc is set. Placeholder: Writer fills it in.
-FS.npc("rughar", { size: "huge", nums: { cockLen: 14, girth: 3.6, ass: 2.6, mouth: 3.4 }, desc: "(placeholder) A very big orc.", level: 5, height: 230, build: "huge",
-    look: `(placeholder) You look [npchim] over.[if stank] [Npche] keeps a step back from you.[/if]`,
-    smell: `(placeholder) [Npche] smells of the harbour.[if stank] Mostly, though, you smell yourself.[/if][if inheat] Your body notices [npchis] scent far too much.[/if]`,
+// A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_size_orc is set. Writer text (batch 1).
+FS.npc("rughar", { size: "huge", nums: { cockLen: 14, girth: 3.6, ass: 2.6, mouth: 3.4 }, desc: "A very big orc with a gold ring on one tusk, and very proud of himself.", level: 5, height: 230, build: "huge",
+    look: `The orc is a wall of green muscle, broad as a door and very nearly as tall, with heavy brows, a flat nose, and a gold ring glinting on one tusk. He stands with his arms folded and his feet planted, as if he's waiting for somebody to try and move him. His trousers are tight across the thighs and tighter at the front, where something heavy rests along one leg and shifts when he does.[if flag:stolen_inches] Some of that, you know very well, used to be yours.[/if][if tinycock] He looks down at you, then lower, and snorts.[/if][if bigger_than_npc] For once he has to look up at somebody, and he doesn't care for it one bit.[/if][if stank] He sniffs at you, and grunts, and doesn't move back an inch.[/if]`,
+    smell: `He smells of sweat and iron and hot, rank orc, a thick musk that sits at the back of your throat.[if stank] Mostly, though, you smell yourself, and he seems to approve.[/if][if inheat] Your body notices [npchis] scent far too much, and the bulge in his trousers seems to notice you noticing.[/if]`,
     name: "Buff orc", stubbornName: true, trueName: SIZE_ORC_NAME, knownFlag: "rughar_named",   // "Buff orc" until he names himself (flag rughar_named)
     pro: "he", species: "orc", sex: "m",
   intro: `An orc, broad as a door, is leaning on a piling under the bridge with his arms folded and a gold ring glinting on one tusk. The front of his trousers bulges, heavy and obvious,[if flag:stolen_inches], and you've a fair idea whose inches some of that is[/if].`, note: "Gloryhole partner.",
@@ -3086,14 +3095,16 @@ FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoun
    
     body: { form: "fennec", sex: "f", pro: "she", coin: 18 },
     tags: ["fennec", "pirate", "furred"], kinkTags: ["paws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
-    lust: { max: 40, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "[placeholder] A small, quick, flirty scoundrel." },
-    desc: `[placeholder: describe the fennec pirate. A small sand-furred fox with huge ears, a tricorn hat, and quick, bare, clever feet]`,
+    lust: { max: 40, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "Small, quick and flirty, and too clever by half." },
+    desc: `A fennec pirate, small and quick and sand-coloured, with ears very nearly as big as the rest of her head and a battered tricorn perched between them. She goes barefoot, and her little paws are never still on the boards; a brass charm twirls on a chain round one finger, and her eyes follow you everywhere.`,
     mental: 34, weak: "lust", goal: "mental", moves: ["Hypnotise", "Whisper", "Pocket Watch", "Sand Toss"] });
 
-FS.scene("win_fennec", { text: `[placeholder: win scene, Fennec Pirate]`, choices: [{ text: "Take her purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
+FS.scene("win_fennec", { text: `The fennec goes down in a heap of ears and coat-tails, and her charm skitters away across the boards. She sits up rubbing her head, and gives you a pout that has clearly worked on better folk than you. "Rude." Then she stretches one bare paw out towards you, wiggling her toes. "Purse is in my coat. Or, if you'd rather..." She rests the paw against your [legs], and smiles.`, choices: [{ text: "Take her purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }], next: "win_fennec_take" }, { text: "Walk away" }] });
+// Writer (batch 1): what "Take what she was offering" plays (prose only; the choice keeps its fx).
+FS.scene("win_fennec_take", { npc: "fennec", text: `You sit, and she puts both her paws in your lap, small and soft-padded and warm from the boards, and lets you have them. [if cock][if blocked:cock]You hold them and rub them and kiss the pads one by one, and she giggles at the iron round your hips and curls her toes at you until you're aching, and can't do a thing about it.[else]She works your cock between her soles, slow and clever, toes curling round the head, until you spill all over them; she looks down at the mess and wiggles her toes, very pleased.[/if][else][if blocked:pussy]You kiss the pads, and rub them, and she curls her toes at you and laughs at the iron round your hips, until you're aching and can't do a thing about it.[else]She rubs one paw between your legs, slow and firm, and puts the other to your mouth, and you find yourself kissing the pads while she grinds you to a shaking finish.[/if][/if]` });
 
 // PINNED: the only source of a kink for now (a placeholder). Hypnosis plus pawplay: she dangles a charm, counts you down, and plants the paw fixation.
-FS.scene("lose_fennec", { text: `[placeholder: loss scene, Fennec Pirate. She takes coin, dangles a charm in front of your eyes and counts you down. When you wake, her bare paws are in your lap and you cannot look anywhere else]`,
+FS.scene("lose_fennec", { text: `She's on you before you've caught your breath, light as a cat, perched on your chest with her charm swinging on its chain an inch from your nose. "Shh. Look at it. Just look." It turns, catching the light, and her voice goes soft and slow, counting backwards from ten. Somewhere around four you stop hearing the numbers. When you come round, your purse is lighter, and her bare paws are resting in your lap, small and soft-padded and warm, toes curling. "There," she says, very pleased with herself. "Now you'll think of me." She hops off and saunters away, and you watch her paws all the way round the corner, and you go on thinking about them for a good while after.`,
     fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }, { k: "kink", id: "paws" }] });
 CUR_FILE = "content/enemies/gnoll.js";
 // The gnoll: Mudge's moves (convict_gnoll), and the foe you fight if you hunt him down in your old body. Not in any encounter table. Placeholder.
@@ -3116,12 +3127,14 @@ FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, p
     name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", sex: "f", hp: 34, reason: "none",
     body: { form: "goblin", sex: "f", pro: "she", height: 144, coin: 14, numbers: { breasts: 8, ass: 8 } },
     tags: ["goblin", "pirate"], kinkTags: ["musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
-    lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "[placeholder] Horny and pushy. She wants a breeding partner." },
-    desc: `[placeholder: describe the goblin pirate. Busty, green, half-dressed, and entirely focused on getting you under her]`,
+    lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "Pushy and very horny. She wants a breeding partner, and she isn't one for asking nicely." },
+    desc: `A goblin pirate woman, short and very curvy, with green skin, gold hoops in her long ears, and a bandolier of little stoppered bottles slung across a chest that her open shirt does almost nothing to hold in. She looks you over the way a cook looks over a joint of meat, and licks her lips.`,
     mental: 26, weak: "hp", goal: "lust", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
     moves: ["Lust Draught", "Swelling Draught", "Green Tonic", "Big Jug", "Needle Jibe"] });
 
-FS.scene("win_goblin_f", { text: `[placeholder: win scene, Goblin Pirate (F)]`, choices: [{ text: "Take her purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }] }, { text: "Walk away" }] });
+FS.scene("win_goblin_f", { text: `The goblin sits down hard, bottles clinking, and her last potion rolls away across the boards. She's flushed and panting, and doesn't look the least bit sorry. "Ugh. Fine. You win." She leans back on her elbows, lets her shirt fall the rest of the way open, and looks up at you from under her lashes. [if cock]"'Course, if you wanted to collect properly..." She lets her thighs fall open. "I wouldn't say no."[else]"Purse is on my belt. Or you could come down here and make it up to me." She lets her thighs fall open.[/if]`, choices: [{ text: "Take her purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }], next: "win_goblin_f_take" }, { text: "Walk away" }] });
+// Writer (batch 1): what "Take what she was offering" plays (prose only; the choice keeps its fx).
+FS.scene("win_goblin_f_take", { npc: "goblin_f", text: `[if cock][if blocked:cock]You'd take her up on it, but the iron round your hips has other ideas. She looks at it, and laughs until she has to wipe her eyes, and then pulls you down to sit on her face instead, and tongues you until your [legs] give out.[else][if npctoobig:vag]She gets a hand round your cock, and her eyes go very wide. "Oh, you're never fitting that in me." She does her best with it anyway, with both hands and her mouth and her tits, until you spill across her chest; she rubs it in, grinning.[else]You push her back onto the boards, and she hooks her thighs round you and drags you in. Her pussy is soaking and hot, and she squeezes you on purpose, heels drumming on your [ass]. "Come on, then, fill me up!" You do, deep, and she holds you there until you've stopped twitching, then pats her belly and sighs.[/if][/if][else]She hauls you down on top of her, the wrong way round, and gets her mouth on you[if pussy], her tongue in your pussy, quick and greedy[/if], while you return the favour; the two of you end up tangled together on the boards with your faces between each other's thighs, until you've both come and she's laughing breathlessly against your leg.[/if]` });
 
 FS.scene("lose_goblin_f", { text: `Your legs go out from under you, and the goblin is on you before you hit the deck, all green thighs and elbows. She plants her rump on your chest and cackles.
 "Gotcha! Don't squirm, sweetie. This'll be quick. Probably."
@@ -3135,15 +3148,15 @@ FS.card("Jeer", { replaces: "Flirt", fx: [{ k: "dmg", n: 4 }, { k: "weaken" }], 
 FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", sex: "m", hp: 28, reason: "none",
     body: { form: "goblin", sex: "m", pro: "he", height: 140, coin: 12 },
     tags: ["goblin", "pirate"], kinkTags: ["sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
-    lust: { max: 30, resist: -0.25, likes: ["small"], dislikes: [], note: "[placeholder] Easily toppled. Weak to lust." },
-    desc: `[placeholder: describe the goblin pirate. A scrawny cutthroat with a rusty cutlass and a lot of nerve]`,
+    lust: { max: 30, resist: -0.25, likes: ["small"], dislikes: [], note: "Quick to pick a fight, and quicker to lose his head over a pretty face." },
+    desc: `A scrawny goblin cutthroat with a rusty cutlass, a red rag knotted round his head, and a great deal more nerve than size. He's all knees and elbows and grin, and he smells strongly of bilge and old sweat.`,
     mental: 22, weak: "lust", goal: "hp", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
     moves: ["Cutlass Slash", "Lunge", "Jeer", "Needle Jibe"] });
 
 // A loss may change you only if the foe has a reason (ENEMIES[*].reason: contagious or converter). See docs/COMBAT_AUDIT.md.
-FS.scene("win_goblin_m", { text: `[placeholder: win scene, Goblin Pirate (M)]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
+FS.scene("win_goblin_m", { text: `The goblin's cutlass goes clattering off across the planks, and he sits down hard on his backside after it, scowling up at you. "Alright! Alright, you win, you [if sizegte:large]great lump[else]menace[/if]. Don't hit me again." He fishes a little purse out of his shirt and holds it up, tight-lipped. "That's all I've got. Honest." He thinks about it. "Mostly."`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
 
-FS.scene("lose_goblin_m", { text: `[placeholder: loss scene, Goblin Pirate (M). He takes coin]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
+FS.scene("lose_goblin_m", { text: `You go down, and before you can get up, the goblin is sat on your chest with his cutlass at your throat and a nasty grin on his face. "Toll," he says, and goes through your pockets with his free hand, quick and practised, and helps himself. [if byLust]He notices the state you're in, and snickers, and grinds himself against you through his breeches until you're squirming, and then leaves you like that.[else][if bare_below]Then he looks down at the rest of you, and snickers. "Not even a pair of trousers. Rough week, eh?"[else][pick]Then he slaps your cheek, not hard, and laughs at you.[|]Then he spits on the planks beside your head, for good measure.[/pick][/if][/if] He's off over the rail before you've got your breath back.`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }] });
 CUR_FILE = "content/enemies/herd_bull.js";
 // The Herd Bull guards Hollis Farm's cows. He ignores you until you beat a cowgirl (flag beat_cowgirl); then he is very hard and very aggressive, and can't be fled.
 // Each loss is one cowgirl TF step, then rolls ONE effect from the pool below (more cowgirl, a lock accessory, a cow name, Bull-Broken, Herd-Bound). With both Bull-Broken and Herd-Bound, a loss can end the run.
@@ -3259,13 +3272,13 @@ FS.card("Brace", { replaces: "Guard", fx: [{ k: "block", n: 12 }], text: "Gain 1
 FS.enemy("orc", { name: "Orc Brute", species: "human", archetype: "sweaty bruiser", sex: "m", hp: 40, reason: "none",
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 205, torso: "stocky", coin: 10, numbers: { cockLen: 9 } },
     tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
-    lust: { max: 40, resist: 0.15, likes: ["small"], dislikes: ["monstrous"], note: "[placeholder] Big, sweaty and plain." },
-    desc: `[placeholder: describe the orc brute. A tusked, scarred dockhand the size of a doorway, sweating through his shirt]`,
+    lust: { max: 40, resist: 0.15, likes: ["small"], dislikes: ["monstrous"], note: "Big, sweaty and plain. Hits hard, thinks slowly." },
+    desc: `An orc brute the size of a doorway, all slab muscle and old scars, with chipped tusks, a shaved head, and a dockhand's shirt so soaked with sweat it's gone see-through. He cracks his knuckles at you one at a time, and grins.`,
     mental: 22, weak: "lust", goal: "hp", moves: ["Heavy Swing", "Haymaker", "Roar", "Brace"] });
 
-FS.scene("win_orc", { text: `[placeholder: win scene, Orc Brute]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take the long dagger at his belt", cond: { notItem: "parrying_dagger" }, ifUnmet: "hide", fx: [{ k: "item", id: "parrying_dagger" }] }, { text: "Walk away" }] });
+FS.scene("win_orc", { text: `The orc goes down like a felled mast, and the planks jump under you. He lies there blowing, sweat running off him, and squints up at you with grudging respect. "Huh. Didn't think you had it in you." He thumps the purse on his belt. "Take it, then. And the sticker, if you want it. Never could get the hang of it."`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take the long dagger at his belt", cond: { notItem: "parrying_dagger" }, ifUnmet: "hide", fx: [{ k: "item", id: "parrying_dagger" }] }, { text: "Walk away" }] });
 
-FS.scene("lose_orc", { text: `[placeholder: loss scene, Orc Brute. He takes coin and carries you off like luggage]`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] });
+FS.scene("lose_orc", { text: `The last blow lifts you clean off your feet, and you come down with the wind knocked out of you. Before you can get up, the orc hauls you up over one shoulder like a sack of meal, your [ass] in the air beside his ear. [if sizegte:large]"Heavy, you," he grunts, staggering[else]"Light, you," he grunts[/if], and carries you off, emptying your pockets one-handed as he goes.[if byLust] On the way, his big hand finds your [ass] and stays there, squeezing, and he chuckles at the noise you make.[/if] He dumps you in [pick]a heap of old nets[|]a puddle[|]an empty fish barrel[/pick] at the end of it, pats you on the head, and wanders off whistling.`, fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] });
 CUR_FILE = "content/enemies/otter.js";
 FS.card("Boarding Axe", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
 FS.card("Belly Flop", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust", n: 8 }], text: "Deal 12 damage. Apply 8 lust. Wound up a turn ahead. Cooldown 3." });
@@ -3370,15 +3383,15 @@ FS.scene("lose_walrus_bull", { npc: "walrus_bull", text: `[placeholder: loss sce
 CUR_FILE = "content/islands/jungle.js";
 // PLACEHOLDER island: a very large jungle, the next island to write. Locked until found (sea event sea_jungle_smoke, or f_jungle_view on Scalefall).
 FS.island("jungle", { name: "(Jungle Isle)", short: "(Jungle Isle)", dock: "landing",
-    flavour: [`[placeholder] Something calls in the canopy and is answered.`, `[placeholder] Water drips from every leaf, all the time.`, { text: `[placeholder] The rain comes down in a solid roar.`, weather: ["rain", "storm"] }],
+    flavour: [`Something calls up in the canopy, and something else answers it, further off.`, `Water drips from every leaf, all the time, whether it's raining or not.`, { text: `The rain comes down in a solid roar, and the path turns to a stream around your ankles.`, weather: ["rain", "storm"] }, { text: `Insects start up all at once as the light goes, loud enough to drown out the sea.`, tod: ["evening"] }],
     weather: { clear: 3, overcast: 3, rain: 4, fog: 1, storm: 1 },
     lock: { cond: { flag: "found_jungle" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
     desc: `[placeholder: describe (Jungle Isle), a very large jungle island, far bigger than the others]`,
     arrive: `[placeholder: you arrive at (Jungle Isle)]`,
     areas: {
       fig_hollow: { name: "Strangler Fig Hollow", landmark: true, discover: { from: ["canopy"], w: 1 }, travelH: 1,
-        found: `[placeholder: the roots of a huge fig have grown into a room, with a way in if you squeeze]`,
-        desc: `[placeholder: a hollow in the roots of a strangler fig, green-lit and damp.]`, brief: `[placeholder: the Fig Hollow, green and damp.]` },
+        found: `The roots of a huge strangler fig have grown down and around each other into something very like a room, and there's a gap between two of them that you might just squeeze through.`,
+        desc: `Inside the strangler fig, the roots arch up and over into a hollow the size of a small cabin, green-lit through the gaps and damp underfoot with old leaves. [if rain]Rain runs down the inside of the roots in shining threads, and the whole tree creaks.[else]It's still and warm in here, and the noise of the jungle comes through muffled, as if from another room.[/if]`, brief: `The Fig Hollow is green and damp and close, [if rain]and loud with rain on the leaves[else]and quiet[/if].` },
       landing: { name: "Landing", desc: `[placeholder: describe the landing where the jungle meets the water]` },
       canopy: { name: "Canopy Trail", desc: `[placeholder: describe the trail under the canopy]` }
     },
@@ -3408,15 +3421,15 @@ FS.note("bridge_fixed", { at: "perryn", text: "The broken bridge is mended." });
 FS.relieveWhere("perryn", "You find a quiet corner out of sight on the planks and get your hand on yourself.");
 CUR_FILE = "content/islands/scalefall.js";
 FS.island("scalefall", { name: "Scalefall", short: "Scalefall", dock: "beach",
-    flavour: [`[placeholder] Ash drifts down in a thin, silent snow.`, `[placeholder] The ground ticks as it cools.`, { text: `[placeholder] Something very large shifts in its sleep, a long way off.`, tod: ["night"] }],
+    flavour: [`Ash drifts down in a thin, silent snow, and settles on everything.`, `The ground ticks as it cools.`, { text: `Something very large shifts in its sleep, a long way off, and the rocks shift with it.`, tod: ["night"] }, `A warm gust comes up out of a crack in the ground and smells of struck flint.`, { text: `Far overhead, the shape of a dragon crosses the cloud and is gone.`, tod: ["morning", "afternoon"] }],
     weather: { clear: 3, overcast: 4, rain: 0.5, fog: 2, storm: 1 },
     desc: `[placeholder: describe Scalefall, a scorched dragon homeland]`,
     lock: { cond: { flag: "scalefall_open" }, hidden: true, why: `[placeholder: you do not know the way yet. The dragon at Tsuzumi Isle might]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at Scalefall]`,
     areas: {
       cinder_cave: { name: "Cinder Cave", landmark: true, discover: { from: ["flats"], w: 1 }, travelH: 1,
-        found: `[placeholder: a draught of warm air leads you to a crack in the rock, big enough to walk into]`,
-        desc: `[placeholder: a warm cave floored with soft grey ash, and old scratches on the walls too high to be yours.]`, brief: `[placeholder: the Cinder Cave, warm and close.]` },
+        found: `A draught of warm air on your face leads you to a crack in the rock, tall and narrow, and big enough to walk into.`,
+        desc: `The Cinder Cave is warm and close, the floor deep in soft grey ash that puffs up around every step. The walls are scored with old scratches, long and parallel, high up the walls, and spaced wider apart than any hand. [if night]The rock gives off a faint red glow from deep in the back.[else]It's dim, and quiet, and smells of a hearth gone cold.[/if]`, brief: `The Cinder Cave is warm and close, and the ash still holds your old footprints.` },
       beach: { name: "Black Beach", desc: `[placeholder: describe the black beach where your ship is pulled up]` },
       flats: { name: "Ash Flats", desc: `[placeholder: describe the ash flats]`,
         ambush: { chance: 0.45, list: [
@@ -3437,15 +3450,15 @@ FS.note("egg_found", { at: "scalefall", text: "[placeholder] You found the crack
 FS.relieveWhere("scalefall", "You find a warm ledge out of the wind and get your hand on yourself.");
 CUR_FILE = "content/islands/stangus.js";
 FS.island("stangus", { name: "St. Angus", short: "St. Angus", dock: "landing",
-    flavour: [`[placeholder] A cow lows, long and low, somewhere out of sight.`, `[placeholder] The wind brings hay and dung and, faintly, the sea.`, { text: `[placeholder] A bell rings across the fields for milking.`, tod: ["morning"] }],
+    flavour: [`A cow lows, long and low, somewhere out of sight.`, `The wind brings hay and dung and, faintly, the sea.`, { text: `A bell rings across the fields, calling the herd in for milking.`, tod: ["morning"] }, { text: `Rain patters on the hedgerows and the whole island smells of wet grass.`, weather: ["rain"] }, { text: `Somewhere a gate bangs, and a sheep complains about it.`, tod: ["afternoon", "evening"] }],
     weather: { clear: 4, overcast: 3, rain: 3, fog: 1, storm: 0.3 },
     desc: `[placeholder: describe {{St. Angus}}, fertile idyllic farmland. The cows and bulls of {{Hollis Farm}} work the pasture; the sheep of the {{Temperance Flock}} keep the chapel]`,
     lock: { cond: { flag: "found_angus" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at St. Angus]`,
     areas: {
       standing_stone: { name: "Standing Stone", landmark: true, discover: { from: ["backfields", "farmlands"], w: 1 }, travelH: 1,
-        found: `[placeholder: at the far edge of the back fields, the grass has been worn flat around a tall grey stone]`,
-        desc: `[placeholder: a tall standing stone, polished by generations of cattle rubbing against it. [if rain]Rain runs down the grooves.[/if]]`, brief: `[placeholder: the Standing Stone, [if fog]a shape in the fog[else]warm in the sun[/if].]` },
+        found: `At the far edge of the back fields, the grass has been worn flat in a wide ring around a tall grey stone.`,
+        desc: `The standing stone is taller than a bull at the shoulder, grey and lichened, and rubbed smooth all along one side where generations of cattle have leaned on it to scratch. It's warm to the touch, even in the shade. [if rain]Rain runs down the grooves in it and pools in the hollow at its foot.[else]The grass around it is flattened and full of hoofprints, but there isn't a cow anywhere near it.[/if]`, brief: `The Standing Stone is [if fog]a tall shape in the fog[else]warm in the sun[/if], and the herd is nowhere near it.` },
       landing: { name: "Landing", desc: `[placeholder: describe the landing stage where the ferries and cattle barges come in]` },
       farmlands: { name: "Farmlands", drawChance: 0.33, desc: `[placeholder: describe the farmlands]`,
         ambush: { chance: 0.25, list: [
@@ -3470,17 +3483,17 @@ FS.note("scarecrow_gone", { at: "stangus", text: "[placeholder] The scarecrow is
 FS.relieveWhere("stangus", "You find a hollow in the hay and get your hand on yourself.");
 CUR_FILE = "content/islands/tsuzumi.js";
 FS.island("tsuzumi", { name: "Tsuzumi Isle", short: "Tsuzumi", dock: "pier",
-    flavour: [`[placeholder] Lanterns sway though there is no wind.`, `[placeholder] A tanuki attendant passes with a tray, and does not look at you, politely.`, { text: `[placeholder] The lanterns come on all at once, as if someone had clapped.`, tod: ["evening"] }, { text: `[placeholder] Steam hangs over the springs in the rain.`, weather: ["rain"] }],
+    flavour: [`The lanterns sway gently, though there's no wind at all.`, `A tanuki attendant passes with a tray of drinks, and very politely does not look at you.`, { text: `The lanterns come on all at once, as if somebody had clapped their hands.`, tod: ["evening"] }, { text: `Steam hangs over the springs in the rain, and the lantern-light glows through it.`, weather: ["rain"] }, `From somewhere up on the veranda comes the clatter of dice, and a great roar of laughter.`],
     desc: `[placeholder: describe Tsuzumi Isle, Nuki's resort-casino. Yokai and spirit content lives here]`,
     lock: { cond: { flag: "found_tsuzumi" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },   // hidden: not shown as a destination until discovered (an event with { k: "unlock" } finds it)
     arrive: `[placeholder: you arrive at Tsuzumi Isle]`,
     areas: {
       fox_steps: { name: "Fox Shrine Steps", landmark: true, discover: { from: ["path"], cond: { tod: ["evening", "night"] }, w: 1 }, travelH: 1,
-        found: `[placeholder: off the Lantern Path, a stair of small red gates climbs into the trees, each with a stone fox]`,
-        desc: `[placeholder: a long stair of small red gates, and at the top a shrine with offerings of fried tofu.]`, brief: `[placeholder: the Fox Shrine Steps, red gates in the dusk.]` },
+        found: `Off the Lantern Path, where you'd swear there was only forest a moment ago, a stair of small red gates climbs into the trees. A little stone fox sits beside each one.`,
+        desc: `The stair climbs through gate after small red gate, each with its stone fox, some of them wearing little red bibs gone pale with the weather. At the top is a tiny shrine under the trees, swept clean, with a dish of fried tofu set out on the step[if night] and a single candle burning beside it, though you haven't seen anybody come up[/if].`, brief: `The Fox Shrine Steps climb away through their red gates, [if night]dark but for the candle at the top[else]quiet in the dusk[/if].` },
       back_kitchen: { name: "Back Kitchen", landmark: true, discover: { from: ["veranda"], w: 1 }, travelH: 0,
-        found: `[placeholder: a door marked STAFF ONLY is, on inspection, not locked]`,
-        desc: `[placeholder: a hot, loud kitchen of tanuki cooks, and nobody asks what you are doing there.]`, brief: `[placeholder: the Back Kitchen, steam and shouting.]` },
+        found: `Off the veranda, a door is marked STAFF ONLY in neat brush lettering. On inspection, it isn't locked.`,
+        desc: `Behind the door is the back kitchen: hot, loud, and full of steam, with tanuki cooks shouting orders over the hiss of the woks and the clatter of the dish-pans. Nobody asks you what you're doing there. One of them puts a dumpling in your hand on the way past, without looking.`, brief: `The Back Kitchen is all steam and shouting, as ever, and nobody asks you anything.` },
       pier: { name: "Pier", desc: `[placeholder: describe the resort pier and its lanterns]` },
       veranda: { name: "Veranda", drawChance: 0.38, cap: 4, desc: `[placeholder: describe the veranda and the casino floor]` },
       springs: { name: "Hot Springs", desc: `[placeholder: describe the hot springs]` },
@@ -3506,20 +3519,20 @@ FS.note("scalefall_open", { at: "tsuzumi", text: "[placeholder] You know the way
 FS.relieveWhere("tsuzumi", "You find a screened corner away from the lanterns and get your hand on yourself.");
 CUR_FILE = "content/areas/perryn.js";
 // Port Perryn as sub-areas (docs/FORMATS.md, sub-areas). Southern Docks and Underdock are the old Docks and Underbridge (same text, events and encounters).
-// Market Street and Fishery are new, with placeholder text. Events keep their own area: (southern_docks / underdock).
+// Market Street and Fishery are new. Flavour and landmark text: Writer (batch 1). Events keep their own area: (southern_docks / underdock).
 FS.areas("perryn", {
   southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.38, hub: true,
-    flavour: [`[placeholder] A deckhand coils a rope that was already coiled.`, { text: `[placeholder] Fog lies on the water and the foghorn answers itself.`, weather: ["fog"] }, { text: `[placeholder] A gull walks off with somebody's lunch.`, tod: ["morning", "afternoon"] }, { text: `[placeholder] The docks are quiet but for rigging ticking on the masts.`, tod: ["night"] }],   // busy: more cards turn up
+    flavour: [`A deckhand on the next jetty coils a rope, looks at it, and coils it again.`, { text: `Fog sits on the water so thick you can't see the end of the jetty; somewhere out in it a foghorn sounds, and another answers.`, weather: ["fog"] }, { text: `A gull walks off down the boardwalk with somebody's lunch, and somebody runs after it, shouting.`, tod: ["morning", "afternoon"] }, { text: `The docks are quiet but for the rigging ticking on the masts and a lantern swinging on somebody's bow.`, tod: ["night"] }, { text: `Rain hisses on the water and drums on the upturned boats, and the deckhands work on regardless with their hoods up.`, weather: ["rain"] }, { text: `The boats strain at their lines and knock together in the swell, and the harbour-hands go up and down the jetties doubling every knot.`, weather: ["storm"] }, { text: `A fishing boat comes in low in the water, and a line of seal-folk forms along the jetty to take her ropes.`, tod: ["morning"] }, { text: `Crews come off the boats in twos and threes, counting their pay, and turn as one towards Market Street.`, tod: ["evening"] }, `Two otter-folk argue cheerfully over whose turn it is to scrape the barnacles, and neither of them picks up a scraper.`],   // busy: more cards turn up
     desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little traders painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otter- and seal-folk haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
     brief: `The docks are [if night]quiet, save for the creak of rigging[else]as busy as ever, all crates and gulls and shouting[/if]; your skiff is still tied up at the end of the jetty.`,
     links: { market_street: true, underdock: true, fishery: true } },
   market_street: { name: "Market Street", danger: "safe", drawChance: 0.38, hub: true,
-    flavour: [`[placeholder] A stallholder shouts a price, then a lower one.`, { text: `[placeholder] Rain drums on the awnings and everyone crowds under them.`, weather: ["rain", "storm"] }, { text: `[placeholder] Lamps come on along the rafts, one at a time.`, tod: ["evening"] }],
+    flavour: [`A stallholder shouts a price and, when nobody stops, a lower one.`, { text: `Rain drums on the awnings, and the whole market crowds in underneath them, elbow to elbow and steaming.`, weather: ["rain", "storm"] }, { text: `The lamps come on along the rafts one at a time, as a boy goes down the row with a taper.`, tod: ["evening"] }, { text: `The rafts creak and dip as the stallholders haul their goods out, and somebody's crate of eggs very nearly goes into the lagoon.`, tod: ["morning"] }, { text: `Only a few stalls are still lit, and the rafts rock quietly in the dark between them.`, tod: ["night"] }, `A seal-woman haggles with the tonic seller over a bottle of something bright pink, and wins.`, `The raft lifts and settles as a boat goes by in the lagoon, and everybody on it puts out an arm without thinking.`],
     desc: `Market Street isn't really a street at all - it's a long row of rafts lashed together under patched awnings, rising and falling gently with the lagoon. Stalls sell everything from dried fish and rope to [pick]charms of questionable use[|]bottled tonics in every colour[|]shells carved into very rude shapes[/pick], and the stallholders shout over each other to be heard[if large]; the raft dips under you with every step, and more than one of them eyes you nervously[/if]. [if night]Most of the awnings are rolled down for the night, though a few lantern-lit stalls stay open for anyone with coin and odd hours.[else]Somewhere in the crush, a tonic seller is hawking something that smells of burnt sugar, and a healer's sign hangs over an awning at the far end.[/if][if firstvisit] You learn quickly to watch your feet; the gaps between rafts are just wide enough to swallow one.[/if]`,
     brief: `Market Street sways under your feet, [if night]mostly shuttered for the night[else]loud with stallholders calling out their prices[/if].`,
     links: { underdock: true } },
   underdock: { name: "Underdock", danger: "dangerous", hub: true,
-    flavour: [`[placeholder] Somebody coughs in the dark, once, and stops.`, `[placeholder] Water laps at the underside of the planks.`, { text: `[placeholder] Footsteps on the bridge above, slow, then fast.`, tod: ["night"] }],
+    flavour: [`Somebody coughs in the dark, once, and stops.`, `Water laps at the underside of the planks, close enough to splash you if you stand still too long.`, { text: `Footsteps cross the bridge overhead, slow at first, and then fast.`, tod: ["night"] }, `A lantern with painted glass swings on its hook as you pass, throwing a thin slot of light across the water.`, { text: `Rain runs through the gaps in the planks above and comes down in thin, cold strings all along the walkway.`, weather: ["rain", "storm"] }, `A door opens a crack, somebody looks you over, and it shuts again.`],
     desc: `Below the bridges, the colour drains out of Perryn. The walkways are narrow and slick, barely above the waterline, and [if night]the only light comes from doorways[else]the light comes down in stripes between the planks[/if]. The doors down here open onto rooms nobody rents twice[if corrupt], and something in the dark seems to know you[/if]. People pass close enough to touch you, and some of them do.`,
     brief: `The Underdock is as dark and narrow as you remember, and [pick]somebody brushes past you a little too closely[|]a door creaks shut just as you glance at it[|]water drips steadily from the bridges overhead[/pick].`,
     encounters: { chance: 0.4, list: [
@@ -3531,31 +3544,32 @@ FS.areas("perryn", {
           { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
         ] } },
   fishery: { name: "Fishery", danger: "rough", hub: true,
-    flavour: [`[placeholder] A knife goes through a fish with a wet crack.`, `[placeholder] Gulls argue over a barrel of heads.`, { text: `[placeholder] The fog makes the gutting tables look like an altar.`, weather: ["fog"] }],
+    flavour: [`A knife goes through a fish with a wet crack; the head goes in one bucket, and the rest in another.`, `Gulls squabble over a barrel of heads until a seal-woman throws a bucket of water at them.`, { text: `Fog rolls in off the lagoon, and the crews at the far tables turn into grey shapes with knives.`, weather: ["fog"] }, { text: `A boat comes in heavy, and Marrow's voice carries the length of the boardwalk, calling the crews to the nets.`, tod: ["morning"] }, { text: `The crews pass a bottle round the brazier and sing something long and mournful, badly.`, tod: ["evening", "night"] }, { text: `Rain sluices the gutting tables clean quicker than any bucket, and nobody complains.`, weather: ["rain"] }],
     desc: `The Fishery sits on the far side of the lagoon, where the water turns cloudy and the gulls gather thickest. Long gutting tables run the length of the boardwalk, slick with scales, and crews of seal- and otter-folk work through the day's catch with short, quick knives. The smell reaches you long before any of it comes into view. [if night]At night the tables are scrubbed down and empty, and the crews drink in a loose huddle around a brazier, watching you without much warmth.[else]Nobody stops working when you pass, but they all look, and nobody seems especially pleased to have a visitor.[/if]`,
     brief: `The Fishery stinks of fish guts, as always, and the crews [if night]huddle around their brazier[else]keep gutting[/if] without giving you more than a glance.` },
-  // Landmarks (Phase D): hidden until found by exploring, a rumour or an event; then you can walk to them directly from anywhere on the island. Placeholder text.
+  // Landmarks (Phase D): hidden until found by exploring, a rumour or an event; then you can walk to them directly from anywhere on the island. Writer text (batch 1).
   old_cistern: { name: "Old Cistern", landmark: true, discover: { from: ["underdock"], w: 2 }, travelH: 1, danger: "safe",
-    found: `[placeholder: behind a loose plank under the bridge you find a stair going down to an old rainwater cistern]`,
-    desc: `[placeholder: a vaulted stone cistern below the Underdock, half full of black water. [if rain]Rain drums on the grating above.[else]Water drips somewhere in the dark.[/if]]`,
-    brief: `[placeholder: the Old Cistern, [if rain]loud with rain[else]cool and echoing[/if].]`,
-    flavour: [`[placeholder] Your footsteps come back to you a moment late.`, { text: `[placeholder] Rain runs down the walls in long, dark sheets.`, weather: ["rain", "storm"] }, `[placeholder] Something small plops into the water.`] },
+    found: `Under the bridge, one of the planks rocks when you step on it. You lift it and find a stone stair going down into the dark, worn smooth in the middle, with cold air coming up it that smells of rain.`,
+    desc: `At the bottom of the stair is an old rainwater cistern, built of stone long before anybody thought of bridges: a low vaulted room, the arches green with slime, and half of it full of black, still water. Grates high up let in a little grey light[if night] by day; now there's only the dark and the sound of water[/if]. [if rain]Rain drums on the grating above, and the water creeps up the bottom step while you watch.[else]Somewhere in the dark, water drips, slow and steady, into the pool.[/if] It's quiet down here, and the ledges are dry enough to sit on, and nobody seems to know about it but you.`,
+    brief: `The Old Cistern is [if rain]loud with rain on the grating, and the black water is creeping up the steps[else]cool and still and echoing, and the black water hasn't moved[/if].`,
+    flavour: [`Your footsteps come back to you off the vault a moment late.`, { text: `Rain runs down the walls in long, dark sheets and pours off the steps into the pool.`, weather: ["rain", "storm"] }, `Something small plops into the water and doesn't come up again.`, `A drop lands on the back of your neck, very cold.`] },
   lamp_stair: { name: "Lamp Stair", landmark: true, discover: { from: ["fishery", "market_street"], w: 1 }, travelH: 1, danger: "safe",
-    found: `[placeholder: past the last gutting table, an iron stair climbs the old harbour lamp, and nobody has painted over the arrow]`,
-    desc: `[placeholder: a spiral iron stair up the dead harbour lamp, with the whole lagoon spread below. [if night]The lamp itself has been lit by someone.[/if]]`,
-    brief: `[placeholder: the Lamp Stair, [if fog]lost in fog[else]high over the lagoon[/if].]`,
-    flavour: [`[placeholder] The iron hums faintly in the wind.`, { text: `[placeholder] Far below, a lantern bobs along the water.`, tod: ["evening", "night"] }] },
+    found: `Past the last gutting table, where the boardwalk ends in a tangle of old nets, an iron stair winds up the leg of the old harbour lamp. Somebody has painted an arrow on the first step, and nobody has painted over it.`,
+    desc: `The stair spirals up the dead harbour lamp, its iron gone orange with rust, and it rings and shakes with every step. At the top is a little railed platform around the great old lamp-glass, cracked and crusted with salt, and from up here the whole of Perryn is spread out below: the bridges and the floating houses, the rafts of Market Street, the docks, and the lagoon going out grey to the open sea. [if night]Somebody has lit the old lamp, and it throws a weak yellow light out over the water.[else][if fog]The fog is so thick that you can only make out the nearest rooftops, standing up out of it like islands of their own.[else]Gulls wheel and scream below you, and the wind up here tugs at you from every side.[/if][/if]`,
+    brief: `You climb the Lamp Stair again; [if fog]the fog has swallowed everything below the third turn, and the iron is cold and wet[else]the whole lagoon is spread out below, and the wind whistles through the railings[/if].`,
+    flavour: [`The iron hums faintly in the wind.`, { text: `Far below, a lantern bobs along the water towards the Underdock.`, tod: ["evening", "night"] }, { text: `The whole stair shudders in the wind, and the old lamp-glass rattles in its frame.`, weather: ["rain", "storm"] }, `A gull lands on the railing, looks you over, and decides you haven't any food.`] },
   smugglers_steps: { name: "Smugglers' Steps", landmark: true, discover: { from: ["southern_docks", "underdock"], cond: { tod: ["evening", "night"] }, w: 1 }, travelH: 1, danger: "dangerous",
-    found: `[placeholder: you notice a stair cut into the seawall, wet and green, where the lamplight doesn't reach]`,
-    desc: `[placeholder: slick steps down the seawall to a landing where boats come in without lamps.]`, brief: `[placeholder: the Smugglers' Steps, wet and quiet.]`,
+    flavour: [{ text: `A boat with no lamp slides past the landing, and doesn't stop.`, tod: ["evening", "night"] }, `The tide sucks at the bottom step, and lets it go.`],
+    found: `Where the lamplight doesn't reach, you notice a stair cut into the seawall, wet and green and very narrow, going down to the water. Whoever uses it doesn't care to be seen doing so.`,
+    desc: `The Smugglers' Steps go down the seawall in a slick, crooked flight, green with weed and wet with spray, to a stone landing just above the tide. Iron rings are set in the wall for mooring, worn bright with use, and there are fresh scuffs on the stones that nobody from the Crown has come down to look at. [if night]Boats come in here without lamps, and the only light is what the water throws back.[else]By day it's empty, and the landing smells of tar and wet rope.[/if]`, brief: `The Smugglers' Steps are [if night]dark and quiet, and the water slaps at the landing[else]wet and empty, and the mooring rings knock in the swell[/if].`,
     encounters: { chance: 0.3, list: [{ enemy: "goblin_m", w: 2 }, { enemy: "otter", w: 2 }, { enemy: "size_thief", w: 1, cooldown: 36, cond: { flag: "met_size_orc" } }] } }
 });
 CUR_FILE = "content/events/common/c_curse_itch.js";
-FS.event("c_curse_itch", { r: "common", blurb: "Your curse stirs.", title: "Your Curse Acts Up", h: 1, cond: { hasCurse: true }, text: `[placeholder: your curse acts up]`,
-    choices: [{ text: "Ride it out", check: { stat: "will", dc: 60 }, pass: { text: `[placeholder: it passes]`, fx: [{ k: "mental", n: 2 }] }, fail: { text: `[placeholder: it does not pass]`, fx: [{ k: "lust", n: 12 }] } }, { text: "Ignore it" }] });
+FS.event("c_curse_itch", { r: "common", blurb: "Your curse stirs.", title: "Your Curse Acts Up", h: 1, cond: { hasCurse: true }, text: `Your curse picks its moment, the way it always does: [pick]a prickling heat starts up under your skin[|]an ache settles in low and won't shift[|]your thoughts keep sliding sideways to things you'd rather not think about in public[/pick], and it doesn't look as if it means to stop on its own.`,
+    choices: [{ text: "Ride it out", check: { stat: "will", dc: 60 }, pass: { text: `You breathe through it, slow and stubborn, and fix your mind on something dull until the curse gives up and goes quiet.`, fx: [{ k: "mental", n: 2 }] }, fail: { text: `You try to ignore it, and it won't be ignored; by the time it lets up you're flushed and fidgety, and you've quite lost the thread of whatever you were doing.`, fx: [{ k: "lust", n: 12 }] } }, { text: "Ignore it" }] });
 CUR_FILE = "content/events/common/c_driftwood.js";
-FS.event("c_driftwood", { r: "common", blurb: "Something has washed up on the shore.", title: "Something Washed Up", h: 2, text: `[placeholder: something has washed up on the shore]`,
-    choices: [{ text: "Search the tideline", check: { stat: "luck", dc: 70 }, pass: { text: `[placeholder: you find something worth selling]`, fx: [{ k: "coin", n: 12 }, { k: "stat", s: "luck", n: 5 }] }, fail: { text: `[placeholder: you find nothing]` } }, { text: "Leave it" }] });
+FS.event("c_driftwood", { r: "common", blurb: "Something has washed up on the shore.", title: "Something Washed Up", h: 2, text: `The tide has left a line of wrack along the shore: weed and driftwood, a broken crate, a tangle of old net, and something underneath it all that glints when the light catches it.[if fog] The fog makes it hard to see more than a few yards of it at a time.[/if]`,
+    choices: [{ text: "Search the tideline", check: { stat: "luck", dc: 70 }, pass: { text: `Under the net you find a sailor's ditty bag, sodden through but still knotted shut, with a handful of coin inside and a little carved whale that somebody will pay for.`, fx: [{ k: "coin", n: 12 }, { k: "stat", s: "luck", n: 5 }] }, fail: { text: `You turn over every bit of wood and weed on the tideline, and find a great many crabs, all of them annoyed, and nothing worth keeping.` } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/common/c_drink.js";
 // A stranger's drink: one entry from the weighted pool below is rolled each time (w = weight; the player cannot see which). Add a drink by adding an entry.
 // Risky drinks have low weights. Odds and the result show in the log in dev mode only.
@@ -3573,70 +3587,70 @@ FS.event("c_drink", { r: "common", blurb: "A stranger offers you a cloudy drink.
       { text: "Decline", decline: true }
     ] });
 CUR_FILE = "content/events/common/c_flirt.js";
-FS.event("c_flirt", { r: "common", blurb: "Someone is looking your way.", title: "Someone Catches Your Eye", h: 1, cond: { notOrient: ["neither"] }, text: `[placeholder: someone you find attractive is looking at you]`,
+FS.event("c_flirt", { r: "common", blurb: "Someone is looking your way.", title: "Someone Catches Your Eye", h: 1, cond: { notOrient: ["neither"] }, text: `Somebody [pick]across the way[|]leaning in a doorway[|]a little way off[/pick] has been looking at you, and when you catch them at it, they don't look away. [if monstrous]They take in all of you, the strange parts included, and seem to like what they see.[else]They give you a slow, interested once-over, and a crooked smile.[/if][if stank] Then the wind changes, and their nose wrinkles, though they keep smiling.[/if]`,
     choices: [
-      { text: "\"Hello. I saw you looking.\"", check: { stat: "charm", dc: 70 }, pass: { text: `[placeholder: it works]`, fx: [{ k: "lust", n: 6, lib: true }, { k: "stat", s: "charm", n: 5 }] }, fail: { text: `[placeholder: it does not work]`, fx: [{ k: "mental", n: -1 }] } },
+      { text: "\"Hello. I saw you looking.\"", check: { stat: "charm", dc: 70 }, pass: { text: `They laugh, and come over, and the two of you talk a while about nothing in particular, standing a good deal closer than you need to. Before they go, they lean in and kiss you, quick and warm, and glance back at you twice on the way off.`, fx: [{ k: "lust", n: 6, lib: true }, { k: "stat", s: "charm", n: 5 }] }, fail: { text: `They look at you, and then past you, and wave; you turn and find their partner coming over, looking far from pleased. You discover that you have somewhere else to be.`, fx: [{ k: "mental", n: -1 }] } },
       { text: "Walk on" }
     ] });
 CUR_FILE = "content/events/common/c_odd_job.js";
-FS.event("c_odd_job", { r: "common", blurb: "Someone needs a hand with a job.", title: "Odd Job", h: 3, text: `[placeholder: someone needs a hand with a job]`,
+FS.event("c_odd_job", { r: "common", blurb: "Someone needs a hand with a job.", title: "Odd Job", h: 3, text: `[pick]A harried-looking trader[|]Somebody with a cart full of crates[|]A sweating porter[/pick] is short a pair of hands, and stops you to ask whether you want a few hours' work: a cart to unload, a stack of crates to shift, some running back and forth. The pay isn't bad.`,
     choices: [
-      { text: "Haul and lift", check: { stat: "might", dc: 60 }, pass: { text: `[placeholder: you do the work well]`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 5 }] }, fail: { text: `[placeholder: you do the work badly]`, fx: [{ k: "coin", n: 3 }, { k: "hp", n: -3 }] } },
+      { text: "Haul and lift", check: { stat: "might", dc: 60 }, pass: { text: `You put your back into it, and by the end the cart is empty and the crates are stacked as neat as you like. Your employer for the afternoon counts out your pay with a nod of real respect, and a little extra on top.`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 5 }] }, fail: { text: `Halfway through, a crate slips, and you catch it badly and bark your shin on the corner. You finish the job, more or less, and get paid for about what you managed.`, fx: [{ k: "coin", n: 3 }, { k: "hp", n: -3 }] } },
       { text: "Run errands", fx: [{ k: "coin", n: 5 }] },
       { text: "Walk away" }
     ] });
 CUR_FILE = "content/events/common/c_quiet.js";
-FS.event("c_quiet", { r: "common", blurb: "A quiet spot to rest.", title: "A Quiet Spot", h: 2, text: `[placeholder: you find a quiet spot and rest]`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }, { k: "lust", n: -4 }] });
+FS.event("c_quiet", { r: "common", blurb: "A quiet spot to rest.", title: "A Quiet Spot", h: 2, text: `You find a quiet spot [pick]out of the wind[|]in the shade[|]with your back against a wall[/pick] and sit a while, doing nothing at all. [if rain]The rain patters down all around you, and it's peaceful, in its way.[else]Nobody bothers you, and after a while your shoulders come down from round your ears.[/if]`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }, { k: "lust", n: -4 }] });
 CUR_FILE = "content/events/common/c_taur_squeeze.js";
-FS.event("c_taur_squeeze", { r: "common", blurb: "The way ahead is narrow.", title: "Tight Quarters", h: 1, cond: { tag: "taur" }, text: `[placeholder: the way ahead is narrow, and you are a taur]`,
-    choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 60 }, pass: { text: `[placeholder: you make it]`, fx: [{ k: "stat", s: "grace", n: 5 }] }, fail: { text: `[placeholder: you scrape yourself]`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] });
+FS.event("c_taur_squeeze", { r: "common", blurb: "The way ahead is narrow.", title: "Tight Quarters", h: 1, cond: { tag: "taur" }, text: `The way ahead narrows between [pick]two walls[|]a stack of crates and a fence[|]two leaning trees[/pick]. It's plenty wide for anybody on two legs, and you aren't on two legs; there's the whole length of your back end to get through after the front of you.`,
+    choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 60 }, pass: { text: `You suck in what you can, turn sideways as far as you'll turn, and inch through, scraping both flanks, until your back end pops free on the far side.`, fx: [{ k: "stat", s: "grace", n: 5 }] }, fail: { text: `You get halfway, and stick. It takes a great deal of wriggling and a nasty scrape down one flank before you're through, and somebody watching from a window applauds.`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] });
 CUR_FILE = "content/events/common/c_wing_loop.js";
-FS.event("c_wing_loop", { r: "common", blurb: "Open sky, and room to stretch your wings.", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `[placeholder: you stretch your wings and take a short flight]`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] });
+FS.event("c_wing_loop", { r: "common", blurb: "Open sky, and room to stretch your wings.", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `There's open sky above you and a good wind coming in off the water, and your [wings] won't let you ignore it. You take a run, beat hard, and go up, and for a little while you wheel out over the [pick]rooftops[|]water[|]treetops[/pick] with the wind roaring past, before you come down again, light and loose and grinning.`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] }); // lint-ok: wings
 CUR_FILE = "content/events/jungle/j_fig_hollow.js";
 FS.event("j_fig_hollow", { r: "local", at: "jungle", area: "fig_hollow", once: true, blurb: "A green room in the roots.", title: "The Fig Hollow", h: 1, text: `[placeholder: a room of living wood, with a stone bowl in it, and in the bowl, clear water that is warm to the touch.]`, choices: [{ text: "Drink", fx: [{ k: "hp", n: 5 }] }, { text: "Leave" }] });
 CUR_FILE = "content/events/perryn/meet_krayne.js";
 // Meeting Krayne in person. Refuse and he won't see you personally; the harbour office (bounty, impound, stolen ship) stays open through his clerk (svc_harbour_office).
 FS.event("meet_krayne", { r: "local", at: "perryn", area: "southern_docks", meets: "krayne", npc: "krayne", h: 1,
     blurb: "A heron with a clipboard wants a word.", title: "Mooring Fees",
-    text: `(placeholder) A tall heron in a stiff coat steps into your path, clipboard first. Mooring fees, he says. Overdue.`,
+    text: `A tall grey heron in a black waistcoat steps into your path with a clipboard held out in front of him like a shield, and peers at you over a pair of tiny round spectacles. "Hm. Yes. You'll be the skiff at the end of the south jetty." He finds a line with one long, ink-stained finger. "Mooring fees. Five coin, payable on arrival. You arrived" - he checks - "some days ago, by my reckoning. They are overdue."[if wanted] His eyes go to your face, and stay there a moment longer than you'd like.[/if]`,
     choices: [
       { text: "Pay the fee (5 coin).", cond: { coinGte: 5 }, fx: [{ k: "coin", n: -5 }, { k: "unlockNpc", id: "krayne" }], next: "meet_krayne_ok" },
       { text: "\"I've only just arrived. Can we let the fee go?\"", check: { stat: "charm", dc: 70 },
-        pass: { text: `(placeholder) He sighs, makes a note, and lets it go. "Hm. Yes. Come by the office if you need anything. Properly."`, fx: [{ k: "unlockNpc", id: "krayne" }] },
-        fail: { text: `(placeholder) He does not care for that. He makes a note, a long one, and walks off.` } },
+        pass: { text: `He looks at you for a long moment, then sighs, and makes a small note in the margin. "Hm. Yes. New arrivals are customarily allowed some latitude." He tucks the pencil behind his crest. "Elias Krayne, harbour-master. Come by the office if you need anything. Properly, mind."`, fx: [{ k: "unlockNpc", id: "krayne" }] },
+        fail: { text: `"Let it go," he repeats, as if the words taste of something. He makes a note, a long one, underlines part of it twice, and walks off down the jetty without another word.` } },
       { text: "\"You can shove your clipboard.\"", fx: [{ k: "loseNpc", id: "krayne" }], next: "meet_krayne_lost" } ] });
-FS.scene("meet_krayne_ok", { text: `(placeholder) He counts the coin twice, stamps something, and introduces himself: Elias Krayne, harbour-master.` });
-FS.scene("meet_krayne_lost", { text: `(placeholder) He looks at you over his spectacles for a long time. From now on, you'll be dealing with his clerk.` });
+FS.scene("meet_krayne_ok", { text: `He counts the coin twice, sorts it by mint, and stamps something on his clipboard with a little brass stamp he keeps in his waistcoat pocket. "Paid in full. Hm. Yes. Good." He offers you a hand like a bundle of dry twigs. "Elias Krayne, harbour-master. The office is the shack with the stones on the papers. Name, vessel, and purpose, if you please, next time you're passing."` });
+FS.scene("meet_krayne_lost", { text: `He looks at you over his spectacles for a very long time, without blinking, and then writes something down that takes up most of a page. "Hm. Yes. I see." He tucks the clipboard under his arm. "From now on, you will be dealing with my clerk." He turns on his heel and stalks off up the jetty, very upright, and doesn't look back.` });
 CUR_FILE = "content/events/perryn/meet_marrow.js";
 // Meeting Marrow (fishery forewoman). No way to lose her here (she holds the fishery work).
 FS.event("meet_marrow", { r: "local", at: "perryn", area: "fishery", meets: "marrow", npc: "marrow", h: 2,
     blurb: "Someone is shouting for an extra pair of hands.", title: "All Hands on the Nets",
-    text: `(placeholder) A big seal woman is bellowing for help: a net has come in too heavy for her crew.`,
+    text: `A big seal-woman is standing at the end of the Fishery boardwalk with her feet planted and both arms hauling on a net line, bellowing at her crew. The net has come up far too heavy, it's dragging the boat over on its side, and two of the crew have already gone in the water. "Don't just stand there gawping," she roars, without looking round. "Grab a rope!"`,
     choices: [
       { text: "Grab a rope and haul.", fx: [{ k: "unlockNpc", id: "marrow" }], next: "meet_marrow_ok" },
       { text: "Not today." } ] });
-FS.scene("meet_marrow_ok", { text: `(placeholder) The net comes in. She slaps your back hard enough to bruise and says there's work here if you want it.` });
+FS.scene("meet_marrow_ok", { text: `You get your [hands] on the line and lean back with everything you've got, and between you and the seal-woman and a great deal of swearing, the net comes up over the side and spills its catch across the boards in a slithering silver heap. The crew whoop. She claps you on the back hard enough to bruise. "Marrow. I run the tables here." She looks you over, pleased[if slow], and her eyes linger on your heavy, rolling gait with something like approval[/if]. "You've a decent pull on you. There's work here any day you want it, and the pay's honest, and you won't find that everywhere in this town."`, fx: [{ k: "xp", n: 5, key: "meet_marrow_haul", why: "hauled in Marrow's net" }] });
 CUR_FILE = "content/events/perryn/meet_ned.js";
 // Meeting Ned Pike (perryn_local, skewer seller). He can't be lost: a failed haggle just doesn't unlock him, and the event comes back.
 FS.event("meet_ned", { r: "local", at: "perryn", area: "market_street", time: ["morning", "afternoon"], meets: "perryn_local", npc: "perryn_local", h: 1,
     blurb: "A skewer seller waves one under your nose.", title: "Something on a Stick",
-    text: `(placeholder) A skewer seller waves something grilled and dripping under your nose. "Two coin. Best on the street."`,
+    text: `A stocky human with a sunburnt nose leans out from behind a half-barrel of glowing coals and waves a skewer right under your nose, the fish still sizzling and the fat dripping onto the boards. "Two coin! Best on the street, and the gulls'd tell you so if they could talk." A gull on the awning above him eyes the skewer with intent.[if !human] He takes in the look of you without blinking; he's seen stranger come off the boats.[/if]`,
     choices: [
       { text: "Buy one (2 coin).", cond: { coinGte: 2 }, fx: [{ k: "coin", n: -2 }, { k: "unlockNpc", id: "perryn_local" }], next: "meet_ned_ok" },
       { text: "\"Two coin for a skewer? I'll give you one.\"", check: { stat: "charm", dc: 60 },
-        pass: { text: `(placeholder) He laughs and lets you have it for one. You'll be back, he says.`, fx: [{ k: "coin", n: -1 }, { k: "unlockNpc", id: "perryn_local" }] },
-        fail: { text: `(placeholder) He snorts and turns to the next customer. Maybe another day.` } },
+        pass: { text: `He laughs and hands it over. "One coin! Robbery. Go on, then, just this once." He drops the coin in his apron pocket. "You'll be back. They always come back for the skewers."`, fx: [{ k: "coin", n: -1 }, { k: "unlockNpc", id: "perryn_local" }] },
+        fail: { text: `He snorts and turns to the next customer, skewer and all. "Two coin's the price, friend. Come back when you're hungrier."` } },
       { text: "Walk past." } ] });
-FS.scene("meet_ned_ok", { text: `(placeholder) It's good. He tells you his name, Ned, and that he's here most days.` });
+FS.scene("meet_ned_ok", { text: `It's good: hot and salty and charred at the edges, with a squeeze of lemon over it that makes your mouth water before you've even bitten in. He watches you eat with real satisfaction. "Told you. Ned Pike. I'm here most days, mornings and afternoons, gulls permitting." One of them swoops at your skewer, and he swats it off with his tongs without looking.` });
 CUR_FILE = "content/events/perryn/meet_tam.js";
 // Meeting Tam (otter_deckhand): unlocks him on the sidebar. No way to lose him here (he holds Tam's fund).
 FS.event("meet_tam", { r: "local", at: "perryn", area: "southern_docks", time: ["morning", "afternoon"], meets: "otter_deckhand", npc: "otter_deckhand", h: 1,
     blurb: "An otter sailor is struggling with a crate.", title: "A Crate Too Many",
-    text: `(placeholder) An otterfolk sailor is wrestling a crate up a gangplank, swearing at it like it owes him money.`,
+    text: `An otter-person in a sleeveless vest is wrestling a crate up a gangplank, tail braced against the rail, swearing at it like it owes him money. The crate is winning. It tips, he staggers, and for a moment it looks as if the pair of them are going into the harbour together.`,
     choices: [
       { text: "Lend a hand.", fx: [{ k: "unlockNpc", id: "otter_deckhand" }], next: "meet_tam_ok" },
       { text: "Walk on." } ] });
-FS.scene("meet_tam_ok", { text: `(placeholder) Between you, the crate goes up. He grins, wipes his paws on his trousers and says he owes you a drink.` });
+FS.scene("meet_tam_ok", { text: `You grab the other end, and between you, the crate goes up the plank and onto the deck with a thump. He wipes his paws on his trousers and grins at you, a bit out of breath. "Cheers, mate. Thought I'd lost that one." He holds out a paw. "Tam. Deckhand, whenever anybody's paying." [if wants]He doesn't let go straight away, and gives you a good long look up and down while he's at it. [/if]"I owe you a drink. Find me on Market Street of an evening, and I'll stand you one."` });
 CUR_FILE = "content/events/perryn/p_agent.js";
 FS.event("p_agent", { r: "local", at: "perryn", area: "underdock", blurb: "A well-dressed stranger has an offer.", warn: "tf", title: "A Demon's Agent", h: 1, text: `A stranger in a good black coat is standing under the bridge where nobody in a good black coat has any business standing, with not a speck of damp on him. He's handsome in a way that's hard to hold in your head, with a smile that stays put a moment too long, and he has a leather folder open in one hand and a pen already held out in the other. "A bargain," he says pleasantly. "Coin in hand, and a little something extra besides - strength, appetite, all sorts. My employer only asks for your signature at the bottom." The ink on the nib is red, and it's moving.`,
     choices: [
@@ -3651,28 +3665,28 @@ CUR_FILE = "content/events/perryn/p_bridge.js";
 FS.event("p_bridge", { r: "unique", at: "perryn", area: "underdock", blurb: "A bridge is broken.", title: "A Broken Bridge", h: 3, text: `One of the plank bridges that crosses the Underdock has given way in the middle, and the two halves hang down into the water like a pair of broken arms. Folk have been jumping the gap, or going the long way round, or falling in, from the look of the wet footprints, and nobody seems to think it's their job to fix it. A pile of old planks and a coil of rope sit on the walkway beside it.`,
     choices: [{ text: "Mend it", check: { stat: "might", dc: 70 }, pass: { xp: 15, text: `It takes you most of the afternoon, up to your knees in black water, hauling planks and lashing them tight, but when you're done, the bridge holds. A goblin trots across it to test it, stamps twice in the middle, and tosses you a few coins on the way past. "Not bad. Somebody'll put a toll on that by tomorrow, see if they don't."`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "coin", n: 10 }, { k: "stat", s: "might", n: 5 }] }, fail: { text: `You do what you can, which isn't much: a plank slips, the rope burns through your grip, and you take a hard knock on the edge of a piling before you get it lashed together at all. It's crooked, and it creaks, but people can get across it, mostly.`, fx: [{ k: "flag", f: "bridge_fixed" }, { k: "hp", n: -4 }] } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/perryn/p_cast_off_vest.js";
-// Loot source for the Brigandine Vest (no longer sold). Placeholder text.
+// Loot source for the Brigandine Vest (no longer sold). Writer text (batch 1).
 FS.event("p_cast_off_vest", { r: "local", at: "perryn", area: "southern_docks", once: true, blurb: "A stiff vest hangs on a hook.", title: "A Cast-Off Vest", h: 1,
-    text: `[placeholder: a stiff leather vest with riveted plates hangs on a hook at the end of a quiet jetty, still warm, as if someone just wriggled out of it and went for a swim.]`,
+    text: `At the end of a quiet jetty, a stiff leather vest with steel plates riveted inside it is hanging on a mooring hook. It's still warm, as if somebody wriggled out of it a moment ago and went for a swim; and out in the harbour, sure enough, an otter-person is floating on his back in lazy circles. He waves to you, and makes no move at all to come back for it.`,
     choices: [
       { text: "Take the vest", cond: { notItem: "brigandine" }, fx: [{ k: "item", id: "brigandine" }] },
       { text: "Leave it" }
     ] });
 CUR_FILE = "content/events/perryn/p_cistern_drip.js";
 FS.event("p_cistern_drip", { r: "local", at: "perryn", area: "old_cistern", blurb: "Something moves in the black water.", title: "The Black Water", h: 1, boost: [{ cond: { weather: ["rain", "storm"] }, mult: 3 }],
-    text: `[placeholder: something pale turns over in the cistern's black water. [if rain]The rain has raised the level to your ankles.[/if]]`,
-    choices: [{ text: "Look closer", check: { stat: "wit", dc: 60 }, pass: { text: `[placeholder: it is a drowned lamp, still burning, with a coin tied to it]`, fx: [{ k: "coin", n: 8 }] }, fail: { text: `[placeholder: it was only a fish. A big one.]` } }, { text: "Leave it" }] });
+    text: `Something pale turns over in the cistern's black water, slowly, and sinks again. [if rain]The rain has brought the water up over the second step, and it laps around you where you stand.[else]The pool is still as glass, and you can't see the bottom.[/if]`,
+    choices: [{ text: "Look closer", check: { stat: "wit", dc: 60 }, pass: { text: `You lie flat on the ledge and reach down, and your fingers close on cold glass. It's a ship's lamp, sealed tight, with a little green flame still burning inside it, and a purse tied to the handle with wire. Whoever sank it here meant to come back for it, and hasn't.`, fx: [{ k: "coin", n: 8 }, { k: "xp", n: 5, key: "cistern_lamp", why: "fished out the drowned lamp" }] }, fail: { text: `You lean out over the water, and the pale thing rolls over and looks back at you: a fish, an enormous, eyeless white one, which opens its mouth very wide and sinks out of sight. You sit back on the ledge for a while before you do anything else.` } }, { text: "Leave it" }] });
 CUR_FILE = "content/events/perryn/p_dice.js";
 FS.event("p_dice", { r: "local", at: "perryn", area: "southern_docks", blurb: "Some otter sailors are playing dice.", title: "Otter Dice Game", h: 1, cond: { coinGte: 5 }, text: `Down at the end of a jetty, a handful of otter-folk sailors have turned a barrel on its end and are rolling bone dice across the top, cheering and groaning by turns. Coins change hands faster than you can follow. One of them, a scruffy fellow with a notched ear, spots you watching and shoves a stool your way with his foot. "Five coin to sit in, [pick]mate[|]friend[|]sweetheart[/pick]. Unless you're scared."`,
     choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 70 }, pass: { text: `The dice tumble, wobble, and land your way. The table erupts; the notched-ear otter swears loudly, claps you on the back hard enough to hurt, and pushes a little pile of coin across the barrel to you.`, fx: [{ k: "coin", n: 12 }] }, fail: { text: `The dice land badly - very badly, judging by the cheer that goes up. The notched-ear otter sweeps your coin off the barrel with a grin. "Better luck next tide."`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
 CUR_FILE = "content/events/perryn/p_dock_fog.js";
 FS.event("p_dock_fog", { r: "local", at: "perryn", area: "southern_docks", weather: ["fog"], once: true, blurb: "A ship sounds its horn in the fog.", title: "Horn in the Fog", h: 1,
-    text: `[placeholder: the fog is so thick the water has gone. A ship sounds its horn somewhere near and doesn't appear.]`,
+    text: `The fog is so thick that the water has gone; the jetty runs out into grey nothing a few planks past your boat. Somewhere very close, a ship sounds her horn, long and low, and you can hear her timbers creak, and the water slap at her hull, and her crew calling to one another. She never comes into sight. After a while the horn sounds again, further off.`,
     choices: [{ text: "Listen", fx: [{ k: "mental", n: 2 }] }, { text: "Go back inside" }] });
 CUR_FILE = "content/events/perryn/p_dropped_gloves.js";
-// Loot source for Pickpocket's Gloves (no longer sold). Placeholder text.
+// Loot source for Pickpocket's Gloves (no longer sold). Writer text (batch 1).
 FS.event("p_dropped_gloves", { r: "local", at: "perryn", area: "underdock", once: true, blurb: "A pair of thin gloves lies in the wet.", title: "Dropped Gloves", h: 1,
-    text: `[placeholder: a pair of thin black gloves, fingertips cut away, lies in a puddle under the bridge. Whoever dropped them is already gone.]`,
+    text: `A pair of thin black gloves with the fingertips cut away lies in a puddle under the bridge, one of them still curled in the shape of a hand. Whoever dropped them left in a hurry; beside them is a purse-string, cut clean through, and no purse.`,
     choices: [
       { text: "Pick them up", cond: { notItem: "pickpocket_gloves" }, fx: [{ k: "item", id: "pickpocket_gloves" }] },
       { text: "Leave them" }
@@ -3714,7 +3728,7 @@ He doesn't look back.`,
       { text: "Decline", decline: true }
     ] });
 CUR_FILE = "content/events/perryn/p_goblins.js";
-FS.event("p_goblins", { r: "local", at: "perryn", area: "underdock", blurb: "A goblin blocks the bridge.", title: "Goblins on the Bridge", h: 1, text: `A goblin pirate is standing in the middle of the bridge with his feet planted wide and a rusty cutlass held out in front of him, and he isn't letting anybody by. "Toll," he says, and spits. "Toll's everything you've got. Or you can try me."`,
+FS.event("p_goblins", { r: "local", at: "perryn", area: "underdock", blurb: "A goblin blocks the bridge.", title: "Goblins on the Bridge", h: 1, text: `A goblin pirate is standing in the middle of the bridge with his feet planted wide and a rusty cutlass held out in front of him, and he isn't letting anybody by. "Toll," he says, and spits. "Toll's everything you've got. Or you can try me."[if species:goblin] He squints at you. "Don't care if you're a cousin. Toll's toll."[/if][if sizegte:large] He has to look a long way up to say it, and his cutlass wobbles a bit.[/if]`,
     choices: [{ text: "Fight him", fx: [{ k: "combat", enemy: "goblin_m" }] }, { text: "Back off" }] });
 CUR_FILE = "content/events/perryn/p_grunt_reaction.js";
 // A local reacts to you wearing the pig pirate's parts: an otter deckhand hookup. Needs the hex flag AND the Hair Trigger curse, so it cannot fire after a dispel.
@@ -3731,26 +3745,26 @@ He wipes his hand on the ropes and climbs back down the ladder, still laughing.`
     ] });
 CUR_FILE = "content/events/perryn/p_lamp_stair.js";
 FS.event("p_lamp_stair", { r: "local", at: "perryn", area: "lamp_stair", once: true, blurb: "Someone has lit the lamp.", title: "A Lit Lamp", h: 1, time: ["evening", "night"],
-    text: `[placeholder: at the top of the stair, someone has lit the old harbour lamp. A kettle sits beside it, still warm, and a note: DON'T.]`,
+    text: `At the top of the stair, somebody has lit the old harbour lamp: a stub of candle in a jar, set behind the great cracked glass so it throws its little light out over the lagoon. A kettle sits beside it, still warm, with two cups, and a note weighed down with a stone. It says, in careful capitals: DON'T.`,
     choices: [{ text: "Put out the lamp", fx: [{ k: "mental", n: 2 }] }, { text: "Leave it burning", fx: [{ k: "flag", f: "lamp_left_lit" }] }] });
 CUR_FILE = "content/events/perryn/p_left_collar.js";
-// Loot source for the Handler's Collar (no longer sold). Placeholder text.
+// Loot source for the Handler's Collar (no longer sold). Writer text (batch 1).
 FS.event("p_left_collar", { r: "local", at: "perryn", area: "underdock", once: true, blurb: "A heavy collar hangs on a nail.", title: "A Collar on a Nail", h: 1,
-    text: `[placeholder: a heavy leather collar with a brass ring and a lock hangs on a nail outside a shut door. There is no key on it.]`,
+    text: `A heavy leather collar with a brass ring and a lock hangs from a nail outside a shut door in the Underdock. The lock is open, and there's no key with it. From behind the door comes a muffled laugh, and then nothing.`,
     choices: [
       { text: "Take the collar", cond: { notItem: "handlers_collar" }, fx: [{ k: "item", id: "handlers_collar" }] },
       { text: "Leave it" }
     ] });
 CUR_FILE = "content/events/perryn/p_left_spectacles.js";
-// Loot source for Scholar's Spectacles (no longer sold). Placeholder text.
+// Loot source for Scholar's Spectacles (no longer sold). Writer text (batch 1).
 FS.event("p_left_spectacles", { r: "local", at: "perryn", area: "market_street", once: true, blurb: "A pair of spectacles on a stall.", title: "Left Behind", h: 1,
-    text: `[placeholder: a pair of round wire spectacles sits on the corner of a book stall. The stallholder shrugs. "They've been there since yesterday. Not mine."]`,
+    text: `A pair of round wire spectacles sits folded on the corner of a book stall, between a stack of almanacs and a jar of pencils. The stallholder, an old rat-woman in fingerless mittens, shrugs when she sees you looking. "Been there since yesterday. Not mine. I can see perfectly well." She squints at you. "Mostly."`,
     choices: [
       { text: "Take them", cond: { notItem: "scholars_spectacles" }, fx: [{ k: "item", id: "scholars_spectacles" }] },
       { text: "Leave them" }
     ] });
 CUR_FILE = "content/events/perryn/p_market.js";
-FS.event("p_market", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 18, to: 24 }, blurb: "Lantern stalls open along the docks.", title: "Lantern Market", h: 2, text: `After dark, the stallholders come out along the docks and hang their lanterns from poles and railings, until the whole waterfront is strung with little lights, every one of them doubled in the water. There are trays of polished sea-glass charms, bottles of grog stacked in crates, and parcels of rations wrapped in oilcloth, and [pick]an old otter frying fish in a pan the size of a cartwheel[|]a seal-woman haggling over a single charm as if her life hangs on it[|]somebody playing a fiddle, badly, at the far end[/pick]. It smells of fried fish and lamp oil, and it's loud, and warm, and busy.`,
+FS.event("p_market", { r: "fixed", at: "perryn", area: "southern_docks", hours: { from: 18, to: 24 }, blurb: "Lantern stalls open along the docks.", title: "Lantern Market", h: 2, text: `After dark, the stallholders come out along the docks and hang their lanterns from poles and railings, until the whole waterfront is strung with little lights, every one of them doubled in the water. There are trays of polished sea-glass charms, bottles of grog stacked in crates, and parcels of rations wrapped in oilcloth, and [pick]an old otter frying fish in a pan the size of a cartwheel[|]a seal-woman haggling over a single charm as if her life hangs on it[|]somebody playing a fiddle, badly, at the far end[|]a goblin selling roasted chestnuts out of an upturned helmet[|]two otter sailors dancing a jig to nobody's music[/pick]. It smells of fried fish and lamp oil, and it's loud, and warm, and busy.`,
     choices: [
       { text: "Buy a sea-glass charm (12 coin)", cond: { coinGte: 12, notItem: "sea_charm" }, why: "You need 12 coin and no charm yet.", fx: [{ k: "coin", n: -12 }, { k: "item", id: "sea_charm" }] },
       { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }] },
@@ -3772,10 +3786,10 @@ FS.event("p_poster", { r: "fixed", at: "perryn", area: "southern_docks", hours: 
 FS.scene("poster_torn", { text: `You rip the poster off its nail, screw it up into a ball, and toss it in the water, and you've only just turned round when somebody shouts "Oi!" Half the dock is looking at you, and one of them is already off up the steps toward the harbour office at a run. By morning there'll be a new poster on that post, and a bigger number on it.` });
 CUR_FILE = "content/events/perryn/p_rain_market.js";
 FS.event("p_rain_market", { r: "local", at: "perryn", area: "market_street", weather: ["rain", "storm"], w: 3, blurb: "Rain drives everyone under the awnings.", title: "Rain on the Awnings", h: 1,
-    text: `[placeholder: rain hammers the awnings and the whole market squeezes together under them, wet and warm and elbow to elbow. [if tiny]You are wedged between two barrels and a fishwife.[/if]]`,
+    text: `Rain hammers on the awnings, and the whole of Market Street squeezes in underneath them, wet and warm and elbow to elbow; you can't move without touching somebody, and steam comes up off everybody's shoulders. [if tiny]You're wedged between two barrels and a fishwife's hip, and you can't see a thing.[else][if sizegte:huge]You take up most of an awning by yourself, and the people pressed in around you seem glad enough of the shelter.[else]A seal-woman's wet fur is pressed against your back, and somebody's elbow is in your ribs.[/if][/if][if stank] The crowd around you does its best to make room, and there isn't any.[/if]`,
     choices: [{ text: "Squeeze in and wait it out", fx: [{ k: "lust", n: 6 }, { k: "mental", n: 1 }] }, { text: "Run for it" }] });
 CUR_FILE = "content/events/perryn/p_ropes.js";
-FS.event("p_ropes", { r: "local", at: "perryn", area: "underdock", blurb: "Rope bridges sway between the houses.", title: "The Rope Bridges", h: 2, text: `Above the Underdock walkways, old rope bridges sway between the stilt houses, sagging and frayed, half of them missing planks. Nobody uses them anymore, and whatever's been dropped or hidden up there has likely stayed there.`,
+FS.event("p_ropes", { r: "local", at: "perryn", area: "underdock", blurb: "Rope bridges sway between the houses.", title: "The Rope Bridges", h: 2, text: `Above the Underdock walkways, old rope bridges sway between the stilt houses, sagging and frayed, half of them missing planks. Nobody uses them anymore, and whatever's been dropped or hidden up there has likely stayed there.[if winged] With your [wings], you could probably just flap up there, if you didn't mind being seen doing it.[/if][if rain] The rain has made every rope slick and dark.[/if]`,
     choices: [{ text: "Climb the ropes", check: { stat: "grace", dc: 70 }, pass: { text: `You go up hand over hand, and the ropes creak and swing, but they hold, and halfway across you find a little leather purse tied tight to one of the posts, green with damp. Whoever hid it hasn't come back for it.`, fx: [{ k: "coin", n: 8 }, { k: "stat", s: "grace", n: 5 }] }, fail: { text: `A plank snaps under your foot, the rope twists out of your hands, and you go down hard onto the walkway below, to the great amusement of everybody on it.`, fx: [{ k: "hp", n: -5 }] } }, { text: "Stay on the planks" }] });
 CUR_FILE = "content/events/perryn/p_rumour_angus.js";
 // Discovery: a drunk sailor's rumour that unlocks St. Angus. Same pattern as p_rumour_tsuzumi.
@@ -3789,7 +3803,7 @@ FS.event("p_rumour_tsuzumi", { r: "local", w: 8, at: "perryn", area: "southern_d
     fx: [{ k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }] });
 CUR_FILE = "content/events/perryn/p_steps_deal.js";
 FS.event("p_steps_deal", { r: "local", at: "perryn", area: "smugglers_steps", blurb: "A boat comes in without lamps.", title: "A Quiet Landing", h: 1, boost: [{ cond: { wanted: "crown" }, mult: 2 }],
-    text: `[placeholder: a boat noses in without lamps. A voice from the dark asks whether you are the one who asks no questions. [if wanted]You suspect they know exactly who you are.[/if]]`,
+    text: `A boat noses in to the landing without lamps, her oars muffled in rags, and stops just short of the bottom step. A voice from the dark asks whether you're the one who asks no questions. [if wanted]From the way it asks, you suspect it knows exactly who you are.[else]You suppose you could be.[/if]`,
     choices: [{ text: "Buy something, no questions (10 coin)", cond: { coinGte: 10 }, fx: [{ k: "coin", n: -10 }, { k: "mental", n: 1 }] }, { text: "Walk away" }] });
 CUR_FILE = "content/events/perryn/p_stocks.js";
 // The Crown stocks (homage to Dormaus Valley's Otterton rat stocks). A Crown officer keeps one of three named convicts (convict_goblin Trixie, convict_fennec Alyssa, convict_gnoll Mudge; one at a time, in random stints from day 5,
@@ -3813,7 +3827,7 @@ FS.scene("stocks_reported", { text: `You tell the officer about the sigil. The o
 FS.scene("stocks_release", { text: `At last the officer comes round with the key. "Time served, [wantedname]." The boards swing open, and you climb out stiff and sore. [Stocksname] is long gone by now - twelve hours gone, in your body, to who knows where.`, fx: [{ k: "clearBounty", f: "crown" }] });
 FS.scene("stocks_escape", { text: `One of the old pegs groans, then gives, and then you're free and running up the docks, with the officer shouting "[wantedname]!" after you and every gull in the harbour screaming at once. The Crown is going to want this face twice as badly now.` });
 CUR_FILE = "content/events/perryn/p_toll.js";
-FS.event("p_toll", { r: "local", at: "perryn", area: "underdock", cond: { flag: "bridge_fixed" }, blurb: "Someone left coin in the toll box.", title: "Toll Box", h: 1, text: `Somebody has nailed a toll box to the post at the end of the bridge you mended, with ONE COIN painted on the side in big crooked letters. Nobody is minding it. You give it a shake, and it rattles, so you help yourself to a few, seeing as it's your bridge.`, fx: [{ k: "coin", n: 4 }] });
+FS.event("p_toll", { r: "local", at: "perryn", area: "underdock", cond: { flag: "bridge_fixed" }, blurb: "Someone left coin in the toll box.", title: "Toll Box", h: 1, text: `Somebody has nailed a toll box to the post at the end of the bridge you mended, with ONE COIN painted on the side in big crooked letters. Nobody is minding it. You give it a shake, and it rattles, so you help yourself to a few, seeing as it's your bridge.[pick][|] Somebody has scratched a little drawing of a hammer on the lid.[|] Inside, under the coins, is a scrap of paper that says IOU 1 in very small writing.[/pick]`, fx: [{ k: "coin", n: 4 }] });
 CUR_FILE = "content/events/perryn/p_wall.js";
 FS.event("p_wall", { r: "unique", at: "perryn", area: "southern_docks", blurb: "Names are scratched into a wall.", title: "The Wall of Tributes", h: 1, text: `Behind the harbourmaster's shack, the planks of an old sea wall are covered in names. Some are carved neatly, some are scratched with a nail or a fishhook, and a few are worn so smooth by salt and weather that you can only feel them with your fingers. A handful you recognise from the songs back home. Down near the waterline, older than all the rest, someone has gouged ROSEN into the wood in deep, jagged letters.
 
@@ -6763,6 +6777,7 @@ function applyFx(list, src) {
   list.forEach(f => {
     if (state.mode === "end") return;
     const p = state.player;
+    if (f.cond && !checkCond(f.cond, p)) return;
     switch (f.k) {
       case "corr":
         if (src !== "choice") throw new Error("Corruption fx is only allowed inside a player choice (scene fx source: " + src + ")");
@@ -7581,24 +7596,24 @@ const UI_STRINGS = {
   whoTitle: "Who are you?", name: "Name", proLabel: "Pronouns", attractedTo: "Attracted to", attractedNote: "(nudges lust dealt and taken against enemies you are, or are not, attracted to)", origin: "Origin", bodyLabel: "Body",
   sexF: "female (pussy, breasts)", sexM: "male (cock, flat chest)", originNote: "Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.", begin: "Begin",
   proOpts: [["he", "he/him"], ["she", "she/her"], ["they", "they/them"]],
-  // Character creation (clinical, US.create). All of these are placeholder copy for Writer.
+  // Character creation (clinical, US.create). Writer copy, short TiTS / CoC step screens.
   create: {
     prompt: {
-      origin: "Origin?",
-      name: "Name and pronouns?",
-      build: "Build?",
-      height: "Height?",
-      sex: "Body?",
-      ass: "Rear?",
-      breasts: "Chest?",
-      cock: "Cock?",
-      girth: "Girth?",
-      balls: "Balls?",
-      vagDepth: "Depth?",
-      vagLoose: "Looseness?",
-      skin: "Skin?",
-      orient: "Attracted to?",
-      background: "Background?"
+      origin: "Select your origin. Your people, and the body you start in.",
+      name: "Enter your name, then select your pronouns.",
+      build: "Select your build.",
+      height: "Select your height.",
+      sex: "Select your sex.",
+      ass: "Select the size of your rear.",
+      breasts: "Select the size of your breasts.",
+      cock: "Select the length of your cock.",
+      girth: "Select the thickness of your cock.",
+      balls: "Select the size of your balls.",
+      vagDepth: "Select the depth of your pussy.",
+      vagLoose: "Select how tight your pussy is.",
+      skin: "Select your skin tone.",
+      orient: "Select who you are attracted to.",
+      background: "Select your work in Pencreak, before the storm."
     },
     origin: { human: "Human", elf: "Elf", orc: "Orc" },
     build: { lean: "Lean", wiry: "Wiry", soft: "Soft", stocky: "Stocky" },
@@ -7618,16 +7633,16 @@ const UI_STRINGS = {
     into: { men: "into men", women: "into women", both: "into men and women", neither: "into nobody in particular" },
     bg: { harbour: "Harbour hand", clerk: "Harbour clerk", busker: "Busker", runner: "Runner" },
     bgLine: {
-      harbour: "[placeholder] You hauled rope on the Pencreak docks.",
-      clerk: "[placeholder] You copied ledgers in the harbour office.",
-      busker: "[placeholder] You played for coins on the harbour steps.",
-      runner: "[placeholder] You ran packages the Crown would rather not see."
+      harbour: "You hauled rope and crates on the Pencreak docks; it left you strong in the arms and quick on your feet.",
+      clerk: "You copied ledgers in the Pencreak harbour office; it left you sharp with figures and hard to rattle.",
+      busker: "You played for coins on the Pencreak harbour steps; you learned to charm a crowd, and to know a lucky night.",
+      runner: "You ran packages around Pencreak that the Crown would rather not have seen; you were quick, and usually lucky."
     },
     back: "Back",
     confirmAsk: "Does this look right?",
     confirmYes: "Yes, this is me",
     namePh: "Name",
-    noRecord: "(placeholder) You have not finished saying who you are."
+    noRecord: "No record yet. Finish creating your character."
   }
 };
 const US = UI_STRINGS;
