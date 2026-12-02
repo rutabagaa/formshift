@@ -155,10 +155,11 @@ const femRange = (f, r) => !r || ((r.gte == null || f >= r.gte) && (r.gt == null
 //   stages: [{ at, first, again }] (legacy `text` = first). `first` on the first cycle this save, `again` after that (falls back to first). c.swellSeen is set on a climax-reset.
 //   Ticked from advance (player), reset from onClimax. balls.stage = how many stages were shown this cycle.
 const swellLine = (st, again) => (again && st.again) || st.first || st.text || "";
+const swellStagesOf = S => (S && S.stages && S.stages.length) ? S.stages : ((typeof US !== "undefined" && US.swellStages) || []);   // default stage prose is shared (US.swellStages); a swell may override
 function swellTick(c, h) {
   const B = ballsOf(c), S = B && B.swell; if (!S || !(h > 0)) return;
   B.bonus = (B.bonus || 0) + S.rate * h;
-  const st = S.stages || []; let n = B.stage || 0;
+  const st = swellStagesOf(S); let n = B.stage || 0;
   while (n < st.length && B.bonus >= st[n].at) { const t = swellLine(st[n], c.swellSeen); if (c === state.player && t) log("*" + prose(t, { c }) + "*"); n++; }
   B.stage = n;
 }
@@ -218,7 +219,7 @@ function setColor(c, what, value, quiet) {
   if (!COLOR_KEYS.includes(what) || !value || colorOf(c, what) === value) return false;
   c.colors = Object.assign({}, c.colors || {}, { [what]: value });
   if (what === "cock") cocksOf(c).forEach(k => { delete k.color; });
-  if (!quiet && c === state.player) log(`*${US.colorNow(what, value)}*`); return true;
+  if (!quiet && c === state.player) log("*" + prose(US.colorNow(what, value), { c }) + "*"); return true;
 }
 
 // ---- changing organs. Every op returns true if the body changed; it logs only for the player and only when not quiet.
@@ -233,7 +234,7 @@ function organLocked(c, kind, type) {
 const organLocker = c => (c.curses || []).find(id => CURSES[id] && CURSES[id].locks && CURSES[id].locks.includes("genitals"));
 function organSay(c, quiet, text) { if (!quiet && c === state.player && text) log("*" + prose(text, { c }) + "*"); }
 function organDone(c) { c.hp = Math.min(c.hp, derive(c).maxHp); if (c === state.player) checkTfThresholds(); }
-function blockedByLock(c, kind, type, quiet) { if (!organLocked(c, kind, type)) return false; const L = organLocker(c); if (L) feel(c, L); if (!quiet && c === state.player) log(`*${US.organLocked}*`); return true; }
+function blockedByLock(c, kind, type, quiet) { if (!organLocked(c, kind, type)) return false; const L = organLocker(c); if (L) feel(c, L); if (!quiet && c === state.player) log("*" + prose(US.organLocked, { c }) + "*"); return true; }
 function addCock(c, o, quiet) {
   o = o || {}; const type = o.type || "human"; if (!organDef("cock", type) || blockedByLock(c, "cock", type, quiet)) return false;
   const O = c.organs, first = !O.cocks.length; O.cocks.push(newCock(type, o));
@@ -370,7 +371,7 @@ function growBody(c, what, n, quiet, which) {
   } else return 0;
   c.hp = Math.min(c.hp, derive(c).maxHp);
   const changed = JSON.stringify([b, O, c.height]) !== before;
-  if (!quiet && me && changed) log("*" + msg + "*");
+  if (!quiet && me && changed) log("*" + prose(msg, { c }) + "*");
   if (me && changed) checkTfThresholds();
   return changed ? n : 0;
 }

@@ -2268,27 +2268,12 @@ FS.part("tail", "tanuki", { name: "ringed tail", noun: "tail", species: "tanuki"
     tf: `(placeholder) A thick, ringed tail grows out above your rump.` });
 
 // The tanuki cock type carries the ball swell trait (reusable: any FS.genitals / FS.organ cock may set `swell`; or fx organ balls op swell).
-// swell: { rate: bonus inches of ball size per hour (uncapped), reset: share of the bonus lost on a climax (default 1), settle: share of it made permanent first, stages: [{ at, first, again }] } (legacy text = first). Stage prose is species-neutral: swell can sit on any cock type.
+// swell: { rate, reset, settle } — numbers only. Default stage lines live on US.swellStages (src/strings.js) so any species can carry the trait. Override with `stages` only if this type needs its own.
 FS.genitals("tanuki", {
   m: ["tanuki cock", "cock", ["cock", "male", "tanuki"], `Your tanuki cock is [cockcolor], [cockadj] and [girthadj][if furred], set in a ruff of soft fur[/if].[if balls] Under it hang [ballcount] [ballsadj] balls the size of [ballobj], round and low-slung, and they swell with every hour you go unrelieved.[/if]`],
   f: ["tanuki pussy", "pussy", ["pussy", "female", "tanuki"], `(placeholder) Your tanuki pussy is a neat furred slit, [vdepth] and [vloose].`],
   cards: [],
-  swell: { rate: 0.012, reset: 1, settle: 0.1, stages: [
-    { at: 1,
-      first: "A new fullness gathers low in you; your balls hang a little heavier than they did, and a little tighter, and they sway when you shift your weight. It is pleasant at first, and it builds with every hour you leave it be.",
-      again: "Your balls have filled out again, a little heavier, and the pressure is already starting to build." },
-    { at: 2.5,
-      first: "Your balls have swollen until anyone could see it; they hang low, the size of [ballobj] now, and walking takes some care; every step sends a slow, warm pulse through you.",
-      again: "Your balls are swollen again, hanging low, the size of [ballobj], and walking takes some care." },
-    { at: 4,
-      first: "Your balls are fist-sized and swinging with every step, tight and hot, and the weight of them pulls at you whenever you turn. You can feel your pulse in them, and they will go on wanting to be emptied until you see to it.",
-      again: "Your balls are fist-sized and swinging again, tight, and wanting to be emptied." },
-    { at: 6,
-      first: "Your balls are huge and aching, the size of [ballobj], too big to hide under anything you could wear. They drag at you with every move, and the ache is constant, a hot pressure that leaves you little room to think of anything else.",
-      again: "Your balls are huge and aching again, the size of [ballobj], and too big to hide." },
-    { at: 9,
-      first: "Your balls are enormous, the size of [ballobj], and so full that they pin you in place; you cannot sit, kneel, or lie down without settling over them, and each breath you take moves them. They need to be emptied, and soon.",
-      again: "Your balls are enormous again, the size of [ballobj], pinning you down until they are emptied." } ] }
+  swell: { rate: 0.012, reset: 1, settle: 0.1 }   // stage prose is shared (US.swellStages in src/strings.js); override with `stages` only if this type needs its own
 });
 
 FS.species("tanuki", {
@@ -5377,10 +5362,11 @@ const femRange = (f, r) => !r || ((r.gte == null || f >= r.gte) && (r.gt == null
 //   stages: [{ at, first, again }] (legacy `text` = first). `first` on the first cycle this save, `again` after that (falls back to first). c.swellSeen is set on a climax-reset.
 //   Ticked from advance (player), reset from onClimax. balls.stage = how many stages were shown this cycle.
 const swellLine = (st, again) => (again && st.again) || st.first || st.text || "";
+const swellStagesOf = S => (S && S.stages && S.stages.length) ? S.stages : ((typeof US !== "undefined" && US.swellStages) || []);   // default stage prose is shared (US.swellStages); a swell may override
 function swellTick(c, h) {
   const B = ballsOf(c), S = B && B.swell; if (!S || !(h > 0)) return;
   B.bonus = (B.bonus || 0) + S.rate * h;
-  const st = S.stages || []; let n = B.stage || 0;
+  const st = swellStagesOf(S); let n = B.stage || 0;
   while (n < st.length && B.bonus >= st[n].at) { const t = swellLine(st[n], c.swellSeen); if (c === state.player && t) log("*" + prose(t, { c }) + "*"); n++; }
   B.stage = n;
 }
@@ -5440,7 +5426,7 @@ function setColor(c, what, value, quiet) {
   if (!COLOR_KEYS.includes(what) || !value || colorOf(c, what) === value) return false;
   c.colors = Object.assign({}, c.colors || {}, { [what]: value });
   if (what === "cock") cocksOf(c).forEach(k => { delete k.color; });
-  if (!quiet && c === state.player) log(`*${US.colorNow(what, value)}*`); return true;
+  if (!quiet && c === state.player) log("*" + prose(US.colorNow(what, value), { c }) + "*"); return true;
 }
 
 // ---- changing organs. Every op returns true if the body changed; it logs only for the player and only when not quiet.
@@ -5455,7 +5441,7 @@ function organLocked(c, kind, type) {
 const organLocker = c => (c.curses || []).find(id => CURSES[id] && CURSES[id].locks && CURSES[id].locks.includes("genitals"));
 function organSay(c, quiet, text) { if (!quiet && c === state.player && text) log("*" + prose(text, { c }) + "*"); }
 function organDone(c) { c.hp = Math.min(c.hp, derive(c).maxHp); if (c === state.player) checkTfThresholds(); }
-function blockedByLock(c, kind, type, quiet) { if (!organLocked(c, kind, type)) return false; const L = organLocker(c); if (L) feel(c, L); if (!quiet && c === state.player) log(`*${US.organLocked}*`); return true; }
+function blockedByLock(c, kind, type, quiet) { if (!organLocked(c, kind, type)) return false; const L = organLocker(c); if (L) feel(c, L); if (!quiet && c === state.player) log("*" + prose(US.organLocked, { c }) + "*"); return true; }
 function addCock(c, o, quiet) {
   o = o || {}; const type = o.type || "human"; if (!organDef("cock", type) || blockedByLock(c, "cock", type, quiet)) return false;
   const O = c.organs, first = !O.cocks.length; O.cocks.push(newCock(type, o));
@@ -5592,7 +5578,7 @@ function growBody(c, what, n, quiet, which) {
   } else return 0;
   c.hp = Math.min(c.hp, derive(c).maxHp);
   const changed = JSON.stringify([b, O, c.height]) !== before;
-  if (!quiet && me && changed) log("*" + msg + "*");
+  if (!quiet && me && changed) log("*" + prose(msg, { c }) + "*");
   if (me && changed) checkTfThresholds();
   return changed ? n : 0;
 }
@@ -8856,6 +8842,24 @@ const UI_STRINGS = {
     : what === "balls" ? "The weight between your legs drains away, and your balls are gone."
     : `A row of breasts melts back into your chest and is gone; you have [rowcount] left.`,
   swellReset: `The pressure drains out of you all at once, and your balls shrink back, light and loose again, while you breathe out long and slow.`,
+  // Default swell stage lines (any body with the swell trait; tanuki just happens to have it). A swell may override with its own `stages`.
+  swellStages: [
+    { at: 1,
+      first: "A new fullness gathers low in you; your balls hang a little heavier than they did, and a little tighter, and they sway when you shift your weight. It is pleasant at first, and it builds with every hour you leave it be.",
+      again: "Your balls have filled out again, a little heavier, and the pressure is already starting to build." },
+    { at: 2.5,
+      first: "Your balls have swollen until anyone could see it; they hang low, the size of [ballobj] now, and walking takes some care; every step sends a slow, warm pulse through you.",
+      again: "Your balls are swollen again, hanging low, the size of [ballobj], and walking takes some care." },
+    { at: 4,
+      first: "Your balls are fist-sized and swinging with every step, tight and hot, and the weight of them pulls at you whenever you turn. You can feel your pulse in them, and they will go on wanting to be emptied until you see to it.",
+      again: "Your balls are fist-sized and swinging again, tight, and wanting to be emptied." },
+    { at: 6,
+      first: "Your balls are huge and aching, the size of [ballobj], too big to hide under anything you could wear. They drag at you with every move, and the ache is constant, a hot pressure that leaves you little room to think of anything else.",
+      again: "Your balls are huge and aching again, the size of [ballobj], and too big to hide." },
+    { at: 9,
+      first: "Your balls are enormous, the size of [ballobj], and so full that they pin you in place; you cannot sit, kneel, or lie down without settling over them, and each breath you take moves them. They need to be emptied, and soon.",
+      again: "Your balls are enormous again, the size of [ballobj], pinning you down until they are emptied." }
+  ],
   organLocked: `Something holds your body as it is below the waist; the change presses against it, finds no way in, and slides off.`,
   ballsNeedCock: `The change gathers low in you, finds no cock for balls to hang from, and fades away.`,
   growHips: (up, adj) => up ? `Your hips flare outward with a slow, warm pull; they are ${adj} now.` : `Your hips draw in a little at a time; they are ${adj} now.`,

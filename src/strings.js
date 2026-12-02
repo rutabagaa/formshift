@@ -72,6 +72,24 @@ const UI_STRINGS = {
     : what === "balls" ? "The weight between your legs drains away, and your balls are gone."
     : `A row of breasts melts back into your chest and is gone; you have [rowcount] left.`,
   swellReset: `The pressure drains out of you all at once, and your balls shrink back, light and loose again, while you breathe out long and slow.`,
+  // Default swell stage lines (any body with the swell trait; tanuki just happens to have it). A swell may override with its own `stages`.
+  swellStages: [
+    { at: 1,
+      first: "A new fullness gathers low in you; your balls hang a little heavier than they did, and a little tighter, and they sway when you shift your weight. It is pleasant at first, and it builds with every hour you leave it be.",
+      again: "Your balls have filled out again, a little heavier, and the pressure is already starting to build." },
+    { at: 2.5,
+      first: "Your balls have swollen until anyone could see it; they hang low, the size of [ballobj] now, and walking takes some care; every step sends a slow, warm pulse through you.",
+      again: "Your balls are swollen again, hanging low, the size of [ballobj], and walking takes some care." },
+    { at: 4,
+      first: "Your balls are fist-sized and swinging with every step, tight and hot, and the weight of them pulls at you whenever you turn. You can feel your pulse in them, and they will go on wanting to be emptied until you see to it.",
+      again: "Your balls are fist-sized and swinging again, tight, and wanting to be emptied." },
+    { at: 6,
+      first: "Your balls are huge and aching, the size of [ballobj], too big to hide under anything you could wear. They drag at you with every move, and the ache is constant, a hot pressure that leaves you little room to think of anything else.",
+      again: "Your balls are huge and aching again, the size of [ballobj], and too big to hide." },
+    { at: 9,
+      first: "Your balls are enormous, the size of [ballobj], and so full that they pin you in place; you cannot sit, kneel, or lie down without settling over them, and each breath you take moves them. They need to be emptied, and soon.",
+      again: "Your balls are enormous again, the size of [ballobj], pinning you down until they are emptied." }
+  ],
   organLocked: `Something holds your body as it is below the waist; the change presses against it, finds no way in, and slides off.`,
   ballsNeedCock: `The change gathers low in you, finds no cock for balls to hang from, and fades away.`,
   growHips: (up, adj) => up ? `Your hips flare outward with a slow, warm pull; they are ${adj} now.` : `Your hips draw in a little at a time; they are ${adj} now.`,

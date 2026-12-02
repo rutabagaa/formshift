@@ -1,5 +1,7 @@
 # Adding content by hand
 
+**Writer map (where everything lives, the work queue, and what is Dev's):** [WRITER_MAP.md](WRITER_MAP.md).
+
 A short guide for adding scenes, events, NPCs, cards, parts, traits and items without an assistant. Fuller templates live in [content/README.md](../content/README.md). Every field is in [FORMATS.md](FORMATS.md). Prose style: [STYLE.md](STYLE.md). Player-body tags and the no-hardcoding rule: [BODY_TAGS.md](BODY_TAGS.md).
 
 ## Build
@@ -501,6 +503,7 @@ docs/LORE.md
 docs/RESEARCH.md
 docs/ROADMAP.md
 docs/STYLE.md
+docs/WRITER_MAP.md
 docs/banned_phrases.txt
 scripts/ai.sh
 scripts/build.js
