@@ -176,6 +176,10 @@ Open only these. Roaming foe: ambush entry `cooldown` (`drawHand`, `src/world.js
 
 ## Places, weather, rumours (engine map)
 
+Character creation (clinical, in the main UI): `src/create.js` (`beginCreation`, `createChoices`, `chooseCreate`, `characterFromOpts`). Menu > New starts it; confirm writes `identity.orig` and runs `intro_pencreak`. Copy: `US.create` in `src/strings.js`. The old overlay is gone. Dev `skipIntro` is unchanged.
+
+The PC-98 BODY section (`bodyFormLine` in `src/ui_pc98.js`): size word, build, and the single dominant species (the origin label if the body is still human). Pronouns and attraction are on Look > Appearance and Records (`lookContent`, `recordLines`).
+
 XP: `gainXp`, `gainXpOnce`, `firstXp` (`src/player.js`; `XP_FIRST` in constants; hooks in `startTalk`, `goArea`, `moveTo`, `discover`, `readRumour`, fx `unlock`; fx `xp` in `src/scenes.js`; strings `xpFirst`, `xpWhy`, `unlockSail`, `foundPlace`). Writer guide: FORMATS.md "XP". Open only these. `src/places.js`: `weatherAt`, `discover`, `explore`, `directTargets`, `flavourLine`, `npcAround`, `boardRumours`, `readRumour`, `mapData`. Hooks: `areaOptions`, `serviceActions`, `quickSail`, `rollArea` / `eventW` / eligibility (`src/world.js`), `showMap` (`src/ui.js`), the board gen in `allChoices` (`src/scenes.js`), conds in `checkCond` (`src/body.js`). Constants (`src/constants.js`): `WEATHER*`, `EXPLORE_*`, `LANDMARK_TRAVEL_H`, `FLAVOUR_CHANCE`, `BOARD_MAX`, `CARD_PITY`, `AUTO_LAND`. Content: area fields in `content/areas/perryn.js` and `content/islands/*.js`, rumours in `content/rumours/`, the board scene in `content/scenes/gambling.js`. Details: FORMATS.md "Places, weather, rumours and flow".
 
 ## Adding a location (recipe)

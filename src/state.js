@@ -36,14 +36,17 @@ function newGame(opts) {
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
     combat: null, scene: null, flags: { islands_gated: true }, debt: 0, ambushAt: {}, found: {}, explored: {}, rumours: {}, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
-  state.player = makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
+  state.player = (typeof characterFromOpts === "function") ? characterFromOpts(opts) : makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
   p.deckSeen = deckIds(p);
-  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin, sex, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
-  log(`*Formshift v${GAME_VERSION}.*`);
-  if (opts.skipIntro) { advance(30); state.player.lust = 0; moveTo(START_ISLAND); }   // the crossing does not count as libido time: you arrive calm
-  else runScene("intro_pencreak");
+  if (!opts.create) {   // identity.orig is written at the end of character creation (or immediately when skipIntro / a finished New run)
+    if (typeof applyCreateFlags === "function") applyCreateFlags(opts);
+    state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin: p.origin, sex: sexOf(p), date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+    log(`*Formshift v${GAME_VERSION}.*`);
+    if (opts.skipIntro) { advance(30); state.player.lust = 0; moveTo(START_ISLAND); }   // the crossing does not count as libido time: you arrive calm
+    else runScene("intro_pencreak");
+  }
   return state;
 }
 // Versioned saves. state.saveVersion is the save's format version (SAVE_VERSION in constants.js for a new game). On load, migrate() runs every step of MIGRATIONS

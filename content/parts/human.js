@@ -20,7 +20,7 @@ FS.part("head", "orc", { name: "orc head", noun: "face", species: "human", tags:
       cards: [] });
 
 FS.part("covering", "human", { name: "bare skin", noun: "skin", color: "pale", species: "human", tags: ["human"],
-      desc: `Smooth, hairless skin covers you from crown to heel, warm and unmarked, pale where clothes keep the sun off it and pink wherever you blush, which is a lot of places.`,
+      desc: `Smooth, hairless skin covers you from crown to heel, warm and unmarked, [skincolor] where clothes keep the sun off it and pink wherever you blush, which is a lot of places.`,
       tf: `Your fur recedes in prickling waves until only smooth, bare skin is left. Everything feels about forty percent more sensitive and one hundred percent more drafty.`, passives: [], cards: [] });
 
 FS.part("covering", "orc", { name: "green skin", noun: "skin", color: "green", species: "human", tags: ["human", "orc"],

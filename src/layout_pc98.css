@@ -48,6 +48,7 @@
   .theme-pc98 :is(#log, #talkLog) .ichoices .dchoice:hover:not(:disabled) { background: var(--pc-cyan); color: var(--pc-ground); }
   .theme-pc98 :is(#log, #talkLog) .ichoices .dchoice.off { opacity: .45; }
   .theme-pc98 #choicebar { padding: 6px 8px; }
+  .theme-pc98 .cname { color: var(--pc-cyan); font-size: 13px; margin: 0 0 4px; } .theme-pc98 .cname input { background: var(--pc-ground); color: var(--pc-text); border: 1px solid var(--pc-cyan); padding: 1px 4px; }
   .theme-pc98 #choiceCards { flex-direction: column; align-items: stretch; gap: 2px; }
   .theme-pc98 .dchoice { font-family: var(--font-prose); font-size: calc(var(--font-prose-size) - 2px); color: var(--pc-cyan); border-left: none; padding: 2px 8px; line-height: 1.25; }
   .theme-pc98 .dchoice:hover:not(:disabled), .theme-pc98 .dchoice:focus-visible { background: var(--pc-cyan); color: var(--pc-ground); outline: none; }

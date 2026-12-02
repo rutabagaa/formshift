@@ -119,7 +119,7 @@ function choiceLine(c, n, id) {   // one numbered inline choice: text, check odd
   return `<button class="dchoice${c.voice ? " voice" : ""}${c.ok ? "" : " off"}" data-id="${esc(id)}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${fmt(c.text)}${ck}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`;
 }
 function inlineChoices() {   // talk choices, or (PC-98) the person view: openers plus "Leave them be"
-  if (isPc98() && (state.mode === "scene" || state.mode === "end")) return sceneInline();   // PC-98: scene and event choices are inline too
+  if (isPc98() && (state.mode === "scene" || state.mode === "end" || state.mode === "create")) return sceneInline();   // PC-98: scene, creation and event choices are inline too
   return typeof personChoices === "function" ? personChoices() : null;
 }
 function cardFace(id, F, i) {   // the card's inner HTML (also used for the dissolve's old card and the Deck tab)
@@ -343,13 +343,19 @@ function renderEvents() {
 }
 // Scene progression as a row of pseudo-cards under the main text (events, intro, combat aftermath, Continue, a new run after a bad end).
 // The side menu keeps travel, locations, the ship and Look at yourself.
+function createNameField() {   // tiny inline name field on the Name and pronouns step
+  const o = state.create && state.create.opts; if (!createNeedsName()) return "";
+  return `<label class="cname">${esc(US.name)} <input type="text" id="cName" maxlength="24" value="${esc(o.name || "")}" placeholder="${esc(US.create.namePh)}"></label>`;
+}
 function renderChoices() {
-  const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", talk = state.mode === "talk";
-  const show = (scene || end) && !isPc98();   // talk choices (and in PC-98, scene choices too) are inline in the transcript (renderLog)
+  const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", create = state.mode === "create", talk = state.mode === "talk";
+  const show = (scene || end || create) && !isPc98();   // talk choices (and in PC-98, scene / creation choices too) are inline in the transcript (renderLog)
   bar.classList.toggle("hidden", !show); box.innerHTML = ""; if (!show) return;
   const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [], cls: "cont" }]
+    : create ? createChoices().map(c => ({ id: "cc:" + c.id, text: c.text, ok: true, why: "", cls: c.id === "confirm" ? "cont" : "", badges: [] }))
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
+  if (create) box.insertAdjacentHTML("beforeend", createNameField());
   items.forEach(c => { const b = document.createElement("button"); b.className = "pcard " + c.cls; b.setAttribute("data-id", c.id); if (!c.ok) b.disabled = true;
     b.innerHTML = `<div class="ptx">${lore(esc(c.text))}</div>${c.badges.length ? `<div class="pbad">${c.badges.map(x => `<span class="${/Corruption/.test(x) ? "corr" : ""}">${esc(x)}</span>`).join("")}</div>` : ""}${c.ok ? "" : `<div class="pwhy">${esc(c.why)}</div>`}`;
     b.onclick = () => onAction(c.id); box.appendChild(b); });
@@ -364,8 +370,8 @@ function renderActions() {
     A.innerHTML = `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${US.surrender}</button>`;
   } else if (state.mode === "talk") {
     A.innerHTML = `<h3>${US.talking}</h3>`;
-  } else if (state.mode === "scene") {
-    A.innerHTML = `<h3>${US.choose}</h3>`;
+  } else if (state.mode === "scene" || state.mode === "create") {
+    A.innerHTML = `<h3>${state.mode === "create" ? US.whoTitle : US.choose}</h3>`;
   } else if (inAmbush()) {
     A.innerHTML = `<h3>${US.trouble}</h3>`;   // an ambush offers only the fight and, if you qualify, the escape (both are cards)
   } else if (isPc98()) {
@@ -395,6 +401,7 @@ function renderActions() {
 function onAction(id) {
   if (typeof pcTab !== "undefined" && isPc98()) pcTab = "story";   // narrow screens: after any action, show the text
   if (id === "new") return startNew();
+  if (id.slice(0, 3) === "cc:") { chooseCreate(id.slice(3)); render(); return; }
   if (id === "surrender") surrender();
   else if (id === "flee") flee();
   else if (id.startsWith("hunt:")) doHunt(id.slice(5));
@@ -471,7 +478,8 @@ function lookContent(tab) {
   if (tab === "pack") return packHtml();
   if (tab === "deck") return deckHtml();
   if (tab === "records") return `<div style="font-family:var(--font-inline)" id="lookRecords">${recordsHtml()}</div>`;
-  return `${nameNote() ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(nameNote())}</b>.</p>` : ""}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
+  const who = `<p class="small" id="lookWho" style="font-family:var(--font-inline)">${esc(US.proLabel)}: <b>${esc(proLabel(state.player.pro))}</b>. ${esc(US.attractedTo)}: <b>${esc(ORIENTATIONS[state.player.orient] || state.player.orient)}</b>.</p>`;
+  return `${nameNote() ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(nameNote())}</b>.</p>` : ""}${who}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
 }
 function showLook(tab) {
   if (!state) return;
@@ -505,23 +513,9 @@ const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<opti
 const PRO_OPTS = US.proOpts;
 const ORIENT_OPTS = Object.keys(ORIENTATIONS).map(k => [k, ORIENTATIONS[k]]);
 function originStats(o) { return STATS.map(s => STAT_NAMES[s] + " " + ORIGINS[o].stats[s]).join(", "); }
-function showCreation() {
-  overlay(`<h2>${US.whoTitle}</h2>
-    <p class="small" style="font-family:var(--font-inline)">[placeholder: your people have chosen you as a tribute.]</p>
-    <label>${US.name} <input type="text" id="cName" maxlength="24" value="" placeholder="Name"></label>
-    <label>${US.proLabel} ${sel("cPro", PRO_OPTS, "she")}</label>
-    <label>${US.attractedTo} ${sel("cOrient", ORIENT_OPTS, "both")}</label>
-    <label>${US.origin} ${sel("cOrigin", Object.keys(ORIGINS).map(k => [k, ORIGINS[k].label]), "human")} <span class="small" id="cOriginStats"></span></label>
-    <label>${US.bodyLabel} ${sel("cSex", [["f", US.sexF], ["m", US.sexM]], "f")}</label>
-    <button id="ovBegin">${US.begin}</button>`, () => {
-    const upd = () => { $("cOriginStats").textContent = originStats($("cOrigin").value); }; $("cOrigin").onchange = upd; upd();
-    $("cSex").onchange = () => { if (!$("cName").dataset.touchedPro) $("cPro").value = $("cSex").value === "f" ? "she" : "he"; };
-    $("cPro").onchange = () => { $("cName").dataset.touchedPro = "1"; };
-    $("ovBegin").onclick = () => { sessionOpts = { name: $("cName").value.trim() || "Wanderer", pro: $("cPro").value, orient: $("cOrient").value, origin: $("cOrigin").value, sex: $("cSex").value }; closeOverlay(); startNew(); };
-  });
-}
+const showCreation = () => { closeOverlay(); beginCreation(); render(); };   // Menu > New: the clinical in-UI sequence (src/create.js), not a floating form
 let sessionOpts = { sex: "f" };
-function startNew() { newGame(sessionOpts); render(); }
+function startNew() { newGame(sessionOpts); render(); }   // a New run after a bad end reuses the last confirmed character
 
 // ---- debug (hidden behind the Debug toggle)
 function debugHtml() {

@@ -7,7 +7,7 @@ const UI_STRINGS = {
   btnLook: "Look at yourself", btnSave: "Save", btnLoad: "Load", btnNew: "Menu", btnSettings: "Settings", btnDebug: "Debug", endTurn: "Pass",
   version: v => `v${v} prototype`,
   // PC-98 skin (src/ui_pc98.js): panel titles, the COMMAND strip, the scene window, narrow-screen tabs, Settings
-  statusH: "Status", formH: "Form", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
+  statusH: "Status", formH: "Body", effectsH: "Afflictions", placesH: "Places", peopleH: "People", hereH: "Here", commandH: "Command",
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
   openHours: (a, b) => `${String(a).padStart(2, "0")}:00-${String(b % 24).padStart(2, "0")}:00`, leavesIn: n => `${n}h left`,
   continueTip: "Continue (Space, Enter or 1)", waitTip: "Wait an hour", waitIcon: "zzz",
@@ -106,6 +106,54 @@ const UI_STRINGS = {
   
   whoTitle: "Who are you?", name: "Name", proLabel: "Pronouns", attractedTo: "Attracted to", attractedNote: "(nudges lust dealt and taken against enemies you are, or are not, attracted to)", origin: "Origin", bodyLabel: "Body",
   sexF: "female (pussy, breasts)", sexM: "male (cock, flat chest)", originNote: "Origins are soft defaults: a starting body and stat lean. Any part of it can be transformed away.", begin: "Begin",
-  proOpts: [["he", "he/him"], ["she", "she/her"], ["they", "they/them"]]
+  proOpts: [["he", "he/him"], ["she", "she/her"], ["they", "they/them"]],
+  // Character creation (clinical, US.create). All of these are placeholder copy for Writer.
+  create: {
+    prompt: {
+      origin: "Origin?",
+      name: "Name and pronouns?",
+      build: "Build?",
+      height: "Height?",
+      sex: "Body?",
+      ass: "Rear?",
+      breasts: "Chest?",
+      cock: "Cock?",
+      girth: "Girth?",
+      balls: "Balls?",
+      vagDepth: "Depth?",
+      vagLoose: "Looseness?",
+      skin: "Skin?",
+      orient: "Attracted to?",
+      background: "Background?"
+    },
+    origin: { human: "Human", elf: "Elf", orc: "Orc" },
+    build: { lean: "Lean", wiry: "Wiry", soft: "Soft", stocky: "Stocky" },
+    height: { short: "Short", average: "Average", tall: "Tall" },
+    heightSize: { short: "short", average: "average height", tall: "tall" },
+    sexF: "Female",
+    sexM: "Male",
+    ass: { small: "Small", average: "Average", large: "Large" },
+    bust: { small: "Small", average: "Average", large: "Large" },
+    cock: { small: "Small", average: "Average", large: "Large" },
+    girth: { slim: "Slim", average: "Average", thick: "Thick" },
+    balls: { small: "Small", average: "Average", heavy: "Heavy" },
+    vagDepth: { shallow: "Shallow", average: "Average", deep: "Deep" },
+    vagLoose: { tight: "Tight", average: "Average", loose: "Loose" },
+    skin: { pale: "Pale", fair: "Fair", tan: "Tan", brown: "Brown", dark: "Dark" },
+    orient: { men: "Men", women: "Women", both: "Men and women", neither: "Nobody in particular" },
+    into: { men: "into men", women: "into women", both: "into men and women", neither: "into nobody in particular" },
+    bg: { harbour: "Harbour hand", clerk: "Harbour clerk", busker: "Busker", runner: "Runner" },
+    bgLine: {
+      harbour: "[placeholder] You hauled rope on the Pencreak docks.",
+      clerk: "[placeholder] You copied ledgers in the harbour office.",
+      busker: "[placeholder] You played for coins on the harbour steps.",
+      runner: "[placeholder] You ran packages the Crown would rather not see."
+    },
+    back: "Back",
+    confirmAsk: "Does this look right?",
+    confirmYes: "Yes, this is me",
+    namePh: "Name",
+    noRecord: "(placeholder) You have not finished saying who you are."
+  }
 };
 const US = UI_STRINGS;

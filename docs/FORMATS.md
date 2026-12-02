@@ -224,6 +224,10 @@ FS.event("p_dice", { blurb: "Some otter sailors are playing dice.", r: "local", 
 FS.event("p_gloryhole", { blurb: "A hole in a wall under the bridge.", warn: "tf", ... });
 ```
 
+## Character creation
+
+Menu > New starts a clinical step sequence in the main UI (scene text + option buttons, both layouts), not a floating overlay. One short prompt per step, a running summary, Back, and a confirm screen that reuses `describeBody`. Engine: `src/create.js`. Writer copy: `US.create` in `src/strings.js` (placeholder). Choices: origin, name (inline field) and pronouns, build, height (short / average / tall, which nudges height into a size category), body (male / female), endowments as named presets (only the relevant ones), skin tone (skipped for an orc covering), attraction, and a background (four placeholders: a flag, ±1 on two stats, a little coin). `identity.orig` is written on confirm, then the existing `intro_pencreak` / `intro_currents` play. `skipIntro` (dev) and a New run after a bad end skip the wizard and reuse the last confirmed options.
+
 ## XP
 
 Levels and XP belong to the body: a swap trades them, and every foe body has a level (enemy field `level`, default 1). XP comes from:

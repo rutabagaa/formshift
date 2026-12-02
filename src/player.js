@@ -143,7 +143,9 @@ function checkOverwrite() {
   id.byCorr = true; id.corrAs = artOf(raceLabel(state.player)); log("*{c}Your record now says you were always like this. You almost believe it.{/c}*");
 }
 function recordLines() {
-  const id = state.identity, o = id.orig, p = state.player;
+  const id = state.identity, p = state.player;
+  if (!id || !id.orig) return { record: [US.create.noRecord], now: [] };
+  const o = id.orig;
   const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
   const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
     `Name: ${p.name || "(none)"}. Pronouns: ${proLabel(p.pro)}. Attracted to: ${ORIENTATIONS[p.orient]}.`].concat(perceivedName(p) !== (p.name || "") ? [US.knownAs(perceivedName(p))] : []);   // the record keeps your true name

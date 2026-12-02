@@ -99,6 +99,7 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   /* scene choices as pseudo-cards under the text (simpler than hand cards); they wrap, never scroll sideways */
   #choicebar { flex: none; padding: 8px; }
+  .cname { display: block; margin: 0 0 8px; font-size: 13px; color: var(--muted); } .cname input { width: 14em; margin-left: 6px; }
   #choiceCards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   /* dialogue transcript (both looks): speaker names in caps and colour, inline numbered choices, older exchanges dimmed */
   :is(#log, #talkLog) .tl .who { font-weight: 700; letter-spacing: 1px; color: var(--brass); } :is(#log, #talkLog) .tl.you .who { color: var(--c-intent-fg); } :is(#log, #talkLog) .tl.voice .who { color: var(--c-tkmeter-b-fg); }

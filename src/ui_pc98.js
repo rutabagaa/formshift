@@ -111,16 +111,24 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(nameNote() || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
       ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
       <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${notorietyHtml(p)}${statsHtml(p)}`) +
-    pcSec("form", US.formH, `<div class="small">${esc(d.bodyType)} &middot; ${esc(proLabel(p.pro))} &middot; ${esc(US.orientShort(ORIENTATIONS[p.orient] || p.orient))}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
+    pcSec("form", US.formH, `<div class="small">${esc(bodyFormLine(p))}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +
     pcSec("passives", US.passives, `<div class="small">${d.passives.length ? d.passives.map(x => `<div style="${act.has(x.id) ? "" : "opacity:.45"}">&bull; ${corr(esc(x.text))}</div>`).join("") : US.none}</div>`);
   pcWireFold($("sheet"));
 }
-function sceneInline() {   // PC-98: scene choices (or a new run after a bad end) as numbered transcript lines; Continue becomes "1. Continue"
-  const end = state.mode === "end";
+function bodyFormLine(p) {   // BODY section: size word, build, and the single dominant species (origin if the body is still human)
+  const d = derive(p), size = sizeOf(p).id;
+  const build = ((PARTS.torso[p.parts.torso] || {}).name || p.parts.torso).replace(/ build$/, "");
+  const keys = Object.keys(d.species || {}).sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1));
+  const top = keys[0], sp = (!top || top === "human" || !d.nonhuman) ? ((ORIGINS[p.origin] && ORIGINS[p.origin].label) || "human") : (SPECIES_LABEL[top] || top);
+  return size + " \u00b7 " + build + " \u00b7 " + sp;
+}
+function sceneInline() {   // PC-98: scene / creation choices (or a new run after a bad end) as numbered transcript lines; Continue becomes "1. Continue"
+  const end = state.mode === "end", create = state.mode === "create";
   const items = end ? [{ id: "new", text: US.newRun, ok: true }]
+    : create ? createChoices().map(c => ({ id: "cc:" + c.id, text: c.text, ok: true }))
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
-  const html = items.map((c, n) => `<button class="dchoice${c.ok ? "" : " off"}" data-id="${c.id}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${esc(c.text)}${(c.badges || []).length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`).join("");
+  const html = (create ? (typeof createNameField === "function" ? createNameField() : "") : "") + items.map((c, n) => `<button class="dchoice${c.ok ? "" : " off"}" data-id="${c.id}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${esc(c.text)}${(c.badges || []).length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`).join("");
   const only = !end && items.length === 1 && items[0].ok && items[0].text === "Continue";   // nothing to choose: the blinking arrow is the prompt
   return { html, more: only ? items[0].id : null, pick: id => onAction(id) };
 }
