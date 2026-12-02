@@ -2,7 +2,7 @@
 
 The one page for writing Formshift content. **Start here: [CHEATSHEET.md](CHEATSHEET.md)** (how to add a scene, event, NPC, card, part; tags, conds, fx). Templates: [content/README.md](../content/README.md). This map is where things live, what is still open, and what is Dev's.
 
-Folded from the old body brief: balls are always mentioned, wrapped `[if balls]...[/if]`; presentation is a score (`[presentation]`, `[presentationadj]`, `[if masc]` / `[if femme]` / `[if andro]`); herms are not female; a forced single sex removes the other organ; never put a number in prose; do not edit engine tables (`FEM_*`, swell rates) — ask Brandy.
+Folded from the old body brief: balls are always mentioned, wrapped `[if balls]...[/if]`; presentation is a score (`[presentation]`, `[presentationadj]`, `[if masc]` / `[if femme]` / `[if andro]`); herms are not female; a forced single sex removes the other organ; never put a number in prose; do not edit engine tables (`FEM_*`, swell rates) — ask Brandy. `FS.genitals` cock/pussy entries may take an optional `tf` string (5th array slot or `{ tf }`; omit it and the generic default is used, run through `prose()`); use `[a:phrase]` (or `[A:phrase]`) for "a"/"an" (`[a:ice bear cock]` → "an ice bear cock").
 
 ## Reference docs (one line each)
 

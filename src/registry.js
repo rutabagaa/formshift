@@ -132,18 +132,21 @@ FS.part = (slot, id, def) => {
 // FS.organ(kind, id, def): an organ TYPE (kind: cock | pussy | balls | breasts). def: { name, noun, species, tags, desc, tf, color, shape (cock: { girth, ball, flare,
 // flareName }), cards, passives }. A body's organs point at a type by id (c.organs.cocks[i].type). The engine adds cock / pussy / male / female / herm itself,
 // so an organ's tags carry only its own flavour (its species, "vulpine", "pierced").
-const ORGAN_TF = name => `Between your legs, a deep, warm, ticklish shift rolls through you as your sex remakes itself into a ${name}. You peek. It's a *really* good one.`;
+const ORGAN_TF = name => `Between your legs, a deep, warm, ticklish shift rolls through you as your sex remakes itself into [a:${name}]. You peek. It's a *really* good one.`;
 FS.organ = (kind, id, def) => {
   if (!ORGANS[kind]) throw new Error(`content: organ "${id}" has unknown kind "${kind}" (${CUR_FILE}); kinds are ${ORGAN_KINDS.join(", ")}`);
   const tags = (def.tags || []).filter(t => !["cock", "pussy", "male", "female"].includes(t));
   return reg("organ " + kind, ORGANS[kind], id, Object.assign({ passives: [], cards: [], tf: ORGAN_TF(def.name || id) }, def, { tags }));
 };
-// Shorthand for a species' cock and pussy types (both get the species id). spec: { m: [name, noun, tags, desc], f: [...], cards, passives } (m / f optional).
+// Shorthand for a species' cock and pussy types (both get the species id).
+// spec: { m, f, cards, passives }: m / f optional, each `[name, noun, tags, desc, tf?]` or `{ name, noun, tags, desc, tf? }`.
+// Optional `tf` (cock and pussy): used when that organ type-changes; if omitted, ORGAN_TF (via [a:name]) is the default. Run through prose().
 FS.genitals = (sp, spec) => {
   [["m", "cock"], ["f", "pussy"]].forEach(([sx, kind]) => {
     if (!spec[sx]) return;
-    const [name, noun, tags, desc] = spec[sx];
-    FS.organ(kind, sp, Object.assign({ name, noun, species: sp, tags, desc, passives: spec.passives || [], cards: spec.cards || [] }, kind === "cock" && spec.swell ? { swell: spec.swell } : {}, spec.femMod ? { femMod: spec.femMod } : {}));   // swell: the ball swell trait (src/anatomy.js swellTick)
+    const e = spec[sx], obj = !Array.isArray(e);
+    const name = obj ? e.name : e[0], noun = obj ? e.noun : e[1], tags = obj ? e.tags : e[2], desc = obj ? e.desc : e[3], tf = obj ? e.tf : e[4];
+    FS.organ(kind, sp, Object.assign({ name, noun, species: sp, tags, desc, passives: spec.passives || [], cards: spec.cards || [] }, tf ? { tf } : {}, kind === "cock" && spec.swell ? { swell: spec.swell } : {}, spec.femMod ? { femMod: spec.femMod } : {}));   // swell: the ball swell trait (src/anatomy.js swellTick)
   });
 };
 // FS.variant(id, def): a named body = a base (a form id or another variant id) + overrides, in the body-spec shape makeCreature reads

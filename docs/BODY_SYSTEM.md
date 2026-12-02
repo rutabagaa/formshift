@@ -28,7 +28,7 @@ c.goalOnce, c.foeVariant                          // once-per-body goal steps do
 
 **Limits.** No caps and no warnings: only floors (`ENDOW_FLOORS`) and two tops that are scales (`ENDOW_TOPS`: loose 5, tone 100). `clampEndow(key, v)`.
 
-**Organ types.** `ORGANS[kind][id]` for kind `cock`, `pussy`, `balls`, `breasts`: `{ name, noun, species, tags, desc, tf, color?, shape?, cards, passives }`. A type change keeps the numbers (no species rebase). Each species registers `cock` and `pussy` types under its own id (`FS.genitals`); extra types use `FS.organ` (in content: `canine`, `equine`, `pigpirate`, `fennec_vulpine`). The engine adds the `cock` / `pussy` / gender tags itself.
+**Organ types.** `ORGANS[kind][id]` for kind `cock`, `pussy`, `balls`, `breasts`: `{ name, noun, species, tags, desc, tf, color?, shape?, cards, passives }`. A type change keeps the numbers (no species rebase). Each species registers `cock` and `pussy` types under its own id (`FS.genitals`); extra types use `FS.organ` (in content: `canine`, `equine`, `pigpirate`, `fennec_vulpine`). `FS.genitals` entries may take an optional `tf` string (5th array slot, or a `tf` field on an object entry) for both cock and pussy; if it is omitted, the generic default is used. Type-change `tf` is run through `prose()`. The engine adds the `cock` / `pussy` / gender tags itself.
 
 ### Helpers (read)
 
@@ -89,7 +89,7 @@ Choice `cond` keys (`checkCond`, `src/body.js`); the same work in goal step `if`
 
 ## 5. Prose tags
 
-`bodyWords(c)` builds one word map; the player reads it as `[word]`, the scene's NPC as `[npc<word>]` (same words, their body). Never numbers.
+`bodyWords(c)` builds one word map; the player reads it as `[word]`, the scene's NPC as `[npc<word>]` (same words, their body). Never numbers. `[a:phrase]` (or `[A:phrase]`) prints "a" or "an" plus the phrase by the first letter (`[a:ice bear cock]` → "an ice bear cock"); also the JS helper `article(s)`.
 
 `[cock]` (primary type name) `[cocks]` (per-type list from `cocksList`: "an equine cock and a canine cock", "two equine cocks and a human cock"; one cock of one type is just the name) `[cockcount]` `[cockadj]` `[girthadj]` `[flare]` `[ballsadj]` `[ballobj]` `[pussy]` `[sex]` (primary genital noun) `[cup]` (row 0) `[bustadj]` (biggest row) `[rowcount]` `[assadj]` `[hipsadj]` `[bellyadj]` `[build]` `[depthadj]` / `[vdepth]` `[vloose]` `[aloose]` `[mouthadj]` `[size]` `[gender]` `[presentation]` (masculine / androgynous / feminine) `[presentationadj]` (seven words, strongly masculine .. strongly feminine) `[ballcount]` `[balls]` ("heavy balls", empty with none) `[skincolor]` `[furcolor]` `[haircolor]` `[eyecolor]` `[cockcolor]`. Old aliases still print words: `[cocklen]` `[cockgirth]`. `[if fem:gte:25]` / `[if fem:lt:-20]` test the score; `[if masc]` `[if femme]` `[if andro]` the reading.
 

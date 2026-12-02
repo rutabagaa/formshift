@@ -160,6 +160,8 @@ function bodyWords(c) {
 }
 const npcBodyWords = id => { const b = id && npcDef(id) ? npcBody(id) : null; return b ? bodyWords(b) : {}; };
 // ctx: { c: the creature (default you), pro, id: a text id for [if first] (scene:<id>, area:<island>:<area>, arrive:<island>); the id is marked seen after the render }
+// Indefinite article: "a" or "an" plus the phrase, by the first letter (vowel → an). [a:ice bear cock] → "an ice bear cock"; [A:...] capitalises the article.
+const article = (s, cap) => { s = String(s || "").trim(); if (!s) return s; const a = /^[aeiou]/i.test(s) ? "an" : "a"; return (cap ? a[0].toUpperCase() + a.slice(1) : a) + " " + s; };
 function prose(s, ctx) {
   ctx = ctx || {}; const c = ctx.c || state.player; const pro = PRONOUNS[ctx.pro || c.pro] || PRONOUNS.they;
   const first = !!(ctx.id && state && !(state.seenText || {})[ctx.id]);
@@ -211,6 +213,7 @@ function prose(s, ctx) {
     else return m;
     return v && t[0] !== lower[0] ? v[0].toUpperCase() + v.slice(1) : v;
   });
+  out = out.replace(/\[([Aa]):([^\]]+)\]/g, (m, A, phrase) => article(phrase, A === "A"));   // [a:ice bear cock] / [A:...]
   return out;
 }
 
