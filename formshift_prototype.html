@@ -793,6 +793,9 @@ FS.sceneChoice = (sceneId, choice) => { (SCENE_CHOICES[sceneId] = SCENE_CHOICES[
 // FS.bounty(id, { target, reward, issuer, poster, leads, outcomes, ... }): a hunt contract on the bounty board (docs/WORLD.md "Bounties"; src/bounty.js). Content: content/bounties/.
 const BOUNTIES = {};
 FS.bounty = (id, def) => reg("bounty", BOUNTIES, id, def);
+// FS.bountyPool(id, { targets, rewards, issuers, leadZones, poster, hint, found, ... }): a generator the board rolls from (docs/WORLD.md "Bounties"; src/bounty.js).
+const BOUNTY_POOLS = {};
+FS.bountyPool = (id, def) => reg("bounty pool", BOUNTY_POOLS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, Object.assign({ areas: {} }, def));   // areas: inline (old flat style) or none, with the zones in content/zones/
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
 FS.scene = (id, def) => reg("scene", SCENES, id, def);
@@ -1170,17 +1173,31 @@ const PLAN_FLAG_SET = new Set(PLAN_FLAGS);
 const SWAP_SCENARIOS = ["en_gift", "merrin_trick", "kind_wreck"];
 // Pregnancy (docs/BODY_SYSTEM.md "Pregnancy"): c.preg = { kind: "live" | "eggs", by, hours, stage } lives on the BODY (a swap key), so it travels with the body.
 // hours = how long the timeline runs (PLACEHOLDER numbers). stages: `at` = fraction of the timeline; `belly` = the [belly] tag while in that stage; `look` = a Look line; `log` = shown once on entering the stage
-// (your own body only). `scene` = the placeholder event fired when the timeline ends (your own body: queued; a stolen body: th.flags.pregDone = kind). All prose is [placeholder] for the Writer.
+// (your own body only). `scene` = the placeholder event fired when the timeline ends (your own body: queued; a stolen body: th.flags.pregDone = kind). Stage belly / look / log filled by Writer (swap drafts).
 const PREGNANCY = {
   live: { hours: 336, scene: "preg_birth", stages: [
-    { at: 0, id: "early", belly: "a small, tight roundness", look: "[placeholder] There is a small, tight roundness low on your belly.", log: "" },
-    { at: 0.3, id: "showing", belly: "a rounded belly", look: "[placeholder] Your belly is round and plainly pregnant.", log: "[placeholder] Your belly has begun to show." },
-    { at: 0.6, id: "round", belly: "a heavy, round belly", look: "[placeholder] Your belly is heavy and round, and something shifts inside it.", log: "[placeholder] Your belly is heavy now, and something moves in it." },
-    { at: 0.85, id: "heavy", belly: "a very heavy belly", look: "[placeholder] Your belly is huge and low, and you carry it with both hands.", log: "[placeholder] You are very near your time." } ] },
+    { at: 0, id: "early", belly: "a small, tight roundness",
+      look: "There is [belly] low on you, easy to miss until your [hand] finds it.",
+      log: "" },
+    { at: 0.3, id: "showing", belly: "a rounded belly",
+      look: "You carry [belly] now, warm and plain to see. [if tailed]Your [tail] has learned to make room for it.[/if] [if winged]Your [wings] sit a little higher when you stand.[/if]",
+      log: "Your belly has begun to show, a soft curve you cannot quite hide." },
+    { at: 0.6, id: "round", belly: "a heavy, round belly",
+      look: "You sit with [belly] filling your lap, tight and restless, and something turns in it when you breathe. [if breasts]Your [chest] sits high and tender above it.[/if]",
+      log: "Your belly is heavy now, and something moves in it." },
+    { at: 0.85, id: "heavy", belly: "a very heavy belly",
+      look: "You carry [belly], hanging low and huge, and your [legs] stand a little apart to make room for it. You keep a [hand] under it when you walk. [if breasts]Your [chest] is full and sore against the top of it.[/if]",
+      log: "You are very near your time; your belly is low and heavy, and it will not be long." } ] },
   eggs: { hours: 168, scene: "preg_lay", stages: [
-    { at: 0, id: "early", belly: "a small, tight roundness", look: "[placeholder] There is a small, tight roundness low on your belly, a clutch of eggs.", log: "" },
-    { at: 0.4, id: "full", belly: "a belly full of eggs", look: "[placeholder] Your belly is round and full of eggs.", log: "[placeholder] The eggs have grown; your belly is round with them." },
-    { at: 0.8, id: "heavy", belly: "a belly heavy with eggs", look: "[placeholder] Your belly is heavy and tight with eggs, ready.", log: "[placeholder] The eggs are ready; you will have to lay them soon." } ] }
+    { at: 0, id: "early", belly: "a small, tight roundness",
+      look: "There is [belly] low on you, a close, clustered weight rather than a single swell.",
+      log: "" },
+    { at: 0.4, id: "full", belly: "a belly full of eggs",
+      look: "You carry [belly], firm and smooth, and the shapes of them sit close together under your [hand]. [if tailed]Your [tail] rides a little high to clear the new curve.[/if] [if winged]Your [wings] shift when you stoop.[/if]",
+      log: "The eggs have grown; your belly is round and firm with them." },
+    { at: 0.8, id: "heavy", belly: "a belly heavy with eggs",
+      look: "You carry [belly], tight, low, packed and ready, and when you press gently with your [hands] you can feel each one. [if breasts]Your [chest] is tender above the weight of them.[/if]",
+      log: "The eggs are ready; you will have to lay them soon." } ] }
 };
 // OPEN OCEAN (docs/WORLD.md "Open ocean"): the "sea" island (content/islands/sea.js) has one zone per waters tier. THE one place that maps tiers, zones and islands:
 //   zone = the sea island's zone for that tier; islands = the islands TAGGED with the tier (list, or "*" = every island not named in another tier). A harbour sails out to the zone of its own island's tier;
@@ -1197,6 +1214,8 @@ const seaHours = (a, b) => ((a === "sea" || b === "sea") ? SEA_ZONE_H : 0) || SE
 // gives rep with the target's side (`side`); release is free, costs issuer rep and gives side rep. PLACEHOLDER numbers.
 const BOUNTY_MAX_ACTIVE = 3;
 const BOUNTY_OUTCOMES = { turnin: { issuerRep: 5, sideRep: 0 }, bribe: { coinPct: 0.5, issuerRep: -3, sideRep: 2 }, release: { coinPct: 0, issuerRep: -2, sideRep: 3 } };
+const BOUNTY_POOL_DAYS = 5, BOUNTY_POOL_OPEN = 2;   // default refresh and how many a pool posts at a time
+const BOUNTY_DANGER_REWARD = { safe: 0.75, rough: 1, dangerous: 1.5 };   // a rolled reward is scaled by the last lead zone's danger
 
 
 
@@ -2997,6 +3016,11 @@ FS.variant("mudge", { base: "gnoll", build: "obese", sex: "m", height: 190, size
 FS.variant("ren", { base: "human", sex: "f", race: "kitsune", height: 170, size: "average", build: "lean" }); // placeholder (faction stub)
 FS.variant("nokot", { base: "human", sex: "m", race: "ogre", height: 240, size: "huge", build: "stocky" }); // placeholder (faction stub)
 FS.variant("seal_man", { base: "seal", sex: "m", height: 165, size: "large", build: "fat", frame: { belly: 7, stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 8.5, girth: 2 } } }); // [proposal] Selki, beach seal-man
+
+// En, Merrin, Rhess (swap drafts, approved)
+FS.variant("en", { base: "fox", sex: "f", parts: { tail: "kitsune_tails" }, height: 165, size: "average", build: "chubby", frame: { stretchV: 0.2, stretchA: 0.05, stretchM: 0 } });
+FS.variant("merrin", { base: "ram", sex: "m", height: 185, size: "large", build: "stocky", frame: { stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 9, girth: 2 } } });
+FS.variant("rhess", { base: "corvid", sex: "f", height: 172, size: "average", build: "lean", frame: { stretchV: 0.1, stretchA: 0, stretchM: 0 } });
 CUR_FILE = "content/goals/cat.js";
 // TF goal "cat": template only. The form already asks for three breast rows (form.gender and form.organs).
 // Panther, leopard and cougar are variants (content/variants/felines.js) and so are also goals by their own ids.
@@ -3815,12 +3839,27 @@ When you finally lift your head, the world has changed. The water is a clear, br
 By evening, the smell of tar and frying fish drifts over the water. Ahead, a town of stilt houses and rope bridges rises out of a shallow lagoon, painted in every colour imaginable, and an otter-person on the nearest jetty waves a lantern over his head and shouts at you to throw him a rope.`,
     choices: [{ text: "Sail on", fx: [{ k: "time", n: 30 }, { k: "lust", n: -100 }, { k: "moveTo", loc: "perryn" }] }] });
 CUR_FILE = "content/scenes/pregnancy.js";
-// Pregnancy / eggs: the two placeholder TERM scenes (docs/BODY_SYSTEM.md "Pregnancy"; PREGNANCY in src/constants.js).
-// The engine fires one of these in explore mode when a body you wear carries a pregnancy to the end of its timeline: preg_birth (kind "live") or preg_lay (kind "eggs").
-// The Writer fills the text (and can add choices / fx). Flags set when it fires: preg_kind ("live" | "eggs"), preg_by (the species / npc id that was marked as `by`, "" if none): use [if flag:preg_by:<id>].
-// The pregnancy itself is already cleared when the scene runs. A thief's stolen body that comes to term resolves silently (th.flags.pregDone / pregBy), no scene.
-FS.scene("preg_birth", { text: `[placeholder: your time has come. Labour, the birth, and what follows; the Writer fills this. The pregnancy is over.]` });
-FS.scene("preg_lay", { text: `[placeholder: your time has come. You lay the clutch of eggs, and what follows; the Writer fills this. The eggs are gone.]` });
+// STAGED only. Replace content/scenes/pregnancy.js when approved.
+// Term scenes: the engine fires these in explore mode when a pregnancy you wear runs its course. The pregnancy is already cleared, so [if pregnant], [if eggs], and the pregnancy [belly] phrase are empty here. Flags preg_kind and preg_by are set ([if flag:preg_kind:eggs], [if flag:preg_by:<id>]).
+FS.scene("preg_birth", { text: `The first tightening takes you without warning, a deep, hard close low in your middle, and you know. You find a quiet place and get down, [hands] braced, [legs] folded under you.[if tailed] Your [tail] curls out of the way, tight.[/if][if winged] Your [wings] fold in against the strain.[/if]
+Another wave comes, heavier than the last, and you breathe through it with your teeth set. [if pussy]Your [sex] opens a little more with each one, a fierce, stretching pressure that runs all the way down your [legs].[else]The pressure bears down and down, and your body opens for it whether you are ready or not.[/if][if cock] Your [cock] hangs forgotten, soft, and leaks a thin thread onto the ground.[/if][if balls] Your [balls] draw up tight.[/if]
+You push when the body tells you to push. The world narrows to the work of it: the stretch, the heat, the slow, slick crown of a small, wet shape against your [hands]. You bear down with a [sound], raw and long, [if breasts]and your [chest] lets down a sudden warm bead of milk[/if] and then there is a rush, and a release, and the child is in your arms, warm and wriggling and very new.
+You hold it. For a long moment that is all there is: the small weight, the rise and fall of it, and your own breath coming back to you in pieces.`,
+    fx: [{ k: "lust", n: -80 }, { k: "mental", n: 8 }],
+    choices: [
+      { text: "Rest, and keep it close.", fx: [{ k: "mental", n: 6 }] },
+      { text: "Look at what you have done." }
+    ] });
+
+FS.scene("preg_lay", { text: `A low, insistent pressure gathers in you, deeper than a cramp and more certain, and you know the eggs are ready. You find a sheltered spot and lower yourself down, [hands] in the earth, [legs] spread to make room.[if tailed] Your [tail] lifts and arches out of the way.[/if][if winged] Your [wings] open for balance, then settle.[/if]
+The first egg moves, a slow, inevitable slide. [if pussy]Your [sex] stretches around it, wide and wet, and you have to breathe in little gasps to let it come.[else]You open around it and breathe in little gasps to let it come.[/if] You push, and the egg crowns, a hard, glossy curve against your [hands], and then it slips free with a wet sound and rests, warm, in the nest of your [legs]. [if cock]Your [cock] twitches, untouched, and drips.[/if][if balls] Your [balls] are tight and aching.[/if]
+Another follows, and another, each one a tide of strain and then of sudden, shaking relief. [if breasts]Your [chest] aches, heavy and warm, but it is the work below that takes all of you.[/if] You cum with a [sound] as the last one comes free, a long shudder that leaves you hollow and trembling.
+When it is done you look down at the clutch, still wet and gleaming, and feel the quiet, satisfied emptiness where they had been.`,
+    fx: [{ k: "lust", n: -80 }, { k: "mental", n: 8 }],
+    choices: [
+      { text: "Curl around them, spent.", fx: [{ k: "mental", n: 6 }] },
+      { text: "Look at what you have done." }
+    ] });
 CUR_FILE = "content/scenes/services.js";
 FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
     choices: [
@@ -3922,6 +3961,15 @@ FS.npc("crown_officer", { body: { variant: "crown_officer" }, desc: "A lion in a
     name: "Crown officer", pro: "he", intro: `A Crown officer in a white coat and polished brass buttons stands beside the stocks, a lion with a ledger tucked under one arm and a stub of chalk for the sentence board, watching the docks with the patience of somebody who is paid by the hour.`, note: "Crown Maritime Company officer. Keeps the stocks.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }] });
+CUR_FILE = "content/npcs/en.js";
+// [proposal] En, a kitsune courtesan of Madame Ren's house. Event-only (no schedule): she is met through t_en_gift and t_en_night.
+FS.npc("en", { body: { variant: "en" }, name: "En", unknownName: "Plump kitsune courtesan", pro: "she", level: 2,
+    desc: "A plump, unhurried kitsune of Madame Ren's house, with several tails and a smile that is always about to become a laugh.",
+    look: `[Npcname] is a plump, soft kitsune with a gold-red coat gone cream along the belly and throat, and she carries herself like a woman who has never once hurried. Her silks sit loosely, and slip a little further whenever she moves. Several tails fan out behind her, thick and slow, and a small brass bell hangs on the longest of them and chimes whenever she turns. Her smile is lazy and warm, and her eyes are half-lidded and amber.[if bigger_than_npc] She has to tip her chin up to look at you, and she does it with obvious pleasure.[/if][if smaller_than_npc] She has to tip her head back to look up at you, and she does it with obvious pleasure.[/if][if stank] [Npche] does not draw back from you at all; she breathes in, and her smile deepens.[/if]`,
+    smell: `She smells of warm rice and fresh ink, with a sweet, low musk under it, like silk that has been kept in a drawer with a peach.[if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    intro: `A plump kitsune in loose silks is drifting along the Gilded Halls, tails swaying, a little brass bell chiming on the longest of them, and she is looking directly at you.`,
+    note: "[proposal] Courtesan of Madame Ren's house. Offers the Gift: three to five nights of company that end in a wedding-like exchange of bodies. Warm, teasing, unhurried.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/krayne.js";
 // Elias Krayne: heron, male, he/him. Port Perryn's harbourmaster, a Dickensian accountant who keeps the harbour ledgers. Harbour office, Southern Docks. Writer text (batch 1).
 FS.npc("krayne", { body: { variant: "krayne" }, desc: "The harbour-master. Ledgers, stamps, and spectacles, and a long memory for a debt.", faction: "crown", level: 3, look: `[Npcname] is a thin grey heron, very tall and very narrow, folded into a black waistcoat with a watch-chain and a row of brass buttons kept bright. A pair of tiny round spectacles perches on his long beak, and he looks over them, never through them, when he means to be listened to. His fingers are stained with ink to the second knuckle[if afternoon], and there's a quill tucked behind his crest that he seems to have forgotten about[/if]. [if wanted]His eyes keep going from your face to a page of his ledger and back again, comparing.[else]He looks you over once, the way he'd look over a bill of lading, and appears to find you in order.[/if][if bigger_than_npc] He has to tip his head back to look at you, which he does with visible reluctance.[/if][if stank] [Npche] keeps a step back from you, with a handkerchief held to his beak.[/if]`,
@@ -3945,6 +3993,15 @@ FS.npc("marrow", { body: { variant: "marrow" }, desc: "Forewoman of the Fishery.
     unlock: "meet_marrow", name: "Marrow", unknownName: "Seal forewoman", pro: "she", intro: `The Fishery's forewoman is a broad seal-woman with thick forearms and a knife on her belt, and she runs the gutting tables like a ship's deck.`, note: "Forewoman of the Fishery. Blunt, hard-working.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 10 }],
     schedule: [{ at: "perryn:fishery" }] });   // always there: a place you visit (the talk shows as a service), never a random card
+CUR_FILE = "content/npcs/merrin.js";
+// [proposal] Merrin, a St. Angus ram-man stud. Event-only. Trickster: no offer, no lease; the swap is sprung on you.
+FS.npc("merrin", { body: { variant: "merrin" }, name: "Merrin", unknownName: "Big ram-man", pro: "he", level: 2,
+    desc: "A bulky, woolly ram-man stud with an honest face and a liar's easy charm.",
+    look: `[Npcname] is built like a haystack that has learned to stand: big, stocky, and dense with muscle under thick cream wool, with a pair of tight-curled horns and a heavy, comfortable stance. There is a brass ring on one horn, polished from handling. His eyes are a pale, friendly amber, and his smile arrives a little before the rest of him does.[if bigger_than_npc] He has to look up to find your eyes, and he seems to enjoy the angle.[/if][if smaller_than_npc] He looks down at you with frank, easy interest.[/if][if stank] [Npche] does not seem to mind your smell at all.[/if]`,
+    smell: `He smells of clean wool and cut clover, with a warm, thick musk underneath, the smell of a ram who is always very slightly in rut.[if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    intro: `A big ram-man is leaning on a gate beside the lane, arms folded, brass ring glinting on one horn, with the look of someone who has just thought of something delightful.`,
+    note: "[proposal] Cheerful shameless liar, always a little in rut. Tricks travellers into a swap for a holiday in their skin. Never admits it beforehand.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/nokot.js";
 // Nokot, of the ogres on Tsuzumi (faction stub: no events yet). docs/WORLD.md.
 FS.npc("nokot", { body: { variant: "nokot" }, name: "Nokot", unknownName: "Ogre foreman", note: "[placeholder] Speaks for the ogres. Few words.", fit: { min: 10 }, prefer: { min: 20, max: 60 } });
@@ -3988,6 +4045,15 @@ FS.npc("retriever", { body: { variant: "retriever" }, desc: "An eager golden ret
     name: "The retriever", unknownName: "Golden retriever", stubbornName: true, pro: "he", intro: `A golden retriever in a sleeveless shirt is lounging against the pilings under the bridge, tail going like mad, and when he catches you looking, he grins and winks.`, note: "Gloryhole partner.",
     affection: { start: 0 }, stages: [{ id: "stranger" }, { id: "known", at: 15 }],
     schedule: [{ at: "perryn:underdock", tod: ["evening", "night"], cond: { flag: "met_retriever" } }] });
+CUR_FILE = "content/npcs/rhess.js";
+// [proposal] Rhess, a corvid thief and seaplane pilot. Susan / Doom (The Bad Guys 2) energy: wry, dry, deadpan-flirty, always two steps ahead, delighted with the con. Event-only; met at sea.
+FS.npc("rhess", { body: { variant: "rhess" }, name: "Rhess", unknownName: "Corvid in a flight jacket", pro: "she", level: 3,
+    desc: "A lean, glossy corvid in a beautifully cut flight jacket, who takes only what she needs and is always charming about it.",
+    look: `[Npcname] is a lean corvid woman with glossy blue-black feathers, a long, elegant beak, and bright, lazy eyes that look at everything twice. Her flight jacket is cut too well for the salt on its cuffs, and she wears it open over a plain shirt with a small, fine chain at the throat. She lounges the way a cat burglar lounges: one hip cocked, hands in plain view, as if the float of her plane were a sofa she had chosen on purpose.[if bigger_than_npc] She looks up at you and does not seem to mind the angle at all.[/if][if smaller_than_npc] She looks down at you with frank, cheerful appraisal.[/if][if stank] [Npche] wrinkles her beak at you, and grins anyway.[/if]`,
+    smell: `She smells of salt wind and warm engine metal, with something clean and bright under it, like orange peel.[if inheat] Your body notices [npchis] scent far too much.[/if]`,
+    intro: `A seaplane is sitting on the swell with its lamp lit, and a lean corvid in a flight jacket is lounging on a float, a bottle hooked in two fingers, as though the open sea were her living room.`,
+    note: "[proposal] A wry, dry-witted thief who steals bodies the way other thieves steal watches. Always leaves a note. Met at sea, by her downed seaplane.",
+    affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/rughar.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_size_orc is set. Writer text (batch 1).
 FS.npc("rughar", { body: { variant: "rughar" }, desc: "A very big orc with a gold ring on one tusk, and very proud of himself.", level: 5, look: `The orc is a wall of green muscle, broad as a door and very nearly as tall, with heavy brows, a flat nose, and a gold ring glinting on one tusk. He stands with his arms folded and his feet planted, as if he's waiting for somebody to try and move him. His trousers are tight across the thighs and tighter at the front, where something heavy rests along one leg and shifts when he does.[if flag:stolen_inches] Some of that, you know very well, used to be yours.[/if][if tinycock] He looks down at you, then lower, and snorts.[/if][if bigger_than_npc] For once he has to look up at somebody, and he doesn't care for it one bit.[/if][if stank] He sniffs at you, and grunts, and doesn't move back an inch.[/if]`,
@@ -4579,6 +4645,26 @@ FS.bounty("bounty_convict_gnoll", { target: "convict_gnoll", reward: 60, issuer:
     poster: `[placeholder poster: ESCAPED from the Crown stocks: Mudge, a gnoll convict. Reward 60 coin.]`,
     outcomes: { bribe: { coin: 30 }, release: { sideRep: 3 } },
     leads: [ { at: "perryn", hint: `[placeholder: he was last seen on Perryn.]` }, { at: "perryn:beach", hint: `[placeholder: someone is hiding a gnoll on the beach.]` } ] });
+CUR_FILE = "content/bounties/crown_notices.js";
+// A placeholder random-bounty pool (docs/WORLD.md "Bounties"). The board rolls `open` contracts from this every `refresh` days; accepting one freezes the rolled values.
+// Writer fills poster / hint / found / accept / here / title and the name pool. Tokens in those strings are filled at roll and then frozen: {name} {title} {reward} {issuer} {place}.
+FS.bountyPool("crown_notices", {
+  open: 2, refresh: 5,
+  targets: [
+    "goblin_m", "goblin_f", "orc", "imp", "otter", "fennec",
+    { species: "goblin", enemy: "goblin_m", names: ["[placeholder name] Nix", "[placeholder name] Skee", "[placeholder name] Brin"] }
+  ],
+  rewards: { min: 25, max: 80 },
+  issuers: ["crown"],
+  leadZones: [{ tier: "inner" }],
+  leads: { min: 1, max: 2 },
+  title: ["[placeholder] {name}, wanted", "[placeholder] A notice on {name}"],
+  poster: ["[placeholder poster: WANTED by {issuer}: {name}. Reward {reward} coin. Last seen around {place}.]"],
+  hint: ["[placeholder: ask around {place}.]", "[placeholder: someone saw them near {place}.]"],
+  found: ["[placeholder: the trail picks up at {place}.]"],
+  here: "[placeholder: they are here.]",
+  accept: "[placeholder: you take the notice down and fold it into your pocket.]"
+});
 CUR_FILE = "content/islands/cavalier_wreck.js";
 FS.island("cavalier_wreck", { name: "Wreck of the Cavalier", short: "Wreck of the Cavalier", noCharter: true, lock: { cond: { flag: "found_cavalier" }, hidden: true, why: `[placeholder: you have not heard of such a place]` },
     flavour: [`[placeholder: the wreck creaks]`],
@@ -5574,6 +5660,48 @@ FS.event("s_herd_breakfast", { r: "fixed", at: "stangus", area: "farmlands", hou
       { text: "Just a glass", fx: [{ k: "cowgirl", n: 1 }, { k: "lust", n: 4 }, { k: "hp", n: 8 }] },
       { text: "Leave them to it" }
     ] });
+CUR_FILE = "content/events/stangus/s_merrin_trick.js";
+// [proposal] The Ram's Trick (Merrin). No offer: he tricks you with a friendly farmhands' custom, "the drovers' greeting". The swap is lasting; you get your body back by catching him.
+// Location is generic (a farm lane; prose never names an area). area:"farmlands" is only the engine's required id for St. Angus's farm.
+// DEV: swap fx with { npc, scenario } (see swap_review.md). The thief roams normally (pickThiefLoc). Swap-back is the existing hunt (win_hunt / hunt_offer).
+FS.event("s_merrin_trick", { r: "local", at: "stangus", area: "farmlands", time: ["morning", "afternoon"], once: true, cond: { canSwap: "merrin_trick" }, warn: "tf", npc: "merrin", h: 1,
+    blurb: "A ram-man by a gate offers a farmhands' greeting.", title: "The Drovers' Greeting",
+    text: `A big ram-man is leaning on a field gate beside the lane, in the sun, with a brass ring on one horn and the loose, easy look of someone with nowhere to be. He straightens when he sees you, and his smile gets there first.
+"Morning, traveller. Merrin, they call me." He nods at your [feet], then your face. "You look like someone who could do with a bit of luck. Do you know the drovers' greeting? It is only a farmhands' custom. You touch brows, horn to forehead, with the lucky ring held between, and it keeps the whole season kind to you." He taps the brass ring on his horn. "It costs nothing, and it never did anyone any harm."`,
+    choices: [
+      { text: "\"What does the luck actually do?\"", fx: [{ k: "learnName", npc: "merrin" }], next: "merrin_ask" },
+      { text: "\"All right. Show me how.\"", fx: [{ k: "learnName", npc: "merrin" }], next: "merrin_greeting" },
+      { text: "Leave" }
+    ] });
+
+FS.scene("merrin_ask", { npc: "merrin",
+    text: `[Npcname] laughs, a warm, rolling sound that shakes his wool. "What does luck do? It does what luck does. Nobody ever got to the bottom of it, and I would not trust the one who said he had." He tips the ring on his horn so it catches the light. "I will say that every drover who ever did it with me has had a season to sing about. Horn to brow?"`,
+    choices: [
+      { text: "\"All right. Show me how.\"", next: "merrin_greeting" },
+      { text: "Leave" }
+    ] });
+
+// THE SWAP MOMENT. The text runs before the swap fx, so only Merrin's fixed facts are described; the player's body is still the old one here.
+FS.scene("merrin_greeting", { npc: "merrin", fx: [{ k: "swap", npc: "merrin", scenario: "merrin_trick", named: true }, { k: "flag", f: "merrin_has_your_body" }],
+    choices: [{ text: "Open your eyes", next: "merrin_after" }],
+    text: `"Just lean in," says [npcname], and he slips the brass ring off his horn and holds it up between the two of you, a small bright circle at the height of your brows. "Easy as breathing. Horn to brow, and hold still."
+You lean in. The ring is cool against your forehead, and the curl of his horn rests above it, and for a moment there is only the smell of clover and warm wool and the far-off complaint of a sheep. [Npche] is smiling at you from very close, and the smile is not quite as simple as it was.
+The ring warms, and warms again, quickly. Heat runs from your brow down the back of your head, and the lane tilts sideways. Your weight slides out from under you like water poured from a cup, and for one dizzy, weightless moment you are nowhere at all; then you are pouring into something much heavier, and somebody else is pouring into you.` });
+
+// AFTERMATH (in Merrin's body, a fixed fact: a big woolly ram-man). Sex organs and limbs still use tags.
+// He addresses the player's mind, not the body he just left them in: [truename], never [name]. After a named swap, [name] is Merrin.
+FS.scene("merrin_after", { npc: "merrin",
+    text: `You blink, and the lane is lower and wider than it was. You are in a big, stocky, woolly body, with thick wool at your throat and curled [horns] heavy on either side of your head, and a slow, thrumming warmth sits low in your belly, banked and never quite asleep. Between your legs there is a heavy, unfamiliar weight; your [cockadj] [cock] hangs thick and easy, [if balls]and your [ballsadj] balls swing warm beneath it with every small shift[else]and it stirs a little at the thought of being looked at[/if].
+Across from you, [thief] is looking down at [thiefhimself] in your old body, flexing [thiefhis] [if thief:cock]hips[else]shoulders[/if] with great satisfaction. The brass ring is on [thiefhis] finger. "Oh, that is much better." [Thiefhe] gives you a bow, as grave as a gate. "Thank you kindly, [truename]. I will be about, wherever the cider is. You will know me when you see me."
+[Thiefhe] strolls off down the lane, humming.`,
+    choices: [
+      { text: "Take a moment to find out what you are wearing", next: "merrin_explore" },
+      { text: "Go after him" }
+    ] });
+
+FS.scene("merrin_explore", { npc: "merrin", fx: [{ k: "lust", n: -60 }],
+    text: `You sit down on the field gate, which complains, and run your [hands] down your chest, over the thick wool of your belly, and lower. The rut answers at once, a full-bodied drumbeat, and your [cock] fills in your hand, heavy and eager and more than you would have asked for. It is a pleasure you know and do not know: you have never had to hold this much of it. [if balls]Your balls tighten, hot and full, in your other hand.[/if] You stroke it slowly, then not slowly, and you cum with a [sound], thick and long and hard enough to rattle the gate, with the wool on your throat damp and your [horns] ringing.
+When you are done, you sit for a while and breathe, and look down the lane at the shape of your own old body going away between the hedges.` });
 CUR_FILE = "content/events/stangus/s_night_lights.js";
 FS.event("s_night_lights", { r: "timed", at: "stangus", area: "backfields", time: ["night"], blurb: "Lights move in the field.", title: "Lights in the Field", h: 2, text: `[placeholder: strange lights move in the field at night]`,
     choices: [{ text: "Follow them", fx: [{ k: "combat", enemy: "minotaur" }] }, { text: "Stay away" }] });
@@ -5603,6 +5731,100 @@ CUR_FILE = "content/events/tsuzumi/t_dragon_home.js";
 FS.event("t_dragon_home", { r: "local", w: 5, at: "tsuzumi", area: "veranda", cond: { flag: "dragon_noticed", notFlag: "scalefall_open" }, blurb: "Ormund is out on the veranda.", title: "[WIP] Ormund Talks of Home", h: 1,
     text: `[WIP placeholder: the dragon Ormund, on the veranda, talks about the black beaches and warm stone of Scalefall, and tells you how to find it. This event is a stub and will be rewritten]`,
     fx: [{ k: "unlock", f: "scalefall_open", island: "scalefall" }] });
+CUR_FILE = "content/events/tsuzumi/t_en_gift.js";
+// [proposal] The Gift of Tails (En, Madame Ren's house). A kitsune courtship custom: three to five nights of company, then a wedding-like exchange of bodies.
+// Brandy: skipping a night never undoes progress. The swap is lasting; only a proper cleansing (the healer's route) undoes it.
+// Nights: on accept, { k:"nightsRoll", id:"en", min:3, max:5 }. Each "I am here" does { k:"nights", id:"en", add:1 } and then runs en_night_play (fx already applied, so variants see the new count). nightsDone sends you to the last night; eq 1..4 pick the flicker. Skip does not add.
+
+FS.event("t_en_gift", { r: "local", at: "tsuzumi", area: "gilded_halls", time: ["evening", "night"], once: true, cond: { canSwap: "en_gift" }, warn: "tf", npc: "en", h: 1,
+    blurb: "A plump kitsune offers you an old house custom.", title: "The Gift of Tails",
+    text: `The Gilded Halls are loud with music and dice, and a small brass bell is chiming through all of it, closer with every step. A plump kitsune in loose silks stops in front of you, tails swaying, and looks you over from your face to your [feet] and back with the unhurried pleasure of someone choosing a good plum.
+"I have been watching you for a while," she says. "I am En, of Madame Ren's house. May I offer you the Gift?" She laughs at your face, softly. "It is an old custom of ours. Two people keep company for a few nights, three or four or five, as the fox-fire decides. On the last night they trade places, body for body, and Madame Ren ties the cord. It is a kind of wedding." She tilts her head. "It is not something to say yes to quickly. It is not something that is easily undone, either."`,
+    choices: [
+      { text: "\"Tell me more.\"", next: "en_explain" },
+      { text: "\"Yes. I would like that.\"", fx: [{ k: "flag", f: "en_met" }, { k: "nightsRoll", id: "en", min: 3, max: 5 }], next: "en_accept" },
+      { text: "\"No, thank you.\"", next: "en_decline" },
+      { text: "Leave" }
+    ] });
+
+FS.scene("en_explain", { npc: "en", fx: [{ k: "learnName", npc: "en" }],
+    text: `[Npcname] settles onto a cushion along the wall, and her tails pool around her. "Each night you come to my room, and we are kind to one another. Each night, at the very top of it, you will feel me from the inside for a breath: my tails, my weight, my pleasure, all of it yours. Then it passes. On the last night it does not pass." She pats the cushion beside her. "You will wear my body, and I will wear yours, and the cord will hold us there. If you ever wish to go back, there is a cleansing that the healers keep; Madame Ren does not permit anything else. I would like you to know that now, so that no one is surprised."`,
+    choices: [
+      { text: "\"Then I accept.\"", fx: [{ k: "flag", f: "en_met" }, { k: "nightsRoll", id: "en", min: 3, max: 5 }], next: "en_accept" },
+      { text: "\"I need to think.\"", next: "en_decline" }
+    ] });
+
+FS.scene("en_accept", { npc: "en", fx: [{ k: "learnName", npc: "en" }],
+    text: `Her smile opens, slowly, like a paper lantern being lit. "Then it begins." She brushes two fingers down the inside of your wrist, and the brass bell on her tail chimes once. "Come to my room tonight, when the lanterns are down. Madame Ren will know, and she will be very pleased; she has been waiting for me to ask someone for a long time." She drifts away down the Halls, tails swaying, and does not look back.` });
+
+FS.scene("en_decline", { npc: "en",
+    text: `[Npcname] bows her head, and the bell chimes once, softly. "Of course. A Gift is only a Gift when it is wanted." She touches your sleeve. "If you change your mind, I am here most evenings."` });
+
+// Shared body forks for the flicker nights and the last night.
+const EN_FORK = `[if cock][if npcfits:vag]She settles over you and guides your [cockadj] [cock] into her with a pleased hum; she is soft, wet, and very warm, and she takes her time with it.[else]She laughs when she sees how much of you there is, and settles for the length of you between her thighs and her soft belly, rocking slowly until you are both slick.[/if][else][if pussy]She lies you back among the cushions and kisses her way down, and her tongue is slow and certain against your [sex] until your knees come up on their own.[else]She lies you back among the cushions and has your pleasure out of you with her mouth and her hands and the soft, steady drag of her tails, until your breath shakes.[/if][/if]`;
+
+// Choice fx on t_en_night has already added 1 to the En counter when this scene starts, so variants can use nights / nightsDone.
+FS.scene("en_night_play", { npc: "en",
+    variants: [
+      { cond: { nightsDone: "en" },
+        fx: [{ k: "swap", npc: "en", scenario: "en_gift", named: true }, { k: "flag", f: "en_done" }, { k: "lust", n: -80 }, { k: "time", n: 8 }],
+        choices: [{ text: "Open your eyes", next: "en_after" }],
+        text: `The room is dressed for a wedding. A red cord lies coiled on a lacquered tray beside two little cups, and the brass bell on [npcname]'s tail has been polished until it shines. Madame Ren's soft chime comes through the paper wall, once, and En's whole body goes still with happiness.
+She ties the cord around your wrist, and then around her own, and pulls the knot snug with her teeth. You drink from the same cup. "No one is surprised," she says. "You know what this is."
+${EN_FORK}
+It is slower than any of the nights before, and she does not close her eyes. When you cum with a [sound], the room gives its bright, familiar lurch, and this time it does not let go. Her warmth pours into you, and yours pours into her, and for a long, tilting moment there is no one at all, only the cord, and the bell, and the sound of two people breathing in each other's lungs.` },
+      { cond: { nights: { id: "en", eq: 2 } }, fx: [{ k: "lust", n: -60 }, { k: "time", n: 8 }],
+        text: `She has kept the sake warm for you, and she feeds you the first sip from her fingers. [pick]Her tails curl around your wrists and hold them gently, as if for practice.[|]She hums as she undresses you, one low note, over and over, and you realise it is the same song as the bell.[|]She makes you laugh by telling you what the other courtesans said when she told them, and the laugh turns into a kiss.[/pick]
+${EN_FORK}
+When you cum with a [sound], the flicker is longer. For two long heartbeats you are in her skin, and the world is plush and low and slow, and the bell on her tail rings as you shake, and you feel it from the inside. You feel her feel you. Then you are back, and she is laughing quietly against your neck, and you are laughing too.` },
+      { cond: { nights: { id: "en", eq: 3 } }, fx: [{ k: "lust", n: -60 }, { k: "time", n: 8 }],
+        text: `By now you know the way to her door, and where the cushions are, and which cup is yours. She greets you at the threshold and takes your hands without a word. [pick]She undresses you very slowly, and herself slower.[|]She lies back and pulls you after her, tails fanned around her head like a lantern shade.[|]She sits you down between her knees and holds you to her chest, one slow breath at a time.[/pick]
+${EN_FORK}
+The flicker comes with the very first wave of it, and this time it holds. You are her for three, four, five breaths: her soft belly, her heavy tails, the whole warm weight of her. You feel her love you, plainly, the way you feel the sun on your face. When it lets go, she is looking at you as if she is afraid she has said something too soon. "Almost," she whispers.` },
+      { cond: { nights: { id: "en", eq: 4 } }, fx: [{ k: "lust", n: -60 }, { k: "time", n: 8 }],
+        text: `The room has been tidied, and there are fresh cushions, and a bowl of peaches that she has plainly been saving. She sits very straight when you come in, and then ruins it by smiling. [pick]She asks you your favourite thing, and listens to the answer as if it will be examined later.[|]She tells you what she is afraid of, which is very small, and very sweet, and you tell her yours.[/pick]
+${EN_FORK}
+The flicker comes before the peak, a long slow slide into her, and stays for a dozen heartbeats. You see your own face through her eyes; you feel your own hand on her through hers. When you come back she is crying a little, and smiling through it. "One more," she says. "One more night, and then we are wed."` }
+    ],
+    fx: [{ k: "lust", n: -60 }, { k: "time", n: 8 }],
+    text: `The cups are warm sake, and she does not rush you. [npcname] undresses you with great care, as though you were something that had been wrapped for her, and her tails settle over your [legs] like a blanket.
+${EN_FORK}
+At the very top of it, as you cum with a [sound], the room gives a small, bright lurch. For one heartbeat you are looking up at yourself from below, with the weight of her tails on your spine and the slow, thick pleasure of her own climax, bell chiming, and then it is gone and you are only yourself again, gasping against her shoulder.
+She is watching you with soft, fond eyes. "There. You felt it, did you not?"` });
+
+// AFTERMATH (in En's body). Names do not swap: [truename] is you, [name] is En, [thief] is your old name, [thiefreal] is En.
+FS.scene("en_after", { npc: "en",
+    text: `You open your eyes in a softer, rounder body. Your [tail] shift behind you, each one a separate, living weight, and the brass bell chimes against your hip when you breathe. The red cord is still on your wrist; the knot has not loosened. Across the cushions, [thief] is propped on an elbow in your old body, looking down at [thiefhimself] with open delight. [Thiefhe] flexes [thiefhis] [if thief:cock]hips, and laughs aloud[else]shoulders, and laughs aloud[/if]. "Oh, my dear," [thiefhe] says, in your own voice. "Look at us."
+Madame Ren is standing in the doorway with her sleeves folded, and she does not seem surprised. "The Gift is given, and the house is witness. You are wed, and I wish you joy." She looks at the cord on your wrist, and her mouth does something gentle. "It is not easily undone. Nothing in this house will do it. Only a proper cleansing, such as the healers keep, can unknot what a Gift has tied."`,
+    choices: [
+      { text: "\"How would I undo it?\"", next: "en_after_cleanse" },
+      { text: "\"I do not want it undone. Not yet.\"", next: "en_after_stay" }
+    ] });
+
+FS.scene("en_after_cleanse", { npc: "en",
+    text: `"At the healer's," says Madame Ren, "for a fee, and with salt and a bell." [Thief] is watching you with a very small, very still smile. "I would not stop you," [thiefhe] says, quietly, in your voice. "But you will find that I am not hard to find." The bell on your [tail] chimes as you shift, and you are not entirely sure which of the three of you it is meant to comfort.` });
+
+FS.scene("en_after_stay", { npc: "en",
+    text: `"Good," says [thief], and takes your hand in your own old fingers, and holds it until the cord is warm between your wrists. Madame Ren inclines her head, and goes. In the quiet, [thiefhe] hums the note from the bell, and you find that your new throat knows how to answer it.` });
+
+// CLEANSING. The offer is added to the healer's svc_uncurse by FS.sceneChoice below. This scene is the rite; swapBack runs after the text.
+FS.sceneChoice("svc_uncurse", { text: "\"Can you undo a kitsune Gift?\" (120 coin)", cond: { coinGte: 120, thief: "en_gift" }, why: "You need 120 coin.", fx: [{ k: "coin", n: -120 }], next: "svc_en_cleanse" });
+
+FS.scene("svc_en_cleanse", { fx: [{ k: "swapBack", scenario: "en_gift" }],
+    text: `The healer looks at the red cord on your wrist and names it at once. "A Gift of the kitsune house." She rubs salt along the cord, rings a small bell three times, and claps three times, sharp and clear. On the third clap the world tips, and your own weight pours back into you, and the red cord falls loose. Somewhere across the sea, in a room with too many cushions, a plump kitsune opens her eyes in her own skin, and for a moment she is alone.` });
+CUR_FILE = "content/events/tsuzumi/t_en_night.js";
+// [proposal] Night call for the Gift of Tails. The play scenes live in t_en_gift.js.
+// "I am here" increments the En night counter, then en_night_play runs (variants see the new count). Skip does not increment, and never undoes progress.
+FS.event("t_en_night", { r: "local", at: "tsuzumi", area: "gilded_halls", time: ["evening", "night"], cond: { flag: "en_met", notFlag: "en_done" }, warn: "tf", npc: "en", h: 1,
+    blurb: "En's door is open, and the lantern is lit.", title: "En's Room",
+    text: `En's room is small and warm, with a single paper lantern, a low table with two little cups, and more cushions than any room needs. She is already among them, tails curled around her, the brass bell resting quiet against a cushion. She pats the place beside her without a word.`,
+    choices: [
+      { text: "\"I am here.\"", fx: [{ k: "nights", id: "en", add: 1 }], next: "en_night_play" },
+      { text: "\"Not tonight, En.\"", next: "en_skip" }
+    ] });
+
+FS.scene("en_skip", { npc: "en",
+    text: `"Of course." She does not seem disappointed; she seems, if anything, pleased to be asked. "What we have begun will keep. It does not sour, and it does not fade. Come when you are ready, and I will be here."` });
 CUR_FILE = "content/events/tsuzumi/t_floor.js";
 FS.event("t_floor", { r: "fixed", at: "tsuzumi", area: "veranda", hours: { from: 18, to: 4 }, blurb: "The gaming floor is busy.", title: "The Gaming Floor", h: 1, cond: { coinGte: 5 },
     text: `[placeholder: describe the gaming floor. Gambling as a transformation mechanic is not designed yet; this is a plain coin bet]`,
@@ -5768,6 +5990,82 @@ FS.event("sea_jungle_smoke", { r: "local", w: 3, at: "sea", cond: { notFlag: "fo
 CUR_FILE = "content/sea_events/sea_lights.js";
 FS.event("sea_lights", { r: "timed", at: "sea", time: ["night"], blurb: "Pale lights under the water.", title: "Lights Under the Water", h: 1, text: `[placeholder: pale lights drift under the keel]`,
     choices: [{ text: "Lean over and look", fx: [{ k: "mental", n: 3 }, { k: "lust", n: 5 }] }, { text: "Keep away from the side" }] });
+CUR_FILE = "content/sea_events/sea_rhess.js";
+// [proposal] The Kind Wreck (Rhess). An open-sea meeting in the Inner Waters: the player's skiff comes alongside her downed seaplane. She wins you over, beds you, and takes your body at the moment you cum.
+// Brandy: if the player has a cock and sleeps with her, the body they inherit is one THEY just knocked up. They wake carrying eggs; the eggs come EVENTUALLY, laid later on the normal pregnancy timeline (preg_lay), not now.
+// The pregnant fx is on rhess_swap_cock, AFTER the swap, so it marks the body you just took. by: "player" is the sire id for flag preg_by.
+// cond waters:"inner" is forthcoming (Inner Waters: Perryn, Tsuzumi, Scalefall). The thief roams normally; hunt is the existing hunt.
+FS.event("sea_rhess", { r: "local", at: "sea", w: 1, once: true, cond: { canSwap: "kind_wreck", waters: "inner" }, warn: "tf", npc: "rhess", h: 1,
+    blurb: "A seaplane is sitting on the swell, lamp lit.", title: "The Kind Wreck",
+    fx: [{ k: "learnName", npc: "rhess" }],
+    text: `A small seaplane is sitting on the open water with its lamp lit and its engine silent, rocking a little on the swell, and a lean corvid in a flight jacket is lounging on one of the floats as if she had been waiting for you in particular. She watches your skiff come alongside, and does not get up.
+"Good evening," she says, like a woman who has kept an appointment. "Rhess. Pilot, and thief, in that order; I find it easier to be upfront about both." She holds up a closed hand, and when she opens it the little knife from your belt is lying across her palm, hilt first. "I never take more than I need, and I always need exactly that much. This, I do not need." She smiles, slow and dry, and tips the bottle hanging from her other hand. "Share it with me. I promise I will only steal your evening."`,
+    choices: [
+      { text: "\"You are a thief, and you are telling me?\"", next: "rhess_talk" },
+      { text: "\"I would like that.\"", next: "rhess_bed" },
+      { text: "\"I do not drink with thieves.\"", next: "rhess_refuse" },
+      { text: "Sail on" }
+    ] });
+
+FS.scene("rhess_talk", { npc: "rhess",
+    text: `"Of course." [Npcname] pours two tin cups of something amber and leans over to hand you one, still not quite bothering to stand. "The honest ones are the ones who never tell you. I think of it as manners." She taps the knife, once, against the float, and slides it back toward you with a fingertip. "You noticed. Very few people do, and I have a weakness for the ones who do."`,
+    choices: [
+      { text: "\"All right. One drink.\"", next: "rhess_bed" },
+      { text: "\"I think I will go.\"", next: "rhess_refuse" }
+    ] });
+
+FS.scene("rhess_refuse", { npc: "rhess",
+    text: `[Npcname] tips an imaginary hat, perfectly good-humoured. "Then the evening is yours, and I shall steal nothing from it." She hooks the bottle back in her fingers and, without any particular hurry, steps up into the cockpit. The engine that would not start catches on the first try, and the plane lifts off into the dark with a long, easy roar.` });
+
+// The bed scene. Cock branches check the scene NPC's capacity (your cock into her); the fallback is the no-cock scene.
+FS.scene("rhess_bed", { npc: "rhess",
+    text: `She makes room for you on the float, under the wing, where the lantern light catches the dark gloss of her feathers, and the amber tastes of honey and smoke. She talks about the stars, and the best bread in six different ports, and how the sea looks at six in the morning when you are the only fool still awake; she makes you laugh, and her own laugh is low and quick and pleased with itself. After a while she sets her cup aside and stretches, long and unhurried, and her beak brushes your cheek.
+"I have a cold bunk," she murmurs, "and I have you. I know which one I prefer."`,
+    choices: [
+      { text: "\"Stay.\"", cond: { hasCock: true, npcFits: "vag", notBlocked: "cock" }, ifUnmet: "hide", next: "rhess_sex_cock" },
+      { text: "\"Stay. I may be a lot.\"", cond: { hasCock: true, npcFitsStretch: "vag", npcTooBig: "vag", notBlocked: "cock" }, ifUnmet: "hide", next: "rhess_sex_cock_big" },
+      { text: "\"Stay.\"", cond: { anyOf: [{ hasCock: false }, { blocked: "cock" }] }, ifUnmet: "hide", next: "rhess_sex_other" },
+      { text: "\"On second thought, not tonight.\"", next: "rhess_refuse_bed" }
+    ] });
+
+FS.scene("rhess_refuse_bed", { npc: "rhess",
+    text: `She draws back with a small, theatrical bow, not in the least put out. "Another time, then. I remember the ones I like." She collects the bottle and the lantern, and the plane's door closes behind her with a polite click. A moment later the silent engine starts, first try, and she is gone.` });
+
+// The cock branches end with you cumming inside her; that is the whole point of the swap that follows.
+FS.scene("rhess_sex_cock", { npc: "rhess", fx: [{ k: "lust", n: -90 }],
+    choices: [{ text: "Hold her", next: "rhess_swap_cock" }],
+    text: `She spreads her jacket on the float and sheds the rest with the same unhurried grace, dark-feathered all down the long line of her, and lies back to pull you down with her. The plane rocks a little under you. Her hands are light and clever, and she guides your [cockadj] [cock] to her as if it were a small, valuable thing she had just found. She is warm and snug and very wet, and she moves with you in a slow rolling rhythm, her beak against your throat. [if balls]Your [ballobj] press against her with each stroke, and she laughs, breathless and pleased.[/if] "There," she breathes, "there you are." You cum with a [sound], deep inside her, pulse after thick pulse, and her legs lock behind you to keep every drop where it is.` });
+
+FS.scene("rhess_sex_cock_big", { npc: "rhess", fx: [{ k: "lust", n: -90 }],
+    choices: [{ text: "Hold her", next: "rhess_swap_cock" }],
+    text: `She looks at your [cockadj], [girthadj] [cock] with a long, appreciative whistle. "Oh, I do like a challenge," she says, and lies back, and takes it in slowly, one careful rock of her hips at a time, with a low, delighted noise every time she thinks she has found the end of you and has not. The float tips; she does not seem to mind. When she has all she can take, she holds you there and moves, and you cum with a [sound], deep in her, hot and thick and long, with her fingers in your hair and her laugh coming out of her in little gasps.` });
+
+FS.scene("rhess_sex_other", { npc: "rhess", fx: [{ k: "lust", n: -90 }],
+    choices: [{ text: "Hold her", next: "rhess_swap_other" }],
+    text: `She grins when she finds out what you have, and what you have not, and pulls you onto the jacket with a delighted rustle of feathers. "Even better." Her mouth is warm and clever, her hands are everywhere, and she brings you off once with her tongue before she has finished undressing. Then she lies along your side, thigh against thigh, and the two of you move together, slow and slick, until she makes a small, satisfied sound and you cum with a [sound], almost on top of each other.` });
+
+// THE SWAP MOMENT. The text runs before the swap fx, so only Rhess's fixed facts are described; the player's body is still the old one here.
+// pregnant fx is on rhess_swap_cock, AFTER the swap, so the body you just took is the one that is carrying.
+FS.scene("rhess_swap_cock", { npc: "rhess", fx: [{ k: "swap", npc: "rhess", scenario: "kind_wreck", named: true }, { k: "pregnant", kind: "eggs", by: "player" }],
+    choices: [{ text: "Wake", next: "rhess_after_cock" }],
+    text: `In the warm, panting quiet she cups your face in both hands, and looks at you with a small, satisfied smile. "Thank you for the evening," she says. "And for the rest of it." Her dark eyes hold yours, and you feel a tipping, as if the whole sea had slid a quarter-turn and taken you with it.
+The last thing you see through your own eyes is that smile. The last thing you feel is her body under yours, warm and full of what you gave it. Then the lantern light folds inward, and you are lying on the jacket, looking up at yourself; and your own face, with her bright, lazy expression on it, leans down to kiss your forehead, very lightly, as if to seal a job well done.` });
+
+FS.scene("rhess_swap_other", { npc: "rhess", fx: [{ k: "swap", npc: "rhess", scenario: "kind_wreck", named: true }],
+    choices: [{ text: "Wake", next: "rhess_after_other" }],
+    text: `In the trembling quiet after, she cups your face in both hands, and looks at you with a small, satisfied smile. "Thank you for the evening," she says. "And for the rest of it." Her dark eyes hold yours, and you feel a tipping, as if the whole sea had slid a quarter-turn and taken you with it.
+Then the lantern light folds inward, and you are lying on the jacket, looking up at yourself; and your own face, with her bright, lazy expression on it, leans down to kiss your forehead, very lightly, as if to seal a job well done.` });
+
+// AFTERMATH (in Rhess's body, a fixed fact: a lean glossy corvid woman). Organs still read through tags. The player wakes on their own boat; the plane is gone.
+FS.scene("rhess_after_cock", { npc: "rhess",
+    text: `You wake alone on your own boat, in the grey before dawn. The sea is empty. The plane is gone. You are lighter than you were: lean, sharp-boned, feathered all the way down, and your [hands] are long and quick. Her jacket is draped over your shoulders, and the pocket is stiff with a folded note.
+Between your legs you are still wet, and still warm from your own cum; and lower, behind the navel, there is [belly], a weight you did not carry last night. You press your palm against it.
+The body knows exactly what it is: a clutch of eggs, started a moment before the swap by what you gave it, resting snug and quiet. They will come in their own time, the body tells you, with the calm certainty of something that has done this before. Not today.
+You unfold the note. "Darling. I never take more than I need, and I needed a new shape. Don't take it personally; take it as a compliment. Look after her. She is a good body, and she is carrying a little something I trust you will manage in due course. Come and find me, if you like. I will be easy to spot. R."` });
+
+FS.scene("rhess_after_other", { npc: "rhess",
+    text: `You wake alone on your own boat, in the grey before dawn. The sea is empty. The plane is gone. You are lighter than you were: lean, sharp-boned, feathered all the way down, and your [hands] are long and quick. Her jacket is draped over your shoulders, and the pocket is stiff with a folded note.
+You are still warm and sensitive from the night, and the body fits like a borrowed coat that is already starting to feel like yours. You unfold the note. "Darling. I never take more than I need, and I needed a new shape. Don't take it personally; take it as a compliment. Look after her. She is a good body. Come and find me, if you like. I will be easy to spot. R."` });
 CUR_FILE = "content/sea_events/sea_roux.js";
 // Captain Roux, a pig-person hydroplane pilot. First meeting at sea.
 // Flags: helped_roux (hid or warned him), reported_roux (told him you would report him).
@@ -7858,7 +8156,7 @@ function prose(s, ctx) {
     { const v = npcVals(cv); ["he", "him", "his", "hers", "himself"].forEach(k => { num["stocks" + k] = cv ? v["npc" + k] : ""; }); }   // [stockshe] [stockshim] [stockshis] [stockshers] [stockshimself] (capitalised: [Stockshe])
     num.wantedname = perceivedName(state.player);   // the name on your poster: the same as [name]
     num.sentenceleft = state.sentence ? String(Math.max(0, Math.ceil(state.sentence.until - state.clock))) : "0"; num.impoundfee = String(IMPOUND_FEE); num.shipreportfee = String(SHIP_REPORT_FEE); }   // bounty, the stocks, sentences
-  if (state) { const bc = bountyCur(), B = bc && BOUNTIES[bc];   // [btarget] [btitle] [breward] [bissuer] [bposter] [blead]: the current bounty contract (fx bountyCur / the board)
+  if (state) { const bc = bountyCur(), B = bc && bountyDef(bc);   // [btarget] [btitle] [breward] [bissuer] [bposter] [blead]: the current bounty contract (fx bountyCur / the board)
     num.btarget = B ? bountyTargetName(B) : ""; num.btitle = B ? bountyTitle(bc) : ""; num.breward = B ? String(B.reward || 0) : ""; num.bissuer = B ? (FACTIONS[B.issuer] || B.issuer || "") : ""; num.bposter = B && /\[bposter\]/.test(out) ? prose(B.poster || "") : ""; num.blead = B && /\[blead\]/.test(out) ? (bountyHint(bc) || "") : ""; }   // only when used: they run prose() themselves
   if (state) { num.tamfund = String(tamFund()); num.tamgoal = String(TAM_FUND_GOAL); num.tamleft = String(TAM_FUND_GOAL - tamFund()); }   // Tam's fund
   const nouns = { face: "head", covering: "covering", hands: "arms", legs: "lowerBody", tail: "tail", wings: "wings", horns: "horns", chest: "chest", ass: "ass" };
@@ -8150,46 +8448,61 @@ function npcBodyRec(id) {
 }
 const thiefLabel = th => th.label || (ENEMIES[th.by] || {}).name || "someone";   // what a hunt calls them: the NPC's name for an NPC swap, else the foe's name
 // ---------------------------------------------------------------- src/bounty.js: bounties (FS.bounty, content/bounties/). They wrap the thief hunt, no tracking system of their own.
-// A contract (BOUNTIES[id]): { target (npc or enemy id), reward, issuer (faction id), side? (the target's faction), title?, poster, accept?, here?, leads: [ "island" | "island:zone" | { at, cond, hint, found } ],
-// confront: "fight" (default) | "talk", outcomes: { turnin | bribe | release: { coin?, issuerRep?, sideRep?, text?, fx? } or false to take it off the list }, cond? }.
-// State: state.bounties[id] = { state: "active" | "turnin" | "bribe" | "release" | "open" (dropped), lead (leads reached), losses }. No record = "open" (on the board).
+// A contract (BOUNTIES[id], or a rolled one from FS.bountyPool): { target (npc or enemy id), targetName?, reward, issuer (faction id), side? (the target's faction), title?, poster, accept?, here?,
+// leads: [ "island" | "island:zone" | { at, cond, hint, found } ], confront: "fight" (default) | "talk",
+// outcomes: { turnin | bribe | release: { coin?, issuerRep?, sideRep?, text?, fx? } or false to take it off the list }, cond? }.
+// State: state.bounties[id] = { state: "active" | "turnin" | "bribe" | "release" | "open" (dropped), lead (leads reached), losses, def? (a rolled contract, frozen on accept) }. No record = "open" (on the board).
 // Leads: reaching lead i (you are at its place and its cond holds) logs its `found` and points you at the next one (`hint`); the LAST lead is where the target is. At that place a
 // "Confront" option shows in the same list as a thief hunt (doHunt "bounty:<id>"): a fight (startCombat, a normal fight: a loss takes the normal loss / TF path) or a talk (scene bounty_talk).
 // A win runs scene bounty_win_<id> if it exists, else bounty_win. Both offer the outcomes with fx bountyComplete. The generic scenes live in content/scenes/bounty.js.
+// Random contracts (FS.bountyPool, content/bounties/): the board rolls a few open slots per pool every `refresh` days (defaults: BOUNTY_POOL_OPEN, BOUNTY_POOL_DAYS). Accepting one freezes the rolled
+// def on state.bounties[id].def; the board then replaces the unaccepted slots on the next refresh. Same leads, confront, outcomes and tags as a hand-made contract.
 const BOUNTY_DONE = ["turnin", "bribe", "release"];
+const bountyDef = id => {   // a hand-made BOUNTIES[id], a rolled def frozen on the record, or a current board slot
+  if (!id) return null;
+  if (BOUNTIES[id]) return BOUNTIES[id];
+  const r = ((state && state.bounties) || {})[id]; if (r && r.def) return r.def;
+  const rolls = (state && state.bountyRolls) || {};
+  for (const p of Object.keys(rolls)) { const s = (rolls[p].slots || []).find(x => x.id === id); if (s) return s.def; }
+  return null;
+};
 const bountyRec = id => ((state && state.bounties) || {})[id] || null;
 const bountyState = id => { const r = bountyRec(id); return r ? r.state : "open"; };
-const bountyIs = (id, st) => BOUNTIES[id] && [].concat(st).some(x => x === bountyState(id) || (x === "done" && BOUNTY_DONE.includes(bountyState(id))));   // cond { bounty: { id, state } }: open | active | done | turnin | bribe | release
-const bountyCur = () => (state && state.bountyCur && BOUNTIES[state.bountyCur] ? state.bountyCur : null);
+const bountyIs = (id, st) => bountyDef(id) && [].concat(st).some(x => x === bountyState(id) || (x === "done" && BOUNTY_DONE.includes(bountyState(id))));   // cond { bounty: { id, state } }: open | active | done | turnin | bribe | release
+const bountyCur = () => (state && state.bountyCur && bountyDef(state.bountyCur) ? state.bountyCur : null);
 const bountyLeads = B => (B.leads || []).map(L => (typeof L === "string" ? { at: L } : L));
-const bountyTargetName = B => (NPCS[B.target] ? npcName(B.target) : (ENEMIES[B.target] || {}).name || B.target);
-const bountyTitle = id => BOUNTIES[id].title || bountyTargetName(BOUNTIES[id]);
+const bountyTargetName = B => B.targetName || (NPCS[B.target] ? npcName(B.target) : (ENEMIES[B.target] || {}).name || B.target);
+const bountyTitle = id => { const B = bountyDef(id); return B ? (B.title || bountyTargetName(B)) : ""; };
 const placeOf = at => { const [loc, area] = String(at || "").split(":"); return { loc, area: area || null }; };
-const bountyPlace = id => { const L = bountyLeads(BOUNTIES[id]); const x = L.length ? L[L.length - 1] : null; return x && x.at ? placeOf(x.at) : null; };   // where the target is: the last lead's place
-const bountyListed = id => { const B = BOUNTIES[id]; return bountyState(id) === "open" && (!B.cond || checkCond(B.cond)); };
-const bountyActive = () => Object.keys((state && state.bounties) || {}).filter(id => BOUNTIES[id] && state.bounties[id].state === "active");
+const bountyPlace = id => { const B = bountyDef(id), L = B ? bountyLeads(B) : [], x = L.length ? L[L.length - 1] : null; return x && x.at ? placeOf(x.at) : null; };   // where the target is: the last lead's place
+const bountyOnBoard = id => !!BOUNTIES[id] || Object.keys((state && state.bountyRolls) || {}).some(p => ((state.bountyRolls[p].slots) || []).some(s => s.id === id));
+const bountyListed = id => { const B = bountyDef(id); return !!(B && bountyState(id) === "open" && bountyOnBoard(id) && (!B.cond || checkCond(B.cond))); };
+const bountyActive = () => Object.keys((state && state.bounties) || {}).filter(id => bountyDef(id) && state.bounties[id].state === "active");
 const leadHere = L => { if (L.cond && !checkCond(L.cond)) return false; if (!L.at) return true; const p = placeOf(L.at); return state.loc === p.loc && !state.voyage && (!p.area || state.area === p.area); };
-const bountyHint = id => { const r = bountyRec(id), B = BOUNTIES[id], L = bountyLeads(B); if (!r || r.state !== "active") return ""; return prose(r.lead < L.length ? (L[r.lead].hint || US.bountyLeadDefault) : (B.here || US.bountyHere)); };
+const bountyHint = id => { const r = bountyRec(id), B = bountyDef(id), L = B ? bountyLeads(B) : []; if (!r || r.state !== "active" || !B) return ""; return prose(r.lead < L.length ? (L[r.lead].hint || US.bountyLeadDefault) : (B.here || US.bountyHere)); };
 function bountyProgress() {   // after you move or time passes: reach leads in order (several at once if they are the same place)
   if (!state || !state.bounties || state.voyage || !state.loc) return;
-  bountyActive().forEach(id => { const r = state.bounties[id], B = BOUNTIES[id], L = bountyLeads(B);
+  bountyActive().forEach(id => { const r = state.bounties[id], B = bountyDef(id), L = bountyLeads(B);
     while (r.lead < L.length && leadHere(L[r.lead])) { const x = L[r.lead]; r.lead++; log("*" + prose(x.found || US.bountyLead(bountyTitle(id))) + (r.lead < L.length ? " " + bountyHint(id) : "") + "*"); } });
 }
 function bountyAccept(id) {
-  id = id || bountyCur(); const B = BOUNTIES[id]; if (!B || !bountyListed(id)) return false;
+  id = id || bountyCur(); const B = bountyDef(id); if (!B || !bountyListed(id)) return false;
   if (bountyActive().length >= BOUNTY_MAX_ACTIVE) { log("*" + US.bountyFull + "*"); return false; }
   state.bounties = state.bounties || {}; const old = state.bounties[id];
-  state.bounties[id] = { state: "active", lead: 0, losses: old ? old.losses : 0, since: state.clock };
+  const rec = { state: "active", lead: 0, losses: old ? old.losses : 0, since: state.clock };
+  if (!BOUNTIES[id]) rec.def = JSON.parse(JSON.stringify((old && old.def) || B));   // a rolled contract: freeze the rolled values
+  state.bounties[id] = rec;
   log("*" + prose(B.accept || US.bountyAccepted(bountyTitle(id))) + " " + bountyHint(id) + "*");
   state.flags["bounty_" + id + "_accepted"] = true; bountyProgress(); return true;
 }
 function bountyAbandon(id) {
   id = id || bountyCur(); const r = bountyRec(id); if (!r || r.state !== "active") return false;
-  state.bounties[id] = { state: "open", lead: 0, losses: r.losses || 0 }; log("*" + US.bountyAbandoned(bountyTitle(id)) + "*"); return true;
+  const rec = { state: "open", lead: 0, losses: r.losses || 0 }; if (r.def) rec.def = r.def;
+  state.bounties[id] = rec; log("*" + US.bountyAbandoned(bountyTitle(id)) + "*"); return true;
 }
-function bountyOutcomeDef(id, o) { const B = BOUNTIES[id]; if (!B || !BOUNTY_OUTCOMES[o] || (B.outcomes && B.outcomes[o] === false)) return null; return Object.assign({}, BOUNTY_OUTCOMES[o], (B.outcomes && B.outcomes[o]) || {}); }
+function bountyOutcomeDef(id, o) { const B = bountyDef(id); if (!B || !BOUNTY_OUTCOMES[o] || (B.outcomes && B.outcomes[o] === false)) return null; return Object.assign({}, BOUNTY_OUTCOMES[o], (B.outcomes && B.outcomes[o]) || {}); }
 function bountyComplete(o, id) {   // fx { k: "bountyComplete", outcome: "turnin" | "bribe" | "release", id? }: pay out, move the reputation, close the contract
-  id = id || bountyCur(); const B = BOUNTIES[id], r = bountyRec(id), D = bountyOutcomeDef(id, o); if (!B || !r || r.state !== "active" || !D) return false;
+  id = id || bountyCur(); const B = bountyDef(id), r = bountyRec(id), D = bountyOutcomeDef(id, o); if (!B || !r || r.state !== "active" || !D) return false;
   const coin = D.coin != null ? D.coin : o === "turnin" ? B.reward || 0 : Math.round((B.reward || 0) * (D.coinPct || 0));
   if (coin) { state.player.coin += coin; log(US.bountyCoin(coin)); }
   const rep = (f, n) => { if (!f || !n) return; applyFx([{ k: "rep", f, n }], "auto"); log(US.bountyRepLine(FACTIONS[f] || f, n)); };
@@ -8199,20 +8512,104 @@ function bountyComplete(o, id) {   // fx { k: "bountyComplete", outcome: "turnin
   return true;
 }
 // ---- the confrontation: the same list and the same doHunt as a thief; a fight is a normal fight against the target's own enemy and body.
-const bountyAt = () => bountyActive().filter(id => { const r = state.bounties[id], B = BOUNTIES[id], p = bountyPlace(id); return p && r.lead >= bountyLeads(B).length && p.loc === state.loc && (!p.area || p.area === state.area); });
+const bountyAt = () => bountyActive().filter(id => { const r = state.bounties[id], B = bountyDef(id), p = bountyPlace(id); return B && p && r.lead >= bountyLeads(B).length && p.loc === state.loc && (!p.area || p.area === state.area); });
 function bountyBody(B) { const n = NPCS[B.target]; return n ? npcBodyRec(B.target) : makeFoeBody(B.target); }
 const bountyEnemy = B => (NPCS[B.target] ? NPCS[B.target].enemy : null) || (ENEMIES[B.target] ? B.target : "imp");
 function bountyFight(id) {
-  id = id || bountyCur(); const B = BOUNTIES[id]; if (!B) return false;
+  id = id || bountyCur(); const B = bountyDef(id); if (!B) return false;
   state.bountyCur = id; state.hand = null; startCombat(bountyEnemy(B), { body: bountyBody(B), bounty: id, lead: true }); return true;
 }
 function confrontBounty(id) {
-  const B = BOUNTIES[id]; if (!B || !bountyAt().includes(id)) return false;
+  const B = bountyDef(id); if (!B || !bountyAt().includes(id)) return false;
   state.bountyCur = id; state.hand = null; state.turnCount++; advance(1);
   if (B.confront === "talk") { runScene(SCENES["bounty_talk_" + id] ? "bounty_talk_" + id : "bounty_talk"); return true; }
   return bountyFight(id);
 }
 const bountyWinScene = id => (SCENES["bounty_win_" + id] ? "bounty_win_" + id : "bounty_win");
+
+// ---- random contracts (FS.bountyPool). The board (bountyBoardIds) refreshes each pool when its `until` day is reached.
+const bountyPick = a => (!a ? "" : Array.isArray(a) ? (a.length ? a[randInt(a.length)] : "") : a);
+const bountyFill = (s, ctx) => String(s || "").replace(/\{(place|name|title|reward|issuer)\}/g, (_, k) => (ctx[k] != null ? String(ctx[k]) : ""));
+function bountyPlaceLabel(at) {
+  const p = placeOf(at), I = ISLANDS[p.loc]; if (!I) return at || "";
+  if (!p.area) return I.name; const A = I.areas[p.area]; return A ? (I.sea ? A.name : A.name + ", " + I.name) : I.name;
+}
+function bountyPlaceDanger(at) {
+  const p = placeOf(at), A = p.area && ISLANDS[p.loc] && ISLANDS[p.loc].areas[p.area];
+  return A ? dangerLevel(A) : "rough";
+}
+function bountyIslandsOf(tier) {
+  const W = WATERS[tier]; if (!W) return [];
+  if (W.islands !== "*") return W.islands.slice();
+  return Object.keys(ISLANDS).filter(i => !ISLANDS[i].sea && !WATERS_ORDER.some(t => t !== tier && Array.isArray(WATERS[t].islands) && WATERS[t].islands.includes(i)));
+}
+function bountyZonesOf(isl, spec) {
+  const I = ISLANDS[isl]; if (!I || I.sea || (typeof islandLock === "function" && islandLock(isl))) return [];
+  return Object.keys(I.areas).filter(a => { const A = I.areas[a];
+    if (spec && spec.kind && A.kind !== spec.kind) return false;
+    if (typeof isFound === "function" && !isFound(isl, a)) return false;   // skip hidden landmarks and unfound places
+    if (A.lock && A.lock.hidden) return false;
+    return true; }).map(a => isl + ":" + a);
+}
+function bountyExpandZone(spec) {   // "island" | "island:zone" | { tier, kind? } | { island, kind? }
+  if (typeof spec === "string") { const [loc, area] = spec.split(":"); return ISLANDS[loc] && (!area || ISLANDS[loc].areas[area]) ? [spec] : []; }
+  const out = [];
+  if (spec.tier && WATERS[spec.tier]) {
+    const z = WATERS[spec.tier].zone; if (ISLANDS.sea && z && ISLANDS.sea.areas[z] && !seaZoneLock(z)) out.push("sea:" + z);
+    bountyIslandsOf(spec.tier).forEach(isl => { bountyZonesOf(isl, spec).forEach(x => out.push(x)); });
+  } else if (spec.island) bountyZonesOf(spec.island, spec).forEach(x => out.push(x));
+  return out;
+}
+function bountyResolveTarget(t) {   // "orc" | { id | enemy | npc, names? } | { species, names, enemy? }
+  if (typeof t === "string") return (NPCS[t] || ENEMIES[t]) ? { id: t, name: null } : null;
+  const id = t.id || t.enemy || t.npc || (t.species && Object.keys(ENEMIES).find(e => ENEMIES[e].species === t.species)) || null;
+  if (!id || !(NPCS[id] || ENEMIES[id])) return null;
+  const names = t.names || t.namePool; const name = names && names.length ? names[randInt(names.length)] : null;
+  return { id, name };
+}
+function bountyRollOne(poolId, used) {
+  const P = BOUNTY_POOLS[poolId]; if (!P) return null;
+  const opts = (P.targets || []).map(bountyResolveTarget).filter(t => t && !used.has(t.id));
+  if (!opts.length) return null;
+  const t = opts[randInt(opts.length)], name = t.name || (NPCS[t.id] ? NPCS[t.id].name : (ENEMIES[t.id] || {}).name || t.id);
+  const zones = []; (P.leadZones || []).forEach(s => bountyExpandZone(s).forEach(z => { if (!zones.includes(z)) zones.push(z); }));
+  if (!zones.length) return null;
+  const nLead = Math.max(1, Math.min(zones.length, (P.leads && P.leads.max) || (P.leads && P.leads.min) || 2));
+  const nMin = Math.max(1, Math.min(nLead, (P.leads && P.leads.min) || 1));
+  const n = nMin + randInt(nLead - nMin + 1);
+  const picked = []; const bag = zones.slice();
+  while (picked.length < n && bag.length) picked.push(bag.splice(randInt(bag.length), 1)[0]);
+  const last = picked[picked.length - 1], scale = (BOUNTY_DANGER_REWARD[bountyPlaceDanger(last)] || 1);
+  const lo = (P.rewards && P.rewards.min) || 10, hi = (P.rewards && P.rewards.max) || lo;
+  const reward = Math.max(1, Math.round((lo + randInt(Math.max(0, hi - lo) + 1)) * scale));
+  const issuer = bountyPick(P.issuers) || "crown", side = P.side ? bountyPick([].concat(P.side)) : null;
+  const title = bountyFill(bountyPick(P.title) || name, { name, reward, issuer: FACTIONS[issuer] || issuer, title: name, place: "" });
+  const ctx = { name, title, reward, issuer: FACTIONS[issuer] || issuer, place: "" };
+  const leads = picked.map(at => { const c = Object.assign({}, ctx, { place: bountyPlaceLabel(at) });
+    return { at, hint: bountyFill(bountyPick(P.hint) || US.bountyLeadDefault, c), found: bountyFill(bountyPick(P.found) || US.bountyLead(title), c) }; });
+  ctx.place = bountyPlaceLabel(last);
+  const def = { target: t.id, targetName: t.name || null, title, reward, issuer, poster: bountyFill(bountyPick(P.poster) || "", ctx), accept: bountyFill(bountyPick(P.accept) || "", ctx), here: bountyFill(bountyPick(P.here) || US.bountyHere, ctx), leads, confront: P.confront || "fight", pool: poolId };
+  if (side) def.side = side; if (P.outcomes) def.outcomes = P.outcomes; if (t.name) def.targetName = t.name;
+  return def;
+}
+function bountyRefresh(poolId) {
+  const P = BOUNTY_POOLS[poolId], day = dayNow(); if (!P || !state) return;
+  state.bountyRolls = state.bountyRolls || {};
+  const rec = state.bountyRolls[poolId], days = P.refresh || BOUNTY_POOL_DAYS;
+  if (rec && rec.until > day) return;
+  const used = new Set(bountyActive().map(id => (bountyDef(id) || {}).target).filter(Boolean));
+  Object.keys(BOUNTIES).forEach(id => { if (bountyListed(id)) used.add(BOUNTIES[id].target); });   // don't roll a target a hand-made poster already offers
+  const slots = [], n = P.open || BOUNTY_POOL_OPEN;
+  for (let i = 0; i < n; i++) { const def = bountyRollOne(poolId, used); if (!def) break; used.add(def.target);
+    state.bountySeq = (state.bountySeq || 0) + 1; slots.push({ id: "rnd_" + poolId + "_" + state.bountySeq, def }); }
+  state.bountyRolls[poolId] = { until: day + days, slots };
+}
+function bountyBoardIds() {   // hand-made open contracts, then this board's rolled ones (refreshes pools first)
+  Object.keys(BOUNTY_POOLS).forEach(bountyRefresh);
+  const ids = Object.keys(BOUNTIES).filter(bountyListed);
+  Object.keys(state.bountyRolls || {}).forEach(p => ((state.bountyRolls[p].slots) || []).forEach(s => { if (bountyListed(s.id) && !ids.includes(s.id)) ids.push(s.id); }));
+  return ids;
+}
 // ---------------------------------------------------------------- src/combat.js: decks from the body, lust takeover, kink cards, body-changing fx, combat
 // v0.9 combat: ONE card a turn, no energy. Both sides are "fighters" on one sheet (HP, Lust, Mental, block, a deck built from the body) and play the same card data.
 // Three ways to win or lose, for both sides: HP to 0, Lust full, Mental to 0 (only where Mental cards exist: hypnosis, herd conditioning, some demons). Foes pick from their own hand; big moves (tele) are wound up a turn ahead.
@@ -8566,7 +8963,7 @@ function startCombat(enemyId, opts) {
   state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, bounty: opts.bounty || null, thiefKey: hunted ? hunted.scenario : null, body, turn: 0, clearHead: false, takeLevel: 0, swaps: [], flash: [], dissolve: [], log: [] };
   const cb = state.combat;
   cb.me = makeFighter(true, p, null); cb.enemy = makeFighter(false, body, e);
-  if (opts.bounty && BOUNTIES[opts.bounty] && NPCS[BOUNTIES[opts.bounty].target]) cb.enemy.name = bountyTargetName(BOUNTIES[opts.bounty]);   // a bounty on a named NPC: their name
+  if (opts.bounty && bountyDef(opts.bounty) && (bountyDef(opts.bounty).targetName || NPCS[bountyDef(opts.bounty).target])) cb.enemy.name = bountyTargetName(bountyDef(opts.bounty));   // a bounty on a named target
   if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${thiefLabel(hunted)}, in your old body)` : thiefLabel(hunted) + " (in your old body)";
   p.deckSeen = deckIds(p);
   if (state.devItemCards) cb.me.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top
@@ -9141,7 +9538,7 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
   if (s.game && GAMES[s.game]) GAMES[s.game].stakes.forEach(st => out.push(betChoice(GAMES[s.game], st)));
   if (s.gen === "bounties") { const p = posterText();   // the bounty board: the Crown poster on you (if any), the open contracts, then your own
     if (p) out.push({ text: US.boardPoster, fx: [{ k: "poster" }], next: state.scene.id });
-    Object.keys(BOUNTIES).filter(bountyListed).forEach(id => out.push({ text: US.bountyBoardLine(bountyTitle(id), BOUNTIES[id].reward || 0), fx: [{ k: "bountyCur", id }], next: "bounty_offer" }));
+    bountyBoardIds().forEach(id => out.push({ text: US.bountyBoardLine(bountyTitle(id), (bountyDef(id) || {}).reward || 0), fx: [{ k: "bountyCur", id }], next: "bounty_offer" }));
     bountyActive().forEach(id => out.push({ text: US.bountyActiveLine(bountyTitle(id)), fx: [{ k: "bountyCur", id }], next: "bounty_offer" })); }
   if (s.gen === "curseRemoval") state.player.curses.forEach(id => { if (CURSES[id].noRemove) return; const D = CURSES[id].dispel, cost = CURSES[id].removeCost || 12;
     if (D) out.push({ text: `Break the ${id} hex (${D.coin} coin and ${ITEMS[D.item].name})`, cond: { allOf: [{ coinGte: D.coin }, { item: D.item }] }, why: D.why, fx: [{ k: "coin", n: -D.coin }, { k: "item", id: D.item, n: -1 }, { k: "dispelHex", curse: id }] });
