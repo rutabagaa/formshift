@@ -1,4 +1,4 @@
-// Panda: a Tsuzumi form (parts are tagged tsuzumi). ALL PROSE IS PLACEHOLDER. No speech filter yet (Dev-deferred).
+// Panda: a Tsuzumi form (parts are tagged tsuzumi). ALL PROSE IS PLACEHOLDER. The panda form turns on the panda speech filter (src/dialogue.js); NPCs with understands: ["panda"] still follow you.
 FS.part("head", "panda", { name: "panda head", noun: "muzzle", species: "panda", tags: ["panda", "tsuzumi"], flags: ["muzzled", "furred"],
     desc: `(placeholder) Your face is a panda's: a round muzzle and dark patches around the eyes.`,
     tf: `(placeholder) Your face rounds into a panda's muzzle, and dark patches settle around your eyes.` });

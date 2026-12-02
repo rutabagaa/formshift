@@ -7,7 +7,7 @@ const itemUsable = id => !!(ITEMS[id] && ITEMS[id].use);
 function useItem(id) {   // from the pack, outside combat only: applies its `use` effects and uses one up
   const p = state.player, it = ITEMS[id];
   if (state.mode !== "explore" || !itemUsable(id) || !(p.items[id] > 0)) return false;
-  p.items[id]--; log(`*You use the ${it.name}.*`); applyFx(it.use, "choice"); return true;
+  p.items[id]--; log(`*${canUseHands(p) ? "You use the " + it.name + "." : prose(US.mouthUse(it.name))}*`); applyFx(it.use, "choice"); return true;
 }
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these)

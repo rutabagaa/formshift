@@ -52,3 +52,15 @@ FS.species("horse", {
     climaxPussy: "[x]You cum with a [sound], clenching around your [hand] in deep, heavy waves, your [feet] stamping.[|]You finish with a long breath out.[/x]"
   }
 });
+
+// Horse-taur lower body: a big, bulky, endowed equine half. Plan "taur" (extends the stag-taur plan, same flags).
+// Equine anatomy (sheath, flare) is the existing equine cock type; genitals sit at the rear (TAUR_GENITAL_NOTE); balls follow the usual rules.
+FS.part("lowerBody", "horse_taur", { name: "horse-taur body", noun: "legs", feet: "hooves", species: "horse", tags: ["horse", "taur", "hooved", "equine"], plan: "taur", heightMod: 12,
+    desc: `(placeholder) Below the waist you are a horse: a long, deep barrel, four thick pillars of leg ending in heavy hooves, and a muscled rump. You are big, bulky, and take up a lot of room. Your sex sits under the rear, between the hind legs.`,
+    tf: `(placeholder) Your spine lengthens and your hips slide back; you drop onto four heavy horse legs and a deep barrel, hooves striking the ground.`,
+    passives: [{ id: "fourfold_horse", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
+    cards: ["Charge", "Kick"] });
+
+FS.form("horse_taur", { name: "Horse-taur", species: "horse", height: 220, build: "stocky",
+    parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse_taur", tail: "horse", wings: "none" },
+    desc: "(placeholder) A tall, bulky horse-taur: equine below, sex slung under the rump." });

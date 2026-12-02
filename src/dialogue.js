@@ -133,5 +133,19 @@ function speechRule(rule, s) {
     return hr.replace(/[.!?]?$/, m => (m || ".") + (lineRand(s, 9) < 0.3 + sc * 0.3 ? " Har." : "")); }
   if (rule === "feral") { const N = voiceOf(mainSpecies(state.player), "speech");
     return mapWords((w, i) => (lineRand(s, i) < sc * 0.6 ? N[Math.floor(lineRand(w, i) * N.length)] : w)); }
+  if (rule === "panda") {   // unreadable but short and soft: a handful of even syllables, punctuation kept
+    const SYL = ["mur", "nah", "ruff", "hmn", "aan", "guh", "mrr"];
+    const bits = s.split(/(\s+)/), out = [], keep = 5;
+    let n = 0;
+    bits.forEach((w, i) => {
+      if (/^\s*$/.test(w) || /^\[/.test(w)) { out.push(w); return; }
+      if (n >= keep) return;
+      const m = w.match(/^([A-Za-z']+)(.*)$/);
+      if (!m) { out.push(w); return; }
+      const syl = SYL[Math.floor(lineRand(s, i + 3) * SYL.length)];
+      const body = /^[A-Z]/.test(m[1]) ? syl.charAt(0).toUpperCase() + syl.slice(1) : syl;
+      out.push(body + (m[2] || "")); n++;
+    });
+    return out.join("").trim(); }
   return s;
 }

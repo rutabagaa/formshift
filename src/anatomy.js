@@ -188,7 +188,7 @@ function whichIdx(list, which, notType) {
 function buildOf(c) { const b = c.body || {}, w = b.weight || 0, t = b.tone || 0;
   return (BUILD_RULES.find(r => (r.wGte == null || w >= r.wGte) && (r.wLt == null || w < r.wLt) && (r.tGte == null || t >= r.tGte) && (r.tLt == null || t < r.tLt)) || BUILD_RULES[BUILD_RULES.length - 1]).id; }
 const chestOf = c => CHEST_RULES.find(r => bustSize(c) <= r[0])[1];
-const rumpOf = c => (c.parts && PARTS.lowerBody[c.parts.lowerBody] && (PARTS.lowerBody[c.parts.lowerBody].tags || []).includes("taur") ? "taur" : "biped");
+const rumpOf = c => { const pl = typeof planOf === "function" ? planOf(c) : ((c.parts && PARTS.lowerBody[c.parts.lowerBody] && (PARTS.lowerBody[c.parts.lowerBody].tags || []).includes("taur")) ? "taur" : "biped"); return (pl === "naga" || pl === "feral" || pl === "taur") ? pl : "biped"; };
 // The id in a slot: stored parts, or the derived display part for torso / chest / ass.
 function partOf(c, slot) { if (slot === "torso") return buildOf(c); if (slot === "chest") return chestOf(c); if (slot === "ass") return rumpOf(c); return c.parts[slot]; }
 const fatBelly = c => Math.max(0, Math.round(((c.body.weight || 0) - 50) / 10));

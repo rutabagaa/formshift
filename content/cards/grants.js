@@ -12,3 +12,12 @@ FS.card("Placeholder Grind", { tags: ["Lust"], fx: [{ k: "lust", n: 9 }, { k: "s
 FS.grant("lust_grind", { card: "Placeholder Grind", cond: { lustGte: 70 }, over: "Guard", src: "Lust" });
 FS.card("Placeholder Strain", { tags: ["Lust"], fx: [{ k: "selfLust", n: 4 }, { k: "block", n: 6 }], text: "[placeholder] Gain 4 lust. Gain 6 block." });
 FS.grant("blocked_strain", { card: "Placeholder Strain", cond: { blocked: "relieve" }, over: "Focus", src: "Locked" });
+
+// Feral plan: a small placeholder set of fight cards, granted while the body is feral (the fight-only grant table).
+// They replace baseline Strike / Guard for the fight; a form-tied mutation can also pick them off the feral lower-body parts.
+FS.card("Pounce", { tags: ["Physical"], fx: [{ k: "dmg", n: 10 }], text: "[placeholder] Deal 10 damage." });
+FS.card("Maul", { tags: ["Physical"], fx: [{ k: "dmg", n: 8 }], text: "[placeholder] Deal 8 damage." });
+FS.card("Buck", { tags: ["Physical"], fx: [{ k: "dmg", n: 12 }], text: "[placeholder] Deal 12 damage." });
+FS.grant("feral_pounce", { card: "Pounce", cond: { plan: "feral" }, over: "Strike", src: "Body" });
+FS.grant("feral_maul", { card: "Maul", cond: { plan: "feral" }, over: "Strike", src: "Body" });
+FS.grant("feral_buck", { card: "Buck", cond: { plan: "feral" }, over: "Guard", src: "Body" });

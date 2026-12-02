@@ -222,6 +222,8 @@ function applyFx(list, src) {
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
         startCombat(f.enemy, { hunt: !!f.hunt, lead: true, noFlee: !!f.unfleeable }); break;
+      case "plan":
+        setPlan(p, f.to, f.hours || f.for || f.duration); break;   // { k: "plan", to: "feral"|"biped"|"taur"|"naga", hours? }: a normal TF fx; optional duration, nothing depends on it
     }
   });
 }

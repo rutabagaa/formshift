@@ -100,9 +100,9 @@ FS.finish = () => {
       if (A.discover && A.discover.from) A.discover.from = A.discover.from.map(R).filter((x, i, arr) => arr.indexOf(x) === i);
       if (A.desc == null) A.desc = `[placeholder: describe ${A.name}]`;
       A.links = {}; A.linkMeta = {}; });
-    if (I.subAreas) Object.keys(I.areas).forEach(a => { const S = I.areas[a].linkSpec || {};   // links: true | hours | { h, oneway, trek }; two-way unless oneway; trek defaults to the island's travel: "trek"
+    if (I.subAreas) Object.keys(I.areas).forEach(a => { const S = I.areas[a].linkSpec || {};   // links: true | hours | { h, oneway, trek, climb }; two-way unless oneway; trek defaults to the island's travel: "trek"
       Object.keys(S).forEach(b => { if (!I.areas[b]) return; const L = S[b], obj = !!L && typeof L === "object", h = typeof L === "number" ? L : obj && typeof L.h === "number" ? L.h : null, trek = obj && L.trek != null ? !!L.trek : I.travel === "trek";
-        const put = (x, y) => { if (!(y in I.areas[x].links)) { I.areas[x].links[y] = h; if (trek) I.areas[x].linkMeta[y] = { trek: true }; } };
+        const put = (x, y) => { if (!(y in I.areas[x].links)) { I.areas[x].links[y] = h; if (trek || (obj && L.climb)) I.areas[x].linkMeta[y] = Object.assign({}, trek ? { trek: true } : {}, (obj && L.climb) ? { climb: true } : {}); } };
         put(a, b); if (!(obj && L.oneway)) put(b, a); }); });
     (I.services || []).forEach(s => { if (s.area) s.area = R(s.area); });
   });

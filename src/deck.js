@@ -162,7 +162,9 @@ function stripOne(c, slot, text) {
 }
 function equipWhy(c, g) {
   if (state.mode === "combat") return US.notNow;
-  { const E = ITEMS[g.id].equip, fw = !g.on && gearFitWhy(c, E); if (fw) return fw;   // does not fit this body (src/wear.js)
+  { const E = ITEMS[g.id].equip;
+    if (!g.on && !canUseHands(c) && !E.wear) return US.noHandsWear;   // a held tool or weapon: mouth-carry is for simple pack use, not wielding; feral grants are the fight alternative
+    const fw = !g.on && gearFitWhy(c, E); if (fw) return fw;   // does not fit this body (src/wear.js)
     if (!g.on && E.wear) { const s = clothSlotFor(c, g), held = wornClothes(c).find(x => x !== g && x.slot === s && curseLockOf(c, x)); if (held) return US.slotHeld(ITEMS[held.id].name); } }
   if (g.on || !g.card) return null;
   return c.deck.some(x => !x.item && !x.from && x.src === "Baseline" && (x.id === "Strike" || x.id === "Guard")) ? null : US.noFreeSlot;

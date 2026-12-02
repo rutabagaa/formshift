@@ -34,3 +34,14 @@ FS.species("skunk", {
     climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
   }
 });
+
+FS.part("arms", "skunk_feral", { name: "skunk forelegs", noun: "forelegs", hand: "paw", species: "skunk", tags: ["skunk"], flags: ["pawed", "padded"],
+    desc: `(placeholder) Your forelegs are a skunk's, ending in padded paws. You have no hands to grip with.`,
+    tf: `(placeholder) Your arms drop to the ground as a skunk's forelegs.` });
+FS.part("lowerBody", "skunk_feral", { name: "feral skunk body", noun: "legs", feet: "paws", species: "skunk", tags: ["skunk"], flags: ["pawed", "padded"], plan: "feral",
+    desc: `(placeholder) You stand on four paws, a low, furred skunk body with a huge tail behind.`,
+    tf: `(placeholder) You drop to four paws; your body shortens into a skunk's.`,
+    cards: ["Pounce", "Maul", "Buck"] });
+FS.form("feral_skunk", { name: "Feral skunk", species: "skunk", height: 130, build: "average",
+    parts: { head: "skunk", covering: "skunk", arms: "skunk_feral", lowerBody: "skunk_feral", tail: "skunk", wings: "none" },
+    desc: "(placeholder) A four-legged skunk, low to the ground, with a huge fluffy tail. No hands." });

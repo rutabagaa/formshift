@@ -7,7 +7,7 @@ Folded from the old body brief: balls are always mentioned, wrapped `[if balls].
 ## Reference docs (one line each)
 
 - **[CHEATSHEET.md](CHEATSHEET.md)** — how to add content; tag / cond / fx list; file map.
-- **[BODY_SYSTEM.md](BODY_SYSTEM.md)** — the body model, organs, tags, goals, femininity, swell, part flags and voices (section 15).
+- **[BODY_SYSTEM.md](BODY_SYSTEM.md)** — the body model, organs, tags, goals, femininity, swell, part flags and voices (section 15), body plans (section 17).
 - **[BODY_TAGS.md](BODY_TAGS.md)** — every player-body tag and the no-hardcoding rule (paste-ready briefing at the bottom).
 - **[COMBAT.md](COMBAT.md)** — decks, pools, fight-only grants; stuck cards and lean (specced, not built).
 - **[FORMATS.md](FORMATS.md)** — field-by-field formats (NPCs, areas/zones, dialogue, events, cards, places).
@@ -71,9 +71,27 @@ Writer fills, in each new `content/parts/<id>.js`: every part `desc`/`tf`, organ
 | `ice_bear` | `ice_bear` | `content/parts/ice_bear.js`, `content/goals/ice_bear.js` |
 | `cat` | `cat`; variants `panther`, `leopard`, `cougar` | `content/parts/cat.js`, `content/goals/cat.js`, `content/variants/felines.js` (lion is unchanged) |
 | `skunk` | `skunk` | `content/parts/skunk.js`, `content/goals/skunk.js` |
-| `panda` | `panda` | `content/parts/panda.js`, `content/goals/panda.js` (parts tagged `tsuzumi`) |
+| `panda` | `panda` | `content/parts/panda.js`, `content/goals/panda.js` (parts tagged `tsuzumi`; the form turns on the panda speech filter) |
 
 Rats and the generic feline default to three breast rows (`form.organs.breastRows` and `form.gender.breastRows: 3`).
+
+## Body plans and panda speech
+
+Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constants.js`; docs/BODY_SYSTEM.md section 17). A part sets `plan`; content enters or leaves with `{ k: "plan", to: "feral" }` or `{ k: "plan", to: "biped" }` (optional `hours`; nothing depends on a timer). Conds: `{ plan: "naga" }`, `{ planFlag: "noHands" }`, `{ flag: "noHands" }` (reserved names), `{ understands: "panda" }`. Prose: `[if plan:naga]`, `[if naga]`, `[if noHands]`, `[if grip]`, `[if quadruped]`, `[if slither]`. NPC field `understands: ["panda"]`.
+
+| Id | What | Writer fills |
+|---|---|---|
+| part `lowerBody.horse_taur`, form `horse_taur` | Horse-taur (big, bulky, equine, sex at the rear) | `desc` / `tf`, form `desc` |
+| species `naga`, parts `naga` / `naga_tip`, form `naga` | Snake lower body, no feet (`[feet]` → coils) | part and organ `desc` / `tf`, form `desc`, relieve, voice `naga` |
+| organ `cock.hemipenes`, `pussy.slit` | Optional hemipenes type; genital slit | organ `desc` / `tf` |
+| form `feral_monkey` (species `monkey`) | Feral monkey; keeps `grip`, can climb | monkey + feral part/form/relieve/voice (placeholder) |
+| form `feral_cow` (species `bull`) | Quadruped, noHands, udder-accurate | `cow_feral` parts, `breasts.udder` `desc` / `tf`, form `desc` |
+| form `feral_skunk` | Quadruped, noHands | `skunk_feral` parts and form `desc` |
+| display `ass.naga`, `ass.feral` | Rump lines for those plans | `desc` |
+| cards `Pounce`, `Maul`, `Buck` | Feral fight grants (placeholder) | card `text` |
+| speech rule `panda` | Quoted player speech becomes short unreadable syllables | leave the generator; write NPC reactions with `{ understands: "panda" }` / `[if !understands]` once those checks are in a line's cond |
+
+`[feet]` on a naga must stay as the tag (it prints "coils"). Do not write "feet" or "hooves" into naga or feral-cow lines; use `[feet]` / `[foot]`. Feral-cow and feral-skunk relieve should not assume free hands.
 
 ## Writer work queue (open and deferred), ranked
 

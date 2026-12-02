@@ -1,5 +1,5 @@
 // Species-neutral body parts: tailless / wingless, and the three DISPLAY slots the engine derives (never stored on a body; docs/BODY_SYSTEM.md):
-//   torso = the build word from weight + tone (BUILD_RULES in src/constants.js), chest = from the biggest breast row (CHEST_RULES), ass = biped or taur rump.
+//   torso = the build word from weight + tone (BUILD_RULES in src/constants.js), chest = from the biggest breast row (CHEST_RULES), ass = biped, taur, naga or feral rump (from the lower-body plan).
 // Their tags / stats / hpMod / desc apply like any part. Stats and hpMod on the six new builds are first-pass numbers for brandy to tune.
 
 FS.part("tail", "none", { name: "no tail", noun: "tail", species: null, tags: [], desc: ``, tf: `Your tail withdraws, shrinking until the last of it is gone. Your butt feels strangely underdressed.`, passives: [], cards: [] });
@@ -39,3 +39,8 @@ FS.part("ass", "biped", { name: "ass", noun: "ass", species: null, tags: [],
 
 FS.part("ass", "taur", { name: "taur rump", noun: "rump", species: null, tags: [],
       desc: `Behind your barrel, your rump is [assadj], broad and muscled, rounded by stag-haunch; your human hips are gone, replaced by a deer's sleek rear, and you carry it with the unselfconscious pride of an animal that has never needed a chair.` });
+
+FS.part("ass", "naga", { name: "serpentine rear", noun: "coils", species: null, tags: [],
+      desc: `(placeholder) Where hips and legs would be, your body thickens into [assadj] coils, heavy and smooth, with no feet at all.` });
+FS.part("ass", "feral", { name: "feral rump", noun: "rump", species: null, tags: [],
+      desc: `(placeholder) You have a four-legged animal's rump, [assadj], with no human hips left.` });

@@ -297,6 +297,18 @@ const START_ISLAND = "perryn";
 const START_GEAR = ["pistol", "travel_clothes", "travel_trousers", "smallclothes"];
 // Clothing slots (item equip.slot: upper, lower, under, or acc = the first free accessory slot). Mudge's body sheds them (trait strips).
 const CLOTH_SLOTS = ["upper", "lower", "under", "acc1", "acc2", "acc3"];   // gear a new run starts with, equipped
+// Lower-body plans (docs/BODY_SYSTEM.md "Body plans"): one field, biped | taur | naga | feral.
+// The plan comes from the lowerBody part's `plan` (and a legacy "taur" tag), or from fx { k: "plan", to }.
+// Flags are the playable restrictions; a part may add planFlags (e.g. grip) or drop some with notPlanFlags.
+const BODY_PLANS = {
+  biped: { flags: [] },
+  taur:  { flags: ["noPants", "noBoots", "awkwardSit", "noClimb", "quadruped", "noSwimFast"] },
+  naga:  { flags: ["noPants", "noBoots", "awkwardSit", "noClimb", "slither", "swimFast"] },
+  feral: { flags: ["noPants", "noBoots", "awkwardSit", "noHands", "noClimb", "quadruped", "noSwimFast"] }
+};
+const PLAN_IDS = Object.keys(BODY_PLANS);
+const PLAN_FLAGS = ["noPants", "noBoots", "noSit", "awkwardSit", "noHands", "grip", "noClimb", "noSwimFast", "swimFast", "quadruped", "slither"];
+const PLAN_FLAG_SET = new Set(PLAN_FLAGS);
 const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
 
 
@@ -428,6 +440,7 @@ const SPEECH_FILTERS = [
   { id: "seal", cond: { mainSpecies: "seal" }, rule: "seal" },
   { id: "eel", cond: { mainSpecies: "eel" }, rule: "eel" },
   { id: "walrus", cond: { mainSpecies: "walrus" }, rule: "walrus" },
+  { id: "panda", cond: { mainSpecies: "panda", not: { understands: "panda" } }, rule: "panda" },   // panda form: a foreign tongue; skipped if the listener understands panda
   { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
 ];
 // Species noise blocks, one per species id (mainSpecies): speech = feral speech noises (dialogue.js), climax = what [sound] draws in relief / sex prose. `_` is the fallback for both.

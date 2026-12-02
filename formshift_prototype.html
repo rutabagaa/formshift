@@ -773,9 +773,9 @@ FS.finish = () => {
       if (A.discover && A.discover.from) A.discover.from = A.discover.from.map(R).filter((x, i, arr) => arr.indexOf(x) === i);
       if (A.desc == null) A.desc = `[placeholder: describe ${A.name}]`;
       A.links = {}; A.linkMeta = {}; });
-    if (I.subAreas) Object.keys(I.areas).forEach(a => { const S = I.areas[a].linkSpec || {};   // links: true | hours | { h, oneway, trek }; two-way unless oneway; trek defaults to the island's travel: "trek"
+    if (I.subAreas) Object.keys(I.areas).forEach(a => { const S = I.areas[a].linkSpec || {};   // links: true | hours | { h, oneway, trek, climb }; two-way unless oneway; trek defaults to the island's travel: "trek"
       Object.keys(S).forEach(b => { if (!I.areas[b]) return; const L = S[b], obj = !!L && typeof L === "object", h = typeof L === "number" ? L : obj && typeof L.h === "number" ? L.h : null, trek = obj && L.trek != null ? !!L.trek : I.travel === "trek";
-        const put = (x, y) => { if (!(y in I.areas[x].links)) { I.areas[x].links[y] = h; if (trek) I.areas[x].linkMeta[y] = { trek: true }; } };
+        const put = (x, y) => { if (!(y in I.areas[x].links)) { I.areas[x].links[y] = h; if (trek || (obj && L.climb)) I.areas[x].linkMeta[y] = Object.assign({}, trek ? { trek: true } : {}, (obj && L.climb) ? { climb: true } : {}); } };
         put(a, b); if (!(obj && L.oneway)) put(b, a); }); });
     (I.services || []).forEach(s => { if (s.area) s.area = R(s.area); });
   });
@@ -1144,6 +1144,18 @@ const START_ISLAND = "perryn";
 const START_GEAR = ["pistol", "travel_clothes", "travel_trousers", "smallclothes"];
 // Clothing slots (item equip.slot: upper, lower, under, or acc = the first free accessory slot). Mudge's body sheds them (trait strips).
 const CLOTH_SLOTS = ["upper", "lower", "under", "acc1", "acc2", "acc3"];   // gear a new run starts with, equipped
+// Lower-body plans (docs/BODY_SYSTEM.md "Body plans"): one field, biped | taur | naga | feral.
+// The plan comes from the lowerBody part's `plan` (and a legacy "taur" tag), or from fx { k: "plan", to }.
+// Flags are the playable restrictions; a part may add planFlags (e.g. grip) or drop some with notPlanFlags.
+const BODY_PLANS = {
+  biped: { flags: [] },
+  taur:  { flags: ["noPants", "noBoots", "awkwardSit", "noClimb", "quadruped", "noSwimFast"] },
+  naga:  { flags: ["noPants", "noBoots", "awkwardSit", "noClimb", "slither", "swimFast"] },
+  feral: { flags: ["noPants", "noBoots", "awkwardSit", "noHands", "noClimb", "quadruped", "noSwimFast"] }
+};
+const PLAN_IDS = Object.keys(BODY_PLANS);
+const PLAN_FLAGS = ["noPants", "noBoots", "noSit", "awkwardSit", "noHands", "grip", "noClimb", "noSwimFast", "swimFast", "quadruped", "slither"];
+const PLAN_FLAG_SET = new Set(PLAN_FLAGS);
 const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
 
 
@@ -1275,6 +1287,7 @@ const SPEECH_FILTERS = [
   { id: "seal", cond: { mainSpecies: "seal" }, rule: "seal" },
   { id: "eel", cond: { mainSpecies: "eel" }, rule: "eel" },
   { id: "walrus", cond: { mainSpecies: "walrus" }, rule: "walrus" },
+  { id: "panda", cond: { mainSpecies: "panda", not: { understands: "panda" } }, rule: "panda" },   // panda form: a foreign tongue; skipped if the listener understands panda
   { id: "feral", cond: { tag: "monstrous" }, rule: "feral" }
 ];
 // Species noise blocks, one per species id (mainSpecies): speech = feral speech noises (dialogue.js), climax = what [sound] draws in relief / sex prose. `_` is the fallback for both.
@@ -1412,9 +1425,11 @@ FS.voice("ice_bear", { speech: ["*chuff*", "*grr*"], climax: ["[placeholder] chu
 FS.voice("cat", { speech: ["*mrrp*", "*prrt*"], climax: ["[placeholder] purr", "[placeholder] mew", "[placeholder] yowl"] });
 FS.voice("skunk", { speech: ["*chitter*", "*huff*"], climax: ["[placeholder] chitter", "[placeholder] huff", "[placeholder] squeak"] });
 FS.voice("panda", { speech: ["*huff*", "*chuff*"], climax: ["[placeholder] huff", "[placeholder] chuff", "[placeholder] groan"] });
+FS.voice("naga", { speech: ["*hss*", "*ss*"], climax: ["[placeholder] hiss", "[placeholder] sigh", "[placeholder] groan"] });
+FS.voice("monkey", { speech: ["*ook*", "*chirp*"], climax: ["[placeholder] ook", "[placeholder] pant", "[placeholder] shriek"] });
 CUR_FILE = "content/parts/body.js";
 // Species-neutral body parts: tailless / wingless, and the three DISPLAY slots the engine derives (never stored on a body; docs/BODY_SYSTEM.md):
-//   torso = the build word from weight + tone (BUILD_RULES in src/constants.js), chest = from the biggest breast row (CHEST_RULES), ass = biped or taur rump.
+//   torso = the build word from weight + tone (BUILD_RULES in src/constants.js), chest = from the biggest breast row (CHEST_RULES), ass = biped, taur, naga or feral rump (from the lower-body plan).
 // Their tags / stats / hpMod / desc apply like any part. Stats and hpMod on the six new builds are first-pass numbers for brandy to tune.
 
 FS.part("tail", "none", { name: "no tail", noun: "tail", species: null, tags: [], desc: ``, tf: `Your tail withdraws, shrinking until the last of it is gone. Your butt feels strangely underdressed.`, passives: [], cards: [] });
@@ -1454,6 +1469,11 @@ FS.part("ass", "biped", { name: "ass", noun: "ass", species: null, tags: [],
 
 FS.part("ass", "taur", { name: "taur rump", noun: "rump", species: null, tags: [],
       desc: `Behind your barrel, your rump is [assadj], broad and muscled, rounded by stag-haunch; your human hips are gone, replaced by a deer's sleek rear, and you carry it with the unselfconscious pride of an animal that has never needed a chair.` });
+
+FS.part("ass", "naga", { name: "serpentine rear", noun: "coils", species: null, tags: [],
+      desc: `(placeholder) Where hips and legs would be, your body thickens into [assadj] coils, heavy and smooth, with no feet at all.` });
+FS.part("ass", "feral", { name: "feral rump", noun: "rump", species: null, tags: [],
+      desc: `(placeholder) You have a four-legged animal's rump, [assadj], with no human hips left.` });
 CUR_FILE = "content/parts/bull.js";
 // The bull species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -1511,6 +1531,22 @@ FS.species("bull", {
     climaxPussy: "[x]You cum with a [sound], clenching hard around your [hand].[|]You finish with a long breath out.[/x]"
   }
 });
+
+// Feral cow: a quadruped lower body (plan feral: noHands, no pants, etc.) and an udder breast type. No sources; content uses { k: "plan", to: "feral" } or the form to enter.
+FS.part("arms", "cow_feral", { name: "cow forelegs", noun: "forelegs", hand: "hoof", species: "bull", tags: ["bull"],
+    desc: `(placeholder) Your forelegs are a cow's, ending in cloven hooves. You have no hands.`,
+    tf: `(placeholder) Your arms drop and thicken into a cow's forelegs, hands gone, hooves on the ground.` });
+FS.part("lowerBody", "cow_feral", { name: "feral cow body", noun: "legs", feet: "hooves", species: "bull", tags: ["bull", "hooved"], plan: "feral",
+    desc: `(placeholder) You stand on four cloven hooves, a cow's heavy barrel and hindquarters, no human hips left.`,
+    tf: `(placeholder) You drop to four hooves; your body lengthens into a cow's barrel and rump.`,
+    cards: ["Pounce", "Maul", "Buck"] });
+FS.organ("breasts", "udder", { name: "udder", noun: "udder", species: "bull", tags: ["breasts", "bull"],
+    desc: `(placeholder) A heavy, cow's udder hangs under your barrel, [cup], with warm teats.`,
+    tf: `(placeholder) Your chest settles back and down into a heavy udder under your barrel.` });
+FS.form("feral_cow", { name: "Feral cow", species: "bull", height: 160, build: "fat",
+    parts: { horns: "bull_horns", head: "bull", covering: "bull", arms: "cow_feral", lowerBody: "cow_feral", tail: "bull", wings: "none" },
+    organs: { breastRows: [{ size: 14, type: "udder" }] },
+    desc: "(placeholder) A four-legged cow, heavy, with an udder under the barrel. No hands." });
 CUR_FILE = "content/parts/cat.js";
 // Generic feline (species id "cat"). Panther, leopard and cougar are variants that share these parts (content/variants/felines.js).
 // Lion is its own species and is not reused here. Several breast rows by default. ALL PROSE IS PLACEHOLDER.
@@ -2044,6 +2080,18 @@ FS.species("horse", {
     climaxPussy: "[x]You cum with a [sound], clenching around your [hand] in deep, heavy waves, your [feet] stamping.[|]You finish with a long breath out.[/x]"
   }
 });
+
+// Horse-taur lower body: a big, bulky, endowed equine half. Plan "taur" (extends the stag-taur plan, same flags).
+// Equine anatomy (sheath, flare) is the existing equine cock type; genitals sit at the rear (TAUR_GENITAL_NOTE); balls follow the usual rules.
+FS.part("lowerBody", "horse_taur", { name: "horse-taur body", noun: "legs", feet: "hooves", species: "horse", tags: ["horse", "taur", "hooved", "equine"], plan: "taur", heightMod: 12,
+    desc: `(placeholder) Below the waist you are a horse: a long, deep barrel, four thick pillars of leg ending in heavy hooves, and a muscled rump. You are big, bulky, and take up a lot of room. Your sex sits under the rear, between the hind legs.`,
+    tf: `(placeholder) Your spine lengthens and your hips slide back; you drop onto four heavy horse legs and a deep barrel, hooves striking the ground.`,
+    passives: [{ id: "fourfold_horse", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
+    cards: ["Charge", "Kick"] });
+
+FS.form("horse_taur", { name: "Horse-taur", species: "horse", height: 220, build: "stocky",
+    parts: { head: "horse", covering: "horse", arms: "horse", lowerBody: "horse_taur", tail: "horse", wings: "none" },
+    desc: "(placeholder) A tall, bulky horse-taur: equine below, sex slung under the rump." });
 CUR_FILE = "content/parts/human.js";
 // The human species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -2236,6 +2284,92 @@ FS.species("lion", {
     climaxPussy: "[x]You cum with a [sound], arching and clenching around your [hand].[|]You finish with a long breath out.[/x]"
   }
 });
+CUR_FILE = "content/parts/monkey.js";
+// Monkey: needed as the species for the feral monkey form. ALL PROSE IS PLACEHOLDER.
+// Feral monkey keeps grip (planFlags), so it can still hold and use simple items, and it can climb (notPlanFlags drops noClimb).
+FS.part("head", "monkey", { name: "monkey head", noun: "face", species: "monkey", tags: ["monkey"], flags: ["muzzled", "furred"],
+    desc: `(placeholder) Your face is a monkey's: a short muzzle, bright eyes and expressive ears.`,
+    tf: `(placeholder) Your face shortens and rounds into a monkey's.` });
+FS.part("covering", "monkey", { name: "monkey fur", noun: "fur", color: "brown", species: "monkey", tags: ["monkey", "furred"], flags: ["furred"],
+    desc: `(placeholder) Short brown fur covers you, thinner at the face and palms.`,
+    tf: `(placeholder) Short brown fur grows in over your skin.` });
+FS.part("arms", "monkey", { name: "monkey hands", noun: "hands", hand: "hand", species: "monkey", tags: ["monkey"], flags: ["pawed", "padded"],
+    desc: `(placeholder) Your arms are long, ending in clever, gripping hands.`,
+    tf: `(placeholder) Your arms lengthen and your hands find a sure, clever grip.` });
+FS.part("lowerBody", "monkey", { name: "monkey legs", noun: "legs", feet: "feet", species: "monkey", tags: ["monkey", "biped"], flags: ["pawed", "padded"], plan: "biped",
+    desc: `(placeholder) You stand on long, bent legs that end in gripping feet.`,
+    tf: `(placeholder) Your legs reshape, long and sprung, with gripping feet.` });
+FS.part("lowerBody", "monkey_feral", { name: "feral monkey body", noun: "legs", feet: "feet", species: "monkey", tags: ["monkey"], flags: ["pawed", "padded"],
+    plan: "feral", planFlags: ["grip"], notPlanFlags: ["noClimb"],
+    desc: `(placeholder) You move on all fours like a monkey, long-limbed and low, but your hands still grip.`,
+    tf: `(placeholder) You drop to all fours; your body is a monkey's now, and your hands still know how to hold.`,
+    cards: ["Pounce", "Maul", "Buck"] });
+FS.part("tail", "monkey", { name: "monkey tail", noun: "tail", species: "monkey", tags: ["monkey", "tailed"], flags: ["long"],
+    desc: `(placeholder) A long, prehensile tail curls behind you.`,
+    tf: `(placeholder) A long, grasping tail grows out above your rump.` });
+FS.genitals("monkey", {
+  m: ["monkey cock", "cock", ["cock", "male", "monkey"], `(placeholder) Your monkey cock is [cockadj] and [girthadj][if balls], over [ballcount] balls the size of [ballobj][/if].`],
+  f: ["monkey pussy", "pussy", ["pussy", "female", "monkey"], `(placeholder) Your monkey pussy is a neat slit, [vdepth] and [vloose].`],
+  cards: []
+});
+FS.species("monkey", {
+  label: "monkey",
+  endow: {"cockLen":5,"vagDepth":5,"vagLoose":2},
+  shape: {"girth":0.2,"ball":0.22,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
+  form: { name: "Monkey", species: "monkey", height: 140, build: "wiry",
+    parts: { head: "monkey", covering: "monkey", arms: "monkey", lowerBody: "monkey", tail: "monkey", wings: "none" },
+    desc: "(placeholder) A biped monkey-morph, long-limbed, with a gripping tail." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
+  }
+});
+FS.form("feral_monkey", { name: "Feral monkey", species: "monkey", height: 130, build: "wiry",
+    parts: { head: "monkey", covering: "monkey", arms: "monkey", lowerBody: "monkey_feral", tail: "monkey", wings: "none" },
+    desc: "(placeholder) A four-limbed monkey that still has a clever grip, and can climb." });
+CUR_FILE = "content/parts/naga.js";
+// Naga: a snake lower body (plan naga). ALL PROSE IS PLACEHOLDER.
+// No feet: [feet] falls back to "coils". Genital slit is the pussy type; hemipenes is an optional cock type (the system already supports types).
+FS.part("head", "naga", { name: "naga head", noun: "muzzle", species: "naga", tags: ["naga"], flags: ["muzzled", "scaled"],
+    desc: `(placeholder) Your face is a naga's: smooth-scaled, with a flat snake's muzzle and still eyes.`,
+    tf: `(placeholder) Your face smooths into a snake's, scales and all.` });
+FS.part("covering", "naga", { name: "naga scales", noun: "scales", color: "green", species: "naga", tags: ["naga", "scaled"], flags: ["scaled"],
+    desc: `(placeholder) Smooth scales cover you, cool and close-fitting.`,
+    tf: `(placeholder) Scales spread over your skin in a close, cool coat.` });
+FS.part("arms", "naga", { name: "naga arms", noun: "hands", species: "naga", tags: ["naga"],
+    desc: `(placeholder) Your arms are scaled and lean, ending in long-fingered hands.`,
+    tf: `(placeholder) Your arms scale over, fingers long and sure.` });
+FS.part("lowerBody", "naga", { name: "naga coils", noun: "coils", feet: "coils", foot: "coil", species: "naga", tags: ["naga"], plan: "naga",
+    desc: `(placeholder) Below the waist you have no legs at all: a long, heavy snake's body in [assadj] coils, with a genital slit where the hips would be, and no feet.`,
+    tf: `(placeholder) Your legs fuse and lengthen into a long snake's body; your feet are gone, and you move in coils.` });
+FS.part("tail", "naga_tip", { name: "naga tail-tip", noun: "tail", species: "naga", tags: ["naga", "tailed"],
+    desc: `(placeholder) The last length of your coils tapers to a snake's tail-tip.`,
+    tf: `(placeholder) Your coils taper to a fine snake's tip.` });
+FS.organ("cock", "hemipenes", { color: "dark", name: "hemipenes", noun: "hemipenes", species: "naga", tags: ["cock", "male", "naga"],
+    desc: `[placeholder: a pair of hemipenes, [cockadj] and [girthadj], that slip from a genital slit[if balls], over [ballcount] balls the size of [ballobj][/if]]`,
+    tf: `[placeholder: your cock is a pair of hemipenes now, kept in a slit]` });
+FS.organ("pussy", "slit", { color: "dark", name: "genital slit", noun: "slit", species: "naga", tags: ["pussy", "female", "naga"],
+    desc: `[placeholder: a tight genital slit in your coils, [vdepth] and [vloose]]`,
+    tf: `[placeholder: your sex is a genital slit in your coils now]` });
+FS.species("naga", {
+  label: "naga",
+  endow: {"cockLen":9,"vagDepth":8,"vagLoose":2},
+  shape: {"girth":0.22,"ball":0.22,"flare":1,"flareName":""},
+  tfPriority: ["lowerBody","head","covering","arms","tail","horns","genitals"],
+  organs: { cock: "hemipenes", pussy: "slit" },
+  form: { name: "Naga", species: "naga", height: 180, build: "lithe",
+    parts: { head: "naga", covering: "naga", arms: "naga", lowerBody: "naga", tail: "naga_tip", wings: "none" },
+    desc: "(placeholder) A scaled upper body on long snake coils, with a genital slit and no feet." },
+  relieve: {
+    cock: ["[placeholder][x]You work your [cock] from its slit and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You slip a [hand] into your [pussy] and work it until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], coils tightening on your [hand].[|]You finish.[/x]"
+  }
+});
 CUR_FILE = "content/parts/otter.js";
 // The otter species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -2289,7 +2423,7 @@ FS.species("otter", {
   }
 });
 CUR_FILE = "content/parts/panda.js";
-// Panda: a Tsuzumi form (parts are tagged tsuzumi). ALL PROSE IS PLACEHOLDER. No speech filter yet (Dev-deferred).
+// Panda: a Tsuzumi form (parts are tagged tsuzumi). ALL PROSE IS PLACEHOLDER. The panda form turns on the panda speech filter (src/dialogue.js); NPCs with understands: ["panda"] still follow you.
 FS.part("head", "panda", { name: "panda head", noun: "muzzle", species: "panda", tags: ["panda", "tsuzumi"], flags: ["muzzled", "furred"],
     desc: `(placeholder) Your face is a panda's: a round muzzle and dark patches around the eyes.`,
     tf: `(placeholder) Your face rounds into a panda's muzzle, and dark patches settle around your eyes.` });
@@ -2573,6 +2707,17 @@ FS.species("skunk", {
     climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
   }
 });
+
+FS.part("arms", "skunk_feral", { name: "skunk forelegs", noun: "forelegs", hand: "paw", species: "skunk", tags: ["skunk"], flags: ["pawed", "padded"],
+    desc: `(placeholder) Your forelegs are a skunk's, ending in padded paws. You have no hands to grip with.`,
+    tf: `(placeholder) Your arms drop to the ground as a skunk's forelegs.` });
+FS.part("lowerBody", "skunk_feral", { name: "feral skunk body", noun: "legs", feet: "paws", species: "skunk", tags: ["skunk"], flags: ["pawed", "padded"], plan: "feral",
+    desc: `(placeholder) You stand on four paws, a low, furred skunk body with a huge tail behind.`,
+    tf: `(placeholder) You drop to four paws; your body shortens into a skunk's.`,
+    cards: ["Pounce", "Maul", "Buck"] });
+FS.form("feral_skunk", { name: "Feral skunk", species: "skunk", height: 130, build: "average",
+    parts: { head: "skunk", covering: "skunk", arms: "skunk_feral", lowerBody: "skunk_feral", tail: "skunk", wings: "none" },
+    desc: "(placeholder) A four-legged skunk, low to the ground, with a huge fluffy tail. No hands." });
 CUR_FILE = "content/parts/stag.js";
 // The stag species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -2596,7 +2741,7 @@ FS.part("arms", "stag", { name: "slender arms", noun: "hands", species: "stag", 
       desc: `Your arms are slim and tawny, ending in graceful hands with blunt, hoof-hard nails and dark leathery palms that are strangely soft for something so hard-edged.`,
       tf: `Your arms slim and furred; your nails thicken and darken into blunt little hooves that click against everything you pick up.`, passives: [], cards: [] });
 
-FS.part("lowerBody", "stag", { name: "stag-taur body", noun: "legs", species: "stag", tags: ["stag", "taur", "hooved"], heightMod: 8,
+FS.part("lowerBody", "stag", { name: "stag-taur body", noun: "legs", species: "stag", tags: ["stag", "taur", "hooved"], plan: "taur", heightMod: 8,
       desc: `Below the waist you are not a biped at all: your human-shaped torso rises from the shoulders of a long, deep-chested stag's body with a barrel as broad as a cart, four slender, powerful legs ending in cloven hooves, and a lithe, muscled rump behind. Your hooves ring on stone, your weight makes boards complain, and you will never, ever fit in a rowboat.`,
       tf: `Your spine lengthens and your hips slide backward; with a wrenching, joyous heave you drop onto four legs and a deer's barrel, hooves clicking on the ground where your feet were. You take two experimental steps. Then you *gallop* two experimental steps.`,
       passives: [{ id: "fourfold", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
@@ -2836,6 +2981,12 @@ CUR_FILE = "content/goals/dog.js";
 // TF goal "dog": parts, organ types and colours of the dog form, in TF_PRIORITY order (src/goals.js). Template only.
 // Add `gender: "male" | "female" | {...}` or `steps: [...]` here to push the path somewhere specific (docs/BODY_SYSTEM.md "Goals", "Gender targets").
 FS.goal("dog", { template: "dog" });
+CUR_FILE = "content/goals/feral_cow.js";
+// TF goal "feral_cow": template only. No sources.
+FS.goal("feral_cow", { template: "feral_cow" });
+CUR_FILE = "content/goals/feral_skunk.js";
+// TF goal "feral_skunk": template only. No sources.
+FS.goal("feral_skunk", { template: "feral_skunk" });
 CUR_FILE = "content/goals/fox.js";
 // Fox is the base. Kitsune is the fox body plus the multi-tail part (content/parts/fox.js). Template only.
 FS.goal("fox", { template: "fox" });
@@ -2847,6 +2998,9 @@ FS.goal("horse", { template: "horse",
   steps: [
     { id: "mane", extra: true, chance: 0.4, fx: [{ k: "trait", id: "horse_mane" }] }
   ] });
+CUR_FILE = "content/goals/horse_taur.js";
+// TF goal "horse_taur": template only. No sources.
+FS.goal("horse_taur", { template: "horse_taur" });
 CUR_FILE = "content/goals/ice_bear.js";
 // TF goal "ice_bear": template only. The form already carries the large / fat bias.
 FS.goal("ice_bear", { template: "ice_bear" });
@@ -2861,6 +3015,13 @@ FS.goal("lion", { template: "lion",
   steps: [
     { id: "mane", extra: true, chance: 0.4, fx: [{ k: "trait", id: "lion_mane" }] }
   ] });
+CUR_FILE = "content/goals/monkey.js";
+// TF goals for monkey / feral monkey: templates only. No sources.
+FS.goal("monkey", { template: "monkey" });
+FS.goal("feral_monkey", { template: "feral_monkey" });
+CUR_FILE = "content/goals/naga.js";
+// TF goal "naga": template only.
+FS.goal("naga", { template: "naga" });
 CUR_FILE = "content/goals/panda.js";
 // TF goal "panda": template only. A Tsuzumi form (parts tagged tsuzumi).
 FS.goal("panda", { template: "panda" });
@@ -3005,6 +3166,15 @@ FS.card("Placeholder Grind", { tags: ["Lust"], fx: [{ k: "lust", n: 9 }, { k: "s
 FS.grant("lust_grind", { card: "Placeholder Grind", cond: { lustGte: 70 }, over: "Guard", src: "Lust" });
 FS.card("Placeholder Strain", { tags: ["Lust"], fx: [{ k: "selfLust", n: 4 }, { k: "block", n: 6 }], text: "[placeholder] Gain 4 lust. Gain 6 block." });
 FS.grant("blocked_strain", { card: "Placeholder Strain", cond: { blocked: "relieve" }, over: "Focus", src: "Locked" });
+
+// Feral plan: a small placeholder set of fight cards, granted while the body is feral (the fight-only grant table).
+// They replace baseline Strike / Guard for the fight; a form-tied mutation can also pick them off the feral lower-body parts.
+FS.card("Pounce", { tags: ["Physical"], fx: [{ k: "dmg", n: 10 }], text: "[placeholder] Deal 10 damage." });
+FS.card("Maul", { tags: ["Physical"], fx: [{ k: "dmg", n: 8 }], text: "[placeholder] Deal 8 damage." });
+FS.card("Buck", { tags: ["Physical"], fx: [{ k: "dmg", n: 12 }], text: "[placeholder] Deal 12 damage." });
+FS.grant("feral_pounce", { card: "Pounce", cond: { plan: "feral" }, over: "Strike", src: "Body" });
+FS.grant("feral_maul", { card: "Maul", cond: { plan: "feral" }, over: "Strike", src: "Body" });
+FS.grant("feral_buck", { card: "Buck", cond: { plan: "feral" }, over: "Guard", src: "Body" });
 CUR_FILE = "content/cards/lasting.js";
 // Cards that lasting effects and worn gear bring. Placeholder text and numbers.
 FS.card("Parry", { tags: ["Physical"], fx: [{ k: "block", n: 6 }, { k: "dmg", n: 3 }], text: "[placeholder] Gain 6 block. Deal 3 damage." });
@@ -3365,7 +3535,7 @@ FS.item("lace_corset", { name: "Lace Corset", text: "A tight, laced corset in bl
 CUR_FILE = "content/items/linen_skirt.js";
 // Plain clothes (the outfitter). No stat trade-off.
 FS.item("linen_skirt", { name: "Linen Skirt", text: "A plain linen skirt, mid-calf, cool and easy to move in.",
-    equip: { slot: "lower", wear: "You are wearing a plain linen skirt[if taur], hitched up around your animal half[/if][if tailed], with a slit cut for your [tail][/if]." } });
+    equip: { slot: "lower", skirt: true, wear: "You are wearing a plain linen skirt[if taur], hitched up around your animal half[/if][if naga], gathered around the top of your coils[/if][if feral], hitched as best it will go[/if][if tailed], with a slit cut for your [tail][/if]." } });
 CUR_FILE = "content/items/parrying_dagger.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
 FS.item("parrying_dagger", { name: "Parrying Dagger", text: "A long dagger with a swept guard, made for catching a blade rather than cutting with it. Light in the hand, but it won't hit hard.",
@@ -6106,7 +6276,7 @@ function whichIdx(list, which, notType) {
 function buildOf(c) { const b = c.body || {}, w = b.weight || 0, t = b.tone || 0;
   return (BUILD_RULES.find(r => (r.wGte == null || w >= r.wGte) && (r.wLt == null || w < r.wLt) && (r.tGte == null || t >= r.tGte) && (r.tLt == null || t < r.tLt)) || BUILD_RULES[BUILD_RULES.length - 1]).id; }
 const chestOf = c => CHEST_RULES.find(r => bustSize(c) <= r[0])[1];
-const rumpOf = c => (c.parts && PARTS.lowerBody[c.parts.lowerBody] && (PARTS.lowerBody[c.parts.lowerBody].tags || []).includes("taur") ? "taur" : "biped");
+const rumpOf = c => { const pl = typeof planOf === "function" ? planOf(c) : ((c.parts && PARTS.lowerBody[c.parts.lowerBody] && (PARTS.lowerBody[c.parts.lowerBody].tags || []).includes("taur")) ? "taur" : "biped"); return (pl === "naga" || pl === "feral" || pl === "taur") ? pl : "biped"; };
 // The id in a slot: stored parts, or the derived display part for torso / chest / ass.
 function partOf(c, slot) { if (slot === "torso") return buildOf(c); if (slot === "chest") return chestOf(c); if (slot === "ass") return rumpOf(c); return c.parts[slot]; }
 const fatBelly = c => Math.max(0, Math.round(((c.body.weight || 0) - 50) / 10));
@@ -6397,6 +6567,35 @@ function measurements(c) {
   rows.push(["Mouth / throat", `takes ${unitLen(holeCapAbs(c, "mouth"))} across`]);
   return rows;
 }
+// Lower-body plan (docs/BODY_SYSTEM.md "Body plans"): c.plan is an optional override (fx { k: "plan", to }, optional hours).
+// Else the lowerBody part's `plan`, else a legacy "taur" tag, else biped. Duration is optional and nothing else depends on it.
+function planExpire(c) { if (c && c.planUntil != null && state && state.clock >= c.planUntil) { delete c.plan; delete c.planUntil; } }
+function lowerPlan(c) {
+  const p = c && c.parts && PARTS.lowerBody && PARTS.lowerBody[c.parts.lowerBody];
+  if (p && p.plan && BODY_PLANS[p.plan]) return p.plan;
+  if (p && (p.tags || []).includes("taur")) return "taur";
+  return "biped";
+}
+function planOf(c) {
+  if (!c) return "biped";
+  planExpire(c);
+  return (c.plan && BODY_PLANS[c.plan]) ? c.plan : lowerPlan(c);
+}
+function planFlagsOf(c) {
+  const pl = planOf(c), p = c && c.parts && PARTS.lowerBody && PARTS.lowerBody[c.parts.lowerBody], s = new Set((BODY_PLANS[pl] && BODY_PLANS[pl].flags) || []);
+  ((p && p.planFlags) || []).forEach(f => s.add(f));
+  ((p && p.notPlanFlags) || []).forEach(f => s.delete(f));
+  return s;
+}
+const hasPlanFlag = (c, f) => { const s = planFlagsOf(c); return s.has(f) || (f === "noSit" && s.has("awkwardSit")) || (f === "awkwardSit" && s.has("noSit")); };
+const canUseHands = c => !hasPlanFlag(c, "noHands") || hasPlanFlag(c, "grip");   // feral monkey keeps grip: simple use and holding still work
+function setPlan(c, to, hours) {
+  if (!c || !BODY_PLANS[to]) return false;
+  c.plan = to;
+  if (hours) c.planUntil = (state && state.clock || 0) + hours; else delete c.planUntil;
+  if (c === (state && state.player)) gearSweep(c);
+  return true;
+}
 function derive(c) {
   const tags = new Set(), passives = [], cards = [], species = {};
   let heightMod = 0, hpMod = 0, nonhuman = 0;
@@ -6425,7 +6624,10 @@ function derive(c) {
   const height = c.height + heightMod;
   if (tags.has("taur") || height >= 195) tags.add("large");
   if (height < 155) tags.add("small");
+  const pl = planOf(c);
+  tags.add(pl); planFlagsOf(c).forEach(f => tags.add(f));
   if (tags.has("taur") && ((c.body.weight || 0) >= 50 || height >= 210)) tags.add("slow");   // a heavy taur body: local moves take time (a part may also carry the "slow" tag)
+  if (pl === "feral" && ((c.body.weight || 0) >= 50 || height >= 210)) tags.add("slow");   // a heavy feral body, same hook
   if (height < TINY_CM) tags.add("tiny");   // under 4'0": cannot reach things set at hip height for an average person (the Gloryhole)
   if (c.corruption >= 40) tags.add("corrupt");
   const b = c.body || {}, big = biggestCock(c), cl = big ? big.len : 0, bust = bustSize(c);
@@ -6441,7 +6643,7 @@ function derive(c) {
   });
   Object.keys(species).forEach(sp => { if (sp !== "human" && species[sp] >= ATTUNE_PARTS) passives.push({ id: "attuned_" + sp, source: "attunement", text: `Attuned to the ${SPECIES_LABEL[sp]}: your ${sp} transformation cards add double pressure.`, mods: {} }); });
   const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
-  return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus + LEVEL_HP * ((c.level || 1) - 1), bodyType: tags.has("taur") ? "taur" : "biped" };
+  return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus + LEVEL_HP * ((c.level || 1) - 1), bodyType: pl };
 }
 // Mental as a fight sees it: the working copy while a fight is on (the erosion is temporary), else the creature's own.
 function mentalOf(c) { const cb = state && state.combat; if (cb && cb.me && c === state.player) return cb.me.mental; if (cb && cb.enemy && c === cb.body) return cb.enemy.mental; return c.mental; }
@@ -6594,8 +6796,17 @@ function checkCond(k, c) {
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
-  if (k.flag && !(state.flags || {})[k.flag]) return false;
-  if (k.notFlag && arr(k.notFlag).some(f => (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
+  if (k.plan && planOf(c) !== k.plan) return false;   // { plan: "naga" }
+  if (k.planFlag && !arr(k.planFlag).every(f => hasPlanFlag(c, f))) return false;   // { planFlag: "noHands" }
+  if (k.understands) {   // { understands: "panda" }: true if you are not speaking that tongue, or the NPC lists it on understands
+    const lang = k.understands, speaking = mainSpecies(c) === lang;
+    if (speaking) { const n = k.npc || (typeof curScope === "function" && curScope().npc) || (state.talk && state.talk.npc); const d = n && typeof npcDef === "function" && npcDef(n); if (!(d && (d.understands || []).includes(lang))) return false; }
+  }
+  if (k.flag) {   // story flags, or a reserved plan-flag name (noPants, noHands, grip, ...)
+    if (PLAN_FLAG_SET.has(k.flag)) { if (!hasPlanFlag(c, k.flag)) return false; }
+    else if (!(state.flags || {})[k.flag]) return false;
+  }
+  if (k.notFlag && arr(k.notFlag).some(f => PLAN_FLAG_SET.has(f) ? hasPlanFlag(c, f) : (state.flags || {})[f])) return false;   // notFlag: one flag or a list (none of them set)
   if (k.enemyLustGte != null && !(state.combat && state.combat.enemy && state.combat.enemy.lust >= k.enemyLustGte)) return false;
   if (k.mainSpecies && !arr(k.mainSpecies).includes(mainSpecies(c))) return false;   // the species most of the body is (speech voices)
   if (k.shipReported != null && !!(state.shipRecoverAt) !== !!k.shipReported) return false;   // the stolen ship is reported (the Crown is bringing it in)
@@ -6896,6 +7107,7 @@ function advance(h) {
   if (dayNow() !== day0) deckDaily(state.player);   // the daily roll: held forms work on the deck a little
   const p = state.player, lust0 = p.lust; let gain = 0;
   swellTick(p, h);   // balls with a swell trait grow by the hour
+  planExpire(p);   // an optional timed plan fx runs out
   { const b = p.body, A = p.organs.anus; while (A.loose > ANAL_LIMITS[0] && state.clock - (A.t || 0) >= ANAL_RECOVER_H) { A.loose--; A.t = (A.t || 0) + ANAL_RECOVER_H; }
     while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
@@ -7079,15 +7291,23 @@ const gearStat = (c, s) => wornGear(c).reduce((v, g) => v + (((ITEMS[g.id].equip
 function blockedBy(c, act) { const s = wearSources(c).find(x => (x.def.blocks || []).includes(act)); return s ? s.name : null; }
 // ---- fit: gear may not fit a taur, a giant, a tiny body; a TF can break the fit
 function gearFitWhy(c, E) {
-  const F = E && E.fit; if (!F) return null; const t = derive(c).tags, z = SIZE_IDX[sizeOf(c).id];
-  const bad = (F.tag && [].concat(F.tag).some(x => !t.has(x))) || (F.notTag && [].concat(F.notTag).some(x => t.has(x))) || (F.sizeMin && z < SIZE_IDX[F.sizeMin]) || (F.sizeMax && z > SIZE_IDX[F.sizeMax]);
-  return bad ? (F.why || US.gearNoFit) : null;
+  if (!E) return null;
+  const F = E.fit || {}, t = derive(c).tags, z = SIZE_IDX[sizeOf(c).id], flags = planFlagsOf(c);
+  const bad = (F.tag && [].concat(F.tag).some(x => !t.has(x))) || (F.notTag && [].concat(F.notTag).some(x => t.has(x)))
+    || (F.flag && [].concat(F.flag).some(x => !flags.has(x))) || (F.notFlag && [].concat(F.notFlag).some(x => flags.has(x)))
+    || (F.sizeMin && z < SIZE_IDX[F.sizeMin]) || (F.sizeMax && z > SIZE_IDX[F.sizeMax]);
+  if (bad) return F.why || US.gearNoFit;
+  // Default: noPants bodies cannot wear lower / under clothes unless the item is a skirt or wrap, or opts in with fit.allowFlag: "noPants".
+  if (hasPlanFlag(c, "noPants") && (E.slot === "lower" || E.slot === "under") && !E.skirt && !E.wrap && !([].concat((F.allowFlag) || []).includes("noPants")))
+    return US.gearNoPants;
+  if (hasPlanFlag(c, "noBoots") && E.boots) return US.gearNoBoots;
+  return null;
 }
 function curseLockOf(c, g) { const K = ITEMS[g.id].equip.cursed; return K && !checkCond(K.release || {}, c) ? K : null; }
 function gearSweep(c) {   // after the body changed: what no longer fits comes off (or bursts)
   if (!c || state.mode === "combat") return;
   wornGear(c).forEach(g => { const E = ITEMS[g.id].equip, why = E.cursed ? null : gearFitWhy(c, E); if (!why) return;
-    if (E.fit.burst) { c.gear = c.gear.filter(x => x !== g); if (g.u) c.deck = c.deck.map(i => i.item === g.u ? mkInst(i.was || "Strike", "Baseline") : i); log(`*${prose(E.fit.burstText || US.gearBursts(ITEMS[g.id].name))}*`); }
+    if (E.fit && E.fit.burst) { c.gear = c.gear.filter(x => x !== g); if (g.u) c.deck = c.deck.map(i => i.item === g.u ? mkInst(i.was || "Strike", "Baseline") : i); log(`*${prose(E.fit.burstText || US.gearBursts(ITEMS[g.id].name))}*`); }
     else { unequipGear(c, g.u); log(`*${prose(US.gearSlips(ITEMS[g.id].name))}*`); } if (c === state.player) c.deckSeen = deckIds(c); });
 }
 // ---- fx a lasting effect applies to the body
@@ -7337,6 +7557,8 @@ function condTrue(name, c, first, th) {
       if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
       return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
     if (p[0] === "wants") return npcWants(p.length >= 2 ? p[1] : curScope().npc);   // [if wants] / [if wants:<npc>]: that NPC is into you (npc field attracted)
+    if (p[0] === "plan" && p.length >= 2) return planOf(c) === last;   // [if plan:naga]
+    if (p[0] === "planflag" && p.length >= 2) return hasPlanFlag(c, last);   // [if planflag:noHands]
     if (p[0] === "flag" && p.length >= 3) return !!state && String(state.flags[p[1]]) === p[2];   // [if flag:<flag>:<value>] (e.g. flag:retriever_gave:cock)
     if (p[0] === "flag" && p.length >= 2) return !!(state && state.flags[last]);   // [if flag:<flag>] (e.g. tam_funded, tam_gift)
     if (p[0] === "wanted") return isWanted(p.length >= 2 ? last : "crown");   // [if wanted] / [if wanted:<faction>]: a bounty on this body, and you still match the poster
@@ -7361,7 +7583,7 @@ function condTrue(name, c, first, th) {
   if (["morning", "afternoon", "evening", "night"].includes(name)) return todNow() === name;
   return hasTag(c, name);
 }
-const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
+const SCALED_SPECIES = ["reptile", "dragon", "kobold", "naga"];
 // The species most of this body is (the highest-weighted species in derive(); "human" when nothing else is).
 function mainSpecies(c) { const d = derive(c), keys = Object.keys(d.species || {}).sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1)); return d.nonhuman && keys.length ? keys[0] : (keys[0] || "human"); }
 // Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
@@ -7371,9 +7593,11 @@ const proseRand = () => Math.random();
 const SLOT_TAG = { face: "head", covering: "covering", hands: "arms", hand: "arms", legs: "lowerBody", foot: "lowerBody", feet: "lowerBody", tail: "tail", wings: "wings", horns: "horns", chest: "chest", ass: "ass" };
 const singularNoun = n => /hooves$/.test(n) ? n.replace(/hooves$/, "hoof") : n === "feet" ? "foot" : n.replace(/s$/, "");
 function flagsOf(slot, id) { const d = PARTS[slot] && PARTS[slot][id]; return d ? [...new Set([].concat(d.flags || [], PART_FLAGS[slot + ":" + id] || []))] : []; }
-function feetNoun(c) {   // plural: the lowerBody part's own `feet`, else from its flags, else "feet"
+function feetNoun(c) {   // plural: the lowerBody part's own `feet`, else from its flags, else "feet" (naga / slither: "coils", so [feet] never breaks)
   const id = partOf(c, "lowerBody"), lp = PARTS.lowerBody[id] || {}, f = flagsOf("lowerBody", id);
-  return lp.feet || (f.includes("hoofed") ? "hooves" : f.includes("taloned") ? "talons" : f.includes("pawed") ? "paws" : "feet");
+  if (lp.feet) return lp.feet;
+  if ((typeof hasPlanFlag === "function" && hasPlanFlag(c, "slither")) || (typeof planOf === "function" && planOf(c) === "naga")) return "coils";
+  return f.includes("hoofed") ? "hooves" : f.includes("taloned") ? "talons" : f.includes("pawed") ? "paws" : "feet";
 }
 const handNoun = c => { const p = PARTS.arms[partOf(c, "arms")] || {}; return p.hand || singularNoun(p.noun || "hands"); };
 const footNoun = c => { const p = PARTS.lowerBody[partOf(c, "lowerBody")] || {}; return p.foot || singularNoun(feetNoun(c)); };
@@ -7742,7 +7966,7 @@ const itemUsable = id => !!(ITEMS[id] && ITEMS[id].use);
 function useItem(id) {   // from the pack, outside combat only: applies its `use` effects and uses one up
   const p = state.player, it = ITEMS[id];
   if (state.mode !== "explore" || !itemUsable(id) || !(p.items[id] > 0)) return false;
-  p.items[id]--; log(`*You use the ${it.name}.*`); applyFx(it.use, "choice"); return true;
+  p.items[id]--; log(`*${canUseHands(p) ? "You use the " + it.name + "." : prose(US.mouthUse(it.name))}*`); applyFx(it.use, "choice"); return true;
 }
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these)
@@ -8566,7 +8790,9 @@ function stripOne(c, slot, text) {
 }
 function equipWhy(c, g) {
   if (state.mode === "combat") return US.notNow;
-  { const E = ITEMS[g.id].equip, fw = !g.on && gearFitWhy(c, E); if (fw) return fw;   // does not fit this body (src/wear.js)
+  { const E = ITEMS[g.id].equip;
+    if (!g.on && !canUseHands(c) && !E.wear) return US.noHandsWear;   // a held tool or weapon: mouth-carry is for simple pack use, not wielding; feral grants are the fight alternative
+    const fw = !g.on && gearFitWhy(c, E); if (fw) return fw;   // does not fit this body (src/wear.js)
     if (!g.on && E.wear) { const s = clothSlotFor(c, g), held = wornClothes(c).find(x => x !== g && x.slot === s && curseLockOf(c, x)); if (held) return US.slotHeld(ITEMS[held.id].name); } }
   if (g.on || !g.card) return null;
   return c.deck.some(x => !x.item && !x.from && x.src === "Baseline" && (x.id === "Strike" || x.id === "Guard")) ? null : US.noFreeSlot;
@@ -8835,6 +9061,8 @@ function applyFx(list, src) {
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
         startCombat(f.enemy, { hunt: !!f.hunt, lead: true, noFlee: !!f.unfleeable }); break;
+      case "plan":
+        setPlan(p, f.to, f.hours || f.for || f.duration); break;   // { k: "plan", to: "feral"|"biped"|"taur"|"naga", hours? }: a normal TF fx; optional duration, nothing depends on it
     }
   });
 }
@@ -8973,6 +9201,20 @@ function speechRule(rule, s) {
     return hr.replace(/[.!?]?$/, m => (m || ".") + (lineRand(s, 9) < 0.3 + sc * 0.3 ? " Har." : "")); }
   if (rule === "feral") { const N = voiceOf(mainSpecies(state.player), "speech");
     return mapWords((w, i) => (lineRand(s, i) < sc * 0.6 ? N[Math.floor(lineRand(w, i) * N.length)] : w)); }
+  if (rule === "panda") {   // unreadable but short and soft: a handful of even syllables, punctuation kept
+    const SYL = ["mur", "nah", "ruff", "hmn", "aan", "guh", "mrr"];
+    const bits = s.split(/(\s+)/), out = [], keep = 5;
+    let n = 0;
+    bits.forEach((w, i) => {
+      if (/^\s*$/.test(w) || /^\[/.test(w)) { out.push(w); return; }
+      if (n >= keep) return;
+      const m = w.match(/^([A-Za-z']+)(.*)$/);
+      if (!m) { out.push(w); return; }
+      const syl = SYL[Math.floor(lineRand(s, i + 3) * SYL.length)];
+      const body = /^[A-Z]/.test(m[1]) ? syl.charAt(0).toUpperCase() + syl.slice(1) : syl;
+      out.push(body + (m[2] || "")); n++;
+    });
+    return out.join("").trim(); }
   return s;
 }
 // ---------------------------------------------------------------- src/world.js: islands, areas, the event hand, the ship, travel, relief
@@ -9148,12 +9390,14 @@ function areaOptions() {
   if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area && isFound(state.loc, a)).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
   const cur = I.areas[state.area], L = cur.links || {}, M = cur.linkMeta || {}, hid = a => !!(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a));
   const own = Object.keys(L).filter(a => I.areas[a] && isFound(state.loc, a) && !hid(a)).map(a => { const trek = !!M[a];
-    return { id: a, name: I.areas[a].name, h: trek ? (L[a] != null ? L[a] : TREK.h) : moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]), trek }; });
+    return { id: a, name: I.areas[a].name, h: trek ? trekHours(L[a]) : moveHours(L[a]), why: areaLock(a) || climbWhy(M[a]), danger: dangerText(I.areas[a]), trek }; });
   return own.concat(directTargets().filter(t => !own.some(o => o.id === t.id) && !hid(t.id)).map(t => { const fee = t.air ? airFee(t.id) : 0;
     return { id: t.id, name: I.areas[t.id].name, h: t.h, why: areaLock(t.id) || (fee > state.player.coin ? `You need ${fee} coin.` : null), danger: dangerText(I.areas[t.id]), direct: true, air: !!t.air, trek: !!t.trek }; }));   // links, then found landmarks (from a landmark: the dock and hubs), then air routes
 }
 // Local moves cost nothing unless the link sets hours; a "slow" body (heavy taur, or a part tagged slow) takes the link's hours or 1.
 const moveHours = set => (set != null ? set : hasTag(state.player, "slow") ? 1 : 0);
+const trekHours = set => { let h = set != null ? set : TREK.h; if (hasPlanFlag(state.player, "quadruped") && !hasTag(state.player, "slow")) h = Math.max(1, h - 1); return h; };   // a quadruped that is not slow covers a trek a little faster
+const climbWhy = meta => (meta && meta.climb && hasPlanFlag(state.player, "noClimb") ? prose(US.noClimb) : null);
 const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; return L && !checkCond(L.cond) ? prose(L.why || "You cannot go there yet.") : null; };
 // Only places where random encounters can actually happen are marked (an ambush list with a chance above 0); safe and rough get no label.
 // danger: a level word ("safe" | "rough" | "dangerous") or { base, when: [{ cond, level }] } (the last matching `when` wins): the level sets the encounter chance unless the ambush gives its own.
@@ -9535,7 +9779,8 @@ const UI_STRINGS = {
   posterLine: (n, close) => `WANTED by the Crown Maritime Company: ${n} coin. ${close ? "The likeness is close enough to worry you." : "The likeness doesn't look much like you at all."}`, aroundH: "Around", elsewhere: (n, a) => `${n} (${a})`,
   sailDirect: (n, h) => `Sail to ${n} (${h}h)`,
   seaWave: "\u2248", seaBand: "Sea",
-  noRelieveWorn: w => `(placeholder) The ${w} won't let you.`, gearNoFit: "(placeholder) It doesn't fit your body.", gearBursts: n => `(placeholder) Your ${n} gives way at the seams and falls off in pieces.`,
+  noRelieveWorn: w => `(placeholder) The ${w} won't let you.`, gearNoFit: "(placeholder) It doesn't fit your body.", gearNoPants: "(placeholder) Those won't stay on a body like yours.", gearNoBoots: "(placeholder) You have nothing to pull boots onto.",
+  noHandsWear: "(placeholder) You have no hands to hold that.", mouthUse: n => `(placeholder) You take the ${n} in your mouth and manage it that way.`, noClimb: "(placeholder) You can't climb that with a body like yours.", gearBursts: n => `(placeholder) Your ${n} gives way at the seams and falls off in pieces.`,
   gearSlips: n => `(placeholder) Your ${n} no longer fits and slips off.`, cursedHeld: n => `(placeholder) The ${n} will not come off. Something is holding it on.`, slotHeld: n => `The ${n} is stuck there.`,
   curseEnds: id => `(placeholder) ${id} fades.`,
   colorNow: (what, v) => `The colour of your ${what === "fur" ? "coat" : what} shifts, and when it settles ${what === "eyes" ? "they are" : "it is"} ${v}.`,

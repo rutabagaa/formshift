@@ -171,12 +171,14 @@ function areaOptions() {
   if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area && isFound(state.loc, a)).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
   const cur = I.areas[state.area], L = cur.links || {}, M = cur.linkMeta || {}, hid = a => !!(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a));
   const own = Object.keys(L).filter(a => I.areas[a] && isFound(state.loc, a) && !hid(a)).map(a => { const trek = !!M[a];
-    return { id: a, name: I.areas[a].name, h: trek ? (L[a] != null ? L[a] : TREK.h) : moveHours(L[a]), why: areaLock(a), danger: dangerText(I.areas[a]), trek }; });
+    return { id: a, name: I.areas[a].name, h: trek ? trekHours(L[a]) : moveHours(L[a]), why: areaLock(a) || climbWhy(M[a]), danger: dangerText(I.areas[a]), trek }; });
   return own.concat(directTargets().filter(t => !own.some(o => o.id === t.id) && !hid(t.id)).map(t => { const fee = t.air ? airFee(t.id) : 0;
     return { id: t.id, name: I.areas[t.id].name, h: t.h, why: areaLock(t.id) || (fee > state.player.coin ? `You need ${fee} coin.` : null), danger: dangerText(I.areas[t.id]), direct: true, air: !!t.air, trek: !!t.trek }; }));   // links, then found landmarks (from a landmark: the dock and hubs), then air routes
 }
 // Local moves cost nothing unless the link sets hours; a "slow" body (heavy taur, or a part tagged slow) takes the link's hours or 1.
 const moveHours = set => (set != null ? set : hasTag(state.player, "slow") ? 1 : 0);
+const trekHours = set => { let h = set != null ? set : TREK.h; if (hasPlanFlag(state.player, "quadruped") && !hasTag(state.player, "slow")) h = Math.max(1, h - 1); return h; };   // a quadruped that is not slow covers a trek a little faster
+const climbWhy = meta => (meta && meta.climb && hasPlanFlag(state.player, "noClimb") ? prose(US.noClimb) : null);
 const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; return L && !checkCond(L.cond) ? prose(L.why || "You cannot go there yet.") : null; };
 // Only places where random encounters can actually happen are marked (an ambush list with a chance above 0); safe and rough get no label.
 // danger: a level word ("safe" | "rough" | "dangerous") or { base, when: [{ cond, level }] } (the last matching `when` wins): the level sets the encounter chance unless the ambush gives its own.

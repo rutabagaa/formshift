@@ -51,6 +51,8 @@ function condTrue(name, c, first, th) {
       if (p[0] === "likes") return tagsMatch(d.likes).length > 0; if (p[0] === "dislikes") return tagsMatch(d.dislikes).length > 0;
       return !!npcRec(n)[p[0] === "formchanged" ? "formChanged" : "prejFirst"]; }
     if (p[0] === "wants") return npcWants(p.length >= 2 ? p[1] : curScope().npc);   // [if wants] / [if wants:<npc>]: that NPC is into you (npc field attracted)
+    if (p[0] === "plan" && p.length >= 2) return planOf(c) === last;   // [if plan:naga]
+    if (p[0] === "planflag" && p.length >= 2) return hasPlanFlag(c, last);   // [if planflag:noHands]
     if (p[0] === "flag" && p.length >= 3) return !!state && String(state.flags[p[1]]) === p[2];   // [if flag:<flag>:<value>] (e.g. flag:retriever_gave:cock)
     if (p[0] === "flag" && p.length >= 2) return !!(state && state.flags[last]);   // [if flag:<flag>] (e.g. tam_funded, tam_gift)
     if (p[0] === "wanted") return isWanted(p.length >= 2 ? last : "crown");   // [if wanted] / [if wanted:<faction>]: a bounty on this body, and you still match the poster
@@ -75,7 +77,7 @@ function condTrue(name, c, first, th) {
   if (["morning", "afternoon", "evening", "night"].includes(name)) return todNow() === name;
   return hasTag(c, name);
 }
-const SCALED_SPECIES = ["reptile", "dragon", "kobold"];
+const SCALED_SPECIES = ["reptile", "dragon", "kobold", "naga"];
 // The species most of this body is (the highest-weighted species in derive(); "human" when nothing else is).
 function mainSpecies(c) { const d = derive(c), keys = Object.keys(d.species || {}).sort((a, b) => d.species[b] - d.species[a] || (a < b ? -1 : 1)); return d.nonhuman && keys.length ? keys[0] : (keys[0] || "human"); }
 // Cosmetic randomness for [pick]: deliberately NOT the seeded game RNG, so picking words never desyncs seeded combat or saves.
@@ -85,9 +87,11 @@ const proseRand = () => Math.random();
 const SLOT_TAG = { face: "head", covering: "covering", hands: "arms", hand: "arms", legs: "lowerBody", foot: "lowerBody", feet: "lowerBody", tail: "tail", wings: "wings", horns: "horns", chest: "chest", ass: "ass" };
 const singularNoun = n => /hooves$/.test(n) ? n.replace(/hooves$/, "hoof") : n === "feet" ? "foot" : n.replace(/s$/, "");
 function flagsOf(slot, id) { const d = PARTS[slot] && PARTS[slot][id]; return d ? [...new Set([].concat(d.flags || [], PART_FLAGS[slot + ":" + id] || []))] : []; }
-function feetNoun(c) {   // plural: the lowerBody part's own `feet`, else from its flags, else "feet"
+function feetNoun(c) {   // plural: the lowerBody part's own `feet`, else from its flags, else "feet" (naga / slither: "coils", so [feet] never breaks)
   const id = partOf(c, "lowerBody"), lp = PARTS.lowerBody[id] || {}, f = flagsOf("lowerBody", id);
-  return lp.feet || (f.includes("hoofed") ? "hooves" : f.includes("taloned") ? "talons" : f.includes("pawed") ? "paws" : "feet");
+  if (lp.feet) return lp.feet;
+  if ((typeof hasPlanFlag === "function" && hasPlanFlag(c, "slither")) || (typeof planOf === "function" && planOf(c) === "naga")) return "coils";
+  return f.includes("hoofed") ? "hooves" : f.includes("taloned") ? "talons" : f.includes("pawed") ? "paws" : "feet";
 }
 const handNoun = c => { const p = PARTS.arms[partOf(c, "arms")] || {}; return p.hand || singularNoun(p.noun || "hands"); };
 const footNoun = c => { const p = PARTS.lowerBody[partOf(c, "lowerBody")] || {}; return p.foot || singularNoun(feetNoun(c)); };

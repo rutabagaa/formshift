@@ -26,3 +26,5 @@ FS.voice("ice_bear", { speech: ["*chuff*", "*grr*"], climax: ["[placeholder] chu
 FS.voice("cat", { speech: ["*mrrp*", "*prrt*"], climax: ["[placeholder] purr", "[placeholder] mew", "[placeholder] yowl"] });
 FS.voice("skunk", { speech: ["*chitter*", "*huff*"], climax: ["[placeholder] chitter", "[placeholder] huff", "[placeholder] squeak"] });
 FS.voice("panda", { speech: ["*huff*", "*chuff*"], climax: ["[placeholder] huff", "[placeholder] chuff", "[placeholder] groan"] });
+FS.voice("naga", { speech: ["*hss*", "*ss*"], climax: ["[placeholder] hiss", "[placeholder] sigh", "[placeholder] groan"] });
+FS.voice("monkey", { speech: ["*ook*", "*chirp*"], climax: ["[placeholder] ook", "[placeholder] pant", "[placeholder] shriek"] });
