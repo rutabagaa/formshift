@@ -111,6 +111,7 @@ function drawHand() {
 function curHand() {
   if (!state || state.mode !== "explore") return null;
   if (sentenceDone()) return curHand();
+  if (state.pregDue && state.pregDue.length && firePregDue()) return curHand();   // a pregnancy ran its course (placeholder scene preg_birth / preg_lay)
   if (state.voyage) {
     if (state.voyage.stage >= 1) { finishVoyage(); return curHand(); }
     if (!state.hand) drawHand(); return state.hand;
@@ -207,7 +208,7 @@ function serviceActions() {
   if (state.area === I.dock) { out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });
     if (!state.flags.ship_stolen) seaOptions().forEach(t => out.push({ kind: "voy", dest: t.dest, text: US.sailDirect(t.name, t.h), h: 0, why: t.why }));   // one click: cast off straight from the dock
     if (state.flags.ship_stolen || leaveLock()) charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
-  thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
+  thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.label ? (th.named ? `Confront ${th.wearsName}, ${th.label} in your old body` : `Confront ${th.label}, wearing your old body`) : th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
 function doService(i) {
@@ -401,9 +402,7 @@ const stocksEndStint = () => { if (state.stocks) state.stocks.done = true; };   
 // they walk off in your body (with your bounty) as a thief you can hunt later. Hook flags: stocks_swapped_<npc>, <npc>_has_your_body.
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
-  // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
-  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = D.deck ? D.deck.map(id => ["Strike", "Guard", "Focus"].includes(id) ? mkInst(id, "Baseline") : mkInst(id, "Signature", { sig: true })) : foeDeck(ENEMIES[D.enemy], rec);
-  if (D.deck) rec.sigPool = (D.mutPool || D.deck).filter(id => !["Strike", "Guard", "Focus"].includes(id));   // mutations prefer the body's own cards rec.hp = derive(rec).maxHp;
+  const rec = npcBodyRec(id);   // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
   const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;

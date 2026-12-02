@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------- scenes & effects
 function sceneDef(id, v) {
-  const base = SCENES[id]; let s = Object.assign({}, base);
+  const base = SCENES[id]; let s = Object.assign({ _id: id }, base);
   if (base.variants && v != null && v >= 0) Object.assign(s, base.variants[v]);
   return s;
 }
@@ -51,8 +51,16 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     out.push({ text: `Cleanse ${inst.id} (${cost} coin)`, cond: lk ? { anyOf: [] } : { coinGte: cost }, why: lk ? `The ${lk} holds it.` : `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "cleanseCard", u: inst.u }] }); });
   if (s.gen === "gearSkills") (state.player.gear || []).forEach(g => { const P = ITEMS[g.id].equip.pool || [], cost = GEAR_SKILL_COST;
     P.filter(sk => sk !== g.skill).forEach(sk => out.push({ text: `${ITEMS[g.id].name}: ${sk} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "gearSkill", u: g.u, skill: sk }] })); });
-  return out.concat(s.choices || []);
+  return out.concat(withExtraChoices(s));
 }
+// FS.sceneChoice additions: before the last bare "leave" choice (no cond / fx / next), else after the static ones. `s` comes from sceneDef (s._id).
+function withExtraChoices(s) {
+  const base = (s.choices || []).slice(), X = s._id && SCENE_CHOICES[s._id];
+  if (!X || !X.length) return base;
+  const last = base[base.length - 1], bare = last && !last.cond && !last.fx && !last.next && !last.gates;
+  return bare ? base.slice(0, -1).concat(X, [last]) : base.concat(X);
+}
+const extraChoicesShown = sceneId => (SCENE_CHOICES[sceneId] || []).some(ch => choiceShown(ch) && choiceGate(ch).ok);   // cond: { extraChoices: sceneId }
 function chooseScene(i) {
   if (state.mode !== "scene" || !state.scene) return false;
   const sc = sceneScope(state.scene.id); if (sc) SCOPE = sc;
@@ -211,8 +219,11 @@ function applyFx(list, src) {
       case "organ": organFx(p, f); break;   // { k: "organ", op: add | remove | type, what: cock | pussy | balls | breasts, type, which, ... } (src/anatomy.js)
       case "cowgirl": cowgirlTf(p, f.n || 1); break;   // LEGACY alias of { k: "tf", form: "cowgirl", n } (the cowgirl goal, content/goals/cowgirl.js; src/goals.js)
       case "tfPart": transformPart(p, f.slot, f.id); break;
-      case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
-      case "swapBack": doSwapBack(f.scenario); break;
+      case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named, npc: f.npc, scenario: f.scenario }); break;   // { k:"swap", npc, scenario, named } an NPC's body (stocksSwap style); { by } an imp-style foe
+      case "nights": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; if (f.to != null) r.n = f.to; else r.n += f.add == null ? 1 : f.add; break; }   // { k:"nights", id, add (default 1) | to }
+      case "nightsRoll": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; r.goal = f.min + randInt(f.max - f.min + 1); break; }   // { k:"nightsRoll", id, min, max }: a hidden goal, read by cond { nightsDone: id }
+      case "pregnant": { const th = f.scenario ? state.thieves[f.scenario] : null; if (f.scenario && !th) break; setPregnant(th ? th.rec : state.player, f.kind, f.by, f.hours); break; }   // { k:"pregnant", kind: "live"|"eggs"|"none", by, scenario? }: the body you wear now (or that thief's)
+      case "swapBack": doSwapBack(f.scenario, f.text); break;
       case "moveTo": moveTo(f.loc); break;
       case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll
       case "rename": { const pool = (f.names || []).filter(n => n !== p.name), n = pool.length ? pool[randInt(pool.length)] : null;   // the original name stays in state.identity.orig

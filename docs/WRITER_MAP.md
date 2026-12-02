@@ -93,6 +93,18 @@ Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constan
 
 `[feet]` on a naga must stay as the tag (it prints "coils"). Do not write "feet" or "hooves" into naga or feral-cow lines; use `[feet]` / `[foot]`. Feral-cow and feral-skunk relieve should not assume free hands.
 
+## NPC swaps, night counters, pregnancy (engine hooks; Writer wires the drafts)
+
+| Syntax | What |
+|---|---|
+| `{ k: "swap", npc, scenario: "en_gift" \| "merrin_trick" \| "kind_wreck", named: true }` | Swap into that NPC's body; names do not swap. Use `[truename]` for your own name, `[name]` is the NPC's, `[thief]` your old name, `[thiefreal]` the NPC's |
+| `{ k: "swapBack", scenario, text? }` | Swap back, optional prose line |
+| `{ k: "nights", id, add }`, `{ k: "nightsRoll", id, min, max }`; conds `{ nights: { id, gte } }`, `{ nightsDone: id }` | Night counter (hidden roll for En 3 to 5) |
+| `FS.sceneChoice("svc_uncurse", { text, cond: { coinGte: 120, thief: "en_gift" }, why, fx, next: "svc_en_cleanse" })` | En's cleanse option (add it when `svc_en_cleanse` exists; the healer already shows the curse menu while it is available) |
+| `{ k: "pregnant", kind: "live" \| "eggs" \| "none", by }`; conds `{ pregnant: true }`, `{ eggs: true }`; prose `[if pregnant]`, `[if eggs]`, `[belly]` | Pregnancy on the body you wear (do it after the swap for Rhess) |
+| PLACEHOLDER events `preg_birth`, `preg_lay` (`content/scenes/pregnancy.js`) | Writer fills; flags `preg_kind`, `preg_by` |
+| `PREGNANCY` stage `belly` / `look` / `log` strings (`src/constants.js`) | Placeholder prose per stage |
+
 ## Writer work queue (open and deferred), ranked
 
 1. **Relieve lint (120 hits).** `node scripts/lint_relieve.js` — rewrite species relieve / climax lines (and the shared extras in `src/constants.js`) so body parts are only tags / `[if]`. Flavour comes from the dominant species; use `[sound]`, `[hand]`, `[foot]`. Highest counts: human, demon, rat, then the rest of `content/parts/*.js`.
@@ -109,6 +121,8 @@ Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constan
 12. **Everything else marked placeholder.** 725 hits across 187 content/src files (run `rg -c -i placeholder content src` to refresh). By folder: parts 187, cards 72, src 62, enemies 58, islands 46, zones 44, events (stangus 32, scalefall 31, tsuzumi 29), sea events 24, creation 22, curses 21, scenes 20, plus dialogue, games, NPCs, items, sentence events, lore. Files with the most: `content/cards/species.js` (29), `src/strings.js` (28), `content/parts/{dog,horse}.js` (24), `content/creation/presets.js` (22), `content/parts/{lion,tanuki,walrus,demon,eel,pig,seal}.js`, `src/constants.js` (16), `content/cards/{form_tf,sea_tf}.js`. Many events have a single `[placeholder: ...]` body. Docs mentioning the word are not a writing queue.
 
 ## Engine-deferred (Dev-owned, not Writer)
+
+- Pregnancy extras: offspring, fertility / virility stats, birth counts, belly size from a stage, NPC pregnancy reactions.
 
 Stuck cards; lean mutations; next-hand overwrite (`docs/COMBAT.md`). Relieve extras dedupe (shared `RELIEVE.extras` can repeat a beat already in a species line; leave as-is for now).
 - Random TF fx (`{ k: "tf", form: "random" }`, or random `tfPart` / `organ`); `p_orgy_mess` builds its own pool for now.

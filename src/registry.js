@@ -113,6 +113,10 @@ FS.finish = () => {
 // FS.createOpt(kind, id, def): a character-creation option (kind: sex | background | prompt); see content/creation/presets.js.
 FS.createOpt = (kind, id, def) => { if (!CREATE[kind]) throw new Error(`content: createOpt "${id}" has unknown kind "${kind}" (${CUR_FILE}); kinds are ${Object.keys(CREATE).join(", ")}`); return reg("createOpt " + kind, CREATE[kind], id, def); };
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
+// FS.sceneChoice(sceneId, choice): add a conditional option to an existing scene (a service, a menu) from any file. `choice` is a normal choice ({ text, cond, ifUnmet, why, fx, next }).
+// It is listed before the scene's last unconditional "leave" choice (no cond / fx / next), else at the end. Used by allChoices (src/scenes.js); scene must exist at lint time.
+const SCENE_CHOICES = {};
+FS.sceneChoice = (sceneId, choice) => { (SCENE_CHOICES[sceneId] = SCENE_CHOICES[sceneId] || []).push(choice); return choice; };
 FS.island = (id, def) => reg("island", ISLANDS, id, Object.assign({ areas: {} }, def));   // areas: inline (old flat style) or none, with the zones in content/zones/
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
 FS.scene = (id, def) => reg("scene", SCENES, id, def);

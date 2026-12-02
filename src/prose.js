@@ -154,6 +154,7 @@ function bodyWords(c) {
     ballcount: ballsOf(c) ? countWord(ballsOf(c).count || 2) : "", balls: ballsOf(c) ? `${adjFor("ball", ballOf(c))} balls` : "",
     cock: cn, cocks: cocksList(c), cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
     sex: k ? (organDef("cock", k.type) || {}).noun || "cock" : P ? (organDef("pussy", P.type) || {}).noun || "pussy" : "groin" };
+  w.belly = (pregStage(c) || {}).belly || "";   // [belly]: the pregnancy stage's belly phrase (PREGNANCY in constants.js); empty when not pregnant
   w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.vdepth = w.depthadj;
   COLOR_KEYS.forEach(x => { w[x.replace(/s$/, "") + "color"] = colorOf(c, x); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
   return w;
@@ -236,6 +237,7 @@ function describeBody(c) {
   paras.push(r(P("chest").desc + (rowsOf(c).length > 1 ? " " + US.lookRows : "")));
   { const L = wearSources(c).map(s => s.def.look).filter(Boolean); if (L.length) paras.push(r(L.join(" "))); }   // lasting effects and worn gear that show (curse / equip `look`)
   if (bellyOf(c) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r((bellyOf(c) >= 3 ? US.lookBelly : "") + (d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? US.lookUsed : "")).trim());
+  { const st = pregStage(c); if (st && st.look) paras.push(r(st.look)); }   // the pregnancy stage's Look line
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   // genitals: the primary cock's type desc, a line for any more cocks, the pussy's type desc; nothing at all reads as smooth
   const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {}, ck = k && organDef("cock", k.type);

@@ -136,6 +136,7 @@ function derive(c) {
   const height = c.height + heightMod;
   if (tags.has("taur") || height >= 195) tags.add("large");
   if (height < 155) tags.add("small");
+  if (c.preg && PREGNANCY[c.preg.kind]) { tags.add("pregnant"); tags.add(c.preg.kind === "eggs" ? "eggs" : "live_preg"); }   // [if pregnant] (either kind) [if eggs]
   const pl = planOf(c);
   tags.add(pl); planFlagsOf(c).forEach(f => tags.add(f));
   if (tags.has("taur") && ((c.body.weight || 0) >= 50 || height >= 210)) tags.add("slow");   // a heavy taur body: local moves take time (a part may also carry the "slow" tag)
@@ -308,6 +309,12 @@ function checkCond(k, c) {
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
+  if (k.pregnant != null) { const pr = c.preg && PREGNANCY[c.preg.kind] ? c.preg : null, w = k.pregnant; if (!(w === true ? !!pr : w === false ? !pr : !!pr && pr.kind === w)) return false; }   // { pregnant: true } any kind; "eggs" / "live" a kind; false: not
+  if (k.eggs != null && !!(c.preg && c.preg.kind === "eggs") !== !!k.eggs) return false;   // { eggs: true }
+  if (k.nights) { const n = ((state.nights || {})[k.nights.id] || {}).n || 0; if ((k.nights.gte != null && n < k.nights.gte) || (k.nights.gt != null && n <= k.nights.gt) || (k.nights.lt != null && n >= k.nights.lt) || (k.nights.eq != null && n !== k.nights.eq)) return false; }   // { nights: { id, gte | gt | lt | eq } }
+  if (k.nightsDone) { const x = (state.nights || {})[k.nightsDone]; if (!(x && x.goal != null && x.n >= x.goal)) return false; }   // { nightsDone: id }: the counter has reached its rolled goal
+  if (k.thief && !(typeof k.thief === "string" ? (state.thieves || {})[k.thief] : curThief())) return false;   // { thief: "en_gift" } a thief wears your old body in that slot; true: any
+  if (k.extraChoices && !extraChoicesShown(k.extraChoices)) return false;   // { extraChoices: "svc_uncurse" }: a choice added with FS.sceneChoice would show there
   if (k.plan && planOf(c) !== k.plan) return false;   // { plan: "naga" }
   if (k.planFlag && !arr(k.planFlag).every(f => hasPlanFlag(c, f))) return false;   // { planFlag: "noHands" }
   if (k.understands) {   // { understands: "panda" }: true if you are not speaking that tongue, or the NPC lists it on understands

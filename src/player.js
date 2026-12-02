@@ -76,6 +76,33 @@ function dateText(day) {   // placeholder calendar: real month names, no year
   while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }
   return d + " " + MONTHS[m][0];
 }
+// ---- pregnancy / eggs (docs/BODY_SYSTEM.md "Pregnancy"). c.preg = { kind: "live" | "eggs", by (species / npc id), hours (elapsed), stage (index in PREGNANCY[kind].stages) } sits ON THE BODY
+// (a SWAP_KEYS entry), so it goes with the body through swapBodies: it belongs to the body whoever wears it, your own or a thief's. PREGNANCY (constants.js) is the one data table.
+const pregOf = c => (c && c.preg && PREGNANCY[c.preg.kind]) ? c.preg : null;
+function pregStage(c) {   // the current stage def (PREGNANCY[kind].stages[i]) of a pregnant body, else null
+  const P = pregOf(c); if (!P) return null; const D = PREGNANCY[P.kind], f = Math.min(1, P.hours / D.hours); let i = 0;
+  D.stages.forEach((s, j) => { if (f >= s.at) i = j; }); return Object.assign({ i }, D.stages[i]);
+}
+function setPregnant(c, kind, by, hours) {   // fx { k: "pregnant", kind, by }; kind "none" clears. A body carries one at a time (a second call is ignored). Returns true when set.
+  if (!c) return false; if (kind === "none") { delete c.preg; return true; }
+  if (!PREGNANCY[kind] || pregOf(c)) return false;
+  c.preg = { kind, by: by || null, hours: hours || 0, stage: 0 }; c.preg.stage = pregStage(c).i; return true;
+}
+function pregTick(c, h, key) {   // key: the thief slot for a stolen body (null: the player's own)
+  const P = pregOf(c); if (!P) return; const D = PREGNANCY[P.kind]; P.hours += h;
+  if (P.hours >= D.hours) {   // the end of the timeline: the placeholder event fires for your own body; a stolen body just resolves (th.flags.pregDone = kind, th.flags.pregBy = by)
+    const by = P.by, kind = P.kind; delete c.preg;
+    if (!key) { state.flags.preg_by = by || ""; state.flags.preg_kind = kind; state.pregDue = (state.pregDue || []).concat(D.scene); }
+    else if (state.thieves[key]) { state.thieves[key].flags.pregDone = kind; state.thieves[key].flags.pregBy = by || ""; }
+    return;
+  }
+  const st = pregStage(c); if (st.i !== P.stage) { P.stage = st.i; if (!key && st.log) log("*" + prose(st.log) + "*"); }
+}
+function pregAdvance(h) { pregTick(state.player, h, null); Object.keys(state.thieves || {}).forEach(k => pregTick(state.thieves[k].rec, h, k)); }
+function firePregDue() {   // from curHand (explore mode): run the next queued term scene (preg_birth / preg_lay)
+  while (state.pregDue && state.pregDue.length) { const id = state.pregDue.shift(); if (SCENES[id]) { runScene(id); return true; } }
+  return false;
+}
 function advance(h) {
   h = Math.max(0, h || 0); const day0 = dayNow(); state.clock += h;
   if (state.mode === "combat" || !h) return;
@@ -83,6 +110,7 @@ function advance(h) {
   const p = state.player, lust0 = p.lust; let gain = 0;
   swellTick(p, h);   // balls with a swell trait grow by the hour
   planExpire(p);   // an optional timed plan fx runs out
+  pregAdvance(h);   // pregnancy / eggs on your body and on every stolen body
   { const b = p.body, A = p.organs.anus; while (A.loose > ANAL_LIMITS[0] && state.clock - (A.t || 0) >= ANAL_RECOVER_H) { A.loose--; A.t = (A.t || 0) + ANAL_RECOVER_H; }
     while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day

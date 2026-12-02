@@ -21,33 +21,51 @@ const thiefAt = loc => Object.keys(state.thieves || {}).map(k => state.thieves[k
 // Presentation (what a body reads as: m / n / f) and presentedPro now come from the femininity score: femOf / presentationOf in src/anatomy.js.
 // A body swap (the Imp's deal for now). opts.scenario (default: the foe id) picks the thief slot. opts.kinks: kinks swap too (default: they stay with you); the same choice is used again when you swap back.
 // opts.named: the thief is a named NPC (you take his name, he takes yours and remembers it).
+// opts.npc: swap into a named NPC's own body (npcBodyRec: stocksSwap style; fx { k: "swap", npc, scenario, named }). Names do NOT swap (you stay [truename], the body reads as the NPC's [name]);
+// the thief goes by your old name ([thief]) and keeps their own as [thiefreal]. `by` (the foe stats for the hunt) is opts.by, else the NPC's `enemy`, else "imp". Not pinned: the thief roams like any other.
+// opts.named: for an NPC, also learn their name; for an imp, the imp's name is yours now and the names swap.
 function doSwap(by, opts) {
-  by = by || "imp"; opts = opts || {}; const def = ENEMIES[by], who = def ? def.name : "the other party", key = opts.scenario || by;
+  opts = opts || {}; const npcId = opts.npc && NPCS[opts.npc] ? opts.npc : null, ND = npcId ? NPCS[npcId] : null;
+  by = by || (ND && ND.enemy) || "imp"; const def = ENEMIES[by], who = ND ? ND.name : def ? def.name : "the other party", key = opts.scenario || (npcId ? "npc_" + npcId : by);
   if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
   state.thieves = state.thieves || {};
   if (!state.thieves[key]) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
-    const rec = opts.rec || (state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by));   // opts.rec: a body built by the caller (the stocks convicts)
+    const rec = opts.rec || (npcId ? npcBodyRec(npcId) : state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by));   // opts.rec: a body built by the caller (the stocks convicts)
     rec.moves = rec.moves || (def && def.moves || []).slice();   // their moveset rides on their body, so it becomes yours
     const npc = { scenario: key, by, name: null, wearsName: state.player.name, originalName: state.player.name, variant: rec.foeVariant || null, rec, loc: pickThiefLoc(), kinks: !!opts.kinks, named: false, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
-    if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; rec.bodyName = npc.name; }   // the imp's name is now yours; he goes by your old one
+    if (npcId) { npc.npc = npcId; npc.name = ND.name; npc.label = ND.name; npc.named = !!opts.named; npc.swapNames = false; }
+    else if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; rec.bodyName = npc.name; }   // the imp's name is now yours; he goes by your old one
     state.thieves[key] = npc;
   }
   const npc = state.thieves[key]; state.thiefKey = key;
   if (!state.player.bodyName) state.player.bodyName = state.player.name;   // the body you leave keeps your name: people will call its new owner that (the thief's wearsName)
   const before = state.player.corruption;
-  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.named });
+  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.swapNames != null ? npc.swapNames : npc.named });
+  if (npcId && opts.named) learnNpcName(npcId);
   npc.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
   state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
   log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, the deck, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
-  if (npc.named) log(`*(placeholder: the imp's name was ${npc.name}, and now it is yours. He leaves wearing your old body and answering to ${npc.originalName}.)*`);
+  if (npc.named && !npc.npc) log(`*(placeholder: the imp's name was ${npc.name}, and now it is yours. He leaves wearing your old body and answering to ${npc.originalName}.)*`);
   checkEnds();
 }
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
-function doSwapBack(key) {
+// text (optional, fx { k: "swapBack", scenario, text }): replaces the default log line (prose)
+function doSwapBack(key, text) {
   const npc = key ? state.thieves[key] : curThief(); if (!npc) return;
-  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.named }); delete state.thieves[npc.scenario];
+  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.swapNames != null ? npc.swapNames : npc.named }); delete state.thieves[npc.scenario];
   state.thiefKey = Object.keys(state.thieves)[0] || null;
   if (!Object.keys(state.thieves).length) { state.identity.byTheft = false; state.identity.theftAs = null; }
-  log("*You take your body back, and they go, empty-handed.*");
+  log(text ? prose(text) : "*You take your body back, and they go, empty-handed.*");
 }
+// An NPC's own body as a swap record (used by stocksSwap and swap fx { npc }): the NPC def's body (form, numbers, torso, traits) with their name on it (bodyName, for posters and [name]),
+// the enemy's moves and deck when the NPC has an `enemy`, else the NPC's `deck` / a derived one.
+function npcBodyRec(id) {
+  const D = NPCS[id], E = ENEMIES[D.enemy] || null;
+  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = E ? (E.moves || []).slice() : [];
+  rec.deck = D.deck ? D.deck.map(c => ["Strike", "Guard", "Focus"].includes(c) ? mkInst(c, "Baseline") : mkInst(c, "Signature", { sig: true })) : foeDeck(E || {}, rec);
+  if (D.deck) rec.sigPool = (D.mutPool || D.deck).filter(c => !["Strike", "Guard", "Focus"].includes(c));   // mutations prefer the body's own cards
+  rec.hp = derive(rec).maxHp;
+  return rec;
+}
+const thiefLabel = th => th.label || (ENEMIES[th.by] || {}).name || "someone";   // what a hunt calls them: the NPC's name for an NPC swap, else the foe's name

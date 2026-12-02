@@ -351,7 +351,7 @@ function startCombat(enemyId, opts) {
   state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, thiefKey: hunted ? hunted.scenario : null, body, turn: 0, clearHead: false, takeLevel: 0, swaps: [], flash: [], dissolve: [], log: [] };
   const cb = state.combat;
   cb.me = makeFighter(true, p, null); cb.enemy = makeFighter(false, body, e);
-  if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)";
+  if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${thiefLabel(hunted)}, in your old body)` : thiefLabel(hunted) + " (in your old body)";
   p.deckSeen = deckIds(p);
   if (state.devItemCards) cb.me.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top
   state.mode = "combat"; state.scene = null; state.hand = null;
@@ -570,8 +570,9 @@ function checkCombatEnd() {
 // Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mental", "submit"; tags byHp / byLust / byMental / bySubmit).
 // Hunting a stocks convict (a thief with an npc, e.g. Mudge): use their foe's own win_ / lose_ scene when it exists and has no choices of its own
 // (so the swap-back offer can follow); otherwise the generic win_hunt / lose_hunt.
-function huntScene(kind, id) { const th = state.thieves && state.thieves[state.thiefKey], sid = kind + "_" + id, S = SCENES[sid];
-  return th && th.npc && S && !(S.choices || []).length && !S.variants ? sid : null; }
+function huntScene(kind, id) { const th = state.thieves && state.thieves[state.thiefKey]; if (!th || !th.npc) return null;
+  const sid = [kind + "_" + th.scenario, kind + "_" + id].find(x => { const S = SCENES[x]; return S && !(S.choices || []).length && !S.variants; });   // win_hunt_<scenario> (an NPC swap's own scene), else <kind>_<enemy id>
+  return sid || null; }
 // forceWin { foeSex, foeLustGte, cond, scene }: the worn body takes the choice away after a win (Trixie uses beaten men; Alyssa's paw urge)
 function forcedWin(foeSex, foeLust) {
   const R = traitRule(state.player, "forceWin"); if (!R || !SCENES[R.scene]) return null;

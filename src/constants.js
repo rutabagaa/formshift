@@ -309,6 +309,22 @@ const BODY_PLANS = {
 const PLAN_IDS = Object.keys(BODY_PLANS);
 const PLAN_FLAGS = ["noPants", "noBoots", "noSit", "awkwardSit", "noHands", "grip", "noClimb", "noSwimFast", "swimFast", "quadruped", "slither"];
 const PLAN_FLAG_SET = new Set(PLAN_FLAGS);
+// Swap scenarios (thief slots) used by content, besides enemy ids and stocks_<npc>: en_gift (En's Gift), merrin_trick (Merrin), kind_wreck (Rhess). Lint accepts these in canSwap / swap fx.
+const SWAP_SCENARIOS = ["en_gift", "merrin_trick", "kind_wreck"];
+// Pregnancy (docs/BODY_SYSTEM.md "Pregnancy"): c.preg = { kind: "live" | "eggs", by, hours, stage } lives on the BODY (a swap key), so it travels with the body.
+// hours = how long the timeline runs (PLACEHOLDER numbers). stages: `at` = fraction of the timeline; `belly` = the [belly] tag while in that stage; `look` = a Look line; `log` = shown once on entering the stage
+// (your own body only). `scene` = the placeholder event fired when the timeline ends (your own body: queued; a stolen body: th.flags.pregDone = kind). All prose is [placeholder] for the Writer.
+const PREGNANCY = {
+  live: { hours: 336, scene: "preg_birth", stages: [
+    { at: 0, id: "early", belly: "a small, tight roundness", look: "[placeholder] There is a small, tight roundness low on your belly.", log: "" },
+    { at: 0.3, id: "showing", belly: "a rounded belly", look: "[placeholder] Your belly is round and plainly pregnant.", log: "[placeholder] Your belly has begun to show." },
+    { at: 0.6, id: "round", belly: "a heavy, round belly", look: "[placeholder] Your belly is heavy and round, and something shifts inside it.", log: "[placeholder] Your belly is heavy now, and something moves in it." },
+    { at: 0.85, id: "heavy", belly: "a very heavy belly", look: "[placeholder] Your belly is huge and low, and you carry it with both hands.", log: "[placeholder] You are very near your time." } ] },
+  eggs: { hours: 168, scene: "preg_lay", stages: [
+    { at: 0, id: "early", belly: "a small, tight roundness", look: "[placeholder] There is a small, tight roundness low on your belly, a clutch of eggs.", log: "" },
+    { at: 0.4, id: "full", belly: "a belly full of eggs", look: "[placeholder] Your belly is round and full of eggs.", log: "[placeholder] The eggs have grown; your belly is round with them." },
+    { at: 0.8, id: "heavy", belly: "a belly heavy with eggs", look: "[placeholder] Your belly is heavy and tight with eggs, ready.", log: "[placeholder] The eggs are ready; you will have to lay them soon." } ] }
+};
 const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
 
 

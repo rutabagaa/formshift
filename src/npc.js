@@ -37,8 +37,9 @@ const npcKnowsYou = id => { if (!id || !NPCS[id] || !state.npcs[id]) return fals
 const misnamed = () => { const a = perceivedName(state.player), b = trueName(); return !!(a && b && a !== b); };
 function thiefFor(scenario) {   // explicit scenario: that slot only. Otherwise the scoped scenario's thief, else the current one (state.thiefKey)
   const T = (state && state.thieves) || {};
-  if (scenario) return T[scenario] || null;
-  const sc = curScope().scenario; return (sc && T[sc]) || curThief();
+  if (scenario) return T[scenario] || Object.values(T).find(t => t.npc === scenario) || null;   // a slot id, or the NPC id that wears it ([thief:merrin])
+  const sc = curScope().scenario, nid = curScope().npc;   // a scene with only npc: "merrin" (no scenario) finds that NPC's thief
+  return (sc && T[sc]) || (nid && Object.values(T).find(t => t.npc === nid)) || curThief();
 }
 // Fit (CoC Edryn style). Your cock AREA is length x girth in inches. NPC data: fit {min, max} (what they can take; below min is too small, above max too big), prefer {min, max} (a soft window).
 // Orifice versions: fitVag / preferVag and fitAss / preferAss (same area measure, for that hole). No cock: every fit cond is false. No data for that key: only "ok" is true.
