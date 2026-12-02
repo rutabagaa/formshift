@@ -786,6 +786,10 @@ FS.finish = () => {
 // FS.createOpt(kind, id, def): a character-creation option (kind: sex | background | prompt); see content/creation/presets.js.
 FS.createOpt = (kind, id, def) => { if (!CREATE[kind]) throw new Error(`content: createOpt "${id}" has unknown kind "${kind}" (${CUR_FILE}); kinds are ${Object.keys(CREATE).join(", ")}`); return reg("createOpt " + kind, CREATE[kind], id, def); };
 FS.badEnd = (id, def) => reg("bad end", BAD_ENDS, id, def);
+// FS.sceneChoice(sceneId, choice): add a conditional option to an existing scene (a service, a menu) from any file. `choice` is a normal choice ({ text, cond, ifUnmet, why, fx, next }).
+// It is listed before the scene's last unconditional "leave" choice (no cond / fx / next), else at the end. Used by allChoices (src/scenes.js); scene must exist at lint time.
+const SCENE_CHOICES = {};
+FS.sceneChoice = (sceneId, choice) => { (SCENE_CHOICES[sceneId] = SCENE_CHOICES[sceneId] || []).push(choice); return choice; };
 FS.island = (id, def) => reg("island", ISLANDS, id, Object.assign({ areas: {} }, def));   // areas: inline (old flat style) or none, with the zones in content/zones/
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag
 FS.scene = (id, def) => reg("scene", SCENES, id, def);
@@ -1159,6 +1163,22 @@ const BODY_PLANS = {
 const PLAN_IDS = Object.keys(BODY_PLANS);
 const PLAN_FLAGS = ["noPants", "noBoots", "noSit", "awkwardSit", "noHands", "grip", "noClimb", "noSwimFast", "swimFast", "quadruped", "slither"];
 const PLAN_FLAG_SET = new Set(PLAN_FLAGS);
+// Swap scenarios (thief slots) used by content, besides enemy ids and stocks_<npc>: en_gift (En's Gift), merrin_trick (Merrin), kind_wreck (Rhess). Lint accepts these in canSwap / swap fx.
+const SWAP_SCENARIOS = ["en_gift", "merrin_trick", "kind_wreck"];
+// Pregnancy (docs/BODY_SYSTEM.md "Pregnancy"): c.preg = { kind: "live" | "eggs", by, hours, stage } lives on the BODY (a swap key), so it travels with the body.
+// hours = how long the timeline runs (PLACEHOLDER numbers). stages: `at` = fraction of the timeline; `belly` = the [belly] tag while in that stage; `look` = a Look line; `log` = shown once on entering the stage
+// (your own body only). `scene` = the placeholder event fired when the timeline ends (your own body: queued; a stolen body: th.flags.pregDone = kind). All prose is [placeholder] for the Writer.
+const PREGNANCY = {
+  live: { hours: 336, scene: "preg_birth", stages: [
+    { at: 0, id: "early", belly: "a small, tight roundness", look: "[placeholder] There is a small, tight roundness low on your belly.", log: "" },
+    { at: 0.3, id: "showing", belly: "a rounded belly", look: "[placeholder] Your belly is round and plainly pregnant.", log: "[placeholder] Your belly has begun to show." },
+    { at: 0.6, id: "round", belly: "a heavy, round belly", look: "[placeholder] Your belly is heavy and round, and something shifts inside it.", log: "[placeholder] Your belly is heavy now, and something moves in it." },
+    { at: 0.85, id: "heavy", belly: "a very heavy belly", look: "[placeholder] Your belly is huge and low, and you carry it with both hands.", log: "[placeholder] You are very near your time." } ] },
+  eggs: { hours: 168, scene: "preg_lay", stages: [
+    { at: 0, id: "early", belly: "a small, tight roundness", look: "[placeholder] There is a small, tight roundness low on your belly, a clutch of eggs.", log: "" },
+    { at: 0.4, id: "full", belly: "a belly full of eggs", look: "[placeholder] Your belly is round and full of eggs.", log: "[placeholder] The eggs have grown; your belly is round with them." },
+    { at: 0.8, id: "heavy", belly: "a belly heavy with eggs", look: "[placeholder] Your belly is heavy and tight with eggs, ready.", log: "[placeholder] The eggs are ready; you will have to lay them soon." } ] }
+};
 const seaHours = (a, b) => SEA_HOURS[a + "-" + b] || SEA_HOURS[b + "-" + a] || 8;
 
 
@@ -1554,23 +1574,23 @@ CUR_FILE = "content/parts/cat.js";
 // Generic feline (species id "cat"). Panther, leopard and cougar are variants that share these parts (content/variants/felines.js).
 // Lion is its own species and is not reused here. Several breast rows by default. ALL PROSE IS PLACEHOLDER.
 FS.part("head", "cat", { name: "cat head", noun: "muzzle", species: "cat", tags: ["cat", "feline"], flags: ["muzzled", "furred"],
-    desc: `(placeholder) Your face is a cat's: a short muzzle, a pink nose, and pointed ears.`,
-    tf: `(placeholder) Your face shortens into a cat's muzzle, and your ears point.` });
+    desc: `Your face is a cat's: a short, broad muzzle with a small, soft nose, eyes with slit pupils, and pointed ears that [pick]turn to every sound[|]flatten when you are annoyed[/pick].`,
+    tf: `Your face shortens and broadens into a cat's muzzle; your nose shrinks, your ears climb to sharp points, and your pupils narrow to slits.` });
 FS.part("covering", "cat", { name: "cat fur", noun: "fur", color: "tawny", species: "cat", tags: ["cat", "furred", "feline"], flags: ["furred"],
-    desc: `(placeholder) Short tawny fur covers you.`,
-    tf: `(placeholder) Short tawny fur grows in.` });
+    desc: `Short, soft [furcolor] fur covers you, sleek and close, [pick]thinning to a fine down along the belly[|]glossy over the back and shoulders[/pick][if multirow]; it is softest along the rows of breasts that run down your chest and belly, [rowcount] in all[/if].`,
+    tf: `Short, soft [furcolor] fur grows in over your skin, sleek and close, and your body warms under it[if multirow]; it thins to a fine down along the rows of breasts on your chest and belly[/if].` });
 FS.part("arms", "cat", { name: "cat paws", noun: "paws", species: "cat", tags: ["cat", "clawed", "feline"], flags: ["pawed", "padded"],
-    desc: `(placeholder) Your hands are padded paws with retractable claws.`,
-    tf: `(placeholder) Your hands pad out into paws, and the claws tuck away.` });
+    desc: `Your hands are soft, padded paws with curved claws that slide out when you want them and tuck away when you do not; [pick]the pads are warm and quiet on every surface[|]you knead whatever you touch for the pleasure of it[/pick].`,
+    tf: `Your hands pad out into soft paws; your fingers shorten, thick pads form beneath them, and your nails curve into claws that slide in and out at your will.` });
 FS.part("lowerBody", "cat", { name: "cat legs", noun: "legs", feet: "paws", species: "cat", tags: ["cat", "biped", "feline"], flags: ["pawed", "padded"],
-    desc: `(placeholder) You stand on lithe digitigrade legs that end in paws.`,
-    tf: `(placeholder) Your legs slim and your feet pad out into paws.` });
+    desc: `You stand on lithe, digitigrade legs that end in soft, padded paws; you move [pick]without a sound[|]with a flowing, balanced grace[/pick].`,
+    tf: `Your legs slim and your heels lift, the joints bending back, and your feet narrow into soft, padded paws that land without a sound.` });
 FS.part("tail", "cat", { name: "cat tail", noun: "tail", species: "cat", tags: ["cat", "tailed", "feline"], flags: ["furred", "long"],
-    desc: `(placeholder) A long, flexible cat's tail follows you.`,
-    tf: `(placeholder) A long cat's tail grows out above your rump.` });
+    desc: `A long, flexible tail follows you, [pick]curling at the tip when you are curious[|]rising straight up when you are pleased[/pick].`,
+    tf: `A tail grows out above your rump, long, slender, and furred, and its tip curls and uncurls as it learns to move.` });
 FS.genitals("cat", {
-  m: ["cat cock", "cock", ["cock", "male", "cat"], `(placeholder) Your cat cock is [cockadj] and [girthadj], barbed and sheathed[if balls], over [ballcount] balls the size of [ballobj][/if].`],
-  f: ["cat pussy", "pussy", ["pussy", "female", "cat"], `(placeholder) Your cat pussy is a soft furred slit, [vdepth] and [vloose].`],
+  m: ["cat cock", "cock", ["cock", "male", "cat"], `Your cat cock is [cockadj] and [girthadj], kept in a furred sheath until you are aroused, and its head is ringed with small, backward-pointing barbs[if balls]; [ballcount] [ballsadj] balls, the size of [ballobj], hang snug beneath it[/if].`, `Your cock reshapes, [cockadj] and [girthadj], and [cockcolor] along its length; a furred sheath forms around it, and small barbs rise in a ring beneath the head until it is a cat's own[if balls], while [ballcount] [ballsadj] balls, the size of [ballobj], settle close beneath it[/if].`],
+  f: ["cat pussy", "pussy", ["pussy", "female", "cat"], `Your cat pussy is a soft, furred slit, [vdepth] and [vloose], that goes warm and slick when you are aroused.`, `Your sex softens into a furred slit, [vdepth] and [vloose], warm and quick to go slick.`],
   cards: []
 });
 FS.species("cat", {
@@ -1582,7 +1602,7 @@ FS.species("cat", {
     parts: { head: "cat", covering: "cat", arms: "cat", lowerBody: "cat", tail: "cat", wings: "none" },
     organs: { breastRows: [{ size: 3 }, { size: 2 }, { size: 2 }] },
     gender: { breastRows: 3 },
-    desc: "(placeholder) Lithe, short-muzzled and pawed, with several rows of breasts. Panther, leopard and cougar are variants of this body." },
+    desc: "A lithe, short-muzzled feline with padded paws, a long tail, and rows of breasts down the chest and belly; panther, leopard and cougar are variants of this body." },
   relieve: {
     cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
     pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
@@ -1897,26 +1917,26 @@ CUR_FILE = "content/parts/fox.js";
 // Fox is the base species. Kitsune is a form that reuses every fox part and adds a multi-tail (no duplicated fox parts). ALL PROSE IS PLACEHOLDER.
 // The name is Kitsune, not kitsune-folk. Species id stays "fox"; the multi-tail is tagged kitsune, so [if kitsune] works once you have it.
 FS.part("head", "fox", { name: "fox head", noun: "muzzle", species: "fox", tags: ["fox"], flags: ["muzzled", "furred"],
-    desc: `(placeholder) Your face is a fox's: a narrow muzzle, pointed ears, and sharp eyes.`,
-    tf: `(placeholder) Your face lengthens into a fox's muzzle, and your ears point.` });
+    desc: `Your face is a fox's: a narrow, delicate muzzle ending in a small black nose, with large pointed ears that [pick]swivel toward every sound[|]turn on their own to catch the faintest noise[/pick] and bright, slanted eyes that miss very little.`,
+    tf: `Your face narrows and lengthens into a fox's muzzle; your nose shrinks and turns black, your ears slide up and sharpen to points, and your eyes tilt at the corners.` });
 FS.part("covering", "fox", { name: "fox fur", noun: "fur", color: "russet", species: "fox", tags: ["fox", "furred"], flags: ["furred"],
-    desc: `(placeholder) Short russet fur covers you, paler on the chest and muzzle.`,
-    tf: `(placeholder) Russet fur grows in.` });
+    desc: `Short, dense [furcolor] fur covers you, [pick]sleek along the back and sides[|]soft and glossy[/pick], and paler along the throat, chest, and muzzle.`,
+    tf: `[furcolor] fur grows in over your skin, short, dense, and glossy, and as it fills in it pales along the throat, chest, and muzzle.` });
 FS.part("arms", "fox", { name: "fox paws", noun: "paws", species: "fox", tags: ["fox"], flags: ["pawed", "padded"],
-    desc: `(placeholder) Your hands are slender padded paws with black claws.`,
-    tf: `(placeholder) Your hands slim into padded paws.` });
+    desc: `Your hands are slender, padded paws tipped with dark, curved claws; they are neat and precise, [pick]quick to close on whatever they reach for[|]delicate enough to lift a latch[/pick].`,
+    tf: `Your hands slim and soften into padded paws; your fingers shorten, your nails darken and curve into small claws, and thick pads form beneath them.` });
 FS.part("lowerBody", "fox", { name: "fox legs", noun: "legs", feet: "paws", species: "fox", tags: ["fox", "biped"], flags: ["pawed", "padded"],
-    desc: `(placeholder) You stand on slender digitigrade legs that end in paws.`,
-    tf: `(placeholder) Your legs slim and your feet pad out into paws.` });
+    desc: `You stand on slender, digitigrade legs that lift your heels well off the ground and end in neat, padded paws; your steps are [pick]light and nearly silent[|]quick and springy[/pick].`,
+    tf: `Your legs slim and your heels lift, the joints bending back as your feet narrow into padded paws; you settle onto your toes, light and ready to spring.` });
 FS.part("tail", "fox", { name: "fox tail", noun: "tail", species: "fox", tags: ["fox", "tailed"], flags: ["furred", "fluffy", "long"],
-    desc: `(placeholder) A long, bushy fox tail follows you.`,
-    tf: `(placeholder) A long bushy tail grows out above your rump.` });
+    desc: `A long, bushy fox tail follows you, thick with [furcolor] fur, and it [pick]sways behind you with every step[|]lifts and curls when you are pleased[/pick].`,
+    tf: `A tail pushes out above your rump and lengthens, fur fluffing along it until it is long, full, and bushy, and it sways behind you as if it had always been there.` });
 FS.part("tail", "kitsune_tails", { name: "many tails", noun: "tails", species: "fox", tags: ["fox", "kitsune", "tailed"], flags: ["furred", "fluffy", "long"],
-    desc: `(placeholder) Several fluffy tails fan behind you. [placeholder: the number and how they move]`,
-    tf: `(placeholder) Your tail splits and fills out into several fluffy tails.` });
+    desc: `A fan of fluffy tails spreads behind you, each as full and [furcolor] as a fox's own, and they [pick]sway and weave with a grace that is not quite natural[|]move together in a slow, unhurried ripple[/pick].`,
+    tf: `Your tail trembles and parts along its length, and each new tail fills out with fur until a fan of them spreads behind you, [pick]moving a little out of step with one another[|]swaying together as if they shared a single thought[/pick].` });
 FS.genitals("fox", {
-  m: ["fox cock", "cock", ["cock", "male", "fox"], `(placeholder) Your fox cock is [cockadj] and [girthadj], sheathed, with a swelling knot[if balls], over [ballcount] balls the size of [ballobj][/if].`],
-  f: ["fox pussy", "pussy", ["pussy", "female", "fox"], `(placeholder) Your fox pussy is a neat furred slit, [vdepth] and [vloose].`],
+  m: ["fox cock", "cock", ["cock", "male", "fox"], `Your fox cock is [cockadj] and [girthadj], tapered to a point and kept in a furred sheath until you are aroused, with a knot at the base that swells as you near the edge[if balls]; [ballcount] [ballsadj] balls, the size of [ballobj], hang in a furred sac beneath it[/if].`, `Your cock reshapes, tapering to a point as it becomes [cockadj] and [girthadj], and [cockcolor] along its length; a furred sheath forms to hold it, and a knot gathers at the base, thickening as the change settles[if balls], while [ballcount] [ballsadj] balls, the size of [ballobj], drop into a furred sac below[/if].`],
+  f: ["fox pussy", "pussy", ["pussy", "female", "fox"], `Your fox pussy is a neat, furred slit, [vdepth] and [vloose], warm and quick to go damp when you are aroused.`, `Your sex tucks itself into a neat, furred slit, [vdepth] and [vloose], with short [furcolor] fur around its edges; it is warm already, and goes damp at the lightest touch.`],
   cards: []
 });
 FS.species("fox", {
@@ -1926,7 +1946,7 @@ FS.species("fox", {
   tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
   form: { name: "Fox", species: "fox", height: 170, build: "lean",
     parts: { head: "fox", covering: "fox", arms: "fox", lowerBody: "fox", tail: "fox", wings: "none" },
-    desc: "(placeholder) Lean, russet and sharp-faced. The generic fox body; Kitsune is a form on top of these parts." },
+    desc: "A lean, sharp-faced fox-folk with a dense coat and a long, bushy tail; the generic fox body, which Kitsune builds on." },
   relieve: {
     cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
     pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
@@ -1936,7 +1956,7 @@ FS.species("fox", {
 });
 FS.form("kitsune", { name: "Kitsune", species: "fox", height: 170, build: "lean",
   parts: { head: "fox", covering: "fox", arms: "fox", lowerBody: "fox", tail: "kitsune_tails", wings: "none" },
-  desc: "(placeholder) A fox body with several tails. The name is Kitsune, not kitsune-folk." });
+  desc: "A Kitsune: a lean, sharp-faced fox with a fan of fluffy tails; every other part is a fox's own." });
 CUR_FILE = "content/parts/gnoll.js";
 // The gnoll species (placeholder descs: Writer fills them in). Only Mudge (convict_gnoll) has this body for now; enemy "gnoll" carries his moves.
 FS.part("head", "gnoll", { capMods: { wit: -15 }, name: "gnoll head", noun: "face", species: "gnoll", tags: ["gnoll", "furred"], cards: ["Wild Strike"],
@@ -2201,23 +2221,23 @@ FS.species("ice_bear", {
 CUR_FILE = "content/parts/kobold.js";
 // The kobold species. Label is exactly "Kobold" (no "-folk"). Small and scaled. ALL PROSE IS PLACEHOLDER.
 FS.part("head", "kobold", { name: "kobold head", noun: "muzzle", species: "kobold", tags: ["kobold"], flags: ["muzzled", "scaled"],
-    desc: `(placeholder) Your face is a small, scaled muzzle with a narrow snout and short horns at the brow.`,
-    tf: `(placeholder) Your face shortens into a scaled kobold muzzle.` });
+    desc: `Your face is a Kobold's: a narrow, scaled snout with slit nostrils, [pick]bright, quick eyes[|]round, wary eyes[/pick] set to either side, and a pair of short horns at your brow.`,
+    tf: `Your face narrows into a scaled snout; your nostrils shrink to slits, your eyes move outward and brighten, and a pair of short horns pushes out at your brow.` });
 FS.part("covering", "kobold", { name: "kobold scales", noun: "scales", color: "earth-brown", species: "kobold", tags: ["kobold", "scaled"], flags: ["scaled"],
-    desc: `(placeholder) Small, tight scales cover you, dull and earth-coloured.`,
-    tf: `(placeholder) Tight scales spread over your skin.` });
+    desc: `Small, tight [skincolor] scales cover you, dull and close-fitting, overlapping in neat rows that [pick]rasp softly against each other when you move[|]catch the light only in a faint, dusty gleam[/pick].`,
+    tf: `Small, tight scales push up through your skin and overlap in neat rows, [skincolor] and dull, until your whole body is covered.` });
 FS.part("arms", "kobold", { name: "kobold arms", noun: "claws", species: "kobold", tags: ["kobold", "clawed"], flags: ["taloned"],
-    desc: `(placeholder) Your arms are thin and scaled, ending in small clawed hands.`,
-    tf: `(placeholder) Your arms thin and scale over, and your hands become claws.` });
+    desc: `Your arms are thin and wiry, scaled to the knuckle, and end in small, clever hands with sharp, curved claws; [pick]they hold themselves close and ready[|]they are rarely still[/pick].`,
+    tf: `Your arms thin and tighten into wiry, scaled limbs; your fingers lengthen a little, and your nails thicken and curve into sharp little claws.` });
 FS.part("lowerBody", "kobold", { name: "kobold legs", noun: "legs", feet: "claws", species: "kobold", tags: ["kobold", "biped"], flags: ["taloned", "padded"], heightMod: -8,
-    desc: `(placeholder) You stand short on scaled, digitigrade legs that end in claws.`,
-    tf: `(placeholder) Your legs shorten and scale over, and your feet become claws. You lose height.` });
+    desc: `You stand short on scaled, digitigrade legs that lift your heels and end in clawed feet; your steps are [pick]quick and sure on loose ground[|]light and a little furtive[/pick].`,
+    tf: `Your legs shorten and scale over; your heels lift as the joints bend back, and your feet narrow into clawed toes. The ground rises to meet you, and you stand much closer to it than before.` });
 FS.part("tail", "kobold", { name: "kobold tail", noun: "tail", species: "kobold", tags: ["kobold", "tailed"], flags: ["scaled", "long"],
-    desc: `(placeholder) A long, tapered, scaled tail balances behind you.`,
-    tf: `(placeholder) A long scaled tail pushes out above your rump.` });
+    desc: `A long, tapered, scaled tail balances behind you, [pick]swaying to keep your weight over your feet[|]curling at its tip when you stand still[/pick].`,
+    tf: `A tail pushes out above your rump, long and tapered, and scales run down it in neat rows until it sways behind you to balance your weight.` });
 FS.genitals("kobold", {
-  m: ["kobold cock", "cock", ["cock", "male", "kobold"], `(placeholder) Your kobold cock is [cockadj] and [girthadj], tapered and hidden in a scaled slit when soft[if balls], over [ballcount] balls the size of [ballobj][/if].`],
-  f: ["kobold pussy", "pussy", ["pussy", "female", "kobold"], `(placeholder) Your kobold pussy is a tight scaled slit, [vdepth] and [vloose].`],
+  m: ["kobold cock", "cock", ["cock", "male", "kobold"], `Your Kobold cock is [cockadj] and [girthadj], tapered to a narrow tip and kept inside a scaled slit until you are aroused, when it slides out warm and slick[if balls]; [ballcount] [ballsadj] balls, the size of [ballobj], ride snug beneath the slit[/if].`, `Your cock draws back inside you and a scaled slit closes over it; when it slides out again it is tapered, [cockadj] and [girthadj], and [cockcolor] along its length, slick with the warmth of your own arousal[if balls], while [ballcount] [ballsadj] balls, the size of [ballobj], settle snugly beneath the slit[/if].`],
+  f: ["kobold pussy", "pussy", ["pussy", "female", "kobold"], `Your Kobold pussy is a tight slit between smooth scales, [vdepth] and [vloose], that goes slick and warm when you are aroused.`, `Your sex smooths over into a tight slit between small scales, [vdepth] and [vloose], that goes slick and warm at the lightest touch.`],
   cards: []
 });
 FS.species("kobold", {
@@ -2227,7 +2247,7 @@ FS.species("kobold", {
   tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
   form: { name: "Kobold", species: "kobold", height: 128, build: "wiry",
     parts: { head: "kobold", covering: "kobold", arms: "kobold", lowerBody: "kobold", tail: "kobold", wings: "none" },
-    desc: "(placeholder) Small, scaled and sharp-faced. The name is Kobold, not kobold-folk." },
+    desc: "A small, wiry Kobold with a scaled body, a narrow snout, clawed hands, and a long tapered tail; the name is Kobold, not kobold-folk." },
   relieve: {
     cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
     pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
@@ -2291,28 +2311,28 @@ CUR_FILE = "content/parts/monkey.js";
 // Monkey: needed as the species for the feral monkey form. ALL PROSE IS PLACEHOLDER.
 // Feral monkey keeps grip (planFlags), so it can still hold and use simple items, and it can climb (notPlanFlags drops noClimb).
 FS.part("head", "monkey", { name: "monkey head", noun: "face", species: "monkey", tags: ["monkey"], flags: ["muzzled", "furred"],
-    desc: `(placeholder) Your face is a monkey's: a short muzzle, bright eyes and expressive ears.`,
-    tf: `(placeholder) Your face shortens and rounds into a monkey's.` });
+    desc: `Your face is a monkey's: a short muzzle, bright, quick eyes, and big, expressive ears, with the fur thinning to bare skin around your eyes and mouth.`,
+    tf: `Your face shortens and rounds into a monkey's; your muzzle flattens, your ears widen, and the fur thins to bare skin around your eyes and mouth as your expression turns quick and lively.` });
 FS.part("covering", "monkey", { name: "monkey fur", noun: "fur", color: "brown", species: "monkey", tags: ["monkey", "furred"], flags: ["furred"],
-    desc: `(placeholder) Short brown fur covers you, thinner at the face and palms.`,
-    tf: `(placeholder) Short brown fur grows in over your skin.` });
+    desc: `Short [furcolor] fur covers you, thicker along the back and thinning to bare skin at your [face] and the palms of your [hands].`,
+    tf: `Short [furcolor] fur grows in over your skin, thicker along the back and thinner at your [face] and the palms of your [hands].` });
 FS.part("arms", "monkey", { name: "monkey hands", noun: "hands", hand: "hand", species: "monkey", tags: ["monkey"], flags: ["pawed", "padded"],
-    desc: `(placeholder) Your arms are long, ending in clever, gripping hands.`,
-    tf: `(placeholder) Your arms lengthen and your hands find a sure, clever grip.` });
+    desc: `Your arms are long and lean, ending in clever, long-fingered hands that [pick]are never quite still[|]close on anything they reach for[/pick].`,
+    tf: `Your arms lengthen and slim, your fingers stretch and grow supple, and your hands gain a quick, sure grip.` });
 FS.part("lowerBody", "monkey", { name: "monkey legs", noun: "legs", feet: "feet", species: "monkey", tags: ["monkey", "biped"], flags: ["pawed", "padded"], plan: "biped",
-    desc: `(placeholder) You stand on long, bent legs that end in gripping feet.`,
-    tf: `(placeholder) Your legs reshape, long and sprung, with gripping feet.` });
+    desc: `You stand on long, bent legs that end in gripping feet, with long toes and an opposable big toe that [pick]curls round whatever you step on[|]holds a branch as surely as a fist[/pick].`,
+    tf: `Your legs reshape, long and sprung, and your feet stretch out with long toes; your big toes swing out and learn to curl.` });
 FS.part("lowerBody", "monkey_feral", { name: "feral monkey body", noun: "legs", feet: "feet", species: "monkey", tags: ["monkey"], flags: ["pawed", "padded"],
     plan: "feral", planFlags: ["grip"], notPlanFlags: ["noClimb"],
-    desc: `(placeholder) You move on all fours like a monkey, long-limbed and low, but your hands still grip.`,
-    tf: `(placeholder) You drop to all fours; your body is a monkey's now, and your hands still know how to hold.`,
+    desc: `You move on all fours like a monkey, long-limbed and low, with your weight on your [hands] and [feet]; they still grip, and any branch, rope, or rail is a road you can climb.`,
+    tf: `You drop to all fours, and your body follows: your spine stretches and lowers, your arms and legs settle into a monkey's loping stance, and your [hands] and [feet] keep the clever grip they had, so that the world tilts into a place of branches and ropes.`,
     cards: ["Pounce", "Maul", "Buck"] });
 FS.part("tail", "monkey", { name: "monkey tail", noun: "tail", species: "monkey", tags: ["monkey", "tailed"], flags: ["long"],
-    desc: `(placeholder) A long, prehensile tail curls behind you.`,
-    tf: `(placeholder) A long, grasping tail grows out above your rump.` });
+    desc: `A long, prehensile tail curls behind you, [pick]quick to wrap around a branch or a rail[|]never quite still[/pick], and it grips as well as a hand.`,
+    tf: `A tail grows out above your rump, long and supple, and its tip curls and tightens on its own as if it were looking for something to hold.` });
 FS.genitals("monkey", {
-  m: ["monkey cock", "cock", ["cock", "male", "monkey"], `(placeholder) Your monkey cock is [cockadj] and [girthadj][if balls], over [ballcount] balls the size of [ballobj][/if].`],
-  f: ["monkey pussy", "pussy", ["pussy", "female", "monkey"], `(placeholder) Your monkey pussy is a neat slit, [vdepth] and [vloose].`],
+  m: ["monkey cock", "cock", ["cock", "male", "monkey"], `Your monkey cock is [cockadj] and [girthadj], [cockcolor] along its length and kept in a loose fold of skin until you are aroused, when it is quick to stiffen[if balls]; [ballcount] [ballsadj] balls, the size of [ballobj], hang in a loose sac beneath it[/if].`, `Your cock reshapes, [cockadj] and [girthadj], and [cockcolor] along its length; it settles into a loose fold of skin, quick to stiffen when you are aroused[if balls], and [ballcount] [ballsadj] balls, the size of [ballobj], hang in a loose sac below[/if].`],
+  f: ["monkey pussy", "pussy", ["pussy", "female", "monkey"], `Your monkey pussy is a neat slit with a soft fold of skin around it, [vdepth] and [vloose], that flushes and goes slick when you are aroused.`, `Your sex reshapes into a neat slit with a soft fold of skin around it, [vdepth] and [vloose], that flushes and goes slick when you are aroused.`],
   cards: []
 });
 FS.species("monkey", {
@@ -2322,7 +2342,7 @@ FS.species("monkey", {
   tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
   form: { name: "Monkey", species: "monkey", height: 140, build: "wiry",
     parts: { head: "monkey", covering: "monkey", arms: "monkey", lowerBody: "monkey", tail: "monkey", wings: "none" },
-    desc: "(placeholder) A biped monkey-morph, long-limbed, with a gripping tail." },
+    desc: "A lean, long-limbed monkey-folk with a quick face, gripping hands and feet, and a long prehensile tail." },
   relieve: {
     cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
     pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
@@ -2332,7 +2352,7 @@ FS.species("monkey", {
 });
 FS.form("feral_monkey", { name: "Feral monkey", species: "monkey", height: 130, build: "wiry",
     parts: { head: "monkey", covering: "monkey", arms: "monkey", lowerBody: "monkey_feral", tail: "monkey", wings: "none" },
-    desc: "(placeholder) A four-limbed monkey that still has a clever grip, and can climb." });
+    desc: "A low, four-limbed monkey with long limbs and a prehensile tail, whose hands and feet still grip and who can climb." });
 CUR_FILE = "content/parts/naga.js";
 // Naga: a snake lower body (plan naga). ALL PROSE IS PLACEHOLDER.
 // No feet: [feet] falls back to "coils". Genital slit is the pussy type; hemipenes is an optional cock type (the system already supports types).
@@ -2428,23 +2448,23 @@ FS.species("otter", {
 CUR_FILE = "content/parts/panda.js";
 // Panda: a Tsuzumi form (parts are tagged tsuzumi). ALL PROSE IS PLACEHOLDER. The panda form turns on the panda speech filter (src/dialogue.js); NPCs with understands: ["panda"] still follow you.
 FS.part("head", "panda", { name: "panda head", noun: "muzzle", species: "panda", tags: ["panda", "tsuzumi"], flags: ["muzzled", "furred"],
-    desc: `(placeholder) Your face is a panda's: a round muzzle and dark patches around the eyes.`,
-    tf: `(placeholder) Your face rounds into a panda's muzzle, and dark patches settle around your eyes.` });
+    desc: `Your face is a panda's: a round, broad muzzle with a dark nose, small rounded ears, and dark patches around your eyes that give you a [pick]mild, thoughtful look[|]sleepy, gentle look[/pick].`,
+    tf: `Your face rounds and broadens into a panda's muzzle; your ears shrink and round, your nose darkens, and dark patches settle around your eyes.` });
 FS.part("covering", "panda", { name: "panda fur", noun: "fur", color: "white", species: "panda", tags: ["panda", "furred", "tsuzumi"], flags: ["furred", "fluffy"],
-    desc: `(placeholder) Thick white fur covers you, with black across the shoulders, legs and ears.`,
-    tf: `(placeholder) Thick white fur grows in, and black markings settle across you.` });
+    desc: `Thick, fluffy [furcolor] fur covers you, coarse on top and woolly beneath, with bold dark markings set off against the pale of the rest.`,
+    tf: `Thick, coarse [furcolor] fur grows in over your skin, deep and woolly, and bold dark markings settle across you as it fills out.` });
 FS.part("arms", "panda", { name: "panda paws", noun: "paws", species: "panda", tags: ["panda", "tsuzumi"], flags: ["pawed", "padded"],
-    desc: `(placeholder) Your arms are thick and furred, ending in broad padded paws.`,
-    tf: `(placeholder) Your arms thicken and your hands swell into broad paws.` });
+    desc: `Your arms are thick and heavily furred, ending in broad, padded paws; the pad at each wrist works almost like a thumb, and you can hold a stalk or a cup with surprising deftness.`,
+    tf: `Your arms thicken with soft, heavy muscle; your hands swell into broad, padded paws, your fingers shorten, and a stout pad rises at each wrist to meet them like a thumb.` });
 FS.part("lowerBody", "panda", { name: "panda legs", noun: "legs", feet: "paws", species: "panda", tags: ["panda", "biped", "tsuzumi"], flags: ["pawed", "padded"],
-    desc: `(placeholder) You stand on thick, furred legs that end in paws.`,
-    tf: `(placeholder) Your legs thicken and your feet pad out into paws.` });
+    desc: `You stand on thick, furred legs that end in broad, flat-soled paws; you walk with an [pick]unhurried, rolling gait[|]easy, ambling tread[/pick], and you sit as comfortably as you stand.`,
+    tf: `Your legs thicken and settle, and your feet spread into broad, flat-soled paws; your walk slows to an easy amble.` });
 FS.part("tail", "panda", { name: "panda tail", noun: "tail", species: "panda", tags: ["panda", "tailed", "tsuzumi"], flags: ["furred"],
-    desc: `(placeholder) A short, furred panda tail sits over your rump.`,
-    tf: `(placeholder) A short furred tail pushes out above your rump.` });
+    desc: `A short, furred tail sits over your rump, [pick]round as a pom-pom[|]small and soft[/pick].`,
+    tf: `A small, round tail pushes out above your rump and fills in with soft fur.` });
 FS.genitals("panda", {
-  m: ["panda cock", "cock", ["cock", "male", "panda"], `(placeholder) Your panda cock is [cockadj] and [girthadj][if balls], over [ballcount] balls the size of [ballobj][/if].`],
-  f: ["panda pussy", "pussy", ["pussy", "female", "panda"], `(placeholder) Your panda pussy is a thick-furred slit, [vdepth] and [vloose].`],
+  m: ["panda cock", "cock", ["cock", "male", "panda"], `Your panda cock is [cockadj] and [girthadj], held in a thickly furred sheath until you are aroused, with a blunt, rounded tip[if balls]; [ballcount] [ballsadj] balls, the size of [ballobj], hang in a furred sac beneath it[/if].`, `Your cock reshapes, [cockadj] and [girthadj], and [cockcolor] along its length, with a blunt, rounded tip; a thickly furred sheath forms around it and draws it in until you are aroused[if balls], and [ballcount] [ballsadj] balls, the size of [ballobj], settle into a furred sac below[/if].`],
+  f: ["panda pussy", "pussy", ["pussy", "female", "panda"], `Your panda pussy is a plush slit hidden deep in thick fur, [vdepth] and [vloose], that goes warm and slick when you are aroused.`, `Your sex settles under thick, soft fur and opens as a plush slit, [vdepth] and [vloose], warm and quick to go slick.`],
   cards: []
 });
 FS.species("panda", {
@@ -2454,7 +2474,7 @@ FS.species("panda", {
   tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
   form: { name: "Panda", species: "panda", height: 180, build: "chubby",
     parts: { head: "panda", covering: "panda", arms: "panda", lowerBody: "panda", tail: "panda", wings: "none" },
-    desc: "(placeholder) Round, black-and-white, a Tsuzumi form." },
+    desc: "A round, thick-bodied panda with pale fur and dark markings, broad paws, and a gentle manner; a Tsuzumi form." },
   relieve: {
     cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
     pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
@@ -2676,23 +2696,23 @@ FS.species("seal", {
 CUR_FILE = "content/parts/skunk.js";
 // The skunk species. ALL PROSE IS PLACEHOLDER.
 FS.part("head", "skunk", { name: "skunk head", noun: "muzzle", species: "skunk", tags: ["skunk"], flags: ["muzzled", "furred"],
-    desc: `(placeholder) Your face is a skunk's: a pointed muzzle and rounded ears.`,
-    tf: `(placeholder) Your face lengthens into a skunk's muzzle.` });
+    desc: `Your face is a skunk's: a pointed muzzle with a small, damp nose, rounded ears set well apart, and a bold stripe of contrasting fur that runs up from your brow and over your head.`,
+    tf: `Your face narrows into a pointed muzzle; your nose shrinks and goes damp, your ears round, and a stripe of contrasting fur grows in from your brow.` });
 FS.part("covering", "skunk", { name: "skunk fur", noun: "fur", color: "black", species: "skunk", tags: ["skunk", "furred"], flags: ["furred"],
-    desc: `(placeholder) Black fur covers you, with a white stripe up the back.`,
-    tf: `(placeholder) Black fur grows in, and a white stripe runs up your back.` });
+    desc: `Thick, coarse [furcolor] fur covers you, [pick]long and loose over the back and sides[|]dense enough to blur your outline[/pick], with a bold stripe of contrasting fur running up the middle of your back.`,
+    tf: `[furcolor] fur grows in over your skin, thick and coarse, and a bold stripe of contrasting fur runs up the middle of your back as it settles.` });
 FS.part("arms", "skunk", { name: "skunk paws", noun: "paws", species: "skunk", tags: ["skunk"], flags: ["pawed", "padded"],
-    desc: `(placeholder) Your hands are sturdy padded paws.`,
-    tf: `(placeholder) Your hands pad out into paws.` });
+    desc: `Your hands are broad, sturdy paws with thick pads and long, blunt claws; they are [pick]strong for their size[|]steady and unhurried[/pick], and they still close well around what you pick up.`,
+    tf: `Your hands broaden into sturdy, padded paws; your fingers shorten, your nails thicken into long, blunt claws, and the pads beneath them toughen.` });
 FS.part("lowerBody", "skunk", { name: "skunk legs", noun: "legs", feet: "paws", species: "skunk", tags: ["skunk", "biped"], flags: ["pawed", "padded"],
-    desc: `(placeholder) You stand on sturdy legs that end in paws.`,
-    tf: `(placeholder) Your legs reshape and your feet pad out into paws.` });
+    desc: `You stand on sturdy legs that end in broad, padded paws; you walk with an [pick]unhurried, rolling gait[|]easy, steady tread[/pick], as if nothing could trouble you.`,
+    tf: `Your legs reshape, thickening and strengthening, and your feet broaden into padded paws; your stride settles into an easy, unhurried walk.` });
 FS.part("tail", "skunk", { name: "skunk tail", noun: "tail", species: "skunk", tags: ["skunk", "tailed"], flags: ["furred", "fluffy", "long"],
-    desc: `(placeholder) A huge, fluffy, black-and-white tail rises behind you.`,
-    tf: `(placeholder) A huge fluffy tail grows out above your rump.` });
+    desc: `A huge, fluffy plume of a tail rises behind you, thick with [furcolor] fur and carried high; [pick]it sways slowly with every step[|]it lifts and fans when you are alarmed[/pick].`,
+    tf: `A tail pushes out above your rump and fills with fur, longer and fuller with every moment, until it rises behind you in a huge, fluffy plume.` });
 FS.genitals("skunk", {
-  m: ["skunk cock", "cock", ["cock", "male", "skunk"], `(placeholder) Your skunk cock is [cockadj] and [girthadj][if balls], over [ballcount] balls the size of [ballobj][/if].`],
-  f: ["skunk pussy", "pussy", ["pussy", "female", "skunk"], `(placeholder) Your skunk pussy is a furred slit, [vdepth] and [vloose].`],
+  m: ["skunk cock", "cock", ["cock", "male", "skunk"], `Your skunk cock is [cockadj] and [girthadj], held in a thickly furred sheath until you are aroused, when it slides out warm and firm[if balls]; [ballcount] [ballsadj] balls, the size of [ballobj], hang in a furred sac beneath it[/if].`, `Your cock reshapes, [cockadj] and [girthadj], and [cockcolor] along its length; a thickly furred sheath forms around it and draws it in until you are aroused[if balls], and [ballcount] [ballsadj] balls, the size of [ballobj], settle into a furred sac below[/if].`],
+  f: ["skunk pussy", "pussy", ["pussy", "female", "skunk"], `Your skunk pussy is a plush slit buried in thick fur, [vdepth] and [vloose], that goes warm and slick when you are aroused.`, `Your sex tucks itself into thick fur between your thighs and opens as a plush slit, [vdepth] and [vloose], warm and quick to go slick.`],
   cards: []
 });
 FS.species("skunk", {
@@ -2702,7 +2722,7 @@ FS.species("skunk", {
   tfPriority: ["head","covering","tail","arms","lowerBody","horns","genitals"],
   form: { name: "Skunk", species: "skunk", height: 165, build: "average",
     parts: { head: "skunk", covering: "skunk", arms: "skunk", lowerBody: "skunk", tail: "skunk", wings: "none" },
-    desc: "(placeholder) Black and white, with a huge fluffy tail." },
+    desc: "A stocky, sturdy skunk-folk with a bold stripe of contrasting fur, rounded ears, and a huge, fluffy tail." },
   relieve: {
     cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[if balls] Your [balls] hang below.[/if][|]You take the edge off.[/x]"],
     pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
@@ -2712,15 +2732,15 @@ FS.species("skunk", {
 });
 
 FS.part("arms", "skunk_feral", { name: "skunk forelegs", noun: "forelegs", hand: "paw", species: "skunk", tags: ["skunk"], flags: ["pawed", "padded"],
-    desc: `(placeholder) Your forelegs are a skunk's, ending in padded paws. You have no hands to grip with.`,
-    tf: `(placeholder) Your arms drop to the ground as a skunk's forelegs.` });
+    desc: `Your forelegs are a skunk's: short, strong, and thick, ending in broad, padded paws with long, blunt claws; they carry your weight and nothing else, and you have no hands left to hold anything.`,
+    tf: `Your arms drop to the ground and shorten, thickening along the bone; your fingers fuse into broad, padded paws, your hands are gone, and you stand on them.` });
 FS.part("lowerBody", "skunk_feral", { name: "feral skunk body", noun: "legs", feet: "paws", species: "skunk", tags: ["skunk"], flags: ["pawed", "padded"], plan: "feral",
-    desc: `(placeholder) You stand on four paws, a low, furred skunk body with a huge tail behind.`,
-    tf: `(placeholder) You drop to four paws; your body shortens into a skunk's.`,
+    desc: `You stand on four short, strong legs, low to the ground, with a long, furred body between them and a huge plume of a tail carried high behind you; you can lie down and curl up easily, but a chair, a ladder, or a rope is closed to you.`,
+    tf: `You drop to your hands and knees, and your body shortens and lengthens between them into a low, furred skunk's; your hind legs thicken, your hands become broad paws, and your tail lifts into a huge plume behind you. When you stand, you stand on four paws.`,
     cards: ["Pounce", "Maul", "Buck"] });
 FS.form("feral_skunk", { name: "Feral skunk", species: "skunk", height: 130, build: "average",
     parts: { head: "skunk", covering: "skunk", arms: "skunk_feral", lowerBody: "skunk_feral", tail: "skunk", wings: "none" },
-    desc: "(placeholder) A four-legged skunk, low to the ground, with a huge fluffy tail. No hands." });
+    desc: "A low, four-legged skunk with a long furred body and a huge fluffy tail, and no hands." });
 CUR_FILE = "content/parts/stag.js";
 // The stag species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -3752,11 +3772,18 @@ When you finally lift your head, the world has changed. The water is a clear, br
 
 By evening, the smell of tar and frying fish drifts over the water. Ahead, a town of stilt houses and rope bridges rises out of a shallow lagoon, painted in every colour imaginable, and an otter-person on the nearest jetty waves a lantern over his head and shouts at you to throw him a rope.`,
     choices: [{ text: "Sail on", fx: [{ k: "time", n: 30 }, { k: "lust", n: -100 }, { k: "moveTo", loc: "perryn" }] }] });
+CUR_FILE = "content/scenes/pregnancy.js";
+// Pregnancy / eggs: the two placeholder TERM scenes (docs/BODY_SYSTEM.md "Pregnancy"; PREGNANCY in src/constants.js).
+// The engine fires one of these in explore mode when a body you wear carries a pregnancy to the end of its timeline: preg_birth (kind "live") or preg_lay (kind "eggs").
+// The Writer fills the text (and can add choices / fx). Flags set when it fires: preg_kind ("live" | "eggs"), preg_by (the species / npc id that was marked as `by`, "" if none): use [if flag:preg_by:<id>].
+// The pregnancy itself is already cleared when the scene runs. A thief's stolen body that comes to term resolves silently (th.flags.pregDone / pregBy), no scene.
+FS.scene("preg_birth", { text: `[placeholder: your time has come. Labour, the birth, and what follows; the Writer fills this. The pregnancy is over.]` });
+FS.scene("preg_lay", { text: `[placeholder: your time has come. You lay the clutch of eggs, and what follows; the Writer fills this. The eggs are gone.]` });
 CUR_FILE = "content/scenes/services.js";
 FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
     choices: [
       { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }, { k: "clearDrain" }], next: "svc_purge" },
-      { text: "\"Can you take this curse off me?\"", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }, { mutCard: true }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
+      { text: "\"Can you take this curse off me?\"", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }, { mutCard: true }, { extraChoices: "svc_uncurse" }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
       { text: "\"There's an itch I can't get rid of.\"", cond: { curse: "Hair Trigger" }, next: "svc_salt" },
       { text: "Leave" }
     ] });
@@ -5721,7 +5748,7 @@ FS.finish();
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", units: "imperial", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "organs", "capMods", "race", "goalOnce", "foeVariant", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "organs", "capMods", "race", "goalOnce", "foeVariant", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat", "preg"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -6627,6 +6654,7 @@ function derive(c) {
   const height = c.height + heightMod;
   if (tags.has("taur") || height >= 195) tags.add("large");
   if (height < 155) tags.add("small");
+  if (c.preg && PREGNANCY[c.preg.kind]) { tags.add("pregnant"); tags.add(c.preg.kind === "eggs" ? "eggs" : "live_preg"); }   // [if pregnant] (either kind) [if eggs]
   const pl = planOf(c);
   tags.add(pl); planFlagsOf(c).forEach(f => tags.add(f));
   if (tags.has("taur") && ((c.body.weight || 0) >= 50 || height >= 210)) tags.add("slow");   // a heavy taur body: local moves take time (a part may also carry the "slow" tag)
@@ -6799,6 +6827,12 @@ function checkCond(k, c) {
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
+  if (k.pregnant != null) { const pr = c.preg && PREGNANCY[c.preg.kind] ? c.preg : null, w = k.pregnant; if (!(w === true ? !!pr : w === false ? !pr : !!pr && pr.kind === w)) return false; }   // { pregnant: true } any kind; "eggs" / "live" a kind; false: not
+  if (k.eggs != null && !!(c.preg && c.preg.kind === "eggs") !== !!k.eggs) return false;   // { eggs: true }
+  if (k.nights) { const n = ((state.nights || {})[k.nights.id] || {}).n || 0; if ((k.nights.gte != null && n < k.nights.gte) || (k.nights.gt != null && n <= k.nights.gt) || (k.nights.lt != null && n >= k.nights.lt) || (k.nights.eq != null && n !== k.nights.eq)) return false; }   // { nights: { id, gte | gt | lt | eq } }
+  if (k.nightsDone) { const x = (state.nights || {})[k.nightsDone]; if (!(x && x.goal != null && x.n >= x.goal)) return false; }   // { nightsDone: id }: the counter has reached its rolled goal
+  if (k.thief && !(typeof k.thief === "string" ? (state.thieves || {})[k.thief] : curThief())) return false;   // { thief: "en_gift" } a thief wears your old body in that slot; true: any
+  if (k.extraChoices && !extraChoicesShown(k.extraChoices)) return false;   // { extraChoices: "svc_uncurse" }: a choice added with FS.sceneChoice would show there
   if (k.plan && planOf(c) !== k.plan) return false;   // { plan: "naga" }
   if (k.planFlag && !arr(k.planFlag).every(f => hasPlanFlag(c, f))) return false;   // { planFlag: "noHands" }
   if (k.understands) {   // { understands: "panda" }: true if you are not speaking that tongue, or the NPC lists it on understands
@@ -7104,6 +7138,33 @@ function dateText(day) {   // placeholder calendar: real month names, no year
   while (d > MONTHS[m][1]) { d -= MONTHS[m][1]; m = (m + 1) % 12; }
   return d + " " + MONTHS[m][0];
 }
+// ---- pregnancy / eggs (docs/BODY_SYSTEM.md "Pregnancy"). c.preg = { kind: "live" | "eggs", by (species / npc id), hours (elapsed), stage (index in PREGNANCY[kind].stages) } sits ON THE BODY
+// (a SWAP_KEYS entry), so it goes with the body through swapBodies: it belongs to the body whoever wears it, your own or a thief's. PREGNANCY (constants.js) is the one data table.
+const pregOf = c => (c && c.preg && PREGNANCY[c.preg.kind]) ? c.preg : null;
+function pregStage(c) {   // the current stage def (PREGNANCY[kind].stages[i]) of a pregnant body, else null
+  const P = pregOf(c); if (!P) return null; const D = PREGNANCY[P.kind], f = Math.min(1, P.hours / D.hours); let i = 0;
+  D.stages.forEach((s, j) => { if (f >= s.at) i = j; }); return Object.assign({ i }, D.stages[i]);
+}
+function setPregnant(c, kind, by, hours) {   // fx { k: "pregnant", kind, by }; kind "none" clears. A body carries one at a time (a second call is ignored). Returns true when set.
+  if (!c) return false; if (kind === "none") { delete c.preg; return true; }
+  if (!PREGNANCY[kind] || pregOf(c)) return false;
+  c.preg = { kind, by: by || null, hours: hours || 0, stage: 0 }; c.preg.stage = pregStage(c).i; return true;
+}
+function pregTick(c, h, key) {   // key: the thief slot for a stolen body (null: the player's own)
+  const P = pregOf(c); if (!P) return; const D = PREGNANCY[P.kind]; P.hours += h;
+  if (P.hours >= D.hours) {   // the end of the timeline: the placeholder event fires for your own body; a stolen body just resolves (th.flags.pregDone = kind, th.flags.pregBy = by)
+    const by = P.by, kind = P.kind; delete c.preg;
+    if (!key) { state.flags.preg_by = by || ""; state.flags.preg_kind = kind; state.pregDue = (state.pregDue || []).concat(D.scene); }
+    else if (state.thieves[key]) { state.thieves[key].flags.pregDone = kind; state.thieves[key].flags.pregBy = by || ""; }
+    return;
+  }
+  const st = pregStage(c); if (st.i !== P.stage) { P.stage = st.i; if (!key && st.log) log("*" + prose(st.log) + "*"); }
+}
+function pregAdvance(h) { pregTick(state.player, h, null); Object.keys(state.thieves || {}).forEach(k => pregTick(state.thieves[k].rec, h, k)); }
+function firePregDue() {   // from curHand (explore mode): run the next queued term scene (preg_birth / preg_lay)
+  while (state.pregDue && state.pregDue.length) { const id = state.pregDue.shift(); if (SCENES[id]) { runScene(id); return true; } }
+  return false;
+}
 function advance(h) {
   h = Math.max(0, h || 0); const day0 = dayNow(); state.clock += h;
   if (state.mode === "combat" || !h) return;
@@ -7111,6 +7172,7 @@ function advance(h) {
   const p = state.player, lust0 = p.lust; let gain = 0;
   swellTick(p, h);   // balls with a swell trait grow by the hour
   planExpire(p);   // an optional timed plan fx runs out
+  pregAdvance(h);   // pregnancy / eggs on your body and on every stolen body
   { const b = p.body, A = p.organs.anus; while (A.loose > ANAL_LIMITS[0] && state.clock - (A.t || 0) >= ANAL_RECOVER_H) { A.loose--; A.t = (A.t || 0) + ANAL_RECOVER_H; }
     while ((b.gapeV || 0) > 0 && state.clock - (b.gapeVT || 0) >= GAPE_RECOVER_H) { b.gapeV--; b.gapeVT = (b.gapeVT || 0) + GAPE_RECOVER_H; } }   // the rear closes back up, a step per ANAL_RECOVER_H; so does a gaping pussy (gapeV), a step per GAPE_RECOVER_H
   if (dayNow() !== day0) payIncome(dayNow() - day0);   // income streams pay once a day
@@ -7382,8 +7444,9 @@ const npcKnowsYou = id => { if (!id || !NPCS[id] || !state.npcs[id]) return fals
 const misnamed = () => { const a = perceivedName(state.player), b = trueName(); return !!(a && b && a !== b); };
 function thiefFor(scenario) {   // explicit scenario: that slot only. Otherwise the scoped scenario's thief, else the current one (state.thiefKey)
   const T = (state && state.thieves) || {};
-  if (scenario) return T[scenario] || null;
-  const sc = curScope().scenario; return (sc && T[sc]) || curThief();
+  if (scenario) return T[scenario] || Object.values(T).find(t => t.npc === scenario) || null;   // a slot id, or the NPC id that wears it ([thief:merrin])
+  const sc = curScope().scenario, nid = curScope().npc;   // a scene with only npc: "merrin" (no scenario) finds that NPC's thief
+  return (sc && T[sc]) || (nid && Object.values(T).find(t => t.npc === nid)) || curThief();
 }
 // Fit (CoC Edryn style). Your cock AREA is length x girth in inches. NPC data: fit {min, max} (what they can take; below min is too small, above max too big), prefer {min, max} (a soft window).
 // Orifice versions: fitVag / preferVag and fitAss / preferAss (same area measure, for that hole). No cock: every fit cond is false. No data for that key: only "ok" is true.
@@ -7663,6 +7726,7 @@ function bodyWords(c) {
     ballcount: ballsOf(c) ? countWord(ballsOf(c).count || 2) : "", balls: ballsOf(c) ? `${adjFor("ball", ballOf(c))} balls` : "",
     cock: cn, cocks: cocksList(c), cockcount: countWord(n), pussy: P ? organName("pussy", P.type) : "",
     sex: k ? (organDef("cock", k.type) || {}).noun || "cock" : P ? (organDef("pussy", P.type) || {}).noun || "pussy" : "groin" };
+  w.belly = (pregStage(c) || {}).belly || "";   // [belly]: the pregnancy stage's belly phrase (PREGNANCY in constants.js); empty when not pregnant
   w.cocklen = w.cockadj; w.cockgirth = w.girthadj; w.vdepth = w.depthadj;
   COLOR_KEYS.forEach(x => { w[x.replace(/s$/, "") + "color"] = colorOf(c, x); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
   return w;
@@ -7745,6 +7809,7 @@ function describeBody(c) {
   paras.push(r(P("chest").desc + (rowsOf(c).length > 1 ? " " + US.lookRows : "")));
   { const L = wearSources(c).map(s => s.def.look).filter(Boolean); if (L.length) paras.push(r(L.join(" "))); }   // lasting effects and worn gear that show (curse / equip `look`)
   if (bellyOf(c) >= 3 || (c.body.stretchA || 0) + (c.body.stretchV || 0) > 0.5) paras.push(r((bellyOf(c) >= 3 ? US.lookBelly : "") + (d.tags.has("pussy") && (c.body.stretchV || 0) > 0.5 ? US.lookUsed : "")).trim());
+  { const st = pregStage(c); if (st && st.look) paras.push(r(st.look)); }   // the pregnancy stage's Look line
   paras.push(r([P("lowerBody").desc, P("tail").desc, P("ass").desc].filter(Boolean).join(" ")));
   // genitals: the primary cock's type desc, a line for any more cocks, the pussy's type desc; nothing at all reads as smooth
   const k = cockOf(c), pu = pussyOf(c), sp = (k ? organDef("cock", k.type) : pu ? organDef("pussy", pu.type) : null) || {}, ck = k && organDef("cock", k.type);
@@ -7933,36 +7998,54 @@ const thiefAt = loc => Object.keys(state.thieves || {}).map(k => state.thieves[k
 // Presentation (what a body reads as: m / n / f) and presentedPro now come from the femininity score: femOf / presentationOf in src/anatomy.js.
 // A body swap (the Imp's deal for now). opts.scenario (default: the foe id) picks the thief slot. opts.kinks: kinks swap too (default: they stay with you); the same choice is used again when you swap back.
 // opts.named: the thief is a named NPC (you take his name, he takes yours and remembers it).
+// opts.npc: swap into a named NPC's own body (npcBodyRec: stocksSwap style; fx { k: "swap", npc, scenario, named }). Names do NOT swap (you stay [truename], the body reads as the NPC's [name]);
+// the thief goes by your old name ([thief]) and keeps their own as [thiefreal]. `by` (the foe stats for the hunt) is opts.by, else the NPC's `enemy`, else "imp". Not pinned: the thief roams like any other.
+// opts.named: for an NPC, also learn their name; for an imp, the imp's name is yours now and the names swap.
 function doSwap(by, opts) {
-  by = by || "imp"; opts = opts || {}; const def = ENEMIES[by], who = def ? def.name : "the other party", key = opts.scenario || by;
+  opts = opts || {}; const npcId = opts.npc && NPCS[opts.npc] ? opts.npc : null, ND = npcId ? NPCS[npcId] : null;
+  by = by || (ND && ND.enemy) || "imp"; const def = ENEMIES[by], who = ND ? ND.name : def ? def.name : "the other party", key = opts.scenario || (npcId ? "npc_" + npcId : by);
   if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
   state.thieves = state.thieves || {};
   if (!state.thieves[key]) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
-    const rec = opts.rec || (state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by));   // opts.rec: a body built by the caller (the stocks convicts)
+    const rec = opts.rec || (npcId ? npcBodyRec(npcId) : state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by));   // opts.rec: a body built by the caller (the stocks convicts)
     rec.moves = rec.moves || (def && def.moves || []).slice();   // their moveset rides on their body, so it becomes yours
     const npc = { scenario: key, by, name: null, wearsName: state.player.name, originalName: state.player.name, variant: rec.foeVariant || null, rec, loc: pickThiefLoc(), kinks: !!opts.kinks, named: false, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
-    if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; rec.bodyName = npc.name; }   // the imp's name is now yours; he goes by your old one
+    if (npcId) { npc.npc = npcId; npc.name = ND.name; npc.label = ND.name; npc.named = !!opts.named; npc.swapNames = false; }
+    else if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; rec.bodyName = npc.name; }   // the imp's name is now yours; he goes by your old one
     state.thieves[key] = npc;
   }
   const npc = state.thieves[key]; state.thiefKey = key;
   if (!state.player.bodyName) state.player.bodyName = state.player.name;   // the body you leave keeps your name: people will call its new owner that (the thief's wearsName)
   const before = state.player.corruption;
-  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.named });
+  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.swapNames != null ? npc.swapNames : npc.named });
+  if (npcId && opts.named) learnNpcName(npcId);
   npc.loc = pickThiefLoc(); state.swapCount++;
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
   state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
   log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, the deck, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
-  if (npc.named) log(`*(placeholder: the imp's name was ${npc.name}, and now it is yours. He leaves wearing your old body and answering to ${npc.originalName}.)*`);
+  if (npc.named && !npc.npc) log(`*(placeholder: the imp's name was ${npc.name}, and now it is yours. He leaves wearing your old body and answering to ${npc.originalName}.)*`);
   checkEnds();
 }
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !islandLock(l)); return ids[randInt(ids.length)]; }
-function doSwapBack(key) {
+// text (optional, fx { k: "swapBack", scenario, text }): replaces the default log line (prose)
+function doSwapBack(key, text) {
   const npc = key ? state.thieves[key] : curThief(); if (!npc) return;
-  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.named }); delete state.thieves[npc.scenario];
+  swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.swapNames != null ? npc.swapNames : npc.named }); delete state.thieves[npc.scenario];
   state.thiefKey = Object.keys(state.thieves)[0] || null;
   if (!Object.keys(state.thieves).length) { state.identity.byTheft = false; state.identity.theftAs = null; }
-  log("*You take your body back, and they go, empty-handed.*");
+  log(text ? prose(text) : "*You take your body back, and they go, empty-handed.*");
 }
+// An NPC's own body as a swap record (used by stocksSwap and swap fx { npc }): the NPC def's body (form, numbers, torso, traits) with their name on it (bodyName, for posters and [name]),
+// the enemy's moves and deck when the NPC has an `enemy`, else the NPC's `deck` / a derived one.
+function npcBodyRec(id) {
+  const D = NPCS[id], E = ENEMIES[D.enemy] || null;
+  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = E ? (E.moves || []).slice() : [];
+  rec.deck = D.deck ? D.deck.map(c => ["Strike", "Guard", "Focus"].includes(c) ? mkInst(c, "Baseline") : mkInst(c, "Signature", { sig: true })) : foeDeck(E || {}, rec);
+  if (D.deck) rec.sigPool = (D.mutPool || D.deck).filter(c => !["Strike", "Guard", "Focus"].includes(c));   // mutations prefer the body's own cards
+  rec.hp = derive(rec).maxHp;
+  return rec;
+}
+const thiefLabel = th => th.label || (ENEMIES[th.by] || {}).name || "someone";   // what a hunt calls them: the NPC's name for an NPC swap, else the foe's name
 // ---------------------------------------------------------------- src/combat.js: decks from the body, lust takeover, kink cards, body-changing fx, combat
 // v0.9 combat: ONE card a turn, no energy. Both sides are "fighters" on one sheet (HP, Lust, Mental, block, a deck built from the body) and play the same card data.
 // Three ways to win or lose, for both sides: HP to 0, Lust full, Mental to 0 (only where Mental cards exist: hypnosis, herd conditioning, some demons). Foes pick from their own hand; big moves (tele) are wound up a turn ahead.
@@ -8316,7 +8399,7 @@ function startCombat(enemyId, opts) {
   state.combat = { enemyId, noFlee: !!opts.noFlee, hunt: !!opts.hunt, thiefKey: hunted ? hunted.scenario : null, body, turn: 0, clearHead: false, takeLevel: 0, swaps: [], flash: [], dissolve: [], log: [] };
   const cb = state.combat;
   cb.me = makeFighter(true, p, null); cb.enemy = makeFighter(false, body, e);
-  if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${e.name}, in your old body)` : e.name + " (in your old body)";
+  if (hunted) cb.enemy.name = hunted.named ? `${hunted.wearsName} (${thiefLabel(hunted)}, in your old body)` : thiefLabel(hunted) + " (in your old body)";
   p.deckSeen = deckIds(p);
   if (state.devItemCards) cb.me.draw.sort((x, y) => !!CARDS[x].item - !!CARDS[y].item);   // dev: item cards come off the top
   state.mode = "combat"; state.scene = null; state.hand = null;
@@ -8535,8 +8618,9 @@ function checkCombatEnd() {
 // Defeat and bad-end hooks: the loss scene is the same for every cause (state.lastEnd says which: "hp", "lust", "mental", "submit"; tags byHp / byLust / byMental / bySubmit).
 // Hunting a stocks convict (a thief with an npc, e.g. Mudge): use their foe's own win_ / lose_ scene when it exists and has no choices of its own
 // (so the swap-back offer can follow); otherwise the generic win_hunt / lose_hunt.
-function huntScene(kind, id) { const th = state.thieves && state.thieves[state.thiefKey], sid = kind + "_" + id, S = SCENES[sid];
-  return th && th.npc && S && !(S.choices || []).length && !S.variants ? sid : null; }
+function huntScene(kind, id) { const th = state.thieves && state.thieves[state.thiefKey]; if (!th || !th.npc) return null;
+  const sid = [kind + "_" + th.scenario, kind + "_" + id].find(x => { const S = SCENES[x]; return S && !(S.choices || []).length && !S.variants; });   // win_hunt_<scenario> (an NPC swap's own scene), else <kind>_<enemy id>
+  return sid || null; }
 // forceWin { foeSex, foeLustGte, cond, scene }: the worn body takes the choice away after a win (Trixie uses beaten men; Alyssa's paw urge)
 function forcedWin(foeSex, foeLust) {
   const R = traitRule(state.player, "forceWin"); if (!R || !SCENES[R.scene]) return null;
@@ -8847,7 +8931,7 @@ function combatIds(c, me) { return grantIds(c, deckIds(c)).concat(me ? packCards
 
 // ---------------------------------------------------------------- scenes & effects
 function sceneDef(id, v) {
-  const base = SCENES[id]; let s = Object.assign({}, base);
+  const base = SCENES[id]; let s = Object.assign({ _id: id }, base);
   if (base.variants && v != null && v >= 0) Object.assign(s, base.variants[v]);
   return s;
 }
@@ -8896,8 +8980,16 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     out.push({ text: `Cleanse ${inst.id} (${cost} coin)`, cond: lk ? { anyOf: [] } : { coinGte: cost }, why: lk ? `The ${lk} holds it.` : `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "cleanseCard", u: inst.u }] }); });
   if (s.gen === "gearSkills") (state.player.gear || []).forEach(g => { const P = ITEMS[g.id].equip.pool || [], cost = GEAR_SKILL_COST;
     P.filter(sk => sk !== g.skill).forEach(sk => out.push({ text: `${ITEMS[g.id].name}: ${sk} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "gearSkill", u: g.u, skill: sk }] })); });
-  return out.concat(s.choices || []);
+  return out.concat(withExtraChoices(s));
 }
+// FS.sceneChoice additions: before the last bare "leave" choice (no cond / fx / next), else after the static ones. `s` comes from sceneDef (s._id).
+function withExtraChoices(s) {
+  const base = (s.choices || []).slice(), X = s._id && SCENE_CHOICES[s._id];
+  if (!X || !X.length) return base;
+  const last = base[base.length - 1], bare = last && !last.cond && !last.fx && !last.next && !last.gates;
+  return bare ? base.slice(0, -1).concat(X, [last]) : base.concat(X);
+}
+const extraChoicesShown = sceneId => (SCENE_CHOICES[sceneId] || []).some(ch => choiceShown(ch) && choiceGate(ch).ok);   // cond: { extraChoices: sceneId }
 function chooseScene(i) {
   if (state.mode !== "scene" || !state.scene) return false;
   const sc = sceneScope(state.scene.id); if (sc) SCOPE = sc;
@@ -9056,8 +9148,11 @@ function applyFx(list, src) {
       case "organ": organFx(p, f); break;   // { k: "organ", op: add | remove | type, what: cock | pussy | balls | breasts, type, which, ... } (src/anatomy.js)
       case "cowgirl": cowgirlTf(p, f.n || 1); break;   // LEGACY alias of { k: "tf", form: "cowgirl", n } (the cowgirl goal, content/goals/cowgirl.js; src/goals.js)
       case "tfPart": transformPart(p, f.slot, f.id); break;
-      case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named }); break;
-      case "swapBack": doSwapBack(f.scenario); break;
+      case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named, npc: f.npc, scenario: f.scenario }); break;   // { k:"swap", npc, scenario, named } an NPC's body (stocksSwap style); { by } an imp-style foe
+      case "nights": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; if (f.to != null) r.n = f.to; else r.n += f.add == null ? 1 : f.add; break; }   // { k:"nights", id, add (default 1) | to }
+      case "nightsRoll": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; r.goal = f.min + randInt(f.max - f.min + 1); break; }   // { k:"nightsRoll", id, min, max }: a hidden goal, read by cond { nightsDone: id }
+      case "pregnant": { const th = f.scenario ? state.thieves[f.scenario] : null; if (f.scenario && !th) break; setPregnant(th ? th.rec : state.player, f.kind, f.by, f.hours); break; }   // { k:"pregnant", kind: "live"|"eggs"|"none", by, scenario? }: the body you wear now (or that thief's)
+      case "swapBack": doSwapBack(f.scenario, f.text); break;
       case "moveTo": moveTo(f.loc); break;
       case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll
       case "rename": { const pool = (f.names || []).filter(n => n !== p.name), n = pool.length ? pool[randInt(pool.length)] : null;   // the original name stays in state.identity.orig
@@ -9336,6 +9431,7 @@ function drawHand() {
 function curHand() {
   if (!state || state.mode !== "explore") return null;
   if (sentenceDone()) return curHand();
+  if (state.pregDue && state.pregDue.length && firePregDue()) return curHand();   // a pregnancy ran its course (placeholder scene preg_birth / preg_lay)
   if (state.voyage) {
     if (state.voyage.stage >= 1) { finishVoyage(); return curHand(); }
     if (!state.hand) drawHand(); return state.hand;
@@ -9432,7 +9528,7 @@ function serviceActions() {
   if (state.area === I.dock) { out.push({ kind: "board", text: "Board your ship", h: 0, why: state.flags.ship_stolen ? US.shipStolen : null });
     if (!state.flags.ship_stolen) seaOptions().forEach(t => out.push({ kind: "voy", dest: t.dest, text: US.sailDirect(t.name, t.h), h: 0, why: t.why }));   // one click: cast off straight from the dock
     if (state.flags.ship_stolen || leaveLock()) charterOptions().forEach(t => out.push({ kind: "charter", dest: t.dest, text: US.charterTo(t.name, t.cost), h: t.h, why: t.why })); }
-  thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
+  thiefAt(state.loc).forEach(th => out.push({ kind: "hunt", key: th.scenario, text: th.label ? (th.named ? `Confront ${th.wearsName}, ${th.label} in your old body` : `Confront ${th.label}, wearing your old body`) : th.named ? `Confront ${th.wearsName}, the ${ENEMIES[th.by].name} wearing your old body` : `Confront the ${ENEMIES[th.by].name} wearing your old body`, h: 1, why: null }));
   return out;
 }
 function doService(i) {
@@ -9626,9 +9722,7 @@ const stocksEndStint = () => { if (state.stocks) state.stocks.done = true; };   
 // they walk off in your body (with your bounty) as a thief you can hunt later. Hook flags: stocks_swapped_<npc>, <npc>_has_your_body.
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
-  // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
-  const rec = makeCreature(Object.assign({ name: D.name, bodyName: D.name }, D.body)); rec.moves = (ENEMIES[D.enemy].moves || []).slice(); rec.deck = D.deck ? D.deck.map(id => ["Strike", "Guard", "Focus"].includes(id) ? mkInst(id, "Baseline") : mkInst(id, "Signature", { sig: true })) : foeDeck(ENEMIES[D.enemy], rec);
-  if (D.deck) rec.sigPool = (D.mutPool || D.deck).filter(id => !["Strike", "Guard", "Focus"].includes(id));   // mutations prefer the body's own cards rec.hp = derive(rec).maxHp;
+  const rec = npcBodyRec(id);   // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
   const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
