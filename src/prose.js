@@ -117,9 +117,7 @@ function prose(s, ctx) {
     ballobj: c.body ? (BALL_OBJECTS.find(r => ballOf(c) < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1] : "balls", cockadj: adjFor("cock", b.cockLen), ballsadj: adjFor("ball", ballOf(c)),
     cup: CUPS[b.breasts] || "A", bustadj: adjFor("bust", b.breasts), vdepth: adjFor("depth", b.vagDepth), vloose: LOOSE_WORDS[b.vagLoose] || "snug", assadj: adjFor("ass", b.ass) };
   out = out.replace(/\b([Aa]) \[(cockadj|ballsadj|bustadj|assadj|girthadj|bellyadj|hipsadj|mouthadj|depthadj|cocklen|cockgirth|flare|balls|vdepth|size|npcsize)\]/g, (m, a, t) => a + (/^[aeiou]/i.test(num[t]) ? "n" : "") + " [" + t + "]");
-  const gp = PARTS.genitals[c.parts.genitals], cv = PARTS.covering[c.parts.covering], co = c.colors || {};
-  num.cockcolor = co.cock || (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock;
-  num.skincolor = co.skin || (cv && cv.color) || DEFAULT_COLORS.skin; num.furcolor = co.fur || (cv && cv.color) || DEFAULT_COLORS.fur;
+  COLOR_KEYS.forEach(k => { num[k.replace(/s$/, "") + "color"] = colorOf(c, k); });   // [skincolor] [furcolor] [haircolor] [eyecolor] [cockcolor]
   const thiefVals = t => { const tp = PRONOUNS[t ? presentedPro(t.rec) : "they"], tn = t ? t.wearsName || "someone" : "someone", o = { thief: tn, thiefreal: t && t.name ? t.name : tn };   // [thief]: the name they go by now (your old one); [thiefreal]: their own name (the one you carry)
     ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
   Object.assign(num, thiefVals(th));

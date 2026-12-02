@@ -159,6 +159,7 @@ function applyFx(list, src) {
       case "hexGenitals": hexGenitals(f); break;
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n); break;
+      case "color": setColor(p, f.what, f.value || (f.pick ? pick(f.pick) : null)); break;   // fx { k: "color", what: skin|fur|hair|eyes|cock, value | pick: [...] }
       case "discover": discover(f.area, f.island); break;   // fx { k: "discover", area, island? }: a landmark becomes known (and walkable)
       case "rumour": readRumour(f.id); break;
       case "poster": log(posterText() || US.boardEmpty); break;

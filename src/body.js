@@ -80,6 +80,18 @@ function growBody(c, what, n, quiet) {
   return changed ? n : 0;
 }
 // ---- derived proportions (never stored; always consistent with the driving numbers)
+// Colour of one feature (COLOR_KEYS): the character's own c.colors first, then the part's colour, then the defaults. setColor writes c.colors.
+function colorOf(c, what) {
+  const co = (c && c.colors) || {}; if (co[what]) return co[what];
+  if (what === "cock") { const gp = PARTS.genitals[c.parts.genitals]; return (gp && (gp.color || GENITAL_COLORS[gp.species])) || DEFAULT_COLORS.cock; }
+  if (what === "skin" || what === "fur") { const cv = PARTS.covering[c.parts.covering]; if (cv && cv.color) return cv.color; }
+  return DEFAULT_COLORS[what] || "";
+}
+function setColor(c, what, value, quiet) {
+  if (!COLOR_KEYS.includes(what) || !value || colorOf(c, what) === value) return false;
+  c.colors = Object.assign({}, c.colors || {}, { [what]: value });
+  if (!quiet && c === state.player) log(`*${US.colorNow(what, value)}*`); return true;
+}
 function shapeOf(c) { const gp = PARTS.genitals[c.parts.genitals]; if (gp && gp.shape) return gp.shape; return GENITAL_SHAPE[(PARTS.genitals[c.parts.genitals] || { species: "human" }).species] || GENITAL_SHAPE.human; }
 function girthOf(c) { return Math.round(c.body.cockLen * shapeOf(c).girth * (c.body.girthMult || 1) * 10) / 10; }
 function flareOf(c) { const s = shapeOf(c); return s.flare > 1 ? Math.round(girthOf(c) * s.flare * 10) / 10 : 0; }
@@ -257,6 +269,8 @@ function checkCond(k, c) {
   if (k.mentalLt != null && mentalOf(c) >= k.mentalLt) return false;
   if (k.lustGte != null && c.lust < k.lustGte) return false;
   if (k.part && c.parts[k.part[0]] !== k.part[1]) return false;   // { part: [slot, id] }
+  if (k.color && colorOf(c, k.color[0]) !== k.color[1]) return false;   // { color: [what, value] }
+  if (k.notColor && colorOf(c, k.notColor[0]) === k.notColor[1]) return false;
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;

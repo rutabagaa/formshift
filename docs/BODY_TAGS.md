@@ -24,7 +24,7 @@ Cock: `[cockadj]` (length word) `[girthadj]` (thickness word) `[ballsadj]` `[bal
 
 Holes: `[vdepth]` (depth word) `[vloose]` (pussy looseness) `[aloose]` (rear looseness) `[mouthadj]` (mouth capacity word).
 
-Covering: `[skincolor]` `[furcolor]`.
+Colours: `[skincolor]` `[furcolor]` `[haircolor]` `[eyecolor]` `[cockcolor]` (fx `color`, conds `color`/`notColor`; see docs/BODY_SYSTEM.md).
 
 Part nouns (whatever part is equipped): `[face]` `[covering]` `[hands]` `[legs]` `[tail]` `[wings]` `[horns]` `[sex]` `[chest]` `[ass]`.
 

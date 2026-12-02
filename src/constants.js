@@ -339,10 +339,11 @@ const MASTURBATE_MIN_PCT = 0.3, LUST_MAX = 100;
 // Fleeing a fight: your Grace + Luck + d100 against the foe's (enemy def grace / luck, default below) + d100; ties go to the foe. Enemy flag `unfleeable: true` (or fx combat unfleeable) turns it off.
 const FLEE_FOE_STAT = 18;
 const BET_STAT_MID = 30, BET_STAT_PER = 0.0033;   // gambling: chance moves BET_STAT_PER per point of the table's stat above BET_STAT_MID (old: 0.02 per point over 5)
-// Colours for [cockcolor] [skincolor] [furcolor]. A genitals / covering part may carry its own `color`; otherwise the species default here; otherwise DEFAULT_COLORS.
-// A character may override with c.colors = { cock, skin, fur }.
+// Colours (docs/BODY_SYSTEM.md): c.colors = { skin, fur, hair, eyes, cock } overrides; else the part's `color`, then GENITAL_COLORS (cock), then DEFAULT_COLORS.
+// Read with colorOf(c, what); change with the `color` fx. "fur" is the covering colour (fur, feathers or scales).
 const GENITAL_COLORS = { pig: "pink", human: "pink", fennec: "red", stag: "dark", demon: "red", goblin: "green", otter: "pink", seal: "grey", eel: "dark", walrus: "pink", rat: "pink", bull: "dark pink", corvid: "pink" };
-const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown" };
+const DEFAULT_COLORS = { cock: "pink", skin: "pale", fur: "brown", hair: "dark", eyes: "brown" };
+const COLOR_KEYS = Object.keys(DEFAULT_COLORS);
 // Presentation: what a body reads as, from its visible parts: masculine, feminine or neutral. score = the sum of tag weights over the body's derived tags
 // plus number rows ([max exclusive, weight], first row the value is under); score >= threshold: masculine (he), <= -threshold: feminine (she), else neutral (they).
 // Used for the thief's pronouns (and available for the player: presentedPro(c)). Positive = masculine, negative = feminine.

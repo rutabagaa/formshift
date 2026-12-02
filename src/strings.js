@@ -58,6 +58,7 @@ const UI_STRINGS = {
   noRelieveWorn: w => `(placeholder) The ${w} won't let you.`, gearNoFit: "(placeholder) It doesn't fit your body.", gearBursts: n => `(placeholder) Your ${n} gives way at the seams and falls off in pieces.`,
   gearSlips: n => `(placeholder) Your ${n} no longer fits and slips off.`, cursedHeld: n => `(placeholder) The ${n} will not come off. Something is holding it on.`, slotHeld: n => `The ${n} is stuck there.`,
   curseEnds: id => `(placeholder) ${id} fades.`,
+  colorNow: (what, v) => `(placeholder) Your ${what === "fur" ? "coat" : what} is ${v} now.`,
   holeStretch: (hole, w) => `(placeholder) Your ${hole} is left ${w} and aching.`,
   holeLoosen: hole => `(placeholder) Your ${hole} feels looser, as if it has learned to give.`,
   holeTighten: hole => `(placeholder) Your ${hole} feels tighter, snug and a little shy.`,
