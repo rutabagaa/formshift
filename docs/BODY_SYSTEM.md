@@ -284,7 +284,7 @@ A part may add `planFlags: ["grip"]` or drop flags with `notPlanFlags` (the fera
 
 - Horse-taur: part `lowerBody.horse_taur`, form / goal `horse_taur`. Big and bulky (height 220, stocky). Equine cock type (sheath, flare); genitals at the rear via `TAUR_GENITAL_NOTE`; existing ball rules.
 - Naga: species `naga`, part `lowerBody.naga` (and head / covering / arms / `tail.naga_tip`), form / goal `naga`. Pussy type `slit`; cock type `hemipenes` (optional type; the default male body gets one). `feet: "coils"` so `[feet]` / `[foot]` never break. Rump display part `ass.naga`.
-- Feral forms (scaffold + flags, no sources): `feral_monkey` (species `monkey`, part `lowerBody.monkey_feral`, keeps `grip`, can climb), `feral_cow` (species `bull`, parts `arms.cow_feral` / `lowerBody.cow_feral`, breast type `udder`), `feral_skunk` (parts `arms.skunk_feral` / `lowerBody.skunk_feral`). Rump display part `ass.feral`.
+- Feral forms (scaffold + flags): `feral_monkey` (species `monkey`, part `lowerBody.monkey_feral`, keeps `grip`, can climb; source: the cursed idol in `j_monkey_idol`, Jungle Hills on Tekoro), `feral_cow` (species `bull`, parts `arms.cow_feral` / `lowerBody.cow_feral`, breast type `udder`), `feral_skunk` (parts `arms.skunk_feral` / `lowerBody.skunk_feral`). Rump display part `ass.feral`.
 
 **Panda speech.** The panda form (`mainSpecies: "panda"`) turns on speech filter `panda`: quoted player lines become a short string of soft placeholder syllables (capped, punctuation kept). `{ understands: "panda" }` is true when the player is not speaking panda, or the NPC has `understands: ["panda"]`. The filter is skipped when that cond holds, so a listener who knows the tongue hears the line as written.
 

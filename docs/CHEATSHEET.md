@@ -276,6 +276,7 @@ content/events/common/c_quiet.js
 content/events/common/c_taur_squeeze.js
 content/events/common/c_wing_loop.js
 content/events/jungle/j_fig_hollow.js
+content/events/jungle/j_monkey_idol.js
 content/events/perryn/meet_krayne.js
 content/events/perryn/meet_marrow.js
 content/events/perryn/meet_ned.js
@@ -422,6 +423,7 @@ content/kinks/footpaws.js
 content/kinks/musk.js
 content/kinks/size.js
 content/lore/lore.js
+content/npcs/beppo.js
 content/npcs/clydesdale.js
 content/npcs/convict_fennec.js
 content/npcs/convict_gnoll.js
