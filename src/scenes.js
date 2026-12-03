@@ -129,6 +129,7 @@ function playBet(ch, sid) {
   if (state.mode === "combat" || state.mode === "end") return;
   runScene(pn || g.again || sid, null, true);
 }
+const coinGain = n => Math.max(1, Math.round(n * COIN_GAIN.mult * (1 - COIN_GAIN.spread + 2 * COIN_GAIN.spread * rand())));
 function applyFx(list, src) {
   list.forEach(f => {
     if (state.mode === "end") return;
@@ -153,7 +154,7 @@ function applyFx(list, src) {
       case "record": state.identity.eventAs = f.art ? f.art : null; log(f.art ? "*Your record changes to match.*" : "*Your record goes back to what it was.*"); break;
       case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
       case "healFull": p.hp = derive(p).maxHp; break;
-      case "coin": p.coin = Math.max(0, p.coin + f.n); break;
+      case "coin": p.coin = Math.max(0, p.coin + (f.n > 0 && !f.exact ? coinGain(f.n) : f.n)); break;   // gains are randomised (COIN_GAIN); exact: true keeps a fixed sum
       case "stat": addStat(f.s, f.n); break;
       case "cap": addCap(f.s, f.n); break;   // fx { k: "cap", s: stat | "lust" | "libido", n }: moves that cap for good (the body's base cap)
       case "time": advance(f.n); break;

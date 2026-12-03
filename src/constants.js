@@ -66,6 +66,9 @@ const LOOSE_CAP = [0, 1.5, 2, 2.4, 2.9, 3.6], ANAL_CAP = 1.4, MOUTH_CAP = 2, GAP
 // { pliable: N } (N = +N% of a point, from any part, species in SPECIES_CAPS, trait, curse, gear, status or flag) and perStep per STRETCH_STEP of permanent stretch (stretching in use loosens you for good).
 // Gossip is not free: a CHOICE whose fx unlocks one of these islands (fx unlock on a scene / event / dialogue choice) costs this many coin (fx field cost overrides; island 0 or missing = free).
 // The choice shows the price, is locked until you have it, and the fx takes it. Event-level fx and sea sightings stay free.
+// Coin gains (fx coin with n > 0, unless exact: true) are scaled by mult and varied by +/- spread (uniform, seeded): the same event pays differently each time, so exploring beats farming one spot.
+// exact: true is for stakes and fixed sums (gambling wins). Bounty and income payouts do not go through the fx.
+const COIN_GAIN = { mult: 1.3, spread: 0.5 };
 const UNLOCK_COST = { tsuzumi: 30, stangus: 45 };
 const PLIABLE = { base: 1.35, perStep: 0.03, max: 3 };
 const STRETCH_RATIO = 1.5, FLARE_FIT = 0.8, STRETCH_STEP = 0.12, GAPE_RECOVER_H = 48;
