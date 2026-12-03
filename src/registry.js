@@ -122,6 +122,9 @@ const BOUNTIES = {};
 FS.bounty = (id, def) => reg("bounty", BOUNTIES, id, def);
 // FS.bountyPool(id, { targets, rewards, issuers, leadZones, poster, hint, found, ... }): a generator the board rolls from (docs/WORLD.md "Bounties"; src/bounty.js).
 const BOUNTY_POOLS = {};
+// FS.tfPool(id, { cond?, entries: [{ w, cond?, fx } | { w, gen } | { w, pool }] }): a weighted random-TF pool for fx randomTf (docs/BODY_SYSTEM.md §19; src/tfrandom.js).
+const TF_POOLS = {};
+FS.tfPool = (id, def) => reg("tf pool", TF_POOLS, id, Object.assign({ entries: [] }, def));
 FS.bountyPool = (id, def) => reg("bounty pool", BOUNTY_POOLS, id, def);
 FS.island = (id, def) => reg("island", ISLANDS, id, Object.assign({ areas: {} }, def));   // areas: inline (old flat style) or none, with the zones in content/zones/
 FS.note = (flag, def) => reg("note", NOTES, flag, def);                // a mark shown under "Where" once a unique event sets the flag

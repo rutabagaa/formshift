@@ -26,7 +26,7 @@ function cardTags(id) {
   if (has("block") && !has("dmg")) add("Defence");
   if (c.tf || has("tf") || has("tfPart") || has("grow") || has("pressure")) add("Transformation");
   if (c.fx.some(f => f.pierce)) add("Pierce");
-  if (c.tele) add("Telegraph"); if (c.cd) add("Cooldown"); if (c.clear) add("Clear"); if (c.exhaust) add("Exhaust"); if (c.unplayable) add("Unplayable");
+  if (c.tele) add("Telegraph"); if (c.cd) add("Cooldown"); if (c.clear) add("Clear"); if (c.exhaust) add("Exhaust"); if (c.unplayable) add("Unplayable"); if (c.stuck) add("Stuck"); if (c.next) add("Overwrite");
   if (c.junk || c.filler) add("Unwanted"); if (c.item) add("Item"); if (Object.keys(ITEMS).some(k => ((ITEMS[k].equip || {}).pool || []).includes(id))) add("Gear"); if (c.kink) add("Kink"); else if (c.takeover) add("Takeover");
   return t;
 }
@@ -233,7 +233,7 @@ function kinkShare(c, nSlots, nk) {   // how many of your cards turn into kink c
 function updateTakeover() {
   const cb = state.combat; if (!cb) return; const p = state.player, level = takeoverLevel(p); cb.takeLevel = level; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
   const slots = []; cb.me.hand.forEach((id, i) => slots.push({ a: cb.me.hand, i, hand: true })); cb.me.draw.forEach((id, i) => slots.push({ a: cb.me.draw, i }));
-  const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.junk; });
+  const counted = slots.filter(s => { const k = CARDS[s.a[s.i]]; return !k.junk && !k.stuck; });
   const isKink = s => !!CARDS[s.a[s.i]].kink, isTake = s => CARDS[s.a[s.i]].takeover && !isKink(s);
   let n = 0, nk = 0;
   // kink fantasies first (they stay even at the top takeover level), then the level's share of the remaining ordinary cards
@@ -289,6 +289,8 @@ function makeFoeBody(id, variantId) {   // a real creature in the same part mode
   const v = vs.length ? (variantId ? vs.find(x => x.id === variantId) : vs[randInt(vs.length)]) : null;
   if (variantId && vs.length && !v) throw new Error(`${id} has no variant "${variantId}" (${vs.map(x => x.id).join(", ")})`);
   if (v && v.variant) spec.variant = v.variant;   // a variants entry names a body variant (content/variants/foes.js)
+  if (v && v.form) { spec.form = v.form; delete spec.variant; }   // ...or a whole form and sex (the bounty hunter's pool)
+  if (v && v.sex) { spec.sex = v.sex; delete spec.pro; }
   const c = makeCreature(spec);
   if (v) c.foeVariant = v.id;
   if (def.heightRange) { const r = def.heightRange; c.height = r[0] + randInt(r[1] - r[0] + 1); c.height -= derive(c).heightCm - c.height; }   // final height, part modifiers included
@@ -320,11 +322,13 @@ const sheet = F => (F.me ? state.player : F);   // where hp and lust live
 const maxHpOf = F => (F.me ? derive(state.player).maxHp : F.maxHp);
 const otherOf = F => (F.me ? state.combat.enemy : state.combat.me);
 const cdLeft = (F, id) => Math.max(0, (F.cd && F.cd[id]) || 0);
+// enemy field hpScale: { per, max }: +per HP for every 100 coin of Crown bounty on you, up to +max (bounty hunters)
+const foeHp = def => def.hp + (def.hpScale ? Math.min(def.hpScale.max || Infinity, Math.floor(bountyOf("crown") / 100) * def.hpScale.per) : 0);
 function makeFighter(me, c, def) {
   const m0 = me ? c.mental : def.mental;
-  const F = { me, name: me ? (perceivedName(c) || "You") : def.name, maxHp: me ? null : def.hp, lustMax: me ? 100 : def.lust.max, mental: m0, mentalStart: m0,
+  const F = { me, name: me ? (perceivedName(c) || "You") : def.name, maxHp: me ? null : foeHp(def), lustMax: me ? 100 : def.lust.max, mental: m0, mentalStart: m0,
     block: 0, hand: [], draw: [], discard: [], exhaust: [], cd: {}, skip: 0, weak: 0, expose: null, charge: null, plan: null, slots: combatIds(c, me), goal: me ? null : def.goal || "hp", fightStats: {} };
-  if (!me) { F.hp = def.hp; F.lust = 0; }
+  if (!me) { F.hp = F.maxHp; F.lust = 0; }
   F.draw = shuffle(F.slots.slice()); return F;
 }
 function drawCards(F, n) {
@@ -333,6 +337,24 @@ function drawCards(F, n) {
     if (!F.draw.length) { if (!F.discard.length) return; F.draw = shuffle(F.discard); F.discard = []; if (F.me) updateTakeover(); }
     let id = F.draw.pop(); if (F.me) id = dumbCard(id); F.hand.push(id); if (F.me) runTrig(id, "onDraw");
   }
+}
+// ---- stuck cards, next-hand overwrite (docs/COMBAT.md). A stuck card (card field stuck: true) sits in the hand outside the normal draw: it is never
+// discarded at the end of a turn, and it counts against MAX_HAND (normal draws are min(hand size, MAX_HAND - stuck)). It leaves when played (exhausted) or by unstick.
+// card.next: { hand: [card ids] } | { only: <card type>, fallback: <card id> }: the player's (or foe's) NEXT hand is replaced; those generated cards vanish after the turn.
+const MAX_HAND = 10, STUCK_MAX = 6;   // STUCK_MAX: no more than this many stuck cards in one hand (a clog always leaves a few draws)
+const isStuck = id => !!(CARDS[id] && CARDS[id].stuck);
+function addStuck(F, id, n) { if (!CARDS[id]) return 0; let k = 0; while (k < n && F.hand.filter(isStuck).length < STUCK_MAX) { F.hand.push(id); k++; } return k; }
+function unstick(F, id, n) { let k = 0; for (let i = F.hand.length - 1; i >= 0 && (n == null || k < n); i--) if (isStuck(F.hand[i]) && (!id || F.hand[i] === id)) { F.hand.splice(i, 1); k++; } return k; }
+function spendCard(F, id, exhaust) { const g = (F.gen || []).indexOf(id); if (g >= 0) { F.gen.splice(g, 1); return; } (exhaust || isStuck(id) ? F.exhaust : F.discard).push(id); }
+function endHand(F) { F.hand.filter(id => !isStuck(id)).forEach(id => spendCard(F, id)); F.hand = F.hand.filter(isStuck); F.gen = []; }
+function drawRound(F, size) {
+  const stuck = F.hand.filter(isStuck).length, room = Math.max(0, Math.min(size, MAX_HAND - stuck)), N = F.next; F.next = null;
+  if (N && N.hand) { F.gen = N.hand.filter(id => CARDS[id]).slice(0, room || 1); F.hand.push(...F.gen); return; }
+  if (N && N.only) {   // draw only cards of that type (cardType), reshuffling once; none: the fallback card
+    if (!F.draw.length) { F.draw = shuffle(F.discard); F.discard = []; }
+    const pick = F.draw.filter(id => cardType(id) === N.only).slice(0, room || 1); pick.forEach(id => F.draw.splice(F.draw.indexOf(id), 1)); F.hand.push(...pick);
+    if (!pick.length && CARDS[N.fallback]) { F.gen = [N.fallback]; F.hand.push(N.fallback); } return; }
+  const n = room - (F.hand.length - stuck); drawCards(F, stuck ? n : Math.max(1, n));
 }
 // dumbAs { witBelow, card }: with your Wit under the line, this card comes up as the other one (Mudge's Belch / Ball Scratch)
 const dumbCard = id => { const D = CARDS[id] && CARDS[id].dumbAs; return D && CARDS[D.card] && statOf(state.player, "wit") < D.witBelow ? D.card : id; };
@@ -377,7 +399,7 @@ function roundStart(first) {
   cb.turn++; cb.clearHead = false;
   turnTick(me, first);
   updateTakeover();
-  drawCards(me, Math.max(1, handSize(p) - me.hand.length));
+  drawRound(me, handSize(p));
   cb.enemy.plan = aiPlan(cb.enemy);
   if (compelOn(p)) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
   if (me.skip) { me.skip = 0; log("*You're dazed and lose your move.*"); finishMyTurn(); }
@@ -490,7 +512,7 @@ function applyCard(A, id) {
         applyPressure(form, n * ((derive(pl).species[form] || 0) >= ATTUNE_PARTS ? 2 : 1)); msg.push(`${form} pressure`); tfDone = true; } break;
       case "corr": if (A.me) gainCorruption(f.n, "choice:" + id); else cb.body.corruption = clamp((cb.body.corruption || 0) + f.n, 0, 100); msg.push(`+${f.n} Corruption to ${A.me ? "you" : A.name}`); break;
       case "organ": { if (organFx(bodyOf(T), f, !T.me)) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
-      case "tf": { const ch = f.goal ? runGoal(bodyOf(T), f.goal, { bonus: f.n || 0, quiet: !T.me }) : transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
+      case "tf": { const ch = f.goal ? runGoal(bodyOf(T), f.goal, { bonus: f.n || 0, quiet: !T.me }) : f.form === "random" ? randomForm(bodyOf(T), f.n, !T.me) : transformToward(bodyOf(T), f.form, f.n || 1); if (ch.length) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break; }
       case "tfPart": { const b = bodyOf(T); if (b.parts[f.slot] !== f.id && !slotLocked(b, f.slot)) { transformPart(b, f.slot, f.id, T.me); tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} ${f.slot} change`); } break; }
       case "cowgirl": { const b = bodyOf(T); cowgirlTf(b, f.n || 1, !T.me); tfDone = true; msg.push(`${T.me ? "you" : T.name} fill out, more cow`); break; }
       case "selfStat": if (A.me) { const p = state.player; p.bodyStats = p.bodyStats || {}; p.bodyStats[f.s] = (p.bodyStats[f.s] || 0) + f.n; msg.push(`${STAT_NAMES[f.s]} ${f.n > 0 ? "+" : ""}${f.n} for good`); } break;   // the body's own stats (bodyStats): permanent
@@ -505,12 +527,16 @@ function applyCard(A, id) {
         const applied = applyFightStat(A, f.s, f.n);
         msg.push(applied ? `${applied > 0 ? "+" : ""}${applied} ${STAT_NAMES[f.s]}` : `${STAT_NAMES[f.s]} unchanged`);
         break; }
+      case "randomTf": if (randomTf(bodyOf(T), f, !T.me)) { tfDone = true; msg.push(`${T.me ? "your" : T.name + "'s"} body shifts`); } break;
+      case "stuck": { const F = f.self ? A : T, n = addStuck(F, f.card, f.n || 1); msg.push(n ? `${n} ${f.card} stuck in ${F.me ? "your" : F.name + "'s"} hand` : "nothing sticks"); break; }   // { k: "stuck", card, n, self? }
+      case "unstick": { const n = unstick(f.self === false ? T : A, f.card, f.n); msg.push(n ? `${n} stuck card${n > 1 ? "s" : ""} shaken off` : "nothing to shake off"); break; }   // { k: "unstick", card?, n? } (all by default)
       case "grow": { const b = bodyOf(T), what = f.what === "auto" ? (derive(b).tags.has("cock") ? "cock" : "bust") : f.what; growBody(b, what, f.n, !T.me, f.which); tfDone = true; break; }
     }
   });
   if (A.weak && card.fx.some(f => f.k === "dmg")) A.weak = 0;
   if (card.clear && A.me) { cb.clearHead = true; msg.push("clear head"); }
   if (card.cd) A.cd[id] = card.cd + 1;
+  if (card.next) A.next = card.next;   // next-hand overwrite (drawRound)
   log(`${A.me ? "You play" : A.name + " uses"} ${id}: ${msg.join(", ") || "nothing happens"}.`); extra.forEach(log);
   if (A.me && card.clear) revertTakeover(2);
   syncDeck(cb.me); syncDeck(cb.enemy);   // TF mutations and the Mental flips (Cold Logic, Intrusive Thought) show at once
@@ -525,8 +551,8 @@ function playCard(index) {
   if (card.unplayable) { log(`*${id} can't be played.*`); return false; }
   if (cdLeft(me, id)) { log(`*${id} is not ready yet (${cdLeft(me, id)} more turn${cdLeft(me, id) > 1 ? "s" : ""}).*`); return false; }
   const comp = compelledIn(me); if (comp && !isCompelled(id) && !card.clear) { log(`*You can't think past it. Play ${comp} (or clear your head with Focus).*`); return false; }
-  me.hand.splice(index, 1); (card.exhaust ? me.exhaust : me.discard).push(id);
-  applyCard(me, id);
+  me.hand.splice(index, 1); spendCard(me, id, card.exhaust);
+  applyCard(me, id); leanTick(id);
   if (card.item && state.player.items[card.item] > 0) { state.player.items[card.item]--; log(`*${ITEMS[card.item].name} used up.*`); }
   checkCombatEnd(); if (!state.combat) return true;
   finishMyTurn(); return true;
@@ -540,7 +566,7 @@ function endTurn() {   // pass: no card, brace for a little block
 function finishMyTurn() {
   const cb = state.combat, me = cb.me;
   me.hand.forEach(id => runTrig(id, "handEnd"));
-  me.discard.push(...me.hand); me.hand = [];   // a fresh hand every turn (the flood's dead cards go too, after their end-of-turn effect)
+  endHand(me);   // a fresh hand every turn (stuck cards stay; next-hand cards vanish) (the flood's dead cards go too, after their end-of-turn effect)
   checkCombatEnd(); if (!state.combat) return;
   enemyAct(); if (!state.combat) return;
   roundStart(false);
@@ -552,10 +578,10 @@ function enemyAct() {
   else if (pl.pass) log(`${F.name} hesitates.`);
   else if (pl.windup) { F.charge = pl.id; log(`*${F.name} winds up ${pl.id}. It lands next turn.*`); }
   else {
-    if (pl.fire) F.charge = null; else { const i = F.hand.indexOf(pl.id); if (i >= 0) F.hand.splice(i, 1); F.discard.push(pl.id); }   // a charged move already left the hand when it was wound up
+    if (pl.fire) F.charge = null; else { const i = F.hand.indexOf(pl.id); if (i >= 0) F.hand.splice(i, 1); spendCard(F, pl.id, CARDS[pl.id].exhaust); }   // a charged move already left the hand when it was wound up
     applyCard(F, pl.id);
   }
-  F.discard.push(...F.hand); F.hand = []; drawCards(F, handSize(cb.body));   // the foe redraws too
+  endHand(F); drawRound(F, handSize(cb.body));   // the foe redraws too (its stuck cards stay)
   updateTakeover(); checkCombatEnd();
 }
 function checkCombatEnd() {
@@ -611,6 +637,7 @@ function carryFightDrain() {   // on a loss, some of the fight drain may stick: 
 function endCombat(result, cause) {
   const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body, foeLust = cb.enemy ? cb.enemy.lust || 0 : 0, foeSex = sexOf(body);
   if (result !== "win") carryFightDrain();
+  leanAfterFight(cb);   // at most one lean mutation a fight (src/deck.js)
   body.hp = derive(body).maxHp; body.lust = 0;   // the foe's body is kept tidy (Look, swaps)
   state.lastEnd = cause; state.foe = { id, body }; state.combat = null; state.mode = "explore"; state.hand = null;
   state.banner = { win: result === "win", cause };

@@ -33,7 +33,7 @@ const choiceShown = c => !choiceGate(c).hidden;   // see choiceGate (body.js): c
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: prose(c.text), ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
+  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: prose(c.text) + costTag(c), ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
     check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry; game: <id> lists that table's stakes)
@@ -55,11 +55,11 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     out.push({ text: `Cleanse ${inst.id} (${cost} coin)`, cond: lk ? { anyOf: [] } : { coinGte: cost }, why: lk ? `The ${lk} holds it.` : `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "cleanseCard", u: inst.u }] }); });
   if (s.gen === "gearSkills") (state.player.gear || []).forEach(g => { const P = ITEMS[g.id].equip.pool || [], cost = GEAR_SKILL_COST;
     P.filter(sk => sk !== g.skill).forEach(sk => out.push({ text: `${ITEMS[g.id].name}: ${sk} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "gearSkill", u: g.u, skill: sk }] })); });
-  return out.concat(withExtraChoices(s));
+  return out.concat(withExtraChoices(s, sellChoices(s)));   // sellChoices: src/trade.js (a vendor's sell field, the gen: "sell" list)
 }
 // FS.sceneChoice additions: before the last bare "leave" choice (no cond / fx / next), else after the static ones. `s` comes from sceneDef (s._id).
-function withExtraChoices(s) {
-  const base = (s.choices || []).slice(), X = s._id && SCENE_CHOICES[s._id];
+function withExtraChoices(s, more) {
+  const base = (s.choices || []).slice(), X = ((s._id && SCENE_CHOICES[s._id]) || []).concat(more || []);
   if (!X || !X.length) return base;
   const last = base[base.length - 1], bare = last && !last.cond && !last.fx && !last.next && !last.gates;
   return bare ? base.slice(0, -1).concat(X, [last]) : base.concat(X);
@@ -129,6 +129,7 @@ function playBet(ch, sid) {
   if (state.mode === "combat" || state.mode === "end") return;
   runScene(pn || g.again || sid, null, true);
 }
+const coinGain = n => Math.max(1, Math.round(n * COIN_GAIN.mult * (1 - COIN_GAIN.spread + 2 * COIN_GAIN.spread * rand())));
 function applyFx(list, src) {
   list.forEach(f => {
     if (state.mode === "end") return;
@@ -153,7 +154,7 @@ function applyFx(list, src) {
       case "record": state.identity.eventAs = f.art ? f.art : null; log(f.art ? "*Your record changes to match.*" : "*Your record goes back to what it was.*"); break;
       case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
       case "healFull": p.hp = derive(p).maxHp; break;
-      case "coin": p.coin = Math.max(0, p.coin + f.n); break;
+      case "coin": p.coin = Math.max(0, p.coin + (f.n > 0 && !f.exact ? coinGain(f.n) : f.n)); break;   // gains are randomised (COIN_GAIN); exact: true keeps a fixed sum
       case "stat": addStat(f.s, f.n); break;
       case "cap": addCap(f.s, f.n); break;   // fx { k: "cap", s: stat | "lust" | "libido", n }: moves that cap for good (the body's base cap)
       case "time": advance(f.n); break;
@@ -190,7 +191,7 @@ function applyFx(list, src) {
       case "income": setIncome(f.id, f.perDay, f.src); break;   // a named income stream: perDay coin a day, for good (src: who pays, shown in the log)
       case "incomeSet": if (state.income && state.income[f.id]) setIncome(f.id, f.perDay); break;
       case "incomeStop": stopIncome(f.id); break;   // give coin to Tam's fund (n or "rest")
-      case "rep": state.rep = state.rep || {}; state.rep[f.f] = (state.rep[f.f] || 0) + f.n; break;   // faction reputation (FACTIONS); quiet for now
+      case "rep": state.rep = state.rep || {}; state.rep[f.f] = clamp((state.rep[f.f] || 0) + f.n, -100, 100); break;   // faction reputation (FACTIONS); quiet for now
       case "recruit": state.crew = state.crew || []; if (NPCS[f.npc] && !state.crew.includes(f.npc)) { state.crew.push(f.npc); log(`*${US.joinsCrew(npcName(f.npc))}*`); } break;   // crew groundwork: a list, nothing uses it yet   // XP straight away (quests: the hook for later)
       case "gearSkill": setGearSkill(p, f.u, f.skill); break;
       case "uncurse": removeCurse(f.id); break;
@@ -216,14 +217,18 @@ function applyFx(list, src) {
       case "untrait": { const p = state.player, T = TRAITS[f.id]; if (T && (p.traits || []).includes(f.id)) { if (T.untf) log("*" + prose(T.untf, { c: p }) + "*"); p.traits = p.traits.filter(t => t !== f.id); } else p.traits = (p.traits || []).filter(t => t !== f.id); break; }
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
       case "flagPart": state.flags[f.f] = !f.slot || f.slot === "genitals" ? primaryOrganRef(state.player) : partOf(state.player, f.slot); break;   // genitals: "cock:<type>" / "pussy:<type>"   // remember which part you have now (before a TF takes it)
-      case "unlock": if (!state.flags[f.f]) { state.flags[f.f] = true; log(`*${US.unlockSail(ISLANDS[f.island].name)}*`); firstXp(f.f, "destination"); } break;   // discovering an island (its lock cond is this flag)
+      case "unlock": if (!state.flags[f.f]) { const cost = src === "choice" ? (f.cost != null ? f.cost : UNLOCK_COST[f.island] || 0) : 0; if (cost) { p.coin = Math.max(0, p.coin - cost); log(`*-${cost} coin.*`); } state.flags[f.f] = true; log(`*${US.unlockSail(ISLANDS[f.island].name)}*`); firstXp(f.f, "destination"); } break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
-      case "tf": if (f.goal) runGoal(p, f.goal, { bonus: f.n || 0 }); else transformToward(p, f.form, f.n); break;   // { goal, n }: a goal in item mode (n = bonus changes); { form, n }: n changes toward a form / variant (pick mode)
+      case "tf": if (f.goal) runGoal(p, f.goal, { bonus: f.n || 0 }); else if (f.form === "random") randomForm(p, f.n); else transformToward(p, f.form, f.n); break;   // { goal, n }: a goal in item mode (n = bonus changes); { form, n }: n changes toward a form / variant (pick mode)
+      case "randomTf": randomTf(p, f); break;   // { k: "randomTf", pool?, count? }: src/tfrandom.js
+      case "sellAt": state.sellAt = f.scene; break;   // the vendor whose sell list is open (src/trade.js)
+      case "sell": sellItem(f.id); break;
+      case "hunter": hunterFx(f); break;   // { k: "hunter", act: "fight" | "pay" | "bluff" | "gone" }: the bounty hunter on your trail (src/bounty.js)
       case "organ": organFx(p, f); break;   // { k: "organ", op: add | remove | type, what: cock | pussy | balls | breasts, type, which, ... } (src/anatomy.js)
       case "cowgirl": cowgirlTf(p, f.n || 1); break;   // LEGACY alias of { k: "tf", form: "cowgirl", n } (the cowgirl goal, content/goals/cowgirl.js; src/goals.js)
       case "tfPart": transformPart(p, f.slot, f.id); break;
-      case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named, npc: f.npc, scenario: f.scenario }); break;   // { k:"swap", npc, scenario, named } an NPC's body (stocksSwap style); { by } an imp-style foe
+      case "swap": doSwap(f.by, { kinks: !!f.kinks, named: !!f.named, npc: f.npc, scenario: f.scenario, mindTaken: f.mindTaken }); break;   // { k:"swap", npc, scenario, named } an NPC's body (stocksSwap style); { by } an imp-style foe
       case "nights": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; if (f.to != null) r.n = f.to; else r.n += f.add == null ? 1 : f.add; break; }   // { k:"nights", id, add (default 1) | to }
       case "nightsRoll": { state.nights = state.nights || {}; const r = state.nights[f.id] = state.nights[f.id] || { n: 0, goal: null }; r.goal = f.min + randInt(f.max - f.min + 1); break; }   // { k:"nightsRoll", id, min, max }: a hidden goal, read by cond { nightsDone: id }
       case "pregnant": { const th = f.scenario ? state.thieves[f.scenario] : null; if (f.scenario && !th) break; setPregnant(th ? th.rec : state.player, f.kind, f.by, f.hours); break; }   // { k:"pregnant", kind: "live"|"eggs"|"none", by, scenario? }: the body you wear now (or that thief's)

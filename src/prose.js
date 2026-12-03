@@ -226,7 +226,8 @@ function prose(s, ctx) {
 // call you again once you are back in your own body. Only a deliberate rename (a Mental break, the imp's Deal) changes it.
 const perceivedName = c => { c = c || state.player; return c.bodyName || c.name || ""; };
 const trueName = () => (state && state.player && state.player.name) || "";
-const nameNote = () => perceivedName() || trueName();   // the sheet shows only the perceived name; Records keep the true one
+const mindTaken = () => Object.values((state && state.thieves) || {}).some(t => t && t.mindTaken);   // a swap that took the mind too (SWAP_MIND_TAKEN / fx mindTaken)
+const nameNote = () => (mindTaken() ? perceivedName() : trueName()) || trueName();   // the sheet name: your true name, unless the mind was taken with the body. NPCs still use perceivedName ([name])
 function describeBody(c) {
   c = c || state.player;
   const P = slot => PARTS[slot][partOf(c, slot)], r = s => prose(s, { c }), d = derive(c);

@@ -57,7 +57,7 @@ The sea is zones, not a new system: island `sea` (`content/islands/sea.js`, flag
   - `targets`: enemy / npc ids, or `{ id | enemy | npc | species, names: [...] }` (a name is picked and frozen as the poster's `{name}` / `targetName`; `species` picks an enemy of that species if `enemy` is omitted).
   - `leadZones`: `"island"`, `"island:zone"`, `{ tier: "inner" | "outer" | "distant", kind? }` (any currently reachable zone of that waters tier, plus that tier's sea zone) or `{ island, kind? }`. The generator picks `leads.min` to `leads.max` distinct places; the last is where the target is. Reward is rolled in `{ min, max }` and scaled by that zone's danger (`BOUNTY_DANGER_REWARD`).
   - Pool strings may be a string or a list (one is picked). Tokens `{name}` `{title}` `{reward}` `{issuer}` `{place}` are filled at roll and then frozen. Placeholder pool: `crown_notices`.
-- Deferred: bounty hunters coming after the player.
+- **Bounty hunters.** Event `bounty_hunter` (`content/events/common/`): `r: "common"`, cond `{ wanted: "crown", remote: true }` (ashore in a non-urban zone: zone `urban` field, else kind not town / interior / prison; `src/bounty.js` `hereRemote`), boosted at 300 / 800 bounty, cooldown 36h. Fx `{ k: "hunter", act: "meet" | "fight" | "pay" | "gone" }`; cond `hunterPay` (coin for `HUNTER.fee` 40% of the bounty, min 20; paying keeps the bounty). Enemy `bounty_hunter`: a random species and sex from `variants` (`{ form, sex }`), HP +4 per 100 bounty (`hpScale`), `meet` line; losing means prison.
 
 ## Notes
 - Islands other than Perryn start hidden (`found_*` lock flags); the dev launcher's unlock sets the lock, range, access and Nuki flags.

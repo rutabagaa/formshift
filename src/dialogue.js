@@ -52,7 +52,7 @@ function talkChoices() {
     const used = ch.once && npcRec(t.npc).used[choiceKey(t, ch, i)], cs = ch.check ? checkState(t, ch, i) : null;
     const gate = choiceGate(ch), ok = gate.ok && !used && cs !== "locked";
     const why = !gate.ok ? gate.why : used ? "Already said." : cs === "locked" ? (ch.check.red ? "Failed. This chance is gone." : "Failed. Try again later.") : null;
-    return { i, text: playerLine(ch), ok, why, voice: !!ch.voice,
+    return { i, text: playerLine(ch) + costTag(ch), ok, why, voice: !!ch.voice,
       check: ch.check ? { label: STAT_NAMES[ch.check.stat], dc: ch.check.dc, pct: Math.round(checkPct(ch) * 100), mods: checkMods(ch), red: !!ch.check.red, passed: cs === "pass" } : null };
   });
 }
@@ -60,7 +60,7 @@ function chooseTalk(i) {
   const t = state.talk; if (state.mode !== "talk" || !t) return false;
   const list = nodeChoices(), ch = list[i], shown = talkChoices().find(x => x.i === i); if (!ch || !shown || !shown.ok) return false;
   const key = choiceKey(t, ch, i), C = talkDef(t.npc, t.conv);
-  log("YOU: " + shown.text);
+  log("YOU: " + playerLine(ch));   // (the price tag stays on the button only)
   if (ch.once) npcRec(t.npc).used[key] = true;
   if (ch.fx) applyFx(ch.fx, "choice"); if (state.mode !== "talk") { state.talk = null; return true; }
   let next;

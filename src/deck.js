@@ -82,7 +82,7 @@ function deckRoll(c, chance, entries, why) {
       if (id) { if (mutateInst(c, inst, id, { key: "sig", form: null })) { inst.sig = true; n++; } return; }
       if (sigInst(inst) || rand() >= SIG_GENERIC_CHANCE) return;
     }
-    const e = special[0] || pickFrom(entries.filter(fresh));
+    const e = special[0] || leanPick(entries.filter(fresh));
     if (e && mutateInst(c, inst, e.card, e)) n++;
   });
   if (n) c.deckWhy = why || c.deckWhy || US.deckWhy.drift;
@@ -94,7 +94,27 @@ function deckOnGain(c, slot, id) {
   const es = poolEntries().filter(e => (e.part && e.part[0] === slot && e.part[1] === id) || (pt.species && e.form === pt.species));
   deckRoll(c, MUT_GAIN, es, US.deckWhy.gain);
 }
-function deckDaily(c) { deckRoll(c, MUT_TICK, null, US.deckWhy.daily); }
+function deckDaily(c) { deckRoll(c, MUT_TICK, null, US.deckWhy.daily); if (c === state.player) leanDecay(); }
+// ---- lean (docs/COMBAT.md step 5): playing a card from a pool (or a part's species) ticks state.lean[key]; mutation picks are weighted toward leaned keys;
+// at most one lean mutation per fight (after it, if a key reached LEAN.trigger); lean decays daily and a cleanse clears it. The number itself gives no power.
+const LEAN = { step: 1, max: 12, weight: 0.25, trigger: 6, chance: 0.35, decay: 1 };   // weight: +25% pick weight per point (max 12 -> x4)
+const leanKey = e => e.pool || e.form || null;
+const leanKeysOf = id => [...new Set(poolEntries().filter(e => e.card === id && e.form !== "human").map(leanKey).filter(Boolean))];
+function leanTick(id) {
+  const cb = state.combat, keys = leanKeysOf(id); if (!keys.length) return; state.lean = state.lean || {};
+  keys.forEach(k => { state.lean[k] = Math.min(LEAN.max, (state.lean[k] || 0) + LEAN.step); if (cb && !cb.leanKey && state.lean[k] >= LEAN.trigger) cb.leanKey = k; });
+}
+function leanPick(list) {
+  const L = state.lean || {}; if (!list.length) return null;
+  return weightedPick(list.map(e => ({ e, w: 1 + LEAN.weight * (L[leanKey(e)] || 0) }))).e;
+}
+function leanAfterFight(cb) {   // the one lean-triggered mutation of a fight: a mutable card turns into a card of the leaned pool
+  const p = state.player, k = cb && cb.leanKey; if (!k || !p.deck || rand() >= LEAN.chance) return;
+  const es = poolEntries().filter(e => leanKey(e) === k && e.form !== "human" && entryOk(e, p) && !p.deck.some(i => i.id === e.card));
+  const e = pickFrom(es), inst = e && pickFrom(p.deck.filter(i => mutable(p, i) && !i.item && !(i.mut || "").startsWith("body:") && !(i.mut || "").startsWith("curse:")));
+  if (inst && mutateInst(p, inst, e.card, e)) p.deckWhy = US.deckWhy.drift;
+}
+function leanDecay() { const L = state.lean; if (!L) return; Object.keys(L).forEach(k => { L[k] -= LEAN.decay; if (L[k] <= 0) delete L[k]; }); }
 function deckBreak(c, why) { return deckRoll(c, MUT_BREAK, null, why === "mental" ? US.deckWhy.mental : US.deckWhy.lust); }
 // Keep the deck honest after anything changes: curse cards come and go with their curse, a lock accessory's `mutate` card arrives once,
 // and a form card whose need no longer holds (the part was changed back) turns back into what it was.
@@ -140,7 +160,7 @@ const cleansable = c => (c.deck || []).filter(i => i.from && !(i.mut || "").star
 function cleanseCard(c, u) {
   const inst = (c.deck || []).find(i => i.u === u); if (!inst || !inst.from) return false;
   const lk = lockedBy(c, inst); if (lk) { feel(c, lk); log(`*The ${lk} holds it. It won't come loose.*`); return false; }
-  const was = inst.id; revertInst(inst); if (c === state.player) c.deckSeen = deckIds(c); log(`*Your ${was} is ${inst.id} again.*`); return true;
+  const was = inst.id; revertInst(inst); if (c === state.player) { c.deckSeen = deckIds(c); state.lean = {}; }   // a cleanse clears the lean too log(`*Your ${was} is ${inst.id} again.*`); return true;
 }
 // ---- gear (item instances)
 function addGear(c, id) {

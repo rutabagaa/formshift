@@ -27,20 +27,24 @@ const insertGirth = c => (c && c.organs && hasCock(c) ? Math.max(girthOf(c), fla
 const insertGirthAbs = c => Math.round(insertGirth(c) * sizeMult(c) * 100) / 100;
 // Size facts of a body (player, enemy body) or an NPC id: { mult, cat, girth, hasCock, caps: { vag, ass, mouth } } with ABSOLUTE inches. An NPC def may give `size` and `nums`
 // ({ cockLen, girth, vag, ass, mouth }, absolute inches); `nums` wins over what the body gives. No body and no nums: size-scaled defaults (a male NPC has a cock).
+function pliability(c) {   // how far this body's holes stretch past capacity (x STRETCH_RATIO): PLIABLE.base + capMods { pliable } / 100 + a little per step of permanent stretch
+  if (!c || !c.parts) return PLIABLE.base; const b = c.body || {}, steps = ((b.stretchV || 0) + (b.stretchA || 0) + (b.stretchM || 0)) / STRETCH_STEP;
+  return clamp(PLIABLE.base + capModOf(c, "pliable") / 100 + PLIABLE.perStep * steps, 1, PLIABLE.max);
+}
 function modsOf(c) {
   const z = sizeOf(c), has = derive(c).tags;
-  return { mult: z.mult, cat: z.id, girth: insertGirthAbs(c), hasCock: has.has("cock"), hasPussy: has.has("pussy"), caps: { vag: has.has("pussy") ? holeCapAbs(c, "vag") : 0, ass: holeCapAbs(c, "ass"), mouth: holeCapAbs(c, "mouth") } };
+  return { mult: z.mult, pliable: pliability(c), cat: z.id, girth: insertGirthAbs(c), hasCock: has.has("cock"), hasPussy: has.has("pussy"), caps: { vag: has.has("pussy") ? holeCapAbs(c, "vag") : 0, ass: holeCapAbs(c, "ass"), mouth: holeCapAbs(c, "mouth") } };
 }
 function npcMods(id) {   // every NPC and foe has a full body (npcBody); `size` on the def pins its category
   const d = npcDef(id), b = d ? npcBody(id) : null; return b ? modsOf(b) : null;
 }
 // holeFit(inserter girth, hole capacity) -> "none" (nothing to insert / no such hole), "fits", "stretch" (fits only if stretched) or "toobig"
-function holeFit(girth, cap) { if (!(girth > 0) || !(cap > 0)) return "none"; return girth <= cap + 0.001 ? "fits" : girth <= cap * STRETCH_RATIO ? "stretch" : "toobig"; }
+function holeFit(girth, cap, pl) { if (!(girth > 0) || !(cap > 0)) return "none"; return girth <= cap + 0.001 ? "fits" : girth <= cap * STRETCH_RATIO * (pl || PLIABLE.base) ? "stretch" : "toobig"; }   // pl: the hole owner's pliability
 // Cond core. dir "in": the NPC's insertion into YOUR hole; dir "out": YOUR insertion into the NPC's hole. girth: a fixed insertion size (absolute inches) instead.
 function holeState(dir, hole, npcId, girth) {
   const p = state.player, N = npcId ? npcMods(npcId) : null;
-  if (dir === "in") { const g = girth != null ? girth : N && N.girth; return holeFit(g, modsOf(p).caps[hole]); }
-  return holeFit(girth != null ? girth : modsOf(p).girth, N ? N.caps[hole] : 0);
+  if (dir === "in") { const g = girth != null ? girth : N && N.girth, M = modsOf(p); return holeFit(g, M.caps[hole], M.pliable); }
+  return holeFit(girth != null ? girth : modsOf(p).girth, N ? N.caps[hole] : 0, N && N.pliable);
 }
 const holeOk = (st, kind) => kind === "fits" ? st === "fits" : kind === "stretch" ? st === "fits" || st === "stretch" : kind === "toobig" ? st === "stretch" || st === "toobig" : false;   // fits | stretch (fits if the scene stretches) | toobig (blocked by default)
 const sizeCmp = (c, npcId) => { const n = npcMods(npcId); return n ? SIZE_IDX[sizeOf(c).id] - SIZE_IDX[n.cat] : 0; };   // > 0: bigger than the NPC (by categories)
@@ -186,8 +190,12 @@ function getMods(c) {
 function choiceGate(ch) {
   const gates = (ch.cond ? [{ cond: ch.cond, ifUnmet: ch.ifUnmet, why: ch.why }] : []).concat(ch.gates || []); let why = null;
   for (const g of gates) if (!checkCond(g.cond)) { if (g.ifUnmet === "hide") return { hidden: true, ok: false, why: null }; if (why === null) why = g.why || ch.why || "Not available."; }
+  const cost = unlockCost(ch); if (why === null && cost && state.player.coin < cost) why = ch.why || US.needCoin(cost);
   return { hidden: false, ok: why === null, why };
 }
+// Coin a choice charges for the islands it unlocks (UNLOCK_COST / fx cost), none once the way is known. costTag: the " (30 coin)" shown on its button.
+const unlockCost = ch => (ch.fx || []).reduce((n, f) => n + (f.k === "unlock" && !state.flags[f.f] ? (f.cost != null ? f.cost : UNLOCK_COST[f.island] || 0) : 0), 0);
+const costTag = ch => { const n = unlockCost(ch); return n ? ` (${n} coin)` : ""; };
 function checkCond(k, c) {
   if (!k) return true; c = c || state.player;
   const arr = v => (Array.isArray(v) ? v : [v]);
@@ -230,6 +238,8 @@ function checkCond(k, c) {
     if (k.bountyAfford && !(bountyOf(k.bountyAfford, c) > 0 && c.coin >= bountyOf(k.bountyAfford, c))) return false;
     if (k.repGte && !Object.entries(k.repGte).every(([f, n]) => ((state.rep || {})[f] || 0) >= n)) return false;
     if (k.sentenced != null && !!state.sentence !== !!k.sentenced) return false;
+    if (k.hunterPay && !(state.hunter && c.coin >= hunterFee())) return false;   // you can pay the bounty hunter off (src/bounty.js)
+    if (k.remote != null && hereRemote() !== !!k.remote) return false;   // { remote: true }: ashore in a non-urban zone (src/bounty.js hereRemote)
     if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false;
     if (k.misnamed != null && misnamed() !== !!k.misnamed) return false;
     if (k.npcKnowsName && !npcKnowsYou(k.npcKnowsName === true ? curScope().npc : k.npcKnowsName)) return false;

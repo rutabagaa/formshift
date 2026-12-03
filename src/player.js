@@ -228,6 +228,7 @@ function orientMult(c, foeBody) {   // an imposed orientation kink doubles the s
 // Corruption 80+ overwrites it for good (corrAs), body theft overwrites it until you swap back (theftAs), and an event can overwrite it (eventAs).
 const artOf = race => (/^[aeiou]/i.test(race) ? "an " : "a ") + race;
 function recordOverwritten() { return !!(state.identity && (state.identity.byCorr || state.identity.byTheft || state.identity.eventAs)); }
+const origExtra = p => ({ gender: genderOf(p), species: raceLabel(p) });   // stored with identity.orig at creation: the starting gender and species (new saves; older ones fall back to sex / origin)
 function checkOverwrite() {
   const id = state.identity; if (!id || id.byCorr || state.player.corruption < OVERWRITE_CORR) return;
   id.byCorr = true; id.corrAs = artOf(raceLabel(state.player)); log("*{c}Your record now says you were always like this. You almost believe it.{/c}*");
@@ -236,8 +237,9 @@ function recordLines() {
   const id = state.identity, p = state.player;
   if (!id || !id.orig) return { record: [US.create.noRecord], now: [] };
   const o = id.orig;
-  const as = (id.byCorr && id.corrAs) || (id.byTheft && id.theftAs) || id.eventAs || ORIGINS[o.origin].art;
-  const rec = [`You started your journey as ${as}. You set off from Pencreak on ${o.date}.`,
+  const g = id.orig.gender || ({ m: "male", f: "female" })[o.sex] || "", sp = o.species || (ORIGINS[o.origin] || ORIGINS.human).label, was = artOf((g ? g + " " : "") + sp), is = artOf(genderOf(p) + " " + raceLabel(p));   // the ORIGINAL, never the current body (identity is not a swap key)
+  const over = (id.byCorr && id.corrAs) || id.eventAs;   // only a deliberate overwrite (Corruption 80+, an event) rewrites the record; a body swap no longer does
+  const rec = [over ? US.recStarted(over, o.date) : was !== is ? US.recChanged(was, is, o.date) : US.recStarted(was, o.date),
     `Name: ${p.name || "(none)"}. Pronouns: ${proLabel(p.pro)}. Attracted to: ${ORIENTATIONS[p.orient]}.`].concat(perceivedName(p) !== (p.name || "") ? [US.knownAs(perceivedName(p))] : []);   // the record keeps your true name
   const now = [`You are ${artOf(raceLabel(p))}, ${sizeOf(p).id} in size. It is ${timeText()}.`];
   return { record: rec, now };

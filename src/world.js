@@ -43,7 +43,7 @@ function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) as
   return !npcGone(e) && checkCond(e.cond);
 }
 const eventW = id => { const e = EVENTS[id]; let w = e.w || RARITY_W[e.r]; (e.boost || []).forEach(b => { if (checkCond(b.cond)) w *= b.mult; }); return w; };   // boost: [{ cond, mult }] makes a card likelier (or, below 1, rarer) while its cond holds
-const areaCfg = (loc, area) => { const A = ISLANDS[loc].areas[area] || {}; return { chance: A.drawChance == null ? DRAW_CHANCE : A.drawChance, cap: A.cap == null ? CARD_CAP : A.cap }; };
+const areaCfg = (loc, area) => { const A = ISLANDS[loc].areas[area] || {}; return { chance: Math.min(0.9, (A.drawChance == null ? DRAW_CHANCE : A.drawChance) * DRAW_MULT), cap: A.cap == null ? CARD_CAP : A.cap }; };
 function rollArea(loc, area) {
   const key = loc + ":" + area, cfg = areaCfg(loc, area);
   const fresh = !state.areaCards[key], rec = state.areaCards[key] || (state.areaCards[key] = { cards: [], rolled: state.clock - EVENT_LASTS });   // a new place starts as if it had been rolling for a while
@@ -55,8 +55,9 @@ function rollArea(loc, area) {
     const x = weightedPick(pool); rec.cards.push({ id: x.id, until: hr + (EVENTS[x.id].lasts || EVENT_LASTS) }); if (EVENTS[x.id].cooldown) state.dealt[x.id] = hr;
   }
   rec.rolled = Math.max(rec.rolled, state.clock); rec.cards = rec.cards.filter(c => c.until > state.clock);
-  if (fresh && !rec.cards.length) { const pool = Object.keys(EVENTS).filter(id => eventEligibleAt(id, loc, area, state.clock, true)).map(id => ({ id, w: eventW(id) }));   // a place you have never looked at opens with one card
-    if (pool.length) { const x = weightedPick(pool); rec.cards.push({ id: x.id, until: state.clock + (EVENTS[x.id].lasts || EVENT_LASTS) }); if (EVENTS[x.id].cooldown) state.dealt[x.id] = state.clock; } }
+  if (fresh && !rec.cards.length) {   // a place you have never looked at opens with up to OPEN_CARDS cards (any that are eligible)
+    for (let n = 0; n < OPEN_CARDS; n++) { const pool = Object.keys(EVENTS).filter(id => !rec.cards.some(c => c.id === id) && eventEligibleAt(id, loc, area, state.clock, true)).map(id => ({ id, w: eventW(id) }));
+      if (!pool.length) break; const x = weightedPick(pool); rec.cards.push({ id: x.id, until: state.clock + (EVENTS[x.id].lasts || EVENT_LASTS) }); if (EVENTS[x.id].cooldown) state.dealt[x.id] = state.clock; } }
   return rec;
 }
 const weekdayOf = day => WEEKDAYS[(START_WEEKDAY + day - 1) % 7];
@@ -86,7 +87,7 @@ function drawHand() {
     while (cards.length < EVENT_HAND_SIZE && pool.length) cards.push(pool.splice(randInt(pool.length), 1)[0]);
     return (state.hand = { kind: "events", cards });
   }
-  { const pc = patrolChance(); if (pc && rand() < pc) return (state.hand = { kind: "ambush", enemy: "crown_patrol", body: makeAmbushBody("crown_patrol"), escape: checkCond(PATROL_ESCAPE.cond) ? PATROL_ESCAPE : null }); }
+  { const pc = patrolChance(); if (pc && rand() < pc) return (state.hand = { kind: "ambush", enemy: "crown_patrol", body: makeAmbushBody("crown_patrol"), escape: PATROL_ESCAPE }); }
   let area;
   if (state.voyage) area = SEA;
   else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
@@ -144,6 +145,7 @@ function fightAmbush() {
 function escapeAmbush() {
   const h = curHand(); if (!h || h.kind !== "ambush" || !h.escape) return false;
   const esc = h.escape; state.hand = null; state.noAmbush = true; state.turnCount++; advance(esc.h || 1); if (state.voyage) state.voyage.stage = 1;
+  if (esc.check && !rollCheck(esc.check.stat, esc.check.dc).pass) { log("*" + prose(esc.fail || "[placeholder: they were quicker than you.]") + "*"); startCombat(h.enemy, { body: h.body }); return true; }   // failed: the fight starts
   runScene("escape"); applyFx(esc.fx || [], "choice"); return true;
 }
 function rest() {   // wait: costs hours and heals a little; the hours roll new cards like any others (not at sea, not aboard)
@@ -384,10 +386,11 @@ const isWanted = (f, c) => { c = c || state.player; f = f || "crown"; return bou
 const notorietyWord = n => (n >= 1000 ? US.notoriety[3] : n >= 500 ? US.notoriety[2] : n >= 200 ? US.notoriety[1] : US.notoriety[0]);
 function patrolChance() {
   if (state.sentence || state.aboard && !state.voyage || !isWanted("crown")) return 0;
-  if (!state.voyage && !CROWN_PORTS.includes(state.loc)) return 0;
-  const b = bountyOf("crown"); return b < BOUNTY_PATROL.from ? 0 : Math.min(BOUNTY_PATROL.max, b * BOUNTY_PATROL.per);
+  if (!state.voyage && !(CROWN_PORTS.includes(state.loc) && hereUrban())) return 0;   // ashore: only in a town zone of a Crown port (the wilds get the bounty hunter instead)
+  const b = bountyOf("crown"); return b < BOUNTY_PATROL.from ? 0 : Math.min(BOUNTY_PATROL.max, b * BOUNTY_PATROL.per) * (state.voyage ? BOUNTY_PATROL.sea : 1);
 }
-const PATROL_ESCAPE = { text: "[placeholder: keep your head down]", cond: { statGte: { grace: 42 } }, h: 1, fx: [] };
+// escape.check { stat, dc }: always offered, rolled when taken; a failed roll logs escape.fail and starts the fight (an escape with no check is cond-gated and always works)
+const PATROL_ESCAPE = { text: "[placeholder: keep your head down]", check: { stat: "grace", dc: 70 }, fail: "[placeholder: a marine spots you slinking off and shouts. He's on you before you reach the corner.]", h: 1, fx: [] };
 // ---- sentences: a locked stretch of hours (prison, the Crown stocks). state.sentence = { kind, until, release, clear }: no walking, services, talks or sailing;
 // the hand is that kind's cards; when the clock passes `until` the release scene runs (scene <kind>_release unless set).
 function startSentence(kind, h, opts) {
@@ -430,7 +433,7 @@ const stocksEndStint = () => { if (state.stocks) state.stocks.done = true; };   
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
   const rec = npcBodyRec(id);   // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
-  const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
+  const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec, about: id }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
   state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; stocksEndStint(); state.flags[id + "_has_your_body"] = true;

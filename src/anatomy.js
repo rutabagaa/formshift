@@ -289,6 +289,7 @@ function setBreastType(c, which, type, quiet) { if (!organDef("breasts", type)) 
 // fx { k: "organ", op: "add" | "remove" | "type", what: "cock" | "pussy" | "balls" | "breasts", type, which, len, girth, depth, loose, size, count }
 function organFx(c, f, quiet) {
   const w = f.what, op = f.op || "add";
+  if (op === "set") return organSet(c, f, quiet);   // set or add (src/tfrandom.js)
   if (w === "cock") return op === "add" ? addCock(c, f, quiet) : op === "remove" ? removeCock(c, f.which, quiet) : setCockType(c, f.which, f.type, quiet);
   if (w === "pussy") return op === "add" ? addPussy(c, f, quiet) : op === "remove" ? removePussy(c, quiet) : setPussyType(c, f.type, quiet);
   if (w === "balls") return op === "add" ? addBalls(c, f, quiet) : op === "remove" ? removeBalls(c, quiet) : op === "swell" ? setSwell(c, f.swell, quiet) : false;
@@ -321,6 +322,7 @@ const clampEndow = (k, v) => clamp(v, ENDOW_FLOORS[k] != null ? ENDOW_FLOORS[k] 
 const cupOf = n => CUPS[clamp(Math.round(n), 0, CUPS.length - 1)];   // past the last cup letter the word stays at the top
 const ballObj = d => (BALL_OBJECTS.find(r => d < r[0]) || BALL_OBJECTS[BALL_OBJECTS.length - 1])[1];
 function growBody(c, what, n, quiet, which) {
+  what = growPick(what);   // "plump" or a list: one at random (src/tfrandom.js)
   const b = c.body, O = c.organs, me = c === state.player, before = JSON.stringify([b, O, c.height]); let msg = "";
   const up = n > 0, ab = Math.abs(n), say = m => { msg = m; };
   if (!up && (c.curses || []).some(id => CURSES[id] && (CURSES[id].lockGrowth || []).includes(what))) { (c.curses || []).forEach(id => { if (CURSES[id] && (CURSES[id].lockGrowth || []).includes(what)) feel(c, id); }); if (!quiet && me) log("*Nothing changes. Something you wear holds it as it is.*"); return 0; }
