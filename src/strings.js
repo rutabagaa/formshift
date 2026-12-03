@@ -47,6 +47,9 @@ const UI_STRINGS = {
   correctName: n => `Correct them: "It's ${n}."`, nameFixed: "(placeholder) They nod and use your real name from now on.", nameStubborn: "(placeholder) They laugh it off and keep calling you by your body's name.",
   impounded: "The Crown has impounded your ship. Ask at the harbour office about getting it back.",
   notorietyLbl: "Notoriety", notoriety: ["known", "wanted", "notorious", "infamous"], notorietyLine: (fac, word, n) => `${fac}: ${word} (${n} coin)`,
+  // Records tab (src/player.js recordLines, src/ui.js standingHtml)
+  recStarted: (as, date) => `You started your journey as ${as}. You set off from Pencreak on ${date}.`, recChanged: (was, now, date) => `You started as ${was}, but now find yourself ${now}. You set off from Pencreak on ${date}.`,
+  standingH: "Standing", standingFactions: "Factions", standingPeople: "People", standingNone: "Nobody you know, yet.", standingNotoriety: (fac, word, n) => `${fac}: ${word}, ${n} coin on you`,
   tamGave: (n, f, g) => `You give Tam ${n} coin, and he drops it in his tin: ${f} of ${g}.`, incomePaid: (src, n) => `${src} sends you ${n} coin.`,
   debtNow: n => `You owe Nuki ${n} coin.`, debtClear: "Your tab with Nuki is clear.",
   foundPlace: n => `New local destination unlocked: ${n}.`, unlockSail: n => `New sailing destination unlocked: ${n}.`, xpFirst: (n, why) => `(+${n} XP: ${why})`, xpWhy: { talk: "first conversation", area: "first visit", landmark: "first visit to a hidden place", found: "discovery", rumour: "followed a rumour", island: "first landfall", destination: "new route" }, explore: "Explore", exploreNothing: "You wander about for a while and find nothing new.", mapBtn: "Map", mapTitle: "Map", mapHere: "you are here", mapHidden: n => n === 1 ? "One place here is still to find. Explore to look." : `${n} places here are still to find. Explore to look.`,

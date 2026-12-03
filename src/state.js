@@ -42,7 +42,7 @@ function newGame(opts) {
   p.deckSeen = deckIds(p);
   if (!opts.create) {   // identity.orig is written at the end of character creation (or immediately when skipIntro / a finished New run)
     if (typeof applyCreateFlags === "function") applyCreateFlags(opts);
-    state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin: p.origin, sex: sexOf(p), date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+    state.identity = { orig: Object.assign({ name: p.name, pro: p.pro, orient: p.orient, origin: p.origin, sex: sexOf(p), date: dateText(1) }, origExtra(p)), byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
     log(`*Formshift v${GAME_VERSION}.*`);
     if (opts.skipIntro) { advance(30); state.player.lust = 0; moveTo(START_ISLAND); }   // the crossing does not count as libido time: you arrive calm
     else runScene("intro_pencreak");
@@ -343,7 +343,7 @@ function validateSave(s) {
   if (s.voyage) s.loc = null;
   if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
   if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
-  s.identity = s.identity || { orig: { name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: sexOf(s.player), date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+  s.identity = s.identity || { orig: Object.assign({ name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: sexOf(s.player), date: dateText(1) }, origExtra(s.player)), byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
   s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, maxLust(s.player));
   return s;
 }

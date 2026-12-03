@@ -130,7 +130,7 @@ function finishCreate() {
   const p = state.player;
   sessionOpts = Object.assign({}, o, { name: p.name, create: false, skipIntro: false });
   if (bg) state.flags[bg.flag] = true;
-  state.identity = { orig: { name: p.name, pro: p.pro, orient: p.orient, origin: o.origin, sex: createSexOf(o).base, date: dateText(1) }, byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
+  state.identity = { orig: Object.assign({ name: p.name, pro: p.pro, orient: p.orient, origin: o.origin, sex: createSexOf(o).base, date: dateText(1) }, origExtra(p)), byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
   state.create = null;
   state.log = [];
   log(`*Formshift v${GAME_VERSION}.*`);

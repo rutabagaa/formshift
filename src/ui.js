@@ -25,12 +25,21 @@ function bar(label, v, max, cls) {
   return `<div class="bar"><div class="lbl"><span${cls === "f-corr" ? ' class="corr"' : ""}>${label}</span><span>${Math.round(v)}/${Math.round(max)}</span></div><div class="track"><div class="fill ${cls}" style="width:${clamp(max ? (v / max) * 100 : 0, 0, 100)}%"></div></div></div>`;
 }
 function statsHtml(p) {   // effective stats: base plus curse modifiers (a modified stat is outlined and explained on hover)
-  return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0), cap = capOf(p, s), capShown = cap !== STAT_CAP_DEFAULT || v > STAT_CAP_DEFAULT;
+  return `<div class="stats">${STATS.map(s => { const v = statOf(p, s), mod = v - (p.stats[s] || 0), cap = capOf(p, s), capShown = cap < STAT_CAP_DEFAULT || v > STAT_CAP_DEFAULT;   // a raised cap (gear, species) stays quiet until the value passes the default; a lowered one shows
     return `<div class="stat${mod ? " modded" : ""}" title="${esc(STAT_USE[s] + (mod ? " (base " + p.stats[s] + ", other " + (mod > 0 ? "+" : "") + mod + ")" : "") + (capShown ? " (cap " + cap + ")" : ""))}"><span>${STAT_NAMES[s]}</span><b>${v}${capShown ? `<small class="cap">/${cap}</small>` : ""}</b></div>`; }).join("")}</div>`;
 }
-function recordsHtml() {   // read-only, ONE record: what your character understands about themselves now (the original is hidden backend truth)
+function recordsHtml() {   // read-only, ONE record: what your character understands about themselves now (the original is hidden backend truth), then your standing
   const R = recordLines();
-  return `<div class="rec cur" id="recCur"><b>Your record</b>${R.record.map(l => `<div>${esc(l)}</div>`).join("")}<div style="margin-top:6px">${R.now.map(l => `<div>${esc(l)}</div>`).join("")}</div></div>`;
+  return `<div class="rec cur" id="recCur"><b>Your record</b>${R.record.map(l => `<div>${esc(l)}</div>`).join("")}<div style="margin-top:6px">${R.now.map(l => `<div>${esc(l)}</div>`).join("")}</div></div>${standingHtml()}`;
+}
+// Standing (moved here from the sidebar): factions (state.rep, -100..+100, plus any bounty on you) and people (NPCs you have met: how they feel about you).
+function standingHtml() {
+  const p = state.player, line = (name, val) => `<div class="small"><b>${esc(name)}</b>: ${esc(val)}</div>`;
+  const facs = Object.keys(FACTIONS).map(f => { const n = clamp(Math.round((state.rep || {})[f] || 0), -100, 100), b = bountyOf(f, p);
+    return line(FACTIONS[f], `${repWord(n)} (${n > 0 ? "+" : ""}${n})`) + (b > 0 ? `<div class="small">${esc(US.standingNotoriety(FACTIONS[f], notorietyWord(b), b))}</div>` : ""); }).join("");
+  const ppl = Object.keys(NPCS).filter(id => { const r = (state.npcs || {})[id]; return r && ((r.talks || 0) > 0 || r.named) && npcUnlocked(id); })
+    .map(id => line(npcName(id), relWord(npcRec(id).affection || 0))).join("") || `<div class="small">${esc(US.standingNone)}</div>`;
+  return `<div class="rec" id="recStanding" style="margin-top:8px"><b>${US.standingH}</b><div class="small" style="margin-top:4px"><i>${US.standingFactions}</i></div>${facs}<div class="small" style="margin-top:4px"><i>${US.standingPeople}</i></div>${ppl}</div>`;
 }
 function statusHtml() {
   const on = Object.keys(Object.assign({}, STATUSES, state.status || {})).filter(hasStatus); if (!on.length) return "";
@@ -70,7 +79,7 @@ function renderSheet() {
     ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
     ${levelHtml(p)}
     <div class="small">${US.coin}: <b>${p.coin}</b>${state.debt ? ` (${US.debtNow(state.debt)})` : ""} &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}${capOf(p, "libido") !== STAT_CAP_DEFAULT ? `<small class="cap">/${capOf(p, "libido")}</small>` : ""}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
-    ${notorietyHtml(p)}${statsHtml(p)}
+    ${statsHtml(p)}
     ${dbgView() ? `<div style="margin:6px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}
     ${statusHtml()}${cursesHtml(p)}${kinksHtml(p)}
     ${devMode() ? tfProgressHtml(p, d) : ""}
@@ -555,8 +564,3 @@ if (typeof window !== "undefined") {
   window.FS = FS;
 }
 
-// Notoriety: one line per faction with a bounty on this body (the price stays; the patrol odds don't show)
-function notorietyHtml(p) {
-  const fs = Object.keys(p.bounty || {}).filter(f => bountyOf(f, p) > 0); if (!fs.length) return "";
-  return `<div class="small">${US.notorietyLbl}: ${fs.map(f => esc(US.notorietyLine(FACTIONS[f] || f, notorietyWord(bountyOf(f, p)), bountyOf(f, p)))).join("; ")}</div>`;
-}
