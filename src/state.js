@@ -318,14 +318,20 @@ function migrate(s) {
   while (v < SAVE_VERSION) { const m = MIGRATIONS.find(x => x.from === v); if (!m) throw new Error("this save is from an older version (v" + v + ") and cannot be loaded"); s = m.run(s); v++; s.saveVersion = v; }
   return validate(s);
 }
-function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash
+function validate(s) {   // defaulting loader: repair unknown part ids / missing fields rather than crash. The helpers it calls (maxLust, capModOf, derive) read the GLOBAL state,
+  // which is null when a save is loaded from the main menu: point it at the save while repairing (this was the "Continue / Load does nothing" bug).
+  const prev = state; state = s; try { return validateSave(s); } finally { state = prev; }
+}
+function validateSave(s) {
   s.debt = Math.max(0, s.debt || 0); s.ambushAt = s.ambushAt || {}; s.found = s.found || {}; s.explored = s.explored || {}; s.rumours = s.rumours || {};
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); VISIBLE.forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
     fixOrgans(c); c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
     if (!PRONOUNS[c.pro]) c.pro = "they"; fillWearDefaults(c);
     c.stats = Object.assign({ might: STAT_BASE_DEFAULT, grace: STAT_BASE_DEFAULT, wit: STAT_BASE_DEFAULT, will: STAT_BASE_DEFAULT, charm: STAT_BASE_DEFAULT, luck: STAT_BASE_DEFAULT }, c.stats || {}); c.caps = Object.assign(CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}), c.caps || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
-  s.thieves = s.thieves || {}; s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
-  Object.keys(s.thieves).forEach(k => { if (!ENEMIES[s.thieves[k].by]) s.thieves[k].by = "imp"; fixBody(s.thieves[k].rec); });
+  s.thieves = s.thieves || {}; Object.keys(s.thieves).forEach(k => { const t = s.thieves[k]; if (!t || !t.rec || !t.rec.parts) delete s.thieves[k]; });   // a thief with no body record cannot be hunted or swapped back
+  s.thiefKey = s.thieves[s.thiefKey] ? s.thiefKey : null;
+  Object.keys(s.thieves).forEach(k => { const t = s.thieves[k]; if (!ENEMIES[t.by] && !t.npc) t.by = "imp"; t.flags = t.flags || {}; t.rel = t.rel || { affection: 0, stage: 0, flags: {} }; fixBody(t.rec); });
+  s.pregDue = Array.isArray(s.pregDue) ? s.pregDue.filter(id => SCENES[id]) : [];
   fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
@@ -368,8 +374,11 @@ function loadSaveText(raw) {
   let s; try { s = JSON.parse(raw); } catch (e) { return "That file isn't a save."; }
   if (!s || typeof s !== "object" || !s.player || typeof s.player !== "object" || typeof s.saveVersion !== "number") return "That file isn't a Formshift save.";
   if (s.saveVersion > SAVE_VERSION) return "That save is from a newer version.";
-  try { state = migrate(s); log("*Game loaded.*"); return null; } catch (e) { return "Could not load save: " + e.message; }
+  try { state = migrate(s); SCOPE = null; log("*Game loaded.*"); return null; } catch (e) { return "Could not load save: " + e.message; }
 }
 function saveGame(id) { return writeSlot(id || "auto"); }
-function loadGame(id) { id = id || latestSlot(); const raw = id && readSlot(id); if (!raw) { log("*No save found.*"); return false; } const err = loadSaveText(raw); if (err) log("*" + err + "*"); return !err; }
+function loadGame(id) {   // log() needs a live state, which a fresh page does not have yet: report through alert then
+  const say = m => { if (state) log("*" + m + "*"); else if (typeof alert === "function") alert(m); };
+  id = id || latestSlot(); const raw = id && readSlot(id); if (!raw) { say("No save found."); return false; }
+  const err = loadSaveText(raw); if (err) say(err); return !err; }
 const autosave = () => { if (state && state.mode === "explore") writeSlot("auto", true); };
