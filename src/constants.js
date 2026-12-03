@@ -225,7 +225,7 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
   { card: "Slip Through", cond: { spGte: ["eel", 3] } }, { card: "Eel Surge", cond: { spGte: ["eel", 4] } },
   { card: "Walrus Strike", cond: { spGte: ["walrus", 2] } }, { card: "Tusk Jab", cond: { spGte: ["walrus", 1] } },
   { card: "Tusk Bellow", cond: { spGte: ["walrus", 1] } }, { card: "Haul Out", cond: { spGte: ["walrus", 2] } },
-  { card: "Beach Slam", cond: { spGte: ["walrus", 3] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
+  { card: "Body Slam", cond: { spGte: ["walrus", 3] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
   { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
   { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
   // Rare TF cards: pressure / further change. Marked tf:true (Transformation frame). Unlock at 3+ parts.
