@@ -77,12 +77,12 @@ const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much 
 const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Company" };
 // BOUNTY (per faction, rep's dark twin): coin on the head of a BODY (c.bounty[faction]; the poster's form in c.wantedAs[faction]), so it goes with the body in a swap.
 // You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
-// Crown patrols: in a Crown port or at sea, while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
+// Crown patrols: in a town zone of a Crown port (urban only), or at sea (x BOUNTY_PATROL.sea), while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
 const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 10, luck: 10, might: -10 }, fennec: { wit: 15, grace: 10, might: -15 }, gnoll: { might: 20, will: 5, wit: -15, charm: -10 },
   otter: { grace: 10, charm: 5, will: -5 }, bull: { might: 20, grace: -10, wit: -5 }, stag: { grace: 10, will: 5, charm: -5 }, demon: { charm: 15, will: -10, luck: 5 },
   rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
-const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35 };   // max: the chance cap (0.35 from 875 coin)
+const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35, sea: 0.25 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
 const PRISON_HOURS = 24, BOUNTY_IMPOUND = 500, IMPOUND_FEE = 600, PARDON_REP = 10;
@@ -147,7 +147,8 @@ const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neithe
 // ---------------------------------------------------------------- TIME (the clock only moves forward and never penalises you)
 // Ashore event cards (src/world.js): hourly draw chance per area (an area's drawChance overrides), max random cards per area (cap overrides),
 // hours a random card stays (an event's lasts overrides), and the most hours an area rolls when you come back after a long time.
-const DRAW_CHANCE = 0.25, CARD_CAP = 3, EVENT_LASTS = 6, CARD_CATCHUP = 24;
+const DRAW_CHANCE = 0.25, CARD_CAP = 4, EVENT_LASTS = 8, CARD_CATCHUP = 24;
+const DRAW_MULT = 1.3, OPEN_CARDS = 2;   // DRAW_MULT scales every area's drawChance (default or set): more events are being added but limited by area, so the table was too often a single card; OPEN_CARDS: how many a never-seen place opens with
 // Weekdays for fixed cards' days: day 1 (4 March) is a Wednesday.
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], START_WEEKDAY = 2;
 const START_HOUR = 8;            // day 1 begins at 08:00
@@ -470,7 +471,7 @@ const WEATHER_DEFAULT = { clear: 5, overcast: 3, rain: 2, fog: 1, storm: 0.5 }, 
 const EXPLORE_HOURS = 2, EXPLORE_FIND = 0.55, EXPLORE_PITY = 2;   // an explore finds a landmark 55% of the time, and always after 2 misses in the same place
 const LANDMARK_TRAVEL_H = 1;   // hours to walk to a found landmark directly (area field travelH overrides)
 const FLAVOUR_CHANCE = 0.18, BOARD_MAX = 4;   // a quiet wait or rest logs an ambient line ~18% of the time; the notice board posts at most 4 unread rumours a day
-const CARD_PITY = 1.6;   // an area with an empty table rolls its draw chance x this (so waiting is not a dead end); a brand-new area always opens with one card if any is eligible
+const CARD_PITY = 2;   // an area with an empty table rolls its draw chance x this (so waiting is not a dead end); a brand-new area always opens with one card if any is eligible
 const AUTO_LAND = true;   // arriving on your own ship puts you on the dock, not aboard (Board your ship is one click away)
 // Gambling (Phase C, content/games/): the odds are shown in words, never numbers. A table's chance is its base + a stat bonus + a streak bonus (see betChance in src/scenes.js).
 const ODDS_WORDS = [[0.2, "long odds"], [0.36, "against you"], [0.46, "a little against you"], [0.54, "close to even"], [0.64, "in your favour"], [1, "good odds"]];

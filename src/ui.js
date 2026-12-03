@@ -329,7 +329,7 @@ function renderEvents() {
   } else if (h.kind === "ambush") {
     const def = ENEMIES[h.enemy];
     box.appendChild(eventCardEl({ cls: "ambush", sea, label: US.fight, title: US.fightFoe(def.name), h: 1, text: clip(unlore(def.desc)), badges: [US.fight], src: srcName, onclick: () => { fightAmbush(); render(); } }));
-    if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: US.escape, title: h.escape.text, h: h.escape.h || 1, text: US.escapeText, badges: [], src: srcName, onclick: () => { escapeAmbush(); render(); } }));
+    if (h.escape) box.appendChild(eventCardEl({ cls: "common", label: US.escape, title: h.escape.text, h: h.escape.h || 1, text: US.escapeText, badges: h.escape.check ? [US.checkBadge(STAT_NAMES[h.escape.check.stat], h.escape.check.dc, Math.round(checkChance(h.escape.check.stat, h.escape.check.dc) * 100))] : [], src: srcName, onclick: () => { escapeAmbush(); render(); } }));
     $("eventExtra").innerHTML = "";   // no "Look at" on the Trouble card (it is in the fight's foe panel)
   } else {
     h.cards.forEach((id, i) => { const e = EVENTS[id];
