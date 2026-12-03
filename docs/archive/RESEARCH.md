@@ -1,5 +1,7 @@
 # Formshift Research Reference
 
+Archived design research (13 Nov 2026). Not needed for daily writing. Live queue: [WRITER_MAP.md](../WRITER_MAP.md).
+
 **Compiled:** 13 November 2026 (Europe/London)  
 **Scope:** Design and code references for Formshift, an adult, kink-friendly, single-file HTML/JS transformation game. Occult-industrial setting; divide between logical human society and chaotic supernatural forces; part-based bodies including taur; full body-swap/theft; simplified card combat where Corruption and Lust unlock sexual cards; form affects exploration and social play; data-driven, fixed mechanics, no runtime LLM.
 

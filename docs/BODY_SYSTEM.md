@@ -97,6 +97,49 @@ Choice `cond` keys (`checkCond`, `src/body.js`); the same work in goal step `if`
 
 NPC versions: `[npccock]` `[npccockadj]` `[npccup]` `[npcbuild]` `[npcgender]` ... Conditions: `[if npctag:cock]`, `[if npctag:<npc id>:herm]`. Multi-organ: `[if multicock]...[/if]`, `[if multirow]...[/if]`.
 
+Identity: `[name]` `[truename]` `[he]` `[him]` `[his]` `[hers]` `[himself]` (capitalise: `[He]`). Form: `[height]` (a size word: tiny to giant) `[size]` `[npcsize]` `[race]` `[build]`. **Prose never shows a body number.** No inches, no cup-band, no "6 foot". `[cocklen]` `[cockgirth]` `[flare]` `[balls]` are old names that now print words too. The scene NPC: the same words with `npc` in front read their body.
+
+### The no-hardcoding rule
+
+Every detail about the player's current body must come from a tag or sit inside an `[if ...]` check. Do not hardcode colour, species, paws or hands, hooves or feet, fur, scales or feathers, breasts, genitals, a tail, claws, horns, wings, or size words: they go wrong the moment the body has changed.
+
+Exception: a forced-form scene (the player is locked in a named body, such as Trixie's goblin) may hardcode only the traits that form always has. Anything the form can still vary — sex, cup, height, clothes — still uses a tag or `[if]`.
+
+Before you show a new scene, run `node scripts/lint_body.js`. It scans scene and event prose and prints `file:line: word` for hardcoded player-body words outside a tag or `[if]`. A trailing `// lint-ok` on the source line suppresses every hit on that line; `// lint-ok: cock, green` suppresses only those words.
+
+### Conditions in prose
+
+`[if cond]...[/if]`, with optional `[else]` and `[if !cond]`. Any part or body tag works as `cond`. The usual body ones:
+
+- Sex and genitals: `[if cock]` `[if pussy]` `[if balls]` `[if male]` (cock only) `[if female]` (pussy only) `[if herm]` `[if neuter]` `[if masc]` `[if femme]` `[if andro]` `[if fem:gte:25]` `[if fem:lt:-20]` `[if swelling]` `[if multicock]` `[if multirow]` `[if breasts]` `[if flat]`
+- Appendages and covering: `[if tailed]` `[if winged]` `[if horns]` / `[if horned]` `[if clawed]` `[if hooved]`; `[if furred]` `[if scaled]` `[if feathered]`
+- Body plan: `[if biped]` `[if taur]` `[if naga]` `[if feral]` `[if noHands]` `[if grip]` `[if quadruped]` `[if slither]` (section 17)
+- Size category: `[if size:large]` (exact) `[if sizegte:large]` `[if sizelte:small]` (yours); `[if npcsize:small]`; `[if bigger_than_npc]` `[if smaller_than_npc]` `[if same_size_npc]` `[if much_bigger_than_npc]` `[if much_smaller_than_npc]` (also `:<npc>`). Categories: tiny small average large huge giant.
+- Capacity (holes: `vag` `ass` `mouth`): `[if fits:ass]` `[if fitsstretch:ass]` `[if toobig:ass]`, and `npcfits:` / `npcfitsstretch:` / `npctoobig:` for your insertion into their hole; name the NPC as `[if fits:rughar:ass]`. `[if gaped:ass]` `[if gaped:vag]`.
+- Size and shape: `[if tiny]` `[if small]` `[if large]` `[if slow]` `[if fat]` `[if bigcock]` `[if tinycock]` `[if bigbust]` `[if bigass]`; sea forms: `[if seal]` `[if eel]` `[if walrus]` `[if aquatic]` `[if slick]` `[if tusked]` `[if flippered]` `[if whiskered]` `[if thicktail]`
+- Species: `[if species:goblin]` (most of the body) or `[if goblin]` (any part of that species). Use the species id from `content/parts/`.
+- Clothes: `[if naked]` `[if topless]` `[if bare_below]`
+- Lasting effects and worn gear (tags only while they apply): `[if musky]` `[if honest]` `[if sensitive]` `[if drained]` `[if lactating]` `[if swollen]` `[if brooding]` `[if branded]` `[if crown_owned]` `[if chaste]` `[if collared]` `[if earringed]`; `[if blocked:relieve]` / `[if blocked:cock]` / `[if blocked:pussy]`. A scene with sex should offer a branch or fallback when a hole is blocked.
+- Derived and traits: `[if passing]` `[if mixed]` `[if monstrous]` `[if supernatural]` `[if corrupt]` `[if stank]` `[if inheat]` `[if bred]`
+
+Write `[if pussy]...[else]...[/if]`, not a bare "your pussy". A tag in the same phrase is not a substitute for the check: `[cup] cup tits` still needs `[if breasts]` if the body might be flat.
+
+### Paste this to a drafting model
+
+```
+You are writing second-person scene prose for Formshift, a transformation game. The player's body can change at any time.
+
+Rule: every detail about the player's body must come from a tag or sit inside an [if] check. Do not hardcode colour, species, paws or hands, hooves, fur, scales, feathers, breasts, genitals, a tail, claws, horns, wings, or size words. Do not invent tags.
+
+Forced-form exception: if the scene is locked to one named body, you may hardcode only traits that form always has. Anything that form can still vary (sex, cup, height, clothes) still uses a tag or [if].
+
+Substitutions (words only, NEVER numbers or inches): [name] [truename] [he] [him] [his] [hers] [himself] (capitalise: [He]); [height] and [size] (a size word), [npcsize], [race] [build]; [cup] [bustadj] [assadj] [bellyadj] [hipsadj]; [cockadj] [girthadj] [ballsadj] [ballobj] [cockcolor]; [vdepth] [vloose] [aloose] [mouthadj]; [skincolor] [furcolor]; part nouns [face] [covering] [hands] [hand] [foot] [feet] [legs] [tail] [wings] [horns] [sex] [chest] [ass], with optional :adj / :word for variety ([covering:adj] [face:word]); [sound] (a climax noise). [a:phrase] / [A:phrase] for a/an.
+
+Conditions, as [if cond]...[/if] with optional [else] and [if !cond]: [if cock] [if pussy] [if male] [if female] [if breasts] [if flat]; [if tailed] [if winged] [if horns] [if horned] [if clawed] [if hooved]; [if furred] [if scaled] [if feathered]; [if naga] [if feral] [if noHands] [if grip] [if quadruped] [if slither]; [if size:large] [if sizegte:large] [if sizelte:small] [if bigger_than_npc] [if smaller_than_npc] [if fits:ass] [if toobig:ass] [if fitsstretch:ass] [if npcfits:vag] [if npctoobig:ass] [if gaped:ass] [if tiny] [if small] [if large] [if taur] [if slow] [if fat] [if bigcock] [if tinycock] [if bigbust] [if bigass]; [if species:goblin] or [if goblin] (any species id from content/parts/); [if naked] [if topless] [if bare_below]; lasting-effect tags [if musky] [if honest] [if sensitive] [if lactating] [if swollen] [if brooding] [if branded] [if crown_owned] [if chaste] [if collared]; [if blocked:relieve] [if blocked:cock] [if blocked:pussy]; [if passing] [if mixed] [if monstrous] [if supernatural] [if corrupt] [if stank] [if inheat] [if bred].
+
+Variety: [pick]one[|]or the other[/pick]. Capacity: a scene where something goes in the player (or the player goes in someone) must check `fits` / `toobig` and give a fallback; use stretch only where the scene is meant to stretch. Do not name the player "Trixie" or any other body's name; use [name]. Do not assume clothes, a huge cock, or pants on a foe.
+```
+
 ## 6. Body specs (makeCreature)
 
 Every NPC (`FS.npc(..., { body })`), enemy (`body`), variant and the player start use one spec shape. All keys optional:

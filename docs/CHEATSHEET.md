@@ -2,7 +2,7 @@
 
 **Writer map (where everything lives, the work queue, and what is Dev's):** [WRITER_MAP.md](WRITER_MAP.md).
 
-A short guide for adding scenes, events, NPCs, cards, parts, traits and items without an assistant. Fuller templates live in [content/README.md](../content/README.md). Every field is in [FORMATS.md](FORMATS.md). Prose style: [STYLE.md](STYLE.md). Player-body tags and the no-hardcoding rule: [BODY_TAGS.md](BODY_TAGS.md).
+A short guide for adding scenes, events, NPCs, cards, parts, traits and items without an assistant. The repo [README](../README.md) is the doc index. Every field is in [FORMATS.md](FORMATS.md). Prose style: [STYLE.md](STYLE.md). Player-body tags, the no-hardcoding rule, and a paste-ready briefing: [BODY_SYSTEM.md](BODY_SYSTEM.md) section 5.
 
 ## Build
 
@@ -14,7 +14,7 @@ node scripts/build.js
 
 (`./build.sh` does the same thing.) That checks your files, then writes `formshift_prototype.html`. Open that file in a browser. If the check fails, it names the file, the kind and the id; fix that and run the build again.
 
-To flag hardcoded player-body words in scene and event prose (it does not fail the build): `node scripts/lint_body.js`. See [BODY_TAGS.md](BODY_TAGS.md).
+To flag hardcoded player-body words in scene and event prose (it does not fail the build): `node scripts/lint_body.js`. See [BODY_SYSTEM.md](BODY_SYSTEM.md) section 5.
 
 To try a new scene or event quickly, open the built file, turn on Settings > Developer mode, then Debug > Open dev launcher.
 
@@ -28,7 +28,32 @@ Default model: `openrouter/deepseek/deepseek-v4-pro` (~$0.86/$1.52 per million i
 
 ## Where things live
 
-One file per thing. The file name must equal the id: lower case, underscores (`meet_ned.js`, id `meet_ned`). Drop a new `.js` file into an existing folder and the build picks it up. You do **not** have to register it anywhere else.
+One file per thing. The file name must equal the id: lower case, underscores (`meet_ned.js`, id `meet_ned`). Drop a new `.js` file into an existing folder and the build picks it up. You do **not** have to register it anywhere else. List a folder with `ls content/<folder>` (for example `ls content/parts/`, `ls content/events/perryn/`) rather than relying on a frozen inventory.
+
+| Folder | One file is | Registered with |
+|---|---|---|
+| `npcs/<id>.js` | one non-combat NPC | `FS.npc` |
+| `dialogue/<npc>.js` | every conversation with one NPC | `FS.dialogue` |
+| `zones/<island>.js` | that island's zones, one entry each | `FS.zone` |
+| `areas/<island>.js` | an older whole-island area file (Perryn still has one) | `FS.areas` |
+| `enemies/<id>.js` | one enemy plus its `win_<id>` / `lose_<id>` scenes | `FS.enemy`, `FS.scene` |
+| `events/<island>/<id>.js` | one event; `events/common/` can happen anywhere | `FS.event` |
+| `sea_events/<id>.js` | one voyage event (`at: "sea"`) | `FS.event` |
+| `bounties/<file>.js` | bounty contracts or a generator pool | `FS.bounty`, `FS.bountyPool` |
+| `kinks/<id>.js` | one kink | `FS.kink` |
+| `curses/<id>.js` | one curse | `FS.curse` |
+| `parts/<species>.js` | one species: parts, genitals, form, relief text | `FS.part`, `FS.genitals`, `FS.species` |
+| `variants/` / `goals/` | named bodies and TF goals | `FS.variant`, `FS.goal` |
+| `rumours/<island>.js` | notice-board rumours | `FS.rumour` |
+| `games/<id>.js` | one gambling table | `FS.game` |
+| `islands/<id>.js` | one island's meta, range, access, travel | `FS.island` |
+| `cards/*.js` | a group of ordinary cards | `FS.card` |
+| `items/<id>.js` | one item | `FS.item` |
+| `bad_ends/<id>.js` | one bad end | `FS.badEnd` |
+| `scenes/*.js` | shared scenes (intro, services, hunt) | `FS.scene` |
+| `creation/presets.js` | character creation options | `FS.createOpt` |
+| `ship.js` | the ship, the open sea, sailing hours | `FS.ship`, `FS.sea`, `FS.seaHours` |
+
 
 The only time you edit `scripts/build.js` is if you add a brand-new top-level folder under `content/`. Then add that folder name to the `CONTENT_ORDER` list at the top of the build script. Sub-folders (for example `events/perryn/`) are already walked automatically.
 
@@ -152,17 +177,54 @@ FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hard
 
 `use` is the Pack button outside combat. `card` puts one copy in your deck while you carry it. A plain item needs only `name` and `text`. To make it worth coin at a vendor, give it `value` (FORMATS.md "Selling").
 
+### Enemy — `content/enemies/<id>.js`
+
+Copy a close existing enemy and change the ids. Trimmed shape:
+
+```js
+FS.enemy("crab_matron", { name: "Crab Matron", species: "human", archetype: "pinching bruiser", hp: 40, reason: "none",
+    body: { form: "human", origin: "orc", sex: "f", pro: "she", height: 180, build: "stocky", coin: 8 },
+    tags: ["crab", "big"], kinkTags: ["big"],
+    desc: `[placeholder: describe the crab matron]`,
+    mental: 26, weak: "lust", goal: "hp",
+    moves: ["Pinch", "Crush"] });
+FS.scene("win_crab_matron", { text: `[placeholder: win scene]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
+FS.scene("lose_crab_matron", { text: `[placeholder: loss scene]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -2 }] });
+```
+
+Then add `{ enemy: "crab_matron", w: 2 }` to an area's `ambush.list` (or a sea boarding list). `reason` is `none`, `contagious` or `converter`; only the last two may transform, corrupt or swap you on a loss (see [COMBAT_AUDIT.md](COMBAT_AUDIT.md)). Body specs: [BODY_SYSTEM.md](BODY_SYSTEM.md).
+
+### Kink — `content/kinks/<id>.js`
+
+```js
+FS.kink("tails", { name: "Tails", card: "Fantasize: Tails", text: "Tails hold your eye.",
+    tags: ["tailed"],
+    lines: { tailed: `You watch the [race]'s tail sway and lose your place.` } });
+```
+
+The card only appears against a foe whose `kinkTags` include one of the kink's `tags`. Every tag needs a line. Grant one with `{ k: "kink", id: "tails" }`.
+
+### Curse — `content/curses/<id>.js`
+
+```js
+FS.curse("Clumsy", { removeCost: 15, stats: { grace: -10 }, text: "Grace -10." });
+```
+
+Reference it with `{ k: "curse", pool: ["Clumsy"] }` or an enemy's `lossCurse`. Optional fields (`compelLust`, `spread`, `dispel`, `brief`): [FORMATS.md](FORMATS.md) "Lasting effects and gear".
+
+The lint also prints **warnings** that never fail the build (unknown tags in conds or prose, and similar). Missing scenes, items, parts, enemies and NPCs stay hard errors.
+
 ## Text tags, conds and effects (the usual ones)
 
 **In prose.** `[he]` `[him]` `[his]` `[hers]` `[himself]` (write `[He]` to capitalise). `[name]` is the name people call you; `[truename]` is always yours. `[height]` / `[size]` (a size word) `[race]`. Body sizes in prose are always words (`[cockadj]` `[girthadj]` `[bustadj]` `[bellyadj]` `[vdepth]`), never numbers. `[if cock]` `[if pussy]` `[if tailed]` `[if female]` and other body tags, closed with `[/if]`; `[else]` is allowed. `[npcname]` `[npche]` `[npchim]` `[npchis]`. `[pick]one[|]or the other[/pick]`. Time: `[if night]`, `[if day]`.
 
 **Hover lore.** Mark a glossary term with `{{Name}}` or `{{Name|shown words}}` (entries in `content/lore/`, `FS.lore`). It renders dotted; hover or tap shows the entry. Use it where a lore term helps, sparingly, not on every proper noun.
 
-Player-body details must use a tag or an `[if]`; do not hardcode green skin, paws, a pussy, and so on. The compact list, the forced-form exception, and a paste-ready briefing for a drafting model are in [BODY_TAGS.md](BODY_TAGS.md).
+Player-body details must use a tag or an `[if]`; do not hardcode green skin, paws, a pussy, and so on. The compact list, the forced-form exception, and a paste-ready briefing for a drafting model are in [BODY_SYSTEM.md](BODY_SYSTEM.md) section 5.
 
 **On a choice, `cond`.** `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `named` / `notNamed`, `status`. Size and capacity: `size` / `sizeGte` / `biggerThanNpc`, `fits` / `fitsStretch` / `tooBig` (+ `npcFits` ...), hole `"vag" | "ass" | "mouth"`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 60 }` with `pass` and `fail` blocks.
 
-**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 5 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "learnName", npc }` (or `npc: "otter_deckhand"`) reveals that NPC's name. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. Random TF: `{ k: "randomTf", pool: "wild", count: 1 }` or `{ k: "tf", form: "random" }` (BODY_SYSTEM.md §19). `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Curses: `{ k: "curse", id: "Musk Aura" }` or `pool: [..]`; cond `blocked: "relieve"`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_TAGS.md](BODY_TAGS.md). NPC / enemy `size` and `nums` (absolute inches) drive Compare.
+**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 5 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "learnName", npc }` (or `npc: "otter_deckhand"`) reveals that NPC's name. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. Random TF: `{ k: "randomTf", pool: "wild", count: 1 }` or `{ k: "tf", form: "random" }` (BODY_SYSTEM.md §19). `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Curses: `{ k: "curse", id: "Musk Aura" }` or `pool: [..]`; cond `blocked: "relieve"`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_SYSTEM.md](BODY_SYSTEM.md) section 5. NPC / enemy `size` and `nums` (absolute inches) drive Compare.
 
 The rest of the tags, conds and effects are in [FORMATS.md](FORMATS.md).
 
@@ -184,7 +246,7 @@ Open only these for a curse, passive, mark or gear change. `src/wear.js`: everyt
 
 ## Body numbers, size and capacity (engine map)
 
-Start at [BODY_SYSTEM.md](BODY_SYSTEM.md) (the model, fx, conds, tags, variants, goals). `src/anatomy.js`: the model, organs, frame, `growBody`, `growValue`, colours, `makeCreature`, variants. `src/goals.js`: TF goals, gender targets. Femininity (`femOf`: every `femMod` on a part, organ type, trait, curse or worn gear / clothing), ball swell (`swellTick`), attraction (`attractedTo`, `src/player.js`). Dimorphism is trait-driven (a mane, a crest): grant with `{ k: "trait" }`, never by reading presentation — [BODY_SYSTEM.md](BODY_SYSTEM.md) "Dimorphism is trait-driven". `src/constants.js`: `SIZES`, `LOOSE_CAP`, `HOLES`, `ADJ` (descriptor words), `ENDOW_FLOORS` (floors only, no caps), `BUILD_RULES` / `BUILD_PRESETS`. `src/body.js`: `sizeOf`, `holeCap`, `modsOf` / `npcMods`, `holeState`, `stretchHole`, `growHole`, `measurements` (the sheet, with units), cond keys in `checkCond`. `src/prose.js`: size / capacity `[if]` names (in `condTrue`) and the body-word tags. `src/ui.js`: `compareLines` (Compare) and the Units setting. `src/state.js`: migration 37 (v38 body standard) and `fixOrgans`. Time recovery of gape: `advance` in `src/player.js`. Lint: `scripts/lint_content.js` (cond keys, body specs, variants, goals). Docs: [FORMATS.md](FORMATS.md) "Size categories", [BODY_TAGS.md](BODY_TAGS.md).
+Start at [BODY_SYSTEM.md](BODY_SYSTEM.md) (the model, fx, conds, tags, variants, goals). `src/anatomy.js`: the model, organs, frame, `growBody`, `growValue`, colours, `makeCreature`, variants. `src/goals.js`: TF goals, gender targets. Femininity (`femOf`: every `femMod` on a part, organ type, trait, curse or worn gear / clothing), ball swell (`swellTick`), attraction (`attractedTo`, `src/player.js`). Dimorphism is trait-driven (a mane, a crest): grant with `{ k: "trait" }`, never by reading presentation — [BODY_SYSTEM.md](BODY_SYSTEM.md) "Dimorphism is trait-driven". `src/constants.js`: `SIZES`, `LOOSE_CAP`, `HOLES`, `ADJ` (descriptor words), `ENDOW_FLOORS` (floors only, no caps), `BUILD_RULES` / `BUILD_PRESETS`. `src/body.js`: `sizeOf`, `holeCap`, `modsOf` / `npcMods`, `holeState`, `stretchHole`, `growHole`, `measurements` (the sheet, with units), cond keys in `checkCond`. `src/prose.js`: size / capacity `[if]` names (in `condTrue`) and the body-word tags. `src/ui.js`: `compareLines` (Compare) and the Units setting. `src/state.js`: migration 37 (v38 body standard) and `fixOrgans`. Time recovery of gape: `advance` in `src/player.js`. Lint: `scripts/lint_content.js` (cond keys, body specs, variants, goals). Docs: [FORMATS.md](FORMATS.md) "Size categories", [BODY_SYSTEM.md](BODY_SYSTEM.md) section 5.
 
 ## Roaming foe, sea look, sea species, gambling (engine map)
 
@@ -207,334 +269,18 @@ XP: `gainXp`, `gainXpOnce`, `firstXp` (`src/player.js`; `XP_FIRST` in constants;
 1. **The place.** The one entry above. Make it hidden with `landmark: true, discover: { from: ["some_zone"], cond }, found: `...`` (then Explore finds it, or a rumour fx `{ k: "discover", area, island }`, or an event fx).
 2. **Give it things to do.** Events: `content/events/<island>/<id>.js` with `at: "<island>", area: "<zone>"` (the file name must be the event id). **Here** services belong on the *zone*: `services: [{ text, scene, h, cond, reqs }]` (island `services` need `everywhere: true`).
 3. **Texture.** `flavour` lines (with `tod` / `weather`, `{gull|cormorant|kite}` picks); `weather: [..]` or `boost` on events, `once: true`.
-4. **Check.** `node scripts/build.js` (lint first). Add new files to the file map below.
+4. **Check.** `node scripts/build.js` (lint first).
 
-## File map
+## Where the files are
+
+Do not keep a frozen inventory here. List the folder you need:
 
 ```
-content/README.md
-content/areas/perryn.js
-content/creation/presets.js
-content/bad_ends/fallen.js
-content/bad_ends/herd.js
-content/bad_ends/hollow.js
-content/cards/base.js
-content/cards/convicts.js
-content/cards/cow.js
-content/cards/form_tf.js
-content/cards/gear.js
-content/cards/grants.js
-content/cards/lasting.js
-content/cards/mutations.js
-content/cards/sea_tf.js
-content/cards/species.js
-content/cards/takeover.js
-content/curses/bull_broken.js
-content/curses/cowbell.js
-content/curses/demons_brand.js
-content/curses/ear_tag.js
-content/curses/hair_trigger.js
-content/curses/lactation_placeholder.js
-content/curses/herd_bound.js
-content/curses/hog_hungry.js
-content/curses/needy.js
-content/curses/nipple_rings.js
-content/curses/nose_ring.js
-content/curses/rut.js
-content/curses/sensitive_spot.js
-content/dialogue/clydesdale.js
-content/dialogue/crown_officer.js
-content/dialogue/krayne.js
-content/dialogue/lantern_fixer.js
-content/dialogue/marrow.js
-content/dialogue/otter_deckhand.js
-content/dialogue/perryn_local.js
-content/dialogue/retriever.js
-content/dialogue/rughar.js
-content/enemies/cowgirl.js
-content/enemies/crown_patrol.js
-content/enemies/fennec.js
-content/enemies/gnoll.js
-content/enemies/goblin_f.js
-content/enemies/goblin_m.js
-content/enemies/herd_bull.js
-content/enemies/imp.js
-content/enemies/minotaur.js
-content/enemies/moray.js
-content/enemies/orc.js
-content/enemies/otter.js
-content/enemies/pig_pirate.js
-content/enemies/seal_matron.js
-content/enemies/size_thief.js
-content/enemies/walrus_bull.js
-content/events/common/c_curse_itch.js
-content/events/common/c_driftwood.js
-content/events/common/c_drink.js
-content/events/common/c_flirt.js
-content/events/common/c_odd_job.js
-content/events/common/c_quiet.js
-content/events/common/c_taur_squeeze.js
-content/events/common/c_wing_loop.js
-content/events/jungle/j_fig_hollow.js
-content/events/jungle/j_monkey_idol.js
-content/events/perryn/meet_krayne.js
-content/events/perryn/meet_marrow.js
-content/events/perryn/meet_ned.js
-content/events/perryn/meet_tam.js
-content/events/perryn/p_agent.js
-content/events/perryn/p_brand.js
-content/events/perryn/p_bridge.js
-content/events/perryn/p_cistern_drip.js
-content/events/perryn/p_dice.js
-content/events/perryn/p_dropped_gloves.js
-content/events/perryn/p_cast_off_vest.js
-content/events/perryn/p_left_collar.js
-content/events/perryn/p_left_spectacles.js
-content/events/perryn/p_dock_fog.js
-content/events/perryn/p_gloryhole.js
-content/events/perryn/p_goblins.js
-content/events/perryn/p_grunt_reaction.js
-content/events/perryn/p_lamp_stair.js
-content/events/perryn/p_market.js
-content/events/perryn/p_nets.js
-content/events/perryn/p_poster.js
-content/events/perryn/p_rain_market.js
-content/events/perryn/p_ropes.js
-content/events/perryn/p_rumour_angus.js
-content/events/perryn/p_rumour_tsuzumi.js
-content/events/perryn/p_steps_deal.js
-content/events/perryn/p_stocks.js
-content/events/perryn/p_toll.js
-content/events/perryn/p_wall.js
-content/events/scalefall/f_ash.js
-content/events/scalefall/f_cinder_cave.js
-content/events/scalefall/f_door.js
-content/events/scalefall/f_egg.js
-content/events/scalefall/f_ember.js
-content/events/scalefall/f_hall.js
-content/events/scalefall/f_jungle_view.js
-content/events/scalefall/f_ledge.js
-content/events/scalefall/f_ormund.js
-content/events/scalefall/f_roost_night.js
-content/events/scalefall/f_traders.js
-content/events/scalefall/f_warm.js
-content/events/scalefall/f_wreck.js
-content/events/sentence/pr_cell.js
-content/events/sentence/pr_cellmate.js
-content/events/sentence/pr_guard.js
-content/events/sentence/pr_rations.js
-content/events/sentence/st_curious.js
-content/events/sentence/st_jeers.js
-content/events/sentence/st_officer.js
-content/events/sentence/st_pegs.js
-content/events/sentence/st_pressure.js
-content/events/stangus/s_bull.js
-content/events/stangus/s_bull_guard.js
-content/events/stangus/s_bull_watch.js
-content/events/stangus/s_cart.js
-content/events/stangus/s_cowgirl_feed.js
-content/events/stangus/s_dairy.js
-content/events/stangus/s_dance.js
-content/events/stangus/s_farmhand.js
-content/events/stangus/s_flock.js
-content/events/stangus/s_harvest.js
-content/events/stangus/s_herd_breakfast.js
-content/events/stangus/s_night_lights.js
-content/events/stangus/s_orchard.js
-content/events/stangus/s_scarecrow.js
-content/events/stangus/s_standing_stone.js
-content/events/stangus/s_well.js
-content/events/tsuzumi/t_dragon.js
-content/events/tsuzumi/t_dragon_home.js
-content/events/tsuzumi/t_floor.js
-content/events/tsuzumi/t_fox_shrine.js
-content/events/tsuzumi/t_greet.js
-content/events/tsuzumi/t_kitchen_staff.js
-content/events/tsuzumi/t_kitsune.js
-content/events/tsuzumi/t_lanterns.js
-content/events/tsuzumi/t_ledger.js
-content/events/tsuzumi/t_curious_box.js
-content/events/tsuzumi/t_lucky_coin.js
-content/events/tsuzumi/t_midnight.js
-content/events/tsuzumi/t_passage.js
-content/events/tsuzumi/t_porters.js
-content/events/tsuzumi/t_show.js
-content/events/tsuzumi/t_shrine.js
-content/events/tsuzumi/t_springs.js
-content/games/chohan.js
-content/games/nuki_table.js
-content/games/shells.js
-content/goals/cowgirl.js
-content/goals/cat.js
-content/goals/dog.js
-content/goals/fox.js
-content/goals/horse.js
-content/goals/horse_taur.js
-content/goals/feral_cow.js
-content/goals/feral_skunk.js
-content/goals/ice_bear.js
-content/goals/kobold.js
-content/goals/lion.js
-content/goals/monkey.js
-content/goals/naga.js
-content/goals/panda.js
-content/goals/ram.js
-content/goals/skunk.js
-content/goals/tanuki.js
-content/islands/cavalier_wreck.js
-content/islands/desert.js
-content/islands/erdwyl.js
-content/islands/glacea.js
-content/islands/jungle.js
-content/islands/kirr_vashah.js
-content/islands/pencreak.js
-content/islands/perryn.js
-content/islands/scalefall.js
-content/islands/stangus.js
-content/islands/tsuzumi.js
-content/items/binding_salt.js
-content/items/brigandine.js
-content/items/chastity_belt.js
-content/items/chastity_key.js
-content/items/cooling_tonic.js
-content/items/demon_earrings.js
-content/items/dragon_token.js
-content/items/gamblers_coin.js
-content/items/grog_bottle.js
-content/items/hammer.js
-content/items/handlers_collar.js
-content/items/healing_ration.js
-content/items/lace_corset.js
-content/items/linen_skirt.js
-content/items/parrying_dagger.js
-content/items/pickpocket_gloves.js
-content/items/pistol.js
-content/items/scholars_spectacles.js
-content/items/sea_charm.js
-content/items/sailor_jersey.js
-content/items/smallclothes.js
-content/items/travel_clothes.js
-content/items/travel_trousers.js
-content/items/ward_charm.js
-content/kinks/feet.js
-content/kinks/fixate_opposite.js
-content/kinks/fixate_same.js
-content/kinks/footpaws.js
-content/kinks/musk.js
-content/kinks/size.js
-content/lore/lore.js
-content/npcs/beppo.js
-content/npcs/clydesdale.js
-content/npcs/convict_fennec.js
-content/npcs/convict_gnoll.js
-content/npcs/convict_goblin.js
-content/npcs/crown_officer.js
-content/npcs/krayne.js
-content/npcs/lantern_fixer.js
-content/npcs/marrow.js
-content/npcs/nokot.js
-content/npcs/nuki.js
-content/npcs/otter_deckhand.js
-content/npcs/perryn_local.js
-content/npcs/ren.js
-content/npcs/retriever.js
-content/npcs/rughar.js
-content/npcs/tanuki_porter.js
-content/parts/_flag_words.js
-content/parts/_flags.js
-content/parts/_voices.js
-content/parts/body.js
-content/parts/bull.js
-content/parts/cat.js
-content/parts/corvid.js
-content/parts/dog.js
-content/parts/demon.js
-content/parts/eel.js
-content/parts/fennec.js
-content/parts/fox.js
-content/parts/gnoll.js
-content/parts/goblin.js
-content/parts/horse.js
-content/parts/human.js
-content/parts/ice_bear.js
-content/parts/kobold.js
-content/parts/lion.js
-content/parts/monkey.js
-content/parts/naga.js
-content/parts/otter.js
-content/parts/panda.js
-content/parts/pig.js
-content/parts/pig_pirate.js
-content/parts/ram.js
-content/parts/rat.js
-content/parts/seal.js
-content/parts/skunk.js
-content/parts/stag.js
-content/parts/traits.js
-content/parts/tanuki.js
-content/parts/walrus.js
-content/pools/bimbo.js
-content/pools/cow.js
-content/pools/demon.js
-content/pools/lust.js
-content/pools/sea.js
-content/pools/species.js
-content/rumours/perryn.js
-content/scenes/convict_forms.js
-content/scenes/core.js
-content/scenes/gambling.js
-content/scenes/gear_shops.js
-content/scenes/harbour_office.js
-content/scenes/hunt.js
-content/scenes/intro.js
-content/scenes/services.js
-content/scenes/zones.js
-content/sea_events/sea_barge.js
-content/sea_events/sea_boat.js
-content/sea_events/sea_bottle.js
-content/sea_events/sea_dolphins.js
-content/sea_events/sea_flotsam.js
-content/sea_events/sea_fog.js
-content/sea_events/sea_jungle_smoke.js
-content/sea_events/sea_lights.js
-content/sea_events/sea_seal_rock.js
-content/sea_events/sea_squall.js
-content/sea_events/sea_wreck.js
-content/ship.js
-content/tags/tags.js
-content/variants/foes.js
-content/variants/felines.js
-content/variants/npcs.js
-content/zones/cavalier_wreck.js
-content/zones/desert.js
-content/zones/erdwyl.js
-content/zones/glacea.js
-content/zones/jungle.js
-content/zones/kirr_vashah.js
-content/zones/pencreak.js
-content/zones/perryn.js
-content/zones/scalefall.js
-content/zones/stangus.js
-content/zones/tsuzumi.js
-docs/BODY_SYSTEM.md
-docs/BODY_TAGS.md
-docs/CHEATSHEET.md
-docs/COMBAT.md
-docs/COMBAT_AUDIT.md
-docs/DESIGN.md
-docs/FORMATS.md
-docs/LORE.md
-docs/RESEARCH.md
-docs/ROADMAP.md
-docs/STYLE.md
-docs/WRITER_MAP.md
-docs/banned_phrases.txt
-scripts/ai.sh
-scripts/build.js
-scripts/lint_body.js
-scripts/lint_content.js
-scripts/lint_relieve.js
-scripts/make_dither.py
-scripts/shot.js
-scripts/watch.sh
+ls content/
+ls content/events/perryn/
+ls content/parts/
+ls content/cards/
+ls docs/
 ```
+
+One file per thing; the file name is the id. New files in an existing folder are picked up automatically. A brand-new top-level folder under `content/` is the only time you edit `scripts/build.js` (`CONTENT_ORDER`).

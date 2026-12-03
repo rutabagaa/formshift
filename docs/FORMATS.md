@@ -1,4 +1,4 @@
-# Data formats: NPCs, sub-areas, dialogue, event cards (built, v13 saves)
+# Data formats: NPCs, sub-areas, dialogue, event cards (built; saves are version 42)
 
 These three formats are built and linted. The pilot is `content/npcs/otter_deckhand.js` plus `content/dialogue/otter_deckhand.js`, on Port Perryn (`content/areas/perryn.js`). Everything Writer asked for is in as a default. Every default is one line in `src/constants.js` or a field you can leave out. Prose stays `[placeholder: ...]` with round brackets inside, and no em dashes.
 
@@ -10,7 +10,7 @@ FS.npc("otter_deckhand", {
   intro: `[placeholder: shown when you click their name under PEOPLE]`,   // optional, prose tags
   pro: "he",                 // "he" | "she" | "they" | "auto" (from body via the presentation score). fx npcPro changes it in play
   body: { variant: "otter_deckhand" },   // the NPC's full body (docs/BODY_SYSTEM.md): a variant, or form + overrides
-  fit: "...", prefer: "...", prejudice: { ... },      // unchanged (see content/README.md, Fit and prejudice)
+  fit: "...", prefer: "...", prejudice: { ... },      // see Fit and prejudice below
   affection: { start: 0 },   // tracks: affection -100..100, lust 0..100 (NPC_TRACKS); start/min/max override
   lust: { start: 10 },
   stages: [                  // affection stages, low to high
@@ -43,6 +43,25 @@ Fx: `{ k: "affection", npc: true, n: 3 }`, `{ k: "lust", npc: true, n: 5 }` (no 
 Conds: `stage`, `lustStage`, `affectionGte`, `affectionLt`, `npcLustGte`, `npcLustLt`, `npcFlag`, `notNpcFlag`, `seen`, `notSeen`, plus `status` / `notStatus` (timed statuses like drunk). Add `npc: "<id>"` to point at another NPC.
 
 Prose tags: `[npcname]`, `[npche]` `[npchim]` `[npchis]` `[npchers]` `[npchimself]` (capitalise the first letter, `[Npche]`, for a capital), scoped `[npche:nuki]`, `[npcname:otter_deckhand]`; `[liketag]` / `[disliketag]` (the first liked or disliked tag your body has); `[if stage:x]`, `[if stage:npc:x]`, `[if lust:x]`, `[if npcflag:x]`, `[if likes]`, `[if dislikes]`, `[if formchanged]`, `[if prejfirst]` (each takes an optional `:npc`).
+
+
+## Fit and prejudice
+
+NPCs (`FS.npc`) and enemies may carry:
+
+```js
+FS.npc("otter_deckhand", { name: "Otter Deckhand",
+    fit: { min: 6, max: 45 },        // cock AREA (length x girth, inches) they can take: below min is "small", above max is "big"
+    prefer: { min: 12, max: 30 },    // soft window (optional)
+    fitVag: { max: 28 }, fitAss: { min: 4, max: 20 },   // optional, per hole (+ preferVag / preferAss)
+    prejudice: { monstrous: "wary", demon: "wary" } }); // derived body or species tag: reaction (any word). The first tag you carry wins.
+```
+
+(A 6" human cock is about 8 sq in, 10" is about 24, 14" about 48. See Measurements.)
+
+**Fit** is read against your cock only. No cock: every fit cond is false. No data for that key: only `ok` is true. Prose: `[if fit:small]` too small, `[if fit:big]` too big, `[if fit:ok]` fits (not small, not big), `[if fit:prefer]` inside the soft window; `[if fit:<npc>:big]` names the NPC; `fitvag` and `fitass` work the same (`[if fitass:big]`). Cond objects (choice `cond`, `show`, variants, roll outcomes): `{ fit: "ok" }`, any-of with a list `{ fit: ["small", "ok"] }`, `fitVag`, `fitAss`, and `npc: "<id>"` to name the NPC for that cond.
+
+**Prejudice** reads your form (tags and species). Prose: `[if prej]` any match, `[if prej:wary]` that reaction, `[if prej:<npc>:<reaction or any>]`; `[prejtag]` is what triggered it (`monstrous`), `[prejreaction]` the reaction word; both are empty with no match, and `[prejtag:<npc>]` names an NPC. Cond objects: `{ prej: true }` (any), `{ prej: "wary" }` or a list, `{ notPrej: true }`. First reactions pair with `[if first]`: `[if first][if prej]...[/if][/if]`. A worked example is `content/events/tsuzumi/t_porters.js`.
 
 ## (b) Sub-areas: `content/areas/<island>.js`
 
@@ -131,7 +150,7 @@ FS.dialogue("otter_deckhand", {
 Cards no longer come as a fresh hand after every action. Each area (or sub-area) keeps its own cards, stored in the save (`state.areaCards["island:area"]`, each card with the hour it leaves).
 
 - **Random cards** (`r: common | local | timed | unique`): every in-game hour each area rolls its `drawChance` and, on a hit, adds one eligible card it does not already have, up to its `cap`. When several hours pass at once (rest, travel, a long scene), it rolls once per hour. Areas you are not in catch up when you next look (at most 24 hours back).
-- A random card stays `EVENT_LASTS` (8) hours. `lasts: N` on the event overrides it. Picking a card removes it. A card whose `cond` or `time` stops holding is hidden until it holds again or it leaves.
+- A random card stays `EVENT_LASTS` (6) hours. `lasts: N` on the event overrides it. Picking a card removes it. A card whose `cond` or `time` stops holding is hidden until it holds again or it leaves.
 - **Fixed cards** (`r: "fixed"`): `hours: { from, to }` (whole hours, `to` below `from` runs past midnight), optional `days: ["mon", ..., "sun"]` (day 1 is a Wednesday) and `cond`. They are on the table for that window every day, and picking one hides it until the next day's window (`unique: true`: once only). They do not count toward the cap, and the card shows its hours.
 - Area settings, on any area: `drawChance` (default `DRAW_CHANCE` 0.25, every value times `DRAW_MULT` 1.3; the busy Southern Docks, Market Street and Tsuzumi Veranda use 0.38, St. Angus Farmlands 0.33) and `cap` (default `CARD_CAP` 4; the Veranda has 4). All defaults are in `src/constants.js`.
 - Ambushes are unchanged: in a place with an ambush list, each action can still turn the table into one Trouble card. The random cards wait underneath and are there again afterwards.
@@ -421,7 +440,7 @@ A form may list `partOdds: { <slot>: [{ id, w }, ...] }` for CoC-style weighted 
 
 **Sea species.** `seal` (fat, slick, thick tail, paw-flippers, big belly; torso obese; parts tagged `slow` and `aquatic`, so `[if slow]` and local moves taking time apply), `eel` (long, dark, wiry, finned; kept as-is), `walrus` (huge, tusked: the tusks are in the `horns` slot with the tags `walrus` and `tusked`, not `horned`). The walrus form reuses seal parts for covering (skin), arms (flippers), lowerBody (body) and tail, with weighted CoC-style odds on lowerBody (usually seal legs, sometimes unique walrus bulk). Unique walrus parts: head, tusks, bulk legs, obese torso, and walrus (bull) genitals. Once you have a unique walrus part, seal parts also count toward walrus totals (`SPECIES_KIN`). Each species is a `content/parts/<species>.js` file (parts, `FS.genitals`, `FS.species`), has a 4–6 card themed set (`content/cards/species.js` and `content/cards/sea_tf.js`, listed in `DECK_RULES` by part count) plus a rare `TF:` card, a mutation pool in `content/pools/sea.js`, a voice (`SPEECH_FILTERS`: rules `seal`, `eel`, `walrus` in `src/dialogue.js`; noises in `SPECIES_NOISE`), stat mods in `SPECIES_STATS`, and a sea foe that is its source: Seal Matron, Moray, Walrus Bull (`content/enemies/`, in the sea ambush list in `content/ship.js`; `reason: "converter"`, `lossTf`). The event `sea_seal_rock` is a gentler source of the seal form.
 
-**Gambling.** `FS.game(id, { name, tier, chance, stat, statPer, streak, h, win, lose, again, stakes })` in `content/games/<id>.js`. A scene with `game: "<id>"` lists the stakes as choices, each shown with its odds in words (`ODDS_WORDS`, `oddsWords`), never numbers. Chance = the stake's `chance` (or the game's) + (stat - 5) x `statPer` + `streak` x wins in a row (flag `streak_<id>`, max 3), kept in `BET_MIN`..`BET_MAX`. A stake: `{ id, text, coin, pay, chance, cond, why, needDebtLt, win: { text, fx, next }, lose: { text, fx, next } }`. A `coin` stake pays `coin x (pay - 1)` net on a win and takes `coin` on a loss (the choice needs the coin). A non-coin stake needs a `lose` outcome (cho-han credit uses `debt`). After a bet you stay at the table (the same scene, or the game's `again`). Debt: `{ k: "debt", n }` (n negative pays it off), conds `debtGte` / `debtLt`, shown on the sheet next to Coin. Tsuzumi: `shells` (pier, street), `chohan` (parlour; streak, "watch the dealer" sets `streak_chohan` 2; a credit stake adds debt), `nuki_table` (high: coin stakes only). The table is closed while `debt` is `NUKI_DEBT_CAP` or more. Scenes: `content/scenes/gambling.js`. Body, size, curse, service and ship stakes were cut (see DESIGN.md TODO).
+**Gambling.** `FS.game(id, { name, tier, chance, stat, statPer, streak, h, win, lose, again, stakes })` in `content/games/<id>.js`. A scene with `game: "<id>"` lists the stakes as choices, each shown with its odds in words (`ODDS_WORDS`, `oddsWords`), never numbers. Chance = the stake's `chance` (or the game's) + (stat - 5) x `statPer` + `streak` x wins in a row (flag `streak_<id>`, max 3), kept in `BET_MIN`..`BET_MAX`. A stake: `{ id, text, coin, pay, chance, cond, why, needDebtLt, win: { text, fx, next }, lose: { text, fx, next } }`. A `coin` stake pays `coin x (pay - 1)` net on a win and takes `coin` on a loss (the choice needs the coin). A non-coin stake needs a `lose` outcome (cho-han credit uses `debt`). After a bet you stay at the table (the same scene, or the game's `again`). Debt: `{ k: "debt", n }` (n negative pays it off), conds `debtGte` / `debtLt`, shown on the sheet next to Coin. Tsuzumi: `shells` (pier, street), `chohan` (parlour; streak, "watch the dealer" sets `streak_chohan` 2; a credit stake adds debt), `nuki_table` (high: coin stakes only). The table is closed while `debt` is `NUKI_DEBT_CAP` or more. Scenes: `content/scenes/gambling.js`. Body, size, curse, service and ship stakes were cut (see WRITER_MAP.md, engine-deferred: high-stakes body gambling).
 
 ## Places, weather, rumours and flow (Phase D)
 

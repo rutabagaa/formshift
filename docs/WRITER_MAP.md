@@ -1,22 +1,21 @@
 # Writer map
 
-The one page for writing Formshift content. **Start here: [CHEATSHEET.md](CHEATSHEET.md)** (how to add a scene, event, NPC, card, part; tags, conds, fx). Templates: [content/README.md](../content/README.md). This map is where things live, what is still open, and what is Dev's.
+The one page for writing Formshift content. The repo [README](../README.md) is the doc index. **Start here for how-to: [CHEATSHEET.md](CHEATSHEET.md)** (how to add a scene, event, NPC, card, part; templates; tags, conds, fx). This map is where things live, what is still open, and what is Dev's.
 
 Folded from the old body brief: balls are always mentioned, wrapped `[if balls]...[/if]`; presentation is a score (`[presentation]`, `[presentationadj]`, `[if masc]` / `[if femme]` / `[if andro]`); herms are not female; a forced single sex removes the other organ; never put a number in prose; do not edit engine tables (`FEM_*`, swell rates) — ask Brandy. `FS.genitals` cock/pussy entries may take an optional `tf` string (5th array slot or `{ tf }`; omit it and the generic default is used, run through `prose()`); use `[a:phrase]` (or `[A:phrase]`) for "a"/"an" (`[a:ice bear cock]` → "an ice bear cock").
 
 ## Reference docs (one line each)
 
-- **[CHEATSHEET.md](CHEATSHEET.md)** — how to add content; tag / cond / fx list; file map.
-- **[BODY_SYSTEM.md](BODY_SYSTEM.md)** — the body model, organs, tags, goals, femininity, swell, part flags and voices (section 15), body plans (section 17).
-- **[BODY_TAGS.md](BODY_TAGS.md)** — every player-body tag and the no-hardcoding rule (paste-ready briefing at the bottom).
+- **[CHEATSHEET.md](CHEATSHEET.md)** — how to add content; templates; tag / cond / fx list.
+- **[BODY_SYSTEM.md](BODY_SYSTEM.md)** — the body model, organs, tags, the no-hardcoding rule and paste-ready briefing (section 5), goals, femininity, swell, part flags and voices (section 15), body plans (section 17).
 - **[COMBAT.md](COMBAT.md)** — decks, pools, fight-only grants; stuck cards, lean, next-hand overwrite (built, placeholder cards).
-- **[FORMATS.md](FORMATS.md)** — field-by-field formats (NPCs, areas/zones, dialogue, events, cards, places).
+- **[FORMATS.md](FORMATS.md)** — field-by-field formats (NPCs, areas/zones, dialogue, events, cards, places, fit and prejudice).
 - **[WORLD.md](WORLD.md)** — island / zone skeleton, range tiers, what the player can influence. Await Brandy before writing zone prose.
 - **[STYLE.md](STYLE.md)** — prose rules; banned list is `docs/banned_phrases.txt`.
 - **[DESIGN.md](DESIGN.md)** — design north star (tone, TF, collection log, later Dedications).
 - **[LORE.md](LORE.md)** — lore skeleton. Hover glossary: `{{Name}}` / `{{Name|shown words}}`, entries in `content/lore/lore.js` (use sparingly).
 - **[COMBAT_AUDIT.md](COMBAT_AUDIT.md)** — enemy table (loss TF, kinks); mark changes here when you change an enemy.
-- **[ROADMAP.md](ROADMAP.md)** / **[RESEARCH.md](RESEARCH.md)** — schedule and research notes; not needed for daily writing.
+- **[archive/ROADMAP.md](archive/ROADMAP.md)** / **[archive/RESEARCH.md](archive/RESEARCH.md)** — archived schedule and research notes; not needed for daily writing.
 
 ## Content, by purpose
 
@@ -138,13 +137,23 @@ Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constan
 ## Engine-deferred (Dev-owned, not Writer)
 
 - Open ocean: navigation, weather effects, boat damage, interrupts while sailing.
-
 - Pregnancy extras: offspring, fertility / virility stats, birth counts, belly size from a stage, NPC pregnancy reactions.
-
 - Lean line on the deck sheet (optional). Relieve extras dedupe (shared `RELIEVE.extras` can repeat a beat already in a species line; leave as-is for now).
 - SSTDs / `beach_sickness` (currently a flag plus lust and mental; look at TiTS SSTDs: status with duration, symptoms, a cure).
 - Rat-mugger foe numbers (the crab has its feral body and placeholder numbers now).
 - Selki's trade system (`seal_man_trade` is flavour plus a placeholder).
 - Beach encounters / ambushes (the zone is still `danger: "safe"`; crab and mugger are event cards). Sea-plane, trek, and core-upgrade sources; Nuki courier; repointing old area ids onto the zone map; femininity weight tuning; swell *effects* (mobility / lust by size, a pressure UI — stage text is already shared); Look-screen femininity row; Port Keene on `CROWN_PORTS` (still `["perryn"]`); species cards / passives / `SPECIES_STATS` for horse, lion, dog, tanuki; Krayne's heron form.
+- Pell: talkable, and sometimes she is the Goblin Pirate F you run into (not every goblin pirate is her). Reject her or beat her up 4+ times and she stops being an NPC you can interact with.
+- NPCs who don't understand you when your speech is altered (beyond the panda filter).
+- High lust overriding your dialogue options.
+- Overland long-distance travel and a full map.
+- "Known effects" panel in Look at Yourself.
+- Construction, automation, hirelings, and player industry (crew / `recruit` is groundwork only).
+- Ship upgrades.
+- Branching relationships.
+- Dedications (Flexible Survival style; a flexible tanuki form comes from one).
+- Look / Smell sense options.
+- High-stakes body gambling: the tanuki servant form as a true loss or bad end; Nuki's high table stays coin-only until then (model: Ace in Dormaus Valley).
+- Tsuzumi later hosts a dragon guest with kobold servants.
 
 Done after batch approval, so you can use them now: default swell stages live on `US.swellStages` (tanuki no longer owns the lines); `colorNow`, the `grow*` lines, `organLocked` and the other organ-change strings go through `prose()`, so tags work.
