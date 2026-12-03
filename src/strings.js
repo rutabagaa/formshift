@@ -49,6 +49,7 @@ const UI_STRINGS = {
   notorietyLbl: "Notoriety", notoriety: ["known", "wanted", "notorious", "infamous"], notorietyLine: (fac, word, n) => `${fac}: ${word} (${n} coin)`,
   // Records tab (src/player.js recordLines, src/ui.js standingHtml)
   recStarted: (as, date) => `You started your journey as ${as}. You set off from Pencreak on ${date}.`, recChanged: (was, now, date) => `You started as ${was}, but now find yourself ${now}. You set off from Pencreak on ${date}.`,
+  needCoin: n => `You need ${n} coin.`,
   standingH: "Standing", standingFactions: "Factions", standingPeople: "People", standingNone: "Nobody you know, yet.", standingNotoriety: (fac, word, n) => `${fac}: ${word}, ${n} coin on you`,
   tamGave: (n, f, g) => `You give Tam ${n} coin, and he drops it in his tin: ${f} of ${g}.`, incomePaid: (src, n) => `${src} sends you ${n} coin.`,
   debtNow: n => `You owe Nuki ${n} coin.`, debtClear: "Your tab with Nuki is clear.",

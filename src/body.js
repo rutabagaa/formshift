@@ -190,8 +190,12 @@ function getMods(c) {
 function choiceGate(ch) {
   const gates = (ch.cond ? [{ cond: ch.cond, ifUnmet: ch.ifUnmet, why: ch.why }] : []).concat(ch.gates || []); let why = null;
   for (const g of gates) if (!checkCond(g.cond)) { if (g.ifUnmet === "hide") return { hidden: true, ok: false, why: null }; if (why === null) why = g.why || ch.why || "Not available."; }
+  const cost = unlockCost(ch); if (why === null && cost && state.player.coin < cost) why = ch.why || US.needCoin(cost);
   return { hidden: false, ok: why === null, why };
 }
+// Coin a choice charges for the islands it unlocks (UNLOCK_COST / fx cost), none once the way is known. costTag: the " (30 coin)" shown on its button.
+const unlockCost = ch => (ch.fx || []).reduce((n, f) => n + (f.k === "unlock" && !state.flags[f.f] ? (f.cost != null ? f.cost : UNLOCK_COST[f.island] || 0) : 0), 0);
+const costTag = ch => { const n = unlockCost(ch); return n ? ` (${n} coin)` : ""; };
 function checkCond(k, c) {
   if (!k) return true; c = c || state.player;
   const arr = v => (Array.isArray(v) ? v : [v]);

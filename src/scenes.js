@@ -33,7 +33,7 @@ const choiceShown = c => !choiceGate(c).hidden;   // see choiceGate (body.js): c
 function sceneChoices() {
   if (!state.scene) return [];
   const s = sceneDef(state.scene.id, state.scene.v);
-  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: prose(c.text), ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
+  return allChoices(s).map((c, i) => ({ c, i })).filter(x => choiceShown(x.c)).map(({ c, i }) => ({ i, text: prose(c.text) + costTag(c), ok: choiceGate(c).ok, why: choiceGate(c).why || "Not available.", corr: (c.fx || []).concat(c.pass ? c.pass.fx || [] : [], c.fail ? c.fail.fx || [] : []).filter(f => f.k === "corr").reduce((s, f) => s + f.n, 0),
     check: c.check ? { stat: c.check.stat, dc: c.check.dc, label: STAT_NAMES[c.check.stat], pct: Math.round(checkChance(c.check.stat, c.check.dc) * 100) } : null, h: c.h || 0 }));
 }
 function allChoices(s) {   // static choices + generated ones (gen: "curseRemoval" lists each curse you carry; game: <id> lists that table's stakes)
@@ -216,7 +216,7 @@ function applyFx(list, src) {
       case "untrait": { const p = state.player, T = TRAITS[f.id]; if (T && (p.traits || []).includes(f.id)) { if (T.untf) log("*" + prose(T.untf, { c: p }) + "*"); p.traits = p.traits.filter(t => t !== f.id); } else p.traits = (p.traits || []).filter(t => t !== f.id); break; }
       case "flag": state.flags[f.f] = f.v === undefined ? true : f.v; break;   // v: store a value instead of true ([if flag:<f>:<v>])
       case "flagPart": state.flags[f.f] = !f.slot || f.slot === "genitals" ? primaryOrganRef(state.player) : partOf(state.player, f.slot); break;   // genitals: "cock:<type>" / "pussy:<type>"   // remember which part you have now (before a TF takes it)
-      case "unlock": if (!state.flags[f.f]) { state.flags[f.f] = true; log(`*${US.unlockSail(ISLANDS[f.island].name)}*`); firstXp(f.f, "destination"); } break;   // discovering an island (its lock cond is this flag)
+      case "unlock": if (!state.flags[f.f]) { const cost = src === "choice" ? (f.cost != null ? f.cost : UNLOCK_COST[f.island] || 0) : 0; if (cost) { p.coin = Math.max(0, p.coin - cost); log(`*-${cost} coin.*`); } state.flags[f.f] = true; log(`*${US.unlockSail(ISLANDS[f.island].name)}*`); firstXp(f.f, "destination"); } break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
       case "tf": if (f.goal) runGoal(p, f.goal, { bonus: f.n || 0 }); else if (f.form === "random") randomForm(p, f.n); else transformToward(p, f.form, f.n); break;   // { goal, n }: a goal in item mode (n = bonus changes); { form, n }: n changes toward a form / variant (pick mode)

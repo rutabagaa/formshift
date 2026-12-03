@@ -64,6 +64,9 @@ const SIZE_IDX = {}; SIZES.forEach((z, i) => { SIZE_IDX[z.id] = i; });
 const LOOSE_CAP = [0, 1.5, 2, 2.4, 2.9, 3.6], ANAL_CAP = 1.4, MOUTH_CAP = 2, GAPE_CAP = { vag: 0.2, ass: 0.25 };
 // Pliability (src/body.js pliability): a multiplier on STRETCH_RATIO, so a hole stretches to capacity x STRETCH_RATIO x pliability before it is TOO BIG. PLIABLE.base is everyone's (NPCs too); a body adds capMods
 // { pliable: N } (N = +N% of a point, from any part, species in SPECIES_CAPS, trait, curse, gear, status or flag) and perStep per STRETCH_STEP of permanent stretch (stretching in use loosens you for good).
+// Gossip is not free: a CHOICE whose fx unlocks one of these islands (fx unlock on a scene / event / dialogue choice) costs this many coin (fx field cost overrides; island 0 or missing = free).
+// The choice shows the price, is locked until you have it, and the fx takes it. Event-level fx and sea sightings stay free.
+const UNLOCK_COST = { tsuzumi: 30, stangus: 45 };
 const PLIABLE = { base: 1.35, perStep: 0.03, max: 3 };
 const STRETCH_RATIO = 1.5, FLARE_FIT = 0.8, STRETCH_STEP = 0.12, GAPE_RECOVER_H = 48;
 const HOLES = { vag: { name: "pussy", key: "stretchV" }, ass: { name: "rear", key: "stretchA" }, mouth: { name: "mouth", key: "stretchM" } };
