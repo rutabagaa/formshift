@@ -433,7 +433,7 @@ const stocksEndStint = () => { if (state.stocks) state.stocks.done = true; };   
 function stocksSwap() {
   const id = stocksPrisoner(), D = id && NPCS[id]; if (!D) return false;
   const rec = npcBodyRec(id);   // her body is the convict's own (npc field body: form, numbers, torso, traits), with the enemy's moves and deck, and her name on it (bodyName) for the posters
-  const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
+  const key = "stocks_" + id; doSwap(D.enemy, { scenario: key, rec, about: id }); if (!state.thieves[key]) return false;   // swaps are off in the content settings
   // she leaves NOW, in your body (doSwap already sent her to another open island; none open yet: she is at sea, loc null, until moveTo re-rolls it)
   const th = state.thieves[key]; if (!th.loc) th.loc = null; th.leftAt = state.clock;
   state.thieves[key].npc = id; state.flags["stocks_swapped_" + id] = true; stocksEndStint(); state.flags[id + "_has_your_body"] = true;

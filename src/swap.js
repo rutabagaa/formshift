@@ -23,10 +23,12 @@ const thiefAt = loc => Object.keys(state.thieves || {}).map(k => state.thieves[k
 // opts.named: the thief is a named NPC (you take his name, he takes yours and remembers it).
 // opts.npc: swap into a named NPC's own body (npcBodyRec: stocksSwap style; fx { k: "swap", npc, scenario, named }). Names do NOT swap (you stay [truename], the body reads as the NPC's [name]);
 // the thief goes by your old name ([thief]) and keeps their own as [thiefreal]. `by` (the foe stats for the hunt) is opts.by, else the NPC's `enemy`, else "imp". Not pinned: the thief roams like any other.
+// opts.about: an NPC id to name in the log line when the swap is built from opts.rec (stocksSwap). The line names them by npcName, else by their body ("a goblin").
 // opts.named: for an NPC, also learn their name; for an imp, the imp's name is yours now and the names swap.
+const npcRef = id => (nameKnown(id) || !(npcDef(id) || {}).unknownName ? npcName(id) : "the " + npcName(id).replace(/^./, c => c.toLowerCase()));   // a name in running text: the name once learned, else "the goblin convict"
 function doSwap(by, opts) {
   opts = opts || {}; const npcId = opts.npc && NPCS[opts.npc] ? opts.npc : null, ND = npcId ? NPCS[npcId] : null;
-  by = by || (ND && ND.enemy) || "imp"; const def = ENEMIES[by], who = ND ? ND.name : def ? def.name : "the other party", key = opts.scenario || (npcId ? "npc_" + npcId : by);
+  by = by || (ND && ND.enemy) || "imp"; const def = ENEMIES[by], key = opts.scenario || (npcId ? "npc_" + npcId : by);
   if (settings.noTheft) { log("*(Body swaps are disabled in your content settings: nothing happens.)*"); return; }
   state.thieves = state.thieves || {};
   if (!state.thieves[key]) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
@@ -40,6 +42,7 @@ function doSwap(by, opts) {
   const npc = state.thieves[key]; state.thiefKey = key;
   if (!state.player.bodyName) state.player.bodyName = state.player.name;   // the body you leave keeps your name: people will call its new owner that (the thief's wearsName)
   const before = state.player.corruption;
+  const who = npc.npc || opts.about ? npcRef(npc.npc || opts.about) : artOf(raceLabel(npc.rec));   // who is in your old body now: a named NPC (name hidden until learned), else what they looked like ("a goblin"), never the foe's variant label
   swapBodies(state.player, npc.rec, { kinks: npc.kinks, names: npc.swapNames != null ? npc.swapNames : npc.named });
   if (npcId && opts.named) learnNpcName(npcId);
   npc.loc = pickThiefLoc(); state.swapCount++;
