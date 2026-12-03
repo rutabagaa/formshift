@@ -1,9 +1,8 @@
-// Perryn Beach: a crab. No TF and no lust (lust.max 0 makes it immune). Placeholder numbers; mechanics are Dev's.
-// DEV: no crab species or creature body exists; the body below is a human placeholder (it needs a creature body with no genitals), and its pronoun "it" is a placeholder too.
+// Perryn Beach: a crab. No TF and no lust (lust.max 0 makes it immune). Body: the NPC-only feral crab form (content/parts/crab.js, no genitals). Placeholder numbers.
 FS.card("Crab Pinch", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }], text: "Deal 7 damage." });
 FS.card("Crab Shell Up", { replaces: "Guard", fx: [{ k: "block", n: 6 }], text: "Gain 6 block." });
-FS.enemy("beach_crab", { name: "Shore Crab", species: "human", archetype: "territorial crab", hp: 22, reason: "none",
-    body: { form: "human", sex: "m", pro: "it", height: 45, size: "tiny", coin: 4 },
+FS.enemy("beach_crab", { name: "Shore Crab", species: "crab", archetype: "territorial crab", hp: 24, level: 1, grace: 30, luck: 20, reason: "none",
+    body: { form: "crab", sex: "neuter", pro: "it", height: 45, size: "tiny", coin: 4 },
     tags: ["crab"], kinkTags: [], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 0, resist: 0, likes: [], dislikes: [], note: "A crab. Not interested." },
     desc: `A big rust-red shore crab, broad as a dinner plate, sidles out from under a ledge of weed with one oversized claw held high like a challenge. Its eyes stand up on stalks and swivel to follow you, and it clicks its smaller claws together in a quick dry rattle that sounds very much like a warning.`,

@@ -9,7 +9,7 @@ Folded from the old body brief: balls are always mentioned, wrapped `[if balls].
 - **[CHEATSHEET.md](CHEATSHEET.md)** — how to add content; tag / cond / fx list; file map.
 - **[BODY_SYSTEM.md](BODY_SYSTEM.md)** — the body model, organs, tags, goals, femininity, swell, part flags and voices (section 15), body plans (section 17).
 - **[BODY_TAGS.md](BODY_TAGS.md)** — every player-body tag and the no-hardcoding rule (paste-ready briefing at the bottom).
-- **[COMBAT.md](COMBAT.md)** — decks, pools, fight-only grants; stuck cards and lean (specced, not built).
+- **[COMBAT.md](COMBAT.md)** — decks, pools, fight-only grants; stuck cards, lean, next-hand overwrite (built, placeholder cards).
 - **[FORMATS.md](FORMATS.md)** — field-by-field formats (NPCs, areas/zones, dialogue, events, cards, places).
 - **[WORLD.md](WORLD.md)** — island / zone skeleton, range tiers, what the player can influence. Await Brandy before writing zone prose.
 - **[STYLE.md](STYLE.md)** — prose rules; banned list is `docs/banned_phrases.txt`.
@@ -132,21 +132,19 @@ Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constan
 9. **Dangerous-area services.** Ideas only so far; wait for Brandy, then add Here entries on the zone.
 10. **Krayne / heron.** Still a human-shaped placeholder (`race: "heron"`). Needs a heron form (Dev) and then prose (Writer).
 11. **From the body brief, still open:** part `desc` / `tf` and form descs for horse, lion, tanuki, dog (high placeholder counts); six build descs in `content/parts/body.js`; fennec vulpine pussy desc; cowgirl `cowpro` line (`content/goals/cowgirl.js`); pig-pirate grunt variant desc (`content/enemies/pig_pirate.js`); remaining `(placeholder)` strings in `src/strings.js` (hole stretch, gear, curses, naked, etc.). Mane `desc` / `tf` / `untf` and the `describeBody` / organ-change strings are done.
-12. **Everything else marked placeholder.** 725 hits across 187 content/src files (run `rg -c -i placeholder content src` to refresh). By folder: parts 187, cards 72, src 62, enemies 58, islands 46, zones 44, events (stangus 32, scalefall 31, tsuzumi 29), sea events 24, creation 22, curses 21, scenes 20, plus dialogue, games, NPCs, items, sentence events, lore. Files with the most: `content/cards/species.js` (29), `src/strings.js` (28), `content/parts/{dog,horse}.js` (24), `content/creation/presets.js` (22), `content/parts/{lion,tanuki,walrus,demon,eel,pig,seal}.js`, `src/constants.js` (16), `content/cards/{form_tf,sea_tf}.js`. Many events have a single `[placeholder: ...]` body. Docs mentioning the word are not a writing queue.
+12. **New systems (placeholders):** bounty hunter (`content/enemies/bounty_hunter.js` meet / desc / win / lose, event `bounty_hunter`, scene `bounty_hunter_paid`); Seal Witch (`content/enemies/seal_witch.js` + event `p_seal_witch`); crab parts (`content/parts/crab.js`); stuck / overwrite cards and tags (`content/cards/combat_extra.js`, `content/tags/combat_extra.js`); selling (`content/scenes/selling.js` `svc_sell` / `svc_pawn`, item `party_jewellery`).
+13. **Everything else marked placeholder.** 725 hits across 187 content/src files (run `rg -c -i placeholder content src` to refresh). By folder: parts 187, cards 72, src 62, enemies 58, islands 46, zones 44, events (stangus 32, scalefall 31, tsuzumi 29), sea events 24, creation 22, curses 21, scenes 20, plus dialogue, games, NPCs, items, sentence events, lore. Files with the most: `content/cards/species.js` (29), `src/strings.js` (28), `content/parts/{dog,horse}.js` (24), `content/creation/presets.js` (22), `content/parts/{lion,tanuki,walrus,demon,eel,pig,seal}.js`, `src/constants.js` (16), `content/cards/{form_tf,sea_tf}.js`. Many events have a single `[placeholder: ...]` body. Docs mentioning the word are not a writing queue.
 
 ## Engine-deferred (Dev-owned, not Writer)
 
-- Bounty hunters coming after the player. Open ocean: navigation, weather effects, boat damage, interrupts while sailing.
+- Open ocean: navigation, weather effects, boat damage, interrupts while sailing.
 
 - Pregnancy extras: offspring, fertility / virility stats, birth counts, belly size from a stage, NPC pregnancy reactions.
 
-Stuck cards; lean mutations; next-hand overwrite (`docs/COMBAT.md`). Relieve extras dedupe (shared `RELIEVE.extras` can repeat a beat already in a species line; leave as-is for now).
-- Random TF fx (`{ k: "tf", form: "random" }`, or random `tfPart` / `organ`); `p_orgy_mess` builds its own pool for now.
-- Organ op "set or add" (type-change that adds the organ if missing, so random rolls land more reliably).
+- Lean line on the deck sheet (optional). Relieve extras dedupe (shared `RELIEVE.extras` can repeat a beat already in a species line; leave as-is for now).
 - SSTDs / `beach_sickness` (currently a flag plus lust and mental; look at TiTS SSTDs: status with duration, symptoms, a cure).
-- Crab creature body (no genitals); `beach_crab` is a human stand-in. Placeholder crab and rat-mugger foe numbers.
+- Rat-mugger foe numbers (the crab has its feral body and placeholder numbers now).
 - Selki's trade system (`seal_man_trade` is flavour plus a placeholder).
-- Item selling (orgy jewellery currently pays out as coin because there is no sell mechanic).
 - Beach encounters / ambushes (the zone is still `danger: "safe"`; crab and mugger are event cards). Sea-plane, trek, and core-upgrade sources; Nuki courier; repointing old area ids onto the zone map; femininity weight tuning; swell *effects* (mobility / lust by size, a pressure UI — stage text is already shared); taur horse body; Look-screen femininity row; Port Keene on `CROWN_PORTS` (still `["perryn"]`); species cards / passives / `SPECIES_STATS` for horse, lion, dog, tanuki; Krayne's heron form.
 
 Done after batch approval, so you can use them now: default swell stages live on `US.swellStages` (tanuki no longer owns the lines); `colorNow`, the `grow*` lines, `organLocked` and the other organ-change strings go through `prose()`, so tags work.

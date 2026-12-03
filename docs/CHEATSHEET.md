@@ -150,7 +150,7 @@ FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hard
     card: { fx: [{ k: "heal", n: 16 }], text: "Heal 16." } });
 ```
 
-`use` is the Pack button outside combat. `card` puts one copy in your deck while you carry it. A plain item needs only `name` and `text`.
+`use` is the Pack button outside combat. `card` puts one copy in your deck while you carry it. A plain item needs only `name` and `text`. To make it worth coin at a vendor, give it `value` (FORMATS.md "Selling").
 
 ## Text tags, conds and effects (the usual ones)
 
@@ -162,7 +162,7 @@ Player-body details must use a tag or an `[if]`; do not hardcode green skin, paw
 
 **On a choice, `cond`.** `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `named` / `notNamed`, `status`. Size and capacity: `size` / `sizeGte` / `biggerThanNpc`, `fits` / `fitsStretch` / `tooBig` (+ `npcFits` ...), hole `"vag" | "ass" | "mouth"`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 60 }` with `pass` and `fail` blocks.
 
-**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 5 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "learnName", npc }` (or `npc: "otter_deckhand"`) reveals that NPC's name. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Curses: `{ k: "curse", id: "Musk Aura" }` or `pool: [..]`; cond `blocked: "relieve"`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_TAGS.md](BODY_TAGS.md). NPC / enemy `size` and `nums` (absolute inches) drive Compare.
+**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 5 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "learnName", npc }` (or `npc: "otter_deckhand"`) reveals that NPC's name. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. Random TF: `{ k: "randomTf", pool: "wild", count: 1 }` or `{ k: "tf", form: "random" }` (BODY_SYSTEM.md §19). `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Curses: `{ k: "curse", id: "Musk Aura" }` or `pool: [..]`; cond `blocked: "relieve"`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_TAGS.md](BODY_TAGS.md). NPC / enemy `size` and `nums` (absolute inches) drive Compare.
 
 The rest of the tags, conds and effects are in [FORMATS.md](FORMATS.md).
 

@@ -161,3 +161,19 @@ function bountyBoardIds() {   // hand-made open contracts, then this board's rol
   Object.keys(state.bountyRolls || {}).forEach(p => ((state.bountyRolls[p].slots) || []).forEach(s => { if (bountyListed(s.id) && !ids.includes(s.id)) ids.push(s.id); }));
   return ids;
 }
+// ---------------------------------------------------------------- bounty hunters (docs/WORLD.md "Bounties"): while you are wanted, a generated hunter may come for you
+// in remote zones (event bounty_hunter, content/events/common/bounty_hunter.js). Enemy bounty_hunter: a random species from its `variants` (form), random sex,
+// HP scaled by your Crown bounty (hpScale). fx { k: "hunter", act }: meet (roll the hunter: state.hunter), fight, pay (HUNTER.fee of your bounty, the bounty stays), gone.
+const HUNTER = { fee: 0.4, feeMin: 20 }, URBAN_KINDS = ["town", "interior", "prison"];
+const hereZone = () => (!state.voyage && state.loc && ISLANDS[state.loc] && ISLANDS[state.loc].areas[state.area]) || null;
+const hereUrban = () => { const Z = hereZone(); return !!Z && (Z.urban != null ? !!Z.urban : URBAN_KINDS.includes(Z.kind)); };   // zone field urban wins, else its kind
+const hereRemote = () => !!hereZone() && !hereUrban();
+const hunterFee = () => Math.max(HUNTER.feeMin, Math.round(bountyOf("crown") * HUNTER.fee));
+function hunterFx(f) {
+  const D = ENEMIES.bounty_hunter;
+  if (f.act === "meet") { const body = makeFoeBody("bounty_hunter"); state.hunter = { body }; if (D.meet) log(prose(D.meet, { c: body })); return; }
+  const H = state.hunter; if (!H) return;
+  if (f.act === "fight") { state.hunter = null; startCombat("bounty_hunter", { body: H.body, lead: true }); return; }
+  if (f.act === "pay") { const n = hunterFee(); state.player.coin = Math.max(0, state.player.coin - n); log(`*You pay ${n} coin.*`); }
+  state.hunter = null;   // pay / gone
+}

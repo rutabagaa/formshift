@@ -55,11 +55,11 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     out.push({ text: `Cleanse ${inst.id} (${cost} coin)`, cond: lk ? { anyOf: [] } : { coinGte: cost }, why: lk ? `The ${lk} holds it.` : `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "cleanseCard", u: inst.u }] }); });
   if (s.gen === "gearSkills") (state.player.gear || []).forEach(g => { const P = ITEMS[g.id].equip.pool || [], cost = GEAR_SKILL_COST;
     P.filter(sk => sk !== g.skill).forEach(sk => out.push({ text: `${ITEMS[g.id].name}: ${sk} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "gearSkill", u: g.u, skill: sk }] })); });
-  return out.concat(withExtraChoices(s));
+  return out.concat(withExtraChoices(s, sellChoices(s)));   // sellChoices: src/trade.js (a vendor's sell field, the gen: "sell" list)
 }
 // FS.sceneChoice additions: before the last bare "leave" choice (no cond / fx / next), else after the static ones. `s` comes from sceneDef (s._id).
-function withExtraChoices(s) {
-  const base = (s.choices || []).slice(), X = s._id && SCENE_CHOICES[s._id];
+function withExtraChoices(s, more) {
+  const base = (s.choices || []).slice(), X = ((s._id && SCENE_CHOICES[s._id]) || []).concat(more || []);
   if (!X || !X.length) return base;
   const last = base[base.length - 1], bare = last && !last.cond && !last.fx && !last.next && !last.gates;
   return bare ? base.slice(0, -1).concat(X, [last]) : base.concat(X);
@@ -219,7 +219,11 @@ function applyFx(list, src) {
       case "unlock": if (!state.flags[f.f]) { state.flags[f.f] = true; log(`*${US.unlockSail(ISLANDS[f.island].name)}*`); firstXp(f.f, "destination"); } break;   // discovering an island (its lock cond is this flag)
       case "unflag": delete state.flags[f.f]; break;
       case "rollFlag": if (rand() < f.chance) state.flags[f.f] = true; else delete state.flags[f.f]; break;   // set the flag with this chance, else clear it (used to roll an offer when a scene opens)
-      case "tf": if (f.goal) runGoal(p, f.goal, { bonus: f.n || 0 }); else transformToward(p, f.form, f.n); break;   // { goal, n }: a goal in item mode (n = bonus changes); { form, n }: n changes toward a form / variant (pick mode)
+      case "tf": if (f.goal) runGoal(p, f.goal, { bonus: f.n || 0 }); else if (f.form === "random") randomForm(p, f.n); else transformToward(p, f.form, f.n); break;   // { goal, n }: a goal in item mode (n = bonus changes); { form, n }: n changes toward a form / variant (pick mode)
+      case "randomTf": randomTf(p, f); break;   // { k: "randomTf", pool?, count? }: src/tfrandom.js
+      case "sellAt": state.sellAt = f.scene; break;   // the vendor whose sell list is open (src/trade.js)
+      case "sell": sellItem(f.id); break;
+      case "hunter": hunterFx(f); break;   // { k: "hunter", act: "fight" | "pay" | "bluff" | "gone" }: the bounty hunter on your trail (src/bounty.js)
       case "organ": organFx(p, f); break;   // { k: "organ", op: add | remove | type, what: cock | pussy | balls | breasts, type, which, ... } (src/anatomy.js)
       case "cowgirl": cowgirlTf(p, f.n || 1); break;   // LEGACY alias of { k: "tf", form: "cowgirl", n } (the cowgirl goal, content/goals/cowgirl.js; src/goals.js)
       case "tfPart": transformPart(p, f.slot, f.id); break;

@@ -230,6 +230,8 @@ function checkCond(k, c) {
     if (k.bountyAfford && !(bountyOf(k.bountyAfford, c) > 0 && c.coin >= bountyOf(k.bountyAfford, c))) return false;
     if (k.repGte && !Object.entries(k.repGte).every(([f, n]) => ((state.rep || {})[f] || 0) >= n)) return false;
     if (k.sentenced != null && !!state.sentence !== !!k.sentenced) return false;
+    if (k.hunterPay && !(state.hunter && c.coin >= hunterFee())) return false;   // you can pay the bounty hunter off (src/bounty.js)
+    if (k.remote != null && hereRemote() !== !!k.remote) return false;   // { remote: true }: ashore in a non-urban zone (src/bounty.js hereRemote)
     if (k.stocksPrisoner && stocksPrisoner() !== k.stocksPrisoner) return false;
     if (k.misnamed != null && misnamed() !== !!k.misnamed) return false;
     if (k.npcKnowsName && !npcKnowsYou(k.npcKnowsName === true ? curScope().npc : k.npcKnowsName)) return false;
