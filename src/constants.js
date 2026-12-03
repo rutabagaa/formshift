@@ -322,6 +322,9 @@ const PLAN_FLAGS = ["noPants", "noBoots", "noSit", "awkwardSit", "noHands", "gri
 const PLAN_FLAG_SET = new Set(PLAN_FLAGS);
 // Swap scenarios (thief slots) used by content, besides enemy ids and stocks_<npc>: en_gift (En's Gift), merrin_trick (Merrin), kind_wreck (Rhess). Lint accepts these in canSwap / swap fx.
 const SWAP_SCENARIOS = ["en_gift", "merrin_trick", "kind_wreck"];
+// Swap scenarios whose swap takes the MIND too (docs/BODY_SYSTEM.md "Swap names"): only then does the name at the top of the sheet follow the body. Default: none, so the sheet keeps your true name
+// while NPCs still call you by the body's name (until corrected). fx swap { mindTaken: true } sets it for one swap.
+const SWAP_MIND_TAKEN = [];
 // Pregnancy (docs/BODY_SYSTEM.md "Pregnancy"): c.preg = { kind: "live" | "eggs", by, hours, stage } lives on the BODY (a swap key), so it travels with the body.
 // hours = how long the timeline runs (PLACEHOLDER numbers). stages: `at` = fraction of the timeline; `belly` = the [belly] tag while in that stage; `look` = a Look line; `log` = shown once on entering the stage
 // (your own body only). `scene` = the placeholder event fired when the timeline ends (your own body: queued; a stolen body: th.flags.pregDone = kind). Stage belly / look / log filled by Writer (swap drafts).

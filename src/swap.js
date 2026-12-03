@@ -34,7 +34,7 @@ function doSwap(by, opts) {
   if (!state.thieves[key]) {   // they take the body they wore in the fight (a copy of the foe's real body); a bare call (dev, tests) builds one
     const rec = opts.rec || (npcId ? npcBodyRec(npcId) : state.foe && state.foe.id === by && state.foe.body ? JSON.parse(JSON.stringify(state.foe.body)) : makeFoeBody(by));   // opts.rec: a body built by the caller (the stocks convicts)
     rec.moves = rec.moves || (def && def.moves || []).slice();   // their moveset rides on their body, so it becomes yours
-    const npc = { scenario: key, by, name: null, wearsName: state.player.name, originalName: state.player.name, variant: rec.foeVariant || null, rec, loc: pickThiefLoc(), kinks: !!opts.kinks, named: false, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
+    const npc = { scenario: key, by, name: null, wearsName: state.player.name, originalName: state.player.name, variant: rec.foeVariant || null, rec, loc: pickThiefLoc(), kinks: !!opts.kinks, mindTaken: opts.mindTaken != null ? !!opts.mindTaken : SWAP_MIND_TAKEN.includes(key), named: false, flags: {}, met: 0, seen: 0, rel: { affection: 0, stage: 0, flags: {} } };
     if (npcId) { npc.npc = npcId; npc.name = ND.name; npc.label = ND.name; npc.named = !!opts.named; npc.swapNames = false; }
     else if (opts.named) { npc.named = true; npc.name = IMP_NAMES[randInt(IMP_NAMES.length)]; rec.name = npc.name; rec.bodyName = npc.name; }   // the imp's name is now yours; he goes by your old one
     state.thieves[key] = npc;

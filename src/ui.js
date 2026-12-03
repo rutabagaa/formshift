@@ -489,7 +489,7 @@ function lookContent(tab) {
   if (tab === "deck") return deckHtml();
   if (tab === "records") return `<div style="font-family:var(--font-inline)" id="lookRecords">${recordsHtml()}</div>`;
   const who = `<p class="small" id="lookWho" style="font-family:var(--font-inline)">${esc(US.proLabel)}: <b>${esc(proLabel(state.player.pro))}</b>. ${esc(US.attractedTo)}: <b>${esc(ORIENTATIONS[state.player.orient] || state.player.orient)}</b>.</p>`;
-  return `${nameNote() ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(nameNote())}</b>.</p>` : ""}${who}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
+  return `${perceivedName() ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(perceivedName())}</b>.</p>` : ""}${who}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
 }
 function showLook(tab) {
   if (!state) return;
