@@ -62,6 +62,9 @@ const SIZE_IDX = {}; SIZES.forEach((z, i) => { SIZE_IDX[z.id] = i; });
 // An insertion of girth g (absolute inches; a flare counts FLARE_FIT of its width) FITS if g <= capacity, STRETCHES if g <= capacity x STRETCH_RATIO (only scenes that opt in
 // to stretch allow it), else is TOO BIG. A stretch scene adds STRETCH_STEP per step to the permanent stretch (up to STRETCH_PERM_MAX) and a temporary gape that recovers.
 const LOOSE_CAP = [0, 1.5, 2, 2.4, 2.9, 3.6], ANAL_CAP = 1.4, MOUTH_CAP = 2, GAPE_CAP = { vag: 0.2, ass: 0.25 };
+// Pliability (src/body.js pliability): a multiplier on STRETCH_RATIO, so a hole stretches to capacity x STRETCH_RATIO x pliability before it is TOO BIG. PLIABLE.base is everyone's (NPCs too); a body adds capMods
+// { pliable: N } (N = +N% of a point, from any part, species in SPECIES_CAPS, trait, curse, gear, status or flag) and perStep per STRETCH_STEP of permanent stretch (stretching in use loosens you for good).
+const PLIABLE = { base: 1.35, perStep: 0.03, max: 3 };
 const STRETCH_RATIO = 1.5, FLARE_FIT = 0.8, STRETCH_STEP = 0.12, GAPE_RECOVER_H = 48;
 const HOLES = { vag: { name: "pussy", key: "stretchV" }, ass: { name: "rear", key: "stretchA" }, mouth: { name: "mouth", key: "stretchM" } };
 const UNIT_NOTE = "settings.units: imperial (default) or metric; only the character sheet shows numbers";
@@ -140,7 +143,8 @@ const CAP_KEYS = ["might", "grace", "wit", "will", "charm", "luck", "lust", "lib
 const SPECIES_CAPS = {   // cap changes while that species is most of the body (placeholders: a deep change reshapes what you can become)
   bull: { wit: -40, might: 30, lust: 30, libido: 30 },     // minotaur / bovine: duller, stronger, hotter
   gnoll: { wit: -25, might: 15 },
-  demon: { lust: 25, will: -20 }
+  demon: { lust: 25, will: -20 },
+  naga: { pliable: 40 }                                    // a naga's body takes what a biped's could not
 };
 const FLAG_CAPS = { bimbo: { wit: -50, charm: 25, libido: 25 } };   // while the player has this flag (a bimbo effect would set it)
 const ORIENTATIONS = { men: "men", women: "women", both: "men and women", neither: "nobody in particular" };

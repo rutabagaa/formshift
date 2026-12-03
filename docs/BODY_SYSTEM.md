@@ -306,3 +306,7 @@ A part may add `planFlags: ["grip"]` or drop flags with `notPlanFlags` (the fera
 - Organ op `set`: `{ k: "organ", op: "set", what, type }` retypes the organ you have, or grows one if missing (breasts: retype with `type`, else add a row; balls: add if missing).
 - Grow `what: "plump"` (hips, ass or weight at random) or a list (`what: ["hips", "belly"]`): one of them per use (the Seal Witch's hex).
 
+
+## 20. Pliability (how far a hole stretches)
+A hole takes an insertion that fits, or one that "stretches" (up to capacity x `STRETCH_RATIO` x pliability), else it is "toobig" (`holeFit`, `holeState`, conds `fits` / `fitsStretch` / `tooBig`).
+`pliability(c)` (src/body.js) = `PLIABLE.base` (1.35, constants.js; NPCs too) + `capMods: { pliable: N }` / 100 + `PLIABLE.perStep` per step of permanent stretch (`stretchV/A/M`), clamped to `PLIABLE.max`. `pliable` is just another capMods key, so any part, trait, curse, gear, status, flag or `SPECIES_CAPS` entry can set it (`naga: { pliable: 40 }`). `modsOf(c).pliable` carries it. Stretch scenes make you looser for good (the per-step term).
