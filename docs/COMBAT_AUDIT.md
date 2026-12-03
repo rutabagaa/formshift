@@ -1,9 +1,9 @@
-# Combat audit (v0.7)
+# Combat audit
 
-Every enemy in the game today. All names and prose are placeholders; the mechanics are the old templates.
+Every enemy in the game today. Names and prose may still be placeholders; the mechanics are current.
 This table was written by hand from the data (`content/enemies/<id>.js`, ambush lists in `content/islands/*.js` and `content/ship.js`); it does not update itself. A test cross-checks that each enemy has a row here, that its **reason** and its proposed TF cell match the data, and that kink tags match, so a data edit without a doc edit will fail it.
 
-## The rule for changing you on a loss (new in v0.7)
+## The rule for changing you on a loss
 
 A loss may change your body (a TF, a body swap, Corruption) **only if the foe has a reason**. Each enemy has a `reason` field:
 

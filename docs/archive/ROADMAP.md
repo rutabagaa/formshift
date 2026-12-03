@@ -1,6 +1,6 @@
 # Roadmap (pinned 2026-11-16, resume Wed 2026-11-18)
 
-North star: [DESIGN.md](DESIGN.md).
+Archived schedule (pinned 16 Nov 2026). Live queue: [WRITER_MAP.md](../WRITER_MAP.md). North star: [DESIGN.md](../DESIGN.md).
 
 ## 0. Restructure first
 - Split src/engine1.js by system: state/save, prose, combat, world/travel, npc/dialogue, ui.
