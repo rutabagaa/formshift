@@ -10,7 +10,7 @@ baseline gets lowered, never raised.
 Write like Fenoxo or Dormaus Valley: concrete, direct, horny, specific. The narrator reports what is on the body, what the
 character is doing, what it feels like in physical terms. Characters talk like individuals. The humour comes from the
 situation (a taur trying to reach his own cock, a rat who is far too pleased to lose) and from what people say, never
-from the narrator stepping outside the scene to be clever about it.
+from the narrator stepping outside the scene to be clever about it. References to popular media and other games are welcome.
 
 Do:
 - Name the part and the number: "your 11 inch cock", "34C", "wet down the inside of one thigh".
@@ -71,8 +71,3 @@ Bad (card flavor):
 
 Good:
 > You can't reach, so you rear up against a tree and get a hand under your barrel. A hoof slips. You swear and keep going.
-
-## Setting note
-The occult-industrial, brass and steam trappings are going away, and with them the Ward / Seam / Sump names and the
-Constable and Broker cast. Do not invest in rewriting that prose. New content should be written to this guide from the
-first draft.

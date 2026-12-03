@@ -1,6 +1,6 @@
 # Body system
 
-The one body model for **every** creature: you, swap records, foes, and every NPC. A body is a plain object made by `makeCreature(spec)` (`src/anatomy.js`). Every helper, fx, cond and prose tag reads the same fields, so whatever works on you also works on an NPC.
+The one body model for **every** creature: you, swap records, foes, and many NPCs. A body is a plain object made by `makeCreature(spec)` (`src/anatomy.js`). Every helper, fx, cond and prose tag reads the same fields, so whatever works on you also works on an NPC.
 
 Engine files: `src/anatomy.js` (model, organs, frame, growth, colours, variants), `src/goals.js` (TF goals), `src/body.js` (`derive` tags, `checkCond`, capacity, measurements), `src/prose.js` (`bodyWords`, `describeBody`). Data: `content/parts/` (parts, organ types, species, forms), `content/variants/` (named bodies), `content/goals/` (TF goals). Constants: `src/constants.js` (`BUILD_RULES`, `BUILD_PRESETS`, `CHEST_RULES`, `ENDOW_FLOORS`, `ENDOW_TOPS`, `GOAL_CHANCE`, `GOAL_FAILSAFE`, `TF_STEP_MAX`).
 

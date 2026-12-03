@@ -26,5 +26,6 @@ FS.createOpt("sex", "herm", { label: "Herm", line: "[placeholder] The full set: 
   average: { label: "Average", line: "[placeholder] Middling all round.", ass: 5, breasts: 3, len: 6, thick: 1, balls: 1, depth: 6, loose: 2 },
   full:    { label: "Full", line: "[placeholder] Generous all round.", ass: 7, breasts: 6, len: 8, thick: 1.15, balls: 1.4, depth: 8, loose: 3 } } });
 
-FS.createOpt("background", "fisher", { label: "Fisher", line: "[placeholder] You worked the boats at Pencreak. Lucky with the catch.", stats: { luck: 5 }, coin: 0, flag: "bg_fisher" });
-FS.createOpt("background", "slacker", { label: "Slacker", line: "[placeholder] You worked as little as you could get away with. No edge, no handicap.", stats: {}, coin: 0, flag: "bg_slacker" });
+FS.createOpt("background", "hauler", { label: "Hauler", line: "You worked as a hauler.", stats: { luck: 5 }, coin: 0, flag: "bg_fisher" });  
+FS.createOpt("background", "fisher", { label: "Fisher", line: "You worked as a fisher.", stats: { luck: 5 }, coin: 0, flag: "bg_fisher" });
+FS.createOpt("background", "slacker", { label: "Slacker", line: "You always worked as little as you could get away with.", stats: {}, coin: 0, flag: "bg_slacker" });
