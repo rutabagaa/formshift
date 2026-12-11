@@ -163,15 +163,15 @@ Engine and data that read the Mental meter:
 
 | # | Step | Size |
 |---|---|---|
-| 1 | Core tag field on every card, sub-tag registry, lint for unknown read sub-tags | M |
-| 2 | Mental → Will: combat meter, bar, win/loss, grants, conds, out-of-fight c.mental; save migration | L |
-| 3 | Saved deck origins (body, mind, taint, kit, gear); level picks on the mind; save migration | M |
-| 4 | Template format; generate enemy decks from template + kit at spawn | M |
-| 5 | TF deck steps (swap, shift) beside body steps; part gating and revert; popups and card fade | L |
-| 6 | Convert species sets, pools, form TF cards into templates and shared pools; retire DECK_RULES, pools/, form_tf.js | L |
-| 7 | Replace draw effects; merge near-duplicates | M |
-| 8 | Intents with size words and tags | M |
-| 9 | Exhaustion from turn 10 | S |
+| 1 | DONE: Core tag field on every card, sub-tag registry, lint for unknown read sub-tags | M |
+| 2 | DONE: Mental → Will: combat meter, bar, win/loss, grants, conds, out-of-fight c.mental; save migration | L |
+| 3 | DONE: Saved deck origins (body, mind, taint, kit, gear); level picks on the mind; save migration | M |
+| 4 | DONE: Template format; generate enemy decks from template + kit at spawn | M |
+| 5 | DONE: TF deck steps (swap, shift) beside body steps; part gating and revert; popups and card fade | L |
+| 6 | DONE: Convert species sets, pools, form TF cards into templates and shared pools; retire DECK_RULES, pools/, form_tf.js | L |
+| 7 | DONE: Replace draw effects; merge near-duplicates | M |
+| 8 | DONE: Intents with size words and tags | M |
+| 9 | DONE: Exhaustion from turn 10 | S |
 | 10 | Writer pass: rename "<Species> Strike/Surge" cards, rewrite placeholders, name new unique cards for species that lack them | M |
 
 Steps 1-3 can be one session; 4-6 are the core deck session; 7-10 can follow in any order.
