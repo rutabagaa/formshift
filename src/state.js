@@ -304,7 +304,7 @@ const MIGRATIONS = [
     } },
   { from: 43, note: "v0.27: species templates replace mutation pools, DECK_RULES and the TF: cards; species Strike / Surge cards retired; Demon Tease is Infernal Invitation (CARD_RENAME)",
     run(s) {
-      renameCards(s);
+      renameCards(s, CARD_RENAME_V43);
       saveBodies(s).forEach(c => { (c.deck || []).forEach(i => {
         const m = /^(pool|rule):[^:]*:(.+)$/.exec(i.mut || "");   // old pool / rule keys -> the template entry for that card, if one still holds it
         if (m) { const es = poolEntries().filter(x => x.tpl && x.card === m[2]), e = es.find(x => x.tpl === i.mut.split(":")[1]) || es.find(x => entryOk(x, c)) || es[0]; if (e) { i.mut = e.key; i.form = e.form; } else { delete i.mut; delete i.form; } }
@@ -315,7 +315,7 @@ const MIGRATIONS = [
     } },
   { from: 44, note: "v0.27: more card renames and cuts (CARD_RENAME); a card whose template entry is gone keeps working",
     run(s) {
-      renameCards(s);
+      renameCards(s, CARD_RENAME_V44);
       saveBodies(s).forEach(c => (c.deck || []).forEach(i => {
         if (!CARDS[i.id]) { if (i.from && CARDS[i.from]) revertInst(i); else { i.id = "Strike"; delete i.from; delete i.mut; delete i.form; } }
         if (i.mut && !/^(curse|body|kit|sig):/.test(i.mut) && !entryByKey(i.mut)) { const e = poolEntries().find(x => x.tpl && x.card === i.id); if (e) { i.mut = e.key; i.form = e.form; } else { delete i.mut; delete i.form; } }
@@ -324,11 +324,22 @@ const MIGRATIONS = [
       return s;
     } },
   { from: 45, note: "v0.28: draw cards reworked, near-duplicates merged (CARD_RENAME); same fix-up as v44",
-    run: s => MIGRATIONS.find(m => m.from === 44).run(s) }
+    run: s => MIGRATIONS.find(m => m.from === 44).run(s) },
+  { from: 46, note: "v0.29: Swarm Poke is Quick Strike, Grog Bottle is Hip Flask (CARD_RENAME); Will numbers are Will itself",
+    run(s) {
+      renameCards(s);
+      if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
+      return s;
+    } }
 ];
 // CARD_RENAME applied to a save: every card name a body carries (deck instances, gear cards, moves, learned, own pools) and pool keys that end in a card name.
-function renameCards(s) {
-  const R = CARD_RENAME, nm = id => R[id] || id, key = k => { if (!k) return k; const i = k.lastIndexOf(":"); return i < 0 ? k : k.slice(0, i + 1) + nm(k.slice(i + 1)); };
+// CARD_RENAME_OLD: the renames up to v0.28, frozen. Old migrations use it so a later rename that reuses an old name (Quick Strike, v0.29) is not undone.
+// v0.29 reuses the old name Quick Strike, so the older steps use frozen maps: the v43 step still turns the old Quick Strike into Snap Kick (and Swarm Poke straight into
+// Quick Strike, in the same pass); later steps leave Quick Strike alone. Grog Bottle is carried to Hip Flask before the unknown-card fix-up can drop it.
+const CARD_RENAME_V43 = Object.assign({}, CARD_RENAME, { "Quick Strike": "Snap Kick" });
+const CARD_RENAME_V44 = Object.assign({}, CARD_RENAME);
+function renameCards(s, R) {
+  R = R || CARD_RENAME, nm = id => R[id] || id, key = k => { if (!k) return k; const i = k.lastIndexOf(":"); return i < 0 ? k : k.slice(0, i + 1) + nm(k.slice(i + 1)); };
   const inst = i => { if (!i) return; i.id = nm(i.id); if (i.from) i.from = nm(i.from); if (i.was) i.was = nm(i.was); if (i.mut) i.mut = key(i.mut); };
   saveBodies(s).forEach(c => { (c.deck || []).forEach(inst); (c.gear || []).forEach(g => { inst(g.card); if (g.skill) g.skill = nm(g.skill); });
     ["moves", "learned", "sigPool", "deckSeen"].forEach(k => { if (Array.isArray(c[k])) c[k] = c[k].map(nm); }); });

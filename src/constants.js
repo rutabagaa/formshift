@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 46;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 47;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -208,7 +208,7 @@ const TF_DECK_SHARE = 0.2, TF_DECK_COPIES = 3;
 // Generated foe decks: at most FOE_COPIES of one card; slots the kit and template can't fill come from a shared pool (enemy field fill, else FOE_FILL by the kit's commonest core).
 const FOE_COPIES = 3, FOE_FILL = { Physical: "brute", Trick: "flirt", Magical: "lustcast", Strategy: "quick", Status: "quick", Item: "quick" };
 // Intents: the foe's next move shows as size words, not numbers. A total at or over the first number is "big", over the second "HUGE" (words in UI_STRINGS.intent).
-const INTENT_BANDS = { dmg: [10, 18], lust: [10, 18], mental: [7, 12] };
+const INTENT_BANDS = { dmg: [10, 18], lust: [10, 18], mental: [4, 6] };
 // Fatigue (anti-stall, "exhaustion" in the design notes): from turn FATIGUE_TURN both sides lose FATIGUE_DMG HP a turn, +FATIGUE_STEP each turn after, and FATIGUE_DRAIN of each FATIGUE_STATS stat for the fight.
 const FATIGUE_TURN = 10, FATIGUE_DMG = 2, FATIGUE_STEP = 1, FATIGUE_DRAIN = 2, FATIGUE_STATS = ["might", "grace"];
 const TPL_FOE_CARDS = 3, TPL_PLAYER_MAX = 4, TF_NUDGE = 1, TF_NUDGE_MAX = 4;
@@ -219,7 +219,8 @@ const CARD_RENAME = {
   "Wild Strike": "Wild Swing",
   "Reckless Strike": "Headlong",
   "Light Strike": "Jab",
-  "Quick Strike": "Snap Kick",
+  "Swarm Poke": "Quick Strike",
+  "Grog Bottle": "Hip Flask",
   "Guarded Strike": "Shield Bash",
   "Lustful Strike": "Wicked Grope",
   "Placeholder Clinging Hex": "Heat Sigil",
@@ -262,10 +263,10 @@ const CARD_RENAME = {
 // Hand size from Wit: 3 + Wit/HAND_WIT_DIV (18), then mods.handSize. Mental under 15: one fewer. Wit under HAND_WIT_LOW (9): one fewer. Held to 1..5.
 const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 1, HAND_MAX = 5, HAND_WIT_LOW = 9;
 const DRAIN_STATUS_HOURS = 8;   // a lingering cap cut after a loss lasts this many hours unless rest or a tonic clears it
-// Mental merged into Will (v0.26). In a fight a "mental" effect drains the target's Will for the fight (n x WILL_ERODE, at least 1; fight drains clear afterwards);
+// Mental merged into Will (v0.26). In a fight a "mental" effect drains the target's Will for the fight by n (v0.29: card numbers are Will itself; fight drains clear afterwards);
 // a fighter whose Will was eroded and sits at WILL_BREAK or lower loses (cause "mental"). Out of a fight, "mental" fx move c.strain (Will lost until restored: n x MENTAL_TO_WILL).
 // Will 0 out of a fight is the Hollow bad end. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (the tag table, content/tags/). Numbers PROVISIONAL.
-const WILL_ERODE = 0.5, WILL_BREAK = 3, MENTAL_TO_WILL = 0.25, WILL_LOSS_STRAIN = 1.25, WILL_LOW = 4;   // WILL_LOW: under it, one card fewer in hand and compulsions bite (was Mental under 15)
+const WILL_BREAK = 3, MENTAL_TO_WILL = 0.25, WILL_LOSS_STRAIN = 1.25, WILL_LOW = 4;   // WILL_LOW: under it, one card fewer in hand and compulsions bite (was Mental under 15)
 const CORE_TAGS = ["Physical", "Magical", "Item", "Trick", "Strategy", "Status"];   // every card has exactly one core (shown on its face); its tags are sub-tags (hover). docs/COMBAT.md
 const STAT_CARD_DIV = 20;   // +1 per 20 points of the card's stat (old: per 4 on the 1-10 scale)
 const PASS_BLOCK = 3;          // passing your turn (no card) braces you for this much block

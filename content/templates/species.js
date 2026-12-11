@@ -6,7 +6,7 @@ FS.template("rat", { body: "rat", pools: { Physical: ["Gnaw"], Trick: ["Scurry",
 FS.template("demon", { body: "demon", pools: { demon: ["Infernal Invitation", "Drain Will", "Brimstone Kiss"], flirt: ["@flirt"], lustcast: ["@lustcast"], sneaky: ["@sneaky"] }, weights: { demon: 3, flirt: 1, lustcast: 1, sneaky: 1 }, becomes: { Flirt: "Infernal Invitation", Focus: "Drain Will" } });
 FS.template("stag", { body: "stag", pools: {}, weights: {} });   // empty on purpose, for you to fill
 FS.template("corvid", { body: "corvid", pools: { Physical: ["Peck"], Strategy: ["CAW!"], Trick: ["Trinket Snatch"], avian: ["@avian"] }, weights: { Physical: 1, Strategy: 1, Trick: 1, avian: 1 } });
-FS.template("goblin", { body: "goblin", pools: { Trick: ["Needle Jibe", "@sneaky"], Physical: ["Swarm Poke"] }, weights: { Trick: 2, Physical: 1 } });   // potions belong to the alchemist kit (goblin_f moves)
+FS.template("goblin", { body: "goblin", pools: { Trick: ["Needle Jibe", "@sneaky"], Physical: ["Quick Strike"] }, weights: { Trick: 2, Physical: 1 } });   // potions belong to the alchemist kit (goblin_f moves)
 FS.template("fennec", { body: "fennec", pools: { Trick: ["Sand Toss", "Flick of the Tail"] }, weights: { Trick: 1 } });   // hypnosis is an archetype kit (fennec moves)
 FS.template("gnoll", { body: "gnoll", pools: { Physical: ["Pack Bite"], Trick: ["Cackle"] }, weights: { Physical: 1, Trick: 1 } });
 FS.template("otter", { body: "otter", pools: { Trick: ["Playful Tumble"], Physical: ["Tail Slap"] }, weights: { Trick: 1, Physical: 1 } });

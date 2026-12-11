@@ -26,7 +26,7 @@ The core tag is on the card face, and the lint checks it. **Sub-tags** (Sexual, 
 
 ## 3. Win meters and Will
 
-You win or lose on **HP to 0**, **Lust full**, or **Will worn down**. Will erosion (`mental` fx) lowers Will for the fight (n x `WILL_ERODE`). At `WILL_BREAK` or lower the fight ends. Below `WILL_LOW` sexual cards are compelled. Out of fights, strain lowers Will, and Will 0 is Hollow. Card texts still say "Mental" in places.
+You win or lose on **HP to 0**, **Lust full**, or **Will worn down**. Will erosion (`mental` fx) lowers Will for the fight by its number n. At `WILL_BREAK` or lower the fight ends. Below `WILL_LOW` sexual cards are compelled. Out of fights, strain lowers Will, and Will 0 is Hollow. Card texts still say "Mental" in places.
 *Why:* Will is a stat that already existed, so mind attacks and hexes share one number instead of adding a third bar.
 
 ## 4. The saved deck

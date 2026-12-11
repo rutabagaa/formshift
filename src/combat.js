@@ -12,7 +12,7 @@ function useItem(id) {   // from the pack, outside combat only: applies its `use
 const isSexual = id => CARDS[id].fx.some(f => f.k === "lust");
 // ---- card presentation data (UI reads these)
 function cardType(id) { const c = CARDS[id]; return c.takeover ? "takeover" : c.item ? "item" : c.junk || c.filler ? "junk" : c.tf ? "tf" : isSexual(id) ? "lust" : c.fx.some(f => f.k === "dmg") ? "attack" : c.fx.some(f => f.k === "mental" || f.k === "skip") ? "mental" : "skill"; }
-const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Unwanted", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mental: "Mental" };
+const TYPE_LABEL = { item: "Item", takeover: "Lust takeover", junk: "Unwanted", tf: "Transformation", lust: "Lust", attack: "Attack", skill: "Skill", mental: "Will" };
 const TYPE_GLYPH = { item: "\u25C6", takeover: "\u2764", junk: "\u2716", tf: "\u2742", lust: "\u2665", attack: "\u2694", skill: "\u25C8", mental: "\u2735" };
 // ---- card tags (keywords): the card's own `tags`, then tags read off what it does. Each has a rules line in TAGS (content/tags/); a few change numbers (tagRiders).
 const SP_TAG = { demon: "Demon", rat: "Rat", stag: "Stag", corvid: "Corvid", bull: "Cow", human: "Human", goblin: "Goblin", fennec: "Fennec", gnoll: "Gnoll", otter: "Otter", pig: "Pig", seal: "Seal", eel: "Eel", walrus: "Walrus" };
@@ -22,7 +22,7 @@ function cardTags(id) {
   const magic = t.includes("Hex") || t.includes("Potion");
   if (has("dmg") && !magic) add("Physical");
   if ((has("lust") || has("foeLust")) && !magic) add("Lust");
-  if (has("mental")) add("Mental");
+  if (has("mental")) add("Will");
   if (has("block") && !has("dmg")) add("Defence");
   if (c.tf || has("tf") || has("tfPart") || has("grow") || has("pressure")) add("Transformation");
   if (c.fx.some(f => f.pierce)) add("Pierce");
@@ -419,7 +419,7 @@ function aiScore(F, id) {
   c.fx.forEach(f => { const n = f.n || 0, w = k => (F.goal === k ? 1.35 : 1);
     if (f.k === "dmg") s += n * w("hp") * (ST.hp <= n ? 3 : 1);
     else if (f.k === "lust") s += n * w("lust") * (T.lustMax > 0 ? 1 : 0) * (ST.lust + n >= T.lustMax ? 3 : 1);
-    else if (f.k === "mental") { const d = erodeAmt(n); s += d * 2 * w("mental") * (willOf(bodyOf(T)) - d <= WILL_BREAK ? 3 : 1); }
+    else if (f.k === "mental") { const d = n; s += d * 2 * w("mental") * (willOf(bodyOf(T)) - d <= WILL_BREAK ? 3 : 1); }
     else if (f.k === "block") s += n * (S.hp < maxHpOf(F) * 0.5 ? 0.9 : 0.45);
     else if (f.k === "heal") s += S.hp < maxHpOf(F) * 0.6 ? n : n * 0.2;
     else if (f.k === "selfLust") s -= n * (n > 0 ? 0.6 : (S.lust > F.lustMax * 0.4 ? 0.8 : 0.2));
@@ -462,7 +462,7 @@ function vsOk(v, T) {
   if (v.lustAbove != null && !(T.lustMax > 0 && S.lust > T.lustMax * v.lustAbove)) return false;
   return true;
 }
-const erodeAmt = n => (n > 0 ? Math.max(1, Math.round(n * WILL_ERODE)) : 0);   // a "mental" number as Will drained (Mental merged into Will)
+const erodeAmt = n => (n > 0 ? n : 0);   // a "mental" number IS Will drained (v0.29: card numbers are Will, no halving)
 const willBroken = F => ((F.fightStats || {}).will || 0) < 0 && willOf(bodyOf(F)) <= WILL_BREAK;   // eroded this fight and worn down to WILL_BREAK
 const deckHasMental = F => F.slots.some(id => CARDS[id] && CARDS[id].fx.some(f => f.k === "mental"));
 function weakTrack(T) {   // a foe's def.weak; for you, whichever track is closest to breaking. Mental only counts if the attacker has Mental cards.
@@ -498,10 +498,10 @@ function applyCard(A, id) {
     if (R.plusNoBlock && T.block <= 0) tagBonus += R.plusNoBlock;
     if (R.plusWillBelow && willOf(bT) < R.plusWillBelow[0]) tagBonus += R.plusWillBelow[1]; });
   const first = n => { if (bonusUsed || !tagBonus) return n; bonusUsed = true; return n + tagBonus; };
-  const statUsed = {}, withStat = (kind, n) => { if (statUsed[kind]) return n; statUsed[kind] = true; return n + statBonus(bA, id, kind); };
+  const statUsed = {}, withStat = (kind, n) => { if (statUsed[kind]) return n; statUsed[kind] = true; const b = statBonus(bA, id, kind); return n + (kind === "mental" ? Math.round(b / 2) : b); };   // Will numbers were halved in v0.29, so their stat bonus is halved too
   // resisted by the target's stat (Hex: Will; Mental: Will and mods.mentalResist), never below 1
   const resist = (kind, n) => { let r = 0; tags.forEach(t => { const R = TAGS[t] || {}; if (R.resist && (R.boosts || []).includes(kind)) r += Math.floor(statOf(bT, R.resist) / STAT_CARD_DIV); });
-    if (kind === "mental") r += getMods(bT).mentalResist || 0; return r ? Math.max(1, n - r) : n; };
+    if (kind === "mental") { r += getMods(bT).mentalResist || 0; r = Math.round(r / 2); } return r ? Math.max(1, n - r) : n; };
   card.fx.forEach(f => {
     if (f.chance != null && f.k !== "foeLust" && rand() >= f.chance) return;
     if (f.if && !checkCond(f.if, bodyOf(A))) return;
