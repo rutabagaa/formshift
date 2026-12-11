@@ -130,34 +130,19 @@ Tunable constants: the start turn (default 10), the chip damage per exhaustion t
 
 ### 12. Adding a species / adding a card
 
-**Target format, not implemented yet.** Names and fields may change when it is built.
+Built (v0.27). Folder `content/templates/`; engine `src/deck.js` (`genDeck`, entries) and `src/tfrandom.js` (`deckStepToward`).
 
 ```js
-// A species template (target format)
-FS.template("pig", {
-  body: "pig",                                   // the target body (the existing form preset)
-  pools: {
-    Physical: ["Pound", "Belly Slam", "Hog Charge"],   // shared cards plus 2-3 unique ones
-    Trick:    ["Mud Wallow", "Truffle Snuff"],          // pools are keyed by core tag
-    guard:    ["Thick Hide"]                            // or by effect, if a template wants it
-  },
-  weights: { Physical: 6, Trick: 2, guard: 2 },       // how many of each the pig wants
-  size: 10                                            // target deck size for this species
-});
-
-// A shared card (target format)
-FS.card("Belly Slam", { core: "Physical", tags: ["Pig", "Seal"],
-  fx: [{ k: "dmg", n: 10, scale: { body: "weight", n: 1 } }],
-  text: "Drop your whole weight on them. Stronger when heavier." });
-
-// A card gated by a part (target format)
-FS.card("Tail Slam", { core: "Physical", requires: { slot: "tail" },
-  fx: [{ k: "dmg", n: 9 }], text: "Swing your tail like a club." });
-
-// A kit on an enemy archetype (target format)
-FS.enemy("gnoll_wrestler", { /* ...same gnoll body as gnoll_brute... */
-  kit: ["Headlock", "Throw Down"] });
+FS.cardPool("heavy", { cards: ["Body Slam", "Belly Flop"] });   // shared: a pool names it "@heavy"
+FS.template("pig", { body: "pig",                    // id = the species; need defaults to 1+ pig part
+  pools: { Physical: ["Wallow"], heavy: ["@heavy"], Status: [{ card: "Moo", need: { part: ["head", "bull"] } }] },
+  weights: { Physical: 1, heavy: 2, Status: 1 },      // the mix the species wants; a TF deck step fills the pool it is shortest of
+  becomes: { Guard: "Wallow" } });                // random mutations: this card turns into that one first
+FS.card("Tail Slam", { core: "Physical", needs: { part: ["tail", "rat"] }, fx: [{ k: "dmg", n: 9 }], text: "..." });   // gated: losing the part reverts it
+FS.enemy("gnoll_wrestler", { species: "gnoll", moves: ["Headlock", "Throw Down"], /* ... */ });   // moves = the kit; deck = kit + template
 ```
+
+A new species: a template (a few lines) plus 2-3 unique cards. Taint and generic part cards are templates with a `need` and no body (`templates/taint.js`). Renaming a card: add it to `CARD_RENAME` and a `MIGRATIONS` step that calls `renameCards`.
 
 ### 13. Migration plan (for a later build session)
 
@@ -175,11 +160,11 @@ Replaces: **species sets** (`content/cards/species.js` plus `DECK_RULES` in `src
 
 ## Current, to migrate
 
-Done in v0.26: card `core` (lint-checked, face band; sub-tags on hover), Mental merged into Will, deck origins (`inst.o`: body / mind / taint / item / status, set by `originOf` in `src/deck.js`), level picks.
+Done in v0.27: a species is a *few* cards, not a deck (a generated foe: 3 template cards, the rest its kit; a TF deck step stops at 4 cards; a body already fully the species gets a small stat nudge per TF step instead, TF_NUDGE); the daily mutation roll is cut; species templates, generated foe decks, TF deck steps, part-gated revert, mind cards stay with the mind on a swap, `CARD_RENAME`; DECK_RULES, `content/pools/`, the TF: cards and the species Strike / Surge cards are gone. Done in v0.26: card `core` (lint-checked, face band; sub-tags on hover), Mental merged into Will, deck origins (`inst.o`: body / mind / taint / item / status, set by `originOf` in `src/deck.js`), level picks.
 
 How decks work today. Kept until the migration above is done.
 
-- **Stored deck** (10 instances, `DECK_SIZE`). Starts from the base cards plus gear and mutates by chance: on gaining a part, daily, on an event roll, at max Lust / 0 Mental. A mutation turns a card into a **pool** entry whose `need` cond holds (species part count, a tag, a part, a bust size). Form cards revert when the need fails; lust / bimbo / Corruption cards stay until cleansed. Species sets in `DECK_RULES` unlock by species part count.
+- **Stored deck** (10 instances, `DECK_SIZE`). Starts from the base cards plus gear and mutates by chance: on gaining a part, on an event roll, at max Lust / a broken will (no daily roll since v0.27). A mutation turns a card into a template or part entry whose `need` cond holds (species part count, a tag, a part, a bust size). Form cards revert when the need fails; lust / bimbo / Corruption cards stay until cleansed. TF steps also move it toward the species template.
 - **Pressure** is the TF track (three converts a part); **attuned** (4+ parts of a species) doubles it. It is not a play-style score.
 - **Turn:** one card, no energy, a fresh hand (size 1-5 from Wit). `cd`, `exhaust`, `tele`, `unplayable` and end-of-hand `trig` exist.
 - **Lust takeover** and **kink cards** swap hand / draw slots for pink cards as Lust climbs (combat piles only).
@@ -193,7 +178,7 @@ How decks work today. Kept until the migration above is done.
 ### Built: stuck cards, lean, next-hand overwrite (placeholder cards in `content/cards/combat_extra.js`)
 
 - **Stuck** (`src/combat.js`): card field `stuck: true`. It sits in the hand, is never discarded at end of turn (its `trig` `handEnd` still fires), and leaves when played (exhausted) or by `{ k: "unstick", card?, n?, self? }`. `{ k: "stuck", card, n, self? }` puts copies in the target's hand (yours with `self: true`), at most `STUCK_MAX` (6). Draws are `min(handSize, MAX_HAND - stuck)` (`MAX_HAND` 10). The takeover never swaps a stuck card. Keyword tag "Stuck". Clear paths: play it, or a card with `unstick` (Placeholder Shake Off).
-- **Lean** (`src/deck.js`, `LEAN`): playing a card from a pool (or a part's species) ticks `state.lean[pool or species]` (+1, max 12). Mutation picks weigh +25% per point. One lean mutation at most per fight (end of fight, 35%, once a key reaches 6). Decays 1 a day; a healer cleanse clears it. No UI line yet. Leans on mutation pools, so it goes or changes with them.
+- **Lean** (`src/deck.js`, `LEAN`): playing a card from a pool (or a part's species) ticks `state.lean[pool or species]` (+1, max 12). Mutation picks weigh +25% per point. One lean mutation at most per fight (end of fight, 35%, once a key reaches 6). Decays 1 a day; a healer cleanse clears it. No UI line yet. Keys are template ids.
 - **Next-hand overwrite**: card field `next: { hand: [ids] }` or `next: { only: <card type>, fallback: <id> }` (types as `cardType`: lust, attack, skill...). The player's or foe's next hand is replaced; generated cards vanish after the turn. Keyword tag "Overwrite". Samples: Placeholder All In (Seal Witch win reward), Placeholder Big Shot (bounty hunter).
 
 ## References

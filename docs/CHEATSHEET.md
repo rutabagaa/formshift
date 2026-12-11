@@ -48,6 +48,7 @@ One file per thing. The file name must equal the id: lower case, underscores (`m
 | `games/<id>.js` | one gambling table | `FS.game` |
 | `islands/<id>.js` | one island's meta, range, access, travel | `FS.island` |
 | `cards/*.js` | a group of ordinary cards | `FS.card` |
+| `templates/*.js` | species deck templates and shared card pools | `FS.template`, `FS.cardPool` |
 | `items/<id>.js` | one item | `FS.item` |
 | `bad_ends/<id>.js` | one bad end | `FS.badEnd` |
 | `scenes/*.js` | shared scenes (intro, services, hunt) | `FS.scene` |
@@ -132,6 +133,11 @@ Every card needs one `core` (Physical, Magical, Item, Trick, Strategy, Status; l
 Fight-scoped stats: `{ k: "drain", s: "wit", n: 8 }` (the target) and `{ k: "buff", s: "might", n: 10 }` (you). They stack, stay in 0..cap, and clear when the fight ends. To let a drain linger after a **loss**, add `lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } }` on that drain, or the same `lasting` object on the enemy. The cap cut is a status (`drain_wit` and kin); rest, a tonic, or time clears it (`fx: { k: "clearDrain" }`).
 
 A card takes the slot of whatever it `replaces` (else a spare Strike or Guard). Give it to a part with `cards: ["Swipe"]`, or to an item, curse, or enemy move.
+
+**Add species and archetype cards (copy and edit):**
+- *The card:* one line in `content/cards/species.js` (species cards) or any file here, e.g. `FS.card("Gnaw", { core: "Physical", sp: "rat", fx: [{ k: "dmg", n: 8 }], text: "[placeholder] Deal 8 damage." });`. Gate it with `needs: { tag: "tailed" }` (losing the tag reverts it).
+- *Into a species:* add the name to a pool in `content/templates/species.js`: `FS.template("rat", { body: "rat", pools: { Trick: ["Scurry", "@sneaky"] }, weights: { Trick: 1 } })`. A foe of that species gets 3 of them; a TF toward it swaps up to 4 into the player's deck. Several species can share a list: add the card to a `FS.cardPool` in `content/templates/shared.js` and write `"@heavy"` in each template's pool.
+- *Into an archetype (a kit):* add the name to that enemy's `moves` in `content/enemies/<id>.js` (an alchemist, a hypnotist). The kit fills the rest of its deck, and `applyKit` lets a player take it on.
 
 ### Parts and forms — `content/parts/<species>.js`
 
@@ -244,7 +250,7 @@ After any change, run `node scripts/build.js` and open the HTML file to check it
 
 ## Lasting effects, gear and TF cards (engine map)
 
-Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). The kept sample is `lactation_placeholder` (`[milk effect]`). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. Species sets: `content/cards/species.js` and `content/cards/sea_tf.js` (4–6 themed cards per species, `spGte` part count, no pressure). Rare TF cards: `content/cards/form_tf.js` (`tf: true`, `TF:` names, pressure only). Rules in `DECK_RULES` (`src/constants.js`), the `pressure` card effect in `src/combat.js`. Walrus reuses seal parts (`content/parts/walrus.js`, `SPECIES_KIN`, `form.partOdds`). Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
+Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). The kept sample is `lactation_placeholder` (`[milk effect]`). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. Species sets: `content/cards/species.js` and `content/cards/sea_tf.js` (unique cards; which decks get them: `content/templates/`). The `pressure` card effect in `src/combat.js`. Walrus reuses seal parts (`content/parts/walrus.js`, `SPECIES_KIN`, `form.partOdds`). Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
 
 ## Body numbers, size and capacity (engine map)
 
@@ -252,7 +258,7 @@ Start at [BODY_SYSTEM.md](BODY_SYSTEM.md) (the model, fx, conds, tags, variants,
 
 ## Roaming foe, sea look, sea species, gambling (engine map)
 
-Open only these. Roaming foe: ambush entry `cooldown` (`drawHand`, `src/world.js`; `state.ambushAt`), the Size-Thief in `content/enemies/size_thief.js`. Sea look: `eventCardEl` (`src/ui.js`), `.ecard.sea` in the CSS; an event needs `at: "sea"` or `sea: true`. Species: `content/parts/{seal,eel,walrus}.js` (walrus reuses seal skin, flippers, body and tail), cards `content/cards/species.js` and `content/cards/sea_tf.js`, pools `content/pools/sea.js`, sources `content/enemies/{seal_matron,moray,walrus_bull}.js` and `content/sea_events/sea_seal_rock.js`; also `SPECIES_STATS`, `GENITAL_COLORS`, `DECK_RULES`, `SPEECH_FILTERS`, `SPECIES_NOISE` (`src/constants.js`), voices in `src/dialogue.js`. Gambling: tables in `content/games/*.js`, scenes in `content/scenes/gambling.js` (`game: "<id>"`), services in `content/islands/tsuzumi.js`; engine `betChance`, `betChoice`, `playBet`, `oddsWords` (`src/scenes.js`), fx `debt`, conds `debtGte` / `debtLt`, constants `ODDS_WORDS`, `NUKI_DEBT_CAP`. Nuki's table is coin only. Details: FORMATS.md "Roaming foes, sea cards, sea species and gambling".
+Open only these. Roaming foe: ambush entry `cooldown` (`drawHand`, `src/world.js`; `state.ambushAt`), the Size-Thief in `content/enemies/size_thief.js`. Sea look: `eventCardEl` (`src/ui.js`), `.ecard.sea` in the CSS; an event needs `at: "sea"` or `sea: true`. Species: `content/parts/{seal,eel,walrus}.js` (walrus reuses seal skin, flippers, body and tail), cards `content/cards/species.js` and `content/cards/sea_tf.js`, templates `content/templates/species.js`, sources `content/enemies/{seal_matron,moray,walrus_bull}.js` and `content/sea_events/sea_seal_rock.js`; also `SPECIES_STATS`, `GENITAL_COLORS`, `DECK_RULES`, `SPEECH_FILTERS`, `SPECIES_NOISE` (`src/constants.js`), voices in `src/dialogue.js`. Gambling: tables in `content/games/*.js`, scenes in `content/scenes/gambling.js` (`game: "<id>"`), services in `content/islands/tsuzumi.js`; engine `betChance`, `betChoice`, `playBet`, `oddsWords` (`src/scenes.js`), fx `debt`, conds `debtGte` / `debtLt`, constants `ODDS_WORDS`, `NUKI_DEBT_CAP`. Nuki's table is coin only. Details: FORMATS.md "Roaming foes, sea cards, sea species and gambling".
 
 ## Places, weather, rumours (engine map)
 

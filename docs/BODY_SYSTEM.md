@@ -321,7 +321,7 @@ A part may add `planFlags: ["grip"]` or drop flags with `notPlanFlags` (the fera
 - Equipping: `noPants` blocks lower / under clothes unless the item is a `skirt` or `wrap`, or `fit.allowFlag` includes `noPants`. `fit.notFlag` / `fit.flag` read plan flags. `noBoots` is ready for items marked `boots: true` (none yet).
 - Items that need hands: a held tool or weapon (`equip` with no `wear` line) will not equip while `noHands` and no `grip`. Consumable pack use still works: the line becomes a mouth-carry (`US.mouthUse`).
 - Travel: a quadruped that is not `slow` takes 1 hour less on a trek (min 1). A link `{ climb: true }` is blocked by `noClimb` (`US.noClimb`). No swim hook exists yet (`swimFast` / `noSwimFast` are table-only).
-- Fight: while `plan` is `feral`, grants `Pounce`, `Maul` and `Buck` replace baseline Strike / Guard. The feral lower bodies also list those cards in their mutation pools.
+- Fight: while `plan` is `feral`, grants `Pounce`, `Maul` and `Buck` replace baseline Strike / Guard. The feral lower bodies also list those cards as part cards.
 
 **Forms and parts in this pass.**
 
