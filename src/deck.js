@@ -4,20 +4,31 @@
 //   was: the baseline card an item card pushed out (it comes back on unequip). from: the card it was before it mutated (cleansing or reverting restores it).
 //   mut: the pool entry that mutated it. form: the species that entry needs (a cow card is form "bull").
 // c.gear: item INSTANCES { u, id, skill, card, on, protect }: each owns its card (card: the instance while unequipped, null while it sits in the deck).
-// Pool entries (form-gated cards a mutation can turn a card into): FS.pool content, every part's `cards`, and DECK_RULES (minus the Mental flips).
-// Mutations are CHANCE rolls per deck card (see MUT_* in constants.js): on gaining a part, once a day, on an event's deckRoll, and at max Lust / 0 Mental.
+// Entries (cards a mutation or a TF deck step can turn a card into): every template's pools (FS.template, content/templates/) and every part's `cards`.
+// Mutations are CHANCE rolls per deck card (see MUT_* in constants.js): on gaining a part, on an event's deckRoll, and at max Lust / a broken will (no daily roll).
+// TF deck steps (deckStepToward, src/tfrandom.js) are the steady path: a TF toward a species moves the deck toward its template's weights.
 // Temporary combat flips (Cold Logic / Intrusive Thought from Mental, and the Lust takeover) never touch c.deck; they end with the fight.
 let ENTRIES_CACHE = null;
+// ---- templates: a pool lists cards ("Swipe", { card, w, need }) or "@id" (a shared FS.cardPool). A card's own `needs` (a cond: a tail, big hands) gates it everywhere.
+function tplPool(T, name) {
+  const out = [], add = x => out.push(typeof x === "string" ? { card: x } : x);
+  ((T && T.pools[name]) || []).forEach(x => { if (typeof x === "string" && x[0] === "@") ((CARD_POOLS[x.slice(1)] || {}).cards || []).forEach(add); else add(x); });
+  return out.filter(e => CARDS[e.card]);
+}
+const cardNeedOk = (id, c) => !CARDS[id] || !CARDS[id].needs || checkCond(CARDS[id].needs, c);
+const tplSpecies = T => (T && T.body && FORMS[T.body] ? FORMS[T.body].species : null);
+const tplNeed = tid => { const T = DECK_TEMPLATES[tid]; return T.need || (tplSpecies(T) ? { spGte: [tplSpecies(T), 1] } : {}); };
+const templateFor = sp => (!sp ? null : DECK_TEMPLATES[sp] ? sp : Object.keys(DECK_TEMPLATES).find(t => tplSpecies(DECK_TEMPLATES[t]) === sp) || null);
+const tplPoolOf = (T, id) => Object.keys(T.pools).find(n => tplPool(T, n).some(e => e.card === id)) || null;
 function poolEntries() {
   if (ENTRIES_CACHE) return ENTRIES_CACHE;
-  const out = [], formOf = k => !k ? null : k.spGte ? k.spGte[0] : k.allOf ? k.allOf.map(formOf).find(Boolean) || null : null;
-  Object.keys(POOLS).forEach(pid => { const P = POOLS[pid];
-    P.cards.forEach(x => { const e = typeof x === "string" ? { card: x } : x;
-      out.push({ key: "pool:" + pid + ":" + e.card, card: e.card, need: e.need ? { allOf: [P.need || {}, e.need] } : P.need || {}, form: P.form || null, revert: P.revert !== false, pool: pid }); }); });
+  const out = [], seen = new Set();
+  Object.keys(DECK_TEMPLATES).forEach(tid => { const T = DECK_TEMPLATES[tid], form = tplSpecies(T), need = tplNeed(tid);
+    Object.keys(T.pools).forEach(pn => tplPool(T, pn).forEach(e => { const key = "tpl:" + tid + ":" + e.card; if (seen.has(key)) return; seen.add(key);
+      const all = [need, e.need, CARDS[e.card].needs].filter(k => k && Object.keys(k).length);
+      out.push({ key, card: e.card, need: all.length > 1 ? { allOf: all } : all[0] || {}, form, revert: !T.sticky, tpl: tid, pool: pn, w: e.w || 1, taint: !!T.taint }); })); });
   SLOT_IDS.forEach(sl => Object.keys(PARTS[sl]).forEach(id => (PARTS[sl][id].cards || []).forEach(card => {
-    out.push({ key: "part:" + sl + ":" + id + ":" + card, card, need: { part: [sl, id] }, form: PARTS[sl][id].species || null, revert: true, part: [sl, id] }); })));
-  DECK_RULES.forEach((r, i) => { if (FIGHT_GRANTS.some(f => f.card === r.card)) return; const form = formOf(r.cond);
-    out.push({ key: "rule:" + i + ":" + r.card, card: r.card, need: r.cond, form, revert: !!form || !!r.cond.tag, rule: true }); });
+    out.push({ key: "part:" + sl + ":" + id + ":" + card, card, need: { part: [sl, id] }, form: PARTS[sl][id].species || null, revert: true, part: [sl, id], w: 1 }); })));
   return (ENTRIES_CACHE = out);
 }
 const entryOk = (e, c) => !!CARDS[e.card] && checkCond(e.need, c);
@@ -30,9 +41,7 @@ function originOf(inst) {
   const C = CARDS[inst.id] || {}, m = inst.mut || "";
   if (inst.item) return "item"; if (inst.src === "Learned") return "mind";
   if (m.startsWith("curse:") || C.junk || C.core === "Status") return "status";
-  if (inst.from && !inst.form) { const k = m.split(":");
-    if (k[0] === "pool" && POOLS[k[1]] && !POOLS[k[1]].form) return "taint";
-    if (k[0] === "rule" && /corrGte/.test(JSON.stringify((DECK_RULES[+k[1]] || {}).cond || {}))) return "taint"; }
+  if (inst.from && !inst.form) { const e = entryByKey(m); if (e && e.taint) return "taint"; }
   return "body";
 }
 const deckIds = c => (c.deck || []).map(i => i.id);
@@ -45,7 +54,7 @@ function lockedBy(c, inst) { if (!inst.from || !inst.form) return null; return (
 const sigInst = inst => !!(inst && inst.sig);
 const mutable = (c, inst) => !protectedInst(c, inst);
 const SIG_GENERIC_CHANCE = 0.1;
-// ---- the old derivation, kept for two jobs only: a foe's starting deck (unless its def lists `deck`) and snapshotting saves from before v16
+// ---- the old derivation, kept for one job only: snapshotting saves from before v16
 function deriveDeck(c) {
   const slots = BASE_DECK.map(id => mkInst(id, "Baseline"));
   const src = [];
@@ -62,7 +71,25 @@ function deriveDeck(c) {
   return slots;
 }
 const baselineDeck = () => BASE_DECK.map(id => mkInst(id, "Baseline"));
-function foeDeck(def, c) { return def.deck ? def.deck.map(id => mkInst(id, "Signature")) : deriveDeck(c); }
+// A generic foe's deck, generated at spawn: the species template gives TPL_FOE_CARDS cards (by its weights), the kit (def.moves) fills the rest, each kit card once and then
+// the repeatable ones again (no cooldown, wind-up, next-hand or exhaust). Anything left over is baseline cards. Named or recurring foes list a `deck` and keep it; swapped bodies keep their deck.
+function genDeck(c, tid, kit, size) {
+  const T = DECK_TEMPLATES[tid]; size = size || (T && T.size) || DECK_SIZE; kit = (kit || []).filter(id => CARDS[id]);
+  const tpl = [];
+  if (T) {
+    const n = Math.min(TPL_FOE_CARDS, size), names = Object.keys(T.weights).filter(k => T.weights[k] > 0 && T.pools[k]), tot = names.reduce((s, k) => s + T.weights[k], 0), want = {};
+    if (tot) { let given = 0; names.forEach(k => { want[k] = Math.floor(n * T.weights[k] / tot); given += want[k]; });
+      names.slice().sort((a, b) => (n * T.weights[b] / tot) % 1 - (n * T.weights[a] / tot) % 1).slice(0, Math.max(0, n - given)).forEach(k => want[k]++);   // largest remainder
+      names.forEach(k => { const list = tplPool(T, k).filter(e => cardNeedOk(e.card, c) && (!e.need || checkCond(e.need, c)));
+        for (let q = 0; q < want[k]; q++) { const free = list.filter(e => tpl.filter(x => x === e.card).length < TF_DECK_COPIES), ok = free.filter(e => !kit.includes(e.card)).length ? free.filter(e => !kit.includes(e.card)) : free; if (!ok.length) break; tpl.push(weightedPick(ok.map(e => ({ id: e.card, w: e.w || 1 }))).id); } }); }
+  }
+  const slots = size - tpl.length, ids = kit.slice(0, slots), again = kit.filter(id => { const C = CARDS[id]; return !C.cd && !C.tele && !C.next && !C.exhaust && !C.stuck; });
+  for (let q = 0; again.length && ids.length < slots; q++) ids.push(again[q % again.length]);
+  const deck = ids.map(id => mkInst(id, "Kit", { o: "body" })).concat(tpl.map(id => mkInst(id, "Template", { o: "body" })));
+  BASE_DECK.forEach(id => { if (deck.length < size) deck.push(mkInst(id, "Baseline")); });
+  return deck.slice(0, size);
+}
+function foeDeck(def, c) { return def.deck ? def.deck.map(id => mkInst(id, "Signature")) : genDeck(c, def.template || templateFor(def.species), def.moves || []); }
 // ---- mutation
 function pickFrom(list) { return list.length ? list[randInt(list.length)] : null; }
 function mutateInst(c, inst, toId, e) {
@@ -84,10 +111,10 @@ function deckRoll(c, chance, entries, why) {
   if (!entries.length && !own.length) return 0;
   let n = 0;
   c.deck.forEach(inst => {
-    if (!mutable(c, inst) || (inst.mut || "").startsWith("body:") || rand() >= chance) return;   // a card a body took over (deckFrom) is held by it
+    if (!mutable(c, inst) || inst.item || (inst.mut || "").startsWith("body:") || rand() >= chance) return;   // item cards stay with their gear   // a card a body took over (deckFrom) is held by it
     const fresh = e => e.card !== inst.id && copies(e.card) < MUT_COPY_MAX;
-    const special = Object.keys(POOLS).map(pid => POOLS[pid]).filter(P => P.becomes && P.becomes[inst.id] && checkCond(P.need, c))
-      .map(P => poolEntries().find(e => e.card === P.becomes[inst.id] && usable(e))).filter(e => e && fresh(e));
+    const special = Object.keys(DECK_TEMPLATES).filter(t => (DECK_TEMPLATES[t].becomes || {})[inst.id] && checkCond(tplNeed(t), c))
+      .map(t => poolEntries().find(e => e.tpl === t && e.card === DECK_TEMPLATES[t].becomes[inst.id] && usable(e))).filter(e => e && fresh(e));
     if (own.length) {   // the body's own pool first
       const id = pickFrom(own.filter(x => x !== inst.id && copies(x) < MUT_COPY_MAX));
       if (id) { if (mutateInst(c, inst, id, { key: "sig", form: null })) { inst.sig = true; n++; } return; }
@@ -105,11 +132,11 @@ function deckOnGain(c, slot, id) {
   const es = poolEntries().filter(e => (e.part && e.part[0] === slot && e.part[1] === id) || (pt.species && e.form === pt.species));
   deckRoll(c, MUT_GAIN, es, US.deckWhy.gain);
 }
-function deckDaily(c) { deckRoll(c, MUT_TICK, null, US.deckWhy.daily); if (c === state.player) leanDecay(); }
+function deckDaily(c) { if (c === state.player) leanDecay(); }   // the daily mutation roll is cut: TF deck steps and the break roll (deckBreak) remain
 // ---- lean (docs/COMBAT.md step 5): playing a card from a pool (or a part's species) ticks state.lean[key]; mutation picks are weighted toward leaned keys;
 // at most one lean mutation per fight (after it, if a key reached LEAN.trigger); lean decays daily and a cleanse clears it. The number itself gives no power.
 const LEAN = { step: 1, max: 12, weight: 0.25, trigger: 6, chance: 0.35, decay: 1 };   // weight: +25% pick weight per point (max 12 -> x4)
-const leanKey = e => e.pool || e.form || null;
+const leanKey = e => e.tpl || e.form || null;
 const leanKeysOf = id => [...new Set(poolEntries().filter(e => e.card === id && e.form !== "human").map(leanKey).filter(Boolean))];
 function leanTick(id) {
   const cb = state.combat, keys = leanKeysOf(id); if (!keys.length) return; state.lean = state.lean || {};
@@ -139,6 +166,10 @@ function deckSync(c) {
       feel(c, k); [].concat(C.mutate).forEach(id => { const e = poolEntries().find(x => x.card === id && entryOk(x, c)) || poolEntries().find(x => x.card === id); const inst = slotFor(c, id); if (inst) mutateInst(c, inst, id, e); }); } });
   Object.keys(c.deckGiven || {}).forEach(k => { if (!held.includes(k)) delete c.deckGiven[k]; });
   c.deck.forEach(inst => { if (!inst.mut || inst.mut.startsWith("curse:")) return; const e = entryByKey(inst.mut); if (e && e.revert && !entryOk(e, c)) revertInst(inst); });
+  // a card gated by a part (its `needs`) that the body lost turns back into what it was, else the default for its place
+  c.deck.forEach(inst => { if (inst.item || cardNeedOk(inst.id, c)) return; const was = inst.id;
+    if (!revertInst(inst)) { inst.id = [].concat(CARDS[was].replaces || []).find(id => BASE_DECK.includes(id)) || "Strike"; delete inst.mut; delete inst.form; inst.o = originOf(inst); }
+    c.deckWhy = c.deckWhy || US.deckWhyLost; });
 }
 // where a forced card goes: its `replaces` slot if that card is there and mutable, else a baseline Strike / Guard, else any mutable non-item card
 function slotFor(c, id) {
@@ -165,6 +196,18 @@ function learnCard(c, id) {
   if (!CARDS[id] || c.deck.some(i => i.id === id && i.src === "Learned")) return false;
   const inst = slotFor(c, id); if (!inst) return false;
   Object.assign(inst, { id, src: "Learned", o: "mind" }); delete inst.from; delete inst.mut; delete inst.form; return true;
+}
+// A kit (an enemy's moves) worked into a deck: one card per call, or all of it at once (instant: a forced respec). fx { k: "applyKit", id, instant }.
+function applyKit(c, eid, instant) {
+  const def = ENEMIES[eid], kit = ((def && def.moves) || []).filter(id => CARDS[id]); if (!kit.length || !c || !c.deck) return 0; let n = 0;
+  for (const id of kit) {
+    if (c.deck.some(i => i.id === id)) continue;
+    const inst = pickFrom(c.deck.filter(i => mutable(c, i) && !i.item && (i.o || "body") === "body" && !kit.includes(i.id) && !(i.mut || "").startsWith("curse:")));
+    if (!inst || !mutateInst(c, inst, id, { key: "kit:" + eid, form: null })) break;
+    n++; if (!instant) break;
+  }
+  if (n) c.deckWhy = instant ? US.kitSet(def.name) : US.deckWhyKit;
+  return n;
 }
 // ---- cleansing (the healer's per-card option)
 const cleansable = c => (c.deck || []).filter(i => i.from && !(i.mut || "").startsWith("curse:"));

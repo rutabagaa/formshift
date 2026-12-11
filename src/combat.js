@@ -26,7 +26,7 @@ function cardTags(id) {
   if (has("block") && !has("dmg")) add("Defence");
   if (c.tf || has("tf") || has("tfPart") || has("grow") || has("pressure")) add("Transformation");
   if (c.fx.some(f => f.pierce)) add("Pierce");
-  if (c.tele) add("Telegraph"); if (c.cd) add("Cooldown"); if (c.clear) add("Clear"); if (c.exhaust) add("Exhaust"); if (c.unplayable) add("Unplayable"); if (c.stuck) add("Stuck"); if (c.next) add("Overwrite");
+  if (c.tele) add("Telegraph"); if (c.cd) add("Cooldown"); if (c.clear) add("Clear"); if (c.exhaust) add("Exhaust"); if (c.unplayable) add("Unplayable"); if (c.stuck) add("Stuck"); if (c.next && (c.next.hand || c.next.only)) add("Overwrite");
   if (c.junk || c.filler) add("Unwanted"); if (c.item) add("Item"); if (Object.keys(ITEMS).some(k => ((ITEMS[k].equip || {}).pool || []).includes(id))) add("Gear"); if (c.kink) add("Kink"); else if (c.takeover) add("Takeover");
   return t;
 }
@@ -354,6 +354,9 @@ function drawRound(F, size) {
     const pick = F.draw.filter(id => cardType(id) === N.only).slice(0, room || 1); pick.forEach(id => F.draw.splice(F.draw.indexOf(id), 1)); F.hand.push(...pick);
     if (!pick.length && CARDS[N.fallback]) { F.gen = [N.fallback]; F.hand.push(N.fallback); } return; }
   const n = room - (F.hand.length - stuck); drawCards(F, stuck ? n : Math.max(1, n));
+  const extra = ((N && N.add) || []).filter(id => CARDS[id]);   // next: { add: [card ids], addItems: n }: extra cards on top of a normal draw (they vanish after the turn)
+  if (N && N.addItems) { const ids = Object.keys(ITEMS).filter(k => ITEMS[k].cardId && !ITEMS[k].equip).map(k => ITEMS[k].cardId); for (let q = 0; q < N.addItems && ids.length; q++) extra.push(ids[randInt(ids.length)]); }
+  if (extra.length) { F.gen = (F.gen || []).concat(extra); F.hand.push(...extra); }
 }
 // dumbAs { witBelow, card }: with your Wit under the line, this card comes up as the other one (Mudge's Belch / Ball Scratch)
 const dumbCard = id => { const D = CARDS[id] && CARDS[id].dumbAs; return D && CARDS[D.card] && statOf(state.player, "wit") < D.witBelow ? D.card : id; };
@@ -503,7 +506,7 @@ function applyCard(A, id) {
       case "selfMental": { const d = erodeAmt(Math.abs(f.n)), cur = (A.fightStats && A.fightStats.will) || 0;   // recovering only gives back what this fight took
         const got = f.n >= 0 ? applyFightStat(A, "will", Math.min(d, Math.max(0, -cur))) : applyFightStat(A, "will", -d); mentalHit = true; msg.push(got >= 0 ? `Will +${got}` : `Will ${got}`); break; }
       case "draw": drawCards(A, f.n); msg.push(`draw ${f.n}`); break;
-      case "skip": T.skip = 1; msg.push(`${T.me ? "you lose" : T.name + " loses"} the next move`); break;
+      case "skip": { const X = f.self ? A : T; X.skip = 1; msg.push(`${X.me ? "you lose" : X.name + " loses"} the next move`); break; }   // { k: "skip", self? }: self = you lose your own next move (Rest)
       case "weaken": T.weak = 1; msg.push(`${T.me ? "your" : T.name + "'s"} next attack is halved`); break;
       case "expose": { const tr = weakTrack(T); T.expose = tr; if (!T.me) cb.enemy.seen = tr; msg.push(`weak spot: ${US.trackName[tr]}`); break; }
       case "pressure": if (A.me) {   // form: a species id, "foe" (what most of the opponent's body is) or "self" (what most of yours is); lustGte / corrGte add `bonus` pressure

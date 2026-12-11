@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 43;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 45;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -186,12 +186,12 @@ const ORIENT_MULT = 0.2;         // attracted: lust dealt and taken x1.2; not at
 
 // ---------------------------------------------------------------- COMBAT (one card a turn; v0.10 persistent decks, see src/deck.js and docs/FORMATS.md "Cards and movesets")
 // Every deck is a stored list of DECK_SIZE card instances. A new run starts from BASE_DECK plus your equipped item cards (the Pistol takes a Strike).
-// Foes start from their def.deck, else the old derivation (BASE_DECK, then moves, part cards, DECK_RULES; BASE_SPARE is the fallback slot).
-// DECK_RULES and part `cards` are now pool entries: the cards a mutation can turn a card into while their cond holds.
+// Decks: a generic foe's deck is generated at spawn from its species template plus its kit (its `moves`); named foes with a `deck` keep that one (src/deck.js genDeck).
+// Template cards and part `cards` are the entries a mutation or a TF deck step can turn a card into while their need holds.
 const BASE_DECK = ["Strike", "Strike", "Strike", "Strike", "Strike", "Guard", "Guard", "Guard", "Flirt", "Focus"];   // 10 cards, players and foes alike
 const BASE_SPARE = ["Strike", "Guard"];
 const DECK_SIZE = 10;
-// Mutation chances, rolled per mutable deck card: on gaining a part (its species' and its own cards), once a day, and at max Lust or 0 Mental (any eligible card).
+// Mutation chances, rolled per mutable deck card: on gaining a part (its species' and its own cards) and at max Lust or a broken will (any eligible card). No daily roll any more.
 // An unlucky break can rewrite most of a deck. Events can roll too: fx { k: "deckRoll", chance }.
 const MUT_GAIN = 0.12, MUT_TICK = 0.04, MUT_BREAK = 0.35;
 const MUT_COPY_MAX = 1;   // a mutation never adds a card the deck already holds this many of
@@ -200,62 +200,52 @@ const GEAR_SKILL_COST = 20;     // the Port Perryn gunsmith: change which card f
 // Fight-only granted cards (FS.grant, content/cards/grants.js): never stored, they end with the fight. While `cond` holds the card takes a `over` card (id or list), else a baseline
 // Strike / Guard. Re-checked after every card, so they come and go as Mental, Lust, curses and parts change. `src` is the label shown on the card. Docs: docs/COMBAT.md.
 const FIGHT_GRANTS = [];
-const DECK_RULES = [   // body-state signature cards (generic part cards, species sets, rare TF cards, Corruption, Mental)
-  { card: "Swipe", cond: { tag: "clawed" } }, { card: "Stomp", cond: { tag: "hooved" } },
-  // Species attack / utility: unlocked by part count (not only mainSpecies). These must not add pressure.
-  { card: "Rat Strike", cond: { spGte: ["rat", 2] } }, { card: "Rat Tease", cond: { spGte: ["rat", 2] } },
-  { card: "Gutter Bite", cond: { spGte: ["rat", 2] } }, { card: "Swarm Scurry", cond: { spGte: ["rat", 3] } },
-  { card: "Rat Surge", cond: { spGte: ["rat", 4] } },
-  { card: "Demon Strike", cond: { spGte: ["demon", 2] } }, { card: "Demon Tease", cond: { spGte: ["demon", 2] } }, { card: "Drain Will", cond: { spGte: ["demon", 3] } },
-  { card: "Spade Lash", cond: { spGte: ["demon", 2] } }, { card: "Soul Hook", cond: { spGte: ["demon", 3] } },
-  { card: "Demon Surge", cond: { spGte: ["demon", 4] } },
-  { card: "Stag Strike", cond: { spGte: ["stag", 2] } }, { card: "Rut Display", cond: { spGte: ["stag", 2] } },
-  { card: "Antler Catch", cond: { spGte: ["stag", 3] } }, { card: "Stag Surge", cond: { spGte: ["stag", 4] } },
-  { card: "Corvid Strike", cond: { spGte: ["corvid", 2] } }, { card: "Beak Pick", cond: { spGte: ["corvid", 2] } },
-  { card: "Mocking Call", cond: { spGte: ["corvid", 3] } }, { card: "Wing Buffet", cond: { spGte: ["corvid", 3] } },
-  { card: "Corvid Surge", cond: { spGte: ["corvid", 4] } },
-  { card: "Goblin Strike", cond: { spGte: ["goblin", 2] } }, { card: "Dirty Trick", cond: { spGte: ["goblin", 2] } }, { card: "Needle Jibe", cond: { spGte: ["goblin", 3] } },
-  { card: "Nasty Flask", cond: { spGte: ["goblin", 2] } }, { card: "Swarm Poke", cond: { spGte: ["goblin", 3] } },
-  { card: "Goblin Surge", cond: { spGte: ["goblin", 4] } },
-  { card: "Fennec Strike", cond: { spGte: ["fennec", 2] } }, { card: "Fox Stare", cond: { spGte: ["fennec", 2] } },
-  { card: "Ear Flick", cond: { spGte: ["fennec", 2] } }, { card: "Dust Charm", cond: { spGte: ["fennec", 3] } },
-  { card: "Fennec Surge", cond: { spGte: ["fennec", 4] } },
-  { card: "Gnoll Strike", cond: { spGte: ["gnoll", 2] } }, { card: "Hyena Laugh", cond: { spGte: ["gnoll", 2] } },
-  { card: "Pack Bite", cond: { spGte: ["gnoll", 2] } }, { card: "Carrion Grin", cond: { spGte: ["gnoll", 3] } },
-  { card: "Gnoll Surge", cond: { spGte: ["gnoll", 4] } },
-  { card: "Otter Strike", cond: { spGte: ["otter", 2] } }, { card: "River Twist", cond: { spGte: ["otter", 2] } },
-  { card: "Playful Tumble", cond: { spGte: ["otter", 2] } }, { card: "Otter Slide", cond: { spGte: ["otter", 3] } },
-  { card: "Otter Surge", cond: { spGte: ["otter", 4] } },
-  { card: "Pig Strike", cond: { spGte: ["pig", 2] } }, { card: "Mud Wallow", cond: { spGte: ["pig", 2] } },
-  { card: "Truffle Snuff", cond: { spGte: ["pig", 2] } }, { card: "Hog Slam", cond: { spGte: ["pig", 3] } },
-  { card: "Pig Surge", cond: { spGte: ["pig", 4] } },
-  { card: "Seal Strike", cond: { spGte: ["seal", 2] } }, { card: "Flipper Slap", cond: { spGte: ["seal", 1] } },
-  { card: "Blubber Wall", cond: { spGte: ["seal", 1] } }, { card: "Slick Slide", cond: { spGte: ["seal", 2] } },
-  { card: "Seal Bark", cond: { spGte: ["seal", 2] } }, { card: "Seal Surge", cond: { spGte: ["seal", 4] } },
-  { card: "Eel Strike", cond: { spGte: ["eel", 2] } }, { card: "Coil", cond: { spGte: ["eel", 1] } },
-  { card: "Static Kiss", cond: { spGte: ["eel", 1] } }, { card: "Spark Lash", cond: { spGte: ["eel", 2] } },
-  { card: "Slip Through", cond: { spGte: ["eel", 3] } }, { card: "Eel Surge", cond: { spGte: ["eel", 4] } },
-  { card: "Walrus Strike", cond: { spGte: ["walrus", 2] } }, { card: "Tusk Jab", cond: { spGte: ["walrus", 1] } },
-  { card: "Tusk Bellow", cond: { spGte: ["walrus", 1] } }, { card: "Haul Out", cond: { spGte: ["walrus", 2] } },
-  { card: "Body Slam", cond: { spGte: ["walrus", 3] } }, { card: "Walrus Surge", cond: { spGte: ["walrus", 4] } },
-  { card: "Hoof Stamp", cond: { spGte: ["bull", 2] } }, { card: "Titty Squeeze", cond: { allOf: [{ spGte: ["bull", 2] }, { tag: "bigbust" }] } },
-  { card: "Horn Sweep", cond: { spGte: ["bull", 2] } }, { card: "Herd Call", cond: { spGte: ["bull", 4] } },
-  // Rare TF cards: pressure / further change. Marked tf:true (Transformation frame). Unlock at 3+ parts.
-  { card: "TF: Nest Urge", cond: { spGte: ["rat", 3] } },
-  { card: "TF: Hellward", cond: { spGte: ["demon", 3] } },
-  { card: "TF: Rut Deepens", cond: { spGte: ["stag", 3] } },
-  { card: "TF: Molting Urge", cond: { spGte: ["corvid", 3] } },
-  { card: "TF: Green Spread", cond: { spGte: ["goblin", 3] } },
-  { card: "TF: Foxfire", cond: { spGte: ["fennec", 3] } },
-  { card: "TF: Pack Mark", cond: { spGte: ["gnoll", 3] } },
-  { card: "TF: River Take", cond: { spGte: ["otter", 3] } },
-  { card: "TF: Stybound", cond: { spGte: ["pig", 3] } },
-  { card: "TF: Blubber In", cond: { spGte: ["seal", 3] } },
-  { card: "TF: Current Pull", cond: { spGte: ["eel", 3] } },
-  { card: "TF: Tusk Growth", cond: { spGte: ["walrus", 3] } },
-  { card: "TF: Herd Deepens", cond: { spGte: ["bull", 3] } },
-  { card: "Lustful Strike", cond: { corrGte: 15 } }, { card: "Seduce", cond: { corrGte: 30 } }, { card: "Drain", cond: { corrGte: 50 } }
-];
+// TF deck steps (docs/COMBAT.md §3): each step of a TF toward a species is a deck step instead of a body step with this chance (while the body still has steps left).
+// A deck step swaps a card for one from that species' template pool. TF_DECK_COPIES: the most copies of one card a deck step will give.
+const TF_DECK_SHARE = 0.2, TF_DECK_COPIES = 3;
+// A species gives a few cards, not a deck: a generated foe gets TPL_FOE_CARDS template cards and the rest from its kit (its moves, repeated to fill); a TF toward a species stops adding
+// deck cards at TPL_PLAYER_MAX. A body already fully the species gets a TF_NUDGE stat nudge per TF step instead (best of that species' SPECIES_STATS), up to TF_NUDGE_MAX per species.
+const TPL_FOE_CARDS = 3, TPL_PLAYER_MAX = 4, TF_NUDGE = 1, TF_NUDGE_MAX = 4;
+// Renamed cards: old name -> new name. Saves are fixed by renameCards (src/state.js); add a MIGRATIONS step calling it whenever this grows. Retired cards revert to what they replaced.
+const CARD_RENAME = {
+  "Hard Strike": "Hard Hit",
+  "Heavy Strike": "Overhead",
+  "Wild Strike": "Wild Flail",
+  "Reckless Strike": "Headlong",
+  "Light Strike": "Jab",
+  "Quick Strike": "Snap Kick",
+  "Guarded Strike": "Shield Bash",
+  "Lustful Strike": "Wicked Grope",
+  "Placeholder Clinging Hex": "Heat Sigil",
+  "Placeholder Witch's Swat": "Flipper Smack",
+  "Placeholder Net Throw": "Snare Net",
+  "Placeholder Big Shot": "Bounty Shot",
+  "Mud Wallow": "Wallow",
+  "Hyena Laugh": "Cackle",
+  "Demon Tease": "Infernal Invitation",
+  "Hog Slam": "Body Slam",
+  "Belly Bump": "Body Slam",
+  "Chode Slap": "Wicked Grope",
+  "Hoof Stamp": "Stomp",
+  "Rat Tease": "Tease",
+  "Swarm Scurry": "Scurry",
+  "Gutter Bite": "Gnaw",
+  "Combo": "Wicked Grope",
+  "Antler Catch": "Feint",
+  "Rut Display": "Charm",
+  "Beak Pick": "Peck",
+  "Ear Flick": "Sidestep",
+  "Nasty Flask": "Lust Draught",
+  "Carrion Grin": "Tease",
+  "River Twist": "Guard",
+  "Otter Slide": "Guard",
+  "Truffle Snuff": "Tempt",
+  "Blubber Wall": "Brace",
+  "Slick Slide": "Sidestep",
+  "Seal Bark": "Fine Print",
+  "Haul Out": "Brace",
+  "Tusk Charge": "Tusk Jab",
+  "Tusk Bellow": "Bull Bellow" };
 // Hand size from Wit: 3 + Wit/HAND_WIT_DIV (18), then mods.handSize. Mental under 15: one fewer. Wit under HAND_WIT_LOW (9): one fewer. Held to 1..5.
 const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 1, HAND_MAX = 5, HAND_WIT_LOW = 9;
 const DRAIN_STATUS_HOURS = 8;   // a lingering cap cut after a loss lasts this many hours unless rest or a tonic clears it

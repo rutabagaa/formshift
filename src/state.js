@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", units: "imperial", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "organs", "capMods", "race", "goalOnce", "foeVariant", "height", "pro", "label", "hp", "lust", "corruption", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat", "preg"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "organs", "capMods", "race", "goalOnce", "foeVariant", "height", "pro", "label", "hp", "lust", "corruption", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "tfNudge", "reliefLockUntil", "heat", "preg"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -301,8 +301,37 @@ const MIGRATIONS = [
       });
       if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
       return s;
+    } },
+  { from: 43, note: "v0.27: species templates replace mutation pools, DECK_RULES and the TF: cards; species Strike / Surge cards retired; Demon Tease is Infernal Invitation (CARD_RENAME)",
+    run(s) {
+      renameCards(s);
+      saveBodies(s).forEach(c => { (c.deck || []).forEach(i => {
+        const m = /^(pool|rule):[^:]*:(.+)$/.exec(i.mut || "");   // old pool / rule keys -> the template entry for that card, if one still holds it
+        if (m) { const es = poolEntries().filter(x => x.tpl && x.card === m[2]), e = es.find(x => x.tpl === i.mut.split(":")[1]) || es.find(x => entryOk(x, c)) || es[0]; if (e) { i.mut = e.key; i.form = e.form; } else { delete i.mut; delete i.form; } }
+        if (!CARDS[i.id]) { if (i.from && CARDS[i.from]) revertInst(i); else { i.id = "Strike"; delete i.from; delete i.mut; delete i.form; } }   // a retired card turns back
+        i.o = originOf(i); }); });
+      if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
+      return s;
+    } },
+  { from: 44, note: "v0.27: more card renames and cuts (CARD_RENAME); a card whose template entry is gone keeps working",
+    run(s) {
+      renameCards(s);
+      saveBodies(s).forEach(c => (c.deck || []).forEach(i => {
+        if (!CARDS[i.id]) { if (i.from && CARDS[i.from]) revertInst(i); else { i.id = "Strike"; delete i.from; delete i.mut; delete i.form; } }
+        if (i.mut && !/^(curse|body|kit|sig):/.test(i.mut) && !entryByKey(i.mut)) { const e = poolEntries().find(x => x.tpl && x.card === i.id); if (e) { i.mut = e.key; i.form = e.form; } else { delete i.mut; delete i.form; } }
+        i.o = originOf(i); }));
+      if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
+      return s;
     } }
 ];
+// CARD_RENAME applied to a save: every card name a body carries (deck instances, gear cards, moves, learned, own pools) and pool keys that end in a card name.
+function renameCards(s) {
+  const R = CARD_RENAME, nm = id => R[id] || id, key = k => { if (!k) return k; const i = k.lastIndexOf(":"); return i < 0 ? k : k.slice(0, i + 1) + nm(k.slice(i + 1)); };
+  const inst = i => { if (!i) return; i.id = nm(i.id); if (i.from) i.from = nm(i.from); if (i.was) i.was = nm(i.was); if (i.mut) i.mut = key(i.mut); };
+  saveBodies(s).forEach(c => { (c.deck || []).forEach(inst); (c.gear || []).forEach(g => { inst(g.card); if (g.skill) g.skill = nm(g.skill); });
+    ["moves", "learned", "sigPool", "deckSeen"].forEach(k => { if (Array.isArray(c[k])) c[k] = c[k].map(nm); }); });
+  return s;
+}
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // LEGACY (migration 29 only, old-shape bodies): the v0.13 body numbers and their defaults. validate uses fixOrgans.
 function fillBodyDefaults(c) {

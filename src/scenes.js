@@ -186,7 +186,8 @@ function applyFx(list, src) {
       case "learn": if (learnCard(p, f.card)) log(`*New card: ${f.card}.*`); break;   // a card written into your deck for good (keepOnSwap cards stay with you in a swap)
       case "deckRoll": deckRoll(p, f.chance == null ? MUT_TICK : f.chance, null, f.why ? prose(f.why) : US.deckWhy.event); break;   // an event's mutation roll: each mutable card rolls `chance`
       case "cleanseCard": cleanseCard(p, f.u); break;
-      case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
+      case "deckFrom": deckFrom(p, f.enemy, f.n || 1); break;
+      case "applyKit": applyKit(p, f.id, !!f.instant); break;   // an enemy's kit (its moves) into your deck: one card, or all at once (a forced respec)   // n deck cards turn into that enemy's own cards (the pig hex takes your moveset to his)
       case "climax": onClimax(p, "scene"); break;   // a scene where you climax without spending Lust (a Lust drop of CLIMAX_SCENE_DROP+ already counts)
       case "xp": if (f.key) gainXpOnce("fx:" + f.key, f.n, f.why); else gainXp(p, f.n, "fx", f.why); break;   // fx { k: "xp", n, key?, why? }: key = paid once per run; why = the muted reason shown
       case "tamFund": giveTamFund(f.n); break;

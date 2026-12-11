@@ -62,7 +62,7 @@ function goalOf(id) {
   if (GOAL_CACHE[id]) return GOAL_CACHE[id];
   const G = GOALS[id] || ((FORMS[id] || VARIANTS[id]) ? { template: id } : null); if (!G) return null;
   const tf = G.template && (FORMS[G.template] || VARIANTS[G.template]) ? (FORMS[G.template] || FORMS[resolveSpec({ variant: G.template }).form]).species : "human";
-  return (GOAL_CACHE[id] = Object.assign({}, G, { id, steps: (G.template ? templateSteps(G.template) : []).concat(G.gender ? genderSteps(G.gender, tf) : [], G.steps || []) }));
+  return (GOAL_CACHE[id] = Object.assign({}, G, { id, sp: G.template ? tf : null, steps: (G.template ? templateSteps(G.template) : []).concat(G.gender ? genderSteps(G.gender, tf) : [], G.steps || []) }));
 }
 const goalNum = n => (Array.isArray(n) ? n[0] + randInt(n[1] - n[0] + 1) : n);
 // Is a step open (would it change something)? Chance is not rolled here.
@@ -120,8 +120,11 @@ function runGoal(c, id, opts) {
   const quiet = !!opts.quiet || c !== state.player, mode = opts.mode || (opts.n != null ? "pick" : "item"), done0 = goalComplete(c, G), changed = [];
   G.steps.forEach((st, i) => { st._key = st._key || G.id + ":" + (st.id || i); });
   if (mode === "pick") {
+    const dt = c.deck && templateFor(G.sp), deckStep = () => !!dt && deckStepToward(c, dt);   // TF deck steps (src/tfrandom.js)
     for (let k = 0; k < Math.min(opts.n || 1, TF_STEP_MAX); k++) {
-      const open = G.steps.filter(st => !st.free && stepOpen(c, st)); if (!open.length) break;
+      const open = G.steps.filter(st => !st.free && stepOpen(c, st));
+      if (!open.length) { if (speciesNudge(c, G.sp)) { changed.push("nudge"); continue; } break; }   // the body is done: a small stat nudge, not a deck change
+      if (dt && rand() < TF_DECK_SHARE && deckStep()) { changed.push("deck"); continue; }
       const st = open[randInt(Math.min(G.pickFrom || 3, open.length))]; if (applyStep(c, st, quiet)) changed.push(st.id || st._key); else break;
     }
   } else {

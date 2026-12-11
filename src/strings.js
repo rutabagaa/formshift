@@ -219,6 +219,10 @@ const UI_STRINGS = {
   levelUpPick: (n, hp) => `Level ${n}. Max HP +${hp}. Choose a boost from your sheet.`, levelPickBtn: n => `Choose level boost${n > 1 ? " (" + n + ")" : ""}`,
   levelUpText: "(placeholder) You feel yourself grow. Push one thing a long way, or two things a little.", levelBig: (st, n) => `${st} +${n}`, levelSpread: n => `Spread it: two stats +${n} each`, levelLater: "Decide later",
   levelSpreadText: "(placeholder) Which two? Pick the first.", levelSpreadText2: st => `(placeholder) ${st}, and what else?`, levelPair: (a, b, n) => `${a} +${n}, ${b} +${n}`, levelBack: "Back",
-  levelPicked: t => `You grow: ${t}.`, levelDrained: (n, lv) => `Something drains out of you: ${n > 1 ? n + " levels" : "a level"} gone. You are level ${lv}.`
+  levelPicked: t => `You grow: ${t}.`, levelDrained: (n, lv) => `Something drains out of you: ${n > 1 ? n + " levels" : "a level"} gone. You are level ${lv}.`,
+  // ---- deck templates (Formshift Dev, session two: placeholders for Writer)
+  deckWhyTf: "Your change reaches your moves.", deckWhyKit: "Someone else's habits settle into your moves.", deckWhyLost: "Without that part, a move falls away.",
+  kitSet: name => `Your moves are set to ${name}'s.`,
+  tfNudge: st => `Your ${st} edges up, the way this body likes it.`
 };
 const US = UI_STRINGS;

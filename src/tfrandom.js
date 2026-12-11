@@ -63,3 +63,33 @@ function organSet(c, f, quiet) {
 // grow what: "plump" (one of GROW_PLUMP) or a list: one of them at random (the seal witch's spell)
 const GROW_PLUMP = ["hips", "ass", "weight"];
 const growPick = what => what === "plump" ? pickOne(GROW_PLUMP) : Array.isArray(what) ? pickOne(what) : what;
+// ---- TF deck steps (docs/COMBAT.md §3): one step toward a species' template. The deck's body cards are compared with the template's weights;
+// a pool it is short of gives a card, which replaces a body card the template does not want (or holds too many of). Baseline cards go first,
+// and a card of the same core first (a swap: Strike -> Swipe); otherwise a card of another core (a shift: Strike -> a flirt). Mind, item and curse cards never move.
+function deckStepToward(c, tid) {
+  const T = DECK_TEMPLATES[tid]; if (!T || !c || !c.deck) return false;
+  const names = Object.keys(T.weights).filter(n => T.weights[n] > 0 && T.pools[n]), tot = names.reduce((s, n) => s + T.weights[n], 0); if (!tot) return false;
+  const body = c.deck.filter(i => (i.o || "body") === "body" && !i.item && mutable(c, i) && !(i.mut || "").startsWith("curse:") && !(i.mut || "").startsWith("body:"));
+  const have = {}; body.forEach(i => { const n = tplPoolOf(T, i.id); if (n) have[n] = (have[n] || 0) + 1; });
+  if (Object.keys(have).reduce((a, n) => a + have[n], 0) >= TPL_PLAYER_MAX) return false;   // a species gives a few cards, not the deck
+  const target = n => TPL_PLAYER_MAX * (T.weights[n] || 0) / tot;
+  const es = poolEntries().filter(e => e.tpl === tid && entryOk(e, c) && c.deck.filter(i => i.id === e.card).length < TF_DECK_COPIES);
+  const short = names.map(n => ({ n, w: target(n) - (have[n] || 0) })).filter(x => x.w >= 0.5 && es.some(e => e.pool === x.n));
+  if (!short.length) return false;
+  const pn = weightedPick(short).n, pick = weightedPick(es.filter(e => e.pool === pn).map(e => ({ e, w: e.w || 1 }))).e, core = CARDS[pick.card].core;
+  const extra = i => { const n = tplPoolOf(T, i.id); return !n || (have[n] || 0) > target(n); };
+  const vict = body.filter(i => i.id !== pick.card && extra(i)); if (!vict.length) return false;
+  const score = i => (i.src === "Baseline" && !i.from ? 2 : 0) + (CARDS[i.id].core === core ? 1 : 0), best = Math.max(...vict.map(score));
+  const inst = pickFrom(vict.filter(i => score(i) === best));
+  if (!mutateInst(c, inst, pick.card, pick)) return false;
+  c.deckWhy = US.deckWhyTf; return true;
+}
+// A body that is already fully a species: a TF step nudges one stat that species is good at (SPECIES_STATS), a little, up to TF_NUDGE_MAX times per species. The body's stat, so it swaps with the body.
+function speciesNudge(c, sp) {
+  const S = SPECIES_STATS[sp] || {}, up = Object.keys(S).filter(k => S[k] > 0); if (!up.length || !c) return false;
+  c.tfNudge = c.tfNudge || {}; if ((c.tfNudge[sp] || 0) >= TF_NUDGE_MAX) return false;
+  const s = weightedPick(up.map(k => ({ k, w: S[k] }))).k;
+  c.bodyStats = c.bodyStats || {}; c.bodyStats[s] = (c.bodyStats[s] || 0) + TF_NUDGE; c.tfNudge[sp] = (c.tfNudge[sp] || 0) + 1;
+  if (c === state.player) log(`*${US.tfNudge(STAT_NAMES[s])}*`);
+  return true;
+}

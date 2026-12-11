@@ -12,7 +12,7 @@ const SLOT_IDS = ["head", "covering", "arms", "lowerBody", "tail", "wings", "hor
 const ORGAN_KINDS = ["cock", "pussy", "balls", "breasts"];
 const ORGANS = {}; ORGAN_KINDS.forEach(k => { ORGANS[k] = {}; });
 const VARIANTS = {}, GOALS = {};
-const RUMOURS = {}, GAMES = {}, POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
+const RUMOURS = {}, GAMES = {}, DECK_TEMPLATES = {}, CARD_POOLS = {}, TAGS = {}, LORE = {}, CARDS = {}, CURSES = {}, ITEMS = {}, ENEMIES = {}, KINKS = {}, BAD_ENDS = {}, ISLANDS = {}, SCENES = {}, EVENTS = {}, NOTES = {}, FORMS = {}, NPCS = {}, DIALOGUE = {}, AREA_SETS = {};
 const PARTS = {}; SLOT_IDS.forEach(s => { PARTS[s] = {}; });
 const SPECIES_LABEL = {}, SPECIES_LABEL_F = {}, ENDOW_BASE = {}, GENITAL_SHAPE = {}, TF_PRIORITY = {}, SEA_HOURS = {};
 const SHIP = {}, SEA = {}, TRAITS = {};
@@ -32,10 +32,12 @@ FS.tag = (id, def) => reg("tag", TAGS, id, def);
 FS.lore = (id, def) => { reg("lore", LORE, id, def); (def.aka || []).forEach(a => { LORE_AKA[a.toLowerCase()] = id; }); LORE_AKA[id.toLowerCase()] = id; return def; };
 const LORE_AKA = {};
 FS.curse = (id, def) => reg("curse", CURSES, id, def);
-// FS.pool("cow", { need, form, cards: ["Moo", { card, need }], becomes: { Strike: "Hoof Stamp" }, revert }): form-gated cards a mutation can turn a deck card into (content/pools/).
+// FS.template("pig", { body, pools: { Physical: ["Body Slam", "@heavy", { card, w, need }] }, weights: { Physical: 5 }, size, becomes, need, taint, sticky }): what a species deck wants to be (content/templates/, docs/COMBAT.md).
+// FS.cardPool("heavy", { cards: [...] }): a shared list a template pool names as "@heavy".
 FS.rumour = (id, def) => reg("rumour", RUMOURS, id, Object.assign({}, def));   // a notice-board rumour: { at: island, cond, text, lead, until, fx } (content/rumours/)
 FS.game = (id, def) => reg("game", GAMES, id, Object.assign({ stakes: [] }, def, { id }));
-FS.pool = (id, def) => reg("pool", POOLS, id, Object.assign({ cards: [] }, def));
+FS.template = (id, def) => reg("template", DECK_TEMPLATES, id, Object.assign({ pools: {}, weights: {} }, def));
+FS.cardPool = (id, def) => reg("card pool", CARD_POOLS, id, Object.assign({ cards: [] }, def));
 // FS.item: a consumable with a `card` also makes its item card (named like the item): one copy joins your draw pile in a fight while you carry it (the Pack).
 // An item with `equip` is gear: each copy is its own instance. equip.pool / equip.skill: the cards it can give (one at a time) and the default; equip.protect: a charm.
 FS.item = (id, def) => {
