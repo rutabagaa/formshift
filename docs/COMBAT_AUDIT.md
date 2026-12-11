@@ -1,4 +1,184 @@
-# Combat audit
+# Combat audit: cards against the card & deck framework
+
+Audit of every card source against the **Card & deck framework (target design)** in [COMBAT.md](COMBAT.md). Report only; nothing here is built. Card data was read from the content files as of this commit. Verdicts and core tags are proposals for Brandy to mark up.
+
+> **Kept below:** the old per-enemy roster table. A smoke test checks that table, and several docs link to it for the loss-TF rule, so it was not deleted. The card audit is everything above "Enemy roster".
+
+## 1. Summary
+
+**240 cards** in total: 231 defined with FS.card, 3 made from item card fields, 6 made by kinks.
+
+| Source | Cards | Placeholder text | Notes |
+|---|---|---|---|
+| content/cards/base.js | 36 | 0 | baseline Strike/Guard/Flirt/Focus, generic part cards, "<X> Strike" variants, demon/corruption cards |
+| content/cards/species.js | 53 | 27 | species sets: "<Species> Strike", "<Species> Surge", "<Species> Tease", pool cards |
+| content/cards/sea_tf.js | 12 | 12 | seal, eel, walrus pool cards |
+| content/cards/form_tf.js | 13 | 13 | the "TF: ..." pressure cards |
+| content/cards/convicts.js | 19 | 0 | decks of the three convict NPCs |
+| content/cards/combat_extra.js | 6 | 6 | stuck / next-hand samples |
+| content/cards/gear.js | 6 | 0 | pistol, hammer, dagger skills |
+| content/cards/grants.js | 5 | 5 | fight-only grants (plus Cold Logic and Intrusive Thought from base.js) |
+| content/cards/mutations.js | 4 | 4 | cow, bimbo |
+| content/cards/cow.js | 3 | 0 | cow |
+| content/cards/lasting.js | 1 | 1 | Parry |
+| content/cards/takeover.js | 9 | 0 | lust takeover |
+| content/enemies/*.js | 64 | 4 | enemy moves, in 19 enemy files |
+| content/curses/rut.js | 1 | 0 | Rutting Shove |
+| items (card field) | 3 | 0 | Cooling Tonic, Grog Bottle, Healing Ration |
+| kinks | 6 | 0 | Fantasize / Fixate, unplayable |
+
+Other wiring: **DECK_RULES** (src/constants.js) has 86 entries; **content/pools/** has 15 pools; 25 parts/organs list cards; 8 grants; 3 gear items have skill pools.
+
+**Placeholder text:** 72 of 231 FS.card cards. All 13 form TF cards and all 12 sea_tf cards are placeholders.
+
+**Overlapping wiring:**
+- **36 cards are wired twice**, in DECK_RULES *and* a pool: Gutter Bite and Swarm Scurry (rat), the stag, corvid, goblin, fennec, gnoll, otter and pig pool cards, all seal, eel and walrus pool cards, Hoof Stamp and Horn Sweep (cow), Lustful Strike and Seduce (demon). Flipper Slap, Coil and Tusk Jab are wired three times (DECK_RULES, pool and a part).
+- **Two paths give species cards:** DECK_RULES unlocks "<Species> Strike/Tease/Surge" by part count, while pool mutation turns cards into pool cards by chance. A rat can get both.
+- **Parts give generic "<X> Strike" cards** (Quick Strike, Wild Strike, Feint, Heavy Strike...) that only rename Strike. See section 5.
+- **Convict cards** (convicts.js) are only used by the three convict NPC decks and their mutPool.
+- **Enemy moves are mostly enemy-only.** Few are shared with the player (Seduce, Drain Will, Needle Jibe, Brimstone Kiss). Only the imp and pig pirate list a full deck.
+
+## 2. Verdict per source
+
+| Source | Verdict | Reason |
+|---|---|---|
+| base.js baseline (Strike, Guard, Flirt, Focus) | KEEP | the default cards a template falls back to |
+| base.js "<X> Strike" variants, Kick, Feint, Sidestep... | CONVERT | become shared-pool cards or get cut where they only rename Strike |
+| base.js Swipe, Stomp | KEEP | shared-pool cards (clawed, hooved) |
+| base.js demon/corruption (Lustful Strike, Seduce, Drain) | CONVERT | taint cards from corruption |
+| base.js junk (Throb, Moo, Intrusive Thought), Cold Logic | KEEP | Status cards and a Mental-state grant |
+| species.js | CONVERT | species sets fold into templates; drop "<Species> Strike/Surge" names |
+| sea_tf.js | CONVERT | pool cards become template pool cards; rewrite placeholders |
+| form_tf.js | CUT | form TF cards fold into templates; TF steps change the deck directly |
+| pools/* (15) | CONVERT | become the template pools |
+| DECK_RULES | CUT | replaced by templates and part gating |
+| cow.js, mutations.js | CONVERT | cow and bimbo/lust pool cards become template or taint pool cards |
+| convicts.js | KEEP | good flavoured cards; candidates for kits |
+| combat_extra.js | KEEP | stuck and next-hand mechanics stay; rename placeholders |
+| gear.js, lasting.js | KEEP | gear cards; mark origin as gear |
+| grants.js | KEEP | state-driven fight cards still fit (Mental grants re-point to Will) |
+| takeover.js | KEEP | Status cards |
+| enemies/*.js moves | CONVERT | become shared/template cards; enemy decks generated from template + kit |
+| item cards, kink cards, Rutting Shove | KEEP | Item and Status |
+
+## 3. Proposed core tag per card
+
+`*` = ambiguous, decide per case. Counts: Physical 108, Trick 95, Status 21, Item 3, Magical 0, Strategy 0, TF cards 13 undecided.
+
+| Core tag | Cards |
+|---|---|
+| Physical (108) | Strike, Swipe, Stomp, Light Strike, Quick Strike, Hard Strike, Heavy Strike, Wild Strike, Reckless Strike, Charge, Finisher, Kick, Press On, Guarded Strike, Feint, Lustful Strike, Combo, Placeholder All In, Placeholder Lose Yourself, Hip Bump, Grab and Grind*, Breeding Press*, Gnoll Haymaker, Sit On Them, Meathead, Wild Swing, Rough Shove, Hoof Stamp, Perfect Shot*, Lucky Shot*, Pistol-Whip, Hammer Blow, Crushing Swing, Anvil Stance, Pounce, Maul, Buck, Parry, Flipper Slap, Coil*, Spark Lash, Tusk Jab, Body Slam, Rat Strike, Gutter Bite, Rat Surge, Demon Strike, Stag Strike, Antler Catch, Stag Surge, Corvid Strike, Beak Pick, Wing Buffet*, Corvid Surge, Goblin Strike, Swarm Poke, Goblin Surge, Fennec Strike, Gnoll Strike, Pack Bite, Gnoll Surge, Otter Strike, Otter Surge, Pig Strike, Hog Slam, Pig Surge, Horn Sweep, Seal Strike, Seal Surge, Eel Strike, Eel Surge, Walrus Strike, Walrus Surge, Rutting Shove*, Crab Pinch, Placeholder Net Throw, Placeholder Big Shot, Udder Smother, Hip Check, Big Hug, Cutlass Slash, Lunge, Horn Hook, Trample, Stamp and Snort, Frenzy, Hellfire, Gore, Bull Rush, Pin Down, Needle Bite, Constrict, Heavy Swing, Haymaker, Boarding Axe, Belly Flop, Hog Charge, Belly Bump, Rat Cosh Swing, Rat Lunge, Blubber Bump, Warm Roll, Placeholder Witch's Swat, Greedy Grip, Take a Little More, Tusk Charge, Crushing Roll |
+| Trick (95) | Guard*, Flirt, Focus*, Analyze*, Sidestep*, Gamble, Cold Logic*, Drain*, Wink, Tease, Tempt, Charm*, Touch, Show Off, Seduce*, Full Tease, Placeholder Clinging Hex*, Placeholder Plumping Hex*, Placeholder Shake Off, Placeholder Rest, Jiggle, Bratty Pout, Squeal, Paw Tease, Toe Curl, Worship Me!*, Flick of the Tail, Pit Stuff, Brain Rattle*, Belch*, Ball Scratch*, Titty Squeeze, Herd Call*, Placeholder Grind, Placeholder Strain, Udder Sway, Blow a Kiss, Blubber Wall*, Slick Slide, Seal Bark, Slip Through*, Tusk Bellow*, Haul Out*, Rat Tease, Swarm Scurry, Demon Tease, Spade Lash*, Soul Hook*, Demon Surge*, Rut Display, Mocking Call, Dirty Trick, Nasty Flask*, Fox Stare*, Ear Flick, Dust Charm*, Fennec Surge, Hyena Laugh, Carrion Grin, River Twist, Playful Tumble, Otter Slide, Mud Wallow*, Truffle Snuff, Needle Jibe, Drain Will*, Crab Shell Up*, Fresh Milk*, Herd Lullaby*, Hypnotise*, Whisper*, Pocket Watch*, Sand Toss*, Lust Draught, Swelling Draught, Green Tonic, Big Jug, Jeer, Bellow*, Claim, Brimstone Kiss, Fine Print*, Snort, Rut Musk, Shock, Roar*, Brace*, Wink and Grin, Chode Slap, Rum Breath, Rat Dirty Grin, Seal Hug, Siphon, Measure Up*, Bull Bellow* |
+| Status (21) | Throb, Moo, Intrusive Thought, Placeholder Heat, Giggle, Airhead, Distracted, Aroused, Weighed Down, Touch Yourself, Beg, Present Yourself, Moan, Drop To Your Knees, Give In, Fantasize: Feet, Fantasize: Footpaws, Fantasize: Musk, Fantasize: Size, Fixate: Opposite Sex, Fixate: Same Sex |
+| Item (3) | Cooling Tonic, Grog Bottle, Healing Ration |
+| Magical (0) | none clearly. Candidates if "magical" is read widely: Seduce, Drain, Spade Lash, Soul Hook, Demon Surge, Drain Will, Brimstone Kiss, Placeholder Clinging Hex, Placeholder Plumping Hex, Hypnotise, Whisper, Pocket Watch, Fox Stare, Dust Charm, Worship Me!, Charm |
+| Strategy (0) | none. No card leaves a persistent in-fight effect today. Analyze's expose (next hit x1.5) is the closest |
+| TF cards (13) | TF: Nest Urge ... TF: Herd Deepens: cut with form_tf.js, so no tag needed |
+
+**Ambiguity notes:**
+- **Block cards** (Guard, Brace, Blubber Wall, Haul Out, Crab Shell Up, Measure Up...): proposed Trick unless the block is a bodily brace or shell, then Physical. Mark per case.
+- **Hex / hypnosis / charm cards:** proposed Trick with sub-tag Hex or Hypnosis. If Magical means "spells", most of these move to Magical. Needs a call.
+- **Gear shots** (Perfect Shot, Lucky Shot): Physical with sub-tag Ranged, since gear skills are not used up. Item is for pack cards that are used up.
+- **Belch, Ball Scratch:** joke cards from low Wit (dumbAs). Trick, or Status if they count as hurting you.
+- **Rutting Shove:** a curse-driven card that still hits. Physical, or Status if curse cards count as Status.
+
+## 4. Template candidates per species
+
+Current cards that could fill each species' pools. "Unique" = cards that only this species uses.
+
+| Species | Candidate pool cards | Unique cards | Gap to 2-3 unique |
+|---|---|---|---|
+| rat | Gutter Bite, Swarm Scurry, Rat Tease; enemy Rat Cosh Swing, Rat Dirty Grin, Rat Lunge | Gutter Bite, Swarm Scurry | ok, but both placeholders |
+| demon | Demon Tease, Spade Lash, Soul Hook, Drain Will, Seduce, Lustful Strike, Drain; imp Brimstone Kiss, Hellfire, Fine Print | Spade Lash, Soul Hook, Drain Will | ok |
+| stag | Rut Display, Antler Catch, Reckless Strike, Press On | Rut Display, Antler Catch | tight |
+| corvid | Beak Pick, Mocking Call, Wing Buffet, Finisher | Beak Pick, Mocking Call, Wing Buffet | ok |
+| goblin | Dirty Trick, Nasty Flask, Swarm Poke, Needle Jibe; goblin moves Cutlass Slash, Lunge, Jeer, Lust Draught... | Dirty Trick, Nasty Flask, Needle Jibe | ok |
+| fennec | Fox Stare, Ear Flick, Dust Charm; fennec moves Hypnotise, Whisper, Pocket Watch, Sand Toss; convict Paw Tease, Toe Curl, Worship Me! | Fox Stare, Dust Charm | ok |
+| gnoll | Hyena Laugh, Pack Bite, Carrion Grin; convict Gnoll Haymaker, Sit On Them, Pit Stuff... | Hyena Laugh, Pack Bite, Carrion Grin | ok |
+| otter | River Twist, Playful Tumble, Otter Slide, Feint; otter moves Boarding Axe, Belly Flop, Wink and Grin | River Twist, Playful Tumble, Otter Slide | ok |
+| pig | Mud Wallow, Truffle Snuff, Hog Slam; pig pirate Hog Charge, Belly Bump, Chode Slap, Rum Breath | Mud Wallow, Truffle Snuff, Hog Slam | ok |
+| bull / cow | Hoof Stamp, Titty Squeeze, Horn Sweep, Herd Call, Moo, Udder Sway; cowgirl and bull moves | Hoof Stamp, Titty Squeeze, Herd Call | ok |
+| seal | Flipper Slap, Blubber Wall, Slick Slide, Seal Bark; seal moves Blubber Bump, Warm Roll, Seal Hug | Flipper Slap, Blubber Wall, Seal Bark | ok |
+| eel | Coil, Static Kiss, Spark Lash, Slip Through; moray Needle Bite, Constrict, Shock | Coil, Static Kiss, Slip Through | ok |
+| walrus | Tusk Jab, Tusk Bellow, Haul Out, Body Slam; walrus moves Tusk Charge, Crushing Roll, Bull Bellow | Tusk Jab, Tusk Bellow, Haul Out | ok |
+| human | Analyze | Analyze | lacks unique cards |
+| crab | Crab Pinch, Crab Shell Up | those two | tight |
+| horse, dog, cat, fox, ram, lion, monkey, naga, kobold, skunk, panda, ice_bear, tanuki | only generic part cards (Charge, Kick, Pounce, Maul, Buck) or none | none | **lack 2-3 unique cards** |
+
+**Shared-pool candidates:**
+- Swipe (clawed), Stomp (hooved), Charge and Kick (taur / stag legs), Pounce / Maul / Buck (feral lower body).
+- Body Slam / Hog Slam / Belly Flop / Belly Bump: one Belly Slam for heavy bodies (seal, pig, walrus).
+- Quick Strike, Feint, Sidestep: shared "quick" cards for light species.
+- Haymaker / Gnoll Haymaker: one Haymaker.
+- Bellow / Bull Bellow / Tusk Bellow: one Bellow.
+- Boarding Axe, Wink and Grin, Belly Flop: already shared across otter, gnoll and crown patrol.
+- Brace / Guard, Hypnotise family for hypnotists.
+
+## 5. Merges and names for Writer
+
+**Near-duplicates to merge:**
+- Wild Strike (14, self 4) and Reckless Strike (15, self 5).
+- Tease, Tempt, Wink and Flirt: four small lust cards.
+- Press On and Guarded Strike (both damage + block).
+- Light Strike, Beak Pick, Swarm Poke, Goblin Strike, Corvid Strike: all "small hit + draw".
+- Haymaker and Gnoll Haymaker; the three Bellows; the belly-slam group above.
+- Parry, Feint, Guarded Strike: block + small damage.
+
+**Draw effects to replace** (framework: no draw): 21 cards, including Light Strike, Sidestep, Gamble, Wink, Tempt, Seduce, Lucky Shot, Slick Slide, Gutter Bite, Swarm Scurry, the corvid and goblin cards, Ear Flick, River Twist, Truffle Snuff, TF: Molting Urge, TF: Green Spread, and Grog Bottle.
+
+**Badly named (for Writer):**
+- "<Species> Strike": Rat Strike, Demon Strike, Stag Strike, Corvid Strike, Goblin Strike, Fennec Strike, Gnoll Strike, Otter Strike, Pig Strike, Seal Strike, Eel Strike, Walrus Strike.
+- "<Species> Surge": Rat, Demon, Stag, Corvid, Goblin, Fennec, Gnoll, Otter, Pig, Seal, Eel, Walrus Surge.
+- "<Species> Tease": Rat Tease, Demon Tease.
+- Generic renames: Light, Quick, Hard, Heavy, Wild, Reckless Strike; Guarded Strike.
+- Placeholder names: every "Placeholder ..." card and the TF: cards.
+
+## 6. Mental → Will
+
+Cards with a mental effect (24):
+- **Erode the target** (mental): Bratty Pout, Toe Curl, Worship Me!, Pit Stuff, Herd Call, TF: Foxfire, Seal Bark, Soul Hook, Mocking Call, Fox Stare, Hyena Laugh, Herd Lullaby, Hypnotise, Whisper, Pocket Watch, Bellow, Fine Print, Rum Breath. These lower the target's Will.
+- **Change your own** (selfMental): Focus (+8 back), Cold Logic (+4), Moo (-2), Intrusive Thought (-3), Giggle (-2), Airhead (-3). These change your Will. Focus today only wins back Mental lost in the fight; against Will that rule needs a look.
+- **Items:** Cooling Tonic and Grog Bottle restore some Mental; they restore Will.
+
+Engine and data that read the Mental meter:
+- Combat copy of Mental (F.mental, mentalStart), the Mental bar (foeMentalBar), eroded status icon, Mental win/loss at 0 (endCombat "mental"), MENTAL_BREAK_COST, COMBAT_MENTAL_FLOOR, deckBreak on a Mental loss.
+- The Mental tag bonuses (Wit boost, Will resist, Hypnosis +2 under 30), Analyze's weak-track text, cardType "mental" label and glyph.
+- Grants keyed on Mental: Cold Logic (mentalGte 70), Intrusive Thought (mentalLt 30 / 15). Bimbo pool: mentalLt 20. Hand size drops when Mental is under 15; compel when under 15.
+- Enemies: every enemy has a mental value (10-40). weak: "mental" on bounty hunter, seal witch, crown patrol, gnoll, pig pirate. goal: "mental" on the fennec.
+- Out of fight: c.mental and the hollow bad end at Mental 0; loss scenes subtract Mental. All of it merges into Will.
+
+## 7. Enemy intents
+
+**Now:** the foe picks its best playable card (aiPlan). The intent line shows the card name and its full rules text with numbers, or "winding up <card>, lands NEXT turn (<text>)" for telegraphed cards. So intents are exact, not vague.
+
+**Gaps to the size-word design:**
+1. Map each intent to an action word and a size word ("preparing to hit", "a big hit", "a HUGE hit"; same for lust and Will erosion), from one table of number bands.
+2. Mixed cards (damage + lust) need a rule for which word shows, or show two.
+3. Intents carry no tags today. Add the card's core tag and sub-tags to the intent so counters can read them.
+4. Non-damaging intents (block, weaken, skip, stuck, TF) need their own short words.
+5. Telegraphed cards (tele) already warn a turn ahead; keep that and show size words there too.
+6. Decide whether the card name stays visible next to the size words.
+
+## 8. Build plan (migration sessions)
+
+| # | Step | Size |
+|---|---|---|
+| 1 | Core tag field on every card, sub-tag registry, lint for unknown read sub-tags | M |
+| 2 | Mental → Will: combat meter, bar, win/loss, grants, conds, out-of-fight c.mental; save migration | L |
+| 3 | Saved deck origins (body, mind, taint, kit, gear); level picks on the mind; save migration | M |
+| 4 | Template format; generate enemy decks from template + kit at spawn | M |
+| 5 | TF deck steps (swap, shift) beside body steps; part gating and revert; popups and card fade | L |
+| 6 | Convert species sets, pools, form TF cards into templates and shared pools; retire DECK_RULES, pools/, form_tf.js | L |
+| 7 | Replace draw effects; merge near-duplicates | M |
+| 8 | Intents with size words and tags | M |
+| 9 | Exhaustion from turn 10 | S |
+| 10 | Writer pass: rename "<Species> Strike/Surge" cards, rewrite placeholders, name new unique cards for species that lack them | M |
+
+Steps 1-3 can be one session; 4-6 are the core deck session; 7-10 can follow in any order.
+
+---
+
+# Enemy roster (kept)
 
 Every enemy in the game today. Names and prose may still be placeholders; the mechanics are current.
 This table was written by hand from the data (`content/enemies/<id>.js`, ambush lists in `content/islands/*.js` and `content/ship.js`); it does not update itself. A test cross-checks that each enemy has a row here, that its **reason** and its proposed TF cell match the data, and that kink tags match, so a data edit without a doc edit will fail it.
