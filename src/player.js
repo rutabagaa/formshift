@@ -34,18 +34,47 @@ function onClimax(c, why) {
   if (c !== state.player) return; const key = state.clock + ":" + state.turnCount; if (state.lastClimax === key) return; state.lastClimax = key;
   hexSpread(c); swellReset(c);   // a climax shrinks swollen balls back (balls.swell)
 }
-// ---- levels and XP (both belong to the body: a swap trades them). Placeholder curve: XP_BASE at level 1, XP_STEP more per level.
+// ---- levels and XP (both belong to the mind: a swap leaves them with you). Placeholder curve: XP_BASE at level 1, XP_STEP more per level.
 const xpNeed = lv => XP_BASE + XP_STEP * ((lv || 1) - 1);
 function gainXp(c, n, why, label) {   // label: a short reason, shown as a muted "(+5 XP: first conversation)" line; else "+N XP."
   c = c || state.player; if (!(n > 0)) return; c.level = c.level || 1; c.xp = (c.xp || 0) + n;
   if (c === state.player) log(`*${label ? US.xpFirst(n, label) : US.xpGain(n)}*`);
   while (c.xp >= xpNeed(c.level) && c.level < LEVEL_MAX) {
-    c.xp -= xpNeed(c.level); c.level++;
-    const st = LEVEL_STATS[(c.level - 2) % LEVEL_STATS.length]; c.lvStats = Object.assign({}, c.lvStats); c.lvStats[st] = (c.lvStats[st] || 0) + LEVEL_STAT_GAIN;
+    c.xp -= xpNeed(c.level); c.level++; c.levelPicks = (c.levelPicks || []).slice();
+    if (c === state.player) c.levelPending = (c.levelPending || 0) + 1;   // the player chooses (openLevelUp); anyone else takes the next stat in LEVEL_STATS
+    else c.levelPicks.push({ [LEVEL_STATS[(c.level - 2) % LEVEL_STATS.length]]: LEVEL_PICK_BIG });
     c.hp = Math.min(derive(c).maxHp, c.hp + LEVEL_HP);
-    if (c === state.player) log(`*${US.levelUp(c.level, LEVEL_HP, STAT_NAMES[st], LEVEL_STAT_GAIN)}*`);
+    if (c === state.player) log(`*${US.levelUpPick(c.level, LEVEL_HP)}*`);
   }
 }
+// ---- level picks: on the mind (c.levelPicks, oldest first, each { stat: n }). A body swap leaves them with you, on top of the new body's stats.
+const pickStat = (c, s) => (c.levelPicks || []).reduce((v, P) => v + (P[s] || 0), 0);
+function levelPick(c, stats) {   // fx { k: "levelPick", s }: s is one stat (the big boost) or two (the spread); spends one waiting pick
+  c = c || state.player; const list = [].concat(stats || []).filter(s => STATS.includes(s));
+  if (!(c.levelPending > 0) || !list.length || list.length > 2 || (list.length === 2 && list[0] === list[1])) return false;
+  const P = {}; list.forEach(s => { P[s] = list.length === 1 ? LEVEL_PICK_BIG : LEVEL_PICK_SPREAD; });
+  c.levelPicks = (c.levelPicks || []).concat([P]); c.levelPending--;
+  if (c === state.player) log(`*${US.levelPicked(list.map(s => STAT_NAMES[s] + " +" + P[s]).join(", "))}*`);
+  return true;
+}
+function levelDrain(c, n) {   // fx { k: "levelDrain", n }: lose n levels; each takes a waiting pick first, else the newest pick
+  c = c || state.player; let done = 0;
+  for (let k = 0; k < (n || 1) && (c.level || 1) > 1; k++) { if (c.levelPending > 0) c.levelPending--; else (c.levelPicks = (c.levelPicks || []).slice()).pop(); c.level--; done++; }
+  if (!done) return 0;
+  c.xp = Math.min(c.xp || 0, xpNeed(c.level) - 1); c.hp = Math.min(c.hp, derive(c).maxHp);
+  if (c === state.player) log(`*${US.levelDrained(done, c.level)}*`);
+  return done;
+}
+// The level-up choice is a generated scene: a big boost to one stat, or "spread it" then two stats. Opened from the sheet while a pick waits.
+function levelScenes() {
+  if (SCENES.level_up) return;
+  const big = STATS.map(s => ({ text: US.levelBig(STAT_NAMES[s], LEVEL_PICK_BIG), fx: [{ k: "levelPick", s }] }));
+  SCENES.level_up = { text: US.levelUpText, choices: big.concat([{ text: US.levelSpread(LEVEL_PICK_SPREAD), next: "level_up_spread" }, { text: US.levelLater }]) };
+  SCENES.level_up_spread = { text: US.levelSpreadText, choices: STATS.map(s => ({ text: STAT_NAMES[s], next: "level_up_spread_" + s })).concat([{ text: US.levelBack, next: "level_up" }]) };
+  STATS.forEach(a => { SCENES["level_up_spread_" + a] = { text: US.levelSpreadText2(STAT_NAMES[a]),
+    choices: STATS.filter(b => b !== a).map(b => ({ text: US.levelPair(STAT_NAMES[a], STAT_NAMES[b], LEVEL_PICK_SPREAD), fx: [{ k: "levelPick", s: [a, b] }] })).concat([{ text: US.levelBack, next: "level_up_spread" }]) }; });
+}
+function openLevelUp() { if (!state || !(state.player.levelPending > 0) || state.mode !== "explore") return false; levelScenes(); runScene("level_up"); if (typeof render === "function") render(); return true; }
 // one-time XP (a choice's or outcome's xp field): paid once per key for the whole run
 function gainXpOnce(key, n, label) { state.xpGot = state.xpGot || {}; if (!n || state.xpGot[key]) return false; state.xpGot[key] = true; gainXp(state.player, n, key, label); return true; }
 const firstXp = (key, kind, why) => gainXpOnce(kind + ":" + key, XP_FIRST[kind], why || US.xpWhy[kind]);   // automatic firsts: talk:<npc>, visit:<loc:area>, found:<loc:area>, rumour:<id>, island:<id>, destination:<flag>
@@ -61,7 +90,15 @@ function stretchRear(c, n) {
   const A = c.organs.anus, was = A.loose || 1; A.loose = clamp(was + (n || 1), ANAL_LIMITS[0], ANAL_LIMITS[1]); A.t = state.clock;
   if (c === state.player && A.loose !== was) log(`*${US.rearStretch(ANAL_WORDS[A.loose])}*`);
 }
-function addMental(n) { const b = state.player.mental; state.player.mental = clamp(state.player.mental + n, 0, 100); if (b > 0 && state.player.mental <= 0) deckBreak(state.player, "mental"); checkEnds(); }
+// Mental merged into Will: a "mental" fx outside a fight moves c.strain (Will lost until restored). +n gives back n x MENTAL_TO_WILL, -n strains it.
+function addMental(n) { addStrain(-n * MENTAL_TO_WILL); }
+function addStrain(n, floor) {   // floor: this never takes Will below WILL_BREAK (a lost fight is not a bad end on its own)
+  const p = state.player, before = statOf(p, "will"), was = p.strain || 0; let s = Math.max(0, was + n);
+  if (floor && n > 0) s = Math.min(s, Math.max(was, was + before - WILL_BREAK));
+  p.strain = Math.round(s * 100) / 100;
+  if (before > WILL_BREAK && statOf(p, "will") <= WILL_BREAK) deckBreak(p, "mental");
+  checkEnds();
+}
 function healPlayer(n) { const c = state.player; c.hp = clamp(c.hp + n, 0, derive(c).maxHp); }
 
 // ---------------------------------------------------------------- time (it only moves forward; nothing is ever penalised for it)
@@ -146,7 +183,8 @@ function statOf(c, s) {   // base stat plus modifiers, held between 0 and the st
   c = c || state.player; let v = (c.stats || {})[s] || 0;
   (c.curses || []).forEach(id => { const k = CURSES[id]; if (k && k.stats && k.stats[s] && activeCurse(c, id)) v += k.stats[s]; });
   v += gearStat(c, s);   // worn gear (equip.stats): a sidegrade, one stat up and another down
-  v += (c.lvStats || {})[s] || 0;   // what levelling has added (it belongs to the body)
+  v += pickStat(c, s);   // level picks (they belong to the mind)
+  if (s === "will") v -= Math.round(c.strain || 0);   // Will lost outside fights (Mental merged into Will): rest or a healer brings it back
   v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
   if (c === state.player) Object.keys(STATUSES).forEach(id => { const st = statusInfo(id).stats; if (hasStatus(id) && st && st[s]) v += st[s]; });
   v += fightStatOf(c, s);   // fight-scoped drain / buff (cleared when the fight ends)
@@ -255,10 +293,10 @@ function checkEnds() {
   if (!state || state.mode === "end") return;
   const p = state.player; let id = null;
   checkOverwrite();
-  if (p.corruption >= 100) id = "fallen"; else if (p.mental <= 0) id = "hollow";
+  if (p.corruption >= 100) id = "fallen"; else if ((p.strain || 0) > 0 && !state.combat && statOf(p, "will") <= 0) id = "hollow";
   if (!id) return;
   if (settings.noBadEnds) {
-    if (id === "fallen") p.corruption = 75; else p.mental = 25;
+    if (id === "fallen") p.corruption = 75; else p.strain = Math.max(0, (p.strain || 0) - (WILL_LOW + 2 - statOf(p, "will")));
     log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return;
   }
   state.mode = "end"; state.endId = id; state.combat = null; state.scene = null;

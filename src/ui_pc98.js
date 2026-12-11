@@ -109,7 +109,7 @@ function sheetPc98() {   // STATUS: foldable sections. Bars, libido and stats; f
   const aff = Object.keys(Object.assign({}, STATUSES, state.status || {})).filter(hasStatus).map(id => { const I = statusInfo(id); return li(I.name, I.text + " (" + US.hoursLeft(Math.max(1, Math.ceil(I.until - state.clock))) + ")"); })
     .concat(shownCurses(p).map(id => li(curseName(id), curseBrief(id))), shownKinks(p).map(id => li(KINKS[id].name, kinkBrief(id)))).join("");
   $("sheet").innerHTML = pcSec("status", US.statusH, `<div class="pcname">${esc(nameNote() || US.you)}</div><div class="small">${esc(raceLabel(p))}</div>
-      ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
+      ${levelHtml(p)}${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}
       <div class="small"><span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}${capOf(p, "libido") !== STAT_CAP_DEFAULT ? `<small class="cap">/${capOf(p, "libido")}</small>` : ""}</b></span> &nbsp; ${US.coin}: <b>${Math.round(p.coin)}</b></div>${statsHtml(p)}`) +
     pcSec("form", US.formH, `<div class="small">${esc(bodyFormLine(p))}</div>${dbgView() ? `<div style="margin:4px 0">${tags.map(t => `<span class="tag-pill${t === "corrupt" ? " corr" : ""}">${t}</span>`).join("")}</div>` : ""}`) +
     (aff ? pcSec("afflictions", US.effectsH, aff) : "") + (devMode() ? tfProgressHtml(p, d) : "") +

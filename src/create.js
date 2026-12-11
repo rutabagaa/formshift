@@ -33,7 +33,7 @@ function characterFromOpts(opts) {   // the starting body for a new run (creatio
   const bg = CREATE.background[o.background], origin = ORIGINS[o.origin] ? o.origin : "human", spec = createSpec(o);
   const c = makeCreature({ form: "human", sex: createSexOf(o).base, origin, orient: ORIENTATIONS[o.orient] ? o.orient : "both",
     name: createName(o), pro: PRONOUNS[o.pro] ? o.pro : null, build: BUILD_PRESETS[o.torso] ? o.torso : (ORIGINS[origin] || {}).build, height: createHeightCm(o),
-    frame: spec.frame, organs: spec.organs, hpFrac: 1, mental: 70, coin: 20 + ((bg && bg.coin) || 0) });
+    frame: spec.frame, organs: spec.organs, hpFrac: 1, coin: 20 + ((bg && bg.coin) || 0) });
   if (o.skin && CREATE_SKINS.indexOf(o.skin) >= 0 && (ORIGINS[origin] || {}).covering !== "orc") c.colors = Object.assign({}, c.colors || {}, { skin: o.skin });
   if (bg && bg.stats) Object.keys(bg.stats).forEach(s => { c.stats[s] = Math.max(0, (c.stats[s] || 0) + bg.stats[s]); });
   return c;

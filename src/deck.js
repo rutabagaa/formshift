@@ -23,7 +23,18 @@ function poolEntries() {
 const entryOk = (e, c) => !!CARDS[e.card] && checkCond(e.need, c);
 const entryByKey = k => poolEntries().find(e => e.key === k);
 const newUid = () => "k" + Math.random().toString(36).slice(2, 9);
-const mkInst = (id, src, extra) => Object.assign({ u: newUid(), id, src: src || "Baseline" }, extra || {});
+const mkInst = (id, src, extra) => { const i = Object.assign({ u: newUid(), id, src: src || "Baseline" }, extra || {}); i.o = i.o || originOf(i); return i; };
+// Every deck card records where it came from (inst.o), so later swaps, drains and cleanses can move it right: "body" (the body's own and form cards),
+// "mind" (learned), "taint" (corruption, lust and bimbo cards), "item" (gear), "status" (curse and unwanted cards). docs/COMBAT.md.
+function originOf(inst) {
+  const C = CARDS[inst.id] || {}, m = inst.mut || "";
+  if (inst.item) return "item"; if (inst.src === "Learned") return "mind";
+  if (m.startsWith("curse:") || C.junk || C.core === "Status") return "status";
+  if (inst.from && !inst.form) { const k = m.split(":");
+    if (k[0] === "pool" && POOLS[k[1]] && !POOLS[k[1]].form) return "taint";
+    if (k[0] === "rule" && /corrGte/.test(JSON.stringify((DECK_RULES[+k[1]] || {}).cond || {}))) return "taint"; }
+  return "body";
+}
 const deckIds = c => (c.deck || []).map(i => i.id);
 const gearOf = (c, u) => (c.gear || []).find(g => g.u === u);
 // ---- protected / locked: both last only while their source holds
@@ -59,9 +70,9 @@ function mutateInst(c, inst, toId, e) {
   if (!inst.from) inst.from = inst.id;
   inst.id = toId; inst.mut = e ? e.key : null; inst.form = e ? e.form : null;
   if (inst.from === inst.id) { delete inst.from; delete inst.mut; delete inst.form; }
-  return true;
+  inst.o = originOf(inst); return true;
 }
-function revertInst(inst) { if (!inst.from) return false; inst.id = inst.from; delete inst.from; delete inst.mut; delete inst.form; return true; }
+function revertInst(inst) { if (!inst.from) return false; inst.id = inst.from; delete inst.from; delete inst.mut; delete inst.form; inst.o = originOf(inst); return true; }
 // One trigger: every mutable deck card rolls `chance`; a hit turns it into a card from `entries` (a hand-written `becomes` for that card wins when its pool applies).
 // why: the cause, shown before the "X becomes Y" lines (c.deckWhy, read by noteDeckChanges / syncDeck).
 function deckRoll(c, chance, entries, why) {
@@ -153,7 +164,7 @@ function deckFrom(c, enemyId, n) {
 function learnCard(c, id) {
   if (!CARDS[id] || c.deck.some(i => i.id === id && i.src === "Learned")) return false;
   const inst = slotFor(c, id); if (!inst) return false;
-  Object.assign(inst, { id, src: "Learned" }); delete inst.from; delete inst.mut; delete inst.form; return true;
+  Object.assign(inst, { id, src: "Learned", o: "mind" }); delete inst.from; delete inst.mut; delete inst.form; return true;
 }
 // ---- cleansing (the healer's per-card option)
 const cleansable = c => (c.deck || []).filter(i => i.from && !(i.mut || "").startsWith("curse:"));

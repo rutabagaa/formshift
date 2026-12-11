@@ -59,8 +59,8 @@ function kinksHtml(p) {
   const ks = shownKinks(p);
   return ks.length ? `<h3 style="margin-top:12px">${US.kinks}</h3>` + ks.map(id => `<div class="small curse" title="${esc(dbgView() ? KINKS[id].text : kinkBrief(id))}"><b>${esc(KINKS[id].name)}</b>: ${esc(kinkBrief(id))}</div>`).join("") : "";
 }
-// level and XP (they belong to the body)
-const levelHtml = c => `<div class="xpthin" aria-hidden="true"><span style="width:${clamp(Math.round(100 * (c.xp || 0) / xpNeed(c.level || 1)), 0, 100)}%"></span></div>`;   // thin, unlabelled
+// level and XP (they belong to the mind); a waiting level pick shows a button that opens the choice
+const levelHtml = c => `<div class="xpthin" aria-hidden="true"><span style="width:${clamp(Math.round(100 * (c.xp || 0) / xpNeed(c.level || 1)), 0, 100)}%"></span></div>` + (c === state.player && c.levelPending > 0 && state.mode === "explore" ? `<button class="lvpick" onclick="FS.openLevelUp()">${esc(US.levelPickBtn(c.levelPending))}</button>` : "");   // thin, unlabelled
 function whereHtml() {
   if (state.voyage) return `<b>${US.atSea}</b><br>${esc(prose(SEA.desc))}`;
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
@@ -76,7 +76,7 @@ function renderSheet() {
   const where = whereHtml();
   $("sheet").innerHTML = `<h3>${esc(nameNote() || US.you)} <span class="small">the ${esc(raceLabel(p))}</span></h3>
     <div class="small" id="clockTxt">${esc(timeText())}</div>
-    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}${bar(US.mental, p.mental, 100, "f-mental")}
+    ${bar(US.hp, p.hp, d.maxHp, "f-hp")}${bar(US.lust, p.lust, maxLust(p), "f-lust")}${bar(lore("{{Corruption|" + US.corruption + "}}"), p.corruption, 100, "f-corr")}
     ${levelHtml(p)}
     <div class="small">${US.coin}: <b>${p.coin}</b>${state.debt ? ` (${US.debtNow(state.debt)})` : ""} &nbsp; <span title="${US.libidoTip(Math.max(1, Math.round(p.libido * LIB_HOURLY)))}">${US.libido}: <b>${Math.round(p.libido)}${capOf(p, "libido") !== STAT_CAP_DEFAULT ? `<small class="cap">/${capOf(p, "libido")}</small>` : ""}</b></span> &nbsp; ${US.body}: ${d.bodyType} &nbsp; ${US.pronouns}: ${esc(proLabel(p.pro))} &nbsp; ${US.orientLbl}: ${esc(ORIENTATIONS[p.orient] || p.orient)}</div>
     ${statsHtml(p)}
@@ -136,7 +136,7 @@ function cardFace(id, F, i) {   // the card's inner HTML (also used for the diss
   const c = CARDS[id], type = cardType(id), cd = F ? cdLeft(F, id) : 0;
   const tx = corr(lore(esc(c.text))).replace(/\b(Exhaust|Unplayable|Clear your head|Ignores block|Cooldown \d+|Wound up a turn ahead)\b/g, '<span class="kw">$1</span>');
   const kf = c.kink ? cardFlavor(id) : "";
-  return `<div class="nm${id.length > 13 ? " xlong" : id.length > 9 ? " long" : ""}"><span>${esc(id)}</span></div><div class="band">${TYPE_LABEL[type]}${cd ? " · " + US.ready(cd) : ""}</div><div class="art"><div class="cost">${i == null ? (c.cd || "") : i + 1}</div>${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
+  return `<div class="nm${id.length > 13 ? " xlong" : id.length > 9 ? " long" : ""}"><span>${esc(id)}</span></div><div class="band">${esc(c.core || TYPE_LABEL[type])}${cd ? " · " + US.ready(cd) : ""}</div><div class="art"><div class="cost">${i == null ? (c.cd || "") : i + 1}</div>${TYPE_GLYPH[type]}</div><div class="tx">${tx}${kf ? `<div class="kf">${esc(kf)}</div>` : ""}</div><div class="src">${corr(esc(cardSource(id)))}</div>`;
 }
 function cardEl(id, i, cb) {
   const c = CARDS[id], type = cardType(id), sexual = isSexual(id), comp = isCompelled(id), cd = cdLeft(cb.me, id);
@@ -157,7 +157,7 @@ function tipHtml(el) {
   if (el.hasAttribute("data-lore")) { const id = LORE_IDS[+el.getAttribute("data-lore")]; return id ? `<b>${esc(id)}</b><div>${fmt(LORE[id].text)}</div>` : ""; }
   const k = el.getAttribute("data-tip") || "", i = k.indexOf(":"), kind = k.slice(0, i), id = k.slice(i + 1), x = el.getAttribute("data-tipx");
   if (kind === "card" && CARDS[id]) { const c = CARDS[id], T = cardTip(id), kf = c.kink ? cardFlavor(id) : "";
-    return `<b>${esc(id)}</b> <span class="small">${esc(TYPE_LABEL[cardType(id)])}${c.cd ? " · " + esc(US.cdTag(c.cd)) : ""}</span><div>${fmt(c.text)}</div>${kf ? `<div class="small"><i>${esc(kf)}</i></div>` : ""}${x ? `<div class="small">${esc(x)}</div>` : ""}
+    return `<b>${esc(id)}</b> <span class="small">${esc(c.core || TYPE_LABEL[cardType(id)])}${c.cd ? " · " + esc(US.cdTag(c.cd)) : ""}</span><div>${fmt(c.text)}</div>${kf ? `<div class="small"><i>${esc(kf)}</i></div>` : ""}${x ? `<div class="small">${esc(x)}</div>` : ""}
       ${tagsHtml(T.tags)}${T.stat.length ? `<div class="tipstat"><b>${US.tipStats}</b>${T.stat.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<div class="small">${US.tipFrom}: ${corr(esc(cardSource(id)))}</div>`; }
   if (kind === "curse" && CURSES[id]) return dbgView() ? `<b>${esc(curseName(id))}</b><div>${fmt(CURSES[id].text)}</div>${tagsHtml((CURSES[id].tags || []).map(t => ({ t, text: TAGS[t].text })))}` : `<b>${esc(curseName(id))}</b><div>${esc(curseBrief(id))}</div>`;
   if (kind === "text") return fmt(id);
@@ -266,12 +266,12 @@ function renderCombat() {
     : bar(US.foeLustBar, e.lust, e.lustMax, "f-lust") + (!dbgView() ? "" : `<div class="small">${L.resist >= 0.5 ? US.resistsLust : L.resist < 0 ? US.weakToLust : US.normalLust}${L.likes.length ? ` · ${US.likes}: ` + L.likes.join(", ") : ""}${L.dislikes.length ? ` · ${US.dislikes}: ` + L.dislikes.join(", ") : ""}. ${esc(L.note)}</div>`);
   const att = attractedTo(state.player, cb.body), orientInfo = att === null || !dbgView() ? "" : `<div class="small">${att ? US.attracted((1 + ORIENT_MULT).toFixed(1)) : US.notAttracted((1 - ORIENT_MULT).toFixed(1))}</div>`;
   const pl = e.plan, big = pl && (pl.windup || pl.fire);
-  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${deckHasMental(me) || e.mental < e.mentalStart ? bar(US.foeMentalBar, e.mental, e.mentalStart, "f-mental") : ""}${orientInfo}${iconsHtml(statusIcons(e))}<div class="intent${big ? " big" : ""}">${US.next}: ${esc(planText(e))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
+  $("combatPanel").innerHTML = `<h3>${esc(e.name)}${e.block ? " &nbsp;" + US.guard(e.block) : ""}</h3>${bar(US.hp, e.hp, e.maxHp, "f-hp")}${lustInfo}${orientInfo}${iconsHtml(statusIcons(e))}<div class="intent${big ? " big" : ""}">${US.next}: ${esc(planText(e))}</div><button id="btnLookFoe" style="margin-top:6px">${esc(US.lookAt(def.name))}</button>`;
   $("btnLookFoe").onclick = () => showFoeLook(cb.enemyId, cb.body);
   const lines = (cb.log || []).slice(-40), CL = $("combatLog"), top = CL.scrollTop;
   CL.innerHTML = `<h3>${US.combatLog}</h3>` + lines.map(m => `<p class="${/^You play /.test(m) ? "me" : ""}">${fmt(m)}</p>`).join("");
   keepOrSnap(CL, (cb.log || []).length + "|" + (lines[lines.length - 1] || ""), top);
-  $("energyOrb").textContent = Math.round(me.mental); $("orbLbl").textContent = US.mentalLbl + (me.mental < me.mentalStart ? " /" + me.mentalStart : ""); $("blockTxt").textContent = US.block + " " + me.block;
+  { const dr = (me.fightStats || {}).will || 0; $("energyOrb").textContent = willOf(state.player); $("orbLbl").textContent = US.mentalLbl + (dr < 0 ? " " + dr : ""); } $("blockTxt").textContent = US.block + " " + me.block;
   $("energy").title = US.mentalTip;
   const ts = takeoverStats(cb), lvl = cb.takeLevel || 0;
   $("tkMeter").innerHTML = `${US.takeover} <b>${lvl}/${TAKEOVER_MAX}</b> &middot; ${US.takeoverSwapped(ts.swapped, ts.total)}<div class="pips">${Array.from({ length: TAKEOVER_MAX }, (_, i) => `<i class="${i < lvl ? "on" : ""}"></i>`).join("")}</div>${iconsHtml(statusIcons(me))}`;
@@ -533,7 +533,7 @@ function debugHtml() {
     <button data-dbg="launcher" style="margin:4px 0">Open dev launcher</button>
     <div class="small">Shift form:</div>${Object.keys(FORMS).map(f => `<button data-dbg="form:${f}">${f}</button>`).join(" ")}
     <div class="small" style="margin-top:6px">Stats / items:</div>
-    <button data-dbg="lust:+20">Lust +20</button> <button data-dbg="corr:+20">Corr +20</button> <button data-dbg="mental:-20">Mental -20</button> <button data-dbg="coin:+50">+50 coin</button> <button data-dbg="stats:+10">All stats +10</button>
+    <button data-dbg="lust:+20">Lust +20</button> <button data-dbg="corr:+20">Corr +20</button> <button data-dbg="mental:-20">Will strain +5</button> <button data-dbg="coin:+50">+50 coin</button> <button data-dbg="stats:+10">All stats +10</button>
     <div class="small" style="margin-top:6px">Fight:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="fight:${f}">${f}</button>`).join(" ")}
     <div class="small" style="margin-top:6px">Force an ambush here:</div>${Object.keys(ENEMIES).map(f => `<button data-dbg="ambush:${f}">${f}</button>`).join(" ")}</div>`;
 }
@@ -544,7 +544,7 @@ function wireDebug() {
     if (k === "form") devForm(v);
     else if (k === "lust") p.lust = clamp(p.lust + 20, 0, 99);
     else if (k === "corr") { p.corruption = clamp(p.corruption + 20, 0, 99); }
-    else if (k === "mental") p.mental = clamp(p.mental - 20, 1, 100);
+    else if (k === "mental") addStrain(5);
     else if (k === "coin") p.coin += 50;
     else if (k === "stats") STATS.forEach(s => { p.stats[s] = Math.max(0, p.stats[s] + 10); });
     else if (k === "fight") { if (state.mode !== "combat") startCombat(v); }
@@ -558,7 +558,7 @@ if (typeof window !== "undefined") {
   Object.defineProperties(FS, Object.getOwnPropertyDescriptors({ get state() { return state; }, get settings() { return settings; }, set settings(v) { settings = v; }, newGame, startCombat, playCard, endTurn, surrender, chooseScene, sceneChoices, doHunt, curHand, drawHand, pickEvent, fightAmbush, escapeAmbush, rest, goArea, areaOptions, serviceActions, doService, seaOptions, sail, moveTo, islandLock, islandNotes, eventBadges, eventEligible, inAmbush, showLook, devMode, boardShip, disembark, shipSleep, finishVoyage, foeLook, makeFoeBody, kinkLine, cardFlavor, kinkShare, addKink, removeKink, addLibido, doSwap, doSwapBack, artOf, makeAmbushBody, showFoeLook, randomKink,
     advance, dayNow, hourNow, todNow, todOf, timeText, dateText, statOf, addStat, checkChance, rollCheck, attractedTo, orientMult, recordLines, recordOverwritten, setCurrentRecord, checkOverwrite, makeCreature,
     runScene, applyFx, describeBody, prose, derive, getMods, deckIds, deriveDeck, deckRoll, deckBreak, deckSync, addGear, equipGear, unequipGear, setGearSkill, setProtect, cleanseCard, poolEntries, handSize, transformToward, transformPart, setPart, swapBodies, makeCreature, raceLabel, gainCorruption, addLust, addMental,
-    useItem, itemUsable, noteDeckChanges, statusIcons, cardTags, cardTip, statBonus, mentalOf, leaveLock, slotLocked, lore, tipHtml, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, femOf, femWord, swellTick, swellReset, presentedPro, flee, canFlee, relieveWhy,
+    useItem, itemUsable, noteDeckChanges, statusIcons, cardTags, cardTip, statBonus, willOf, openLevelUp, levelPick, levelDrain, leaveLock, slotLocked, lore, tipHtml, startTalk, chooseTalk, talkChoices, endTalk, npcRec, npcPro, stageOf, npcWhere, npcsHere, meetNpc, speechRule, playerLine, goArea, areaOptions, lookAround, serviceActions, curThief, thiefFor, curScope, cockArea, fitState, prejudiceOf, nextScene, presentationOf, femOf, femWord, swellTick, swellReset, presentedPro, flee, canFlee, relieveWhy,
     saveGame, loadGame, migrate, updateTakeover, revertTakeover, takeoverLevel, takeoverStats, girthOf, ballOf, flareOf, bandOf, waistOf, hipsOf, bustOf, corr, fmt, doRelieve, relieveText, growBody, measurements, heightText, weightLb, cardType, cardSource, TYPE_LABEL, TYPE_GLYPH, genderOf, runGoal, goalOf, organFx, cocksOf, cockOf, pussyOf, ballsOf, rowsOf, buildOf, partOf, growValue, bodyWords,  checkEnds, checkCond, planText, enemyLustMult, isSexual, rand, render: typeof document !== "undefined" ? render : null,
     DATA: { POOLS, TAGS, LORE, LORE_AKA, BASE_SPARE, SPECIES_LABEL, TF_PRIORITY, START_ISLAND, KINKS, SHIP, SEA, TRAVEL, MAX_KINKS, KINK_REMOVE_COST, LIBIDO_BASE, LIB_HOURLY, LIB_SCENE_DIV, CURSES, ISLANDS, EVENTS, NOTES, ORIGINS, STATS, STAT_NAMES, ORIENTATIONS, SEA_HOURS, RARITY_W, RARITY_LABEL, EVENT_HAND_SIZE, REST_HOURS, OVERWRITE_CORR, ORIENT_MULT, START_HOUR, GAME_VERSION, TAKEOVER_LOSS, TAKEOVER_STEP, TAKEOVER_MAX, GENITAL_SHAPE, BUILD_RULES, BUILD_PRESETS, RELIEVE, ENDOW_BASE, ENDOW_FLOORS, CUPS, COMBAT_MENTAL_FLOOR, ATTUNE_PARTS, TF_CURSES, TF_PRESSURE_THRESHOLD, MAX_CURSES, CARDS, PARTS, FORMS, ENEMIES, SCENES, DECK_RULES, BASE_DECK, BAD_ENDS, ITEMS, SAVE_VERSION, SAVE_KEY }, addCurse, removeCurse, applyPressure, checkTfThresholds, addLustFn: addLust, applyCardFn: applyCard, endTurnFn: endTurn, playCardFn: playCard }));
   window.FS = FS;

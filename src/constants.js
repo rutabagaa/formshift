@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 42;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 43;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -76,7 +76,9 @@ const HOLES = { vag: { name: "pussy", key: "stretchV" }, ass: { name: "rear", ke
 const UNIT_NOTE = "settings.units: imperial (default) or metric; only the character sheet shows numbers";
 // Levels (placeholder, gentle): XP to the next level is XP_BASE + XP_STEP per level above 1. Each level: +LEVEL_HP max HP and +1 to the next stat in LEVEL_STATS.
 const XP_BASE = 30, XP_STEP = 15, LEVEL_MAX = 20, LEVEL_HP = 4;
-const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"], LEVEL_STAT_GAIN = 5;   // +5 (one old point) to the next stat per level
+const LEVEL_STATS = ["might", "will", "grace", "wit", "charm", "luck"], LEVEL_STAT_GAIN = 5;   // the order NPC level-ups (and old saves' automatic gains) walk; LEVEL_STAT_GAIN: one old automatic gain
+// Level picks (PROVISIONAL numbers): each level-up is a choice, one big boost to one stat or a smaller boost to two. Picks live on the mind (c.levelPicks, newest last); levelDrain removes the newest.
+const LEVEL_PICK_BIG = 10, LEVEL_PICK_SPREAD = 5;
 const XP_WIN = 6, XP_PER_FOE_LEVEL = 4;   // a won fight (beaten, overcome or broken): XP_WIN + XP_PER_FOE_LEVEL x the foe's level
 const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with someone
 // Token XP for firsts (exploration, investigation, being nosy), each paid once per key for the whole run via gainXpOnce. Small on purpose.
@@ -257,10 +259,11 @@ const DECK_RULES = [   // body-state signature cards (generic part cards, specie
 // Hand size from Wit: 3 + Wit/HAND_WIT_DIV (18), then mods.handSize. Mental under 15: one fewer. Wit under HAND_WIT_LOW (9): one fewer. Held to 1..5.
 const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 1, HAND_MAX = 5, HAND_WIT_LOW = 9;
 const DRAIN_STATUS_HOURS = 8;   // a lingering cap cut after a loss lasts this many hours unless rest or a tonic clears it
-// Mental is the third track (no separate bar): only some cards erode it (the Mental tag: hypnosis, the fennec, herd conditioning, some demons).
-// In a fight the loss is temporary (it comes back when the fight ends), but hitting 0 loses the fight and costs MENTAL_BREAK_COST for real.
-// A foe's Mental is its def.mental. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (see the tag table, content/tags.js).
-const MENTAL_BREAK_COST = 5;
+// Mental merged into Will (v0.26). In a fight a "mental" effect drains the target's Will for the fight (n x WILL_ERODE, at least 1; fight drains clear afterwards);
+// a fighter whose Will was eroded and sits at WILL_BREAK or lower loses (cause "mental"). Out of a fight, "mental" fx move c.strain (Will lost until restored: n x MENTAL_TO_WILL).
+// Will 0 out of a fight is the Hollow bad end. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (the tag table, content/tags/). Numbers PROVISIONAL.
+const WILL_ERODE = 0.5, WILL_BREAK = 3, MENTAL_TO_WILL = 0.25, WILL_LOSS_STRAIN = 1.25, WILL_LOW = 4;   // WILL_LOW: under it, one card fewer in hand and compulsions bite (was Mental under 15)
+const CORE_TAGS = ["Physical", "Magical", "Item", "Trick", "Strategy", "Status"];   // every card has exactly one core (shown on its face); its tags are sub-tags (hover). docs/COMBAT.md
 const STAT_CARD_DIV = 20;   // +1 per 20 points of the card's stat (old: per 4 on the 1-10 scale)
 const PASS_BLOCK = 3;          // passing your turn (no card) braces you for this much block
 const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a full-blooded foe is not 7 stronger)
@@ -281,7 +284,6 @@ const TF_CURSES = [
 const LUST_PER_TURN_CAP = 24;  // incoming lust per foe card
 const TAKEOVER_STEP = 15;           // Lust per takeover level (levels 0-6; level 6 = lust 90+)
 const TAKEOVER_MAX = 6;
-const COMBAT_MENTAL_FLOOR = 10;   // a Mental defeat costs some Mental, but never below this (no Hollow end straight out of a fight)
 
 
 // ---------------------------------------------------------------- KINKS (v0.7)

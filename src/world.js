@@ -362,7 +362,7 @@ function doRelieve() {
   p.lust = Math.max(0, before - drop);
   addMental(2);
   state.turnCount++; advance(1); state.hand = null;
-  log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Mental +2.*`);
+  log(`*Lust ${Math.round(before)} → ${Math.round(p.lust)}. Will steadies.*`);
   onClimax(p, "relief");
   if (p.corruption !== corr) throw new Error("relieve must never change corruption");
   return true;

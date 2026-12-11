@@ -141,6 +141,8 @@ function applyFx(list, src) {
         gainCorruption(f.n, "choice"); break;
       case "cleanse": cleanse(f.n); break;
       case "mental": addMental(f.n); break;
+      case "levelPick": levelPick(p, f.s); break;
+      case "levelDrain": levelDrain(p, f.n || 1); break;
       case "lust": if (f.npc) { npcChange(npcOf(f.npc), "lust", f.n); break; }   // npc: true (the scene's NPC) or an id: that NPC's lust track
         addLust(p, f.n > 0 && f.lib ? Math.round(f.n + p.libido / LIB_SCENE_DIV) : f.n); if (f.n <= -CLIMAX_SCENE_DROP && src !== "curse") onClimax(p, "scene"); break;   // lib:true = CoC "base + lib/10"; a big drop is a climax
       case "affection": npcChange(npcOf(f.npc), "affection", f.n); break;

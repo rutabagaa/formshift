@@ -261,7 +261,7 @@ function describeBody(c) {
   const mood = [];
   if (c.lust >= 60) mood.push("You are flushed and acutely aware of every brush of air on your skin.");
   if (c.corruption >= 40) mood.push("{c}There is a heat under you that was never there before, patient and pleased with itself.{/c}");
-  if (c.mental < 30) mood.push("Your thoughts keep slipping away from you, like soap in a bath.");
+  if (statOf(c, "will") < WILL_LOW * 2) mood.push("Your thoughts keep slipping away from you, like soap in a bath.");
   if (mood.length) paras.push(mood.join(" "));
   return paras;
 }

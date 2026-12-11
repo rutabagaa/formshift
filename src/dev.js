@@ -60,8 +60,9 @@ function devPart(slot, id) {
   if (slot === "cock" || slot === "pussy") { id = devFind(ORGANS[slot], id, slot + " type", P => P.name); organFx(p, { k: "organ", op: "type", what: slot, which: "all", type: id }); return; }   // "cock:otter": every cock to that type
   id = devFind(PARTS[slot], id, "part of " + slot, P => P.name); transformPart(p, slot, id);
 }
+// DEV_SETTERS.mental takes the old Mental scale (70 = no Will strain)
 const DEV_SETTERS = { lust: (p, v) => { p.lust = clamp(v, 0, maxLust(p)); }, libido: (p, v) => { p.libido = clamp(v, 0, capOf(p, "libido")); }, corr: (p, v) => { p.corruption = clamp(v, 0, 100); }, corruption: (p, v) => { p.corruption = clamp(v, 0, 100); },
-  mental: (p, v) => { p.mental = clamp(v, 1, 100); }, coin: (p, v) => { p.coin = Math.max(0, v); }, hp: (p, v) => { p.hp = clamp(v, 1, derive(p).maxHp); } };
+  mental: (p, v) => { p.strain = Math.max(0, (70 - clamp(v, 1, 100)) * MENTAL_TO_WILL); }, coin: (p, v) => { p.coin = Math.max(0, v); }, hp: (p, v) => { p.hp = clamp(v, 1, derive(p).maxHp); } };
 function devSet(map) {
   const p = state.player;
   Object.keys(map).forEach(k => {
@@ -170,7 +171,7 @@ function devLauncher() {
     <fieldset><legend>FIGHT</legend><select id="dv_enemy">${opts(Object.keys(ENEMIES).map(e => [e, `${ENEMIES[e].name} (${e})`]))}</select> <button data-dv="fight">Fight</button> <button data-dv="ambush">Ambush hand</button> <button data-dv="lookenemy">Look at foe</button></fieldset>
     <fieldset><legend>TRANSFORM</legend><select id="dv_form">${opts(Object.keys(FORMS).map(f => [f, FORMS[f].name]))}</select> <button data-dv="form">Whole body</button><br>
       <select id="dv_slot">${opts(VISIBLE.concat(["torso", "cock", "pussy"]).map(s => [s, s]))}</select> <select id="dv_part"></select> <button data-dv="part">Apply part</button></fieldset>
-    <fieldset><legend>NUMBERS</legend>${field("lust", "Lust", Math.round(p.lust), 0, 100)}${field("libido", "Libido", Math.round(p.libido), 0, 100)}${field("corr", "Corruption", Math.round(p.corruption), 0, 100)}${field("mental", "Mental", Math.round(p.mental), 1, 100)}${field("hp", "HP", Math.round(p.hp), 1, 999)}${field("coin", "Coin", p.coin, 0, 99999)}<br>
+    <fieldset><legend>NUMBERS</legend>${field("lust", "Lust", Math.round(p.lust), 0, 100)}${field("libido", "Libido", Math.round(p.libido), 0, 100)}${field("corr", "Corruption", Math.round(p.corruption), 0, 100)}${field("mental", "Mental", Math.round(70 - (p.strain || 0) / MENTAL_TO_WILL), 1, 100)}${field("hp", "HP", Math.round(p.hp), 1, 999)}${field("coin", "Coin", p.coin, 0, 99999)}<br>
       ${STATS.map(s => field("st_" + s, STAT_NAMES[s], p.stats[s], 0, 200)).join("")}<br>${field("day", "Day", dayNow(), 1, 999)}${field("hour", "Hour", hourNow(), 0, 23)} <button data-dv="set">Apply numbers</button> <button data-dv="adv6">+6h</button> <button data-dv="adv1">+1h</button></fieldset>
     <fieldset><legend>KINKS</legend>${Object.keys(KINKS).map(k => `<label class="dvc"><input type="checkbox" data-dvk="${k}"${p.kinks.includes(k) ? " checked" : ""}> ${esc(KINKS[k].name)}</label>`).join("")}</fieldset>
     <fieldset><legend>CURSES</legend>${Object.keys(CURSES).map(c => `<label class="dvc"><input type="checkbox" data-dvc="${esc(c)}"${p.curses.includes(c) ? " checked" : ""}> ${esc(c)}</label>`).join("")}</fieldset>

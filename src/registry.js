@@ -40,7 +40,7 @@ FS.pool = (id, def) => reg("pool", POOLS, id, Object.assign({ cards: [] }, def))
 // An item with `equip` is gear: each copy is its own instance. equip.pool / equip.skill: the cards it can give (one at a time) and the default; equip.protect: a charm.
 FS.item = (id, def) => {
   reg("item", ITEMS, id, def);
-  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, replaces: def.card.replaces, tags: def.card.tags, cd: def.card.cd, exhaust: true, fx: def.card.fx, text: def.card.text + " Uses up the item." }); }
+  if (def.card) { def.cardId = def.name; reg("card", CARDS, def.cardId, { item: id, core: def.card.core || "Item", replaces: def.card.replaces, tags: def.card.tags, cd: def.card.cd, exhaust: true, fx: def.card.fx, text: def.card.text + " Uses up the item." }); }
   return def;
 };
 FS.enemy = (id, def) => reg("enemy", ENEMIES, id, def);
@@ -134,7 +134,7 @@ FS.trait = (id, def) => reg("trait", TRAITS, id, def);   // body traits (content
 FS.event = (id, def) => { reg("event", EVENTS, id, def); reg("scene", SCENES, "ev_" + id, def); return def; };   // events are scenes too
 FS.kink = (id, def) => {   // a kink also makes its blocked "Fantasize" / "Fixate" card
   reg("kink", KINKS, id, def);
-  reg("card", CARDS, def.card, { takeover: true, kink: id, level: 1, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: KINK_CARD_LUST }],
+  reg("card", CARDS, def.card, { core: "Status", takeover: true, kink: id, level: 1, unplayable: true, fx: [], trig: [{ when: "handEnd", k: "selfLust", n: KINK_CARD_LUST }],
     text: `Unplayable. At end of turn, if in hand: Gain ${KINK_CARD_LUST} lust.` });
   return def;
 };

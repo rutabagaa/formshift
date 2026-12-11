@@ -162,8 +162,8 @@ function derive(c) {
   const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
   return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus + LEVEL_HP * ((c.level || 1) - 1), bodyType: pl };
 }
-// Mental as a fight sees it: the working copy while a fight is on (the erosion is temporary), else the creature's own.
-function mentalOf(c) { const cb = state && state.combat; if (cb && cb.me && c === state.player) return cb.me.mental; if (cb && cb.enemy && c === cb.body) return cb.enemy.mental; return c.mental; }
+// Will as conds, hand size and compulsion see it (Mental merged into Will): statOf already counts fight drains and out-of-fight strain.
+const willOf = c => statOf(c, "will");
 function hasTag(c, t) {
   if (t === "byLust") return state && state.lastEnd === "lust";
   if (t === "byHp") return state && state.lastEnd === "hp";
@@ -204,8 +204,8 @@ function checkCond(k, c) {
   if (k.tagAny && !arr(k.tagAny).some(t => hasTag(c, t))) return false;
   if (k.corrGte != null && c.corruption < k.corrGte) return false;
   if (k.corrLt != null && c.corruption >= k.corrLt) return false;
-  if (k.mentalGte != null && mentalOf(c) < k.mentalGte) return false;
-  if (k.mentalLt != null && mentalOf(c) >= k.mentalLt) return false;
+  if (k.willGte != null && willOf(c) < k.willGte) return false;
+  if (k.willLt != null && willOf(c) >= k.willLt) return false;
   if (k.lustGte != null && c.lust < k.lustGte) return false;
   if (k.part && partOf(c, k.part[0]) !== k.part[1]) return false;   // { part: [slot, id] }
   if (k.notPart && partOf(c, k.notPart[0]) === k.notPart[1]) return false;

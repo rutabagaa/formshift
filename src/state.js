@@ -5,7 +5,7 @@
 let state = null;
 let settings = { adultOk: false, hideExplicit: false, noTheft: false, noBadEnds: false, dev: false, theme: "pc98", proseFont: "pixel", units: "imperial", collapsed: {} };   // theme: "pc98" | "classic" (src/ui_pc98.js)
 const VISIBLE = ["head", "covering", "arms", "lowerBody", "tail", "wings", "horns"];
-const SWAP_KEYS = ["colors", "parts", "body", "organs", "capMods", "race", "goalOnce", "foeVariant", "height", "pro", "label", "hp", "lust", "corruption", "mental", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "level", "xp", "lvStats", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat", "preg"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
+const SWAP_KEYS = ["colors", "parts", "body", "organs", "capMods", "race", "goalOnce", "foeVariant", "height", "pro", "label", "hp", "lust", "corruption", "coin", "items", "curses", "libido", "variant", "hex", "moves", "learned", "deck", "gear", "deckGiven", "caps", "felt", "bounty", "wantedAs", "traits", "sigPool", "bredUntil", "bodyName", "bodyStats", "reliefLockUntil", "heat", "preg"];   // traits: body traits (stank); bodyName: the name this body is known by (a convict's), for posters   // Libido goes with the body; kinks only if the swap says so (opts.kinks)
 const CORR_SOURCES = ["choice", "loss", "swap"];   // the ONLY ways Corruption can rise
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -288,6 +288,20 @@ const MIGRATIONS = [
       if (f.found_jungle) f.core_upgrade_1 = true;   // the jungle is range 1: a save that already knew it keeps the way
       if (f.scalefall_open) f.hull_reinforced = true;   // Scalefall needs a reinforced hull: a save that already knew the way has one
       return s; } },
+  { from: 42, note: "v0.26: Mental merged into Will (c.mental becomes c.strain, Will lost: (70 - Mental) x MENTAL_TO_WILL); level gains become mind-side picks (c.levelPicks) that no longer swap with the body; deck cards record an origin (inst.o); a fight in progress is dropped",
+    run(s) {
+      saveBodies(s).forEach(c => {
+        if (c === s.player) c.strain = Math.max(0, Math.round((70 - (c.mental == null ? 70 : c.mental)) * MENTAL_TO_WILL * 100) / 100);
+        delete c.mental;
+        const left = Object.assign({}, c.lvStats || {}), picks = [];   // the old automatic gains, in the order they came (one LEVEL_STATS step per level), as picks
+        for (let lv = 2; lv <= (c.level || 1); lv++) { const st = LEVEL_STATS[(lv - 2) % LEVEL_STATS.length], n = Math.min(LEVEL_STAT_GAIN, left[st] || 0); if (n > 0) { picks.push({ [st]: n }); left[st] -= n; } }
+        Object.keys(left).forEach(st => { if (left[st] > 0) picks.push({ [st]: left[st] }); });
+        c.levelPicks = picks; c.levelPending = 0; delete c.lvStats;
+        (c.deck || []).forEach(i => { if (i && CARDS[i.id]) i.o = originOf(i); }); (c.gear || []).forEach(g => { if (g.card) g.card.o = "item"; });
+      });
+      if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
+      return s;
+    } }
 ];
 function fillWearDefaults(c) { c.curseT = c.curseT || {}; c.tickAt = c.tickAt || {}; }
 // LEGACY (migration 29 only, old-shape bodies): the v0.13 body numbers and their defaults. validate uses fixOrgans.
@@ -325,7 +339,9 @@ function validate(s) {   // defaulting loader: repair unknown part ids / missing
 function validateSave(s) {
   s.debt = Math.max(0, s.debt || 0); s.ambushAt = s.ambushAt || {}; s.found = s.found || {}; s.explored = s.explored || {}; s.rumours = s.rumours || {};
   const fixBody = c => { c.gear = Array.isArray(c.gear) ? c.gear.filter(g => ITEMS[g.id]) : []; if (!Array.isArray(c.deck) || !c.deck.length) c.deck = baselineDeck(); c.deck = c.deck.filter(i => i && CARDS[i.id]); while (c.deck.length < DECK_SIZE) c.deck.push(mkInst("Strike", "Baseline")); VISIBLE.forEach(slot => { if (!PARTS[slot][c.parts[slot]]) c.parts[slot] = defaultPart(slot); }); c.items = c.items || {}; c.kinks = (c.kinks || []).filter(id => KINKS[id]); c.libido = c.libido == null ? LIBIDO_BASE : clamp(c.libido, 0, 100); c.curses = (c.curses || []).filter(id => CURSES[id]); c.moves = (c.moves || []).filter(id => CARDS[id]); c.learned = (c.learned || []).filter(id => CARDS[id]);
-    fixOrgans(c); c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0); c.felt = c.felt || {};
+    fixOrgans(c); c.level = Math.max(1, Math.round(c.level) || 1); c.xp = Math.max(0, c.xp || 0);
+    c.levelPicks = Array.isArray(c.levelPicks) ? c.levelPicks.filter(P => P && typeof P === "object") : []; c.levelPending = Math.max(0, Math.round(c.levelPending) || 0); c.strain = Math.max(0, Number(c.strain) || 0); delete c.mental; delete c.lvStats;
+    c.deck.forEach(i => { if (!i.o) i.o = originOf(i); }); c.felt = c.felt || {};
     if (!PRONOUNS[c.pro]) c.pro = "they"; fillWearDefaults(c);
     c.stats = Object.assign({ might: STAT_BASE_DEFAULT, grace: STAT_BASE_DEFAULT, wit: STAT_BASE_DEFAULT, will: STAT_BASE_DEFAULT, charm: STAT_BASE_DEFAULT, luck: STAT_BASE_DEFAULT }, c.stats || {}); c.caps = Object.assign(CAP_KEYS.reduce((m, k) => { m[k] = STAT_CAP_DEFAULT; return m; }, {}), c.caps || {}); c.orient = ORIENTATIONS[c.orient] ? c.orient : "both"; c.origin = ORIGINS[c.origin] ? c.origin : "human"; c.name = c.name || ""; };
   s.thieves = s.thieves || {}; Object.keys(s.thieves).forEach(k => { const t = s.thieves[k]; if (!t || !t.rec || !t.rec.parts) delete s.thieves[k]; });   // a thief with no body record cannot be hunted or swapped back
@@ -344,7 +360,7 @@ function validateSave(s) {
   if (s.loc && !ISLANDS[s.loc]) s.loc = START_ISLAND; if (s.loc && !ISLANDS[s.loc].areas[s.area]) s.area = ISLANDS[s.loc].dock || Object.keys(ISLANDS[s.loc].areas)[0];
   if (!s.loc && !s.voyage && s.mode === "explore") { s.loc = START_ISLAND; s.area = ISLANDS[START_ISLAND].dock; }
   s.identity = s.identity || { orig: Object.assign({ name: s.player.name, pro: s.player.pro, orient: s.player.orient, origin: s.player.origin, sex: sexOf(s.player), date: dateText(1) }, origExtra(s.player)), byCorr: false, byTheft: false, theftAs: null, corrAs: null, eventAs: null };
-  s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.mental = clamp(s.player.mental, 0, 100); s.player.lust = clamp(s.player.lust, 0, maxLust(s.player));
+  s.player.corruption = clamp(s.player.corruption, 0, 100); s.player.lust = clamp(s.player.lust, 0, maxLust(s.player));
   return s;
 }
 // ---- save slots (localStorage): "auto" plus SAVE_SLOTS manual slots. Each slot is its own key (SLOT_PREFIX + id); SLOT_META_KEY holds the
