@@ -322,7 +322,9 @@ const MIGRATIONS = [
         i.o = originOf(i); }));
       if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
       return s;
-    } }
+    } },
+  { from: 45, note: "v0.28: draw cards reworked, near-duplicates merged (CARD_RENAME); same fix-up as v44",
+    run: s => MIGRATIONS.find(m => m.from === 44).run(s) }
 ];
 // CARD_RENAME applied to a save: every card name a body carries (deck instances, gear cards, moves, learned, own pools) and pool keys that end in a card name.
 function renameCards(s) {

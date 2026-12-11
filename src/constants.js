@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 45;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 46;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -200,17 +200,23 @@ const GEAR_SKILL_COST = 20;     // the Port Perryn gunsmith: change which card f
 // Fight-only granted cards (FS.grant, content/cards/grants.js): never stored, they end with the fight. While `cond` holds the card takes a `over` card (id or list), else a baseline
 // Strike / Guard. Re-checked after every card, so they come and go as Mental, Lust, curses and parts change. `src` is the label shown on the card. Docs: docs/COMBAT.md.
 const FIGHT_GRANTS = [];
-// TF deck steps (docs/COMBAT.md §3): each step of a TF toward a species is a deck step instead of a body step with this chance (while the body still has steps left).
+// TF deck steps (docs/COMBAT.md §8): each step of a TF toward a species is a deck step instead of a body step with this chance (while the body still has steps left).
 // A deck step swaps a card for one from that species' template pool. TF_DECK_COPIES: the most copies of one card a deck step will give.
 const TF_DECK_SHARE = 0.2, TF_DECK_COPIES = 3;
 // A species gives a few cards, not a deck: a generated foe gets TPL_FOE_CARDS template cards and the rest from its kit (its moves, repeated to fill); a TF toward a species stops adding
 // deck cards at TPL_PLAYER_MAX. A body already fully the species gets a TF_NUDGE stat nudge per TF step instead (best of that species' SPECIES_STATS), up to TF_NUDGE_MAX per species.
+// Generated foe decks: at most FOE_COPIES of one card; slots the kit and template can't fill come from a shared pool (enemy field fill, else FOE_FILL by the kit's commonest core).
+const FOE_COPIES = 3, FOE_FILL = { Physical: "brute", Trick: "flirt", Magical: "lustcast", Strategy: "quick", Status: "quick", Item: "quick" };
+// Intents: the foe's next move shows as size words, not numbers. A total at or over the first number is "big", over the second "HUGE" (words in UI_STRINGS.intent).
+const INTENT_BANDS = { dmg: [10, 18], lust: [10, 18], mental: [7, 12] };
+// Fatigue (anti-stall, "exhaustion" in the design notes): from turn FATIGUE_TURN both sides lose FATIGUE_DMG HP a turn, +FATIGUE_STEP each turn after, and FATIGUE_DRAIN of each FATIGUE_STATS stat for the fight.
+const FATIGUE_TURN = 10, FATIGUE_DMG = 2, FATIGUE_STEP = 1, FATIGUE_DRAIN = 2, FATIGUE_STATS = ["might", "grace"];
 const TPL_FOE_CARDS = 3, TPL_PLAYER_MAX = 4, TF_NUDGE = 1, TF_NUDGE_MAX = 4;
 // Renamed cards: old name -> new name. Saves are fixed by renameCards (src/state.js); add a MIGRATIONS step calling it whenever this grows. Retired cards revert to what they replaced.
 const CARD_RENAME = {
-  "Hard Strike": "Hard Hit",
+  "Hard Strike": "Haymaker",
   "Heavy Strike": "Overhead",
-  "Wild Strike": "Wild Flail",
+  "Wild Strike": "Wild Swing",
   "Reckless Strike": "Headlong",
   "Light Strike": "Jab",
   "Quick Strike": "Snap Kick",
@@ -239,13 +245,20 @@ const CARD_RENAME = {
   "Carrion Grin": "Tease",
   "River Twist": "Guard",
   "Otter Slide": "Guard",
-  "Truffle Snuff": "Tempt",
+  "Truffle Snuff": "Tease",
   "Blubber Wall": "Brace",
   "Slick Slide": "Sidestep",
   "Seal Bark": "Fine Print",
   "Haul Out": "Brace",
   "Tusk Charge": "Tusk Jab",
-  "Tusk Bellow": "Bull Bellow" };
+  "Tusk Bellow": "Roar",
+  "Hard Hit": "Haymaker",
+  "Wild Flail": "Wild Swing",
+  "Gnoll Haymaker": "Haymaker",
+  "Wink": "Tease",
+  "Tempt": "Tease",
+  "Press On": "Shield Bash",
+  "Bull Bellow": "Roar" };
 // Hand size from Wit: 3 + Wit/HAND_WIT_DIV (18), then mods.handSize. Mental under 15: one fewer. Wit under HAND_WIT_LOW (9): one fewer. Held to 1..5.
 const HAND_BASE = 3, HAND_WIT_DIV = 18, HAND_MIN = 1, HAND_MAX = 5, HAND_WIT_LOW = 9;
 const DRAIN_STATUS_HOURS = 8;   // a lingering cap cut after a loss lasts this many hours unless rest or a tonic clears it

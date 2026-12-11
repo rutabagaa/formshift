@@ -63,7 +63,7 @@ function organSet(c, f, quiet) {
 // grow what: "plump" (one of GROW_PLUMP) or a list: one of them at random (the seal witch's spell)
 const GROW_PLUMP = ["hips", "ass", "weight"];
 const growPick = what => what === "plump" ? pickOne(GROW_PLUMP) : Array.isArray(what) ? pickOne(what) : what;
-// ---- TF deck steps (docs/COMBAT.md §3): one step toward a species' template. The deck's body cards are compared with the template's weights;
+// ---- TF deck steps (docs/COMBAT.md §8): one step toward a species' template. The deck's body cards are compared with the template's weights;
 // a pool it is short of gives a card, which replaces a body card the template does not want (or holds too many of). Baseline cards go first,
 // and a card of the same core first (a swap: Strike -> Swipe); otherwise a card of another core (a shift: Strike -> a flirt). Mind, item and curse cards never move.
 function deckStepToward(c, tid) {

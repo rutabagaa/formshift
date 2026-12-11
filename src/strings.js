@@ -27,7 +27,7 @@ const UI_STRINGS = {
   draw: "draw", discard: "discard", exhaust: "exhaust", turn: "turn",
   combat: "Combat", combatHelp: "Play ONE card a turn (click it or press 1-9), or Pass. Win by HP to 0, or their lust bar full; Will erosion (hypnosis, the herd, some demons) can also break a will worn down to 3. The same can beat you. None of them changes Corruption.", combatHelp2: "As your Lust climbs, ordinary cards turn into lust cards. Big foe moves are wound up a turn ahead. Hold a card to see its tags and rules.",
   mentalBar: "Mental", foeMentalBar: "Mental (0 = they break)", mentalLbl: "will", mentalTip: "Your Will in this fight. Will erosion drains it until the fight ends; worn down to 3, you lose.", pass: "Pass", passTip: "Play no card and brace for a little block", ready: n => `ready in ${n}`, cdTag: n => `cooldown ${n}`,
-  foePass: "nothing (no card it can play)", foeWindup: (id, tx) => `winding up ${id}, lands NEXT turn (${tx})`, foeFire: id => `${id}!`,
+  foePass: "nothing (no card it can play)", foeWindup: w => `winding up ${w}, it lands NEXT turn`, foeFire: w => `${w}, NOW`,
   trackName: { hp: "HP", lust: "Lust", mental: "Will" }, stEroded: n => `Mental -${n}`, stErodedTip: "Eroded this fight. It comes back when the fight ends, unless it hits 0.", stErodedFoeTip: "Eroded this fight. At 0 their mind gives out.", stCharge: id => `Winding up ${id}`, stDazed: "Dazed", stDazedTip: "Loses the next move.", stWeak: "Blinded", stWeakTip: "The next attack deals half.",
   stExposed: t => `Exposed: ${t}`, stExposedTip: "The next hit on this lands x1.5.", stWeakSpot: t => `Weak spot: ${t}`, stWeakSpotTip: "Found with Analyze.", stOdds: n => `${n}% a lust gain makes you climax`, stOn: "on",
   stFightStat: (n, s) => `${n > 0 ? "+" : ""}${n} ${s}`, stFightBuffTip: "A fight-only bonus. Ends when the fight does.", stFightDrainTip: "A fight-only penalty. Ends when the fight does, unless a loss makes it linger.",
@@ -223,6 +223,11 @@ const UI_STRINGS = {
   // ---- deck templates (Formshift Dev, session two: placeholders for Writer)
   deckWhyTf: "Your change reaches your moves.", deckWhyKit: "Someone else's habits settle into your moves.", deckWhyLost: "Without that part, a move falls away.",
   kitSet: name => `Your moves are set to ${name}'s.`,
-  tfNudge: st => `Your ${st} edges up, the way this body likes it.`
+  tfNudge: st => `Your ${st} edges up, the way this body likes it.`,
+  // ---- intents and fatigue (Formshift Dev, session three: placeholders for Writer). intent words: small / big / HUGE by INTENT_BANDS.
+  intent: { dmg: ["preparing to hit", "a big hit", "a HUGE hit"], lust: ["flirting", "coming on strong", "OVERWHELMING you"], mental: ["needling your will", "pressing on your will", "CRUSHING your will"],
+    guard: "bracing", heal: "recovering", buff: "building up", debuff: "trying to throw you off", tf: "something strange", other: "watching you" },
+  intentAnd: " and ",
+  fatigue: n => `[placeholder] The fight drags on, and it wears on you both (-${n} HP, a little weaker and slower).`
 };
 const US = UI_STRINGS;

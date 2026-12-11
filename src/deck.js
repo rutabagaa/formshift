@@ -72,24 +72,30 @@ function deriveDeck(c) {
 }
 const baselineDeck = () => BASE_DECK.map(id => mkInst(id, "Baseline"));
 // A generic foe's deck, generated at spawn: the species template gives TPL_FOE_CARDS cards (by its weights), the kit (def.moves) fills the rest, each kit card once and then
-// the repeatable ones again (no cooldown, wind-up, next-hand or exhaust). Anything left over is baseline cards. Named or recurring foes list a `deck` and keep it; swapped bodies keep their deck.
-function genDeck(c, tid, kit, size) {
+// the repeatable ones again (no cooldown, wind-up, next-hand or exhaust). No card more than FOE_COPIES times; slots still open come from the template's pools, then a shared
+// pool (fill, else FOE_FILL by the kit's commonest core), then baseline cards. Named or recurring foes list a `deck` and keep it; swapped bodies keep their deck.
+const foeFill = kit => { const n = {}; kit.forEach(id => { n[CARDS[id].core] = (n[CARDS[id].core] || 0) + 1; }); return FOE_FILL[Object.keys(n).sort((a, b) => n[b] - n[a])[0]] || FOE_FILL.Physical; };
+function genDeck(c, tid, kit, size, fill) {
   const T = DECK_TEMPLATES[tid]; size = size || (T && T.size) || DECK_SIZE; kit = (kit || []).filter(id => CARDS[id]);
-  const tpl = [];
+  const out = [], copies = id => out.filter(x => x.id === id).length, room = id => copies(id) < FOE_COPIES, add = (id, src) => out.push(mkInst(id, src, { o: "body" }));
+  const ok = e => cardNeedOk(e.card, c) && (!e.need || checkCond(e.need, c));
   if (T) {
     const n = Math.min(TPL_FOE_CARDS, size), names = Object.keys(T.weights).filter(k => T.weights[k] > 0 && T.pools[k]), tot = names.reduce((s, k) => s + T.weights[k], 0), want = {};
     if (tot) { let given = 0; names.forEach(k => { want[k] = Math.floor(n * T.weights[k] / tot); given += want[k]; });
       names.slice().sort((a, b) => (n * T.weights[b] / tot) % 1 - (n * T.weights[a] / tot) % 1).slice(0, Math.max(0, n - given)).forEach(k => want[k]++);   // largest remainder
-      names.forEach(k => { const list = tplPool(T, k).filter(e => cardNeedOk(e.card, c) && (!e.need || checkCond(e.need, c)));
-        for (let q = 0; q < want[k]; q++) { const free = list.filter(e => tpl.filter(x => x === e.card).length < TF_DECK_COPIES), ok = free.filter(e => !kit.includes(e.card)).length ? free.filter(e => !kit.includes(e.card)) : free; if (!ok.length) break; tpl.push(weightedPick(ok.map(e => ({ id: e.card, w: e.w || 1 }))).id); } }); }
+      names.forEach(k => { const list = tplPool(T, k).filter(ok);
+        for (let q = 0; q < want[k]; q++) { const free = list.filter(e => room(e.card)), pick = free.filter(e => !kit.includes(e.card)).length ? free.filter(e => !kit.includes(e.card)) : free;
+          if (!pick.length) break; add(weightedPick(pick.map(e => ({ id: e.card, w: e.w || 1 }))).id, "Template"); } }); }
   }
-  const slots = size - tpl.length, ids = kit.slice(0, slots), again = kit.filter(id => { const C = CARDS[id]; return !C.cd && !C.tele && !C.next && !C.exhaust && !C.stuck; });
-  for (let q = 0; again.length && ids.length < slots; q++) ids.push(again[q % again.length]);
-  const deck = ids.map(id => mkInst(id, "Kit", { o: "body" })).concat(tpl.map(id => mkInst(id, "Template", { o: "body" })));
-  BASE_DECK.forEach(id => { if (deck.length < size) deck.push(mkInst(id, "Baseline")); });
-  return deck.slice(0, size);
+  kit.slice(0, Math.max(0, size - out.length)).forEach(id => add(id, "Kit"));
+  const again = kit.filter(id => { const C = CARDS[id]; return !C.cd && !C.tele && !C.next && !C.exhaust && !C.stuck; });
+  for (let q = 0, miss = 0; again.length && out.length < size && miss < again.length; q++) { const id = again[q % again.length]; if (room(id)) { add(id, "Kit"); miss = 0; } else miss++; }
+  const P = CARD_POOLS[fill || foeFill(kit)], extra = (T ? Object.keys(T.pools).flatMap(k => tplPool(T, k).filter(ok).map(e => e.card)) : []).concat(P ? P.cards : []).filter(id => CARDS[id] && cardNeedOk(id, c));
+  while (out.length < size) { const free = extra.filter(room); if (!free.length) break; add(pickFrom(free), "Pool"); }
+  BASE_DECK.forEach(id => { if (out.length < size) out.push(mkInst(id, "Baseline")); });
+  return out.slice(0, size);
 }
-function foeDeck(def, c) { return def.deck ? def.deck.map(id => mkInst(id, "Signature")) : genDeck(c, def.template || templateFor(def.species), def.moves || []); }
+function foeDeck(def, c) { return def.deck ? def.deck.map(id => mkInst(id, "Signature")) : genDeck(c, def.template || templateFor(def.species), def.moves || [], null, def.fill); }
 // ---- mutation
 function pickFrom(list) { return list.length ? list[randInt(list.length)] : null; }
 function mutateInst(c, inst, toId, e) {

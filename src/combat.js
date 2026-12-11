@@ -396,9 +396,16 @@ function turnTick(F, first) {
   Object.keys(F.cd).forEach(id => { F.cd[id]--; if (F.cd[id] <= 0) delete F.cd[id]; });
   if (m.hpRegen && sheet(F).hp > 0) { if (F.me) healPlayer(m.hpRegen); else F.hp = Math.min(F.maxHp, F.hp + m.hpRegen); }
 }
+// Fatigue: a long fight wears both sides down (chip damage that grows each turn, and a small fight-only stat drain), so stalls and loops end.
+function fatigueTick(cb) {
+  const n = FATIGUE_DMG + (cb.turn - FATIGUE_TURN) * FATIGUE_STEP;
+  [cb.me, cb.enemy].forEach(F => { sheet(F).hp -= n; FATIGUE_STATS.forEach(s => applyFightStat(F, s, -FATIGUE_DRAIN)); });
+  log(`*${US.fatigue(n)}*`);
+}
 function roundStart(first) {
   const cb = state.combat, me = cb.me, p = state.player; if (!cb) return;
   cb.turn++; cb.clearHead = false;
+  if (cb.turn >= FATIGUE_TURN) { fatigueTick(cb); checkCombatEnd(); if (!state.combat) return; }
   turnTick(me, first);
   updateTakeover();
   drawRound(me, handSize(p));
@@ -429,12 +436,23 @@ function aiPlan(F) {
   if (F.charge) return { id: F.charge, fire: true };
   let best = null, bs = 0; F.hand.forEach(id => { if (!playable(F, id)) return; const s = aiScore(F, id); if (s > bs) { bs = s; best = id; } });
   if (!best) return { pass: true };
-  return CARDS[best].tele ? { id: best, windup: true } : { id: best };
+  return CARDS[best].tele ? { id: best, windup: true, core: CARDS[best].core, tags: cardTags(best) } : { id: best, core: CARDS[best].core, tags: cardTags(best) };   // core + tags: for counters to read
+}
+// The intent line: size words, no numbers. dmg / lust / mental totals map to a word by INTENT_BANDS (up to two shown, biggest first); otherwise one word for the move's kind.
+const INTENT_KIND = { dmg: "dmg", lust: "lust", mental: "mental", block: "guard", heal: "heal", buff: "buff", selfMental: "buff", drain: "debuff", weaken: "debuff", expose: "debuff", skip: "debuff", stuck: "debuff", tf: "tf", tfPart: "tf", grow: "tf", randomTf: "tf", pressure: "tf" };
+function intentOf(F, id) {
+  const c = CARDS[id], sum = {}, me = bodyOf(F);
+  c.fx.forEach(f => { const k = INTENT_KIND[f.k]; if (!k) return; sum[k] = (sum[k] || 0) + (f.n || 0) * (f.chance || 1); });
+  ["dmg", "lust"].forEach(k => { if (sum[k]) sum[k] += statBonus(me, id, k); });
+  const sized = ["dmg", "lust", "mental"].filter(k => sum[k] > 0).sort((a, b) => sum[b] - sum[a]).slice(0, 2);
+  const words = sized.map(k => { const b = INTENT_BANDS[k]; return US.intent[k][sum[k] >= b[1] ? 2 : sum[k] >= b[0] ? 1 : 0]; });
+  if (!words.length) words.push(US.intent[["guard", "heal", "buff", "debuff", "tf"].find(k => k in sum) || "other"]);
+  return { text: words.join(US.intentAnd), core: c.core, tags: cardTags(id) };
 }
 function planText(F) {
   const pl = F.plan; if (!pl) return ""; if (pl.pass) return US.foePass;
-  if (pl.windup) return US.foeWindup(pl.id, CARDS[pl.id].text);
-  return (pl.fire ? US.foeFire(pl.id) : pl.id) + ": " + CARDS[pl.id].text;
+  const w = intentOf(F, pl.id).text + (typeof dbgView === "function" && dbgView() ? ` (${pl.id}: ${CARDS[pl.id].text})` : "");
+  return pl.windup ? US.foeWindup(w) : pl.fire ? US.foeFire(w) : w;
 }
 // ---- one card, either side
 function vsOk(v, T) {
