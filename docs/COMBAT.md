@@ -14,22 +14,22 @@ There are **no card types or categories**. A card is:
 - a **list of effects** (`fx`): damage, lust, Will erosion, block, heal, setup and hand effects, and so on,
 - exactly **one core tag**, plus any number of **sub-tags**.
 
-What a card hits (health, lust, Will) is just which effects it has. A flirt is a card with a `lust` effect and the Sexual core tag; a guard card has a `block` effect. A card can do several things, like Slay the Spire skills that block and poison.
+What a card hits (health, lust, Will) is just which effects it has. A flirt is a card with a `lust` effect (core tag Trick, sub-tag Sexual); a guard card has a `block` effect. A card can do several things, like Slay the Spire skills that block and poison.
 
-**Core tags (DRAFT, six, closed).** Exactly one per card, shown on the **card face**. Core tags say what kind of thing the card is.
+**Core tags (final, six, closed).** Exactly one per card, shown on the **card face**. Core tags say what kind of thing the card is.
 
 | Core tag | Meaning |
 |---|---|
-| Physical | A blow, shove or grapple. |
-| Sexual | Teasing and lust. |
-| Magic | Spells, charms and hexes. |
-| Scent | Musk, smells, pheromones. |
-| Primal | Raw instinct, animal force, the body acting on its own. |
-| Item | From the pack, gear or a thrown brew; includes potions. |
+| Physical | Bodily blows and grapples. |
+| Magical | Spells, hexes and charms. |
+| Item | From the pack or gear; used up when played. |
+| Trick | Anything that is not physical, not magical and not lasting: a Flirt, a skunk spray, a taunt. |
+| Strategy | A persistent effect for the rest of the fight (like a Slay the Spire Power). |
+| Status | A card forced into your deck or hand that hurts you: stuck cards, curses, debuff cards (like Slay the Spire Status/Curse). |
 
-Why these six: Physical, Sexual, Magic and Scent are the main ways cards act and the main levers for templates and relics. Primal covers beastly and instinct cards that fit none of the others. Item keeps pack and gear cards apart from anything the body or mind gives. Mental erosion is not a core tag: it is an effect, and "Mental" becomes a sub-tag.
+Physical and Magical can both be sexual, scent-based and so on; that flavour lives in sub-tags.
 
-**Sub-tags (open, freeform).** Flavour labels such as Hex, Potion, Ranged, Mental, Hypnosis, species names (Rat, Cow, Demon...), and keyword labels (Stuck, Cooldown, Exhaust, Pierce, Telegraph). Shown on **hover**, not on the face. Anyone may add a flavour sub-tag.
+**Sub-tags (open, freeform).** Flavour labels such as Sexual, Scent, Primal, Hex, Potion, Ranged, Mental, Hypnosis, species names (Rat, Cow, Demon...), and keyword labels (Stuck, Cooldown, Exhaust, Pierce, Telegraph). Shown on **hover**, not on the face. Anyone may add a flavour sub-tag.
 
 **Registry rule:** any sub-tag that a mechanic **reads** (a relic, counter, event cond, intent, template weight) must be listed in **one registry**, so the lint catches typos. A sub-tag nobody reads needs no entry.
 
@@ -52,7 +52,7 @@ The deck is stored on the character and only changes when something changes it. 
 
 **Deck size is not fixed.** It is the sum of what the body, mind and kit give. A tailed body can carry more cards than an untailed one. Hand size still limits what you see each turn.
 
-**Species templates** describe what a species wants to be: a **target body** plus **weighted card pools**. A template may also weight tags. A deck's makeup is the play style, not just card names: a lusty goblin template weighted heavily to Sexual cards can end up with "1 Strike, 9 flirts". There are no minimums per role; a deck only needs some way to win (health or lust).
+**Species templates** describe what a species wants to be: a **target body** plus **weighted card pools**. A template may also weight tags. A deck's makeup is the play style, not just card names: a lusty goblin template weighted heavily to Sexual cards (a sub-tag) can end up with "1 Strike, 9 flirts". There are no minimums per role; a deck only needs some way to win (health or lust).
 
 **TF steps** (the existing TF-toward-a-form picks, `transformToward` / goals) choose among all valid changes that move you toward the species. That now includes **body changes and deck changes**:
 
@@ -92,7 +92,7 @@ There are two win meters: **health** and **lust**. Keep enemy immunities (a lust
 - add **lust**,
 - force a **defeat or scene** when the target's Will is below a threshold.
 
-Current, to migrate: combat has a separate Mental value and bar (`F.mental`, `mentalStart`, `foeMentalBar` in `src/combat.js` / `src/ui.js`), and Mental at 0 ends the fight (`endCombat(..., "mental")`, `MENTAL_BREAK_COST`). Retire the bar and the Mental win/loss; point `mental` effects at Will. The out-of-fight Mental stat (`c.mental`) needs a decision on whether it becomes Will too.
+Current, to migrate: combat has a separate Mental value and bar (`F.mental`, `mentalStart`, `foeMentalBar` in `src/combat.js` / `src/ui.js`), and Mental at 0 ends the fight (`endCombat(..., "mental")`, `MENTAL_BREAK_COST`). Retire the bar and the Mental win/loss; point `mental` effects at Will. The out-of-fight Mental stat (`c.mental`) merges into Will too.
 
 ### 8. Scaling
 
@@ -113,7 +113,7 @@ Enemy intents are **vague and bounded**. Show size words, not numbers:
 - "preparing to hit" / "a big hit" / "a HUGE hit"
 - the same shape for lust ("flirting" / "coming on strong" / "overwhelming you"), Will erosion, and so on.
 
-Each word maps to a **fixed number band** (one table of constants). Intents carry the **same tags as cards**, so counters can read them: Counterspell = "cancel the next Magic intent".
+Each word maps to a **fixed number band** (one table of constants). Intents carry the **same tags as cards**, so counters can read them: Counterspell = "cancel the next Magical intent".
 
 Current, to migrate: the intent line (`planText`, `src/combat.js`) shows the card name and its full rules text with numbers.
 
@@ -126,7 +126,7 @@ Tunable constants: the start turn (default 10), the chip damage per exhaustion t
 ### 11. Relics and card-aware events
 
 - **Relic:** an item with a passive that reads tags. Example: "Your Scent cards apply +2 lust."
-- **Events** can check the deck with a condition: "has a Magic card", "has card X". This is a small addition to the existing cond system.
+- **Events** can check the deck with a condition: "has a Magical card", "has card X". This is a small addition to the existing cond system.
 
 ### 12. Adding a species / adding a card
 
@@ -138,10 +138,10 @@ FS.template("pig", {
   body: "pig",                                   // the target body (the existing form preset)
   pools: {
     Physical: ["Pound", "Belly Slam", "Hog Charge"],   // shared cards plus 2-3 unique ones
-    Sexual:   ["Mud Wallow", "Truffle Snuff"],
-    block:    ["Thick Hide"]
+    Trick:    ["Mud Wallow", "Truffle Snuff"],          // pools are keyed by core tag
+    guard:    ["Thick Hide"]                            // or by effect, if a template wants it
   },
-  weights: { Physical: 6, Sexual: 2, block: 2 },      // how many of each the pig wants
+  weights: { Physical: 6, Trick: 2, guard: 2 },       // how many of each the pig wants
   size: 10                                            // target deck size for this species
 });
 
@@ -163,20 +163,15 @@ FS.enemy("gnoll_wrestler", { /* ...same gnoll body as gnoll_brute... */
 
 Replaces: **species sets** (`content/cards/species.js` plus `DECK_RULES` in `src/constants.js`), **mutation pools** (`content/pools/`), and **form TF cards** (`content/cards/form_tf.js`). All of them fold into templates.
 
-1. **Tags:** approve the six core tags, give every card one core tag, and start the sub-tag registry.
+1. **Tags:** give every card one of the six core tags, and start the sub-tag registry.
 2. **Saved deck and save migration:** mark each stored card instance with its origin (body, mind, taint, kit). Add one `MIGRATIONS` step and bump `SAVE_VERSION` (`src/state.js`; rules at the top of the migrations block) so old decks load with origins filled in. The same step can move level into the mind as a list of picks.
 3. **Templates:** add the template format and generate enemy decks from template plus kit at spawn.
 4. **TF deck steps:** let TF-toward-a-form pick swap and shift steps alongside body steps; add part gating and revert; wire popups and the card fade.
 5. **Convert** existing species sets, mutation pools and TF cards into templates and shared pools, then retire them.
 6. **Intents** with size words and tags.
 7. **Exhaustion** from turn 10.
-8. **Mental:** retire the combat Mental bar and Mental win/loss; Mental erosion lowers Will.
+8. **Mental:** retire the combat Mental bar and Mental win/loss; Mental erosion lowers Will. Merge the out-of-fight Mental stat (`c.mental`) into Will, and update everything that reads it (conds, scenes, grants).
 9. Later, separately: kits as forced respecs, relics, card-aware events, mastery flavour cases.
-
-### Open questions
-
-- **Core tags:** approve, rename or swap any of the six in section 1.
-- **Out-of-fight Mental:** does `c.mental` become Will, or stay as its own value outside combat?
 
 ## Current, to migrate
 
