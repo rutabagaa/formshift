@@ -6,17 +6,17 @@
 FS.card("Strike", { core: "Physical", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
 FS.card("Guard", { core: "Physical", fx: [{ k: "block", n: 8 }], text: "Gain 8 block." });
 FS.card("Flirt", { core: "Trick", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
-FS.card("Focus", { core: "Trick", fx: [{ k: "selfLust", n: -12 }, { k: "selfMental", n: 8 }], clear: true, text: "Lose 12 lust. Win back up to 8 Mental lost this fight. Clear your head: 2 swapped cards turn back." });
+FS.card("Focus", { core: "Trick", fx: [{ k: "selfLust", n: -12 }, { k: "selfMental", n: 4 }], clear: true, text: "Lose 12 lust. Win back up to 4 Will lost this fight. Clear your head: 2 swapped cards turn back." });
 // ---- unwanted cards (only curses and TF put these in: see Needy, the herd's lock accessories)
 FS.card("Throb", { core: "Status", junk: true, replaces: "Guard", fx: [{ k: "selfLust", n: 4 }], text: "Gain 4 lust. That's all it does." });
-FS.card("Moo", { core: "Status", junk: true, replaces: "Focus", tags: ["Cow", "Herd"], fx: [{ k: "selfLust", n: 3 }, { k: "selfMental", n: -2 }], text: "You moo. Gain 3 lust. Lose 2 Mental." });
+FS.card("Moo", { core: "Status", junk: true, replaces: "Focus", tags: ["Cow", "Herd"], fx: [{ k: "selfLust", n: 3 }, { k: "selfMental", n: -1 }], text: "You moo. Gain 3 lust. Lose 1 Will." });
 
 // ---- generic part cards (content/templates/taint.js "clawed" / "hooved", part cards, shared pools)
 FS.card("Swipe", { needs: { tag: "clawed" }, core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 10 }, { k: "dmg", n: 4, vs: { noBlock: true } }], text: "Deal 10 damage. +4 if the target has no block." });
 FS.card("Stomp", { needs: { tag: "hooved" }, core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 3 }], text: "Deal 8 damage. Gain 3 block." });
 
 // ---- human baseline
-FS.card("Analyze", { core: "Trick", tags: ["Human"], cd: 2, fx: [{ k: "expose" }, { k: "block", n: 4 }], text: "Find the target's weak spot (HP, Lust, or Mental if you have Mental cards): your next hit on it lands x1.5. Gain 4 block. Cooldown 2." });
+FS.card("Analyze", { core: "Trick", tags: ["Human"], cd: 2, fx: [{ k: "expose" }, { k: "block", n: 4 }], text: "Find the target's weak spot (HP, Lust, or Will if you have Will cards): your next hit on it lands x1.5. Gain 4 block. Cooldown 2." });
 
 
 // ---- part cards (the part lists them; see content/parts/)
@@ -31,7 +31,7 @@ FS.card("Shield Bash", { core: "Physical", replaces: "Guard", fx: [{ k: "dmg", n
 FS.card("Feint", { core: "Physical", replaces: "Guard", fx: [{ k: "dmg", n: 5 }, { k: "block", n: 5 }, { k: "weaken" }], text: "Deal 5 damage. Gain 5 block. The target's next attack deals half." });
 FS.card("Sidestep", { core: "Trick", replaces: "Guard", fx: [{ k: "block", n: 9 }], text: "Gain 9 block." });
 FS.card("Gamble", { core: "Trick", fx: [{ k: "dmg", n: 16, chance: 0.5 }, { k: "selfLust", n: 3 }], text: "Deal 16 damage, half the time. Gain 3 lust." });
-FS.card("Cold Logic", { core: "Trick", replaces: "Focus", clear: true, fx: [{ k: "block", n: 8 }, { k: "selfLust", n: -8 }, { k: "selfMental", n: 4 }], text: "Gain 8 block. Lose 8 lust. Win back up to 4 Mental. Clear your head." });
+FS.card("Cold Logic", { core: "Trick", replaces: "Focus", clear: true, fx: [{ k: "block", n: 8 }, { k: "selfLust", n: -8 }, { k: "selfMental", n: 2 }], text: "Gain 8 block. Lose 8 lust. Win back up to 2 Will. Clear your head." });
 FS.card("Drain", { core: "Magical", tags: ["Hex", "Demon"], replaces: "Guard", fx: [{ k: "dmg", n: 8 }, { k: "heal", n: 8 }], text: "Deal 8 damage. Heal 8 HP." });
 FS.card("Tease", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "lust", n: 4, vs: { lustAbove: 0.5 } }], text: "Apply 8 lust. +4 if the target is over half lust." });
 FS.card("Charm", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }, { k: "block", n: 4 }], text: "Apply 7 lust. Gain 4 block." });
@@ -40,4 +40,4 @@ FS.card("Show Off", { core: "Trick", fx: [{ k: "lust", n: 10 }, { k: "lust", n: 
 FS.card("Wicked Grope", { core: "Physical", tags: ["Demon"], replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 5 }], text: "Deal 7 damage. Apply 5 lust." });
 FS.card("Seduce", { core: "Trick", tags: ["Hex", "Demon"], replaces: "Flirt", cd: 2, next: { only: "lust", fallback: "Flirt" }, fx: [{ k: "lust", n: 15 }], text: "Apply 15 lust. Next turn, draw only lust cards. Cooldown 2." });
 FS.card("Full Tease", { core: "Trick", cd: 3, fx: [{ k: "lust", n: 20 }, { k: "selfLust", n: 6 }], text: "Apply 20 lust. Gain 6 lust. Cooldown 3." });
-FS.card("Intrusive Thought", { core: "Status", replaces: "Focus", junk: true, fx: [{ k: "selfLust", n: 5 }, { k: "selfMental", n: -3 }], text: "Gain 5 lust. Lose 3 Mental." });
+FS.card("Intrusive Thought", { core: "Status", replaces: "Focus", junk: true, fx: [{ k: "selfLust", n: 5 }, { k: "selfMental", n: -2 }], text: "Gain 5 lust. Lose 2 Will." });

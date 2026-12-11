@@ -1,7 +1,7 @@
 // The imp's moveset (it goes with his body: sign the Deal and these are yours). Lust magic with a Corruption kickback, a telegraphed Hellfire, contract tricks.
 FS.card("Brimstone Kiss", { core: "Magical", tags: ["Hex", "Demon"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }, { k: "corr", n: 1 }], text: "Apply 12 lust. The caster gains 1 Corruption." });
 FS.card("Hellfire", { core: "Magical", tags: ["Hex", "Demon"], tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
-FS.card("Fine Print", { core: "Trick", tags: ["Demon"], replaces: "Guard", fx: [{ k: "block", n: 6 }, { k: "mental", n: 7 }], text: "Gain 6 block. Erode 7 Mental." });
+FS.card("Fine Print", { core: "Trick", tags: ["Demon"], replaces: "Guard", fx: [{ k: "block", n: 6 }, { k: "mental", n: 4 }], text: "Gain 6 block. Erode 4 Will." });
 FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", hp: 40, reason: "converter",
     body: { variant: "imp", sex: "m", pro: "he", corruption: 35, coin: 25 },
     heightRange: [61, 91],   // 2'0" to 3'0", rolled per imp

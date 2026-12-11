@@ -4,7 +4,7 @@ FS.card("Udder Smother", { core: "Physical", tags: ["Cow"], replaces: "Strike", 
 FS.card("Hip Check", { core: "Physical", tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
 FS.card("Fresh Milk", { core: "Trick", tags: ["Cow", "Milk"], replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 6 }, { k: "cowgirl", n: 1 }],
   text: "Feed the target: apply 6 lust. Her milk changes you, a little at a time. Cooldown 2." });
-FS.card("Herd Lullaby", { core: "Trick", tags: ["Cow", "Conditioning"], replaces: "Focus", fx: [{ k: "mental", n: 8 }], text: "Erode 8 Mental." });
+FS.card("Herd Lullaby", { core: "Trick", tags: ["Cow", "Conditioning"], replaces: "Focus", fx: [{ k: "mental", n: 4 }], text: "Erode 4 Will." });
 FS.card("Big Hug", { core: "Physical", tags: ["Cow"], replaces: "Guard", tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }], text: "Deal 10 damage. Apply 12 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("cowgirl", { name: "Cowgirl", species: "bull", archetype: "doting milkmaid", hp: 44, reason: "converter", heightRange: [198, 214],
     body: { form: "bull", sex: "f", pro: "she", height: 200, build: "soft", frame: { ass: 9, hips: 9 }, organs: { breasts: 16 }, coin: 6 },

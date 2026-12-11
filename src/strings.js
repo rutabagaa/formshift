@@ -16,7 +16,7 @@ const UI_STRINGS = {
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setUnits: "Units:", unitsImperial: "Imperial (inches)", unitsMetric: "Metric (cm)", unitsNote: "Numbers show on the character sheet only.", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",
   // character sheet
   you: "You", coin: "Coin", libido: "Libido", libidoTip: n => `Libido makes Lust build faster as the hours pass (${n} an hour out of combat).`, body: "Body", pronouns: "Pronouns",
-  hp: "HP", lust: "Lust", corruption: "Corruption", mental: "Mental",
+  hp: "HP", lust: "Lust", corruption: "Corruption", mental: "Will",
   status: "Status", curses: "Curses", kinks: "Kinks", noItems: "No items.", passives: "Passives", none: "None.", where: "Where", lookSelf: "Look at yourself",
   hoursLeft: n => `${n}h left`, tfProgress: "Transformation progress", dev: "(dev)",
   atSea: "At sea", yourShip: "Your ship", dockedAt: "docked at",
@@ -26,9 +26,9 @@ const UI_STRINGS = {
   guard: n => `(guard ${n})`, next: "Next", lookAt: name => `Look at ${name}`, combatLog: "Combat log", block: "block", takeover: "Lust takeover", takeoverSwapped: (a, b) => `${a}/${b} cards in hand + draw swapped`,
   draw: "draw", discard: "discard", exhaust: "exhaust", turn: "turn",
   combat: "Combat", combatHelp: "Play ONE card a turn (click it or press 1-9), or Pass. Win by HP to 0, or their lust bar full; Will erosion (hypnosis, the herd, some demons) can also break a will worn down to 3. The same can beat you. None of them changes Corruption.", combatHelp2: "As your Lust climbs, ordinary cards turn into lust cards. Big foe moves are wound up a turn ahead. Hold a card to see its tags and rules.",
-  mentalBar: "Mental", foeMentalBar: "Mental (0 = they break)", mentalLbl: "will", mentalTip: "Your Will in this fight. Will erosion drains it until the fight ends; worn down to 3, you lose.", pass: "Pass", passTip: "Play no card and brace for a little block", ready: n => `ready in ${n}`, cdTag: n => `cooldown ${n}`,
+  mentalBar: "Will", foeMentalBar: "Will (0 = they break)", mentalLbl: "will", mentalTip: "Your Will in this fight. Will erosion drains it until the fight ends; worn down to 3, you lose.", pass: "Pass", passTip: "Play no card and brace for a little block", ready: n => `ready in ${n}`, cdTag: n => `cooldown ${n}`,
   foePass: "nothing (no card it can play)", foeWindup: w => `winding up ${w}, it lands NEXT turn`, foeFire: w => `${w}, NOW`,
-  trackName: { hp: "HP", lust: "Lust", mental: "Will" }, stEroded: n => `Mental -${n}`, stErodedTip: "Eroded this fight. It comes back when the fight ends, unless it hits 0.", stErodedFoeTip: "Eroded this fight. At 0 their mind gives out.", stCharge: id => `Winding up ${id}`, stDazed: "Dazed", stDazedTip: "Loses the next move.", stWeak: "Blinded", stWeakTip: "The next attack deals half.",
+  trackName: { hp: "HP", lust: "Lust", mental: "Will" }, stEroded: n => `Will -${n}`, stErodedTip: "Eroded this fight. It comes back when the fight ends, unless it hits 0.", stErodedFoeTip: "Eroded this fight. At 0 their mind gives out.", stCharge: id => `Winding up ${id}`, stDazed: "Dazed", stDazedTip: "Loses the next move.", stWeak: "Blinded", stWeakTip: "The next attack deals half.",
   stExposed: t => `Exposed: ${t}`, stExposedTip: "The next hit on this lands x1.5.", stWeakSpot: t => `Weak spot: ${t}`, stWeakSpotTip: "Found with Analyze.", stOdds: n => `${n}% a lust gain makes you climax`, stOn: "on",
   stFightStat: (n, s) => `${n > 0 ? "+" : ""}${n} ${s}`, stFightBuffTip: "A fight-only bonus. Ends when the fight does.", stFightDrainTip: "A fight-only penalty. Ends when the fight does, unless a loss makes it linger.",
   drainLingers: (n, s) => `The drain lingers: -${n} ${s}.`,
@@ -228,6 +228,6 @@ const UI_STRINGS = {
   intent: { dmg: ["preparing to hit", "a big hit", "a HUGE hit"], lust: ["flirting", "coming on strong", "OVERWHELMING you"], mental: ["needling your will", "pressing on your will", "CRUSHING your will"],
     guard: "bracing", heal: "recovering", buff: "building up", debuff: "trying to throw you off", tf: "something strange", other: "watching you" },
   intentAnd: " and ",
-  fatigue: n => `[placeholder] The fight drags on, and it wears on you both (-${n} HP, a little weaker and slower).`
+  fatigue: n => `The fight drags on. You are both getting tired (-${n} HP, a little weaker and slower).`
 };
 const US = UI_STRINGS;

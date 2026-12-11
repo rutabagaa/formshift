@@ -1,7 +1,7 @@
 // The pig pirate (PIG_PIRATE_NAME): the owner of the cock the Underbridge gloryhole hex gives you. Not in any encounter table yet: he exists so his body
 // and his stored 10-card deck are real. The hex spreading (content/curses/hair_trigger.js) turns your parts into his and your deck into this one (fx deckFrom).
 FS.card("Hog Charge", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
-FS.card("Rum Breath", { core: "Trick", fx: [{ k: "mental", n: 6 }, { k: "lust", n: 4 }], text: "Erode 6 Mental. Apply 4 lust." });
+FS.card("Rum Breath", { core: "Trick", fx: [{ k: "mental", n: 3 }, { k: "lust", n: 4 }], text: "Erode 3 Will. Apply 4 lust." });
 FS.enemy("pig_pirate", { name: PIG_PIRATE_NAME, species: "pig", archetype: "pirate captain", hp: 50, level: 3, reason: "none",
     body: { form: "pig", sex: "m", pro: "he", coin: 30 },
     variants: [{ id: "grunt", label: "Grunt", desc: "[placeholder: the pig pirate himself]", variant: "pig_grunt" }],

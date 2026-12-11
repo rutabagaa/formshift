@@ -1,7 +1,7 @@
 // The Seal Witch: a sea-cave hedge witch (Perryn Cave, event p_seal_witch). Her hexes fatten you: grow what: "plump" picks hips, ass or weight at random.
 // Placeholder text and numbers. Clinging Hex sticks a Heat card in your hand (docs/COMBAT.md, stuck cards).
-FS.card("Placeholder Plumping Hex", { core: "Magical", tags: ["Hex"], fx: [{ k: "lust", n: 5 }, { k: "grow", what: "plump", n: 1, chance: 0.6 }], text: "[placeholder] Apply 5 lust. A 6 in 10 chance their hips, ass or weight swell." });
-FS.card("Flipper Smack", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 8 }], text: "[placeholder] Deal 8 damage." });
+FS.card("Placeholder Plumping Hex", { core: "Magical", tags: ["Hex"], fx: [{ k: "lust", n: 5 }, { k: "grow", what: "plump", n: 1, chance: 0.6 }], text: "Apply 5 lust. A 6 in 10 chance their hips, ass or weight swell." });
+FS.card("Flipper Smack", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 8 }], text: "Deal 8 damage." });
 FS.enemy("seal_witch", { name: "Seal Witch", species: "seal", archetype: "cave witch", hp: 38, level: 2, reason: "converter",
     body: { form: "seal", sex: "f", pro: "she", height: 165, size: "large", build: "obese", coin: 16 },
     tags: ["seal", "fat", "aquatic", "witch"], kinkTags: ["fat", "wet", "magic"], corruptionOnLoss: 1, lossCurse: null, lossTf: null,
