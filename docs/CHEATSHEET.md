@@ -153,7 +153,7 @@ FS.species("human", { label: "human",
 
 Part flags (furred, muzzled, pawed ...) and their shared word pools, `[covering:adj]` / `[face:word]` / `[hand]` / `[sound]`, species voices and relief rules: [BODY_SYSTEM.md](BODY_SYSTEM.md) section 15 (`content/parts/_flag_words.js`, `_flags.js`, `_voices.js`; `node scripts/lint_relieve.js`). The lint checks that every part named in the form exists. New scaffolds (placeholder prose): kobold, ram/sheep, fox/kitsune, ice bear, cat (panther/leopard/cougar variants), skunk, panda. Writer fills `desc`/`tf`, organ and form descs, relieve lines and voice lists; see [WRITER_MAP.md](WRITER_MAP.md). Body plans (`biped` / `taur` / `naga` / `feral`), conds `{ plan }`, `{ planFlag }` / `{ flag: "noHands" }`, `{ understands: "panda" }`, and fx `{ k: "plan", to }` are in [BODY_SYSTEM.md](BODY_SYSTEM.md) section 17. Bodies, organs, variants (named NPC / foe bodies, `content/variants/`) and TF goals (`content/goals/`): **[BODY_SYSTEM.md](BODY_SYSTEM.md)**.
 
-Combat design (grants, stuck cards, lean): [COMBAT.md](COMBAT.md). A fight-only card while a cond holds is one line in `content/cards/grants.js`: `FS.grant("id", { card, cond, over, src })`.
+Combat design (target card & deck framework; grants, stuck cards, lean): [COMBAT.md](COMBAT.md). A fight-only card while a cond holds is one line in `content/cards/grants.js`: `FS.grant("id", { card, cond, over, src })`.
 
 ### Trait — `content/parts/traits.js`
 

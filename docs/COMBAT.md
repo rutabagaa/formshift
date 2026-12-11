@@ -1,24 +1,197 @@
-# Combat design: how decks, grants, stuck cards and lean fit together
+# Combat design: cards, decks and how TF shapes them
 
-The deck engine is `src/deck.js` (stored decks, pools, mutations) and `src/combat.js` (one card a turn). Card fields and fx: [FORMATS.md](FORMATS.md) section (e). This page is the *design* layer: what exists, what is decided, what is built and what is next. Principle (Brandy): sustainability first. Extend the pool / cond / fx machinery we have; no new resource, no deck rebuild, no per-form meters.
+The deck engine is `src/deck.js` (stored decks, pools, mutations) and `src/combat.js` (one card a turn). Card fields and fx: [FORMATS.md](FORMATS.md) section (e). This page is the *design* layer. **Target design comes first; anything marked "current, to migrate" is how it works today and will be replaced.** Principle (Brandy): sustainability first. No new resource, no per-form meters.
 
-## What exists
+## Card & deck framework (target design)
 
-- **Stored deck** (10 instances). Starts from the base cards plus gear and mutates by chance: on gaining a part, daily, on an event roll, at max Lust / 0 Mental. A mutation turns a card into a **pool** entry whose `need` cond holds (species part count, a tag, a part, a bust size). Form cards revert when the need fails; lust / bimbo / Corruption cards stay until cleansed.
+Agreed direction, not built yet. The goal: solid baseline systems, so a lot of varied content can be added cheaply.
+
+### 1. What a card is
+
+There are **no card types or categories**. A card is:
+
+- a **name** and one short **flavour/rules line**,
+- a **list of effects** (`fx`): damage, lust, mental, block, heal, setup and hand effects, and so on,
+- zero or more **tags** from the closed list below.
+
+What a card hits (health, lust, Mental) is just which effects it has. A flirt is a card with a `lust` effect and the Sexual tag; a guard card has a `block` effect. A card can do several things, like Slay the Spire skills that block and poison.
+
+**Tags (DRAFT, for Brandy to approve).** Each tag is a label other things can read: templates, enemy intents, counters, relics, events.
+
+| Tag | Meaning |
+|---|---|
+| Physical | A blow, shove or grapple. Uses Might. |
+| Sexual | Teasing and lust. |
+| Magic | Spells and charms. |
+| Hex | Lust magic (exists today; uses Will). |
+| Scent | Musk, smells, pheromones (today's Musk). |
+| Mental | Erodes Mental: hypnosis, conditioning, mockery. |
+| Primal | Raw instinct, animal force. |
+| Potion | Thrown or drunk brews (exists today). |
+| Ranged | Shots from a distance (exists today). |
+| Item | From the pack; used up when played (exists today). |
+
+Species labels (Rat, Cow, Demon...) and keyword labels (Stuck, Cooldown, Exhaust, Pierce, Telegraph) stay as display labels, but they are not design tags.
+
+**Rule:** no new tag unless at least one card carries it **and** at least one enemy, item or event reads it.
+
+### 2. One card a turn
+
+You play one card per turn. **No draw effects**: the hand is your menu of options. Depth comes from:
+
+- **cooldowns** (`cd`),
+- **stuck cards** (cap `STUCK_MAX` 6, exists),
+- **next-hand shaping** (card field `next`, exists),
+- **setup into payoff**: one turn plants a mark, stack or debuff; a later card cashes it in,
+- **lasting in-fight effects**,
+- **reading the enemy's intent** and answering it with a counter.
+
+Draw effects on existing cards (Seduce, Lucky Shot) get replaced by one of these.
+
+### 3. The deck is saved state
+
+The deck is stored on the character and only changes when something changes it. It is **not** rebuilt from the body each time. (Today the deck is already stored; see "current, to migrate" below for what changes it.)
+
+**Deck size is not fixed.** It is the sum of what the body, mind and kit give. A tailed body can carry more cards than an untailed one. Hand size still limits what you see each turn.
+
+**Species templates** describe what a species wants to be: a **target body** plus **weighted card pools**. A template may also weight tags. A deck's makeup is the play style, not just card names: a lusty goblin template weighted heavily to Sexual cards can end up with "1 Strike, 9 flirts". There are no minimums per role; a deck only needs some way to win (health, lust or Mental).
+
+**TF steps** (the existing TF-toward-a-form picks, `transformToward` / goals) choose among all valid changes that move you toward the species. That now includes **body changes and deck changes**:
+
+- **Body step:** a part, organ or size change, as today.
+- **Swap:** a card becomes a card from the template's pool (Strike becomes Swipe).
+- **Shift:** a card is replaced by one with a different tag the template wants more of (a Strike becomes a flirt).
+
+**Body parts gate some cards.** Tail Slam needs a tail; losing the part reverts that card to the default for its place. On a body swap the body-derived deck goes with the body.
+
+**Telling the player:** the existing popup text ("Your Strike twists into a Swipe") and the card-fade animation in the corner announce every deck change. Every deck step must produce one.
+
+### 4. Kits, mind cards and taint
+
+- **Kits** are optional short card lists on enemy archetypes: a Gnoll Brute and a Gnoll Wrestler share a gnoll body but have different kits. A kit can be applied **gradually**, or **instantly** as a "forced respec" ("Your species was changed to Gnoll. Class set to Brute."). The instant version is a kink angle.
+- **Mind cards** are learned: spells, techniques, Perfect Shot. They live on the character's **mind**, survive TF, follow the mind through a swap, and can be drained or stolen.
+- **Body-derived cards** belong to the body and go with it on a swap.
+- **Taint cards** come from corruption, lust, curses and kinks, and warp or replace other cards.
+- **Mastery** (a card improving with use) is only for specific flavour cases. No mastery carries through swaps. Deferred.
+
+### 5. Enemies
+
+Enemies share the player data model. An enemy's deck is **generated when it spawns** from its species template plus its kit, as if the template were fully applied. Authors never write enemy decks. Only **named or recurring NPCs** and **swapped bodies** keep a saved deck.
+
+On a swap: the player's saved deck goes to the thief with the body; the enemy's generated deck becomes the player's saved deck.
+
+### 6. Shared pools
+
+Cards live in **shared pools** where they fit: seals and pigs both get Belly Slam; every clawed species shares Swipe. Each species still gets **2-3 unique cards** so it has its own flavour. A new species is a template (about 10 lines) plus 2-3 cards.
+
+### 7. Win meters
+
+Health and lust stay **separate** meters. Mental erosion is rarer and only some cards do it. Keep enemy immunities (a lust-proof foe) rare and partial, so a TF deck you didn't choose isn't hard-countered.
+
+### 8. Scaling
+
+Cards scale off stats and body values with the existing `scale` mechanism and tag stat bonuses (+1 per 20 of the card's stat). Examples: Belly Slam stronger on a fatter body, Milk Spray stronger with more milk. Levels exist today (placeholder): each level adds +5 to the next stat in `LEVEL_STATS` and some max HP, so levels already reach cards through stats. Whether levels should do more is open (see Open questions).
+
+### 9. Intents
+
+Enemy intents are **vague and bounded**. Show size words, not numbers:
+
+- "preparing to hit" / "a big hit" / "a HUGE hit"
+- the same shape for lust ("flirting" / "coming on strong" / "overwhelming you"), Mental, and so on.
+
+Each word maps to a **fixed number band** (one table of constants). Intents carry the **same tags as cards**, so counters can read them: Counterspell = "cancel the next Magic intent".
+
+Current, to migrate: the intent line (`planText`, `src/combat.js`) shows the card name and its full rules text with numbers.
+
+### 10. Anti-stall: exhaustion
+
+Players may break the game with infinites if they are clever; there are **no hard anti-infinite rules**. Instead, after about turn 10, **exhaustion** starts and grows each turn. The exact effect is one tunable constant.
+
+Options:
+
+- **A. Shared damage:** both sides take equal, growing damage each turn.
+- **B. Stat drain:** both sides lose a little from all stats each turn (fight-only drain).
+- **C. Damage plus drain:** A, with a small stat drain on top.
+- **D. Lust creep:** both sides gain growing lust each turn (exhaustion makes everyone sloppy).
+- **E. Shrinking hands:** hand size drops by one every few exhaustion turns, down to 1.
+
+Tunables: the start turn (default 10) and how fast it grows.
+
+### 11. Relics and card-aware events
+
+- **Relic:** an item with a passive that reads tags. Example: "Your Scent cards apply +2 lust."
+- **Events** can check the deck with a condition: "has a Magic card", "has card X". This is a small addition to the existing cond system.
+
+### 12. Adding a species / adding a card
+
+**Target format, not implemented yet.** Names and fields may change when it is built.
+
+```js
+// A species template (target format)
+FS.template("pig", {
+  body: "pig",                                   // the target body (the existing form preset)
+  pools: {
+    Physical: ["Pound", "Belly Slam", "Hog Charge"],   // shared cards plus 2-3 unique ones
+    Sexual:   ["Mud Wallow", "Truffle Snuff"],
+    block:    ["Thick Hide"]
+  },
+  weights: { Physical: 6, Sexual: 2, block: 2 },      // how many of each the pig wants
+  size: 10                                            // target deck size for this species
+});
+
+// A shared card (target format)
+FS.card("Belly Slam", { tags: ["Physical"],
+  fx: [{ k: "dmg", n: 10, scale: { body: "weight", n: 1 } }],
+  text: "Drop your whole weight on them. Stronger when heavier." });
+
+// A card gated by a part (target format)
+FS.card("Tail Slam", { tags: ["Physical"], requires: { slot: "tail" },
+  fx: [{ k: "dmg", n: 9 }], text: "Swing your tail like a club." });
+
+// A kit on an enemy archetype (target format)
+FS.enemy("gnoll_wrestler", { /* ...same gnoll body as gnoll_brute... */
+  kit: ["Headlock", "Throw Down"] });
+```
+
+### 13. Migration plan (for a later build session)
+
+Replaces: **species sets** (`content/cards/species.js` plus `DECK_RULES` in `src/constants.js`), **mutation pools** (`content/pools/`), and **form TF cards** (`content/cards/form_tf.js`). All of them fold into templates.
+
+1. **Tag list:** approve the draft, then retag cards to it.
+2. **Saved deck and save migration:** mark each stored card instance with its origin (body, mind, taint, kit). Add one `MIGRATIONS` step and bump `SAVE_VERSION` (`src/state.js`; rules at the top of the migrations block) so old decks load with origins filled in.
+3. **Templates:** add the template format and generate enemy decks from template plus kit at spawn.
+4. **TF deck steps:** let TF-toward-a-form pick swap and shift steps alongside body steps; add part gating and revert; wire popups and the card fade.
+5. **Convert** existing species sets, mutation pools and TF cards into templates and shared pools, then retire them.
+6. **Intents** with size words and tags.
+7. **Exhaustion** after the chosen start turn.
+8. Later, separately: kits as forced respecs, relics, card-aware events, mastery flavour cases.
+
+### Open questions
+
+- **Tag list:** approve, rename or trim the draft in section 1.
+- **Exhaustion:** which option (A-E), start turn, growth rate.
+- **Levels:** they exist as a placeholder stat gain. Keep that, or give levels a direct effect on cards?
+- **Mental:** what role should Mental erosion play, given it is meant to be rarer?
+
+## Current, to migrate
+
+How decks work today. Kept until the migration above is done.
+
+- **Stored deck** (10 instances, `DECK_SIZE`). Starts from the base cards plus gear and mutates by chance: on gaining a part, daily, on an event roll, at max Lust / 0 Mental. A mutation turns a card into a **pool** entry whose `need` cond holds (species part count, a tag, a part, a bust size). Form cards revert when the need fails; lust / bimbo / Corruption cards stay until cleansed. Species sets in `DECK_RULES` unlock by species part count.
 - **Pressure** is the TF track (three converts a part); **attuned** (4+ parts of a species) doubles it. It is not a play-style score.
 - **Turn:** one card, no energy, a fresh hand (size 1-5 from Wit). `cd`, `exhaust`, `tele`, `unplayable` and end-of-hand `trig` exist.
 - **Lust takeover** and **kink cards** swap hand / draw slots for pink cards as Lust climbs (combat piles only).
 
-## Built: fight-only grants (state-driven actions)
+### Built: fight-only grants (state-driven actions)
 
 `FS.grant(id, { card, cond, over, src })` (`content/cards/grants.js`, table `FIGHT_GRANTS`, applied by `grantIds` in `src/deck.js`). While `cond` holds the card takes the place of an `over` card (id or list) in your hand and deck, else a baseline Strike / Guard. It is **never stored**, ends with the fight, and is re-checked after every card (`syncDeck`), so grants come and go as Mental, Lust, curses and parts change. `src` is the card's source label ("Mental", "Lust", "Locked", "Curse").
 
 `cond` is any cond: `mentalGte` / `mentalLt`, `lustGte`, `hasCurse`, `part`, `tag`, `blocked: "relieve"`, `allOf` / `anyOf`... The original Mental flips (Cold Logic, Intrusive Thought) are grants now. `Placeholder Grind` (Lust 70+) and `Placeholder Strain` (a blocked relief act) are placeholders: rename, rewrite or delete. Use for **body, mind, arousal and curse** state-driven actions; use ordinary `cond` on events / services for the world side. Do not build a second action system.
 
-## Built: stuck cards, lean, next-hand overwrite (placeholder cards in `content/cards/combat_extra.js`)
+### Built: stuck cards, lean, next-hand overwrite (placeholder cards in `content/cards/combat_extra.js`)
 
 - **Stuck** (`src/combat.js`): card field `stuck: true`. It sits in the hand, is never discarded at end of turn (its `trig` `handEnd` still fires), and leaves when played (exhausted) or by `{ k: "unstick", card?, n?, self? }`. `{ k: "stuck", card, n, self? }` puts copies in the target's hand (yours with `self: true`), at most `STUCK_MAX` (6). Draws are `min(handSize, MAX_HAND - stuck)` (`MAX_HAND` 10). The takeover never swaps a stuck card. Keyword tag "Stuck". Clear paths: play it, or a card with `unstick` (Placeholder Shake Off).
-- **Lean** (`src/deck.js`, `LEAN`): playing a card from a pool (or a part's species) ticks `state.lean[pool or species]` (+1, max 12). Mutation picks weigh +25% per point. One lean mutation at most per fight (end of fight, 35%, once a key reaches 6). Decays 1 a day; a healer cleanse clears it. No UI line yet.
+- **Lean** (`src/deck.js`, `LEAN`): playing a card from a pool (or a part's species) ticks `state.lean[pool or species]` (+1, max 12). Mutation picks weigh +25% per point. One lean mutation at most per fight (end of fight, 35%, once a key reaches 6). Decays 1 a day; a healer cleanse clears it. No UI line yet. Leans on mutation pools, so it goes or changes with them.
 - **Next-hand overwrite**: card field `next: { hand: [ids] }` or `next: { only: <card type>, fallback: <id> }` (types as `cardType`: lust, attack, skill...). The player's or foe's next hand is replaced; generated cards vanish after the turn. Keyword tag "Overwrite". Samples: Placeholder All In (Seal Witch win reward), Placeholder Big Shot (bounty hunter).
 
 ## References
