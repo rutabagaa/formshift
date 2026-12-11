@@ -92,7 +92,7 @@ There are two win meters: **health** and **lust**. Keep enemy immunities (a lust
 - add **lust**,
 - force a **defeat or scene** when the target's Will is below a threshold.
 
-Current, to migrate: combat has a separate Mental value and bar (`F.mental`, `mentalStart`, `foeMentalBar` in `src/combat.js` / `src/ui.js`), and Mental at 0 ends the fight (`endCombat(..., "mental")`, `MENTAL_BREAK_COST`). Retire the bar and the Mental win/loss; point `mental` effects at Will. The out-of-fight Mental stat (`c.mental`) merges into Will too.
+Current (v0.26, numbers provisional): a `mental` effect drains the target's Will for the fight (n x `WILL_ERODE`, min 1). Eroded and at `WILL_BREAK` or lower ends the fight through the old "mental" loss path. Out of fights `c.strain` lowers Will (`MENTAL_TO_WILL`); Will 0 is Hollow. Constants in `src/constants.js`. Card texts still say "Mental".
 
 ### 8. Scaling
 
@@ -104,7 +104,7 @@ Cards scale off stats and body values with the existing `scale` mechanism and ta
 - **Body swap:** you keep your level and picks, added on top of the new body's base stats. Swapping with a higher-level character works the same way: each mind keeps its own picks.
 - **Mind-taking swap:** the level goes with the mind.
 
-Current, to migrate: placeholder levels (`src/player.js`, `src/constants.js` around `LEVEL_STATS`): each level automatically adds +5 to the next stat in `LEVEL_STATS` plus `LEVEL_HP` max HP, stored as `c.level` / `c.xp` on the character. Replace the automatic pick with the choice, and store picks on the mind.
+Current (v0.26, numbers provisional): a level-up adds `levelPending`. The sheet button opens a generated choice: one stat +`LEVEL_PICK_BIG`, or two stats +`LEVEL_PICK_SPREAD` each. Picks go in `c.levelPicks` (on the mind, not swapped). fx `{k:"levelPick", s}` and `{k:"levelDrain", n?}` (drains the newest pick first). NPCs auto-pick.
 
 ### 9. Intents
 
@@ -175,6 +175,8 @@ Replaces: **species sets** (`content/cards/species.js` plus `DECK_RULES` in `src
 
 ## Current, to migrate
 
+Done in v0.26: card `core` (lint-checked, face band; sub-tags on hover), Mental merged into Will, deck origins (`inst.o`: body / mind / taint / item / status, set by `originOf` in `src/deck.js`), level picks.
+
 How decks work today. Kept until the migration above is done.
 
 - **Stored deck** (10 instances, `DECK_SIZE`). Starts from the base cards plus gear and mutates by chance: on gaining a part, daily, on an event roll, at max Lust / 0 Mental. A mutation turns a card into a **pool** entry whose `need` cond holds (species part count, a tag, a part, a bust size). Form cards revert when the need fails; lust / bimbo / Corruption cards stay until cleansed. Species sets in `DECK_RULES` unlock by species part count.
@@ -184,9 +186,9 @@ How decks work today. Kept until the migration above is done.
 
 ### Built: fight-only grants (state-driven actions)
 
-`FS.grant(id, { card, cond, over, src })` (`content/cards/grants.js`, table `FIGHT_GRANTS`, applied by `grantIds` in `src/deck.js`). While `cond` holds the card takes the place of an `over` card (id or list) in your hand and deck, else a baseline Strike / Guard. It is **never stored**, ends with the fight, and is re-checked after every card (`syncDeck`), so grants come and go as Mental, Lust, curses and parts change. `src` is the card's source label ("Mental", "Lust", "Locked", "Curse").
+`FS.grant(id, { card, cond, over, src })` (`content/cards/grants.js`, table `FIGHT_GRANTS`, applied by `grantIds` in `src/deck.js`). While `cond` holds the card takes the place of an `over` card (id or list) in your hand and deck, else a baseline Strike / Guard. It is **never stored**, ends with the fight, and is re-checked after every card (`syncDeck`), so grants come and go as Will, Lust, curses and parts change. `src` is the card's source label ("Mental", "Lust", "Locked", "Curse").
 
-`cond` is any cond: `mentalGte` / `mentalLt`, `lustGte`, `hasCurse`, `part`, `tag`, `blocked: "relieve"`, `allOf` / `anyOf`... The original Mental flips (Cold Logic, Intrusive Thought) are grants now. `Placeholder Grind` (Lust 70+) and `Placeholder Strain` (a blocked relief act) are placeholders: rename, rewrite or delete. Use for **body, mind, arousal and curse** state-driven actions; use ordinary `cond` on events / services for the world side. Do not build a second action system.
+`cond` is any cond: `willGte` / `willLt`, `lustGte`, `hasCurse`, `part`, `tag`, `blocked: "relieve"`, `allOf` / `anyOf`... The original Mental flips (Cold Logic, Intrusive Thought) are grants now. `Placeholder Grind` (Lust 70+) and `Placeholder Strain` (a blocked relief act) are placeholders: rename, rewrite or delete. Use for **body, mind, arousal and curse** state-driven actions; use ordinary `cond` on events / services for the world side. Do not build a second action system.
 
 ### Built: stuck cards, lean, next-hand overwrite (placeholder cards in `content/cards/combat_extra.js`)
 

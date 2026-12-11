@@ -123,9 +123,11 @@ You know their name: cond `{ named: "otter_deckhand" }` (or `{ named: true }` fo
 Cards are grouped in a few files (for example `base.js`). Add yours to a fitting file, or start a new one in that folder. From `content/cards/base.js`:
 
 ```js
-FS.card("Strike", { fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
-FS.card("Swipe", { replaces: "Strike", fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage." });
+FS.card("Strike", { core: "Physical", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
+FS.card("Swipe", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage." });
 ```
+
+Every card needs one `core` (Physical, Magical, Item, Trick, Strategy, Status; lint checks it). `tags` are free sub-tags. Item and kink cards default theirs.
 
 Fight-scoped stats: `{ k: "drain", s: "wit", n: 8 }` (the target) and `{ k: "buff", s: "might", n: 10 }` (you). They stack, stay in 0..cap, and clear when the fight ends. To let a drain linger after a **loss**, add `lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } }` on that drain, or the same `lasting` object on the enemy. The cap cut is a status (`drain_wit` and kin); rest, a tonic, or time clears it (`fx: { k: "clearDrain" }`).
 

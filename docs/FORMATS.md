@@ -1,4 +1,4 @@
-# Data formats: NPCs, sub-areas, dialogue, event cards (built; saves are version 42)
+# Data formats: NPCs, sub-areas, dialogue, event cards (built; saves are version 43)
 
 These three formats are built and linted. The pilot is `content/npcs/otter_deckhand.js` plus `content/dialogue/otter_deckhand.js`, on Port Perryn (`content/areas/perryn.js`). Everything Writer asked for is in as a default. Every default is one line in `src/constants.js` or a field you can leave out. Prose stays `[placeholder: ...]` with round brackets inside, and no em dashes.
 
@@ -163,26 +163,27 @@ Converted to fixed: Lantern Market (Southern Docks, 18:00 to 24:00, the daily ma
 ## (e) Cards and movesets (combat v0.9, persistent decks v0.10)
 
 **Turn.** You play ONE card (click it or press 1-9) or Pass (+3 block). Then the foe plays one. Each side draws a fresh hand every turn. There is no energy.
-**Win or lose** (both sides): HP to 0 or Lust full. Mental to 0 also counts, but only Mental cards erode it, so this only happens where they exist (hypnosis, herd conditioning, some demons). `state.lastEnd` is `hp`, `lust`, `mental` or `submit` (tags `byHp`, `byLust`, `byMental`, `bySubmit`). Every cause uses the same `lose_<id>` / `win_<id>` scene.
-**Mental in a fight** is a working copy: yours starts at your Mental, and the loss comes back when the fight ends. Hitting 0 loses the fight and costs `MENTAL_BREAK_COST` Mental for real. Mental conds (Cold Logic, Intrusive Thought, compulsion under 15, hand size) follow the erosion. A foe's Mental is its `mental`. Its bar only shows if you have Mental cards.
-**Sheet** (yours and every foe's): HP, Lust, Mental, block, and a deck. Hand size = 3 + floor(Wit / 18) + `mods.handSize`, then -1 if Mental is under 15 and -1 if Wit is under 9, held to 1-5. Fight-scoped Wit drain/buffs recompute this on the next draw, and card bonuses recompute when a card is played. The lust flood still swaps hand slots for pink cards.
+**Win or lose** (both sides): HP to 0 or Lust full. Will erosion (hypnosis, herd conditioning, some demons) also ends it: a fighter whose Will was drained this fight and is at `WILL_BREAK` (3) or lower loses. `state.lastEnd` is `hp`, `lust`, `mental` or `submit` (tags `byHp`, `byLust`, `byMental`, `bySubmit`). Every cause uses the same `lose_<id>` / `win_<id>` scene.
+**Will in a fight.** There is no Mental bar any more. A `mental` effect drains the target's Will for the fight (its number x `WILL_ERODE`, at least 1); `selfMental` gives back only what this fight took. The drain clears when the fight ends. Losing this way costs `WILL_LOSS_STRAIN` Will for real, never below `WILL_BREAK`. Out of fights, Mental effects move `c.strain` (Will lost until restored, n x `MENTAL_TO_WILL`); Will 0 out of a fight is the Hollow bad end. Conds are `willGte` / `willLt` (Cold Logic at Will 18+, Intrusive Thought under 8 / 4); under Will `WILL_LOW` (4) compulsions bite. Card texts still say "Mental".
+**Sheet** (yours and every foe's): HP, Lust, block, and a deck. Hand size = 3 + floor(Wit / 18) + `mods.handSize`, then -1 if Will is under `WILL_LOW` (4) and -1 if Wit is under 9, held to 1-5. Fight-scoped Wit drain/buffs recompute this on the next draw, and card bonuses recompute when a card is played. The lust flood still swaps hand slots for pink cards.
 
-**Persistent decks (v0.10, `src/deck.js`).** Every combatant stores its deck: `c.deck`, `DECK_SIZE` (10) card instances `{ u, id, src, item, was, from, mut, form }`. Nothing re-derives it; events change it, and a body swap hands the whole list over (a `keepOnSwap` card trades back to its mind).
+**Persistent decks (v0.10, `src/deck.js`).** Every combatant stores its deck: `c.deck`, `DECK_SIZE` (10) card instances `{ u, id, src, item, was, from, mut, form, o }` (`o` is its origin: body, mind, taint, item or status). Nothing re-derives it; events change it, and a body swap hands the whole list over (a `keepOnSwap` card trades back to its mind).
 - **Start:** `BASE_DECK` (Strike x5, Guard x3, Flirt, Focus) plus your equipped item cards (`START_GEAR`: the Pistol, which takes a Strike). A foe starts from its `deck` (10 card ids; the imp's is mostly lewd Hexes), else from the old derivation (`moves`, part `cards`, `DECK_RULES` over `BASE_DECK`).
 - **Pools:** the cards a mutation can turn a card into. `FS.pool(id, { need, form, cards: ["X", { card, need }], becomes: { From: "To" }, revert })` in `content/pools/` (cow, bimbo, demon, lust, sea, species), plus every part's `cards` (needs that part) and `DECK_RULES` (their cond). `form` is the species the entry needs.
-- **Mutations are chance rolls, per mutable deck card:** on gaining a part (`MUT_GAIN`, that part's and its species' entries), once a day (`MUT_TICK`), on an event's `{ k: "deckRoll", chance }`, and at max Lust or 0 Mental (`MUT_BREAK`, any eligible entry; an unlucky break can rewrite most of a deck). A hit turns the card into a random eligible entry; a pool's `becomes` for that card wins when the pool applies. The card keeps `from` (what it was).
+- **Mutations are chance rolls, per mutable deck card:** on gaining a part (`MUT_GAIN`, that part's and its species' entries), once a day (`MUT_TICK`), on an event's `{ k: "deckRoll", chance }`, and at max Lust or Will worn to `WILL_BREAK` (`MUT_BREAK`, any eligible entry; an unlucky break can rewrite most of a deck). A hit turns the card into a random eligible entry; a pool's `becomes` for that card wins when the pool applies. The card keeps `from` (what it was).
 - **Reverting:** a form card whose need fails (the part was changed back) turns back on its own. Sticky pools (`revert: false`: lust, bimbo) and Corruption cards stay until cleansed. The healer's "Ask to be cleansed" lists each mutated card (`CARD_CLEANSE_COST`).
 - **Curses:** `cards` come in when the curse arrives and leave with it. A lock accessory's `mutate` card arrives once and stays (it is a cow card, not a curse card); `lockForm: <species>` keeps that species' mutated cards from being cleansed while worn. Taking the lock off reverts nothing.
 - **Gear:** an item with `equip` is an instance in `c.gear` `{ u, id, skill, card, on, protect }`. `equip.pool` / `equip.skill`: the cards it can give and the default (stats don't pick it; the Port Perryn gunsmith changes it for `GEAR_SKILL_COST`, giving a fresh card). Equipping puts the item's own card instance in a baseline Strike / Guard slot; putting it away takes it back, mutations and all, so re-equipping returns the same card. A second copy is a separate instance with a fresh card. `equip.protect`: a charm; while worn, the card you Ward in SELF > Deck can't mutate.
 - **Consumables** (`card`, no `equip`): not in the stored deck. In a fight, one card per kind you carry joins the draw pile (the Pack).
-- **Temporary flips** never touch `c.deck`: fight-only grants (`FS.grant`, `content/cards/grants.js`: Cold Logic at Mental 70+, Intrusive Thought under 30 / 15; docs/COMBAT.md) and the lust flood end with the fight.
+- **Temporary flips** never touch `c.deck`: fight-only grants (`FS.grant`, `content/cards/grants.js`: Cold Logic at Will 18+, Intrusive Thought under 8 / 4; docs/COMBAT.md) and the lust flood end with the fight.
 
 **Card fields.**
 
 | Field | What it does |
 |---|---|
 | `text`, `fx` | Required. |
-| `tags` | Keywords from the tag table (below). Most tags are read off the fx, so only add the ones that aren't, like Hex, Potion, Demon, Cow or Hypnosis. |
+| `core` | Required. One of Physical, Magical, Item, Trick, Strategy, Status; shown on the card face. Item cards default to Item, kink cards to Status. |
+| `tags` | Free sub-tags, shown on hover. Ones a mechanic reads are in the tag table (below). Most tags are read off the fx, so only add the ones that aren't, like Hex, Potion, Demon, Cow or Hypnosis. |
 | `replaces` | A card id or a list. |
 | `cd` | Turns before it can be played again. |
 | `tele` | A foe winds it up a turn ahead (shown in its Next line). |
@@ -192,8 +193,8 @@ Converted to fixed: Lantern Market (Southern Docks, 18:00 to 24:00, the daily ma
 | `junk` | An unwanted card (Throb, Moo). |
 
 **Effect kinds.**
-- On the target: `cowgirl {n}` (n steps of the cowgirl goal, `content/goals/cowgirl.js`; same as `tf { form: "cowgirl", n }`), `organ` / `color` (docs/BODY_SYSTEM.md), `dmg` (with `pierce`), `lust`, `mental` (erode), `skip` (they lose the next move), `weaken` (their next attack is halved), `expose` (Analyze: the next hit on their weak track lands x1.5), `tf {form, n}`, `tfPart {slot, id}`, `grow {what: cock | bust | ass | height | auto, n}`, `foeLust`.
-- On yourself: `block`, `heal`, `selfLust`, `selfMental` (only wins back what this fight took; a negative n erodes you), `selfDmg`, `draw`, `pressure`, `corr` (the caster gains Corruption).
+- On the target: `cowgirl {n}` (n steps of the cowgirl goal, `content/goals/cowgirl.js`; same as `tf { form: "cowgirl", n }`), `organ` / `color` (docs/BODY_SYSTEM.md), `dmg` (with `pierce`), `lust`, `mental` (erodes Will), `skip` (they lose the next move), `weaken` (their next attack is halved), `expose` (Analyze: the next hit on their weak track lands x1.5), `tf {form, n}`, `tfPart {slot, id}`, `grow {what: cock | bust | ass | height | auto, n}`, `foeLust`.
+- On yourself: `block`, `heal`, `selfLust`, `selfMental` (only wins back Will this fight took; a negative n drains your Will), `selfDmg`, `draw`, `pressure`, `corr` (the caster gains Corruption).
 
 Any effect may add `chance`, `if` (a cond on the caster) or `vs` (on the target: `noBlock`, `hpBelow`, `lustAbove`, as fractions). `scale {sp, n}` adds n per part of that species, capped at +4.
 
@@ -208,7 +209,7 @@ Any effect may add `chance`, `if` (a cond on the caster) or `vs` (on the target:
 A few tag fields change numbers:
 - `boosts` + `stat`: +1 per `STAT_CARD_DIV` (4) points of the stat on that effect kind. Physical uses Might, Lust uses Charm, Mental uses Wit, Defence uses Grace. Hex uses Will instead, and Potion uses no stat (`overrides`).
 - `resist`: the target's stat takes 1 off per `STAT_CARD_DIV` (20). Hex and Mental use Will. `mods.mentalResist` takes more off Mental.
-- `plusNoBlock`: the Potion splash. `plusMentalBelow`: Hypnosis.
+- `plusNoBlock`: the Potion splash. `plusWillBelow`: Hypnosis.
 - `scaleSp` / `per` / `cap`: Cow.
 
 The tooltip shows what your stats add right now. Tag mods for curses and parts:
@@ -218,7 +219,7 @@ The tooltip shows what your stats add right now. Tag mods for curses and parts:
 
 Demon's Brand = `lustTakenVs_demon` + `lustTakenTag_Hex` + `cardBonus_Demon`.
 
-**Enemy fields.** `hp`, `lust.max`, `mental`, `weak` (hp, lust or mental; mental falls back to lust if you have no Mental cards), `goal` (what its AI favours; `mental` needs a Mental move), `moves`.
+**Enemy fields.** `hp`, `lust.max`, `weak` (hp, lust or mental; mental falls back to lust if you have no Mental cards), `goal` (what its AI favours; `mental` needs a Mental move), `moves`.
 **Curses** may carry `tags`, `cards`, `icon` and `brief` (the status chip in a fight; hold it for the full text and tags). Herd fields:
 - `locks: [slots]` + `lockSp`: those slots can't change while they are that species.
 - `lockGrowth: ["bust"]`: no shrinking.
@@ -267,13 +268,13 @@ Six stats (might, grace, wit, will, charm, luck) on a ~0-100 scale; new characte
 - **Cap mods** (`capMods: { wit: -15, lust: 20 }`, keys = stats, `lust`, `libido`): on a **part**, a **trait**, a **curse** (while active), worn gear (`equip.capMods`), a **status**, a species while it is most of the body (`SPECIES_CAPS` in `src/constants.js`: bull, gnoll, demon), or a player flag (`FLAG_CAPS`: bimbo). Fx `{ k: "cap", s: "wit", n: -20 }` moves the body's base cap for good. A stat is held between 0 and its cap (`statOf`); a gain stops at the cap, a loss always lands. Examples: minotaur / bovine (Wit cap -40, Might +30, lust and libido +30), bull head (Wit -10), gnoll head (-15), Cowbell (Wit -15), Scholar's Spectacles (Wit +10), Drunk (Wit -20), bimbo flag (Wit -50, Charm +25, libido +25).
 - **Conversion from the old 1-10 scale:** base x6; additive modifiers (curse, gear, species, torso, trait, status, level gain, `bodyStats`, the `stat` and `selfStat` fx) x5 (`STAT_STEP`; a level adds +5); `statGte` thresholds x6; gate and escape numbers x6; `dumbAs.witBelow` x6 (18 and 12); DC = 10 x old - 20; dialogue check `mods` x10.
 - **Checks:** d100 + stat (+ mods) >= DC. Chance = (101 + stat - DC) / 100. A DC of 60 is a 60% test for an 18-stat character; each 5 points moves it 5%. Flee: d100 + Grace + Luck against the foe's (`FLEE_FOE_STAT` 18).
-- **Cards:** +1 per `STAT_CARD_DIV` (20) points of the matching stat (and the target's Will takes 1 off per 20). Hand size: `3 + floor(Wit / HAND_WIT_DIV)` (18), then -1 if Mental is under 15 and -1 if Wit is under `HAND_WIT_LOW` (9), held to 1-5. Gambling: chance moves `statPer` (default `BET_STAT_PER` 0.0033) per point above `BET_STAT_MID` (30).
+- **Cards:** +1 per `STAT_CARD_DIV` (20) points of the matching stat (and the target's Will takes 1 off per 20). Hand size: `3 + floor(Wit / HAND_WIT_DIV)` (18), then -1 if Will is under `WILL_LOW` (4) and -1 if Wit is under `HAND_WIT_LOW` (9), held to 1-5. Gambling: chance moves `statPer` (default `BET_STAT_PER` 0.0033) per point above `BET_STAT_MID` (30).
 - **Fight drain / buff:** card fx `{ k: "drain", s, n }` hits the target, `{ k: "buff", s, n }` the caster, for this fight only (`F.fightStats`; stacks; held to 0..cap; cleared when the fight ends). Log lines look like `-8 Wit` / `+10 Might`. Optional `lasting: { chance, base, capTemp }` on a drain (or the foe: `lasting` on the enemy) can, on a **loss**, keep 1-3 base points (`base: [1, 3]` or a number) and/or apply a temporary cap cut status (`capTemp: { n: -15, hours: 8 }`, or just a number; ids `drain_<stat>`). Rest, a clear-headed tonic, the healer's draught, or time (`fx: { k: "clearDrain" }`) lifts the cap cut. Flee does not carry it over.
 - **Sheet:** a stat shows `value/cap` when its cap is not 100 (the Lust bar and Libido do the same). Saves: migration to v37 multiplies each body's stats x6, `lvStats` and `bodyStats` x5, and stores the default caps.
 
 ## XP
 
-Levels and XP belong to the body: a swap trades them, and every foe body has a level (enemy field `level`, default 1). XP comes from:
+Levels, XP and level picks belong to the mind: a swap leaves them with you, and every foe body has a level (enemy field `level`, default 1). XP comes from:
 
 - winning a fight (beaten, overcome or broken): `XP_WIN + XP_PER_FOE_LEVEL` times the foe's level;
 - reaching a new, higher relationship stage with an NPC: `XP_NPC_STAGE`;
@@ -281,7 +282,7 @@ Levels and XP belong to the body: a swap trades them, and every foe body has a l
 - fx `{ k: "xp", n, key?, why? }`: pays straight away. `key` makes it once per run (stored as `fx:<key>`); `why` is the short reason in the muted line (`(+5 XP: followed the scent)`). With no `why` the line is `+5 XP.`;
 - **token firsts, automatic** (`XP_FIRST` in `src/constants.js`, paid once per key by `firstXp`, `src/player.js`): first conversation with each NPC (5), first visit to each area (3) or hidden landmark (5), a landmark found (5), each rumour read (3), first landfall on an island (8), a new sailing destination unlocked (5). Each logs a muted `(+N XP: reason)` line (strings `xpFirst`, `xpWhy`). Writers add nothing for these; use the fx or `xp: N` on a choice for anything else worth a pat on the back (investigating, a clever answer, a hard-won favour). Keep it small: +3 to +10.
 
-Each level costs `XP_BASE + XP_STEP` per level above 1 (placeholder, gentle) and gives `LEVEL_HP` max HP plus +1 to the next stat in `LEVEL_STATS`. The numbers are in `src/constants.js`.
+Each level costs `XP_BASE + XP_STEP` per level above 1 (placeholder, gentle) and gives `LEVEL_HP` max HP plus a pick: one stat +`LEVEL_PICK_BIG` (10), or two stats +`LEVEL_PICK_SPREAD` (5) each (the sheet button; NPCs pick automatically). Picks are `c.levelPicks`. fx `{ k: "levelPick", s }` and `{ k: "levelDrain", n? }`. The numbers are in `src/constants.js`.
 
 ```js
 choices: [{ text: "Mend it", check: { stat: "might", dc: 70 }, pass: { xp: 15, text: `...`, fx: [...] }, fail: { text: `...` } }]
