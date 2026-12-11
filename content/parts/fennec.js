@@ -9,7 +9,7 @@ FS.part("covering", "fennec", { name: "sand fur", noun: "fur", color: "sandy", s
     desc: `Pale sand-coloured fur covers you, soft and thick.`,
     tf: `Soft, pale sand-coloured fur grows in.` });
 
-FS.part("arms", "fennec", { name: "fennec paws", noun: "paws", species: "fennec", tags: ["fennec"], cards: ["Quick Strike"],
+FS.part("arms", "fennec", { name: "fennec paws", noun: "paws", species: "fennec", tags: ["fennec"], cards: ["Snap Kick"],
     desc: `Your hands are small padded paws with neat black claws.`,
     tf: `Your hands shrink into small padded paws.` });
 

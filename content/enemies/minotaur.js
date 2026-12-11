@@ -1,5 +1,4 @@
 // The minotaur's musk is contagious: Rut Musk can start a bull change mid-fight.
-FS.card("Gore", { core: "Physical", tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
 FS.card("Bull Rush", { core: "Physical", tags: ["Cow"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
 FS.card("Snort", { core: "Trick", tags: ["Cow", "Musk"], replaces: "Flirt", fx: [{ k: "lust", n: 8 }, { k: "block", n: 6 }], text: "Apply 8 lust. Gain 6 block." });
 FS.card("Rut Musk", { core: "Trick", tags: ["Cow", "Musk"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 10 }, { k: "tf", form: "bull", n: 1, chance: 0.25 }], text: "Apply 10 lust. A 1 in 4 chance the target changes a part toward bull. Cooldown 3." });

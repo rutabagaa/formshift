@@ -5,7 +5,7 @@ FS.part("head", "corvid", { name: "corvid beak", noun: "beak", species: "corvid"
       desc: `A sharp black beak has taken over where your nose and mouth used to be, glossy as wet slate and very good at looking judgmental. Your eyes are small and bright and bead-like, and a crest of oil-dark feathers rises when you're excited, alarmed, or being complimented.`,
       tf: `Your lips harden and project into a glossy black beak with a series of rapid-fire *clicks*; your sight sharpens until you can count the rivets on a distant gantry and judge the person who installed them.`,
       passives: [{ id: "keen", text: "Keen-eyed: draw 1 extra card each turn.", mods: { handSize: 1 } }],
-      cards: ["Light Strike"] });
+      cards: ["Jab"] });
 
 FS.part("covering", "corvid", { name: "black feathers", noun: "feathers", color: "black", species: "corvid", tags: ["corvid", "feathered"],
       desc: `Close-lying black feathers cover you, glossy with a green-purple sheen under any light, and fade to soft grey down on your belly and thighs. They preen, ruffle, and give you away in a crowd.`,

@@ -5,7 +5,7 @@ FS.part("head", "rat", { name: "rat muzzle", noun: "muzzle", species: "rat", tag
       desc: `A tapering rat's muzzle sits where your face used to be, whiskers twitching at every draught, nose wet and endlessly busy. Round, mobile ears swivel toward every drip in the plumbing, and behind your lips sit long yellow incisors that never stop growing and never stop itching to gnaw. You have, regrettably, started to enjoy chewing on things.`,
       tf: `Your nose stretches into a whiskered, twitchy muzzle with a moist *snnrrk*; your ears slide up your skull, and your front teeth lengthen until you have to gnaw something. Anything. The doorframe looks good.`,
       passives: [{ id: "nose", text: "Scavenger's Nose: heal 1 HP at the start of each of your turns.", mods: { hpRegen: 1 } }],
-      cards: ["Quick Strike", "Wild Strike"] });
+      cards: ["Snap Kick", "Wild Flail"] });
 
 FS.part("covering", "rat", { name: "rat fur", noun: "fur", color: "grey", species: "rat", tags: ["rat", "furred"],
       desc: `Short, coarse grey-brown fur covers you from scalp to heel, paler and silkier on your belly and throat. It carries a damp, musky smell however often you scrub, and the smell has started to feel like yours.`,

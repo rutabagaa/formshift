@@ -1,7 +1,7 @@
 // The goblin species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
 
-FS.part("head", "goblin", { name: "goblin head", noun: "face", species: "goblin", tags: ["goblin"], cards: ["Wild Strike"],
+FS.part("head", "goblin", { name: "goblin head", noun: "face", species: "goblin", tags: ["goblin"], cards: ["Wild Flail"],
     desc: `Your face is small and sharp, with a long nose, big pointed ears and yellow eyes that never stop looking for something to steal.`,
     tf: `Your ears stretch out into big points and your nose lengthens. You have a goblin's face.` });
 
@@ -9,7 +9,7 @@ FS.part("covering", "goblin", { name: "green hide", noun: "skin", color: "green"
     desc: `Your skin is green and a little rough, darker over your knuckles and the tips of your ears.`,
     tf: `Your skin darkens to a rough green.` });
 
-FS.part("arms", "goblin", { name: "goblin arms", noun: "hands", species: "goblin", tags: ["goblin"], cards: ["Quick Strike"],
+FS.part("arms", "goblin", { name: "goblin arms", noun: "hands", species: "goblin", tags: ["goblin"], cards: ["Snap Kick"],
     desc: `Your arms are thin and strong, with long fingers and sharp little nails.`,
     tf: `Your arms thin out and your fingers lengthen into a goblin's quick hands.` });
 

@@ -1,5 +1,6 @@
 // Female goblins fight a little (goblin arms and head) but mainly throw potions. Some potions change the target mid-fight (minor TF).
 FS.card("Lust Draught", { core: "Trick", tags: ["Potion"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }], text: "Throw a potion: apply 12 lust." });
+FS.card("Brew Draught", { core: "Trick", tags: ["Potion"], next: { add: ["Lust Draught"] }, fx: [{ k: "block", n: 3 }], text: "[placeholder] Gain 3 block. Next turn, a Lust Draught joins your hand." });
 FS.card("Swelling Draught", { core: "Trick", tags: ["Potion"], replaces: "Strike", cd: 2, fx: [{ k: "lust", n: 7 }, { k: "grow", what: "auto", n: 1 }], text: "Throw a potion: apply 7 lust, and the target's cock or chest swells. Cooldown 2." });
 FS.card("Green Tonic", { core: "Trick", tags: ["Potion"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 9 }], text: "Throw a potion: apply 9 lust. Cooldown 3." });
 FS.card("Big Jug", { core: "Trick", tags: ["Potion"], tele: true, cd: 3, fx: [{ k: "lust", n: 22 }], text: "Throw a big jug: apply 22 lust. Wound up a turn ahead. Cooldown 3." });
@@ -10,7 +11,7 @@ FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, p
     lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "Pushy and very horny. She wants a breeding partner, and she isn't one for asking nicely." },
     desc: `A goblin pirate woman, short and very curvy, with green skin, gold hoops in her long ears, and a bandolier of little stoppered bottles slung across a chest that her open shirt does almost nothing to hold in. She looks you over the way a cook looks over a joint of meat, and licks her lips.`,
     mental: 26, weak: "hp", goal: "lust", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
-    moves: ["Lust Draught", "Swelling Draught", "Green Tonic", "Big Jug", "Needle Jibe"] });
+    moves: ["Lust Draught", "Brew Draught", "Swelling Draught", "Green Tonic", "Big Jug", "Needle Jibe"] });
 
 FS.scene("win_goblin_f", { text: `The goblin sits down hard, bottles clinking, and her last potion rolls away across the boards. She's flushed and panting, and doesn't look the least bit sorry. "Ugh. Fine. You win." She leans back on her elbows, lets her shirt fall the rest of the way open, and looks up at you from under her lashes. [if cock]"'Course, if you wanted to collect properly..." She lets her thighs fall open. "I wouldn't say no."[else]"Purse is on my belt. Or you could come down here and make it up to me." She lets her thighs fall open.[/if]`, choices: [{ text: "Take her purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }], next: "win_goblin_f_take" }, { text: "Walk away" }] });
 // Writer (batch 1): what "Take what she was offering" plays (prose only; the choice keeps its fx).

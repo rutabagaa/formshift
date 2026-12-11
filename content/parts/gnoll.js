@@ -1,11 +1,11 @@
 // The gnoll species (placeholder descs: Writer fills them in). Only Mudge (convict_gnoll) has this body for now; enemy "gnoll" carries his moves.
-FS.part("head", "gnoll", { capMods: { wit: -15 }, name: "gnoll head", noun: "face", species: "gnoll", tags: ["gnoll", "furred"], cards: ["Wild Strike"],
+FS.part("head", "gnoll", { capMods: { wit: -15 }, name: "gnoll head", noun: "face", species: "gnoll", tags: ["gnoll", "furred"], cards: ["Wild Flail"],
     desc: `Your face is a gnoll's: a short, blunt hyena muzzle with a wet black nose, round ears that never quite lie flat, and a wide mouth crowded with big yellow teeth.`,
     tf: `Your face pushes out into a blunt hyena muzzle, your ears round off, and your teeth come in big and yellow.` });
 FS.part("covering", "gnoll", { name: "spotted fur", noun: "fur", color: "dun", species: "gnoll", tags: ["gnoll", "furred"],
     desc: `Coarse dun fur covers you, dappled all over with dark spots, and it bristles up into a scruffy mane along the back of your neck.`,
     tf: `Coarse dun fur bristles up all over you, and dark spots come up through it.` });
-FS.part("arms", "gnoll", { name: "gnoll arms", noun: "paws", species: "gnoll", tags: ["gnoll"], cards: ["Quick Strike"],
+FS.part("arms", "gnoll", { name: "gnoll arms", noun: "paws", species: "gnoll", tags: ["gnoll"], cards: ["Snap Kick"],
     desc: `Your arms are long and heavy, and end in broad paws with blunt black claws.`,
     tf: `Your arms lengthen, and your hands thicken into broad, blunt-clawed paws.` });
 FS.part("lowerBody", "gnoll", { name: "gnoll legs", noun: "legs", species: "gnoll", tags: ["gnoll", "biped"], heightMod: 0,

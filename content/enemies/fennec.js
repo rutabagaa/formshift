@@ -9,7 +9,7 @@ FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoun
     tags: ["fennec", "pirate", "furred"], kinkTags: ["footpaws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "Small, quick and flirty, and too clever by half." },
     desc: `A fennec pirate, small and quick and sand-coloured, with ears very nearly as big as the rest of her head and a battered tricorn perched between them. She goes barefoot, and her little paws are never still on the boards; a brass charm twirls on a chain round one finger, and her eyes follow you everywhere.`,
-    mental: 34, weak: "lust", goal: "mental", moves: ["Hypnotise", "Whisper", "Pocket Watch", "Sand Toss"] });
+    mental: 34, weak: "lust", goal: "mental", moves: ["Hypnotise", "Whisper", "Pocket Watch", "Fox Stare", "Dust Charm", "Sand Toss"] });
 
 FS.scene("win_fennec", { text: `The fennec goes down in a heap of ears and coat-tails, and her charm skitters away across the boards. She sits up rubbing her head, and gives you a pout that has clearly worked on better folk than you. "Rude." Then she stretches one bare paw out towards you, wiggling her toes. "Purse is in my coat. Or, if you'd rather..." She rests the paw against your [legs], and smiles.`, choices: [{ text: "Take her purse", fx: [{ k: "coin", n: 8 }] }, { text: "Take what she was offering", fx: [{ k: "lust", n: -20 }, { k: "mental", n: 2 }], next: "win_fennec_take" }, { text: "Walk away" }] });
 // Writer (batch 1): what "Take what she was offering" plays (prose only; the choice keeps its fx).

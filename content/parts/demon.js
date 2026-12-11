@@ -18,7 +18,7 @@ FS.part("arms", "demon", { name: "clawed arms", noun: "claws", species: "demon",
 
 FS.part("lowerBody", "demon", { name: "demon legs", noun: "legs", species: "demon", tags: ["demon", "biped"], heightMod: 0,
       desc: `You walk on digitigrade, fur-covered legs that end in padded, clawed feet, with the silent, rolling gait of a cat that is absolutely about to do something to you.`,
-      tf: `Your calves lengthen and your heels lift; fur and padded toes finish the change. Your walk turns into a strut without asking.`, passives: [], cards: ["Combo"] });
+      tf: `Your calves lengthen and your heels lift; fur and padded toes finish the change. Your walk turns into a strut without asking.`, passives: [], cards: ["Wicked Grope"] });
 
 FS.part("tail", "demon", { name: "spaded tail", noun: "tail", species: "demon", tags: ["demon", "tailed"],
       desc: `A long, whip-thin tail ending in a spade of dark leather swishes behind you, and it betrays your mood far more often than you'd like: up for interest, lashing for irritation, and curled in a very particular way for desire.`,
@@ -27,7 +27,7 @@ FS.part("tail", "demon", { name: "spaded tail", noun: "tail", species: "demon", 
 FS.part("wings", "demon", { name: "leathern wings", noun: "wings", species: "demon", tags: ["demon", "winged"],
       desc: `Leathery, bat-fingered wings fold along your back, veined dark red and warm as a kettle. Spread, they cast a wide dark shape on the walls and lift you in short, heavy bursts that rattle windows and reputations.`,
       tf: `Your shoulder blades itch and then split; leathery, red-veined wings tear free and unfold with a wet *flap*, hot as a kettle.`,
-      passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Guarded Strike"] });
+      passives: [{ id: "mantle", text: "Mantle: +2 block at the start of each turn.", mods: { startBlock: 2 } }], cards: ["Shield Bash"] });
 
 // ---- imp parts (small devil bodies; see content/enemies/imp.js). Short placeholders, no passives or cards of their own.
 FS.part("head", "imp", { name: "imp head", noun: "face", species: "demon", tags: ["demon"],

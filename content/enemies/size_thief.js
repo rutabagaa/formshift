@@ -6,7 +6,7 @@ FS.card("Greedy Grip", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", 
 FS.card("Siphon", { core: "Trick", fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 8 }, { k: "grow", what: "auto", n: -1 }], text: "Deal 4 damage. Apply 8 lust. Take an inch from your cock (or a bit of your bust)." });
 FS.card("Measure Up", { core: "Trick", replaces: "Guard", fx: [{ k: "block", n: 8 }, { k: "weaken" }], text: "Gain 8 block. The target's next attack deals half." });
 FS.card("Take a Little More", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "grow", what: "auto", n: -2 }], text: "Deal 12 damage. Take two inches from your cock (or your bust). Wound up a turn ahead. Cooldown 3." });
-FS.enemy("size_thief", { name: "Buff orc", species: "human", archetype: "greedy heavy", hp: 46, reason: "contagious", 
+FS.enemy("size_thief", { template: "human", name: "Buff orc", species: "human", archetype: "greedy heavy", hp: 46, reason: "contagious", 
     
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 230, build: "stocky", size: "huge", frame: { stretchA: 0.23, stretchM: 0.12 }, organs: { cock: { len: 14, girth: 2.25 } }, coin: 20 },
     tags: ["orc", "muscle", "big"], kinkTags: ["big", "huge", "sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,

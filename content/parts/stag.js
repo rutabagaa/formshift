@@ -4,7 +4,7 @@
 FS.part("head", "stag", { name: "stag head", noun: "muzzle", species: "stag", tags: ["stag", "cervid"],
       desc: `A long, delicate deer's face looks back from every reflection: wide dark eyes, a damp black nose, big ears that flick independently of each other and betray everything you're thinking.`,
       tf: `Your face lengthens into a soft-nosed muzzle and your ears slide up and out.`,
-      cards: ["Heavy Strike"] });
+      cards: ["Overhead"] });
 
 FS.part("horns", "antlers", { name: "antlers", noun: "antlers", species: "stag", tags: ["stag", "cervid", "horns", "horned"],
       desc: `Antlers branch above your brow like a bare winter tree, velvet-soft at the tines and extremely good at catching doorframes.`,
@@ -24,7 +24,7 @@ FS.part("lowerBody", "stag", { name: "stag-taur body", noun: "legs", species: "s
       desc: `Below the waist you are not a biped at all: your human-shaped torso rises from the shoulders of a long, deep-chested stag's body with a barrel as broad as a cart, four slender, powerful legs ending in cloven hooves, and a lithe, muscled rump behind. Your hooves ring on stone, your weight makes boards complain, and you will never, ever fit in a rowboat.`,
       tf: `Your spine lengthens and your hips slide backward; with a wrenching, joyous heave you drop onto four legs and a deer's barrel, hooves clicking on the ground where your feet were. You take two experimental steps. Then you *gallop* two experimental steps.`,
       passives: [{ id: "fourfold", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
-      cards: ["Press On", "Kick", "Charge", "Reckless Strike"] });
+      cards: ["Press On", "Kick", "Charge", "Headlong"] });
 
 FS.part("tail", "stag", { name: "short flag tail", noun: "tail", species: "stag", tags: ["stag", "tailed"],
       desc: `A short, white-edged tail flags above your rump, and flicks up when you are startled, curious, or interested, which means you are in no position to bluff at cards.`,

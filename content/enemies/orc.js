@@ -2,7 +2,7 @@ FS.card("Heavy Swing", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", 
 FS.card("Haymaker", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 20 }], text: "Deal 20 damage. Wound up a turn ahead. Cooldown 3." });
 FS.card("Roar", { core: "Trick", replaces: "Flirt", fx: [{ k: "block", n: 6 }, { k: "weaken" }], text: "Gain 6 block. The target's next attack deals half." });
 FS.card("Brace", { core: "Physical", replaces: "Guard", fx: [{ k: "block", n: 12 }], text: "Gain 12 block." });
-FS.enemy("orc", { name: "Orc Brute", species: "human", archetype: "sweaty bruiser", hp: 40, reason: "none",
+FS.enemy("orc", { template: "human", name: "Orc Brute", species: "human", archetype: "sweaty bruiser", hp: 40, reason: "none",
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 205, build: "stocky", organs: { cock: { len: 9 } }, coin: 10 },
     tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0.15, likes: ["small"], dislikes: ["monstrous"], note: "Big, sweaty and plain. Hits hard, thinks slowly." },

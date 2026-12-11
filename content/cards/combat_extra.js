@@ -2,7 +2,7 @@
 // Stuck: { stuck: true } sits in the hand outside the normal draw until played or shaken off ({ k: "unstick" }). Generators: { k: "stuck", card, n } (on the target; self: true for yourself).
 FS.card("Placeholder Heat", { core: "Status", stuck: true, junk: true, fx: [{ k: "selfLust", n: 3 }], trig: [{ when: "handEnd", k: "selfLust", n: 2 }],
     text: "[placeholder] Stuck. +2 lust at the end of each turn. Play it to shake it off (+3 lust)." });
-FS.card("Placeholder Clinging Hex", { core: "Magical", tags: ["Hex"], cd: 3, fx: [{ k: "lust", n: 4 }, { k: "stuck", card: "Placeholder Heat", n: 1 }], text: "[placeholder] Apply 4 lust. Stick a Heat in their hand. Cooldown 3." });
+FS.card("Heat Sigil", { core: "Magical", tags: ["Hex"], cd: 3, fx: [{ k: "lust", n: 4 }, { k: "stuck", card: "Placeholder Heat", n: 1 }], text: "[placeholder] Apply 4 lust. Stick a Heat in their hand. Cooldown 3." });
 FS.card("Placeholder Shake Off", { core: "Trick", fx: [{ k: "unstick" }, { k: "block", n: 3 }], text: "[placeholder] Shake off every stuck card. Gain 3 block." });
 // Next-hand overwrite: next: { hand: [card ids] } or { only: <card type>, fallback: <card id> }. Always a blowout, always a fallback.
 FS.card("Placeholder Rest", { core: "Trick", fx: [{ k: "block", n: 4 }], text: "[placeholder] Catch your breath. Gain 4 block." });
