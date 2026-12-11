@@ -1,8 +1,8 @@
 // Female goblins fight a little (goblin arms and head) but mainly throw potions. Some potions change the target mid-fight (minor TF).
-FS.card("Lust Draught", { tags: ["Potion"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }], text: "Throw a potion: apply 12 lust." });
-FS.card("Swelling Draught", { tags: ["Potion"], replaces: "Strike", cd: 2, fx: [{ k: "lust", n: 7 }, { k: "grow", what: "auto", n: 1 }], text: "Throw a potion: apply 7 lust, and the target's cock or chest swells. Cooldown 2." });
-FS.card("Green Tonic", { tags: ["Potion"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 9 }], text: "Throw a potion: apply 9 lust. Cooldown 3." });
-FS.card("Big Jug", { tags: ["Potion"], tele: true, cd: 3, fx: [{ k: "lust", n: 22 }], text: "Throw a big jug: apply 22 lust. Wound up a turn ahead. Cooldown 3." });
+FS.card("Lust Draught", { core: "Trick", tags: ["Potion"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }], text: "Throw a potion: apply 12 lust." });
+FS.card("Swelling Draught", { core: "Trick", tags: ["Potion"], replaces: "Strike", cd: 2, fx: [{ k: "lust", n: 7 }, { k: "grow", what: "auto", n: 1 }], text: "Throw a potion: apply 7 lust, and the target's cock or chest swells. Cooldown 2." });
+FS.card("Green Tonic", { core: "Trick", tags: ["Potion"], replaces: "Guard", cd: 3, fx: [{ k: "lust", n: 9 }], text: "Throw a potion: apply 9 lust. Cooldown 3." });
+FS.card("Big Jug", { core: "Trick", tags: ["Potion"], tele: true, cd: 3, fx: [{ k: "lust", n: 22 }], text: "Throw a big jug: apply 22 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, prejudice: { orc: "hostile" },   // placeholder fit (cock area, inches) and prejudice
     name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", hp: 34, reason: "none",
     body: { form: "goblin", sex: "f", pro: "she", height: 144, frame: { ass: 8, hips: 8 }, organs: { breasts: 8 }, coin: 14 },

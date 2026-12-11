@@ -1,7 +1,7 @@
 // Perryn Beach: a ratfolk mugger. Polite, nervous, and quick. Placeholder numbers; mechanics are Dev's.
-FS.card("Rat Cosh Swing", { replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
-FS.card("Rat Dirty Grin", { replaces: "Flirt", fx: [{ k: "lust", n: 8 }], text: "Apply 8 lust." });
-FS.card("Rat Lunge", { tele: true, cd: 3, fx: [{ k: "dmg", n: 14 }], text: "Deal 14 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Rat Cosh Swing", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
+FS.card("Rat Dirty Grin", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 8 }], text: "Apply 8 lust." });
+FS.card("Rat Lunge", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 14 }], text: "Deal 14 damage. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("rat_mugger", { name: "Rat Mugger", species: "rat", archetype: "nervous footpad", hp: 30, reason: "none",
     body: { form: "rat", sex: "m", pro: "he", height: 150, coin: 14 },
     tags: ["rat"], kinkTags: ["sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,

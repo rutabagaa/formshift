@@ -1,6 +1,6 @@
 // Perryn Beach: a crab. No TF and no lust (lust.max 0 makes it immune). Body: the NPC-only feral crab form (content/parts/crab.js, no genitals). Placeholder numbers.
-FS.card("Crab Pinch", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }], text: "Deal 7 damage." });
-FS.card("Crab Shell Up", { replaces: "Guard", fx: [{ k: "block", n: 6 }], text: "Gain 6 block." });
+FS.card("Crab Pinch", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 7 }], text: "Deal 7 damage." });
+FS.card("Crab Shell Up", { core: "Physical", replaces: "Guard", fx: [{ k: "block", n: 6 }], text: "Gain 6 block." });
 FS.enemy("beach_crab", { name: "Shore Crab", species: "crab", archetype: "territorial crab", hp: 24, level: 1, grace: 30, luck: 20, reason: "none",
     body: { form: "crab", sex: "neuter", pro: "it", height: 45, size: "tiny", coin: 4 },
     tags: ["crab"], kinkTags: [], corruptionOnLoss: 0, lossCurse: null, lossTf: null,

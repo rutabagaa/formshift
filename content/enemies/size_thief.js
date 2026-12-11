@@ -2,10 +2,10 @@
 // (content/areas/perryn.js ambush list: needs flag met_size_orc, cooldown 36 hours). Placeholder text and numbers: Writer fills the prose in.
 // His deck is about taking size: Siphon and Take a Little More shrink your cock (or your bust, with no cock), Measure Up guards. A loss: sizeThief in src/combat.js shrinks you through the ordinary grow/shrink path (no curse).
 // Win scenes are size-aware (conds on your size and capacity); the loss scene has a variant per size and per body.
-FS.card("Greedy Grip", { replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 6 }], text: "Deal 7 damage. Apply 6 lust." });
-FS.card("Siphon", { fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 8 }, { k: "grow", what: "auto", n: -1 }], text: "Deal 4 damage. Apply 8 lust. Take an inch from your cock (or a bit of your bust)." });
-FS.card("Measure Up", { replaces: "Guard", fx: [{ k: "block", n: 8 }, { k: "weaken" }], text: "Gain 8 block. The target's next attack deals half." });
-FS.card("Take a Little More", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "grow", what: "auto", n: -2 }], text: "Deal 12 damage. Take two inches from your cock (or your bust). Wound up a turn ahead. Cooldown 3." });
+FS.card("Greedy Grip", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 6 }], text: "Deal 7 damage. Apply 6 lust." });
+FS.card("Siphon", { core: "Trick", fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 8 }, { k: "grow", what: "auto", n: -1 }], text: "Deal 4 damage. Apply 8 lust. Take an inch from your cock (or a bit of your bust)." });
+FS.card("Measure Up", { core: "Trick", replaces: "Guard", fx: [{ k: "block", n: 8 }, { k: "weaken" }], text: "Gain 8 block. The target's next attack deals half." });
+FS.card("Take a Little More", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "grow", what: "auto", n: -2 }], text: "Deal 12 damage. Take two inches from your cock (or your bust). Wound up a turn ahead. Cooldown 3." });
 FS.enemy("size_thief", { name: "Buff orc", species: "human", archetype: "greedy heavy", hp: 46, reason: "contagious", 
     
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 230, build: "stocky", size: "huge", frame: { stretchA: 0.23, stretchM: 0.12 }, organs: { cock: { len: 14, girth: 2.25 } }, coin: 20 },

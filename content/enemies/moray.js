@@ -1,7 +1,7 @@
 // The Moray: a long, dark eel-woman out of the wreck-water, a sea ambush (content/ship.js). A loss turns you toward the eel form (the source of the eel species). Placeholder text and numbers.
-FS.card("Needle Bite", { replaces: "Strike", fx: [{ k: "dmg", n: 9 }, { k: "lust", n: 4 }], text: "Deal 9 damage. Apply 4 lust." });
-FS.card("Constrict", { tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }, { k: "tf", form: "eel", n: 1, chance: 0.3 }], text: "Deal 10 damage. Apply 12 lust. A 3 in 10 chance a part turns eel. Wound up a turn ahead. Cooldown 3." });
-FS.card("Shock", { replaces: "Flirt", fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 8 }, { k: "weaken" }], text: "Deal 5 damage. Apply 8 lust. The target's next attack deals half." });
+FS.card("Needle Bite", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 9 }, { k: "lust", n: 4 }], text: "Deal 9 damage. Apply 4 lust." });
+FS.card("Constrict", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }, { k: "tf", form: "eel", n: 1, chance: 0.3 }], text: "Deal 10 damage. Apply 12 lust. A 3 in 10 chance a part turns eel. Wound up a turn ahead. Cooldown 3." });
+FS.card("Shock", { core: "Trick", replaces: "Flirt", fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 8 }, { k: "weaken" }], text: "Deal 5 damage. Apply 8 lust. The target's next attack deals half." });
 FS.enemy("moray", { name: "Moray", species: "eel", archetype: "coiling lurker", hp: 34, reason: "converter", 
     
     body: { form: "eel", sex: "f", pro: "she", height: 190, size: "large", frame: { stretchV: 1.2, stretchA: 0.04, stretchM: -0.72 }, coin: 14 },

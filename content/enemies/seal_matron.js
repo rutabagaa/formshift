@@ -1,7 +1,7 @@
 // The Seal Matron: a huge, soft, slick seal-woman on a rock, a sea ambush (content/ship.js). A loss turns you toward the seal form (the source of the seal species). Placeholder text and numbers.
-FS.card("Blubber Bump", { replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 3 }], text: "Deal 8 damage. Gain 3 block." });
-FS.card("Warm Roll", { tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust", n: 10 }, { k: "tf", form: "seal", n: 1, chance: 0.3 }], text: "Deal 12 damage. Apply 10 lust. A 3 in 10 chance a part turns seal. Wound up a turn ahead. Cooldown 3." });
-FS.card("Seal Hug", { replaces: "Flirt", fx: [{ k: "lust", n: 11 }, { k: "block", n: 4 }], text: "Apply 11 lust. Gain 4 block." });
+FS.card("Blubber Bump", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 3 }], text: "Deal 8 damage. Gain 3 block." });
+FS.card("Warm Roll", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 12 }, { k: "lust", n: 10 }, { k: "tf", form: "seal", n: 1, chance: 0.3 }], text: "Deal 12 damage. Apply 10 lust. A 3 in 10 chance a part turns seal. Wound up a turn ahead. Cooldown 3." });
+FS.card("Seal Hug", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 11 }, { k: "block", n: 4 }], text: "Apply 11 lust. Gain 4 block." });
 FS.enemy("seal_matron", { name: "Seal Matron", species: "seal", archetype: "sunning matron", hp: 42, reason: "converter", 
     
     body: { form: "seal", sex: "f", pro: "she", height: 168, size: "large", frame: { stretchV: 0.56, stretchA: 0.52, stretchM: -0.24 }, coin: 18 },

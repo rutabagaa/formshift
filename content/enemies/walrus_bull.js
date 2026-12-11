@@ -1,7 +1,7 @@
 // The Walrus Bull: a huge tusked bull hauled out on a wreck-spit, a sea ambush (content/ship.js). A loss turns you toward the walrus form (the source of the walrus species). Placeholder text and numbers.
-FS.card("Tusk Charge", { replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Crushing Roll", { tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }, { k: "lust", n: 8 }, { k: "tf", form: "walrus", n: 1, chance: 0.3 }], text: "Deal 18 damage. Apply 8 lust. A 3 in 10 chance a part turns walrus. Wound up a turn ahead. Cooldown 3." });
-FS.card("Bull Bellow", { replaces: "Guard", fx: [{ k: "block", n: 10 }, { k: "weaken" }], text: "Gain 10 block. The target's next attack deals half." });
+FS.card("Tusk Charge", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Crushing Roll", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }, { k: "lust", n: 8 }, { k: "tf", form: "walrus", n: 1, chance: 0.3 }], text: "Deal 18 damage. Apply 8 lust. A 3 in 10 chance a part turns walrus. Wound up a turn ahead. Cooldown 3." });
+FS.card("Bull Bellow", { core: "Trick", replaces: "Guard", fx: [{ k: "block", n: 10 }, { k: "weaken" }], text: "Gain 10 block. The target's next attack deals half." });
 FS.enemy("walrus_bull", { name: "Walrus Bull", species: "walrus", archetype: "tusked bruiser", hp: 52, reason: "converter", 
     
     body: { form: "walrus", sex: "m", pro: "he", height: 215, size: "giant", frame: { stretchA: -0.13, stretchM: -0.64 }, organs: { cock: { len: 12, girth: 1.55 } }, coin: 20 },

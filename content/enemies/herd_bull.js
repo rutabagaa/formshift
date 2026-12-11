@@ -1,11 +1,11 @@
 // The Herd Bull guards Hollis Farm's cows. He ignores you until you beat a cowgirl (flag beat_cowgirl); then he is very hard and very aggressive, and can't be fled.
 // Each loss is one cowgirl TF step, then rolls ONE effect from the pool below (more cowgirl, a lock accessory, a cow name, Bull-Broken, Herd-Bound). With both Bull-Broken and Herd-Bound, a loss can end the run.
-FS.card("Horn Hook", { tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
-FS.card("Trample", { tags: ["Cow"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22, pierce: true }], text: "Deal 22 damage. Ignores block. Wound up a turn ahead. Cooldown 3." });
-FS.card("Bellow", { tags: ["Cow", "Conditioning"], replaces: "Flirt", fx: [{ k: "mental", n: 10 }, { k: "weaken" }], text: "Erode 10 Mental. The target's next attack deals half." });
-FS.card("Claim", { tags: ["Cow", "Musk"], replaces: "Focus", cd: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 14 }, { k: "tf", form: "bull", n: 1, chance: 0.3 }], text: "Deal 6 damage. Apply 14 lust. A 3 in 10 chance a part turns bovine. Cooldown 2." });
-FS.card("Stamp and Snort", { tags: ["Cow"], replaces: "Guard", fx: [{ k: "block", n: 10 }, { k: "dmg", n: 6 }], text: "Gain 10 block. Deal 6 damage." });
-FS.card("Frenzy", { tags: ["Cow"], replaces: "Strike", cd: 2, fx: [{ k: "dmg", n: 9 }, { k: "dmg", n: 7, vs: { hpBelow: 0.5 } }], text: "Deal 9 damage. +7 if the target is under half HP. Cooldown 2." });
+FS.card("Horn Hook", { core: "Physical", tags: ["Cow"], replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
+FS.card("Trample", { core: "Physical", tags: ["Cow"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22, pierce: true }], text: "Deal 22 damage. Ignores block. Wound up a turn ahead. Cooldown 3." });
+FS.card("Bellow", { core: "Trick", tags: ["Cow", "Conditioning"], replaces: "Flirt", fx: [{ k: "mental", n: 10 }, { k: "weaken" }], text: "Erode 10 Mental. The target's next attack deals half." });
+FS.card("Claim", { core: "Trick", tags: ["Cow", "Musk"], replaces: "Focus", cd: 2, fx: [{ k: "dmg", n: 6 }, { k: "lust", n: 14 }, { k: "tf", form: "bull", n: 1, chance: 0.3 }], text: "Deal 6 damage. Apply 14 lust. A 3 in 10 chance a part turns bovine. Cooldown 2." });
+FS.card("Stamp and Snort", { core: "Physical", tags: ["Cow"], replaces: "Guard", fx: [{ k: "block", n: 10 }, { k: "dmg", n: 6 }], text: "Gain 10 block. Deal 6 damage." });
+FS.card("Frenzy", { core: "Physical", tags: ["Cow"], replaces: "Strike", cd: 2, fx: [{ k: "dmg", n: 9 }, { k: "dmg", n: 7, vs: { hpBelow: 0.5 } }], text: "Deal 9 damage. +7 if the target is under half HP. Cooldown 2." });
 FS.enemy("herd_bull", { name: "Herd Bull", species: "bull", archetype: "jealous herd guard", hp: 54, reason: "converter", heightRange: [230, 245], unfleeable: true,
     body: { form: "bull", sex: "m", pro: "he", height: 236, build: "stocky", organs: { cock: { len: 20 } }, coin: 12 },
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
