@@ -14,7 +14,7 @@ FS.part("covering", "bull", { name: "bull hide", noun: "fur", color: "brown", sp
     desc: `Short, coarse brown hide covers you, thick over the shoulders and neck.`,
     tf: `Coarse brown hide spreads over your skin.` });
 
-FS.part("arms", "bull", { capMods: { might: 10 }, name: "heavy arms", noun: "hands", species: "bull", tags: ["bull"], cards: ["Hard Hit"],
+FS.part("arms", "bull", { capMods: { might: 10 }, name: "heavy arms", noun: "hands", species: "bull", tags: ["bull"], cards: ["Haymaker"],
     desc: `Your arms are thick and corded, ending in big hands with blunt nails.`,
     tf: `Your arms thicken and your hands go broad and blunt.` });
 

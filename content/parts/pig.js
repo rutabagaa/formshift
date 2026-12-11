@@ -26,7 +26,7 @@ FS.part("tail", "pigpirate", { name: "pig pirate's tail", noun: "tail", species:
 FS.genitals("pig", {
   m: ["pig cock", "cock", ["cock", "male", "pig"], `Your pig cock is corkscrewed and [cockcolor], [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj] balls the size of [ballobj] swinging under it[/if].`],
   f: ["pig pussy", "pussy", ["pussy", "female", "pig"], `[placeholder] Your pig pussy is pink and puffy, [vdepth] and [vloose].`],
-  cards: ["Tempt"]
+  cards: ["Tease"]
 });
 
 FS.species("pig", {

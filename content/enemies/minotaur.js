@@ -8,7 +8,7 @@ FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bu
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
     lust: { max: 50, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
     desc: `The minotaur is huge before you count the horns: a wall of brown hide and muscle with a brass ring through his nose. He wears a leather belt with a purse on it and nothing else. His enormous cock hangs half-hard between his thighs, dark and wet at the tip, over a pair of balls as big as your fists. You smell him before you see him. Hot musk, sweat and hay, carried on the wind across the whole field. He snorts, scrapes the dirt with a hoof, and lowers his horns.`,
-    mental: 30, weak: "lust", goal: "hp", moves: ["Gore", "Bull Rush", "Snort", "Rut Musk", "Pin Down"] });
+    mental: 30, weak: "lust", goal: "hp", moves: ["Gore", "Bull Rush", "Snort", "Rut Musk", "Pin Down", "Horn Sweep"] });
 
 FS.scene("win_minotaur", { text: `The minotaur drops to one knee, then onto his back in the grass, chest heaving. His cock hasn't softened at all. It lies up along his belly, all of it, leaking a clear puddle into his hide.
 "Hrrn. Good fight," he rumbles. "You want something, take it. Purse is on the belt."

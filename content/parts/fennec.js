@@ -25,11 +25,11 @@ FS.part("tail", "fennec", { name: "fennec tail", noun: "tail", species: "fennec"
 FS.genitals("fennec", {
   m: ["fennec cock", "cock", ["cock", "male", "fennec"], `Your fennec cock slides out of its sheath when you are worked up: [cockadj] and [girthadj], swelling at the knot.`],
   f: ["fennec pussy", "pussy", ["pussy", "female", "fennec"], `Your fennec pussy is a small, neat slit in pale fur, [vdepth] and [vloose].`],
-  cards: ["Wink"]
+  cards: ["Tease"]
 });
 // Alyssa's own pussy type (her variant, content/variants/npcs.js): placeholder desc for Writer.
 FS.organ("pussy", "fennec_vulpine", { name: "vulpine pussy", noun: "pussy", species: "fennec", tags: ["pussy", "female", "fennec", "vulpine", "pierced"],
-  desc: `(placeholder) Your vulpine pussy is dark and puffy, [vdepth] and [vloose], with a little gold ring through it.`, cards: ["Wink"] });
+  desc: `(placeholder) Your vulpine pussy is dark and puffy, [vdepth] and [vloose], with a little gold ring through it.`, cards: ["Tease"] });
 
 FS.species("fennec", {
   label: "fennec-morph",

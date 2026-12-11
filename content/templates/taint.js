@@ -5,3 +5,5 @@ FS.template("lust", { need: { lustGte: 60 }, taint: true, sticky: true, pools: {
 FS.template("corruption", { need: { corrGte: 15 }, taint: true, sticky: true, pools: { cards: ["Wicked Grope", { card: "Seduce", need: { corrGte: 30 } }, { card: "Drain", need: { corrGte: 50 } }] } });
 FS.template("clawed", { need: { tag: "clawed" }, pools: { Physical: ["Swipe"] } });
 FS.template("hooved", { need: { tag: "hooved" }, pools: { Physical: ["Stomp"] } });
+// Milky: a bovine or sheep body (4+ parts) that lactates (the "lactating" body tag) with an enormous chest (bust over 10). Losing any of it reverts the card.
+FS.template("milky", { need: { anyOf: [{ spGte: ["bull", 4] }, { spGte: ["ram", 4] }], tag: "lactating", measure: { bust: { gt: 10 } } }, pools: { Trick: ["Titty Squeeze"] } });

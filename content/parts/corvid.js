@@ -31,7 +31,7 @@ FS.part("wings", "corvid", { name: "black wings", noun: "wings", species: "corvi
 FS.genitals("corvid", {
   m: ["corvid cloaca (male)", "cloaca", ["cock", "male", "corvid"], `Your feathered cloaca hides under the down of your belly; when you're aroused, a glossy, spiralled cock, [cockadj] and [girthadj], corkscrews out[if balls], followed by [ballcount] balls the size of [ballobj] that no feather can hide[/if].`],
   f: ["corvid cloaca (female)", "cloaca", ["pussy", "female", "corvid"], `Your feathered cloaca sits under your tail feathers, a warm, wet, dark pink opening [vdepth] and [vloose] that clenches around anything curious, and you have gotten extremely good at pretending you don't notice.`],
-  cards: ["Wink"]
+  cards: ["Tease"]
 });
 
 FS.species("corvid", {

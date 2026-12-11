@@ -11,7 +11,7 @@ FS.enemy("herd_bull", { name: "Herd Bull", species: "bull", archetype: "jealous 
     tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 70, resist: 0.25, likes: ["cow"], dislikes: [], note: "[placeholder] Possessive. Every cow on the farm is his, and you hurt one." },
     desc: `[placeholder: the Herd Bull of {{Hollis Farm}}. Nearly eight feet of black hide, horns like a gate, a ring through his nose. He has seen what you did to one of his cows, and he lowers his head.]`,
-    mental: 40, weak: "lust", goal: "hp", moves: ["Horn Hook", "Trample", "Bellow", "Claim", "Stamp and Snort", "Frenzy"] });
+    mental: 40, weak: "lust", goal: "hp", moves: ["Horn Hook", "Trample", "Bellow", "Claim", "Stamp and Snort", "Frenzy", "Herd Call"] });
 
 FS.scene("win_herd_bull", { text: `[placeholder: the Herd Bull goes down on his knees, blowing hard. The cows at the fence have gone very quiet.]`,
     choices: [{ text: "Take his coin", fx: [{ k: "coin", n: 12 }] }, { text: "Walk away" }] });

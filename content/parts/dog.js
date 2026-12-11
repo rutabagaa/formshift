@@ -22,10 +22,10 @@ FS.part("tail", "dog", { name: "dog tail", noun: "tail", species: "dog", tags: [
     tf: `(placeholder) A feathered tail grows out above your rump.` });
 
 // Canine organ types: the dog's own, and the set the Gloryhole's "picky canine" outcome hands out (setGenitals set: "canine").
-FS.organ("cock", "canine", { color: "red", name: "canine cock", noun: "cock", species: "dog", tags: ["cock", "male", "dog"], cards: ["Wink"],
+FS.organ("cock", "canine", { color: "red", name: "canine cock", noun: "cock", species: "dog", tags: ["cock", "male", "dog"], cards: ["Tease"],
   desc: `[placeholder: a canine cock in a furred sheath, [cockadj], swelling at the knot[if balls], over balls the size of [ballobj][/if]]`,
   tf: `[placeholder: your cock is a canine one now: sheath and knot]` });
-FS.organ("pussy", "canine", { color: "red", name: "canine pussy", noun: "pussy", species: "dog", tags: ["pussy", "female", "dog"], cards: ["Wink"],
+FS.organ("pussy", "canine", { color: "red", name: "canine pussy", noun: "pussy", species: "dog", tags: ["pussy", "female", "dog"], cards: ["Tease"],
   desc: `[placeholder: a canine pussy in pale fur, [vdepth] and [vloose]]`,
   tf: `[placeholder: your pussy is a canine one now, furred and warm]` });
 

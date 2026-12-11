@@ -20,8 +20,8 @@ FS.card("Mocking Call", { core: "Trick", tags: ["Mental"], sp: "corvid", fx: [{ 
 FS.card("Wing Buffet", { core: "Physical", sp: "corvid", fx: [{ k: "block", n: 8 }, { k: "weaken" }], text: "[placeholder] Gain 8 block. The target's next attack deals half." });
 
 // ---- goblin (swarm and dirty tricks)
-FS.card("Dirty Trick", { core: "Trick", fx: [{ k: "dmg", n: 6 }, { k: "weaken" }, { k: "draw", n: 1 }], text: "[placeholder] Deal 6 damage. The target's next attack deals half. Draw 1." });
-FS.card("Swarm Poke", { core: "Physical", sp: "goblin", fx: [{ k: "dmg", n: 7, scale: { sp: "goblin", n: 1 } }, { k: "draw", n: 1 }], text: "[placeholder] Deal 7 damage, +1 per goblin part (up to +4). Draw 1." });
+FS.card("Dirty Trick", { core: "Trick", fx: [{ k: "dmg", n: 6 }, { k: "weaken" }], text: "[placeholder] Deal 6 damage. The target's next attack deals half." });
+FS.card("Swarm Poke", { core: "Physical", sp: "goblin", fx: [{ k: "dmg", n: 8, scale: { sp: "goblin", n: 1 } }], text: "[placeholder] Deal 8 damage, +1 per goblin part (up to +4)." });
 
 // ---- fennec (hypnosis and cunning)
 FS.card("Fox Stare", { core: "Magical", tags: ["Hypnosis", "Mental"], sp: "fennec", fx: [{ k: "mental", n: 7 }, { k: "lust", n: 5 }], text: "[placeholder] Erode 7 Mental. Apply 5 lust." });

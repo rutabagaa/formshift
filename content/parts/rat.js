@@ -5,7 +5,7 @@ FS.part("head", "rat", { name: "rat muzzle", noun: "muzzle", species: "rat", tag
       desc: `A tapering rat's muzzle sits where your face used to be, whiskers twitching at every draught, nose wet and endlessly busy. Round, mobile ears swivel toward every drip in the plumbing, and behind your lips sit long yellow incisors that never stop growing and never stop itching to gnaw. You have, regrettably, started to enjoy chewing on things.`,
       tf: `Your nose stretches into a whiskered, twitchy muzzle with a moist *snnrrk*; your ears slide up your skull, and your front teeth lengthen until you have to gnaw something. Anything. The doorframe looks good.`,
       passives: [{ id: "nose", text: "Scavenger's Nose: heal 1 HP at the start of each of your turns.", mods: { hpRegen: 1 } }],
-      cards: ["Snap Kick", "Wild Flail"] });
+      cards: ["Snap Kick", "Wild Swing"] });
 
 FS.part("covering", "rat", { name: "rat fur", noun: "fur", color: "grey", species: "rat", tags: ["rat", "furred"],
       desc: `Short, coarse grey-brown fur covers you from scalp to heel, paler and silkier on your belly and throat. It carries a damp, musky smell however often you scrub, and the smell has started to feel like yours.`,
@@ -28,7 +28,7 @@ FS.part("tail", "rat", { name: "rat tail", noun: "tail", species: "rat", tags: [
 FS.genitals("rat", {
   m: ["rat cock", "cock", ["cock", "male", "rat"], `A slim, ridged rat-cock slides out of its furry sheath when you're excited: the whole [cockadj] length of squirmy enthusiasm, [girthadj] and [cockcolor], glistening with a musky, clinging slick that makes everything it touches smell like you.[if balls] Behind it ride [ballcount] [ballsadj] balls the size of [ballobj], twitchy and never, ever bored.[/if]`],
   f: ["rat pussy", "pussy", ["pussy", "female", "rat"], `Your pussy is a small, pink slit under a plume of grey fur, always a little damp, with a [vdepth], [vloose], eager channel behind it. It smells like you whether you like it or not, and the clit above is as sensitive as a whisker.`],
-  cards: ["Tempt"]
+  cards: ["Tease"]
 });
 
 FS.species("rat", {

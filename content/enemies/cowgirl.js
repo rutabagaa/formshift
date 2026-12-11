@@ -11,7 +11,7 @@ FS.enemy("cowgirl", { name: "Cowgirl", species: "bull", archetype: "doting milkm
     tags: ["bull", "cow", "big"], kinkTags: ["huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 55, resist: 0, likes: ["small", "tiny"], dislikes: [], note: "[placeholder] Wants to mother you, then milk you." },
     desc: `[placeholder: a cowgirl of {{Hollis Farm}} towers over you, seven feet and then some, with an udder-heavy chest straining a gingham dress. She looks you up and down and tuts. "Oh, you poor scrawny thing. Let's get some milk in you."]`,
-    mental: 30, weak: "lust", goal: "lust", moves: ["Udder Smother", "Hip Check", "Fresh Milk", "Herd Lullaby", "Big Hug"] });
+    mental: 30, weak: "lust", goal: "lust", moves: ["Udder Smother", "Hip Check", "Fresh Milk", "Herd Lullaby", "Big Hug", "Udder Sway"] });
 
 FS.scene("win_cowgirl", { text: `[placeholder: the cowgirl sits down hard in the grass, flushed and pouting. "Well! You didn't have to be so rough." Across the field, a very large bull has stopped grazing to watch you.]`,
     fx: [{ k: "flag", f: "beat_cowgirl" }],

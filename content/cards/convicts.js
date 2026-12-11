@@ -12,7 +12,6 @@ FS.card("Toe Curl", { core: "Trick", tags: ["Lust", "Mental"], fx: [{ k: "lust",
 FS.card("Worship Me!", { core: "Trick", tags: ["Hypnosis"], cd: 3, fx: [{ k: "mental", n: 10 }, { k: "lust", n: 8 }], text: "Erode 10 Mental. Apply 8 lust. Cooldown 3." });
 FS.card("Flick of the Tail", { core: "Trick", tags: ["Lust", "Defence"], fx: [{ k: "lust", n: 7 }, { k: "block", n: 4 }], text: "Apply 7 lust. Gain 4 block." });
 // Mudge (gnoll): big swingy hits, and cards that trade your Wit for Might for good. Below a Wit line, some cards come up as Belch or Ball Scratch instead (dumbAs).
-FS.card("Gnoll Haymaker", { core: "Physical", tags: ["Physical"], fx: [{ k: "dmg", n: 18, chance: 0.5 }], text: "Deal 18 damage, half the time." });
 FS.card("Sit On Them", { core: "Physical", tags: ["Physical", "Musk"], tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 10 }, { k: "skip" }], text: "Deal 10 damage. Apply 10 lust. The target skips their next move. Wound up a turn ahead. Cooldown 3." });
 FS.card("Pit Stuff", { core: "Trick", tags: ["Musk", "Lust"], cd: 2, fx: [{ k: "lust", n: 14 }, { k: "mental", n: 6 }], text: "Apply 14 lust. Erode 6 Mental. Cooldown 2." });
 FS.card("Meathead", { core: "Physical", tags: ["Physical"], fx: [{ k: "dmg", n: 8 }, { k: "selfStat", s: "wit", n: -5 }, { k: "selfStat", s: "might", n: 5 }], text: "Deal 8 damage. For good: Wit -5, Might +5." });

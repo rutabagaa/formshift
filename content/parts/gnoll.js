@@ -1,5 +1,5 @@
 // The gnoll species (placeholder descs: Writer fills them in). Only Mudge (convict_gnoll) has this body for now; enemy "gnoll" carries his moves.
-FS.part("head", "gnoll", { capMods: { wit: -15 }, name: "gnoll head", noun: "face", species: "gnoll", tags: ["gnoll", "furred"], cards: ["Wild Flail"],
+FS.part("head", "gnoll", { capMods: { wit: -15 }, name: "gnoll head", noun: "face", species: "gnoll", tags: ["gnoll", "furred"], cards: ["Wild Swing"],
     desc: `Your face is a gnoll's: a short, blunt hyena muzzle with a wet black nose, round ears that never quite lie flat, and a wide mouth crowded with big yellow teeth.`,
     tf: `Your face pushes out into a blunt hyena muzzle, your ears round off, and your teeth come in big and yellow.` });
 FS.part("covering", "gnoll", { name: "spotted fur", noun: "fur", color: "dun", species: "gnoll", tags: ["gnoll", "furred"],
@@ -17,7 +17,7 @@ FS.part("tail", "gnoll", { name: "gnoll tail", noun: "tail", species: "gnoll", t
 FS.genitals("gnoll", {
   m: ["gnoll cock", "cock", ["cock", "male", "gnoll"], `You have a gnoll cock, dark and blunt-tipped, [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj][if furred], furry[/if] balls the size of [ballobj] swinging under it[/if].`],
   f: ["gnoll pussy", "pussy", ["pussy", "female", "gnoll"], `Your gnoll pussy is dark, plump, and fur-lipped, [vdepth] and [vloose].`],
-  cards: ["Wink"]
+  cards: ["Tease"]
 });
 FS.species("gnoll", {
   label: "gnoll",

@@ -24,7 +24,7 @@ FS.part("lowerBody", "stag", { name: "stag-taur body", noun: "legs", species: "s
       desc: `Below the waist you are not a biped at all: your human-shaped torso rises from the shoulders of a long, deep-chested stag's body with a barrel as broad as a cart, four slender, powerful legs ending in cloven hooves, and a lithe, muscled rump behind. Your hooves ring on stone, your weight makes boards complain, and you will never, ever fit in a rowboat.`,
       tf: `Your spine lengthens and your hips slide backward; with a wrenching, joyous heave you drop onto four legs and a deer's barrel, hooves clicking on the ground where your feet were. You take two experimental steps. Then you *gallop* two experimental steps.`,
       passives: [{ id: "fourfold", text: "Four-footed: +1 block at the start of each turn.", mods: { startBlock: 1 } }],
-      cards: ["Press On", "Kick", "Charge", "Headlong"] });
+      cards: ["Shield Bash", "Kick", "Charge", "Headlong"] });
 
 FS.part("tail", "stag", { name: "short flag tail", noun: "tail", species: "stag", tags: ["stag", "tailed"],
       desc: `A short, white-edged tail flags above your rump, and flicks up when you are startled, curious, or interested, which means you are in no position to bluff at cards.`,

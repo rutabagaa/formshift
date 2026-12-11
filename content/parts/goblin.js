@@ -1,7 +1,7 @@
 // The goblin species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
 
-FS.part("head", "goblin", { name: "goblin head", noun: "face", species: "goblin", tags: ["goblin"], cards: ["Wild Flail"],
+FS.part("head", "goblin", { name: "goblin head", noun: "face", species: "goblin", tags: ["goblin"], cards: ["Wild Swing"],
     desc: `Your face is small and sharp, with a long nose, big pointed ears and yellow eyes that never stop looking for something to steal.`,
     tf: `Your ears stretch out into big points and your nose lengthens. You have a goblin's face.` });
 
@@ -21,7 +21,7 @@ FS.part("lowerBody", "goblin", { name: "goblin legs", noun: "legs", species: "go
 FS.genitals("goblin", {
   m: ["goblin cock", "cock", ["cock", "male", "goblin"], `Your goblin cock is [cockcolor], [cockadj] and [girthadj][if balls], with [ballcount] [ballsadj] balls the size of [ballobj] hanging under it[/if].`],
   f: ["goblin pussy", "pussy", ["pussy", "female", "goblin"], `Your goblin pussy is green-lipped and always damp, [vdepth] and [vloose], and it wants attention all the time.`],
-  cards: ["Wink"]
+  cards: ["Tease"]
 });
 
 FS.species("goblin", {
