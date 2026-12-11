@@ -11,29 +11,27 @@ Agreed direction, not built yet. The goal: solid baseline systems, so a lot of v
 There are **no card types or categories**. A card is:
 
 - a **name** and one short **flavour/rules line**,
-- a **list of effects** (`fx`): damage, lust, mental, block, heal, setup and hand effects, and so on,
-- zero or more **tags** from the closed list below.
+- a **list of effects** (`fx`): damage, lust, Will erosion, block, heal, setup and hand effects, and so on,
+- exactly **one core tag**, plus any number of **sub-tags**.
 
-What a card hits (health, lust, Mental) is just which effects it has. A flirt is a card with a `lust` effect and the Sexual tag; a guard card has a `block` effect. A card can do several things, like Slay the Spire skills that block and poison.
+What a card hits (health, lust, Will) is just which effects it has. A flirt is a card with a `lust` effect and the Sexual core tag; a guard card has a `block` effect. A card can do several things, like Slay the Spire skills that block and poison.
 
-**Tags (DRAFT, for Brandy to approve).** Each tag is a label other things can read: templates, enemy intents, counters, relics, events.
+**Core tags (DRAFT, six, closed).** Exactly one per card, shown on the **card face**. Core tags say what kind of thing the card is.
 
-| Tag | Meaning |
+| Core tag | Meaning |
 |---|---|
-| Physical | A blow, shove or grapple. Uses Might. |
+| Physical | A blow, shove or grapple. |
 | Sexual | Teasing and lust. |
-| Magic | Spells and charms. |
-| Hex | Lust magic (exists today; uses Will). |
-| Scent | Musk, smells, pheromones (today's Musk). |
-| Mental | Erodes Mental: hypnosis, conditioning, mockery. |
-| Primal | Raw instinct, animal force. |
-| Potion | Thrown or drunk brews (exists today). |
-| Ranged | Shots from a distance (exists today). |
-| Item | From the pack; used up when played (exists today). |
+| Magic | Spells, charms and hexes. |
+| Scent | Musk, smells, pheromones. |
+| Primal | Raw instinct, animal force, the body acting on its own. |
+| Item | From the pack, gear or a thrown brew; includes potions. |
 
-Species labels (Rat, Cow, Demon...) and keyword labels (Stuck, Cooldown, Exhaust, Pierce, Telegraph) stay as display labels, but they are not design tags.
+Why these six: Physical, Sexual, Magic and Scent are the main ways cards act and the main levers for templates and relics. Primal covers beastly and instinct cards that fit none of the others. Item keeps pack and gear cards apart from anything the body or mind gives. Mental erosion is not a core tag: it is an effect, and "Mental" becomes a sub-tag.
 
-**Rule:** no new tag unless at least one card carries it **and** at least one enemy, item or event reads it.
+**Sub-tags (open, freeform).** Flavour labels such as Hex, Potion, Ranged, Mental, Hypnosis, species names (Rat, Cow, Demon...), and keyword labels (Stuck, Cooldown, Exhaust, Pierce, Telegraph). Shown on **hover**, not on the face. Anyone may add a flavour sub-tag.
+
+**Registry rule:** any sub-tag that a mechanic **reads** (a relic, counter, event cond, intent, template weight) must be listed in **one registry**, so the lint catches typos. A sub-tag nobody reads needs no entry.
 
 ### 2. One card a turn
 
@@ -54,7 +52,7 @@ The deck is stored on the character and only changes when something changes it. 
 
 **Deck size is not fixed.** It is the sum of what the body, mind and kit give. A tailed body can carry more cards than an untailed one. Hand size still limits what you see each turn.
 
-**Species templates** describe what a species wants to be: a **target body** plus **weighted card pools**. A template may also weight tags. A deck's makeup is the play style, not just card names: a lusty goblin template weighted heavily to Sexual cards can end up with "1 Strike, 9 flirts". There are no minimums per role; a deck only needs some way to win (health, lust or Mental).
+**Species templates** describe what a species wants to be: a **target body** plus **weighted card pools**. A template may also weight tags. A deck's makeup is the play style, not just card names: a lusty goblin template weighted heavily to Sexual cards can end up with "1 Strike, 9 flirts". There are no minimums per role; a deck only needs some way to win (health or lust).
 
 **TF steps** (the existing TF-toward-a-form picks, `transformToward` / goals) choose among all valid changes that move you toward the species. That now includes **body changes and deck changes**:
 
@@ -84,20 +82,36 @@ On a swap: the player's saved deck goes to the thief with the body; the enemy's 
 
 Cards live in **shared pools** where they fit: seals and pigs both get Belly Slam; every clawed species shares Swipe. Each species still gets **2-3 unique cards** so it has its own flavour. A new species is a template (about 10 lines) plus 2-3 cards.
 
-### 7. Win meters
+### 7. Win meters and Mental
 
-Health and lust stay **separate** meters. Mental erosion is rarer and only some cards do it. Keep enemy immunities (a lust-proof foe) rare and partial, so a TF deck you didn't choose isn't hard-countered.
+There are two win meters: **health** and **lust**. Keep enemy immunities (a lust-proof foe) rare and partial, so a TF deck you didn't choose isn't hard-countered.
+
+**Mental is not its own meter.** Mental erosion **lowers Will**, the stat Hex already uses. A Mental card can:
+
+- hit harder against **low Will**,
+- add **lust**,
+- force a **defeat or scene** when the target's Will is below a threshold.
+
+Current, to migrate: combat has a separate Mental value and bar (`F.mental`, `mentalStart`, `foeMentalBar` in `src/combat.js` / `src/ui.js`), and Mental at 0 ends the fight (`endCombat(..., "mental")`, `MENTAL_BREAK_COST`). Retire the bar and the Mental win/loss; point `mental` effects at Will. The out-of-fight Mental stat (`c.mental`) needs a decision on whether it becomes Will too.
 
 ### 8. Scaling
 
-Cards scale off stats and body values with the existing `scale` mechanism and tag stat bonuses (+1 per 20 of the card's stat). Examples: Belly Slam stronger on a fatter body, Milk Spray stronger with more milk. Levels exist today (placeholder): each level adds +5 to the next stat in `LEVEL_STATS` and some max HP, so levels already reach cards through stats. Whether levels should do more is open (see Open questions).
+Cards scale off stats and body values with the existing `scale` mechanism and tag stat bonuses (+1 per 20 of the card's stat). Examples: Belly Slam stronger on a fatter body, Milk Spray stronger with more milk. 
+**Levels.** Each level-up is a **stat choice**: one big boost to a single stat, or a smaller spread across two stats. Levels never upgrade or teach cards.
+
+- Level bonuses are stored on the **mind** as an **ordered list of picks**. Each pick records what it raised and by how much, so it can be undone exactly.
+- **Level drain** removes the **last** pick and takes its bonus away.
+- **Body swap:** you keep your level and picks, added on top of the new body's base stats. Swapping with a higher-level character works the same way: each mind keeps its own picks.
+- **Mind-taking swap:** the level goes with the mind.
+
+Current, to migrate: placeholder levels (`src/player.js`, `src/constants.js` around `LEVEL_STATS`): each level automatically adds +5 to the next stat in `LEVEL_STATS` plus `LEVEL_HP` max HP, stored as `c.level` / `c.xp` on the character. Replace the automatic pick with the choice, and store picks on the mind.
 
 ### 9. Intents
 
 Enemy intents are **vague and bounded**. Show size words, not numbers:
 
 - "preparing to hit" / "a big hit" / "a HUGE hit"
-- the same shape for lust ("flirting" / "coming on strong" / "overwhelming you"), Mental, and so on.
+- the same shape for lust ("flirting" / "coming on strong" / "overwhelming you"), Will erosion, and so on.
 
 Each word maps to a **fixed number band** (one table of constants). Intents carry the **same tags as cards**, so counters can read them: Counterspell = "cancel the next Magic intent".
 
@@ -105,17 +119,9 @@ Current, to migrate: the intent line (`planText`, `src/combat.js`) shows the car
 
 ### 10. Anti-stall: exhaustion
 
-Players may break the game with infinites if they are clever; there are **no hard anti-infinite rules**. Instead, after about turn 10, **exhaustion** starts and grows each turn. The exact effect is one tunable constant.
+Players may break the game with infinites if they are clever; there are **no hard anti-infinite rules**. Instead, from about turn 10, **exhaustion** starts: each turn **both sides take increasing chip damage and a small stat drain**.
 
-Options:
-
-- **A. Shared damage:** both sides take equal, growing damage each turn.
-- **B. Stat drain:** both sides lose a little from all stats each turn (fight-only drain).
-- **C. Damage plus drain:** A, with a small stat drain on top.
-- **D. Lust creep:** both sides gain growing lust each turn (exhaustion makes everyone sloppy).
-- **E. Shrinking hands:** hand size drops by one every few exhaustion turns, down to 1.
-
-Tunables: the start turn (default 10) and how fast it grows.
+Tunable constants: the start turn (default 10), the chip damage per exhaustion turn and how fast it grows, and the stat drain per turn.
 
 ### 11. Relics and card-aware events
 
@@ -140,12 +146,12 @@ FS.template("pig", {
 });
 
 // A shared card (target format)
-FS.card("Belly Slam", { tags: ["Physical"],
+FS.card("Belly Slam", { core: "Physical", tags: ["Pig", "Seal"],
   fx: [{ k: "dmg", n: 10, scale: { body: "weight", n: 1 } }],
   text: "Drop your whole weight on them. Stronger when heavier." });
 
 // A card gated by a part (target format)
-FS.card("Tail Slam", { tags: ["Physical"], requires: { slot: "tail" },
+FS.card("Tail Slam", { core: "Physical", requires: { slot: "tail" },
   fx: [{ k: "dmg", n: 9 }], text: "Swing your tail like a club." });
 
 // A kit on an enemy archetype (target format)
@@ -157,21 +163,20 @@ FS.enemy("gnoll_wrestler", { /* ...same gnoll body as gnoll_brute... */
 
 Replaces: **species sets** (`content/cards/species.js` plus `DECK_RULES` in `src/constants.js`), **mutation pools** (`content/pools/`), and **form TF cards** (`content/cards/form_tf.js`). All of them fold into templates.
 
-1. **Tag list:** approve the draft, then retag cards to it.
-2. **Saved deck and save migration:** mark each stored card instance with its origin (body, mind, taint, kit). Add one `MIGRATIONS` step and bump `SAVE_VERSION` (`src/state.js`; rules at the top of the migrations block) so old decks load with origins filled in.
+1. **Tags:** approve the six core tags, give every card one core tag, and start the sub-tag registry.
+2. **Saved deck and save migration:** mark each stored card instance with its origin (body, mind, taint, kit). Add one `MIGRATIONS` step and bump `SAVE_VERSION` (`src/state.js`; rules at the top of the migrations block) so old decks load with origins filled in. The same step can move level into the mind as a list of picks.
 3. **Templates:** add the template format and generate enemy decks from template plus kit at spawn.
 4. **TF deck steps:** let TF-toward-a-form pick swap and shift steps alongside body steps; add part gating and revert; wire popups and the card fade.
 5. **Convert** existing species sets, mutation pools and TF cards into templates and shared pools, then retire them.
 6. **Intents** with size words and tags.
-7. **Exhaustion** after the chosen start turn.
-8. Later, separately: kits as forced respecs, relics, card-aware events, mastery flavour cases.
+7. **Exhaustion** from turn 10.
+8. **Mental:** retire the combat Mental bar and Mental win/loss; Mental erosion lowers Will.
+9. Later, separately: kits as forced respecs, relics, card-aware events, mastery flavour cases.
 
 ### Open questions
 
-- **Tag list:** approve, rename or trim the draft in section 1.
-- **Exhaustion:** which option (A-E), start turn, growth rate.
-- **Levels:** they exist as a placeholder stat gain. Keep that, or give levels a direct effect on cards?
-- **Mental:** what role should Mental erosion play, given it is meant to be rarer?
+- **Core tags:** approve, rename or swap any of the six in section 1.
+- **Out-of-fight Mental:** does `c.mental` become Will, or stay as its own value outside combat?
 
 ## Current, to migrate
 
