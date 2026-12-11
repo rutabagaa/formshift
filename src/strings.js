@@ -25,17 +25,17 @@ const UI_STRINGS = {
   attracted: x => `You are attracted to this enemy: lust dealt and taken x${x}.`, notAttracted: x => `You are not attracted to this enemy: lust dealt and taken x${x}.`,
   guard: n => `(guard ${n})`, next: "Next", lookAt: name => `Look at ${name}`, combatLog: "Combat log", block: "block", takeover: "Lust takeover", takeoverSwapped: (a, b) => `${a}/${b} cards in hand + draw swapped`,
   draw: "draw", discard: "discard", exhaust: "exhaust", turn: "turn",
-  combat: "Combat", combatHelp: "Play ONE card a turn (click it or press 1-9), or Pass. Win by HP to 0, or their lust bar full; Mental cards (hypnosis, the herd, some demons) can also break a mind at 0. The same can beat you. None of them changes Corruption.", combatHelp2: "As your Lust climbs, ordinary cards turn into lust cards. Big foe moves are wound up a turn ahead. Hold a card to see its tags and rules.",
-  mentalBar: "Mental", foeMentalBar: "Mental (0 = they break)", mentalLbl: "mental", mentalTip: "Your Mental in this fight. Only Mental cards erode it, and the loss comes back when the fight ends, unless it hits 0.", pass: "Pass", passTip: "Play no card and brace for a little block", ready: n => `ready in ${n}`, cdTag: n => `cooldown ${n}`,
+  combat: "Combat", combatHelp: "Play ONE card a turn (click it or press 1-9), or Pass. Win by HP to 0, or their lust bar full; Will erosion (hypnosis, the herd, some demons) can also break a will worn down to 3. The same can beat you. None of them changes Corruption.", combatHelp2: "As your Lust climbs, ordinary cards turn into lust cards. Big foe moves are wound up a turn ahead. Hold a card to see its tags and rules.",
+  mentalBar: "Mental", foeMentalBar: "Mental (0 = they break)", mentalLbl: "will", mentalTip: "Your Will in this fight. Will erosion drains it until the fight ends; worn down to 3, you lose.", pass: "Pass", passTip: "Play no card and brace for a little block", ready: n => `ready in ${n}`, cdTag: n => `cooldown ${n}`,
   foePass: "nothing (no card it can play)", foeWindup: (id, tx) => `winding up ${id}, lands NEXT turn (${tx})`, foeFire: id => `${id}!`,
-  trackName: { hp: "HP", lust: "Lust", mental: "Mental" }, stEroded: n => `Mental -${n}`, stErodedTip: "Eroded this fight. It comes back when the fight ends, unless it hits 0.", stErodedFoeTip: "Eroded this fight. At 0 their mind gives out.", stCharge: id => `Winding up ${id}`, stDazed: "Dazed", stDazedTip: "Loses the next move.", stWeak: "Blinded", stWeakTip: "The next attack deals half.",
+  trackName: { hp: "HP", lust: "Lust", mental: "Will" }, stEroded: n => `Mental -${n}`, stErodedTip: "Eroded this fight. It comes back when the fight ends, unless it hits 0.", stErodedFoeTip: "Eroded this fight. At 0 their mind gives out.", stCharge: id => `Winding up ${id}`, stDazed: "Dazed", stDazedTip: "Loses the next move.", stWeak: "Blinded", stWeakTip: "The next attack deals half.",
   stExposed: t => `Exposed: ${t}`, stExposedTip: "The next hit on this lands x1.5.", stWeakSpot: t => `Weak spot: ${t}`, stWeakSpotTip: "Found with Analyze.", stOdds: n => `${n}% a lust gain makes you climax`, stOn: "on",
   stFightStat: (n, s) => `${n > 0 ? "+" : ""}${n} ${s}`, stFightBuffTip: "A fight-only bonus. Ends when the fight does.", stFightDrainTip: "A fight-only penalty. Ends when the fight does, unless a loss makes it linger.",
   drainLingers: (n, s) => `The drain lingers: -${n} ${s}.`,
   drainStatus: { wit: "Scattered", will: "Shaken", might: "Enfeebled", grace: "Unsteady", charm: "Humbled", luck: "Jinxed" },
   drainStatusText: (s, n) => `Your ${s} cap is ${n} until this lifts (rest, a tonic, or time).`,
   clearDrain: "A clear-headed hour: the fight's leftover fog lifts.",
-  victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mental: "by breaking their mind" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mental: "your mind gave out", submit: "you submitted" },
+  victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mental: "by breaking their will" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mental: "your will gave out", submit: "you submitted" },
   tipTags: "Tags", tipStats: "Your stats", tipFrom: "From",
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
   revealH: "Your moveset changes", packSrc: "Pack", noFreeSlot: "No Strike or Guard left for it.", equip: "Equip", unequip: "Put away", wear: "Wear", unwear: "Take off",
@@ -214,6 +214,11 @@ const UI_STRINGS = {
   bountyAbandoned: title => `[placeholder] You drop the contract on ${title}.`, bountyFull: "[placeholder] You are carrying all the contracts you can handle.",
   bountyDone: { turnin: "[placeholder] You hand them over and are paid.", bribe: "[placeholder] They pay you to look the other way.", release: "[placeholder] You let them go." },
   bountyConfront: name => `Confront ${name} (bounty)`, bountyCoin: n => `*+${n} coin.*`, bountyRepLine: (f, n) => `*${f}: ${n > 0 ? "+" : ""}${n} reputation.*`,
-  seaOut: name => `Sail out to ${name}`, seaOutHere: "[placeholder] open water", seaSleep: "Sleep aboard", seaUpgradeWhy: "[placeholder: your boat cannot handle those waters yet]"
+  seaOut: name => `Sail out to ${name}`, seaOutHere: "[placeholder] open water", seaSleep: "Sleep aboard", seaUpgradeWhy: "[placeholder: your boat cannot handle those waters yet]",
+  // ---- level picks (Formshift Dev, session one: placeholders for Writer)
+  levelUpPick: (n, hp) => `Level ${n}. Max HP +${hp}. Choose a boost from your sheet.`, levelPickBtn: n => `Choose level boost${n > 1 ? " (" + n + ")" : ""}`,
+  levelUpText: "(placeholder) You feel yourself grow. Push one thing a long way, or two things a little.", levelBig: (st, n) => `${st} +${n}`, levelSpread: n => `Spread it: two stats +${n} each`, levelLater: "Decide later",
+  levelSpreadText: "(placeholder) Which two? Pick the first.", levelSpreadText2: st => `(placeholder) ${st}, and what else?`, levelPair: (a, b, n) => `${a} +${n}, ${b} +${n}`, levelBack: "Back",
+  levelPicked: t => `You grow: ${t}.`, levelDrained: (n, lv) => `Something drains out of you: ${n > 1 ? n + " levels" : "a level"} gone. You are level ${lv}.`
 };
 const US = UI_STRINGS;
