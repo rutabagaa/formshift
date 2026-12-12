@@ -58,6 +58,25 @@ Do not:
 - "orbs" for eyes, "core" for body
 - "a low / soft / long moan / sigh / groan escapes you"
 
+## Cards
+
+**Card text**
+- Rules only. The name carries the flavour.
+- Every number on the card is the real effect.
+- Use the fixed verbs: Deal N damage, Gain N block, Apply N lust, Erode N Will (the target), Lose N Will (yourself), Win back up to N Will, plus Exhaust, Cooldown N and Stacks.
+- Effect first, then conditions, then keywords.
+- No tags or variables; card text is shown raw.
+- Each stat has one name everywhere: Will, Might, Grace.
+
+**Card names**
+- One person doing one thing, in one or two words: a verb, or a verb plus a noun.
+- Species cards use the body's own action (Gnaw, Peck, Tail Slap). Base cards use plain fighting verbs (Strike, Jab, Sidestep). Junk cards are something that happens to you (Giggle, Intrusive Thought).
+- The name hints at the type: blunt for Physical, underhand for Trick, preparation for Strategy, flirty for Lust.
+- A replacement reads as a version of the card it replaces.
+- Light puns are welcome when they fit the effect (e.g. Raise Spirits).
+- Sound cards like CAW! and Moo stay rare.
+- Avoid: promises of scale ("Swarm Poke"), a species name stuck on a generic action ("Rat Strike"), grand or ornate phrasing ("Flirt of the Demons"), and pirate clichés like grog.
+
 ## Examples
 Bad (v0.3 masturbate opener):
 > You duck into a quiet alley behind the foundry, check twice for Constables, and then, because you are a responsible adult
