@@ -6,7 +6,7 @@ Range tiers: 0 at the start; 1 after the first core upgrade; 2 after the second;
 
 ## Tier 0
 
-**Perryn** (home port). Zones: Port Town (southern docks + market street, the Fishery folded in), Underdocks, Beach, Cave (from the Beach; dangerous, dungeon-like). Landmarks: Old Cistern, Lamp Stair, Smugglers' Steps.
+**Perryn** (home port). Zones: Port Town (southern docks + market street, the Fishery folded in), Underdocks, Beach, Cave (from the Beach; dangerous, dungeon-like). Landmarks: Old Cistern, Smugglers' Steps.
 Influence: buy the otter a ship, or enlist him; cleanse the Underdocks gangs (the area stays mostly unchanged).
 
 **St. Angus.** St. Angus Town (a place to stay, market, bounty board, apothecary) leads to Hollis Farm and the Pastures. Hollis Farm is safe, but its generic explore cards can turn into being accosted by guards (`accost` hook). Pastures are dangerous once the farm is angered (`hollis_angered`) and lead to the Meadows (dangerous while you carry any corruption), which lead to Bliss (the Temperance Flock's town: church and store). Landmark: Standing Stone.
