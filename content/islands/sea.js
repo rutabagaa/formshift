@@ -3,7 +3,7 @@
 FS.island("sea", { name: "The Open Sea", short: "Open Sea", sea: true, travel: "sail", noCharter: true,
     flavour: [
         `The swell lifts the boat and sets it down again, slow and even.`,
-        `A {gull|cormorant|petrel} wheels over the wake, circles once, and heads back toward land.`,
+        `A bird wheels over the wake, circles once, and heads back toward land.`,
         `The mana-light in the wake leaves a pale blue line behind you, and the engine hums steadily under the deck.`,
         `A flying fish breaks the surface, skips across the swell in three long jumps, and drops back in.`,
         `A rainbow hangs in the spray at the bow, and stays there for a mile.`,

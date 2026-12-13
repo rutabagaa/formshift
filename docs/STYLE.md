@@ -68,6 +68,7 @@ Do:
 - Use the verb a person would use. Pull, stroke, grind, shove, squeeze, soak, spread, clench, pound.
 - Give each NPC a speech habit (clipped, chatty, formal, filthy, shy) and keep it. Most NPCs are not formal.
 - One specific detail beats three general ones. Pick the detail that is odd or particular to this body or this person.
+  - Too specific can hurt, though. In ambient, repeatable flavour (rest lines, area and island flavour, background wildlife) use the plain general word: "A bird lands on a mooring post", "You sit and rest for a while", not a pick list of gulls, cormorants and kites. A named species or a fussy detail is for what the scene is about: a person, a creature, a body, an object the player looks at or deals with. The specific detail earns its place there; in the background it only draws attention to nothing.
 - Let a scene end on an action, a line of dialogue, or a plain fact. Then stop.
 - In game text and raunchy scenes keep sentences short to medium; in storybook narration long sentences are right. Vary length by feel, not by formula.
 - Second person, present tense for scenes the player is in.

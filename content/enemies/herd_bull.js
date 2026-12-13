@@ -29,5 +29,5 @@ FS.scene("lose_herd_bull", { text: `[placeholder: the Herd Bull pins you in the 
       { id: "cow_name", w: 2, fx: [{ k: "rename", names: HERD_COW_NAMES, text: "[placeholder: the farmhands call you [newname] now. After a while, so do you.]" }, { k: "mental", n: -3 }] },
       { id: "bull_broken", w: 1, cond: { notCurse: "Bull-Broken" }, text: `[placeholder: something in you gives way for good.]`, fx: [{ k: "curse", pool: ["Bull-Broken"] }] },
       { id: "herd_bound", w: 1, cond: { notCurse: "Herd-Bound" }, text: `[placeholder: the thought of the ship makes you uneasy now.]`, fx: [{ k: "curse", pool: ["Herd-Bound"] }] },
-      { id: "the_herd", w: 6, cond: { allOf: [{ curse: "Bull-Broken" }, { curse: "Herd-Bound" }] }, text: `[placeholder: you don't get up this time. You don't want to.]`, fx: [{ k: "badEnd", id: "herd" }] }
+      { id: "the_herd", w: 6, cond: { allOf: [{ curse: "Bull-Broken" }, { curse: "Herd-Bound" }] }, text: `The Herd Bull's horns come down on either side of your head, and you don't try to stand.`, fx: [{ k: "badEnd", id: "herd" }] }
     ] }] });

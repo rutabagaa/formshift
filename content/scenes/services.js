@@ -33,7 +33,7 @@ FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bott
 
 FS.scene("svc_bunk", { text: `You pay five coin for a bunk in a room with five other sailors. [if taur]The bunk is built for two legs, so you sleep curled on the floor beside it. [/if]Someone snores, and [pick]someone else is fucking quietly in the corner[|]someone else talks in their sleep about a girl in St. Angus[|]someone else keeps kicking the wall[/pick], but the room rocks gently on its stilts, and you sleep soundly anyway.`, fx: [{ k: "coin", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
-FS.scene("svc_ship", { text: `You crawl under the awning, pull the blanket up[if tailed], tuck your tail in[/if], and fall asleep to the sound of [pick]water against the hull[|]rigging creaking[|]gulls arguing on the mast[/pick].`, fx: [{ k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
+FS.scene("svc_ship", { text: `You crawl under the awning, pull the blanket up[if tailed], tuck your tail in[/if], and fall asleep to the sound of [pick]water against the hull[|]rigging creaking[|]birds arguing on the mast[/pick].`, fx: [{ k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
 FS.scene("svc_loft", { text: `You pay three coin and climb up into the hay loft. It's warm, it smells of cattle and clover, and the hay gets absolutely everywhere, but you sleep well.`, fx: [{ k: "coin", n: -3 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 

@@ -201,7 +201,8 @@
   .look-measure .mrow { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 3px 0; font-size: 13px; }
   #eventbar { flex: 0 0 auto; padding: 8px 10px; border-color: var(--brass-dim); background: linear-gradient(var(--c-header-bg), var(--c-handbar-bg)); display: flex; flex-direction: column; gap: 6px; }
   #eventStrip .trouble { color: var(--c-eventstrip-trouble-fg); font-weight: 700; margin-left: 8px; }
-  #eventHand { display: flex; gap: 10px; justify-content: center; align-items: flex-start; height: 252px; }
+  /* any number of event cards: they wrap onto more rows (the bar grows); if a row still can't fit one card, that row scrolls. "safe center" keeps the first card reachable when a row overflows (plain center clips it). */
+  #eventHand { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; justify-content: safe center; align-items: flex-start; align-content: flex-start; min-height: 252px; overflow-x: auto; padding: 6px 4px 10px; }
   #eventExtra { text-align: center; min-height: 34px; }
   .ecard { flex: 0 0 auto; width: 168px; height: 244px; border: 2px solid var(--ec, var(--c-ecard-border)); border-radius: var(--radius-8px); background: linear-gradient(var(--c-ecard-bg), var(--panel2)); position: relative; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; user-select: none; }
   .ecard:hover { box-shadow: 0 0 12px var(--ec); }
@@ -3333,7 +3334,7 @@ FS.card("Dirty Trick", { core: "Trick", fx: [{ k: "dmg", n: 6 }, { k: "weaken" }
 FS.card("Quick Strike", { core: "Physical", fx: [{ k: "dmg", n: 8, scale: { sp: "goblin", n: 1 } }], text: "Deal 8 damage, +1 per goblin part (up to +4)." });
 
 // ---- fennec (hypnosis and cunning)
-FS.card("Fox Stare", { core: "Magical", tags: ["Hypnosis", "Mental"], sp: "fennec", fx: [{ k: "mental", n: 4 }, { k: "lust", n: 5 }], text: "Erode 4 Will. Apply 5 lust." });
+FS.card("Fox Stare", { core: "Magical", tags: ["Hypnosis", "Mental"], sp: "fennec", fx: [{ k: "mental", n: 2 }, { k: "lust", n: 5 }], text: "Erode 2 Will. Apply 5 lust." });
 FS.card("Dust Charm", { core: "Magical", tags: ["Hypnosis"], sp: "fennec", fx: [{ k: "lust", n: 8 }, { k: "skip" }], text: "Apply 8 lust. The target skips their next move." });
 
 // ---- gnoll (hyena laugh and pack bite)
@@ -3355,8 +3356,8 @@ FS.card("Horn Sweep", { core: "Physical", tags: ["Cow"], sp: "bull", fx: [{ k: "
 // Fight-scoped stat drain / buff (cleared when the fight ends). Placeholder names and text.
 FS.card("Needle Jibe", { core: "Trick", sp: "goblin", tags: ["Goblin"], fx: [{ k: "drain", s: "wit", n: 8, lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } } }, { k: "dmg", n: 4 }],
     text: "Deal 4 damage. The target's Wit -8 for this fight." });
-FS.card("Drain Will", { core: "Magical", sp: "demon", tags: ["Hex", "Demon"], fx: [{ k: "drain", s: "will", n: 8 }, { k: "lust", n: 5 }],
-    text: "The target's Will -8 for this fight. Apply 5 lust." });
+FS.card("Drain Will", { core: "Magical", sp: "demon", tags: ["Hex", "Demon"], fx: [{ k: "drain", s: "will", n: 5 }, { k: "lust", n: 5 }],
+    text: "The target's Will -5 for this fight. Apply 5 lust." });
 CUR_FILE = "content/cards/takeover.js";
 // LUST TAKEOVER cards: never in the deck. As Lust climbs during a fight, ordinary cards in the hand and draw pile are swapped for these (see updateTakeover).
 // They revert when the fight ends. level = first takeover level that can produce it. needAny: only appears if the body has one of those tags.
@@ -3729,25 +3730,181 @@ CUR_FILE = "content/bad_ends/fallen.js";
 FS.badEnd("fallen", { title: "Corruption", text: `[placeholder: bad end. Your Corruption reached 100 and you stopped being someone who could come back from it.]` });
 CUR_FILE = "content/bad_ends/guild_lackey.js";
 // [proposal] The Lantern Guild's heap (content/events/perryn/p_lost_property.js). The species comes from the flags lackey_goblin / lackey_rat / lackey_otter. Loud furry-fiction register; the crew are unnamed.
-FS.badEnd("guild_lackey", { rescue: "lost_rescued", title: "Good Lackey", text: `Weeks go by, and nobody counts them. You sleep on a bench by the wall under a stained tarp, with your cap on a nail above you, and you don't need it any more. Everyone knows what you are.
+// The continuation (more: "lackey_more1") is a payday night a month or two on. No penetration of the player; the crew use the player's mouth, back and lap. The nickname is tied to the species flag, as in the events.
+FS.badEnd("guild_lackey", { rescue: "lost_rescued", more: "lackey_more1", title: "Good Lackey", text: `Weeks go by, and nobody counts them. You sleep on a bench by the wall under a stained tarp, with your cap on a nail above you, and you don't need it any more. Everyone knows what you are.
 
 You fetch drinks, haul crates, and let them pinch your [ass] on your way past. The goblin woman spits near your [foot] for the fun of it. The big rat-man uses your back as a footrest without even looking down. The otter-woman tips a bucket of bilge over your head and runs off cackling, and you don't mind; you like the scratches, and the names, and the way the crew's voices go warm when you do something right. [if flag:lackey_goblin]You count broken screws for hours, giggling when they roll, and you've never been so good at sums.[/if][if flag:lackey_rat]You nap in the drains with your ears pricked, twitching at every squeak, and you've never been so useful.[/if][if flag:lackey_otter]You dive into every spill with a happy yelp, and you've never been so popular.[/if]
 
-You stopped thinking about your old name a while ago; these days you answer to [if flag:lackey_rat]Runt[/if][if flag:lackey_goblin]Scraps[/if][if flag:lackey_otter]Scraps[/if], and you come running when they shout it. Nobody here has asked for it.` });
+You stopped thinking about your old name a while ago; these days you answer to [if flag:lackey_rat]Runt[/if][if flag:lackey_goblin]Scraps[/if][if flag:lackey_otter]Scraps[/if], and you come running when they shout it. Nobody here has asked for the old one.` });
+
+(function () {
+    const page = (id, text, next) => FS.scene(id, { text: text, choices: [{ text: "Continue", next: next }] });
+    const NICK = "[if flag:lackey_rat]Runt[/if][if flag:lackey_goblin]Scraps[/if][if flag:lackey_otter]Scraps[/if]";
+
+    page("lackey_more1",
+        `You hear them before you see them: boots on the planks, a shriek of laughter, and the goblin woman's voice like a rusty hinge, coming down the steps ahead of her. Payday.
+
+You're ready. The floor's swept, the cups are out, and you're kneeling by the door with the bucket[if tailed], your [tail] thumping the planks[/if].[if flag:lackey_goblin] You've counted the haul twice by eye before anyone's put it down, and you know which purse is light.[/if][if flag:lackey_rat] Your nose has already told you what's in every purse, and which one the otter-woman's been sitting on.[/if][if flag:lackey_otter] You're bouncing on your toes with a jug in each [hand], and you've spilled most of both.[/if]
+
+"Would you look at that," says the goblin woman, hands on her hips. "Floor's clean, cups are out, and nobody had to tell ${NICK} twice. Told you I'd get something useful out of that heap."
+
+The big rat-man drops onto the bench like a sack of grain and sticks out a boot. "Mm. Foot." You're already unlacing it. He groans when it comes off, long and deep, and puts the bare foot in your lap. "Slow, now. Slow."
+
+"FOUR purses, a hat, and a goose!" The otter-woman slams a sack down on the table, and it hisses. "The goose is alive! It hates everybody! Look, it's looking at you!"
+
+"Don't let it out," says the goblin woman. She turns and straightens the cap on your head, hard enough to rock you. "There. Crooked all day, I bet. Good lackey."
+
+The words land like a warm hand down your spine. [if cock]Your [cockadj] cock gives a hard, hopeful twitch. [/if][if pussy]Your pussy clenches on nothing. [/if]"Aw, look at your face," says the otter-woman. "You're glowing."`,
+        "lackey_more2");
+
+    page("lackey_more2",
+        `Later, the cups are empty and the crew's loud. "Right," says the goblin woman, dropping onto the pile of cushions with her tunic hiked up. "Pay the earner. Come here, ${NICK}. Knees. Face up."
+
+You get under her before she's finished talking. She settles her weight down on your face, hot and musky and already wet, and takes a fistful of the cap to steer. "Tongue out. Flatter. FLATTER. Mm, there, there, that's it... look at that, a natural."
+
+"Better than the barmaid," the rat-man says from somewhere above, with a yawn. His boot's back on you, a heavy heel planted between your shoulder blades, and he's tipping ale down his throat as if you were a table. "Never spills, neither."
+
+"MY turn after!" The otter-woman drops across your hips, thighs spread, and starts grinding on [if cock]your [cockadj] cock, hot and wet, rocking her rear along it, quick and sloppy and shrieking with every slide[else]your hip, quick and sloppy and shrieking with every roll[/if]. "You're HUMMING! Do it again! Do it again!"
+
+You do. The goblin woman's thighs clamp around your ears. "Don't you dare stop. Don't you... hhh... yes, yes, YES." She cums hard, hot and slick over your mouth and chin, and you swallow it, because she told you to, and because the taste goes straight to your head.
+
+"Good lackey," she pants, and pats the cap. "Good, good lackey."
+
+That does it. There's no hand on you; there's only the words. You cum with a long, helpless clench through the whole of you[if cock], your [cockadj] cock jerking against the otter-woman's thigh and spilling again and again[/if][if pussy], your pussy soaking the cushions under you[/if][if tailed], your [tail] lashing the boards[/if], and the whole crew roars.
+
+"You're CUMMING!" the otter-woman shrieks. "Somebody get a cup!"
+
+"Mop it up after," says the rat-man, and takes a pull of ale. "Lackey's job."`,
+        "lackey_more3");
+
+    FS.scene("lackey_more3", {
+        text: `The crew sleeps where it drops: the otter-woman face-down in a puddle of ale, the rat-man across two crates with one boot still on, the goblin woman curled into the cushions with the goose's sack for a pillow. The goose watches you from the corner.
+
+You don't sleep yet. You mop the boards, stack the cups, count the purses twice, and put them back exactly how they were. Then you crawl onto the bench under the stained tarp, hang the cap on its nail, and lie there with your [hands] folded and your whole body still humming.
+
+Morning comes in through the slats. A boot nudges your ribs. "Up," says the goblin woman, rough and bleary, one eye open. "Goose needs feeding, floor needs doing, and I want my tea." She pauses. "Good lackey."
+
+You're already on your feet.` });
+})();
 CUR_FILE = "content/bad_ends/herd.js";
-FS.badEnd("herd", { title: "Part of the Herd", text: `[placeholder: bad end. Belled, tagged and ringed, you stop thinking of yourself as anything but one of the Hollis Farm herd. You don't remember Pencreak. You don't miss it.]` });
+// [proposal] The Herd Bull's end (content/enemies/herd_bull.js, the_herd roll). The scene plays in the log first; the continuation (more: "herd_more1") is milking and the bull a season later. Hollis Farm and Ma Hollis are existing canon (the name is still a placeholder in LORE).
+// The farmhands and the other cowgirls are text-only and unnamed (the cow-name pool is the player's, so none are reused). No penetration of the player: the bull mounts and rubs. Every player-body detail is a tag or an [if].
+FS.badEnd("herd", { title: "Part of the Herd", more: "herd_more1", text: `You stay in the mud. The Herd Bull's weight is still on you, black and hot and heavy, and when he finally shifts, you hear yourself make a long, wet, grateful sound that you'd have been ashamed of a month ago. He rumbles. It's the nearest thing to a laugh he has.
+
+The farmhands come over the fence in a clatter of boots, and nobody's in a hurry. One lifts your chin and buckles a thick leather collar round your throat, with a cowbell hung from the front, and the first *clonk* goes through you like a dinner gong. Another punches a numbered tag through your ear, quick and neat. A third holds up a brass nose ring, still warm from the forge, and you lean into it. [if breasts]The nipple rings come last, a matched pair, pinched through and clicked shut while you gasp and push your [chest] up into their hands. [/if]"Look at that," says one of them. "Not a flicker. Barely needed the pliers."
+
+Ma Hollis comes down off the porch, big and soft and bossy, wiping her hands on her apron. She crouches and cups your face in one huge palm, and tuts like you've tracked mud across her floor. "Look at the state of you, [name]. You came here with nowhere to be, and now look at you. Eat up." A bucket of warm, sweet mash gets set under your nose. You eat it face-first, and the bell clonks every time you swallow. "That's it. That's my sweet thing. You're home now."
+
+The Herd Bull lowers his horned head until his hot breath is in your hair. "Mine," he says, one word, a rumble you feel in your teeth. You push back against his chest, and the bell rings.
+
+You don't remember Pencreak. You don't miss it.` });
+
+(function () {
+    const page = (id, text, next) => FS.scene(id, { text: text, choices: [{ text: "Continue", next: next }] });
+
+    page("herd_more1",
+        `Dawn on the farm is a clatter of buckets and a long, loud chorus of lowing, and you're on your feet in your stall before anyone calls you, with the bell already ringing. The collar's gone soft round your throat. The ring's stopped itching.
+
+The milking shed is a long low barn with a stall for every cow and a rail down the middle. Ma Hollis goes down the row at a trot with a bucket in each fist, handing out mash and orders. "Eat up, all of you. Hold still. Don't kick the pail, I SAW that."
+
+"It was the other cow," says the big cowgirl in the next stall.
+
+"It's always the other cow, dear."
+
+She gets to you last, the way she always does, and sets down her buckets. "Morning, sweet thing. Let's see how you're doing." She fits the cups with the care of someone who's done it a thousand times. [if breasts]Her warm hands cup your [bustadj] breasts, and the rings clink as she slips a cup over each, one, then the other, and the pump starts up with a sucking, steady hum. The first pulse of milk hits the pail, *tsss*, and then another. [/if][if cock]There's a clear cup for your [cockadj] cock, too, and when the pump catches it pulls at you in slow, deep strokes, and you moan into the straw. [/if]Your knees give, and she props you up with a hip.
+
+"Full pail," she says, when it's over, and scratches behind your ear tag. "You're my best, you know that? Don't tell the others."
+
+"We heard," says the big cowgirl in the next stall.`,
+        "herd_more2");
+
+    page("herd_more2",
+        `By evening the whole shed knows he's coming. The lowing drops away, the bells go still, and every cow in the row turns to face the rail with her eyes down. You do too. You didn't decide to.[if tailed] Your [tail] lifts without being asked.[/if]
+
+Hooves, slow and heavy, down the aisle. *THUD.* *THUD.* The Herd Bull walks past three cows without looking at them, and stops behind you.
+
+"Stay," he says. It isn't a request. His breath hits the back of your neck, hot as a forge, and the bell starts chiming before he's touched you, because you're shaking.
+
+Then his weight comes down. He mounts you the way he does everything, all at once, a black wall of heat and muscle pressing you into the rail with his chest on your back and his forearms locked over yours. His cock slides up the cleft of your [ass], thick and slick and hot, dragging in long, hard, claiming strokes that leave a wet trail up the small of your back. Every shove rocks the rail, and the bell goes *CLONK-CLONK-CLONK*, loud as a church tower, and from the stalls on either side the other cows start to low along with it, slow and fond. [if cock]Your [cockadj] cock bumps and drags against the rail, leaking. [/if][if pussy]Your pussy drips onto the straw. [/if]You push back into him, begging with your hips, and hear yourself say, "Please... please..."
+
+He cums first, with a snort and a bellow that shakes the roof beams, and the heat of it pours up your back in thick, pumping pulses. That does it. You cum with a long, helpless low of your own[if cock], spurting against the rail[/if][if pussy], clenching on nothing[/if][if breasts], milk running down from your rings into the straw[/if].`,
+        "herd_more3");
+
+    FS.scene("herd_more3", {
+        text: `Afterwards the shed goes back to being a shed. The bull walks off down the aisle, unhurried, and the bells start up again one by one. Ma Hollis comes round with a warm rag and a fork of clean straw. "There," she says, wiping you down, and tucks the straw in round your legs. "Eat your supper, sweet thing, all of it. Big day tomorrow."
+
+"It's always a big day," says the big cowgirl in the next stall, from the dark.
+
+"Hush, dear."
+
+"Does he ever say anything else?" asks a younger cowgirl across the aisle.
+
+"He said 'stay'," you hear yourself say. "It was nice."
+
+"He says that to everyone."
+
+"Not like that," says somebody down the row, and the whole shed laughs.
+
+The bell goes quiet. Somebody starts to snore. You haven't thought about the ship in weeks.` });
+})();
 CUR_FILE = "content/bad_ends/hollow.js";
 FS.badEnd("hollow", { title: "Hollow", text: `[placeholder: bad end. Your Will ran out and nothing in you minds anymore.]` });
 CUR_FILE = "content/bad_ends/shark_belly.js";
 // [proposal] The shark-man's wager (content/events/tsuzumi/t_shark_wager.js). A loud, explicit vore bad end; the swallow, the belly and the Struggle / Give in beat are in the pages before it. No penetration, so no capacity tags.
 // The flag shark_struggled is set if you struggled (it adds a line). Loud furry-fiction register; the shark has his own voice; the porter stays formal.
-FS.badEnd("shark_belly", { title: "A Deal Is a Deal", rescue: "shark_belly_rescued", text: `Hours go by, and you lose count of them. The gut doesn't let go of you, and you stop wanting it to.
+FS.badEnd("shark_belly", { title: "A Deal Is a Deal", rescue: "shark_belly_rescued", more: "shark_more1", text: `Hours go by, and you lose count of them. The gut doesn't let go of you, and you stop wanting it to.
 
 He's in no hurry at all. You hear him through the walls, bellowing for more wine, roaring through a story about the one that got away, hammering the table until the whole dark jolts, and every laugh squeezes you tighter. You cum on the next one, hard[if cock], pumped out into the slosh by a fist of hot slick muscle[/if][if pussy], grinding against that thick warm fold[/if], and again on the one after, and the walls take every drop and keep kneading. The edges of you go soft. Warm. Slow. You quit reaching for the way out, and quit listening for it.[if flag:shark_struggled] All that kicking only made it better for him; you hear him tell the porter so, slapping his belly. "Squirmers are the best, I'm telling you, they get the juices going!"[/if]
 
 Somewhere past midnight he lets out a belch, long and happy and rolling, that shakes you from end to end. "AAAH... that," says the shark-man, "was the best meal I've had in weeks." The porter says something dry and polite. The shark-man laughs, and the laugh is the last thing you notice.
 
 By morning he's asleep at the end of the veranda with one hand resting on the swell of his belly, and you're part of him now.` });
+
+// The continuation (more: "shark_more1"): days later, pages. [proposal] No new names: he stays "the shark-man"; the porter keeps one formal line. No penetration of the player; the player's body comes only through tags and [if]s.
+(function () {
+    const page = (id, text, next) => FS.scene(id, { text: text, choices: [{ text: "Continue", next: next }] });
+
+    page("shark_more1",
+        `You stopped counting a while ago. The wine comes down in warm sloshes whenever he remembers to drink, and the walls take it in, and take you in with it. The chewing is gone. What's left is a slow, wet, constant squeeze, like being held in a fist that has nowhere better to be.
+
+Today he's got company. Voices come through the flesh, muffled and slurred: three or four sailors off the evening boat, by the sound of it. "Go on," says one. "Give it a knock."
+
+"Gently," says the shark-man, and doesn't mean it. *THUMP.* The wall slams into your [chest] and the whole dark rings like a bell. "HAH! Hear that? Still in there. Still wriggling, the little sod."
+
+"Get off. You ate somebody?"
+
+"Won the bet fair, ate the prize fair. Ask the porter. PORTER!"
+
+"It is as the honoured guest says," comes a small, dry voice from very far away. "The lanterns are due to be lit."
+
+"Bugger the lanterns! Watch this." *BLORP.* He pounds out a rhythm on his gut, and the wine heaves, and you heave with it, pressed against hot slick muscle on one side and squashed down into it on the other. [if cock]Your [cockadj] cock gets dragged through a clasp of wall with every slap, and it's stiff before you've noticed. [/if][if pussy]A thick fold grinds against your pussy with every slap. [/if]The sailors howl and start betting on how long you'll keep it up.
+
+"Not much fight left, mind," the shark-man says, and pats the dome, almost fond. "Gone soft on me. Best way."`,
+        "shark_more2");
+
+    page("shark_more2",
+        `The sailors leave. You know it from the quiet, and from the creak of the cushions as the shark-man shoves himself back and spreads his legs. "Right, you," he says, low and gravelly. "I know you're awake. I can feel you doing the thing."
+
+You don't know what thing. The walls do. They roll on their own, top to bottom, slow, and you roll with them.
+
+"THAT thing! Fuck me, that's good." A hand slaps the swell right over you. The other goes somewhere out of sight, and a rhythm starts up outside, wet and quick, *shk-shk-shk-shk*, and the walls clench in time with it: a tight pulse that grips, and drags, and lets go. "Squeeze. Squeeze, you greedy little shit. Tell me you like it in there."
+
+You can't tell him anything. He doesn't need you to. His breath goes ragged and his voice goes up, and every stroke jolts through the chamber until you're thrown from wall to wall. "I'm gonna... I'm gonna... fuck, you BEAUTY..."
+
+He cums with a roar that rolls round the dark like a cannon, and the whole gut slams in around you at once, *SCHLORP*, pinning you flat and milking you through every pulse of his. You cum with him, hard, with nowhere to put it. [if cock]Your [cockadj] cock empties into the slosh in long, helpless spurts. [/if][if pussy]Your pussy clamps on nothing and flutters, soaked, while the wall grinds it through to the end. [/if][if balls]The walls roll over your [ballsadj] [ballobj] until they're wrung dry. [/if]When it's over, you hang there, limp.
+
+"FUCK," says the shark-man, to the sky. He's laughing, out of breath. "Best. Dinner. Ever."`,
+        "shark_more3");
+
+    FS.scene("shark_more3", {
+        text: `Afterwards the belly goes slow and soft. The squeeze eases to a long, even pulse, in time with the heartbeat that booms through everything: *THUD*... *THUD*... You've been counting it for days. At some point your own stopped, or it matches his now, and you can't tell the difference.
+
+You try to think of your name. It's there, but it won't hold still; it slides off into the warm like everything else. When you press a [hand] to the wall, you can't tell which of you is pushing. The wine laps at your [chest]. The dark is warm and full and the same everywhere, and there's no edge to you in it any more.
+
+"Mmm." The shark-man pats his belly, once, twice, a big lazy slap right over you. "Night, squirt. Same again tomorrow, yeah?"
+
+You'd say yes if you had a mouth that wasn't his. He belches, long and happy, and starts to snore. The swell rises and falls. You rise and fall with it.` });
+})();
 CUR_FILE = "content/scenes/bounty.js";
 // Bounty scenes (src/bounty.js; docs/WORLD.md "Bounties"). Prose by the Writer. The contract the scenes talk about is the current one: [btitle] [btarget] [breward] [bissuer] [bposter] [blead].
 // Per-bounty overrides: bounty_win_<id> (after a won fight), bounty_talk_<id> (a talk confrontation). Each offers the outcomes with fx { k: "bountyComplete", outcome }.
@@ -3800,7 +3957,7 @@ You step off them, flex your toes, and walk away without looking back.` });
 CUR_FILE = "content/scenes/core.js";
 FS.scene("escape", { text: `You get clear of the trouble, and you keep [pick]moving[|]walking[|]going[/pick] until you're sure it isn't following.` });
 
-FS.scene("rest", { sys: true, text: `You find somewhere to sit and stay there a while, until your [legs] stop aching.`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }, { k: "lust", n: -4 }, { k: "clearDrain" }] });
+FS.scene("rest", { sys: true, text: `You sit and rest for a while.`, fx: [{ k: "hp", n: 4 }, { k: "mental", n: 1 }, { k: "lust", n: -4 }, { k: "clearDrain" }] });
 CUR_FILE = "content/scenes/gambling.js";
 // Gambling scenes on Tsuzumi (Phase C): three tables, by tier. Each lists its game's stakes as choices (scene field game: <id>, content/games/*.js).
 // Placeholder prose: Writer fills it in. Debt to Nuki: state.debt (fx debt, conds debtGte / debtLt); the high table lets you pay it off. Coin stakes only.
@@ -3939,7 +4096,7 @@ FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bott
 
 FS.scene("svc_bunk", { text: `You pay five coin for a bunk in a room with five other sailors. [if taur]The bunk is built for two legs, so you sleep curled on the floor beside it. [/if]Someone snores, and [pick]someone else is fucking quietly in the corner[|]someone else talks in their sleep about a girl in St. Angus[|]someone else keeps kicking the wall[/pick], but the room rocks gently on its stilts, and you sleep soundly anyway.`, fx: [{ k: "coin", n: -5 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
-FS.scene("svc_ship", { text: `You crawl under the awning, pull the blanket up[if tailed], tuck your tail in[/if], and fall asleep to the sound of [pick]water against the hull[|]rigging creaking[|]gulls arguing on the mast[/pick].`, fx: [{ k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
+FS.scene("svc_ship", { text: `You crawl under the awning, pull the blanket up[if tailed], tuck your tail in[/if], and fall asleep to the sound of [pick]water against the hull[|]rigging creaking[|]birds arguing on the mast[/pick].`, fx: [{ k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
 FS.scene("svc_loft", { text: `You pay three coin and climb up into the hay loft. It's warm, it smells of cattle and clover, and the hay gets absolutely everywhere, but you sleep well.`, fx: [{ k: "coin", n: -3 }, { k: "healFull" }, { k: "lust", n: -30 }, { k: "mental", n: 10 }] });
 
@@ -4418,9 +4575,9 @@ FS.scene("prison_release", { text: `The key turns in your door at last, and a ma
 Your ship is still sitting under the Crown's lock and chain at the end of the jetty, though. The harbour office will know what it costs to get it back.[/if]`, fx: [{ k: "clearBounty", f: "crown" }] });
 CUR_FILE = "content/enemies/fennec.js";
 // The fennec's moveset (swapped into her body, you get these): hypnosis that erodes Mental, and cunning tricks.
-FS.card("Hypnotise", { core: "Magical", tags: ["Hypnosis"], replaces: "Focus", cd: 3, fx: [{ k: "mental", n: 4 }, { k: "skip" }], text: "Erode 4 Will. The target skips their next move. Cooldown 3." });
-FS.card("Whisper", { core: "Magical", tags: ["Hypnosis"], replaces: "Flirt", fx: [{ k: "mental", n: 7 }], text: "Erode 7 Will." });
-FS.card("Pocket Watch", { core: "Magical", tags: ["Hypnosis"], tele: true, cd: 3, fx: [{ k: "mental", n: 13 }], text: "Erode 13 Will. Wound up a turn ahead. Cooldown 3." });
+FS.card("Hypnotise", { core: "Magical", tags: ["Hypnosis"], replaces: "Focus", cd: 3, fx: [{ k: "mental", n: 2 }, { k: "skip" }], text: "Erode 2 Will. The target skips their next move. Cooldown 3." });
+FS.card("Whisper", { core: "Magical", tags: ["Hypnosis"], replaces: "Flirt", fx: [{ k: "mental", n: 4 }], text: "Erode 4 Will." });
+FS.card("Pocket Watch", { core: "Magical", tags: ["Hypnosis"], tele: true, cd: 3, fx: [{ k: "mental", n: 8 }], text: "Erode 8 Will. Wound up a turn ahead. Cooldown 3." });
 FS.card("Sand Toss", { core: "Trick", replaces: "Guard", fx: [{ k: "dmg", n: 4 }, { k: "weaken" }, { k: "block", n: 4 }], text: "Deal 4 damage. The target's next attack deals half. Gain 4 block." });
 FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", hp: 36, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
    
@@ -4521,7 +4678,7 @@ FS.scene("lose_herd_bull", { text: `[placeholder: the Herd Bull pins you in the 
       { id: "cow_name", w: 2, fx: [{ k: "rename", names: HERD_COW_NAMES, text: "[placeholder: the farmhands call you [newname] now. After a while, so do you.]" }, { k: "mental", n: -3 }] },
       { id: "bull_broken", w: 1, cond: { notCurse: "Bull-Broken" }, text: `[placeholder: something in you gives way for good.]`, fx: [{ k: "curse", pool: ["Bull-Broken"] }] },
       { id: "herd_bound", w: 1, cond: { notCurse: "Herd-Bound" }, text: `[placeholder: the thought of the ship makes you uneasy now.]`, fx: [{ k: "curse", pool: ["Herd-Bound"] }] },
-      { id: "the_herd", w: 6, cond: { allOf: [{ curse: "Bull-Broken" }, { curse: "Herd-Bound" }] }, text: `[placeholder: you don't get up this time. You don't want to.]`, fx: [{ k: "badEnd", id: "herd" }] }
+      { id: "the_herd", w: 6, cond: { allOf: [{ curse: "Bull-Broken" }, { curse: "Herd-Bound" }] }, text: `The Herd Bull's horns come down on either side of your head, and you don't try to stand.`, fx: [{ k: "badEnd", id: "herd" }] }
     ] }] });
 CUR_FILE = "content/enemies/imp.js";
 // The imp's moveset (it goes with his body: sign the Deal and these are yours). Lust magic with a Corruption kickback, a telegraphed Hellfire, contract tricks.
@@ -4939,7 +5096,7 @@ CUR_FILE = "content/islands/sea.js";
 FS.island("sea", { name: "The Open Sea", short: "Open Sea", sea: true, travel: "sail", noCharter: true,
     flavour: [
         `The swell lifts the boat and sets it down again, slow and even.`,
-        `A {gull|cormorant|petrel} wheels over the wake, circles once, and heads back toward land.`,
+        `A bird wheels over the wake, circles once, and heads back toward land.`,
         `The mana-light in the wake leaves a pale blue line behind you, and the engine hums steadily under the deck.`,
         `A flying fish breaks the surface, skips across the swell in three long jumps, and drops back in.`,
         `A rainbow hangs in the spray at the bow, and stays there for a mile.`,
@@ -4983,7 +5140,7 @@ CUR_FILE = "content/areas/perryn.js";
 // Market Street and Fishery are new. Flavour and landmark text: Writer (batch 1). Events keep their own area: (southern_docks / underdock).
 FS.areas("perryn", {
   southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.38, hub: true,
-    flavour: [`A {gull|cormorant|kite|sea bird} lands on a mooring post, shakes out its wings, and takes off again.`, { text: `Fog sits on the water so thick you can't see the end of the jetty; somewhere out in it a foghorn sounds, and another answers.`, weather: ["fog"] }, { text: `A {gull|tern|kite} walks off down the boardwalk with somebody's lunch, and somebody runs after it, shouting.`, tod: ["morning", "afternoon"] }, { text: `The docks are quiet but for the rigging ticking and a lantern swinging on somebody's bow.`, tod: ["night"] }, { text: `[placeholder: rain on the lagoon; a bright hull; someone laughing under an awning]`, weather: ["rain"] }, { text: `The boats strain at their lines and knock together in the swell, and the harbour-hands go up and down the jetties doubling every knot.`, weather: ["storm"] }, { text: `A fishing boat comes in low in the water, and a line of seal-folk forms along the jetty to take her ropes.`, tod: ["morning"] }, { text: `Crews come off the boats in twos and threes, counting their pay, and turn as one towards Market Street.`, tod: ["evening"] }, `A painted {biplane|flying boat|little seaplane} drones over the lagoon, very low, and everybody looks up.`],   // busy: more cards turn up
+    flavour: [`A bird lands on a mooring post, shakes out its wings, and takes off again.`, { text: `Fog sits on the water so thick you can't see the end of the jetty; somewhere out in it a foghorn sounds, and another answers.`, weather: ["fog"] }, { text: `A bird walks off down the boardwalk with somebody's lunch, and somebody runs after it, shouting.`, tod: ["morning", "afternoon"] }, { text: `The docks are quiet but for the rigging ticking and a lantern swinging on somebody's bow.`, tod: ["night"] }, { text: `[placeholder: rain on the lagoon; a bright hull; someone laughing under an awning]`, weather: ["rain"] }, { text: `The boats strain at their lines and knock together in the swell, and the harbour-hands go up and down the jetties doubling every knot.`, weather: ["storm"] }, { text: `A fishing boat comes in low in the water, and a line of seal-folk forms along the jetty to take her ropes.`, tod: ["morning"] }, { text: `Crews come off the boats in twos and threes, counting their pay, and turn as one towards Market Street.`, tod: ["evening"] }, `A painted {biplane|flying boat|little seaplane} drones over the lagoon, very low, and everybody looks up.`],   // busy: more cards turn up
     desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little trade ships painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otter- and seal-folk haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
     brief: `The docks are [if night]quiet, save for the creak of rigging[else]as busy as ever, all crates and gulls and shouting[/if]; your skiff is still tied up at the end of the jetty.`,
     services: [
@@ -5017,7 +5174,7 @@ FS.areas("perryn", {
           { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
         ] } },
   fishery: { name: "Fishery", danger: "rough", hub: true,
-    flavour: [`A knife goes through a fish with a wet crack; the head goes in one bucket, and the rest in another.`, `{Gulls|Terns|Kites} squabble over a barrel of heads until a seal-woman throws a bucket of water at them.`, { text: `Fog rolls in off the lagoon, and the crews at the far tables turn into grey shapes with knives.`, weather: ["fog"] }, { text: `A boat comes in heavy, and [npcname:marrow]'s voice carries the length of the boardwalk, calling the crews to the nets.`, tod: ["morning"] }, { text: `[placeholder: evening at the fishery; a joke, a shared smoke, the lagoon going pink]`, tod: ["evening", "night"] }, { text: `Rain sluices the gutting tables clean quicker than any bucket, and nobody complains.`, weather: ["rain"] }],
+    flavour: [`A knife goes through a fish with a wet crack; the head goes in one bucket, and the rest in another.`, `Birds squabble over a barrel of heads until a seal-woman throws a bucket of water at them.`, { text: `Fog rolls in off the lagoon, and the crews at the far tables turn into grey shapes with knives.`, weather: ["fog"] }, { text: `A boat comes in heavy, and [npcname:marrow]'s voice carries the length of the boardwalk, calling the crews to the nets.`, tod: ["morning"] }, { text: `[placeholder: evening at the fishery; a joke, a shared smoke, the lagoon going pink]`, tod: ["evening", "night"] }, { text: `Rain sluices the gutting tables clean quicker than any bucket, and nobody complains.`, weather: ["rain"] }],
     desc: `The Fishery sits on the far side of the lagoon, where the water turns cloudy and the gulls gather thickest. Long gutting tables run the length of the boardwalk, slick with scales, and crews of seal- and otter-folk work through the day's catch with short, quick knives. The smell reaches you long before any of it comes into view. [if night]At night the tables are scrubbed down and empty, and the crews drink in a loose huddle around a brazier, watching you without much warmth.[else]Nobody stops working when you pass, but they all look, and nobody seems especially pleased to have a visitor.[/if]`,
     brief: `The Fishery stinks of fish guts, as always, and the crews [if night]huddle around their brazier[else]keep gutting[/if] without giving you more than a glance.` },
   // Landmarks (Phase D): hidden until found by exploring, a rumour or an event; then you can walk to them directly from anywhere on the island. Writer text (batch 1).
@@ -5210,48 +5367,6 @@ FS.event("bounty_hunter", { r: "common", h: 1, cooldown: 36, cond: { wanted: "cr
         fail: { text: `[placeholder: they don't buy it]`, fx: [{ k: "hunter", act: "fight" }] } }
     ] });
 FS.scene("bounty_hunter_paid", { text: `[placeholder: they pocket the coin and walk off, whistling; the poster stays up]` });
-CUR_FILE = "content/events/common/c_curse_itch.js";
-FS.event("c_curse_itch", { r: "common", blurb: "Your curse stirs.", title: "Your Curse Acts Up", h: 1, cond: { hasCurse: true }, text: `Your curse picks its moment, the way it always does: [pick]a prickling heat starts up under your skin[|]an ache settles in low and won't shift[|]your thoughts keep sliding sideways to things you'd rather not think about in public[/pick], and it doesn't look as if it means to stop on its own.`,
-    choices: [{ text: "Ride it out", check: { stat: "will", dc: 60 }, pass: { text: `You breathe through it, slow and stubborn, and fix your mind on something dull until the curse gives up and goes quiet.`, fx: [{ k: "mental", n: 2 }] }, fail: { text: `You try to ignore it, and it won't be ignored; by the time it lets up you're flushed and fidgety, and you've quite lost the thread of whatever you were doing.`, fx: [{ k: "lust", n: 12 }] } }, { text: "Ignore it" }] });
-CUR_FILE = "content/events/common/c_driftwood.js";
-FS.event("c_driftwood", { r: "common", blurb: "Something has washed up on the shore.", title: "Something Washed Up", h: 2, text: `The tide has left a line of wrack along the shore: weed and driftwood, a broken crate, a tangle of old net, and something underneath it all that glints when the light catches it.[if fog] The fog makes it hard to see more than a few yards of it at a time.[/if]`,
-    choices: [{ text: "Search the tideline", check: { stat: "luck", dc: 70 }, pass: { text: `Under the net you find a sailor's ditty bag, sodden through but still knotted shut, with a handful of coin inside and a little carved whale that somebody will pay for.`, fx: [{ k: "coin", n: 12 }, { k: "stat", s: "luck", n: 5 }] }, fail: { text: `You turn over every bit of wood and weed on the tideline, and find a great many crabs, all of them annoyed, and nothing worth keeping.` } }, { text: "Leave it" }] });
-CUR_FILE = "content/events/common/c_drink.js";
-// Towns only (cond remote: false: a populated zone). A stranger's drink: one entry from the weighted pool below is rolled each time (w = weight; the player cannot see which). Add a drink by adding an entry.
-// Risky drinks have low weights. Odds and the result show in the log in dev mode only.
-FS.event("c_drink", { r: "common", cond: { remote: false }, blurb: "A stranger offers you a cloudy drink.", title: "A Stranger's Drink", h: 1, text: `A stranger slides a cup across to you and nods at it. The drink is cloudy and a little green, and it smells of fruit and tar.`,
-    choices: [
-      { text: "Drink it", roll: [
-        { id: "grog", w: 30, text: `It's grog, rough and strong. It burns all the way down and leaves your face hot.`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }] },
-        { id: "cider", w: 25, text: `It's sweet cider, cold and clean. Your head clears.`, fx: [{ k: "mental", n: 8 }] },
-        { id: "seawater", w: 20, text: `It's seawater. You spit most of it back out. At the bottom of the cup, a coin glints, and you keep it.`, fx: [{ k: "coin", n: 1 }] },
-        { id: "grog_gift", w: 6, text: `It's grog, rough and strong, and it burns all the way down. The stranger laughs, claps your shoulder and presses a spare bottle into your hand.`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }, { k: "item", id: "grog_bottle" }] },
-        { id: "cider_gift", w: 4, text: `It's sweet cider, cold and clean. Before the stranger goes, they push a little blue bottle into your hand. "For the road. Takes the heat out."`, fx: [{ k: "mental", n: 8 }, { k: "item", id: "cooling_tonic" }] },
-        { id: "dud", w: 15, text: `You drink it. Nothing happens. The stranger watches you, waits, then bursts out laughing and walks off.` },
-        { id: "corvid", w: 10, text: `It tastes like rainwater with grit in it. Your shoulder blades start to itch, and the tip of your nose goes hard.`, fx: [{ k: "pressure", form: "corvid", n: 2 }, { k: "lust", n: 4 }] }
-      ] },
-      { text: "Decline", decline: true }
-    ] });
-CUR_FILE = "content/events/common/c_flirt.js";
-FS.event("c_flirt", { r: "common", blurb: "Someone is looking your way.", title: "Someone Catches Your Eye", h: 1, cond: { notOrient: ["neither"] }, text: `Somebody [pick]across the way[|]leaning in a doorway[|]a little way off[/pick] has been looking at you, and when you catch them at it, they don't look away. [if monstrous]They take in all of you, the strange parts included, and seem to like what they see.[else]They give you a slow, interested once-over, and a crooked smile.[/if][if stank] Then the wind changes, and their nose wrinkles, though they keep smiling.[/if]`,
-    choices: [
-      { text: "\"Hello. I saw you looking.\"", check: { stat: "charm", dc: 70 }, pass: { text: `They laugh, and come over, and the two of you talk a while about nothing in particular, standing a good deal closer than you need to. Before they go, they lean in and kiss you, quick and warm, and glance back at you twice on the way off.`, fx: [{ k: "lust", n: 6, lib: true }, { k: "stat", s: "charm", n: 5 }] }, fail: { text: `They look at you, and then past you, and wave; you turn and find their partner coming over, looking far from pleased. You discover that you have somewhere else to be.`, fx: [{ k: "mental", n: -1 }] } },
-      { text: "Walk on" }
-    ] });
-CUR_FILE = "content/events/common/c_odd_job.js";
-FS.event("c_odd_job", { r: "common", blurb: "Someone needs a hand with a job.", title: "Odd Job", h: 3, text: `[pick]A harried-looking trader[|]Somebody with a cart full of crates[|]A sweating porter[/pick] is short a pair of hands, and stops you to ask whether you want a few hours' work: a cart to unload, a stack of crates to shift, some running back and forth. The pay isn't bad.`,
-    choices: [
-      { text: "Haul and lift", check: { stat: "might", dc: 60 }, pass: { text: `You put your back into it, and by the end the cart is empty and the crates are stacked as neat as you like. Your employer for the afternoon counts out your pay with a nod of real respect, and a little extra on top.`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 5 }] }, fail: { text: `Halfway through, a crate slips, and you catch it badly and bark your shin on the corner. You finish the job, more or less, and get paid for about what you managed.`, fx: [{ k: "coin", n: 3 }, { k: "hp", n: -3 }] } },
-      { text: "Run errands", fx: [{ k: "coin", n: 5 }] },
-      { text: "Walk away" }
-    ] });
-CUR_FILE = "content/events/common/c_quiet.js";
-FS.event("c_quiet", { r: "common", blurb: "A quiet spot to rest.", title: "A Quiet Spot", h: 2, text: `You find a quiet spot [pick]out of the wind[|]in the shade[|]with your back against a wall[/pick] and sit a while, doing nothing at all. [if rain]The rain patters down all around you, and it's peaceful, in its way.[else]Nobody bothers you, and after a while your shoulders come down from round your ears.[/if]`, fx: [{ k: "hp", n: 6 }, { k: "mental", n: 2 }, { k: "lust", n: -4 }] });
-CUR_FILE = "content/events/common/c_taur_squeeze.js";
-FS.event("c_taur_squeeze", { r: "common", blurb: "The way ahead is narrow.", title: "Tight Quarters", h: 1, cond: { tag: "taur" }, text: `The way ahead narrows between [pick]two walls[|]a stack of crates and a fence[|]two leaning trees[/pick]. It's plenty wide for anybody on two legs, and you aren't on two legs; there's the whole length of your back end to get through after the front of you.`,
-    choices: [{ text: "Squeeze through", check: { stat: "grace", dc: 60 }, pass: { text: `You suck in what you can, turn sideways as far as you'll turn, and inch through, scraping both flanks, until your back end pops free on the far side.`, fx: [{ k: "stat", s: "grace", n: 5 }] }, fail: { text: `You get halfway, and stick. It takes a great deal of wriggling and a nasty scrape down one flank before you're through, and somebody watching from a window applauds.`, fx: [{ k: "hp", n: -4 }] } }, { text: "Go around" }] });
-CUR_FILE = "content/events/common/c_wing_loop.js";
-FS.event("c_wing_loop", { r: "common", blurb: "Open sky, and room to stretch your wings.", title: "A Short Flight", h: 1, cond: { tag: "winged" }, text: `There's open sky above you and a good wind coming in off the water, and your [wings] won't let you ignore it. You take a run, beat hard, and go up, and for a little while you wheel out over the [pick]rooftops[|]water[|]treetops[/pick] with the wind roaring past, before you come down again, light and loose and grinning.`, fx: [{ k: "hp", n: 3 }, { k: "lust", n: -4 }] }); // lint-ok: wings
 CUR_FILE = "content/events/jungle/j_fig_hollow.js";
 FS.event("j_fig_hollow", { r: "local", at: "jungle", area: "fig_hollow", once: true, blurb: "A green room in the roots.", title: "The Fig Hollow", h: 1, text: `[placeholder: a room of living wood, with a stone bowl in it, and in the bowl, clear water that is warm to the touch.]`, choices: [{ text: "Drink", fx: [{ k: "hp", n: 5 }] }, { text: "Leave" }] });
 CUR_FILE = "content/events/jungle/j_monkey_idol.js";
@@ -5304,6 +5419,13 @@ FS.scene("beppo_keep", { npc: "beppo",
 
 FS.scene("beppo_explore", { npc: "beppo", fx: [{ k: "lust", n: -60 }],
     text: `[placeholder: beppo_explore: a lewd beat in the new feral monkey body (use [cock]/[pussy]/[balls]/[hands]/[tail]/[sound]; you have grip). When you are done, the grabby monkey is already gone, and so is your thing.]` });
+CUR_FILE = "content/events/perryn/c_odd_job.js";
+FS.event("c_odd_job", { r: "local", at: "perryn", blurb: "Someone needs a hand with a job.", title: "Odd Job", h: 3, text: `[pick]A harried-looking trader[|]Somebody with a cart full of crates[|]A sweating porter[/pick] is short a pair of hands, and stops you to ask whether you want a few hours' work: a cart to unload, a stack of crates to shift, some running back and forth. The pay isn't bad.`,
+    choices: [
+      { text: "Haul and lift", check: { stat: "might", dc: 60 }, pass: { text: `You put your back into it, and by the end the cart is empty and the crates are stacked as neat as you like. Your employer for the afternoon counts out your pay with a nod of real respect, and a little extra on top.`, fx: [{ k: "coin", n: 10 }, { k: "stat", s: "might", n: 5 }] }, fail: { text: `Halfway through, a crate slips, and you catch it badly and bark your shin on the corner. You finish the job, more or less, and get paid for about what you managed.`, fx: [{ k: "coin", n: 3 }, { k: "hp", n: -3 }] } },
+      { text: "Run errands", fx: [{ k: "coin", n: 5 }] },
+      { text: "Walk away" }
+    ] });
 CUR_FILE = "content/events/perryn/meet_krayne.js";
 // Meeting Krayne in person. Refuse and he won't see you personally; the harbour office (bounty, impound, stolen ship) stays open through his clerk (svc_harbour_office).
 FS.event("meet_krayne", { r: "local", at: "perryn", area: "southern_docks", meets: "krayne", npc: "krayne", h: 1,
@@ -5616,7 +5738,7 @@ She slaps a cap on your head, oily and sour and a size too small, with a little 
         "lost_days2");
 
     FS.scene("lost_days2", {
-        text: `[if flag:lackey_goblin]On the third night the crew's drunk, loud, and in a mood. "Come on, [if flag:lackey_rat]Runt[/if][if flag:lackey_goblin]Scraps[/if][if flag:lackey_otter]Scraps[/if], do your trick!" The goblin woman flicks a coin at your [face] and you catch it in your mouth, to a roar, and then you're up on the table doing the dance they taught you, hips jerking, grinning like an idiot, while they bang their mugs. "Lick the big lad's boot!" somebody yells, and you do, down on your knees, eager, because the cheering makes your head swim. The goblin woman wraps a fist in the cap and tips your face up. "Who's a good lackey?" You are. She scratches under your chin, and you cum right there on the boards[if cock], jerking and spilling over the floor[/if][if pussy], shuddering, clenched and soaked[/if], to a storm of whoops and jeers. "Look at him! Spent!" "Mop it up, lackey!" You do, with the cap.[/if][if flag:lackey_rat]On the third night the big rat-man puts his feet up on you like a bench and the whole crew eats off the table above, dropping scraps down for you to nose out of the dirt. "Good mule," he says, grinding a heel into the small of your back, and the otter-woman crouches down and scratches the back of your head with a fish-greasy hand, over and over, until your [legs] give out and you cum against the floor[if cock], soaking the boards[/if][if pussy], clenching and gushing[/if]. "HAH! Look at Runt!" The whole table roars, and bangs cups, and somebody throws you a fish head. You grin, and eat it. Best night ever.[/if][if flag:lackey_otter]On the third night the otter-woman tips a whole bucket of eels out across the floor and dares you to catch one with your mouth. You dive, splash, squeal, the crew screaming with laughter as the eels writhe over you, and you come up with one thrashing in your mouth. She pours the rest of the bucket over your head and everybody cheers. "Our star!" The goblin woman hauls you up by the cap. "Good lackey." She doesn't have to do anything else; the words are enough, and you cum, shaking, in front of everyone[if cock], spurting across the wet boards[/if][if pussy], soaking yourself through[/if]. They toss eel-guts at you and chant your name, which is [if flag:lackey_rat]Runt[/if][if flag:lackey_goblin]Scraps[/if][if flag:lackey_otter]Scraps[/if] now.[/if]`,
+        text: `[if flag:lackey_goblin]On the third night the crew's drunk, loud, and in a mood. "Come on, [if flag:lackey_rat]Runt[/if][if flag:lackey_goblin]Scraps[/if][if flag:lackey_otter]Scraps[/if], do your trick!" The goblin woman flicks a coin at your [face] and you catch it in your mouth, to a roar, and then you're up on the table doing the dance they taught you, hips jerking, grinning like an idiot, while they bang their mugs. "Lick the big lad's boot!" somebody yells, and you do, down on your knees, eager, because the cheering makes your head swim. The goblin woman wraps a fist in the cap and tips your face up. "Who's a good lackey?" You are. She scratches under your chin, and you cum right there on the boards[if cock], jerking and spilling over the floor[/if][if pussy], shuddering, clenched and soaked[/if], to a storm of whoops and jeers. "Look at [him]! Spent!" "Mop it up, lackey!" You do, with the cap.[/if][if flag:lackey_rat]On the third night the big rat-man puts his feet up on you like a bench and the whole crew eats off the table above, dropping scraps down for you to nose out of the dirt. "Good mule," he says, grinding a heel into the small of your back, and the otter-woman crouches down and scratches the back of your head with a fish-greasy hand, over and over, until your [legs] give out and you cum against the floor[if cock], soaking the boards[/if][if pussy], clenching and gushing[/if]. "HAH! Look at Runt!" The whole table roars, and bangs cups, and somebody throws you a fish head. You grin, and eat it. Best night ever.[/if][if flag:lackey_otter]On the third night the otter-woman tips a whole bucket of eels out across the floor and dares you to catch one with your mouth. You dive, splash, squeal, the crew screaming with laughter as the eels writhe over you, and you come up with one thrashing in your mouth. She pours the rest of the bucket over your head and everybody cheers. "Our star!" The goblin woman hauls you up by the cap. "Good lackey." She doesn't have to do anything else; the words are enough, and you cum, shaking, in front of everyone[if cock], spurting across the wet boards[/if][if pussy], soaking yourself through[/if]. They toss eel-guts at you and chant your name, which is [if flag:lackey_rat]Runt[/if][if flag:lackey_goblin]Scraps[/if][if flag:lackey_otter]Scraps[/if] now.[/if]`,
         choices: [{ text: "Continue", fx: [{ k: "badEnd", id: "guild_lackey" }] }] });
 
     FS.strangerLine("lost_rescued",
@@ -5920,6 +6042,22 @@ FS.event("st_pressure", { r: "common", at: "sentence", sentence: "stocks", blurb
     text: `The sun climbs, and the stocks don't give an inch, and after a while the boards bother you a good deal less than the body you're stuck in.
 [if stocks:convict_goblin]Trixie's body is a hungry one. Your pussy has been wet since you sat down, slick and swollen and twitching every time you shift your hips, and your nipples are stiff against the rough oak, catching on the grain whenever you breathe. You find yourself grinding your thighs together for a little relief, and the folk going past notice, and you keep doing it anyway.[/if][if stocks:convict_fennec]Alyssa's tits are enormous, and heavy, and with your wrists locked there's nothing to hold them up but the boards. They ache, then throb, and the fur over them is so soft that the breeze off the water feels like fingers. Between your legs, the little pussy you've got now is warm and needy and pulsing, and your tail won't stop swishing from side to side.[/if][if stocks:convict_gnoll]Mudge's fat cock has been half-hard since you sat down, hanging under the shelf of your belly, and in the heat of the day it fills right up and won't go down again. You can smell yourself - sweat, musk, and worse - and the worst of it is that the smell is getting you going, and you've no hands to do a thing about it.[/if]
 You squirm in the boards, and get nowhere, and squirm again.`, fx: [{ k: "lust", n: 15 }, { k: "mental", n: -2 }] });
+CUR_FILE = "content/events/shared/c_drink.js";
+// Towns only (cond remote: false: a populated zone). A stranger's drink: one entry from the weighted pool below is rolled each time (w = weight; the player cannot see which). Add a drink by adding an entry.
+// Risky drinks have low weights. Odds and the result show in the log in dev mode only.
+FS.event("c_drink", { r: "local", at: ["perryn", "tsuzumi"], cond: { remote: false }, blurb: "A stranger offers you a cloudy drink.", title: "A Stranger's Drink", h: 1, text: `A stranger slides a cup across to you and nods at it. The drink is cloudy and a little green, and it smells of fruit and tar.`,
+    choices: [
+      { text: "Drink it", roll: [
+        { id: "grog", w: 30, text: `It's grog, rough and strong. It burns all the way down and leaves your face hot.`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }] },
+        { id: "cider", w: 25, text: `It's sweet cider, cold and clean. Your head clears.`, fx: [{ k: "mental", n: 8 }] },
+        { id: "seawater", w: 20, text: `It's seawater. You spit most of it back out. At the bottom of the cup, a coin glints, and you keep it.`, fx: [{ k: "coin", n: 1 }] },
+        { id: "grog_gift", w: 6, text: `It's grog, rough and strong, and it burns all the way down. The stranger laughs, claps your shoulder and presses a spare bottle into your hand.`, fx: [{ k: "lust", n: 3 }, { k: "status", id: "drunk" }, { k: "item", id: "grog_bottle" }] },
+        { id: "cider_gift", w: 4, text: `It's sweet cider, cold and clean. Before the stranger goes, they push a little blue bottle into your hand. "For the road. Takes the heat out."`, fx: [{ k: "mental", n: 8 }, { k: "item", id: "cooling_tonic" }] },
+        { id: "dud", w: 15, text: `You drink it. Nothing happens. The stranger watches you, waits, then bursts out laughing and walks off.` },
+        { id: "corvid", w: 10, text: `It tastes like rainwater with grit in it. Your shoulder blades start to itch, and the tip of your nose goes hard.`, fx: [{ k: "pressure", form: "corvid", n: 2 }, { k: "lust", n: 4 }] }
+      ] },
+      { text: "Decline", decline: true }
+    ] });
 CUR_FILE = "content/events/stangus/s_bull.js";
 FS.event("s_bull", { r: "local", at: "stangus", area: "backfields", blurb: "A minotaur stands in the path.", title: "A Bull in the Path", h: 1, text: `[placeholder: a minotaur stands in the path, huge and in rut, and the wind is carrying his scent straight to you]`,
     choices: [
@@ -7015,6 +7153,8 @@ function validateSave(s) {
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null; s.rescue = s.rescue || { uses: 0, lastUsed: 0 };
   s.income = s.income || {}; s.rep = s.rep || {}; s.crew = Array.isArray(s.crew) ? s.crew.filter(id => NPCS[id]) : [];
   s.seenText = s.seenText || {}; s.npcs = s.npcs || {}; s.visited = s.visited || {}; s.areaCards = s.areaCards || {}; s.fixedTaken = s.fixedTaken || {};
+  Object.keys(s.areaCards).forEach(k => { const r = s.areaCards[k]; if (r && Array.isArray(r.cards)) r.cards = r.cards.filter(c => c && EVENTS[c.id]); });   // drop cards for cut events
+  if (s.hand && s.hand.kind === "events" && Array.isArray(s.hand.cards)) s.hand.cards = s.hand.cards.filter(id => EVENTS[typeof id === "string" ? id : id && id.id]);
   if (s.talk && !(DIALOGUE[s.talk.npc] && DIALOGUE[s.talk.npc][s.talk.conv])) s.talk = null; if (s.mode === "talk" && !s.talk) s.mode = "explore"; if (s.mode !== "talk") s.talk = null;
   s.status = s.status || {}; s.reveal = s.reveal || []; s.banner = null; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;
@@ -8324,9 +8464,11 @@ function checkEnds() {
   if (settings.noBadEnds) { softenEnd(id); log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return; }
   badEnd(id);
 }
-// ---- Bad ends: ONE path (fx { k: "badEnd", id }, and the engine's own ends above). The Feathered Stranger rescues you from ANY of them if you can pay (RESCUE_BASE in constants.js):
-// the first rescue is free, then 50, 100, 200... doubling, no cap; state.rescue = { uses, lastUsed }, uses falling by 1 per in-game day. Can't pay: the end stands (game over, load a save).
-// The bad end's own `rescue` scene (its lead-in line) plays first, else the plain RESCUE_SCENE. noBadEnds never gets here (no charge).
+// ---- Bad ends: ONE path (fx { k: "badEnd", id }, and the engine's own ends above). Dormaus-style: the bad end plays out FIRST (its text goes into the log),
+// and only after it does the end screen offer: "Load a save" (primary), "Continue" (only if the bad end defines more: "<scene id>", a continuation scene),
+// and "Save me, someone!" (the Feathered Stranger; shows the cost). Rescue uses state.rescue = { uses, lastUsed } (RESCUE_BASE in constants.js): the first is free,
+// then 50, 100, 200... doubling, no cap; uses fall by 1 per in-game day. Can't pay: the button stays, and pressing it logs "*Nobody comes. Game over: load a save.*".
+// A bad end's own rescue scene (its lead-in line) plays first, else the plain RESCUE_SCENE; then you are back in play, softened. noBadEnds never gets here (no charge).
 const rescueUses = () => { const R = state.rescue || { uses: 0, lastUsed: 0 }; return Math.max(0, R.uses - Math.max(0, dayNow() - R.lastUsed)); };
 const rescueCost = () => { const u = rescueUses(); return u === 0 ? 0 : RESCUE_BASE * Math.pow(2, u - 1); };
 function softenEnd(id) {   // an engine end's cause eased, so being pulled back (a setting or the Stranger) does not end the run again at once
@@ -8335,12 +8477,36 @@ function softenEnd(id) {   // an engine end's cause eased, so being pulled back 
 }
 function badEnd(id) {
   if (!state || state.mode === "end") return;
-  const p = state.player, cost = rescueCost();
-  if ((p.coin || 0) < cost) { log(US.noRescue); state.mode = "end"; state.endId = id; state.combat = null; state.scene = null; return; }
+  const e = BAD_ENDS[id] || {};
+  state.combat = null; state.scene = null; state.endMore = false; state.endNoRescue = false;
+  if (e.text) log(prose(e.text, { id: "badend:" + id }));   // the bad end plays out in the transcript before any choice
+  state.mode = "end"; state.endId = id;
+}
+function endContinue() {   // the optional continuation scene of a bad end; when it ends, the end screen comes back
+  const e = BAD_ENDS[state.endId]; if (state.mode !== "end" || !e || !e.more) return;
+  state.mode = "explore"; state.endMore = true;
+  runScene(e.more, null, true);
+  endMoreCheck();
+}
+function endMoreCheck() {   // called from render(): a continuation that has finished hands back to the end screen
+  if (state && state.endMore && state.mode === "explore") { state.endMore = false; state.mode = "end"; }
+}
+function endRescue() {   // "Save me, someone!"
+  if (state.mode !== "end") return;
+  const id = state.endId, p = state.player, cost = rescueCost();
+  if ((p.coin || 0) < cost) { if (!state.endNoRescue) { log(US.noRescue); state.endNoRescue = true; } return; }
   state.rescue = { uses: rescueUses() + 1, lastUsed: dayNow() };
   if (cost > 0) { p.coin -= cost; state.flags.stranger_paid = true; } else delete state.flags.stranger_paid;   // the scene's "a few coins lighter" line reads this flag
-  softenEnd(id); state.combat = null; state.scene = null; state.mode = "explore";
+  softenEnd(id); state.endNoRescue = false; state.endMore = false; state.mode = "explore"; state.endId = null;
   runScene((BAD_ENDS[id] && BAD_ENDS[id].rescue) || RESCUE_SCENE, null, true);
+}
+function endItems() {   // the end screen's buttons, shared by both layouts
+  const e = BAD_ENDS[state.endId] || {}, cost = rescueCost(), can = (state.player.coin || 0) >= cost;
+  const items = [{ id: "load", text: US.loadSave, ok: true, badges: [], cls: "cont" }];
+  if (e.more) items.push({ id: "endmore", text: US.endContinue, ok: true, badges: [], cls: "" });
+  items.push({ id: "rescue", text: US.saveMe, ok: true, badges: [can ? (cost ? US.rescueCostN(cost) : US.rescueFree) : US.rescueCantPay(cost)], cls: "" });
+  items.push({ id: "new", text: US.newRun, ok: true, badges: [], cls: "" });
+  return items;
 }
 
 // Body stat mods: everything here belongs to the BODY, so a swap brings a whole new stat line. Species: SPECIES_STATS (constants.js), by main species.
@@ -10651,7 +10817,7 @@ function applyFx(list, src) {
       case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll
       case "rename": { const pool = (f.names || []).filter(n => n !== p.name), n = pool.length ? pool[randInt(pool.length)] : null;   // the original name stays in state.identity.orig
         if (n) { setCurrentRecord({ name: n }); log(`*${f.text ? prose(f.text).replace("[newname]", n) : "Your name is " + n + " now."}*`); } break; }
-      case "badEnd": if (settings.noBadEnds) { log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); break; }
+      case "badEnd": state.endMore = false; if (settings.noBadEnds) { log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); break; }
         badEnd(f.id); break;   // src/player.js: the rescue, or the end
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
@@ -10829,6 +10995,7 @@ const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique:
 const EVENT_HAND_SIZE = 3;
 // an event tied to an NPC (event field npc) is not dealt while that NPC is away (npcWhere "away": a schedule away entry, or fx npcAway)
 const meetDone = e => !!(e.meets && (npcUnlocked(e.meets) || npcLost(e.meets)));   // a meet event (field meets: <npc>) stops once they are unlocked or lost
+const atIsle = (e, loc) => [].concat(e.at).includes(loc);   // event `at` is an island id or a list of them
 const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea"; if (e.at === "sentence") return false; if (meetDone(e)) return false;   // sentence cards are only dealt while you serve one (drawHand)
@@ -10836,7 +11003,7 @@ function eventEligible(id) {
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;
   if (e.weather && ![].concat(e.weather).includes(weatherNow())) return false;
   if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
-  else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
+  else if (e.r !== "common") { if (!atIsle(e, state.loc)) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   if (e.cooldown && state.dealt[id] != null && state.clock - state.dealt[id] < e.cooldown) return false;   // cooldown N: not dealt again within N hours of being dealt
   return !npcGone(e) && checkCond(e.cond);
@@ -10851,7 +11018,7 @@ function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) as
   if ((e.at === "sea") !== seaLoc || (seaLoc && e.route)) return false;
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;   // once: true drops any event after it has been picked once (unique does the same for the rarity)
   if (e.weather && ![].concat(e.weather).includes(weatherAt(loc, hr))) return false;
-  if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
+  if (e.r !== "common") { if (!atIsle(e, loc)) return false; if (e.area && e.area !== area) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
   if (roll && e.cooldown && state.dealt[id] != null && hr - state.dealt[id] < e.cooldown) return false;
   return !npcGone(e) && checkCond(e.cond);
@@ -11455,7 +11622,7 @@ const UI_STRINGS = {
  ward: "Ward", chipProt: "Protected", chipLock: "Locked", chipWas: w => `was ${w}`, gives: s => `gives ${s}`, handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
   flee: n => "Flee", noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender",
   // scene choices, event hand
-  choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "Start a new run", endHint: "The choice is in the cards under the text.",
+  choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "New run", endHint: "The choice is in the cards under the text.",
   checkBadge: (label, dc, pct) => `${label} check, DC ${dc}, ${pct}%`, troubleFinds: "Trouble finds you.", ship: "Ship", notBuilt: "Not built yet", fight: "Fight", fightFoe: name => `Fight: ${name}`, escape: "Escape",
   escapeText: "[placeholder: get away without a fight]", emptyTitle: "Nothing stirs", emptyText: "Wait, or travel elsewhere.", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
   // side actions
@@ -11573,6 +11740,7 @@ const UI_STRINGS = {
   deckWhyTf: "Your change reaches your moves.", deckWhyKit: "Someone else's habits settle into your moves.", deckWhyLost: "Without that part, a move falls away.",
   kitSet: name => `Your moves are set to ${name}'s.`,
   noRescue: "*Nobody comes. Game over: load a save.*", loadSave: "Load a save",
+  endContinue: "Continue", saveMe: "Save me, someone!", rescueFree: "Free", rescueCostN: n => n + " coin", rescueCantPay: n => "Needs " + n + " coin",   // end-screen buttons after a bad end (Writer): Load a save first, Continue only with a continuation, Save me, someone! (cost shown), New run last
   tfNudge: st => `Your ${st} edges up, the way this body likes it.`,
   // ---- intents and fatigue (Formshift Dev, session three: placeholders for Writer). intent words: small / big / HUGE by INTENT_BANDS.
   intent: { dmg: ["preparing to hit", "a big hit", "a HUGE hit"], lust: ["flirting", "coming on strong", "OVERWHELMING you"], mental: ["needling your will", "pressing on your will", "CRUSHING your will"],
@@ -11944,7 +12112,7 @@ function renderChoices() {
   const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", create = state.mode === "create", talk = state.mode === "talk";
   const show = (scene || end || create) && !isPc98();   // talk choices (and in PC-98, scene / creation choices too) are inline in the transcript (renderLog)
   bar.classList.toggle("hidden", !show); box.innerHTML = ""; if (!show) return;
-  const items = end ? [{ id: "load", text: US.loadSave, ok: true, badges: [], cls: "cont" }, { id: "new", text: US.newRun, ok: true, badges: [], cls: "" }]
+  const items = end ? endItems()
     : create ? createChoices().map(c => ({ id: "cc:" + c.id, text: c.text, ok: true, why: "", cls: c.id === "confirm" ? "cont" : "", badges: [] }))
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
@@ -11958,7 +12126,7 @@ function renderActions() {
   const btn = (txt, why, id, cls, corrN) => `<button class="abtn ${cls || ""}" data-id="${id}" ${why ? "disabled" : ""}>${esc(txt)}${corrN ? ` <span class="corr">[+${corrN} Corruption]</span>` : ""}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
   if (state.mode === "end") {
     const e = BAD_ENDS[state.endId];
-    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p>`;
+    A.innerHTML = `<h3>${esc(e.title)}</h3>`;   // the bad end text itself is in the log (badEnd)
   } else if (state.mode === "combat") {
     A.innerHTML = `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${US.surrender}</button>`;
   } else if (state.mode === "talk") {
@@ -11993,7 +12161,9 @@ function renderActions() {
 }
 function onAction(id) {
   if (typeof pcTab !== "undefined" && isPc98()) pcTab = "story";   // narrow screens: after any action, show the text
-  if (id === "load") return showSaves(null);   // after a bad end: the primary button
+  if (id === "load") return showSaves(null);
+  if (id === "endmore") return endContinue();
+  if (id === "rescue") return endRescue();   // after a bad end: the primary button
   if (id === "new") return startNew();
   if (id.slice(0, 3) === "cc:") { chooseCreate(id.slice(3)); render(); return; }
   if (id === "surrender") surrender();
@@ -12020,6 +12190,7 @@ function onAction(id) {
 function render() {
   if (!state) return;
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
+  endMoreCheck();   // a bad end's continuation scene has finished: back to the end screen
   noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
   renderSheet(); renderLog(); renderCombat(); renderTalkPanel(); renderChoices(); renderEvents(); renderActions();
   if (isPc98()) renderPc98();
@@ -12073,7 +12244,7 @@ function lookContent(tab) {
   if (tab === "deck") return deckHtml();
   if (tab === "records") return `<div style="font-family:var(--font-inline)" id="lookRecords">${recordsHtml()}</div>`;
   const who = `<p class="small" id="lookWho" style="font-family:var(--font-inline)">${esc(US.proLabel)}: <b>${esc(proLabel(state.player.pro))}</b>. ${esc(US.attractedTo)}: <b>${esc(ORIENTATIONS[state.player.orient] || state.player.orient)}</b>.</p>`;
-  return `${perceivedName() ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(perceivedName())}</b>.</p>` : ""}${who}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
+  return `${perceivedName() ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(nameNote() || perceivedName())}</b>.</p>${misnamed() && !mindTaken() ? `<p class="small" id="lookCalled" style="font-family:var(--font-inline)">${esc(US.knownAs(perceivedName()))}</p>` : ""}` : ""}${who}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
 }
 function showLook(tab) {
   if (!state) return;
@@ -12275,7 +12446,7 @@ function bodyFormLine(p) {   // BODY section: size word, build, and the single d
 }
 function sceneInline() {   // PC-98: scene / creation choices (or a new run after a bad end) as numbered transcript lines; Continue becomes "1. Continue"
   const end = state.mode === "end", create = state.mode === "create";
-  const items = end ? [{ id: "load", text: US.loadSave, ok: true }, { id: "new", text: US.newRun, ok: true }]
+  const items = end ? endItems().map(x => ({ id: x.id, text: x.text + (x.badges.length ? " (" + x.badges.join(", ") + ")" : ""), ok: true }))
     : create ? createChoices().map(c => ({ id: "cc:" + c.id, text: c.text, ok: true }))
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
   const html = (create ? (typeof createNameField === "function" ? createNameField() : "") : "") + items.map((c, n) => `<button class="dchoice${c.ok ? "" : " off"}" data-id="${c.id}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${esc(c.text)}${(c.badges || []).length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`).join("");
@@ -12420,7 +12591,7 @@ function devEvent(id) {
   if (ev.at === "sea") {   // a voyage between the route's islands (or Perryn and St Angus)
     const r = ev.route || [], from = r[0] || "perryn", dest = r[1] || (from === "perryn" ? "stangus" : "perryn");
     state.aboard = true; state.loc = null; state.voyage = { from, dest, rest: 2, stage: 1 };
-  } else if (ev.at && (state.loc !== ev.at || (ev.area && state.area !== ev.area))) { devJump(ev.at, ev.area); }
+  } else if (ev.at && (![].concat(ev.at).includes(state.loc) || (ev.area && state.area !== ev.area))) { devJump([].concat(ev.at)[0], ev.area); }
   runScene("ev_" + id);
 }
 function devScene(id) { id = devFind(SCENES, id, "scene"); devReset(); runScene(id); }
@@ -12538,7 +12709,7 @@ function devBoot(spec) {
 function devLauncher() {
   const p = state.player, opts = (pairs, sel) => pairs.map(([v, l]) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(l)}</option>`).join("");
   const islandOpts = opts(Object.keys(ISLANDS).map(i => [i, ISLANDS[i].name]), state.loc);
-  const evGroups = {}; Object.keys(EVENTS).forEach(id => { const g = EVENTS[id].at || "common"; (evGroups[g] = evGroups[g] || []).push([id, `${EVENTS[id].title} (${id})`]); });
+  const evGroups = {}; Object.keys(EVENTS).forEach(id => { const g = [].concat(EVENTS[id].at || "common")[0]; (evGroups[g] = evGroups[g] || []).push([id, `${EVENTS[id].title} (${id})`]); });
   const eventOpts = Object.keys(evGroups).map(g => `<optgroup label="${esc(g)}">${opts(evGroups[g])}</optgroup>`).join("");
   const partSlots = VISIBLE.slice();
   const num = (id, v, lo, hi) => `<input type="number" id="dv_${id}" value="${Math.round(v * 10) / 10}" min="${lo}" max="${hi}" step="any">`;

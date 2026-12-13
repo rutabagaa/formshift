@@ -106,7 +106,7 @@ const UI_STRINGS = {
  ward: "Ward", chipProt: "Protected", chipLock: "Locked", chipWas: w => `was ${w}`, gives: s => `gives ${s}`, handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
   flee: n => "Flee", noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender",
   // scene choices, event hand
-  choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "Start a new run", endHint: "The choice is in the cards under the text.",
+  choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "New run", endHint: "The choice is in the cards under the text.",
   checkBadge: (label, dc, pct) => `${label} check, DC ${dc}, ${pct}%`, troubleFinds: "Trouble finds you.", ship: "Ship", notBuilt: "Not built yet", fight: "Fight", fightFoe: name => `Fight: ${name}`, escape: "Escape",
   escapeText: "[placeholder: get away without a fight]", emptyTitle: "Nothing stirs", emptyText: "Wait, or travel elsewhere.", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
   // side actions
@@ -224,7 +224,7 @@ const UI_STRINGS = {
   deckWhyTf: "Your change reaches your moves.", deckWhyKit: "Someone else's habits settle into your moves.", deckWhyLost: "Without that part, a move falls away.",
   kitSet: name => `Your moves are set to ${name}'s.`,
   noRescue: "*Nobody comes. Game over: load a save.*", loadSave: "Load a save",
-  endContinue: "Continue", saveMe: "Save me, someone!", rescueFree: "free", rescueCostN: n => n + " coin", rescueCantPay: n => "needs " + n + " coin",   // [placeholder] end-screen buttons after a bad end
+  endContinue: "Continue", saveMe: "Save me, someone!", rescueFree: "Free", rescueCostN: n => n + " coin", rescueCantPay: n => "Needs " + n + " coin",   // end-screen buttons after a bad end (Writer): Load a save first, Continue only with a continuation, Save me, someone! (cost shown), New run last
   tfNudge: st => `Your ${st} edges up, the way this body likes it.`,
   // ---- intents and fatigue (Formshift Dev, session three: placeholders for Writer). intent words: small / big / HUGE by INTENT_BANDS.
   intent: { dmg: ["preparing to hit", "a big hit", "a HUGE hit"], lust: ["flirting", "coming on strong", "OVERWHELMING you"], mental: ["needling your will", "pressing on your will", "CRUSHING your will"],
