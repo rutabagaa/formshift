@@ -261,6 +261,8 @@ function checkCond(k, c) {
   if (k.spGte && !((derive(c).species[k.spGte[0]] || 0) >= k.spGte[1])) return false;
   if (k.hasCurse && !((c.curses || []).length > 0)) return false;
   if (k.item && !(c.items[k.item] > 0) && !gearCount(c, k.item)) return false;
+  if (k.hasCard && !arr(k.hasCard).some(id => (c.deck || []).some(i => i.id === id))) return false;   // hasCard: a card id, or a list (any of them), in your deck
+  if (k.cardTag && !arr(k.cardTag).some(t => (c.deck || []).some(i => CARDS[i.id] && (CARDS[i.id].core === t || cardTags(i.id).includes(t))))) return false;   // cardTag: a core tag or sub-tag, or a list (any), on any card in your deck
   if (k.notItem && (c.items[k.notItem] > 0 || gearCount(c, k.notItem))) return false;
   if (k.statGte && !Object.keys(k.statGte).every(s => statOf(c, s) >= k.statGte[s])) return false;
   if (k.blocked && !arr(k.blocked).every(a => blockedBy(c, a))) return false;   // an act a curse or worn item shuts off: "relieve", "cock", "pussy"

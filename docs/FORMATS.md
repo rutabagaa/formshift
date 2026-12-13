@@ -231,7 +231,7 @@ Demon's Brand = `lustTakenVs_demon` + `lustTakenTag_Hex` + `cardBonus_Demon`.
 **Scene fx for random outcomes.**
 - `{ k: "roll", list: [{ id, w, cond, text, fx }] }`: one weighted outcome. This is the choice `roll` format, used inside fx (the Herd Bull's loss pool).
 - `{ k: "rename", names: [..], text }`: a new current name. `[newname]` in the text is the name; the original stays in the hidden record.
-- `{ k: "badEnd", id }`: ends the run, unless bad ends are switched off.
+- `{ k: "badEnd", id }`: a bad end, unless bad ends are switched off. Every bad end (this fx, and the engine ones: corruption 100, Will 0) goes through one path (badEnd in src/player.js): the Feathered Stranger rescues you if you can pay (first rescue free, then 50, 100, 200... doubling; state.rescue = { uses, lastUsed }, uses falls by 1 per in-game day; constants RESCUE_BASE). The bad end can set `rescue: "<scene id>"`, a lead-in scene (FS.strangerLine in content/scenes/stranger.js) that plays before her scene. If you cannot pay, the end stands: the end screen offers "Load a save" first, "New run" second.
 
 ## (f) Hover lore
 

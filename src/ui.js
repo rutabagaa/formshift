@@ -361,7 +361,7 @@ function renderChoices() {
   const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", create = state.mode === "create", talk = state.mode === "talk";
   const show = (scene || end || create) && !isPc98();   // talk choices (and in PC-98, scene / creation choices too) are inline in the transcript (renderLog)
   bar.classList.toggle("hidden", !show); box.innerHTML = ""; if (!show) return;
-  const items = end ? [{ id: "new", text: US.newRun, ok: true, badges: [], cls: "cont" }]
+  const items = end ? [{ id: "load", text: US.loadSave, ok: true, badges: [], cls: "cont" }, { id: "new", text: US.newRun, ok: true, badges: [], cls: "" }]
     : create ? createChoices().map(c => ({ id: "cc:" + c.id, text: c.text, ok: true, why: "", cls: c.id === "confirm" ? "cont" : "", badges: [] }))
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
@@ -410,6 +410,7 @@ function renderActions() {
 }
 function onAction(id) {
   if (typeof pcTab !== "undefined" && isPc98()) pcTab = "story";   // narrow screens: after any action, show the text
+  if (id === "load") return showSaves(null);   // after a bad end: the primary button
   if (id === "new") return startNew();
   if (id.slice(0, 3) === "cc:") { chooseCreate(id.slice(3)); render(); return; }
   if (id === "surrender") surrender();

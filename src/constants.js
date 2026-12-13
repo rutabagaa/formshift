@@ -16,7 +16,7 @@
 //   byLust byHp), species tags (rat demon stag corvid human), or slot:id.
 // ======================================================================
 const GAME_VERSION = "0.7.0";
-const SAVE_VERSION = 47;   // the save format version; see MIGRATIONS in src/state.js
+const SAVE_VERSION = 48;   // the save format version; see MIGRATIONS in src/state.js
 const SAVE_KEY = "formshift_save_v3";   // v0.5 reset: older saves are ignored on purpose; v0.6 migrates 6 -> 7
 // v0.6: curses are conditions, not cards (old curse ids that no longer exist are dropped on load)
 const SETTINGS_KEY = "formshift_settings_v1";
@@ -205,6 +205,9 @@ const FIGHT_GRANTS = [];
 const TF_DECK_SHARE = 0.2, TF_DECK_COPIES = 3;
 // A species gives a few cards, not a deck: a generated foe gets TPL_FOE_CARDS template cards and the rest from its kit (its moves, repeated to fill); a TF toward a species stops adding
 // deck cards at TPL_PLAYER_MAX. A body already fully the species gets a TF_NUDGE stat nudge per TF step instead (best of that species' SPECIES_STATS), up to TF_NUDGE_MAX per species.
+// The rescue (the Feathered Stranger, content/scenes/stranger.js; src/player.js badEnd): on ANY bad end she comes if you can pay. The first rescue is free; after that it costs
+// RESCUE_BASE x 2^(uses - 1) coin, no cap. state.rescue = { uses, lastUsed (day) }; uses drops by 1 per in-game day since lastUsed (floor 0). A bad end can name its own lead-in scene (`rescue`).
+const RESCUE_BASE = 50, RESCUE_SCENE = "stranger_rescue";
 // Generated foe decks: at most FOE_COPIES of one card; slots the kit and template can't fill come from a shared pool (enemy field fill, else FOE_FILL by the kit's commonest core).
 const FOE_COPIES = 3, FOE_FILL = { Physical: "brute", Trick: "flirt", Magical: "lustcast", Strategy: "quick", Status: "quick", Item: "quick" };
 // Intents: the foe's next move shows as size words, not numbers. A total at or over the first number is "big", over the second "HUGE" (words in UI_STRINGS.intent).

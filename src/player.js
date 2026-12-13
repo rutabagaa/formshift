@@ -295,11 +295,26 @@ function checkEnds() {
   checkOverwrite();
   if (p.corruption >= 100) id = "fallen"; else if ((p.strain || 0) > 0 && !state.combat && statOf(p, "will") <= 0) id = "hollow";
   if (!id) return;
-  if (settings.noBadEnds) {
-    if (id === "fallen") p.corruption = 75; else p.strain = Math.max(0, (p.strain || 0) - (WILL_LOW + 2 - statOf(p, "will")));
-    log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return;
-  }
-  state.mode = "end"; state.endId = id; state.combat = null; state.scene = null;
+  if (settings.noBadEnds) { softenEnd(id); log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return; }
+  badEnd(id);
+}
+// ---- Bad ends: ONE path (fx { k: "badEnd", id }, and the engine's own ends above). The Feathered Stranger rescues you from ANY of them if you can pay (RESCUE_BASE in constants.js):
+// the first rescue is free, then 50, 100, 200... doubling, no cap; state.rescue = { uses, lastUsed }, uses falling by 1 per in-game day. Can't pay: the end stands (game over, load a save).
+// The bad end's own `rescue` scene (its lead-in line) plays first, else the plain RESCUE_SCENE. noBadEnds never gets here (no charge).
+const rescueUses = () => { const R = state.rescue || { uses: 0, lastUsed: 0 }; return Math.max(0, R.uses - Math.max(0, dayNow() - R.lastUsed)); };
+const rescueCost = () => { const u = rescueUses(); return u === 0 ? 0 : RESCUE_BASE * Math.pow(2, u - 1); };
+function softenEnd(id) {   // an engine end's cause eased, so being pulled back (a setting or the Stranger) does not end the run again at once
+  const p = state.player;
+  if (id === "fallen") p.corruption = 75; else if (id === "hollow") p.strain = Math.max(0, (p.strain || 0) - (WILL_LOW + 2 - statOf(p, "will")));
+}
+function badEnd(id) {
+  if (!state || state.mode === "end") return;
+  const p = state.player, cost = rescueCost();
+  if ((p.coin || 0) < cost) { log(US.noRescue); state.mode = "end"; state.endId = id; state.combat = null; state.scene = null; return; }
+  state.rescue = { uses: rescueUses() + 1, lastUsed: dayNow() };
+  if (cost > 0) { p.coin -= cost; state.flags.stranger_paid = true; } else delete state.flags.stranger_paid;   // the scene's "a few coins lighter" line reads this flag
+  softenEnd(id); state.combat = null; state.scene = null; state.mode = "explore";
+  runScene((BAD_ENDS[id] && BAD_ENDS[id].rescue) || RESCUE_SCENE, null, true);
 }
 
 // Body stat mods: everything here belongs to the BODY, so a swap brings a whole new stat line. Species: SPECIES_STATS (constants.js), by main species.

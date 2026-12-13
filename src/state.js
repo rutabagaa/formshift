@@ -35,7 +35,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, debt: 0, ambushAt: {}, found: {}, explored: {}, rumours: {}, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, debt: 0, rescue: { uses: 0, lastUsed: 0 }, ambushAt: {}, found: {}, explored: {}, rumours: {}, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = (typeof characterFromOpts === "function") ? characterFromOpts(opts) : makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -330,6 +330,16 @@ const MIGRATIONS = [
       renameCards(s);
       if (s.combat) { s.combat = null; if (s.mode === "combat") s.mode = "explore"; }
       return s;
+    } },
+  { from: 47, note: "v0.30: the rescue state (state.rescue) replaces the stranger_u1..u12 flags; the Lamp Stair event is cut",
+    run(s) {
+      const f = s.flags || (s.flags = {}); let n = 0;
+      for (let k = 1; k <= 12; k++) { if (f["stranger_u" + k]) n = k; delete f["stranger_u" + k]; }
+      s.rescue = { uses: n, lastUsed: Math.floor((s.clock || 0) / 24) + 1 };
+      delete f.lamp_left_lit; delete f.done_p_lamp_stair;
+      if (s.hand && JSON.stringify(s.hand).includes("p_lamp_stair")) s.hand = null;
+      if (s.scene && JSON.stringify(s.scene).includes("p_lamp_stair")) { s.scene = null; if (s.mode === "scene") s.mode = "explore"; }
+      return s;
     } }
 ];
 // CARD_RENAME applied to a save: every card name a body carries (deck instances, gear cards, moves, learned, own pools) and pool keys that end in a card name.
@@ -392,7 +402,7 @@ function validateSave(s) {
   s.pregDue = Array.isArray(s.pregDue) ? s.pregDue.filter(id => SCENES[id]) : [];
   fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
   s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
-  s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null;
+  s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null; s.rescue = s.rescue || { uses: 0, lastUsed: 0 };
   s.income = s.income || {}; s.rep = s.rep || {}; s.crew = Array.isArray(s.crew) ? s.crew.filter(id => NPCS[id]) : [];
   s.seenText = s.seenText || {}; s.npcs = s.npcs || {}; s.visited = s.visited || {}; s.areaCards = s.areaCards || {}; s.fixedTaken = s.fixedTaken || {};
   if (s.talk && !(DIALOGUE[s.talk.npc] && DIALOGUE[s.talk.npc][s.talk.conv])) s.talk = null; if (s.mode === "talk" && !s.talk) s.mode = "explore"; if (s.mode !== "talk") s.talk = null;
