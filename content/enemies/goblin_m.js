@@ -4,7 +4,7 @@ FS.card("Lunge", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 17 }
 FS.card("Jeer", { core: "Trick", replaces: "Flirt", fx: [{ k: "dmg", n: 4 }, { k: "weaken" }], text: "Deal 4 damage. The target's next attack deals half." });
 FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", hp: 28, reason: "none",
     body: { form: "goblin", sex: "m", pro: "he", height: 140, coin: 12 },
-    tags: ["goblin", "pirate"], kinkTags: ["sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["goblin", "pirate"], kinkTags: ["mocking", "sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 30, resist: -0.25, likes: ["small"], dislikes: [], note: "Quick to pick a fight, and quicker to lose his head over a pretty face." },
     desc: `A scrawny goblin cutthroat with a rusty cutlass, a red rag knotted round his head, and a great deal more nerve than size. He's all knees and elbows and grin, and he smells strongly of bilge and old sweat.`,
     mental: 22, weak: "lust", goal: "hp", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },

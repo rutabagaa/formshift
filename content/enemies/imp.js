@@ -9,7 +9,7 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", h
     // Bodies: content/variants/foes.js (imp = a demon variant; imp_hooved / imp_smooth build on it). Small wings only on Smooth (owner call).
     variants: [
       { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a short cock and a big pair of balls, no wings]`,
-        variant: "imp_hooved", kinkTags: ["musky"] },
+        variant: "imp_hooved", kinkTags: ["corrupting", "musky"] },
       { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, small wings, and a puny cock and balls]`,
         variant: "imp_smooth", kinkTags: ["feet"] }
     ],

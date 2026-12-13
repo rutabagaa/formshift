@@ -4,7 +4,7 @@ FS.card("Placeholder Plumping Hex", { core: "Magical", tags: ["Hex"], fx: [{ k: 
 FS.card("Flipper Smack", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 8 }], text: "Deal 8 damage." });
 FS.enemy("seal_witch", { name: "Seal Witch", species: "seal", archetype: "cave witch", hp: 38, level: 2, reason: "converter",
     body: { form: "seal", sex: "f", pro: "she", height: 165, size: "large", build: "obese", coin: 16 },
-    tags: ["seal", "fat", "aquatic", "witch"], kinkTags: ["fat", "wet", "magic"], corruptionOnLoss: 1, lossCurse: null, lossTf: null,
+    tags: ["seal", "fat", "aquatic", "witch"], kinkTags: ["hypnotic", "fat", "wet", "magic"], corruptionOnLoss: 1, lossCurse: null, lossTf: null,
     lust: { max: 50, resist: 0.05, likes: ["fat"], dislikes: ["thin"], note: "[placeholder] Fond of a soft shape, especially one she made." },
     desc: `[placeholder: a broad, blubbery seal-woman in a weed-hung shawl, stirring something in a shell over a little blue fire, who looks you up and down as if measuring you for more]`,
     mental: 26, weak: "mental", goal: "lust", moves: ["Flipper Smack", "Placeholder Plumping Hex", "Heat Sigil"] });

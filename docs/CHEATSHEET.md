@@ -212,6 +212,8 @@ FS.kink("tails", { name: "Tails", card: "Fantasize: Tails", text: "Tails hold yo
 
 The card only appears against a foe whose `kinkTags` include one of the kink's `tags`. Every tag needs a line. Grant one with `{ k: "kink", id: "tails" }`.
 
+Kinks earmarked for later, with no files yet: Slime/Goo, Diapers, Chastity, Possession and Sleep. Coils and bodyswap-as-a-kink are lower priority.
+
 ### Curse — `content/curses/<id>.js`
 
 ```js

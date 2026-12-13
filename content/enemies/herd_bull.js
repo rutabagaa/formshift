@@ -8,7 +8,7 @@ FS.card("Stamp and Snort", { core: "Physical", tags: ["Cow"], replaces: "Guard",
 FS.card("Frenzy", { core: "Physical", tags: ["Cow"], replaces: "Strike", cd: 2, fx: [{ k: "dmg", n: 9 }, { k: "dmg", n: 7, vs: { hpBelow: 0.5 } }], text: "Deal 9 damage. +7 if the target is under half HP. Cooldown 2." });
 FS.enemy("herd_bull", { name: "Herd Bull", species: "bull", archetype: "jealous herd guard", hp: 54, reason: "converter", heightRange: [230, 245], unfleeable: true,
     body: { form: "bull", sex: "m", pro: "he", height: 236, build: "stocky", organs: { cock: { len: 20 } }, coin: 12 },
-    tags: ["bull", "horned", "big"], kinkTags: ["rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["bull", "horned", "big"], kinkTags: ["breeder", "rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 70, resist: 0.25, likes: ["cow"], dislikes: [], note: "[placeholder] Possessive. Every cow on the farm is his, and you hurt one." },
     desc: `[placeholder: the Herd Bull of {{Hollis Farm}}. Nearly eight feet of black hide, horns like a gate, a ring through his nose. He has seen what you did to one of his cows, and he lowers his head.]`,
     mental: 40, weak: "lust", goal: "hp", moves: ["Horn Hook", "Trample", "Bellow", "Claim", "Stamp and Snort", "Frenzy", "Herd Call"] });
