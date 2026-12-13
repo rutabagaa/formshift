@@ -12,13 +12,64 @@ character is doing, what it feels like in physical terms. Characters talk like i
 situation (a taur trying to reach his own cock, a rat who is far too pleased to lose) and from what people say, never
 from the narrator stepping outside the scene to be clever about it. References to popular media and other games are welcome.
 
+### Three registers (they should contrast, not blend)
+Formshift has three voices. Pick the one the text belongs to, and keep it clean; do not average them.
+
+1. **Game text** (system lines, check results, card and item text, menu lines, choice labels). Methodical, plain, mechanical.
+   "Luck check (DC 80): rolled 52 + 24 = 76. Failure." No flavour, no similes.
+2. **Storybook narration** (place, scale, weather, a stranger arriving, the lead-in to an event). Earnest and flowing: long sentences
+   joined by commas and semicolons, Oxford commas, a spaced " - " aside now and then, specific names and counts. This is where the
+   Pencreak sample lives. It is calm and concrete, not twee. Open on place and scale, then people, then trouble.
+3. **Loud furry fiction** (sex, vore, TF, transformation, kinks, and characters who are loud, crude or horny). Expressive,
+   physical, raunchy and left-field, Fenoxo and Dormaus style: sounds (*GLLK*), sizes, wet detail, what the body does, what the
+   character yells while it happens. Sentences run short to medium and punchy, or build and pile up when the scene is
+   escalating. Characters here are boisterous, rude, greedy, filthy, smug, shy or dim, never polite by default.
+
+Move between registers on purpose: a calm storybook paragraph that sets the scene, then a character bursting in at full volume,
+is the intended rhythm. Check lines stay game text even in the middle of a raunchy scene.
+
+### Contractions and formality
+- Use contractions by default in narration and dialogue: didn't, doesn't, it's, you're, I'm, can't, won't, couldn't, wasn't.
+  The stiff "did not / does not / is not / could not / was not / do not / I am / it is" register is not part of this guide.
+- The light old-fashioned edge of the Pencreak sample (a word like "amongst", "the odd magically-adept folk", "every which way")
+  is a seasoning used rarely. It is not a licence for stiff, genteel or whimsical sentences.
+- A formal or stiff way of speaking belongs to one NPC who has that habit (a porter, a clerk, a noble), written once and kept. It never
+  belongs to the narrator, and it is not the default for a character.
+
+### Phrasing
 Do:
-- Name the part and the number: "your 11 inch cock", "34C", "wet down the inside of one thigh".
+- Write plainly: say what happens, in the order it happens.
+- Use ellipses for rhythm, trailing speech, a pause, a sound fading... They are welcome.
+- Let a character swear, boast, mock and ramble when that is who they are.
+- Give the player's body and the scene a physical beat (a sound, a movement, a sensation) before any comment.
+
+Do not:
+- Write twee, whimsical or wry-understatement phrasing: "the whole world is very glad of it", "as if you had only been a little late for tea",
+  "and she is a white shape and then a smaller one and then not anywhere", "and in the morning there is the heap, and a corner
+  of oilcloth, and a new runner". If a sentence sounds like a children's book narrator winking, rewrite it plainly.
+- Chain "and... and... and" (polysyndeton) to fake lyricism. Use commas and a full stop.
+- Close a paragraph on a gentle flourish; close on an action, a line of dialogue or a plain fact.
+- Lean on one off-hand example line the owner gave as a catchphrase. An example of dialogue shows the flavour; the cast should say varied, natural things. A speech tag like "ey, baws" is used once, or not at all.
+- Make everyone in a faction talk in the same line. Gang members, guards, sailors and so on each have their own phrasing.
+
+### Length and pages
+Prose can run far longer when the scene earns it: a first meeting, a swallow, a transformation, a bad end. Split it into pages
+instead of one wall of text: each page is a scene with a single "Continue" choice (the blinking arrow in PC-98 mode), chained to the next with
+`next`. Aim for 80 to 200 words a page, and break at a change of beat. Keep the player's actual choices at the ends of pages.
+
+### Content notes
+- Events: when a check fails, the fail simply happens; do not add escape or "fight it" choices afterwards. Keep an event to one check, or two at most. The player's main choice is whether to do the event.
+- Text-only characters (a guest, a stranger, a one-scene NPC) need no part files.
+- Every detail about the player's body comes from a tag or sits inside an [if] (docs/BODY_SYSTEM.md). Prefer size words and adjective tags. A body number, given through its tag and never typed literally, is fine in longer paragraph prose when appropriate.
+
+### Do and Do not
+Do:
+- Name the part, and prefer size words and adjective tags: "your [cockadj] cock", "wet down the inside of one thigh". A body number is fine in longer paragraph prose when appropriate, but it comes from its tag and is never typed literally, and words are preferred.
 - Use the verb a person would use. Pull, stroke, grind, shove, squeeze, soak, spread, clench, pound.
-- Give each NPC a speech habit (clipped, chatty, formal, filthy, shy) and keep it.
+- Give each NPC a speech habit (clipped, chatty, formal, filthy, shy) and keep it. Most NPCs are not formal.
 - One specific detail beats three general ones. Pick the detail that is odd or particular to this body or this person.
 - Let a scene end on an action, a line of dialogue, or a plain fact. Then stop.
-- Keep sentences short to medium. Vary length by feel, not by formula.
+- In game text and raunchy scenes keep sentences short to medium; in storybook narration long sentences are right. Vary length by feel, not by formula.
 - Second person, present tense for scenes the player is in.
 - Be explicit when the scene is sexual: use body words ("cock", "pussy", "ass", "cum") and say what goes where.
 - For the climax verb, always write "cum", "cums", "cumming", or "cummed" ("You cum with a groan", "when he cums", "keep from cumming"). Never use "come", "comes", "coming", or "came" for orgasm. The ordinary verb is unchanged ("come here", "comes back", "when you come round").
@@ -28,8 +79,8 @@ Do not:
 - Explain the joke, wink at the reader, or comment on the scene as a narrator.
 - Close a paragraph on a quip or a rhetorical flourish.
 - Pad with hedged similes ("something like", "almost as if", "a bit like").
-- Stack three adjectives or three clauses by reflex (rule of three). Two is fine. One is fine.
-- Use dash cascades. No em dashes at all. Use a comma, a full stop, or a colon.
+- Stack three adjectives or three clauses by reflex (rule of three). Two is fine. One is fine. (Storybook narration may build a longer list when the place earns it.)
+- Use dash cascades. No em dashes at all. Use a comma, a full stop, or a colon. A single spaced " - " aside is allowed in storybook narration only.
 - Describe a feeling by naming its category ("a mix of X and Y"). Say what the body does instead.
 - Write "it's not X, it's Y" corrections.
 - Make a character say "Oh." as a narrator beat, or open with "Ah," "Well,".
