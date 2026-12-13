@@ -405,6 +405,8 @@ function validateSave(s) {
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null; s.rescue = s.rescue || { uses: 0, lastUsed: 0 };
   s.income = s.income || {}; s.rep = s.rep || {}; s.crew = Array.isArray(s.crew) ? s.crew.filter(id => NPCS[id]) : [];
   s.seenText = s.seenText || {}; s.npcs = s.npcs || {}; s.visited = s.visited || {}; s.areaCards = s.areaCards || {}; s.fixedTaken = s.fixedTaken || {};
+  Object.keys(s.areaCards).forEach(k => { const r = s.areaCards[k]; if (r && Array.isArray(r.cards)) r.cards = r.cards.filter(c => c && EVENTS[c.id]); });   // drop cards for cut events
+  if (s.hand && s.hand.kind === "events" && Array.isArray(s.hand.cards)) s.hand.cards = s.hand.cards.filter(id => EVENTS[typeof id === "string" ? id : id && id.id]);
   if (s.talk && !(DIALOGUE[s.talk.npc] && DIALOGUE[s.talk.npc][s.talk.conv])) s.talk = null; if (s.mode === "talk" && !s.talk) s.mode = "explore"; if (s.mode !== "talk") s.talk = null;
   s.status = s.status || {}; s.reveal = s.reveal || []; s.banner = null; s.dealt = s.dealt || {}; s.devRoll = null; s.aboard = !!s.aboard; s.foe = s.foe || null; s.leadFrom = s.leadFrom == null ? null : s.leadFrom;
   if (s.voyage && (!ISLANDS[s.voyage.dest] || !ISLANDS[s.voyage.from])) s.voyage = null;

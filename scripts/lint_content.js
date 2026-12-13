@@ -513,9 +513,10 @@ function check(ctx) {
     unknownKeys("event", id, ev, EVENT_KEYS); if (typeof ev.blurb !== "string" || !ev.blurb) W("event", id, "needs a blurb: the one-line card description (the scene text holds the detail)"); else if (ev.blurb.length > BLURB_MAX || /\n/.test(ev.blurb)) W("event", id, `blurb is ${ev.blurb.length} chars: keep the card line to one short sentence (${BLURB_MAX} max); put the detail in the scene`);
     if (ev.warn != null && !["tf", "badend", "kink"].includes(ev.warn)) e(`warn must be tf, badend or kink`); if (!RARITIES.includes(ev.r)) e(`r must be one of ${RARITIES.join(", ")}`); if (typeof ev.title !== "string" || !ev.title) e("needs a title"); if (typeof ev.h !== "number") e("needs h (hours it takes)"); if (ev.cooldown != null && !(ev.cooldown > 0)) e("cooldown must be a number of hours above 0");
     if (ev.at === "sentence" && !["stocks", "prison"].includes(ev.sentence)) e('a sentence card needs sentence: "stocks" or "prison"');
-    if (ev.at !== "sea" && ev.at !== "sentence" && ev.at && !has(T.ISLANDS, ev.at)) e(`at "${ev.at}" is not an island (or "sea", "sentence")`);
+    if (Array.isArray(ev.at)) { if (ev.area) e("an event with an island list can't set area"); ev.at.forEach(a => { if (!has(T.ISLANDS, a)) e(`at "${a}" is not an island`); }); }
+    else if (ev.at !== "sea" && ev.at !== "sentence" && ev.at && !has(T.ISLANDS, ev.at)) e(`at "${ev.at}" is not an island (or "sea", "sentence")`);
     if (ev.r !== "common" && !ev.at) e('a non-common event needs "at" (an island id, or "sea")');
-    if (ev.at && ev.at !== "sea" && ev.area && !(T.ISLANDS[ev.at] && T.ISLANDS[ev.at].areas[ev.area])) e(`area "${ev.area}" is not an area of ${ev.at}`);
+    if (ev.at && ev.at !== "sea" && !Array.isArray(ev.at) && ev.area && !(T.ISLANDS[ev.at] && T.ISLANDS[ev.at].areas[ev.area])) e(`area "${ev.area}" is not an area of ${ev.at}`);
     if (ev.r === "timed") { const tods = T.TOD.map(x => x[0]); if (!Array.isArray(ev.time) || !ev.time.length) e("a timed event needs a time list"); else ev.time.forEach(t => { if (!tods.includes(t)) e(`time "${t}" is not one of ${[...new Set(tods)].join(", ")}`); }); }
     if (ev.lasts != null && !(ev.lasts > 0)) e("lasts must be a number of hours above 0");
     if (ev.r === "fixed") { const H = ev.hours || {};
@@ -526,7 +527,7 @@ function check(ctx) {
     if (ev.route) ev.route.forEach(r => { if (!has(T.ISLANDS, r)) e(`route island "${r}" does not exist`); });
     walkScene("event", id, ev);
     const f = file("event", id), base = path.basename(f, ".js"); if (base !== id) e(`file name must match the id (found ${f})`);
-    const dir = path.basename(path.dirname(f)); const want = ev.at === "sea" ? "sea_events" : ev.at || "common"; if (dir !== want) e(`belongs in ${ev.at === "sea" ? "content/sea_events/" : "content/events/" + want + "/"} (found in ${f})`);
+    const dir = path.basename(path.dirname(f)); const want = ev.at === "sea" ? "sea_events" : Array.isArray(ev.at) ? "shared" : ev.at || "common"; if (dir !== want) e(`belongs in ${ev.at === "sea" ? "content/sea_events/" : "content/events/" + want + "/"} (found in ${f})`);
   });
   // ---- islands, ship, sea
   Object.keys(T.ISLANDS).forEach(id => { const I = T.ISLANDS[id]; const e = m => E("island", id, m);

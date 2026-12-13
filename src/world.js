@@ -15,6 +15,7 @@ const RARITY_LABEL = { common: "Common", local: "Local", timed: "Timed", unique:
 const EVENT_HAND_SIZE = 3;
 // an event tied to an NPC (event field npc) is not dealt while that NPC is away (npcWhere "away": a schedule away entry, or fx npcAway)
 const meetDone = e => !!(e.meets && (npcUnlocked(e.meets) || npcLost(e.meets)));   // a meet event (field meets: <npc>) stops once they are unlocked or lost
+const atIsle = (e, loc) => [].concat(e.at).includes(loc);   // event `at` is an island id or a list of them
 const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea"; if (e.at === "sentence") return false; if (meetDone(e)) return false;   // sentence cards are only dealt while you serve one (drawHand)
@@ -22,7 +23,7 @@ function eventEligible(id) {
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;
   if (e.weather && ![].concat(e.weather).includes(weatherNow())) return false;
   if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
-  else if (e.r !== "common") { if (e.at !== state.loc) return false; if (e.area && e.area !== state.area) return false; }
+  else if (e.r !== "common") { if (!atIsle(e, state.loc)) return false; if (e.area && e.area !== state.area) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   if (e.cooldown && state.dealt[id] != null && state.clock - state.dealt[id] < e.cooldown) return false;   // cooldown N: not dealt again within N hours of being dealt
   return !npcGone(e) && checkCond(e.cond);
@@ -37,7 +38,7 @@ function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) as
   if ((e.at === "sea") !== seaLoc || (seaLoc && e.route)) return false;
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;   // once: true drops any event after it has been picked once (unique does the same for the rarity)
   if (e.weather && ![].concat(e.weather).includes(weatherAt(loc, hr))) return false;
-  if (e.r !== "common") { if (e.at !== loc) return false; if (e.area && e.area !== area) return false; }
+  if (e.r !== "common") { if (!atIsle(e, loc)) return false; if (e.area && e.area !== area) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
   if (roll && e.cooldown && state.dealt[id] != null && hr - state.dealt[id] < e.cooldown) return false;
   return !npcGone(e) && checkCond(e.cond);

@@ -40,7 +40,7 @@ function devEvent(id) {
   if (ev.at === "sea") {   // a voyage between the route's islands (or Perryn and St Angus)
     const r = ev.route || [], from = r[0] || "perryn", dest = r[1] || (from === "perryn" ? "stangus" : "perryn");
     state.aboard = true; state.loc = null; state.voyage = { from, dest, rest: 2, stage: 1 };
-  } else if (ev.at && (state.loc !== ev.at || (ev.area && state.area !== ev.area))) { devJump(ev.at, ev.area); }
+  } else if (ev.at && (![].concat(ev.at).includes(state.loc) || (ev.area && state.area !== ev.area))) { devJump([].concat(ev.at)[0], ev.area); }
   runScene("ev_" + id);
 }
 function devScene(id) { id = devFind(SCENES, id, "scene"); devReset(); runScene(id); }
@@ -158,7 +158,7 @@ function devBoot(spec) {
 function devLauncher() {
   const p = state.player, opts = (pairs, sel) => pairs.map(([v, l]) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(l)}</option>`).join("");
   const islandOpts = opts(Object.keys(ISLANDS).map(i => [i, ISLANDS[i].name]), state.loc);
-  const evGroups = {}; Object.keys(EVENTS).forEach(id => { const g = EVENTS[id].at || "common"; (evGroups[g] = evGroups[g] || []).push([id, `${EVENTS[id].title} (${id})`]); });
+  const evGroups = {}; Object.keys(EVENTS).forEach(id => { const g = [].concat(EVENTS[id].at || "common")[0]; (evGroups[g] = evGroups[g] || []).push([id, `${EVENTS[id].title} (${id})`]); });
   const eventOpts = Object.keys(evGroups).map(g => `<optgroup label="${esc(g)}">${opts(evGroups[g])}</optgroup>`).join("");
   const partSlots = VISIBLE.slice();
   const num = (id, v, lo, hi) => `<input type="number" id="dv_${id}" value="${Math.round(v * 10) / 10}" min="${lo}" max="${hi}" step="any">`;
