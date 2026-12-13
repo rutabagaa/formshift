@@ -208,13 +208,13 @@ const UI_STRINGS = {
   lookSmooth: "Between your legs you are smooth, with no cock and no pussy and nothing to show where either would be.",
   lookRear: (tailed, w, loose) => `${tailed ? "Beneath your tail, tucked between" : "Tucked between"} your cheeks, sits a ${w} pucker${loose >= 4 ? ", pink and puffy at the rim, and it no longer quite closes" : loose >= 3 ? ", soft at the rim and a little swollen" : ", neat and closed"}.`,
   noRelieveLust: (name, lust, max, need) => `Your ${name || "body"} is not interested yet; you are not worked up enough.`,
-  // bounties (src/bounty.js) and open ocean (src/world.js): PLACEHOLDER text for the Writer
-  bountyBoardLine: (title, reward) => `Read the bounty: ${title} (${reward} coin)`, bountyActiveLine: title => `Your contract: ${title}`, bountyBoardEmpty: "[placeholder] No other bounties are posted today.",
-  bountyAccepted: title => `[placeholder] You take the contract on ${title}.`, bountyLead: title => `[placeholder] A new lead on ${title}.`, bountyLeadDefault: "[placeholder] Ask around.", bountyHere: "[placeholder] They are here.",
-  bountyAbandoned: title => `[placeholder] You drop the contract on ${title}.`, bountyFull: "[placeholder] You are carrying all the contracts you can handle.",
-  bountyDone: { turnin: "[placeholder] You hand them over and are paid.", bribe: "[placeholder] They pay you to look the other way.", release: "[placeholder] You let them go." },
+  // bounties (src/bounty.js) and open ocean (src/world.js): Writer prose (seabounty pass)
+  bountyBoardLine: (title, reward) => `Read the bounty: ${title} (${reward} coin)`, bountyActiveLine: title => `Your contract: ${title}`, bountyBoardEmpty: "No other bounties are posted today.",
+  bountyAccepted: title => `You take the notice on ${title} down and fold it away.`, bountyLead: title => `A fresh scrap of news on ${title}.`, bountyLeadDefault: "Ask around; somebody on the quay will have seen something.", bountyHere: "They're close now.",
+  bountyAbandoned: title => `You return the notice on ${title} to the board.`, bountyFull: "You can't take another contract until you finish one you're carrying.",
+  bountyDone: { turnin: "You hand them over at the Harbour Office; a clerk stamps the notice and counts out your coin.", bribe: "A purse changes hands, and neither of you says what it was for.", release: "You let them go, and nobody sees you do it." },
   bountyConfront: name => `Confront ${name} (bounty)`, bountyCoin: n => `*+${n} coin.*`, bountyRepLine: (f, n) => `*${f}: ${n > 0 ? "+" : ""}${n} reputation.*`,
-  seaOut: name => `Sail out to ${name}`, seaOutHere: "[placeholder] open water", seaSleep: "Sleep aboard", seaUpgradeWhy: "[placeholder: your boat cannot handle those waters yet]",
+  seaOut: name => `Sail out to ${name}`, seaOutHere: "Open water", seaSleep: "Sleep aboard", seaUpgradeWhy: "Your boat's mana core is too small for those waters; a larger core would carry you.",
   // ---- level picks (Formshift Dev, session one: placeholders for Writer)
   levelUpPick: (n, hp) => `Level ${n}. Max HP +${hp}. Choose a boost from your sheet.`, levelPickBtn: n => `Choose level boost${n > 1 ? " (" + n + ")" : ""}`,
   levelUpText: "(placeholder) You feel yourself grow. Push one thing a long way, or two things a little.", levelBig: (st, n) => `${st} +${n}`, levelSpread: n => `Spread it: two stats +${n} each`, levelLater: "Decide later",
