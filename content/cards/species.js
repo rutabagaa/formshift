@@ -24,7 +24,7 @@ FS.card("Dirty Trick", { core: "Trick", fx: [{ k: "dmg", n: 6 }, { k: "weaken" }
 FS.card("Quick Strike", { core: "Physical", fx: [{ k: "dmg", n: 8, scale: { sp: "goblin", n: 1 } }], text: "Deal 8 damage, +1 per goblin part (up to +4)." });
 
 // ---- fennec (hypnosis and cunning)
-FS.card("Fox Stare", { core: "Magical", tags: ["Hypnosis", "Mental"], sp: "fennec", fx: [{ k: "mental", n: 4 }, { k: "lust", n: 5 }], text: "Erode 4 Will. Apply 5 lust." });
+FS.card("Fox Stare", { core: "Magical", tags: ["Hypnosis", "Mental"], sp: "fennec", fx: [{ k: "mental", n: 2 }, { k: "lust", n: 5 }], text: "Erode 2 Will. Apply 5 lust." });
 FS.card("Dust Charm", { core: "Magical", tags: ["Hypnosis"], sp: "fennec", fx: [{ k: "lust", n: 8 }, { k: "skip" }], text: "Apply 8 lust. The target skips their next move." });
 
 // ---- gnoll (hyena laugh and pack bite)
@@ -46,5 +46,5 @@ FS.card("Horn Sweep", { core: "Physical", tags: ["Cow"], sp: "bull", fx: [{ k: "
 // Fight-scoped stat drain / buff (cleared when the fight ends). Placeholder names and text.
 FS.card("Needle Jibe", { core: "Trick", sp: "goblin", tags: ["Goblin"], fx: [{ k: "drain", s: "wit", n: 8, lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } } }, { k: "dmg", n: 4 }],
     text: "Deal 4 damage. The target's Wit -8 for this fight." });
-FS.card("Drain Will", { core: "Magical", sp: "demon", tags: ["Hex", "Demon"], fx: [{ k: "drain", s: "will", n: 8 }, { k: "lust", n: 5 }],
-    text: "The target's Will -8 for this fight. Apply 5 lust." });
+FS.card("Drain Will", { core: "Magical", sp: "demon", tags: ["Hex", "Demon"], fx: [{ k: "drain", s: "will", n: 5 }, { k: "lust", n: 5 }],
+    text: "The target's Will -5 for this fight. Apply 5 lust." });

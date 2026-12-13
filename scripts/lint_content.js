@@ -296,7 +296,7 @@ function check(ctx) {
       if (c.equip.skill && !(c.equip.pool || []).includes(c.equip.skill)) E("item", id, `equip skill "${c.equip.skill}" is not in its pool`); }
     if (c.use) walkFx("item", id, c.use, "use");
     if (c.card && (!Array.isArray(c.card.fx) || !c.card.fx.length || typeof c.card.text !== "string")) E("item", id, "card needs { fx, text } (the in-combat effect; replaces is optional)"); });
-  Object.keys(T.BAD_ENDS).forEach(id => { const c = T.BAD_ENDS[id]; if (!c.title || !c.text) E("bad end", id, "needs a title and a text"); if (c.rescue && !has(T.SCENES, c.rescue)) E("bad end", id, `rescue scene "${c.rescue}" does not exist`); });
+  Object.keys(T.BAD_ENDS).forEach(id => { const c = T.BAD_ENDS[id]; if (!c.title || !c.text) E("bad end", id, "needs a title and a text"); if (c.rescue && !has(T.SCENES, c.rescue)) E("bad end", id, `rescue scene "${c.rescue}" does not exist`); if (c.more && !has(T.SCENES, c.more)) E("bad end", id, `continuation scene "${c.more}" does not exist`); });
   // ---- kinks
   Object.keys(T.KINKS).forEach(id => { const k = T.KINKS[id];
     ["name", "card", "text"].forEach(f => { if (typeof k[f] !== "string" || !k[f]) E("kink", id, `needs a ${f}`); });

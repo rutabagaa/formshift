@@ -224,6 +224,7 @@ const UI_STRINGS = {
   deckWhyTf: "Your change reaches your moves.", deckWhyKit: "Someone else's habits settle into your moves.", deckWhyLost: "Without that part, a move falls away.",
   kitSet: name => `Your moves are set to ${name}'s.`,
   noRescue: "*Nobody comes. Game over: load a save.*", loadSave: "Load a save",
+  endContinue: "Continue", saveMe: "Save me, someone!", rescueFree: "free", rescueCostN: n => n + " coin", rescueCantPay: n => "needs " + n + " coin",   // [placeholder] end-screen buttons after a bad end
   tfNudge: st => `Your ${st} edges up, the way this body likes it.`,
   // ---- intents and fatigue (Formshift Dev, session three: placeholders for Writer). intent words: small / big / HUGE by INTENT_BANDS.
   intent: { dmg: ["preparing to hit", "a big hit", "a HUGE hit"], lust: ["flirting", "coming on strong", "OVERWHELMING you"], mental: ["needling your will", "pressing on your will", "CRUSHING your will"],

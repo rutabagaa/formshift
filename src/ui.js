@@ -361,7 +361,7 @@ function renderChoices() {
   const bar = $("choicebar"), box = $("choiceCards"), scene = state.mode === "scene", end = state.mode === "end", create = state.mode === "create", talk = state.mode === "talk";
   const show = (scene || end || create) && !isPc98();   // talk choices (and in PC-98, scene / creation choices too) are inline in the transcript (renderLog)
   bar.classList.toggle("hidden", !show); box.innerHTML = ""; if (!show) return;
-  const items = end ? [{ id: "load", text: US.loadSave, ok: true, badges: [], cls: "cont" }, { id: "new", text: US.newRun, ok: true, badges: [], cls: "" }]
+  const items = end ? endItems()
     : create ? createChoices().map(c => ({ id: "cc:" + c.id, text: c.text, ok: true, why: "", cls: c.id === "confirm" ? "cont" : "", badges: [] }))
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, cls: c.text === "Continue" ? "cont" : "",
       badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
@@ -375,7 +375,7 @@ function renderActions() {
   const btn = (txt, why, id, cls, corrN) => `<button class="abtn ${cls || ""}" data-id="${id}" ${why ? "disabled" : ""}>${esc(txt)}${corrN ? ` <span class="corr">[+${corrN} Corruption]</span>` : ""}${why ? `<span class="why">${esc(why)}</span>` : ""}</button>`;
   if (state.mode === "end") {
     const e = BAD_ENDS[state.endId];
-    A.innerHTML = `<h3>${esc(e.title)}</h3><p class="small">${corr(esc(e.text))}</p>`;
+    A.innerHTML = `<h3>${esc(e.title)}</h3>`;   // the bad end text itself is in the log (badEnd)
   } else if (state.mode === "combat") {
     A.innerHTML = `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${US.surrender}</button>`;
   } else if (state.mode === "talk") {
@@ -410,7 +410,9 @@ function renderActions() {
 }
 function onAction(id) {
   if (typeof pcTab !== "undefined" && isPc98()) pcTab = "story";   // narrow screens: after any action, show the text
-  if (id === "load") return showSaves(null);   // after a bad end: the primary button
+  if (id === "load") return showSaves(null);
+  if (id === "endmore") return endContinue();
+  if (id === "rescue") return endRescue();   // after a bad end: the primary button
   if (id === "new") return startNew();
   if (id.slice(0, 3) === "cc:") { chooseCreate(id.slice(3)); render(); return; }
   if (id === "surrender") surrender();
@@ -437,6 +439,7 @@ function onAction(id) {
 function render() {
   if (!state) return;
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
+  endMoreCheck();   // a bad end's continuation scene has finished: back to the end screen
   noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
   renderSheet(); renderLog(); renderCombat(); renderTalkPanel(); renderChoices(); renderEvents(); renderActions();
   if (isPc98()) renderPc98();
@@ -490,7 +493,7 @@ function lookContent(tab) {
   if (tab === "deck") return deckHtml();
   if (tab === "records") return `<div style="font-family:var(--font-inline)" id="lookRecords">${recordsHtml()}</div>`;
   const who = `<p class="small" id="lookWho" style="font-family:var(--font-inline)">${esc(US.proLabel)}: <b>${esc(proLabel(state.player.pro))}</b>. ${esc(US.attractedTo)}: <b>${esc(ORIENTATIONS[state.player.orient] || state.player.orient)}</b>.</p>`;
-  return `${perceivedName() ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(perceivedName())}</b>.</p>` : ""}${who}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
+  return `${perceivedName() ? `<p class="small" id="lookName" style="font-family:var(--font-inline)">${US.goBy} <b>${esc(nameNote() || perceivedName())}</b>.</p>${misnamed() && !mindTaken() ? `<p class="small" id="lookCalled" style="font-family:var(--font-inline)">${esc(US.knownAs(perceivedName()))}</p>` : ""}` : ""}${who}${describeBody().map(p => `<p>${fmt(p)}</p>`).join("")}${dbgView() ? `<p class="small" style="font-family:var(--font-inline)">${US.tags}: ${[...d.tags].join(", ")}</p>` : ""}`;
 }
 function showLook(tab) {
   if (!state) return;

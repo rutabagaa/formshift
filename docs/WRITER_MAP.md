@@ -153,7 +153,7 @@ Lower-body plans: `biped`, `taur`, `naga`, `feral` (`BODY_PLANS` in `src/constan
 - Branching relationships.
 - Dedications (Flexible Survival style; a flexible tanuki form comes from one).
 - Look / Smell sense options.
-- Bad ends and the rescue: write a bad end as `FS.badEnd(id, { title, text, rescue: "<lead-in scene id>" })` (rescue optional) and reach it with fx `{ k: "badEnd", id }`. The engine decides whether the Feathered Stranger comes (free the first time, then 50, 100, 200... coin, decaying a step per day); content never gates it. The lead-in scene is the peril line (FS.strangerLine), her scene is content/scenes/stranger.js.
+- Bad ends and the rescue: write a bad end as `FS.badEnd(id, { title, text, rescue: "<lead-in scene id>", more: "<continuation scene id>" })` (rescue and more optional) and reach it with fx `{ k: "badEnd", id }`. The text plays out first; then the end screen offers Load a save, Continue (only with `more`) and "Save me, someone!" (the Stranger; free the first time, then 50, 100, 200... coin, decaying a step per day). Content never gates the rescue. The lead-in scene is the peril line (FS.strangerLine), her scene is content/scenes/stranger.js.
 - High-stakes body gambling: the tanuki servant form as a true loss or bad end; Nuki's high table stays coin-only until then (model: Ace in Dormaus Valley).
 - Tsuzumi later hosts a dragon guest with kobold servants.
 

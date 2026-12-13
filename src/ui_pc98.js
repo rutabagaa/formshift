@@ -125,7 +125,7 @@ function bodyFormLine(p) {   // BODY section: size word, build, and the single d
 }
 function sceneInline() {   // PC-98: scene / creation choices (or a new run after a bad end) as numbered transcript lines; Continue becomes "1. Continue"
   const end = state.mode === "end", create = state.mode === "create";
-  const items = end ? [{ id: "load", text: US.loadSave, ok: true }, { id: "new", text: US.newRun, ok: true }]
+  const items = end ? endItems().map(x => ({ id: x.id, text: x.text + (x.badges.length ? " (" + x.badges.join(", ") + ")" : ""), ok: true }))
     : create ? createChoices().map(c => ({ id: "cc:" + c.id, text: c.text, ok: true }))
     : sceneChoices().map(c => ({ id: "c" + c.i, text: c.text, ok: c.ok, why: c.why, badges: (c.check ? [US.checkBadge(c.check.label, c.check.dc, c.check.pct)] : []).concat(c.h ? [`+${c.h}h`] : [], c.corr ? [`+${c.corr} Corruption`] : []) }));
   const html = (create ? (typeof createNameField === "function" ? createNameField() : "") : "") + items.map((c, n) => `<button class="dchoice${c.ok ? "" : " off"}" data-id="${c.id}"${c.ok ? "" : " disabled"}><span class="dnum">${n + 1}.</span> ${esc(c.text)}${(c.badges || []).length ? ` <span class="dcheck">[${corr(esc(c.badges.join(", ")))}]</span>` : ""}${c.ok ? "" : ` <span class="why">${esc(c.why)}</span>`}</button>`).join("");

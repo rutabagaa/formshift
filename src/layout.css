@@ -79,7 +79,8 @@
   .look-measure .mrow { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 3px 0; font-size: 13px; }
   #eventbar { flex: 0 0 auto; padding: 8px 10px; border-color: var(--brass-dim); background: linear-gradient(var(--c-header-bg), var(--c-handbar-bg)); display: flex; flex-direction: column; gap: 6px; }
   #eventStrip .trouble { color: var(--c-eventstrip-trouble-fg); font-weight: 700; margin-left: 8px; }
-  #eventHand { display: flex; gap: 10px; justify-content: center; align-items: flex-start; height: 252px; }
+  /* any number of event cards: they wrap onto more rows (the bar grows); if a row still can't fit one card, that row scrolls. "safe center" keeps the first card reachable when a row overflows (plain center clips it). */
+  #eventHand { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; justify-content: safe center; align-items: flex-start; align-content: flex-start; min-height: 252px; overflow-x: auto; padding: 6px 4px 10px; }
   #eventExtra { text-align: center; min-height: 34px; }
   .ecard { flex: 0 0 auto; width: 168px; height: 244px; border: 2px solid var(--ec, var(--c-ecard-border)); border-radius: var(--radius-8px); background: linear-gradient(var(--c-ecard-bg), var(--panel2)); position: relative; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; user-select: none; }
   .ecard:hover { box-shadow: 0 0 12px var(--ec); }

@@ -298,9 +298,11 @@ function checkEnds() {
   if (settings.noBadEnds) { softenEnd(id); log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); return; }
   badEnd(id);
 }
-// ---- Bad ends: ONE path (fx { k: "badEnd", id }, and the engine's own ends above). The Feathered Stranger rescues you from ANY of them if you can pay (RESCUE_BASE in constants.js):
-// the first rescue is free, then 50, 100, 200... doubling, no cap; state.rescue = { uses, lastUsed }, uses falling by 1 per in-game day. Can't pay: the end stands (game over, load a save).
-// The bad end's own `rescue` scene (its lead-in line) plays first, else the plain RESCUE_SCENE. noBadEnds never gets here (no charge).
+// ---- Bad ends: ONE path (fx { k: "badEnd", id }, and the engine's own ends above). Dormaus-style: the bad end plays out FIRST (its text goes into the log),
+// and only after it does the end screen offer: "Load a save" (primary), "Continue" (only if the bad end defines more: "<scene id>", a continuation scene),
+// and "Save me, someone!" (the Feathered Stranger; shows the cost). Rescue uses state.rescue = { uses, lastUsed } (RESCUE_BASE in constants.js): the first is free,
+// then 50, 100, 200... doubling, no cap; uses fall by 1 per in-game day. Can't pay: the button stays, and pressing it logs "*Nobody comes. Game over: load a save.*".
+// A bad end's own rescue scene (its lead-in line) plays first, else the plain RESCUE_SCENE; then you are back in play, softened. noBadEnds never gets here (no charge).
 const rescueUses = () => { const R = state.rescue || { uses: 0, lastUsed: 0 }; return Math.max(0, R.uses - Math.max(0, dayNow() - R.lastUsed)); };
 const rescueCost = () => { const u = rescueUses(); return u === 0 ? 0 : RESCUE_BASE * Math.pow(2, u - 1); };
 function softenEnd(id) {   // an engine end's cause eased, so being pulled back (a setting or the Stranger) does not end the run again at once
@@ -309,12 +311,36 @@ function softenEnd(id) {   // an engine end's cause eased, so being pulled back 
 }
 function badEnd(id) {
   if (!state || state.mode === "end") return;
-  const p = state.player, cost = rescueCost();
-  if ((p.coin || 0) < cost) { log(US.noRescue); state.mode = "end"; state.endId = id; state.combat = null; state.scene = null; return; }
+  const e = BAD_ENDS[id] || {};
+  state.combat = null; state.scene = null; state.endMore = false; state.endNoRescue = false;
+  if (e.text) log(prose(e.text, { id: "badend:" + id }));   // the bad end plays out in the transcript before any choice
+  state.mode = "end"; state.endId = id;
+}
+function endContinue() {   // the optional continuation scene of a bad end; when it ends, the end screen comes back
+  const e = BAD_ENDS[state.endId]; if (state.mode !== "end" || !e || !e.more) return;
+  state.mode = "explore"; state.endMore = true;
+  runScene(e.more, null, true);
+  endMoreCheck();
+}
+function endMoreCheck() {   // called from render(): a continuation that has finished hands back to the end screen
+  if (state && state.endMore && state.mode === "explore") { state.endMore = false; state.mode = "end"; }
+}
+function endRescue() {   // "Save me, someone!"
+  if (state.mode !== "end") return;
+  const id = state.endId, p = state.player, cost = rescueCost();
+  if ((p.coin || 0) < cost) { if (!state.endNoRescue) { log(US.noRescue); state.endNoRescue = true; } return; }
   state.rescue = { uses: rescueUses() + 1, lastUsed: dayNow() };
   if (cost > 0) { p.coin -= cost; state.flags.stranger_paid = true; } else delete state.flags.stranger_paid;   // the scene's "a few coins lighter" line reads this flag
-  softenEnd(id); state.combat = null; state.scene = null; state.mode = "explore";
+  softenEnd(id); state.endNoRescue = false; state.endMore = false; state.mode = "explore"; state.endId = null;
   runScene((BAD_ENDS[id] && BAD_ENDS[id].rescue) || RESCUE_SCENE, null, true);
+}
+function endItems() {   // the end screen's buttons, shared by both layouts
+  const e = BAD_ENDS[state.endId] || {}, cost = rescueCost(), can = (state.player.coin || 0) >= cost;
+  const items = [{ id: "load", text: US.loadSave, ok: true, badges: [], cls: "cont" }];
+  if (e.more) items.push({ id: "endmore", text: US.endContinue, ok: true, badges: [], cls: "" });
+  items.push({ id: "rescue", text: US.saveMe, ok: true, badges: [can ? (cost ? US.rescueCostN(cost) : US.rescueFree) : US.rescueCantPay(cost)], cls: "" });
+  items.push({ id: "new", text: US.newRun, ok: true, badges: [], cls: "" });
+  return items;
 }
 
 // Body stat mods: everything here belongs to the BODY, so a swap brings a whole new stat line. Species: SPECIES_STATS (constants.js), by main species.

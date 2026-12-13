@@ -1,7 +1,7 @@
 // The fennec's moveset (swapped into her body, you get these): hypnosis that erodes Mental, and cunning tricks.
-FS.card("Hypnotise", { core: "Magical", tags: ["Hypnosis"], replaces: "Focus", cd: 3, fx: [{ k: "mental", n: 4 }, { k: "skip" }], text: "Erode 4 Will. The target skips their next move. Cooldown 3." });
-FS.card("Whisper", { core: "Magical", tags: ["Hypnosis"], replaces: "Flirt", fx: [{ k: "mental", n: 7 }], text: "Erode 7 Will." });
-FS.card("Pocket Watch", { core: "Magical", tags: ["Hypnosis"], tele: true, cd: 3, fx: [{ k: "mental", n: 13 }], text: "Erode 13 Will. Wound up a turn ahead. Cooldown 3." });
+FS.card("Hypnotise", { core: "Magical", tags: ["Hypnosis"], replaces: "Focus", cd: 3, fx: [{ k: "mental", n: 2 }, { k: "skip" }], text: "Erode 2 Will. The target skips their next move. Cooldown 3." });
+FS.card("Whisper", { core: "Magical", tags: ["Hypnosis"], replaces: "Flirt", fx: [{ k: "mental", n: 4 }], text: "Erode 4 Will." });
+FS.card("Pocket Watch", { core: "Magical", tags: ["Hypnosis"], tele: true, cd: 3, fx: [{ k: "mental", n: 8 }], text: "Erode 8 Will. Wound up a turn ahead. Cooldown 3." });
 FS.card("Sand Toss", { core: "Trick", replaces: "Guard", fx: [{ k: "dmg", n: 4 }, { k: "weaken" }, { k: "block", n: 4 }], text: "Deal 4 damage. The target's next attack deals half. Gain 4 block." });
 FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", hp: 36, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
    

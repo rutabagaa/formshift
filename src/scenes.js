@@ -245,7 +245,7 @@ function applyFx(list, src) {
       case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll
       case "rename": { const pool = (f.names || []).filter(n => n !== p.name), n = pool.length ? pool[randInt(pool.length)] : null;   // the original name stays in state.identity.orig
         if (n) { setCurrentRecord({ name: n }); log(`*${f.text ? prose(f.text).replace("[newname]", n) : "Your name is " + n + " now."}*`); } break; }
-      case "badEnd": if (settings.noBadEnds) { log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); break; }
+      case "badEnd": state.endMore = false; if (settings.noBadEnds) { log("*(Bad ends are disabled in your content settings: something drags you back from the edge.)*"); break; }
         badEnd(f.id); break;   // src/player.js: the rescue, or the end
       case "board": state.aboard = true; state.hand = null; break;
       case "combat":
