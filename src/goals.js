@@ -51,10 +51,10 @@ function templateSteps(id) {
   steps.push(...genderSteps(own.gender || F.gender, sp));
   if (V) {   // a variant also aims at its own colours and the organ sizes it sets
     Object.keys(own.colors || {}).forEach(w => steps.push({ id: "color_" + w, color: { what: w, value: own.colors[w] } }));
-    const to = (what, v, n) => { if (v != null) steps.push({ id: "grow_" + what, grow: { what, n, to: v } }); };
-    const O = own.organs || {}; to("cock", O.cock && O.cock.len, 1); to("bust", O.breasts, 1); to("pussy", O.pussy && O.pussy.depth, 1); to("balls", O.balls && O.balls.size, 1);
+    const to = (what, v, n) => { if (v != null) steps.push({ id: "grow_" + what, size: true, organSize: true, chance: TF_SIZE_CHANCE, grow: { what, n, to: v } }); };
+    const O = own.organs || {}; to("cock", O.cock && O.cock.len, 1); to("pussy", O.pussy && O.pussy.depth, 1); to("balls", O.balls && O.balls.size, 1);
   }
-  steps.splice(1, 0, ...sizeSteps(V ? spec : F));   // the goal form's size: height, weight, tone, hips, ass (forms and variants alike), near the front so item mode reaches them early
+  steps.splice(1, 0, ...sizeSteps(V ? spec : Object.assign({ form: id }, F)));   // the goal form's size: height, weight, tone, hips, ass (forms and variants alike), near the front so item mode reaches them early
   return steps;
 }
 function goalOf(id) {
@@ -121,51 +121,116 @@ function sizeSteps(spec) {
   const fr = Object.assign({}, spec.build && BUILD_PRESETS[spec.build] || {}, spec.frame || {}), out = [];
   const t = { height: spec.height, weight: fr.weight, tone: fr.tone, hips: fr.hips != null ? fr.hips : TF_SIZE_FRAME_DEFAULT.hips, ass: fr.ass != null ? fr.ass : TF_SIZE_FRAME_DEFAULT.ass };
   Object.keys(t).forEach(w => { if (t[w] != null) out.push({ id: "size_" + w, size: true, chance: TF_SIZE_CHANCE, grow: { what: w, n: 1, to: t[w] } }); });
+  out.push(...organSizeSteps(spec));
   return out;
 }
+// Organ sizes of the goal form: cock length / girth, balls, pussy depth, breasts. Targets from the variant's organs, else the species endowment
+// (ENDOW_BASE cockLen / vagDepth; girth and balls from the cock type's shape), else the form's bustF / BREAST_START. A step only applies while the body has that organ.
+function organSizeSteps(spec) {
+  const F = FORMS[spec.form] || {}, sp = F.species, O = spec.organs || {}, out = [];
+  const ct = (O.cock && O.cock.type) || cockTypeFor(sp), pt = (O.pussy && O.pussy.type) || pussyTypeFor(sp);
+  const B = ENDOW_BASE[sp] || ENDOW_BASE[(ORGANS.cock[ct] || {}).species] || ENDOW_BASE.human || {}, BP = ENDOW_BASE[sp] || ENDOW_BASE[(ORGANS.pussy[pt] || {}).species] || ENDOW_BASE.human || {};
+  const len = O.cock && O.cock.len != null ? O.cock.len : B.cockLen, shape = shapeOfType(ct);
+  const t = { cock: len, girth: O.cock && O.cock.girth != null ? O.cock.girth : (len != null ? round1(len * shape.girth) : null),
+    balls: O.balls && O.balls.size != null ? O.balls.size : (len != null ? round1(len * shape.ball) : null),
+    pussy: O.pussy && O.pussy.depth != null ? O.pussy.depth : BP.vagDepth,
+    bust: O.breasts != null ? O.breasts : null };
+  ["cock", "girth", "balls", "pussy"].forEach(w => { if (t[w] != null) out.push({ id: "size_" + w, size: true, organSize: true, chance: TF_SIZE_CHANCE, grow: { what: w, n: 1, to: t[w] } }); });
+  // breasts: the target depends on the body (female bust or flat male chest), so it is resolved when the step is read
+  out.push({ id: "size_bust", size: true, organSize: true, bustAuto: t.bust, form: spec.form, chance: TF_SIZE_CHANCE, grow: { what: "bust", n: 1, to: null } });
+  return out;
+}
+function bustTarget(c, st) {
+  if (st.bustAuto != null) return st.bustAuto;
+  const F = FORMS[st.form] || {}, fem = !!pussyOf(c) || !hasCock(c);
+  return fem ? (F.bustF != null ? F.bustF : BREAST_START.f) : BREAST_START.m;
+}
 function sizeOverride(G, steps) {   // a goal's own grow step with "to" for a size value replaces the generated target; the generated-style size step takes its place (same pool, same magnitudes)
-  const own = (G.steps || []).filter(st => st.grow && st.grow.to != null && TF_SIZE_STEP[st.grow.what]);
+  const own = (G.steps || []).filter(st => st.grow && st.grow.to != null && (TF_SIZE_STEP[st.grow.what] || TF_ORGAN_STEP[st.grow.what]));
   if (!own.length) return steps;
   const names = own.map(st => st.grow.what);
-  const repl = own.map(st => ({ id: st.id, size: true, chance: st.chance == null ? TF_SIZE_CHANCE : st.chance, if: st.if, grow: { what: st.grow.what, n: 1, to: st.grow.to } }));
+  const repl = own.map(st => ({ id: st.id, size: true, organSize: !!TF_ORGAN_STEP[st.grow.what], chance: st.chance == null ? TF_SIZE_CHANCE : st.chance, if: st.if, grow: { what: st.grow.what, n: 1, to: st.grow.to } }));
   const rest = steps.filter(st => !own.includes(st) && !(st.size && names.includes(st.grow.what)));
   rest.splice(Math.min(1, rest.length), 0, ...repl);
   return rest;
 }
-const sizeVal = (c, w) => w === "height" ? c.height : (c.body || {})[w];   // base height (growValue adds part height mods)
-function sizeOpen(c, st) { const v = sizeVal(c, st.grow.what); return v != null && Math.abs(v - st.grow.to) > 0.01; }
+const ORGAN_SIZE = ["cock", "girth", "balls", "pussy", "bust"];
+function sizeTarget(c, st) { return st.grow.what === "bust" && st.bustAuto !== undefined ? bustTarget(c, st) : st.grow.to; }
+function sizeVal(c, w) {
+  if (w === "height") return c.height;
+  if (w === "cock") return hasCock(c) ? cockOf(c, 0).len : null;
+  if (w === "girth") return hasCock(c) ? cockOf(c, 0).girth : null;
+  if (w === "balls") return ballsOf(c) ? ballsOf(c).size : null;
+  if (w === "pussy") return pussyOf(c) ? pussyOf(c).depth : null;
+  if (w === "bust") { const r = rowsOf(c); return r.length ? bustSize(c) : null; }
+  return (c.body || {})[w];
+}
+function sizeOpen(c, st) {
+  if (st.if && !checkCond(st.if, c)) return false;
+  const v = sizeVal(c, st.grow.what), to = sizeTarget(c, st); if (v == null || to == null) return false;
+  if (Math.abs(v - to) <= 0.05) return false;
+  // waypoint steps (cowgirl bust 14, then bust_more 18, which has an if): once this target is reached, a later conditional step of the same measure takes over
+  const G = st._goal;
+  if (G && !st.if && G.steps.some(o => o !== st && o.size && o.if && o.grow && o.grow.what === st.grow.what && o.grow.to != null && ((o.grow.to > to && v >= to) || (o.grow.to < to && v <= to)) && checkCond(o.if, c))) return false;
+  return true;
+}
 function sizeApply(c, st, quiet) {
-  const w = st.grow.what, to = st.grow.to, v = sizeVal(c, w), R = TF_SIZE_STEP[w] || [1, 1]; if (v == null || v === to) return false;
-  const mag = R[0] + randInt(R[1] - R[0] + 1), up = to > v, nv = up ? Math.min(to, v + mag) : Math.max(to, v - mag);
-  if (w === "height") c.height = Math.max(HEIGHT_MIN, nv); else c.body[w] = nv;
+  const w = st.grow.what, to = sizeTarget(c, st), v = sizeVal(c, w); if (v == null || to == null || Math.abs(v - to) <= 0.05) return false;
+  const R = TF_SIZE_STEP[w] || TF_ORGAN_STEP[w] || [1, 1];
+  const mag = Math.max(R[0] + rand() * (R[1] - R[0]), Math.abs(to - v) * ((TF_SIZE_FAR[w] != null ? TF_SIZE_FAR[w] : TF_ORGAN_FAR) || 0)), up = to > v;
+  let nv = up ? Math.min(to, v + mag) : Math.max(to, v - mag);
+  if (ORGAN_SIZE.includes(w)) nv = Math.round(nv * 10) / 10; else nv = Math.round(nv);
+  if (Math.abs(nv - v) < 0.05) nv = up ? Math.min(to, v + 0.1) : Math.max(to, v - 0.1);
+  if (w === "height") c.height = Math.max(HEIGHT_MIN, nv);
+  else if (w === "cock") { const k = cockOf(c, 0); k.len = nv; }
+  else if (w === "girth") cockOf(c, 0).girth = nv;
+  else if (w === "balls") ballsOf(c).size = nv;
+  else if (w === "pussy") pussyOf(c).depth = nv;
+  else if (w === "bust") { const r = rowsOf(c); const big = r.reduce((a, x) => (x.size || 0) > (a.size || 0) ? x : a, r[0]); big.size = Math.max(0, Math.round(nv)); }
+  else c.body[w] = nv;
   if (!quiet && c === state.player && US.tfSize && US.tfSize[w]) log("*" + (up ? US.tfSize[w].up : US.tfSize[w].down) + "*");
   return true;
 }
 // pick mode: the first pickFrom open part steps (default 3, keeps part priority) plus every open size step, picked by weight (part 1, size step TF_SIZE_WEIGHT)
-function pickStep(open, G) {
-  const parts = open.filter(st => !st.size), sizes = open.filter(st => st.size), pool = parts.slice(0, Math.min(G.pickFrom || 3, parts.length)).map(st => ({ st, w: 1 })).concat(sizes.map(st => ({ st, w: TF_SIZE_WEIGHT })));
-  let r = rand() * pool.reduce((a, x) => a + x.w, 0); return (pool.find(x => (r -= x.w) < 0) || pool[pool.length - 1]).st;
+function pickStep(open, G) {   // among the first pickFrom open steps (default 3, keeps part priority)
+  return open[randInt(Math.min(G.pickFrom || 3, open.length))];
 }
+// exploding count: base changes, then each success has TF_EXPLODE_CHANCE to add one more, chained, up to TF_EXPLODE_CAP
+function explodeCount(base) { let n = Math.max(0, base); for (let i = 0; i < n && n < TF_EXPLODE_CAP; i++) if (rand() < TF_EXPLODE_CHANCE) n++; return n; }
 
 // runGoal(c, id, { mode: "item" | "pick", n, bonus, quiet }) -> the ids of the steps that changed something
 function runGoal(c, id, opts) {
   opts = opts || {}; const G = goalOf(id); if (!G) return [];
   const quiet = !!opts.quiet || c !== state.player, mode = opts.mode || (opts.n != null ? "pick" : "item"), done0 = goalComplete(c, G), changed = [];
   G.steps.forEach((st, i) => { st._key = st._key || G.id + ":" + (st.id || i); });
+  G.steps.forEach(st => { st._goal = G; });
+  // Two slots per use: PART (parts, organs, colours, deck steps) and SIZE (height, weight, tone, hips, ass). Each is an exploding count.
+  const partsOpen = () => G.steps.filter(st => !st.free && !st.size && stepOpen(c, st));
+  const sizeOpen = () => G.steps.filter(st => !st.free && st.size && stepOpen(c, st));
   if (mode === "pick") {
     const dt = c.deck && templateFor(G.sp), deckStep = () => !!dt && deckStepToward(c, dt);   // TF deck steps (src/tfrandom.js)
-    for (let k = 0; k < Math.min(opts.n || 1, TF_STEP_MAX); k++) {
-      const open = G.steps.filter(st => !st.free && stepOpen(c, st));
-      if (!open.length) { if (speciesNudge(c, G.sp)) { changed.push("nudge"); continue; } break; }   // the body is done: a small stat nudge, not a deck change
+    const partN = explodeCount(Math.min(opts.n || 1, TF_STEP_MAX));
+    for (let k = 0; k < partN; k++) {
+      const open = partsOpen();
+      if (!open.length) { if (sizeOpen().length) break; if (speciesNudge(c, G.sp)) { changed.push("nudge"); continue; } break; }   // the body is done: a small stat nudge, not a deck change
       if (dt && rand() < TF_DECK_SHARE && deckStep()) { changed.push("deck"); continue; }
       const st = pickStep(open, G); if (applyStep(c, st, quiet)) changed.push(st.id || st._key); else break;
     }
   } else {
-    const limit = Math.min(TF_STEP_MAX, 1 + (G.limit || [2]).filter(x => randInt(x) === 0).length + (opts.bonus || 0));
-    for (const st of G.steps) { if (changed.length >= limit) break; if (st.free || !stepOpen(c, st)) continue;
-      if (rand() < (st.chance == null ? GOAL_CHANCE : st.chance) && applyStep(c, st, quiet)) changed.push(st.id || st._key); }
-    if (!changed.length && G.failsafe !== false) runGoalHook(c, G.failsafe || GOAL_FAILSAFE);
+    const limit = explodeCount(Math.min(TF_STEP_MAX, 1 + (G.limit || [2]).filter(x => randInt(x) === 0).length + (opts.bonus || 0)));
+    let got = 0;
+    for (const st of G.steps) { if (got >= limit) break; if (st.free || st.size || !stepOpen(c, st)) continue;
+      if (rand() < (st.chance == null ? GOAL_CHANCE : st.chance) && applyStep(c, st, quiet)) { changed.push(st.id || st._key); got++; } }
   }
+  // size slot
+  const sizeN = explodeCount(TF_SIZE_BASE);
+  for (let k = 0; k < sizeN; k++) {
+    const open = sizeOpen(); if (!open.length) break;
+    const st = mode === "item" ? open.find(x => rand() < (x.chance == null ? TF_SIZE_CHANCE : x.chance)) : open[randInt(open.length)];
+    if (!st) { if (mode === "item") continue; break; }
+    if (applyStep(c, st, quiet)) changed.push(st.id || st._key);
+  }
+  if (mode !== "pick" && !changed.length && G.failsafe !== false) runGoalHook(c, G.failsafe || GOAL_FAILSAFE);
   G.steps.forEach(st => { if (st.free && stepOpen(c, st)) applyStep(c, st, quiet); });
   if (!done0 && goalComplete(c, G)) runGoalHook(c, G.onComplete);
   else if (done0) runGoalHook(c, G.overdose);

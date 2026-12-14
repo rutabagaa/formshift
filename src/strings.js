@@ -230,7 +230,12 @@ const UI_STRINGS = {
     weight: { up: "You feel yourself getting heavier.", down: "You feel yourself getting lighter." },
     tone: { up: "Your body feels a little firmer.", down: "Your body feels a little softer." },
     hips: { up: "Your hips widen.", down: "Your hips narrow." },
-    ass: { up: "Your ass grows a little.", down: "Your ass shrinks a little." } },
+    ass: { up: "Your ass grows a little.", down: "Your ass shrinks a little." },
+    cock: { up: "Your cock grows a little.", down: "Your cock shrinks a little." },
+    girth: { up: "Your cock thickens a little.", down: "Your cock thins a little." },
+    balls: { up: "Your balls grow a little.", down: "Your balls shrink a little." },
+    pussy: { up: "Your pussy deepens a little.", down: "Your pussy tightens a little." },
+    bust: { up: "Your chest grows a little.", down: "Your chest shrinks a little." } },
   tfNudge: st => `Your ${st} edges up, the way this body likes it.`,
   // ---- intents and fatigue (Formshift Dev, session three: placeholders for Writer). intent words: small / big / HUGE by INTENT_BANDS.
   intent: { dmg: ["preparing to hit", "a big hit", "a HUGE hit"], lust: ["flirting", "coming on strong", "OVERWHELMING you"], mental: ["needling your will", "pressing on your will", "CRUSHING your will"],

@@ -285,9 +285,16 @@ const GOAL_FAILSAFE = { fx: [{ k: "hp", n: 5 }, { k: "lust", n: 3 }] };   // an 
 // Goal-form size steps (src/goals.js sizeSteps): every species / variant goal form targets height, weight, tone, hips and ass.
 // Targets: the form / variant height; weight / tone from its build preset (+ frame); hips / ass from its frame, else TF_SIZE_FRAME_DEFAULT.
 const TF_SIZE_FRAME_DEFAULT = { hips: 5, ass: 5 };
-const TF_SIZE_STEP = { height: [2, 8], weight: [2, 5], tone: [2, 5], hips: [1, 1], ass: [1, 1] };   // per size step: random magnitude toward the target (height cm, the rest points / rating), never past it
-const TF_SIZE_CHANCE = 0.8;   // item mode: roll chance of a size step (GOAL_CHANCE is 0.5)
-const TF_SIZE_WEIGHT = 4;   // pick mode: weight of each open size step against 1 per candidate part step (tuned so size lands about when parts finish)
+const TF_SIZE_STEP = { height: [4, 10], weight: [3, 7], tone: [3, 7], hips: [1, 2], ass: [1, 2] };   // per size step: random magnitude toward the target (height cm, the rest points / rating), never past it
+const TF_SIZE_CHANCE = 0.9;   // item mode: roll chance of a size step (GOAL_CHANCE is 0.5)   // item mode: roll chance of a size step (GOAL_CHANCE is 0.5)
+   // pick mode: weight of each open size step against 1 per candidate part step (tuned so size lands about when parts finish)
+// Exploding TF slots (src/goals.js runGoal): each use has a PART slot and a separate SIZE slot. A slot makes its base change(s), then each success
+// has TF_EXPLODE_CHANCE to chain one more change, up to TF_EXPLODE_CAP changes per slot (a rare long chain). Tuned so a full TF finishes in about 10 uses.
+const TF_EXPLODE_CHANCE = 0.5, TF_EXPLODE_CAP = 5;
+const TF_SIZE_BASE = 3;
+const TF_ORGAN_STEP = { cock: [0.5, 1.5], girth: [0.1, 0.3], balls: [0.15, 0.4], pussy: [0.5, 1.5], bust: [2, 4] };   // organ size steps: cock length / pussy depth (in), girth, balls, breast cups
+const TF_ORGAN_FAR = 0.5;   // an organ size step moves at least this share of the remaining distance   // size changes the size slot starts with
+const TF_SIZE_FAR = { height: 0.4, weight: 0.4, tone: 0.4, hips: 0.5, ass: 0.5 };   // a size step moves at least this share of the remaining distance (bigger jumps when far)
 const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.
