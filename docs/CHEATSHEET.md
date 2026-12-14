@@ -294,3 +294,5 @@ ls docs/
 ```
 
 One file per thing; the file name is the id. New files in an existing folder are picked up automatically. A brand-new top-level folder under `content/` is the only time you edit `scripts/build.js` (`CONTENT_ORDER`).
+
+- Copy a body: fx `{ k: "copyBody" }` (target `npc` / `variant` / `enemy`, default the foe; `name` / `pronouns` optional). Curse hook `onFightStart: [fx]`. See FORMATS.md.

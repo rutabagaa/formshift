@@ -383,6 +383,11 @@ function startCombat(enemyId, opts) {
   state.log = opts.lead && state.leadFrom != null ? state.log.slice(state.leadFrom) : []; state.leadFrom = null;   // a fight reads on a clean page (the lead-in is kept)
   const open = getMods(p).openLust || 0; if (open) { addLust(p, Math.max(0, Math.min(open, 99 - p.lust))); log(`*Your curse acts up: you start this fight with ${Math.round(p.lust)} lust.*`); }
   log(prose(e.desc, { c: body }) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  const hooked = (p.curses || []).some(id => CURSES[id] && CURSES[id].onFightStart);
+  (p.curses || []).slice().forEach(id => { const C = CURSES[id]; if (!C || !C.onFightStart || !state.combat) return;   // generic curse hook: an fx list run once the fight is set up
+    if (C.clearOnFightStart) { p.curses.splice(p.curses.indexOf(id), 1); log(`*${curseName(id)} is spent.*`); }
+    applyFx(C.onFightStart, "auto"); });
+  if (hooked && state.combat) { cb.me.slots = combatIds(p, true); cb.me.draw = shuffle(cb.me.slots.slice()); cb.me.name = perceivedName(p) || "You"; }   // a fight-start hook may have changed the body
   const sub = (p.curses || []).find(id => CURSES[id] && CURSES[id].autoLoseVs && hasTag(body, CURSES[id].autoLoseVs));   // Bull-Broken and its kind: no fight at all
   if (sub) { feel(p, sub); log(`*${CURSES[sub].submitText || "You submit."}*`); endCombat("lose", "submit"); return; }
   const mo = getMods(p).openBlock || 0, fo = getMods(body).openBlock || 0; cb.me.block += mo; cb.enemy.block += fo;

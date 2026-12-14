@@ -73,3 +73,28 @@ function npcBodyRec(id) {
   return rec;
 }
 const thiefLabel = th => th.label || (ENEMIES[th.by] || {}).name || "someone";   // what a hunt calls them: the NPC's name for an NPC swap, else the foe's name
+
+// ---- copyBody: { k: "copyBody", foe | npc | variant | enemy, name?, pronouns? }. The player's body becomes a full copy of a target body. NOT a swap: nobody else changes,
+// and the mind stays (player.name / truename, stats, caps, deck and its mastery, kinks, curses, coin, items, xp, corruption).
+// Copied: the body's shape and looks (parts, frame, organs, colours, height, traits, size category, race, label, variant, body stats and cap mods, femininity, libido,
+// pregnancy / heat and the other body-held states). name: true also copies the public bodyName (what people call this body); pronouns: true copies pronouns (pro).
+// Target: foe (default) = the current fight's foe, else the last foe fought (state.foe: loss / win scenes); npc = that NPC's body (npcBodyRec); variant = a variant id;
+// enemy = an enemy's body (rolled fresh).
+const COPY_BODY_KEYS = ["parts", "body", "organs", "colors", "height", "traits", "sizeCat", "race", "label", "variant", "foeVariant", "capMods", "bodyStats", "fem", "libido", "goalOnce", "tfNudge", "sigPool", "moves", "bredUntil", "reliefLockUntil", "heat", "preg"];
+function copyBodyTarget(f) {
+  const clone = o => JSON.parse(JSON.stringify(o));
+  if (f.npc) return NPCS[f.npc] ? npcBodyRec(f.npc) : null;
+  if (f.variant) return VARIANTS[f.variant] ? makeCreature({ variant: f.variant }) : null;
+  if (f.enemy) return ENEMIES[f.enemy] ? makeFoeBody(f.enemy) : null;
+  if (state.combat && state.combat.body) return clone(state.combat.body);
+  return state.foe && state.foe.body ? clone(state.foe.body) : null;
+}
+function copyBody(f) {
+  const p = state.player, t = copyBodyTarget(f); if (!t) return false;
+  COPY_BODY_KEYS.forEach(k => { if (t[k] === undefined) delete p[k]; else p[k] = JSON.parse(JSON.stringify(t[k])); });
+  if (f.name) { if (t.bodyName || t.name) p.bodyName = t.bodyName || t.name; else delete p.bodyName; }
+  if (f.pronouns && t.pro) p.pro = t.pro;
+  p.hp = Math.min(p.hp, derive(p).maxHp);   // derived stats are recomputed on read, as after a TF
+  log(f.text ? prose(f.text) : "*[placeholder: your body becomes a copy of theirs.]*");
+  return true;
+}

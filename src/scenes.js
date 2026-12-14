@@ -241,6 +241,7 @@ function applyFx(list, src) {
       case "bountyAbandon": bountyAbandon(f.id); break;
       case "bountyFight": bountyFight(f.id); break;   // from a talk scene: draw on them (starts the fight)
       case "swapBack": doSwapBack(f.scenario, f.text); break;
+      case "copyBody": copyBody(f); break;   // { foe | npc | variant | enemy, name, pronouns }: src/swap.js
       case "moveTo": moveTo(f.loc); break;
       case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll
       case "rename": { const pool = (f.names || []).filter(n => n !== p.name), n = pool.length ? pool[randInt(pool.length)] : null;   // the original name stays in state.identity.orig

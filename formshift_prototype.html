@@ -3527,6 +3527,13 @@ FS.curse("lactation_placeholder", { name: "[milk effect]", removeCost: 25, tags:
     daily: [{ k: "grow", what: "bust", n: 1, max: 12 }, { k: "libido", n: 2 }],
     look: `(placeholder) Your breasts are full to aching, and damp patches spread through anything you wear.`,
     text: "[placeholder] [milk effect]: for six days your chest swells a cup each morning (up to a point) and you leak. Needs a chest. Libido +2 a day. A Udder Sway takes a slot in your deck." });
+CUR_FILE = "content/curses/mirror_hex.js";
+// DEMO (placeholder): the Mirror Hex. At the start of your next fight your body becomes a copy of the foe's (copyBody, src/swap.js), then the hex is spent.
+// Get it for testing: #dev=curse:mirror_hex, or the placeholder choice on the curio stall (svc_curios).
+FS.curse("mirror_hex", { name: "Mirror Hex", removeCost: 20, icon: "\u25C8", brief: "[placeholder] Waiting to reflect the next foe",
+  text: "[placeholder: a hex that waits for your next fight, then makes your body a copy of the foe's.]",
+  onFightStart: [{ k: "copyBody", foe: true, name: true, pronouns: true }], clearOnFightStart: true });
+FS.sceneChoice("svc_curios", { text: "[placeholder] Ask about the little mirror charm", cond: { notCurse: "mirror_hex" }, ifUnmet: "hide", fx: [{ k: "curse", id: "mirror_hex" }] });
 CUR_FILE = "content/curses/needy.js";
 FS.curse("Needy", { removeCost: 20, tags: ["Curse", "Demon", "Instinct"], cards: ["Throb"], hourLust: 1, hourLustCap: 50, icon: "\u2766", brief: "Always wanting", mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier (once Lust is 5+). An unwanted Throb takes a slot in your deck." });
 CUR_FILE = "content/curses/nipple_rings.js";
@@ -9321,6 +9328,31 @@ function npcBodyRec(id) {
   return rec;
 }
 const thiefLabel = th => th.label || (ENEMIES[th.by] || {}).name || "someone";   // what a hunt calls them: the NPC's name for an NPC swap, else the foe's name
+
+// ---- copyBody: { k: "copyBody", foe | npc | variant | enemy, name?, pronouns? }. The player's body becomes a full copy of a target body. NOT a swap: nobody else changes,
+// and the mind stays (player.name / truename, stats, caps, deck and its mastery, kinks, curses, coin, items, xp, corruption).
+// Copied: the body's shape and looks (parts, frame, organs, colours, height, traits, size category, race, label, variant, body stats and cap mods, femininity, libido,
+// pregnancy / heat and the other body-held states). name: true also copies the public bodyName (what people call this body); pronouns: true copies pronouns (pro).
+// Target: foe (default) = the current fight's foe, else the last foe fought (state.foe: loss / win scenes); npc = that NPC's body (npcBodyRec); variant = a variant id;
+// enemy = an enemy's body (rolled fresh).
+const COPY_BODY_KEYS = ["parts", "body", "organs", "colors", "height", "traits", "sizeCat", "race", "label", "variant", "foeVariant", "capMods", "bodyStats", "fem", "libido", "goalOnce", "tfNudge", "sigPool", "moves", "bredUntil", "reliefLockUntil", "heat", "preg"];
+function copyBodyTarget(f) {
+  const clone = o => JSON.parse(JSON.stringify(o));
+  if (f.npc) return NPCS[f.npc] ? npcBodyRec(f.npc) : null;
+  if (f.variant) return VARIANTS[f.variant] ? makeCreature({ variant: f.variant }) : null;
+  if (f.enemy) return ENEMIES[f.enemy] ? makeFoeBody(f.enemy) : null;
+  if (state.combat && state.combat.body) return clone(state.combat.body);
+  return state.foe && state.foe.body ? clone(state.foe.body) : null;
+}
+function copyBody(f) {
+  const p = state.player, t = copyBodyTarget(f); if (!t) return false;
+  COPY_BODY_KEYS.forEach(k => { if (t[k] === undefined) delete p[k]; else p[k] = JSON.parse(JSON.stringify(t[k])); });
+  if (f.name) { if (t.bodyName || t.name) p.bodyName = t.bodyName || t.name; else delete p.bodyName; }
+  if (f.pronouns && t.pro) p.pro = t.pro;
+  p.hp = Math.min(p.hp, derive(p).maxHp);   // derived stats are recomputed on read, as after a TF
+  log(f.text ? prose(f.text) : "*[placeholder: your body becomes a copy of theirs.]*");
+  return true;
+}
 // ---------------------------------------------------------------- src/bounty.js: bounties (FS.bounty, content/bounties/). They wrap the thief hunt, no tracking system of their own.
 // A contract (BOUNTIES[id], or a rolled one from FS.bountyPool): { target (npc or enemy id), targetName?, reward, issuer (faction id), side? (the target's faction), title?, poster, accept?, here?,
 // leads: [ "island" | "island:zone" | { at, cond, hint, found } ], confront: "fight" (default) | "talk",
@@ -9885,6 +9917,11 @@ function startCombat(enemyId, opts) {
   state.log = opts.lead && state.leadFrom != null ? state.log.slice(state.leadFrom) : []; state.leadFrom = null;   // a fight reads on a clean page (the lead-in is kept)
   const open = getMods(p).openLust || 0; if (open) { addLust(p, Math.max(0, Math.min(open, 99 - p.lust))); log(`*Your curse acts up: you start this fight with ${Math.round(p.lust)} lust.*`); }
   log(prose(e.desc, { c: body }) + (e.lust.max <= 0 ? "\n*(Lust-immune.)*" : ""));
+  const hooked = (p.curses || []).some(id => CURSES[id] && CURSES[id].onFightStart);
+  (p.curses || []).slice().forEach(id => { const C = CURSES[id]; if (!C || !C.onFightStart || !state.combat) return;   // generic curse hook: an fx list run once the fight is set up
+    if (C.clearOnFightStart) { p.curses.splice(p.curses.indexOf(id), 1); log(`*${curseName(id)} is spent.*`); }
+    applyFx(C.onFightStart, "auto"); });
+  if (hooked && state.combat) { cb.me.slots = combatIds(p, true); cb.me.draw = shuffle(cb.me.slots.slice()); cb.me.name = perceivedName(p) || "You"; }   // a fight-start hook may have changed the body
   const sub = (p.curses || []).find(id => CURSES[id] && CURSES[id].autoLoseVs && hasTag(body, CURSES[id].autoLoseVs));   // Bull-Broken and its kind: no fight at all
   if (sub) { feel(p, sub); log(`*${CURSES[sub].submitText || "You submit."}*`); endCombat("lose", "submit"); return; }
   const mo = getMods(p).openBlock || 0, fo = getMods(body).openBlock || 0; cb.me.block += mo; cb.enemy.block += fo;
@@ -10894,6 +10931,7 @@ function applyFx(list, src) {
       case "bountyAbandon": bountyAbandon(f.id); break;
       case "bountyFight": bountyFight(f.id); break;   // from a talk scene: draw on them (starts the fight)
       case "swapBack": doSwapBack(f.scenario, f.text); break;
+      case "copyBody": copyBody(f); break;   // { foe | npc | variant | enemy, name, pronouns }: src/swap.js
       case "moveTo": moveTo(f.loc); break;
       case "roll": rollOutcome(f.list); break;   // a hidden weighted roll from inside fx (the bull's loss pool): same list format as a choice's roll
       case "rename": { const pool = (f.names || []).filter(n => n !== p.name), n = pool.length ? pool[randInt(pool.length)] : null;   // the original name stays in state.identity.orig
