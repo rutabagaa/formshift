@@ -160,7 +160,7 @@ function derive(c) {
   });
   Object.keys(species).forEach(sp => { if (sp !== "human" && species[sp] >= ATTUNE_PARTS) passives.push({ id: "attuned_" + sp, source: "attunement", text: `Attuned to the ${SPECIES_LABEL[sp]}: your ${sp} transformation cards add double pressure.`, mods: {} }); });
   const bonus = passives.reduce((s, p) => s + (((p.mods || {}).maxHp) || 0), 0);
-  return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: 40 + hpMod + bonus + LEVEL_HP * ((c.level || 1) - 1), bodyType: pl };
+  return { tags, passives, cards, species, nonhuman, heightCm: height, maxHp: Math.max(1, 40 + hpMod + bonus + LEVEL_HP * ((c.level || 1) - 1)), bodyType: pl };
 }
 // Will as conds, hand size and compulsion see it (Mental merged into Will): statOf already counts fight drains and out-of-fight strain.
 const willOf = c => statOf(c, "will");

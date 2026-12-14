@@ -188,6 +188,10 @@ function statOf(c, s) {   // base stat plus modifiers, held between 0 and the st
   v += bodyStatMod(c, s);   // the body itself: its main species (SPECIES_STATS), its build (torso stats), its traits, and a preset body's own bodyStats
   if (c === state.player) Object.keys(STATUSES).forEach(id => { const st = statusInfo(id).stats; if (hasStatus(id) && st && st[s]) v += st[s]; });
   v += fightStatOf(c, s);   // fight-scoped drain / buff (cleared when the fight ends)
+  // The body's penalties (species, build, traits, bodyStats) can weaken a stat but never take it to 0 on their own: the mind keeps at least 1
+  // unless strain or a fight drain uses it up. So a swap or body copy (Trixie's body: Will -25) can't leave you at 0 Will and end the run as hollow.
+  const drained = (s === "will" ? Math.round(c.strain || 0) : 0) + Math.max(0, -fightStatOf(c, s));
+  if (v < 1 && bodyStatMod(c, s) < 0 && ((c.stats || {})[s] || 0) + pickStat(c, s) - drained >= 1) v = 1;
   return clamp(v, 0, capOf(c, s));
 }
 // Caps: every stat (and "lust" = max Lust, "libido") has a per-character base cap c.caps[key] (default STAT_CAP_DEFAULT) plus capMods from the body's parts,
