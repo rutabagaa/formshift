@@ -62,41 +62,9 @@ A new island also needs travel time in `content/ship.js`. A new NPC needs a meet
 
 Copy an existing file close to what you want, rename it, and change the ids and text. Placeholder prose is fine: `(placeholder) ...` or `[placeholder: ...]`.
 
-### Scene — `content/scenes/<id>.js`
+### Scene, event
 
-```js
-FS.scene("meet_ned_ok", { text: `(placeholder) It's good. He tells you his name, Ned, and that he's here most days.` });
-```
-
-A scene with choices (trimmed from `content/scenes/services.js`):
-
-```js
-FS.scene("svc_healer", { text: `[placeholder: the healer looks you over]`,
-    choices: [
-      { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.",
-        fx: [{ k: "coin", n: -20 }, { k: "mental", n: 10 }], next: "svc_purge" },
-      { text: "Leave" }
-    ] });
-```
-
-`next` jumps to another scene id. `cond` hides or locks a choice; `why` is the line shown if it is locked.
-
-### Event — `content/events/<island>/<id>.js`
-
-Use `events/common/` for events that can happen anywhere, or `content/sea_events/` with `at: "sea"` for voyage events. Trimmed from `content/events/perryn/meet_ned.js`:
-
-```js
-FS.event("meet_ned", { r: "local", at: "perryn", area: "market_street", time: ["morning", "afternoon"],
-    meets: "perryn_local", npc: "perryn_local", h: 1,
-    blurb: "A skewer seller waves one under your nose.", title: "Something on a Stick",
-    text: `(placeholder) A skewer seller waves something grilled under your nose. "Two coin."`,
-    choices: [
-      { text: "Buy one (2 coin).", cond: { coinGte: 2 }, fx: [{ k: "coin", n: -2 }, { k: "unlockNpc", id: "perryn_local" }], next: "meet_ned_ok" },
-      { text: "Walk past." }
-    ] });
-```
-
-`r` is `local` (needs `at`, optional `area`), `common` (anywhere), `fixed` (always there in a time window), `timed`, or `unique`. `h` is hours the event takes. `meets` / `unlockNpc` put the NPC in the sidebar.
+Templates (copied from real files), fields, choice gates (`cond`, `ifUnmet`, `gates`), checks and rolls: [FORMATS.md](FORMATS.md) "Templates", and sections (c), (d), (e). Valid conds, fx kinds, tags, kinkTags and island / zone ids: FORMATS.md "Valid values". An enemy's file also holds its `win_<id>` / `lose_<id>` scenes; `reason` is `none`, `contagious` or `converter`.
 
 ### NPC — `content/npcs/<id>.js`
 
@@ -119,25 +87,9 @@ You know their name: cond `{ named: "otter_deckhand" }` (or `{ named: true }` fo
 
 `learnName` on a scene or event runs *before* that scene's text, so `[npcname]` in the opener already shows the name it introduces (the same order as a dialogue node's `fx`). Other scene fx still run after the text. Choice `fx` is unchanged (it already runs before the next node or scene).
 
-### Card — `content/cards/<group>.js`
+### Card: `content/cards/<group>.js`
 
-Cards are grouped in a few files (for example `base.js`). Add yours to a fitting file, or start a new one in that folder. From `content/cards/base.js`:
-
-```js
-FS.card("Strike", { core: "Physical", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
-FS.card("Swipe", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage." });
-```
-
-Every card needs one `core` (Physical, Magical, Item, Trick, Strategy, Status; lint checks it). `tags` are free sub-tags. Item and kink cards default theirs.
-
-Fight-scoped stats: `{ k: "drain", s: "wit", n: 8 }` (the target) and `{ k: "buff", s: "might", n: 10 }` (you). They stack, stay in 0..cap, and clear when the fight ends. To let a drain linger after a **loss**, add `lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } }` on that drain, or the same `lasting` object on the enemy. The cap cut is a status (`drain_wit` and kin); rest, a tonic, or time clears it (`fx: { k: "clearDrain" }`).
-
-A card takes the slot of whatever it `replaces` (else a spare Strike or Guard). Give it to a part with `cards: ["Swipe"]`, or to an item, curse, or enemy move.
-
-**Add species and archetype cards (copy and edit):**
-- *The card:* one line in `content/cards/species.js` (species cards) or any file here, e.g. `FS.card("Gnaw", { core: "Physical", sp: "rat", fx: [{ k: "dmg", n: 8 }], text: "[placeholder] Deal 8 damage." });`. Gate it with `needs: { tag: "tailed" }` (losing the tag reverts it).
-- *Into a species:* add the name to a pool in `content/templates/species.js`: `FS.template("rat", { body: "rat", pools: { Trick: ["Scurry", "@sneaky"] }, weights: { Trick: 1 } })`. A foe of that species gets 3 of them; a TF toward it swaps up to 4 into the player's deck. Several species can share a list: add the card to a `FS.cardPool` in `content/templates/shared.js` and write `"@heavy"` in each template's pool.
-- *Into an archetype (a kit):* add the name to that enemy's `moves` in `content/enemies/<id>.js` (an alchemist, a hypnotist). The kit fills the rest of its deck, and `applyKit` lets a player take it on.
+Card fields, fx kinds and tags: [FORMATS.md](FORMATS.md) (e) and "Valid values". Decks, templates and kits: [COMBAT.md](COMBAT.md). To put a species card in play, add its name to a pool in `content/templates/species.js`; for an archetype, add it to that enemy's `moves`.
 
 ### Parts and forms — `content/parts/<species>.js`
 
@@ -173,56 +125,9 @@ FS.trait("stank", { name: "stank", desc: `You stink: a thick, sour musk of old s
 
 Grant or remove with `{ k: "trait", id: "stank" }` and `{ k: "untrait", id: "stank" }`. In prose: `[if stank]...[/if]`. Rule-heavy traits (heat, a libido floor) are also in that file; see FORMATS.md under Body traits.
 
-### Item — `content/items/<id>.js`
+### Item, enemy, kink, curse
 
-From `content/items/healing_ration.js`:
-
-```js
-FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hardtack and salt fish. It tastes awful, and it mends you.",
-    use: [{ k: "hp", n: 15 }],
-    card: { fx: [{ k: "heal", n: 16 }], text: "Heal 16." } });
-```
-
-`use` is the Pack button outside combat. `card` puts one copy in your deck while you carry it. A plain item needs only `name` and `text`. To make it worth coin at a vendor, give it `value` (FORMATS.md "Selling").
-
-### Enemy — `content/enemies/<id>.js`
-
-Copy a close existing enemy and change the ids. Trimmed shape:
-
-```js
-FS.enemy("crab_matron", { name: "Crab Matron", species: "human", archetype: "pinching bruiser", hp: 40, reason: "none",
-    body: { form: "human", origin: "orc", sex: "f", pro: "she", height: 180, build: "stocky", coin: 8 },
-    tags: ["crab", "big"], kinkTags: ["big"],
-    desc: `[placeholder: describe the crab matron]`,
-    mental: 26, weak: "lust", goal: "hp",
-    moves: ["Pinch", "Crush"] });
-FS.scene("win_crab_matron", { text: `[placeholder: win scene]`, choices: [{ text: "Take her purse (8 coin)", fx: [{ k: "coin", n: 8 }] }, { text: "Walk away" }] });
-FS.scene("lose_crab_matron", { text: `[placeholder: loss scene]`, fx: [{ k: "coin", n: -8 }, { k: "mental", n: -2 }] });
-```
-
-Then add `{ enemy: "crab_matron", w: 2 }` to an area's `ambush.list` (or a sea boarding list). `reason` is `none`, `contagious` or `converter`; only the last two may transform, corrupt or swap you on a loss (see [COMBAT_AUDIT.md](COMBAT_AUDIT.md)). Body specs: [BODY_SYSTEM.md](BODY_SYSTEM.md).
-
-### Kink — `content/kinks/<id>.js`
-
-```js
-FS.kink("tails", { name: "Tails", card: "Fantasize: Tails", text: "Tails hold your eye.",
-    tags: ["tailed"],
-    lines: { tailed: `You watch the [race]'s tail sway and lose your place.` } });
-```
-
-The card only appears against a foe whose `kinkTags` include one of the kink's `tags`. Every tag needs a line. Grant one with `{ k: "kink", id: "tails" }`.
-
-Kinks earmarked for later, with no files yet: Slime/Goo, Diapers, Chastity, Possession and Sleep. Coils and bodyswap-as-a-kink are lower priority.
-
-### Curse — `content/curses/<id>.js`
-
-```js
-FS.curse("Clumsy", { removeCost: 15, stats: { grace: -10 }, text: "Grace -10." });
-```
-
-Reference it with `{ k: "curse", pool: ["Clumsy"] }` or an enemy's `lossCurse`. Optional fields (`compelLust`, `spread`, `dispel`, `brief`): [FORMATS.md](FORMATS.md) "Lasting effects and gear".
-
-The lint also prints **warnings** that never fail the build (unknown tags in conds or prose, and similar). Missing scenes, items, parts, enemies and NPCs stay hard errors.
+Templates and fields: [FORMATS.md](FORMATS.md) "Templates", "Lasting effects and gear", "Selling", "Kinks". Gear and curses: [ITEMS.md](ITEMS.md). An enemy file also holds its `win_<id>` / `lose_<id>` scenes; add `{ enemy: "<id>", w: 2 }` to a zone's `encounters.list`.
 
 ## Text tags, conds and effects (the usual ones)
 
@@ -232,11 +137,7 @@ The lint also prints **warnings** that never fail the build (unknown tags in con
 
 Player-body details must use a tag or an `[if]`; do not hardcode green skin, paws, a pussy, and so on. The compact list, the forced-form exception, and a paste-ready briefing for a drafting model are in [BODY_SYSTEM.md](BODY_SYSTEM.md) section 5.
 
-**On a choice, `cond`.** `hasCard` (a card id, or a list: any of them, in your deck) / `cardTag` (a core or sub-tag on any card in your deck). `coinGte`, `lustGte` / `lustLt`, `mentalGte`, `corrGte`, `libidoGte`, `statGte`. `tag` / `notTag` / `tagAny`, `part`, `item` / `notItem`, `wearing` / `notWearing`, `hasCurse`, `curse`, `hasKink`, `kink`, `flag` / `notFlag`, `named` / `notNamed`, `status`. Size and capacity: `size` / `sizeGte` / `biggerThanNpc`, `fits` / `fitsStretch` / `tooBig` (+ `npcFits` ...), hole `"vag" | "ass" | "mouth"`. Combine with `anyOf` or `allOf`. A skill check: `check: { stat: "charm", dc: 60 }` with `pass` and `fail` blocks.
-
-**Effects, `fx`.** `{ k: "coin", n: -2 }`, and the same shape for `lust`, `mental`, `hp`, `corr`, `libido`, `time`. `{ k: "stat", s: "charm", n: 5 }`. `{ k: "item", id: "grog_bottle" }` (use `n: -1` to spend one). `{ k: "flag", f: "..." }`. `{ k: "unlockNpc", id: "perryn_local" }`. `{ k: "learnName", npc }` (or `npc: "otter_deckhand"`) reveals that NPC's name. `{ k: "tf", form: "human" }`, `{ k: "tfPart", slot: "head", id: "human" }`. Random TF: `{ k: "randomTf", pool: "wild", count: 1 }` or `{ k: "tf", form: "random" }` (BODY_SYSTEM.md §19). `{ k: "trait", id: "stank" }`. `{ k: "status", id: "drunk" }`. Curses: `{ k: "curse", id: "Musk Aura" }` or `pool: [..]`; cond `blocked: "relieve"`. Body: `{ k: "grow", what: "girth" | "balls" | "belly" | "size" | "cock" | "bust" | "ass", n }`, `{ k: "stretch", n, hole }`, `{ k: "capacity", hole, n }`. Sizes, numbers, capacity: the "Size categories" section of [FORMATS.md](FORMATS.md), tags in [BODY_SYSTEM.md](BODY_SYSTEM.md) section 5. NPC / enemy `size` and `nums` (absolute inches) drive Compare.
-
-The rest of the tags, conds and effects are in [FORMATS.md](FORMATS.md).
+Conds, fx kinds and prose tags: [FORMATS.md](FORMATS.md) "Valid values". Body tags and the no-hardcoding rule: [BODY_SYSTEM.md](BODY_SYSTEM.md) section 5.
 
 ## Asking an assistant cheaply
 

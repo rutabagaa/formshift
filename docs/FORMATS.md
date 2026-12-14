@@ -1,4 +1,134 @@
-# Data formats: NPCs, sub-areas, dialogue, event cards (built; saves are version 44)
+# Data formats: NPCs, sub-areas, dialogue, event cards (built; saves are version 48)
+
+## For outside models (paste this whole file)
+
+**Project.** Formshift is a single-file browser game (HTML/JS): an explicit, kink-friendly furry transformation game in an occult-industrial world. Content is plain JavaScript files under `content/`; the engine is `src/`. You only write content.
+
+**Rules.**
+- One file per content id, and the file name is the id (lower case, underscores). Cards, templates, variants and grouped files may hold several entries. The file goes in the folder in the table below.
+- Plain JS object literals passed to the `FS.*` call for that type. Do not add engine code, and do not invent fields, cond keys, fx kinds or tags: use only what this file lists. If something needs a new field, say so instead of inventing it.
+- Reference ids must exist (items, scenes, enemies, NPCs, cards, forms). Name the ones you rely on.
+- Placeholder prose is fine: `(placeholder) ...` or `[placeholder: ...]`.
+
+**Prose style, essentials** (full rules: docs/STYLE.md).
+1. Second person, present tense. Plain and concrete; say what happens, in the order it happens.
+2. Three registers: plain mechanical game text (cards, buttons, checks); calm storybook narration for places and arrivals; loud, physical, raunchy furry fiction for sex, TF and kinks.
+3. Use contractions. No narrator winks, no explaining the joke, no twee phrasing, no LLM-isms ("somehow", "a testament to", "couldn't help but").
+4. No em or en dashes; use commas, full stops or a colon.
+5. For orgasm always write "cum" / "cums" / "cumming" / "cummed", never "come".
+6. Every detail of the player's body comes from a prose tag or sits inside `[if ...]...[/if]` (`[if cock]`, `[cockadj]`, `[if tailed]`...). Never hardcode "your green skin" or "your paws".
+7. Body sizes in prose are words (`[cockadj] [bustadj] [vdepth]`), not numbers. Choice labels name the thing, not the mechanic; prices stay.
+8. Long scenes split into pages: a scene with one "Continue" choice, chained by `next`.
+
+**Where the file goes.**
+
+| Folder | One file is | Call |
+|---|---|---|
+| `content/scenes/*.js` | shared scenes | `FS.scene` |
+| `content/events/<island>/<id>.js` (or `events/common/`, `events/shared/` for an `at` list) | one event | `FS.event` |
+| `content/sea_events/<id>.js` | one voyage event, `at: "sea"` | `FS.event` |
+| `content/enemies/<id>.js` | one enemy plus `win_<id>` / `lose_<id>` scenes | `FS.enemy`, `FS.scene` |
+| `content/bad_ends/<id>.js` | one bad end and its `more` pages | `FS.badEnd`, `FS.scene` |
+| `content/cards/<group>.js` | a group of cards | `FS.card` |
+| `content/items/<id>.js` | one item or gear | `FS.item` |
+| `content/curses/<id>.js` | one curse | `FS.curse` |
+| `content/parts/<species>.js` | one species: parts, genitals, form | `FS.part`, `FS.genitals`, `FS.species` |
+| `content/variants/<group>.js` | named bodies | `FS.variant` |
+| `content/goals/<id>.js` | one TF goal | `FS.goal` |
+| `content/npcs/<id>.js`, `content/dialogue/<npc>.js` | one NPC, its talks | `FS.npc`, `FS.dialogue` |
+| `content/kinks/<id>.js` | one kink | `FS.kink` |
+| `content/bounties/<file>.js` | contracts or a pool | `FS.bounty`, `FS.bountyPool` |
+| `content/zones/<island>.js` | an island's zones | `FS.zone` |
+
+**How it is validated** (in the project folder, with Node.js):
+- `node scripts/build.js`: lints, then writes `formshift_prototype.html`. OK looks like `built 13067 lines from 352 content files`. An error names the file, kind and id, and nothing is written.
+- `node scripts/lint_content.js`: OK is `content lint: ok`. Warnings (unknown tags and the like) never fail the build; missing scenes, items, parts, enemies or NPCs are errors.
+- `node scripts/lint_body.js`: hardcoded player-body words. The known baseline is 10 hits, all in `content/events/perryn/p_gloryhole.js`; a new file should add none.
+- `node scripts/lint_relieve.js`: OK is `0 hardcoded part word(s) in relief text`.
+
+## Templates (copy one, change ids and text)
+
+Each names a real file to compare against.
+
+**Scene** (`content/scenes/services.js`, `content/enemies/rat_mugger.js`):
+~~~js
+FS.scene("meet_x", { text: `(placeholder) ...`,
+  fx: [{ k: "flag", f: "met_x" }],                       // optional, runs after the text
+  choices: [
+    { text: "Pay 5 coin", cond: { coinGte: 5 }, why: "You need 5 coin.", fx: [{ k: "coin", n: -5 }], next: "meet_x_paid" },
+    { text: "Try it", check: { stat: "charm", dc: 60 }, pass: { text: "...", next: "meet_x_ok" }, fail: { text: "..." } },
+    { text: "Hidden unless you have a cock", cond: { hasCock: true }, ifUnmet: "hide" },
+    { text: "Leave" } ] });
+~~~
+Scene fields: `text`, `fx`, `choices`, `npc` (the NPC pronouns and tags refer to), `variants: [{ cond, text, choices, ... }]` (the first variant whose cond holds overrides those fields; `en_night_play`). A choice: `text`, `cond`, `ifUnmet` ("show" default: greyed with `why`; "hide"), `gates`, `why`, `fx`, `next` (a scene id, or a branch list `[{ cond, next }, fallback]`), `h` (hours), `check: { stat, dc }` with `pass` / `fail` ({ text, fx, next }), `roll: [{ id, w, cond, text, fx, next }]` (hidden weighted outcome), `once`, `xp`.
+
+**Event** (`content/events/perryn/meet_ned.js`):
+~~~js
+FS.event("p_x", { r: "local", at: "perryn", area: "port_town", time: ["evening", "night"], h: 1,
+  blurb: "One short line on the card.", title: "A Title",
+  text: `(placeholder) ...`,
+  choices: [ { text: "Look closer", next: "p_x_more" }, { text: "Walk past." } ] });
+~~~
+`r`: `local` (needs `at`), `common` (anywhere ashore), `fixed` (with `hours: { from, to }`, optional `days`), `timed`, `unique`. `at` is an island id, a list of island ids (then the file lives in `events/shared/`), `"sea"`, or `"sentence"`. `area` is one zone id. Other fields: `cond`, `fx`, `npc`, `meets`, `cooldown`, `once`, `lasts`, `w`, `weather`, `boost: [{ cond, mult }]`, `warn`, `sea: true`. An event is also a scene: its choices work as above.
+
+**Enemy with win / lose scenes** (`content/enemies/rat_mugger.js`):
+~~~js
+FS.enemy("x_foe", { name: "X Foe", species: "rat", archetype: "footpad", hp: 30, reason: "none",
+  body: { form: "rat", sex: "m", pro: "he", height: 150, coin: 10 },
+  tags: ["rat"], kinkTags: ["sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+  lust: { max: 30, resist: 0, likes: [], dislikes: [], note: "" },
+  desc: `(placeholder) ...`, mental: 20, weak: "lust", goal: "hp",
+  moves: ["Strike", "Flirt"] });
+FS.scene("win_x_foe", { text: `(placeholder) ...`, choices: [{ text: "Take the purse", fx: [{ k: "coin", n: 10 }] }, { text: "Walk away" }] });
+FS.scene("lose_x_foe", { text: `(placeholder) ...`, fx: [{ k: "coin", n: -8 }] });
+~~~
+`moves` is the kit (card ids). Optional: `deck` (a fixed 10-card list), `template` (another species' template), `variants` / `heightRange`, `lossCurseChance`, `lossChoice`, `unfleeable`. `reason`: `none`, `contagious`, `converter`. Then add `{ enemy: "x_foe", w: 2 }` to a zone's `encounters.list`.
+
+**Bad end** (`content/bad_ends/herd.js`):
+~~~js
+FS.badEnd("x_end", { title: "Title", more: "x_more1", text: `(placeholder) ...` });
+FS.scene("x_more1", { text: `(placeholder) ...`, choices: [{ text: "Continue", next: "x_more2" }] });
+FS.scene("x_more2", { text: `(placeholder) ...` });
+~~~
+`more` is an optional continuation scene shown from the end screen; `rescue` is an optional lead-in scene for the rescue. Trigger with fx `{ k: "badEnd", id: "x_end" }`.
+
+**Card** (`content/cards/base.js`): `FS.card("Gnaw", { core: "Physical", sp: "rat", fx: [{ k: "dmg", n: 8 }], text: "Deal 8 damage." });`
+
+**Item / gear** (`content/items/healing_ration.js`, `demon_earrings.js`): `FS.item("x", { name: "X", text: "...", use: [{ k: "hp", n: 10 }], value: 4 });` Gear adds `equip: { slot, wear, ... }`.
+
+**Curse** (`content/curses/rut.js`): `FS.curse("x_curse", { removeCost: 15, stats: { grace: -5 }, text: "..." });`
+
+**Variant** (`content/variants/npcs.js`): `FS.variant("x", { base: "fox", sex: "f", height: 165, build: "chubby", organs: { breasts: 4 } });`
+
+**Goal** (`content/goals/cowgirl.js`): `FS.goal("x", { template: "fox" });` Every form and variant is already a goal; write a goal only to add steps or a gender target.
+
+**NPC** (`content/npcs/perryn_local.js`): see (a) below. **Kink** (`content/kinks/musk.js`): `FS.kink("x", { name: "X", card: "Fantasize: X", text: "...", tags: ["big"], lines: { big: `...` } });` **Bounty** (`content/bounties/crown_contracts.js`): see "Bounty" below.
+
+## Valid values
+
+Generated from the code at the commit that added this section. To refresh: cond keys are `COND_KEYS` in `scripts/lint_content.js`; scene fx kinds are the `case` labels in `applyFx` (`src/scenes.js`); card fx kinds are the `case` labels in `src/combat.js`; sub-tags are `content/tags/*.js`; islands and zones are `content/islands/` and `content/zones/`.
+
+**Cond keys** (a cond is one object; all keys must hold): `hasCard cardTag tag notTag tagAny part notPart color notColor build variant measure fem gender presents mainSpecies spGte hasCock hasPussy hasBalls cockType notCockType pussyType notPussyType plan planFlag size sizeGte sizeLte heightGteIn heightLtIn gaped wearing notWearing blocked notBlocked fits fitsStretch tooBig npcFits npcFitsStretch npcTooBig insert fit fitVag fitAss mutCard canSwap corrGte corrLt willGte willLt lustGte lustLt libidoGte coinGte debtGte debtLt statGte enemyLustGte item notItem hasCurse curse notCurse hasKink kink orient notOrient pregnant eggs bred inHeat flag notFlag tod notTod dayGte weather notWeather found rumour status notStatus named notNamed misnamed npcKnowsName npcUnlocked npcLost npc npcTag stage lustStage affectionGte affectionLt npcLustGte npcLustLt npcFlag notNpcFlag seen notSeen npcWants npcAway npcHere prefers prej notPrej incomeActive notIncome tamFundGte tamFundLt tamFundAfford bounty bountyOutcome bountyGte bountyLt wanted notWanted bountyAfford repGte hunterPay remote waters aboard sentenced stocksPrisoner stocksOpen shipReported thief extraChoices understands anyOf allOf not`.
+Examples: `{ tag: "cock" }`, `{ notFlag: ["a", "b"] }`, `{ anyOf: [{ flag: "a" }, { coinGte: 5 }] }`, `{ statGte: { might: 40 } }`, `{ measure: { bust: { gte: 4 } } }`.
+
+**Scene / event fx kinds** (`{ k: "..." }`): `coin item flag unflag rollFlag flagPart xp stat cap hp healFull lust mental libido corr time status curse uncurse uncurseAll kink unkink trait untrait tf tfPart cowgirl pressure randomTf grow organ color stretch capacity setGenitals plan pro rename copyBody combat learn applyKit deckRoll deckFrom cleanse cleanseCard affection lust(npc) npcFlag npcPro npcAway talk learnName correctName unlockNpc discover unlock moveTo board rumour income incomeStop tamFund debt bounty bountyAccept bountyComplete bountyAbandon bountyCur bountyFight payBounty clearBounty badEnd roll swap swapBack pregnant nights nightsRoll record`, plus engine scene fx for hunts, sentences, stocks, prison and hunters (`hunter sentence prison stocksSwap stocksReport stocksDecline escapeSentence shipReport sell sellAt recruit loseNpc bred climax dispelHex hexGenitals gearSkill stripClothes returnInches sizeThief poster`). Card-only kinds such as `dmg` do not work in scenes.
+
+**Card fx kinds:** on the target `dmg` (`pierce`), `lust foeLust mental skip weaken expose drain stuck tf tfPart cowgirl grow organ randomTf`; on yourself `color block heal selfLust selfMental selfDmg selfStat buff unstick draw pressure corr`. Any may add `chance`, `if`, `vs`, `scale`.
+
+**Core card tags** (required, one): Physical, Magical, Item, Trick, Strategy, Status.
+**Registry sub-tags** (`tags`): Stuck, Overwrite, Lust, Defence, Mental, Hex, Ranged, Potion, Hypnosis, Transformation, Unwanted, Gear, Takeover, Kink, Pierce, Telegraph, Cooldown, Clear, Exhaust, Unplayable, Human, Demon, Rat, Stag, Corvid, Goblin, Fennec, Gnoll, Otter, Pig, Seal, Eel, Walrus, Cow, Musk, Bimbo, Milk, Conditioning, Curse, Brand, Lock, Herd, Instinct. Other free labels are allowed but do nothing.
+
+**kinkTags** in use on enemies: big, musky, huge, feet, swallowable, sweaty, proud, wet, watched, hungry, uniform, salty, rutting, mocking, footpaws, fertile, fat, uddered, suggestible, showy, pure, milky, magic, hypnotic, corrupting, breeder, tentacles, tail. A kink's `tags` must overlap the foe's `kinkTags`.
+
+**Islands and zones** (`at` / `area`):
+- perryn: port_town (absorbs southern_docks, market_street, fishery), underdock, beach, cave, old_cistern, smugglers_steps
+- tsuzumi: courtyard, back_kitchen, fox_steps, swamp, gilded_halls, executive_suites
+- stangus: angus_town, hollis_farm, pastures, meadows, bliss, standing_stone
+- scalefall: cinder_cave, black_beach, ash_barrens, jagged_peaks, labyrinth
+- jungle: fig_hollow, ixhela, sun_temple, lowlands, jungle_hills, tokko_mas, crater
+- desert: zahar, port_keene, oasis, pyramid, djinn_bazaar; glacea: research_camp, prison; erdwyl: keenport; kirr_vashah: kirr_gate; pencreak: pencreak_docks; cavalier_wreck: wreck_deck, wreck_hold
+- sea: inner_waters, outer_reaches, distant_tides (`at: "sea"`)
+
 
 These three formats are built and linted. The pilot is `content/npcs/otter_deckhand.js` plus `content/dialogue/otter_deckhand.js`, on Port Perryn (`content/areas/perryn.js`). Everything Writer asked for is in as a default. Every default is one line in `src/constants.js` or a field you can leave out. Prose stays `[placeholder: ...]` with round brackets inside, and no em dashes.
 
@@ -207,7 +337,7 @@ Any effect may add `chance`, `if` (a cond on the caster) or `vs` (on the target:
 - Pierce, Telegraph, Cooldown, Clear, Exhaust, Unwanted, Item, Kink and Takeover come from the matching field.
 
 A few tag fields change numbers:
-- `boosts` + `stat`: +1 per `STAT_CARD_DIV` (4) points of the stat on that effect kind. Physical uses Might, Lust uses Charm, Mental uses Wit, Defence uses Grace. Hex uses Will instead, and Potion uses no stat (`overrides`).
+- `boosts` + `stat`: +1 per `STAT_CARD_DIV` (20) points of the stat on that effect kind. Physical uses Might, Lust uses Charm, Mental uses Wit, Defence uses Grace. Hex uses Will instead, and Potion uses no stat (`overrides`).
 - `resist`: the target's stat takes 1 off per `STAT_CARD_DIV` (20). Hex and Mental use Will. `mods.mentalResist` takes more off Mental.
 - `plusNoBlock`: the Potion splash. `plusWillBelow`: Hypnosis.
 - `scaleSp` / `per` / `cap`: Cow.
@@ -240,7 +370,7 @@ Mark any prose or UI text with `{{Name}}`, or `{{Name|shown words}}`. It renders
 
 ## Pace and copy
 
-**Pace.** One TF application (an item, a service, a foe card, a loss scene, a cowgirl step, an imp's deal) changes **1-3 elements**: a body area (one part, the sex, the build) or one size step (a cup, an inch, a height step). Never a batch. The engine holds `tf` and `cowgirl` to `TF_STEP_MAX` (3) per application, and the lint warns on any `tf` / `cowgirl` / `grow` with `n` above 2. A cowgirl step is one element: the steps take turns (body area, then breasts, then ass, then height; tracked on `body.cowStep`). Deck changes follow the body, so they come slowly too. A body swap is the one exception: it exchanges whole bodies.
+**Pace.** Content writes a TF as small steps: most content uses `{ k: "tf", form, n: 1 }`. Each TF use has a part slot (its `n` is the base, at most `TF_STEP_MAX` 3) and a separate size slot (`TF_SIZE_BASE` 3), and each slot's count can explode (see section "Goals" in BODY_SYSTEM.md). The lint warns on any `tf` / `cowgirl` / `grow` with `n` above 2. One-shot full TFs (Beppo's idol) use a batch of `tfPart`. A body swap exchanges whole bodies.
 
 **Copy.** The game is learned by playing. Choice and service text names the thing, not the mechanic: "Ask to be cleansed", "A warming tonic (10 coin)", not "+10 Libido". Prices stay; stat thresholds, TF amounts and loot amounts do not. Small faded explainer lines are Debug view only (`dbgNote` in src/ui.js). Card tooltips are the exception: cards are a card game, and their rules text is exact.
 
@@ -475,3 +605,17 @@ NPC fields: `look`, `smell` (prose; `[if]` tags work for both sides), `compare` 
 ## Selling
 
 Engine `src/trade.js`. Item fields: `value` (coin; `0` or `noSell: true` = unsellable), `rarity` (`common` / `uncommon` / `rare` / `unique`, used when there is no value or shop price; gear counts one step up), `kind` (a vendor filter word; default `gear` / `use` / `loot`). With no `value`, the lowest shop price found on any choice (coin fx + item fx) is used. A vendor is any scene with `sell: { mult?, kinds?, ids?, cond? }`: it gets a "Sell something" choice that opens `svc_sell` (one line per item it buys). Price: value x 0.5 x `mult`, at least 1. Vendors now: the outfitter (gear, x0.8), the pawn counter `svc_pawn` (anything, off the outfitter), the Tsuzumi curio stall (x0.9).
+
+## Variants, species forms and TF goals
+
+**Species** (one file `content/parts/<species>.js`, copy `content/parts/otter.js`): each part is `FS.part(<slot>, <id>, { name, noun, species, tags, desc, tf, cards })`; slots: head, covering, arms, lowerBody, tail, wings, horns, torso. Genitals: `FS.genitals(sp, { m, f, cards })`. The form: `FS.species(sp, { label, form: { name, species, height, build, parts: { head, covering, arms, lowerBody, tail, wings }, desc } })`. Part flags and voices: docs/BODY_SYSTEM.md section 15.
+
+
+- **Species form:** `FS.species(sp, { form: { name, species, height, build, parts, ... } })` in `content/parts/<species>.js`. Optional form fields: `organs`, `gender`, `frame`, `bustF`, `partOdds: { <slot>: [{ id, w }] }`, `noTf`.
+- **Variant:** `FS.variant(id, { base, ... })` in `content/variants/`. `base` is a form or another variant. Fields: `parts`, `height`, `build`, `sex`, `size`, `frame` (hips, ass, belly, stretch), `organs` (e.g. `breasts: 5`, `cock: { len, girth }`), `colors`, `traits`, `bodyStats`, `race`, `pro`, `libido`, `label`.
+- **Goal:** `FS.goal(id, { template, steps, gender, pickFrom, limit, failsafe, onComplete, overdose })` in `content/goals/`. Every form and variant is also a goal with no file. Full step format: docs/BODY_SYSTEM.md section 8.
+- **What a goal form targets:** parts, organ types, colours (variants), and a separate **size slot**: height; weight and tone (from build and frame); hips and ass (from frame, else 5 / 5); **organ sizes**: cock length, girth, balls, pussy depth (the variant's values, else the species endowment), and breasts (the variant's, else the female bust default, or flat for a male body). A goal's own `grow` step with `to` replaces the generated target for that measure.
+
+## Kinks
+
+`FS.kink(id, { name, card, text, tags, lines, orient })` in `content/kinks/<id>.js`. `tags` are enemy `kinkTags`; `lines` has one line per tag. The kink's card appears against a foe whose `kinkTags` include one of them. Grant with `{ k: "kink", id }`, remove with `{ k: "unkink", id }`. Conds `hasKink`, `kink`.

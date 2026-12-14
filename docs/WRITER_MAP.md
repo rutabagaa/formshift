@@ -6,10 +6,10 @@ Folded from the old body brief: balls are always mentioned, wrapped `[if balls].
 
 ## Reference docs (one line each)
 
-- **[CHEATSHEET.md](CHEATSHEET.md)** — how to add content; templates; tag / cond / fx list.
+- **[CHEATSHEET.md](CHEATSHEET.md)** — the entry point: where files live, build, how to ask.
 - **[BODY_SYSTEM.md](BODY_SYSTEM.md)** — the body model, organs, tags, the no-hardcoding rule and paste-ready briefing (section 5), goals, femininity, swell, part flags and voices (section 15), body plans (section 17).
 - **[COMBAT.md](COMBAT.md)** — decks, pools, fight-only grants; stuck cards, lean, next-hand overwrite (built, placeholder cards).
-- **[FORMATS.md](FORMATS.md)** — field-by-field formats (NPCs, areas/zones, dialogue, events, cards, places, fit and prejudice).
+- **[FORMATS.md](FORMATS.md)** — the paste-ready brief for outside models (top block), templates for every content type, valid conds / fx / tags / ids, and field-by-field formats.
 - **[WORLD.md](WORLD.md)** — island / zone skeleton, range tiers, what the player can influence. Await Brandy before writing zone prose.
 - **[STYLE.md](STYLE.md)** — prose rules; banned list is `docs/banned_phrases.txt`.
 - **[DESIGN.md](DESIGN.md)** — design north star (tone, TF, collection log, later Dedications).

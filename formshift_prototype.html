@@ -950,7 +950,7 @@ const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with so
 // Token XP for firsts (exploration, investigation, being nosy), each paid once per key for the whole run via gainXpOnce. Small on purpose.
 const XP_FIRST = { talk: 5, area: 3, landmark: 5, found: 5, rumour: 3, island: 8, destination: 5 };
 const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
-// Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Placeholder: nothing reads it yet.
+// Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Read by the Crown pardon cond repGte.
 const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Company" };
 // BOUNTY (per faction, rep's dark twin): coin on the head of a BODY (c.bounty[faction]; the poster's form in c.wantedAs[faction]), so it goes with the body in a swap.
 // You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
@@ -1161,7 +1161,7 @@ const TF_SIZE_BASE = 3;
 const TF_ORGAN_STEP = { cock: [0.5, 1.5], girth: [0.1, 0.3], balls: [0.15, 0.4], pussy: [0.5, 1.5], bust: [2, 4] };   // organ size steps: cock length / pussy depth (in), girth, balls, breast cups
 const TF_ORGAN_FAR = 0.5;   // an organ size step moves at least this share of the remaining distance   // size changes the size slot starts with
 const TF_SIZE_FAR = { height: 0.4, weight: 0.4, tone: 0.4, hips: 0.5, ass: 0.5 };   // a size step moves at least this share of the remaining distance (bigger jumps when far)
-const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2
+const TF_STEP_MAX = 3;   // PACE: the most base part changes one TF use starts with (the part slot); exploding rolls can add more, and size changes have their own slot (src/goals.js)
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.
 const TF_CURSES = [
