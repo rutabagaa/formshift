@@ -1148,6 +1148,7 @@ const MAX_CURSES = 8;             // persistent curses carried at once (the St. 
 const HEIGHT_STEP = 8, HEIGHT_MIN = 60;   // no top: past giant only the words change
 const GOAL_CHANCE = 0.5;   // a goal step's chance in item mode when it sets none (src/goals.js)
 const GOAL_FAILSAFE = { fx: [{ k: "hp", n: 5 }, { k: "lust", n: 3 }] };   // an item goal that changed nothing (CoC: a small heal and some lust); a goal may set its own or false
+const TF_DRIFT_HEIGHT = 4, TF_DRIFT_FRAME = 3;   // each TF change also drifts base height (cm) and frame weight / tone (points) this far toward the target form / variant (never past it). Placeholder pace: brandy to tune
 const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.
@@ -8267,6 +8268,23 @@ function runGoalHook(c, H) {
   if (H.scene) runScene(H.scene);
   return true;
 }
+// ---- size drift: a species / variant form sets a target height and build, but template steps never moved them (only variant frame steps, late in the list).
+// So every TF change also drifts base height and frame weight / tone a little toward the target (TF_DRIFT_* in constants.js). A goal's own grow step for that
+// value (cowgirl height 240) sets the target instead. Drift is quiet: no extra log lines.
+function tfTargets(id) {
+  const G = GOALS[id], tid = (G && G.template) || id; let spec = null;
+  if (VARIANTS[tid]) spec = resolveSpec({ variant: tid }); else if (FORMS[tid]) spec = FORMS[tid];
+  if (!spec) return null;
+  const fr = Object.assign({}, spec.build && BUILD_PRESETS[spec.build] || {}, spec.frame || {}), t = { height: spec.height, weight: fr.weight, tone: fr.tone };
+  ((G && G.steps) || []).forEach(st => { if (st.grow && st.grow.to != null && st.grow.what in t) t[st.grow.what] = st.grow.to; });
+  return t;
+}
+function tfDrift(c, id) {
+  const t = tfTargets(id); if (!t) return;
+  const mv = (v, to, d) => to == null || v == null ? v : v < to ? Math.min(to, v + d) : Math.max(to, v - d);
+  if (t.height != null) c.height = Math.max(HEIGHT_MIN, mv(c.height, t.height, TF_DRIFT_HEIGHT));
+  if (c.body) { c.body.weight = mv(c.body.weight, t.weight, TF_DRIFT_FRAME); c.body.tone = mv(c.body.tone, t.tone, TF_DRIFT_FRAME); }
+}
 // runGoal(c, id, { mode: "item" | "pick", n, bonus, quiet }) -> the ids of the steps that changed something
 function runGoal(c, id, opts) {
   opts = opts || {}; const G = goalOf(id); if (!G) return [];
@@ -8276,14 +8294,20 @@ function runGoal(c, id, opts) {
     const dt = c.deck && templateFor(G.sp), deckStep = () => !!dt && deckStepToward(c, dt);   // TF deck steps (src/tfrandom.js)
     for (let k = 0; k < Math.min(opts.n || 1, TF_STEP_MAX); k++) {
       const open = G.steps.filter(st => !st.free && stepOpen(c, st));
-      if (!open.length) { if (speciesNudge(c, G.sp)) { changed.push("nudge"); continue; } break; }   // the body is done: a small stat nudge, not a deck change
-      if (dt && rand() < TF_DECK_SHARE && deckStep()) { changed.push("deck"); continue; }
-      const st = open[randInt(Math.min(G.pickFrom || 3, open.length))]; if (applyStep(c, st, quiet)) changed.push(st.id || st._key); else break;
+      if (!open.length) {   // the body is done: keep drifting size / weight toward the target while they differ, then a small stat nudge
+        const b4 = JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]); tfDrift(c, G.id);
+        if (JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]) !== b4) { changed.push("drift"); continue; }
+        if (speciesNudge(c, G.sp)) { changed.push("nudge"); continue; } break; }   // the body is done: a small stat nudge, not a deck change
+      if (dt && rand() < TF_DECK_SHARE && deckStep()) { changed.push("deck"); tfDrift(c, G.id); continue; }
+      const st = open[randInt(Math.min(G.pickFrom || 3, open.length))]; if (applyStep(c, st, quiet)) { changed.push(st.id || st._key); tfDrift(c, G.id); } else break;
     }
   } else {
     const limit = Math.min(TF_STEP_MAX, 1 + (G.limit || [2]).filter(x => randInt(x) === 0).length + (opts.bonus || 0));
     for (const st of G.steps) { if (changed.length >= limit) break; if (st.free || !stepOpen(c, st)) continue;
-      if (rand() < (st.chance == null ? GOAL_CHANCE : st.chance) && applyStep(c, st, quiet)) changed.push(st.id || st._key); }
+      if (rand() < (st.chance == null ? GOAL_CHANCE : st.chance) && applyStep(c, st, quiet)) { changed.push(st.id || st._key); tfDrift(c, G.id); } }
+    if (!changed.length && !G.steps.some(st => !st.free && stepOpen(c, st))) {   // item mode, body done: a use still drifts size / weight toward the target while they differ
+      const b4 = JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]); tfDrift(c, G.id);
+      if (JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]) !== b4) changed.push("drift"); }
     if (!changed.length && G.failsafe !== false) runGoalHook(c, G.failsafe || GOAL_FAILSAFE);
   }
   G.steps.forEach(st => { if (st.free && stepOpen(c, st)) applyStep(c, st, quiet); });
@@ -12772,6 +12796,7 @@ function debugAmbush(enemy, variant) {
 function devForm(id) {
   id = devFind(FORMS, id, "form", F => F.name); const p = state.player, f = FORMS[id];
   Object.keys(f.parts).forEach(s => setPart(p, s, f.parts[s])); setPart(p, "torso", f.build);
+  if (f.height) { p.height = f.height; delete p.sizeCat; }   // the one-click form also takes the form's height (it used to keep yours)
   cocksOf(p).forEach((k, i) => setCockType(p, i, cockTypeFor(f.species), true)); if (pussyOf(p)) setPussyType(p, pussyTypeFor(f.species), true); log(`*(dev) Body set to ${f.name}.*`);
 }
 function devPart(slot, id) {

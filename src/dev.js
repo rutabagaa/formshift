@@ -53,6 +53,7 @@ function debugAmbush(enemy, variant) {
 function devForm(id) {
   id = devFind(FORMS, id, "form", F => F.name); const p = state.player, f = FORMS[id];
   Object.keys(f.parts).forEach(s => setPart(p, s, f.parts[s])); setPart(p, "torso", f.build);
+  if (f.height) { p.height = f.height; delete p.sizeCat; }   // the one-click form also takes the form's height (it used to keep yours)
   cocksOf(p).forEach((k, i) => setCockType(p, i, cockTypeFor(f.species), true)); if (pussyOf(p)) setPussyType(p, pussyTypeFor(f.species), true); log(`*(dev) Body set to ${f.name}.*`);
 }
 function devPart(slot, id) {

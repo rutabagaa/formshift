@@ -282,6 +282,7 @@ const MAX_CURSES = 8;             // persistent curses carried at once (the St. 
 const HEIGHT_STEP = 8, HEIGHT_MIN = 60;   // no top: past giant only the words change
 const GOAL_CHANCE = 0.5;   // a goal step's chance in item mode when it sets none (src/goals.js)
 const GOAL_FAILSAFE = { fx: [{ k: "hp", n: 5 }, { k: "lust", n: 3 }] };   // an item goal that changed nothing (CoC: a small heal and some lust); a goal may set its own or false
+const TF_DRIFT_HEIGHT = 4, TF_DRIFT_FRAME = 3;   // each TF change also drifts base height (cm) and frame weight / tone (points) this far toward the target form / variant (never past it). Placeholder pace: brandy to tune
 const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.

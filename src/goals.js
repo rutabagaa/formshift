@@ -114,6 +114,23 @@ function runGoalHook(c, H) {
   if (H.scene) runScene(H.scene);
   return true;
 }
+// ---- size drift: a species / variant form sets a target height and build, but template steps never moved them (only variant frame steps, late in the list).
+// So every TF change also drifts base height and frame weight / tone a little toward the target (TF_DRIFT_* in constants.js). A goal's own grow step for that
+// value (cowgirl height 240) sets the target instead. Drift is quiet: no extra log lines.
+function tfTargets(id) {
+  const G = GOALS[id], tid = (G && G.template) || id; let spec = null;
+  if (VARIANTS[tid]) spec = resolveSpec({ variant: tid }); else if (FORMS[tid]) spec = FORMS[tid];
+  if (!spec) return null;
+  const fr = Object.assign({}, spec.build && BUILD_PRESETS[spec.build] || {}, spec.frame || {}), t = { height: spec.height, weight: fr.weight, tone: fr.tone };
+  ((G && G.steps) || []).forEach(st => { if (st.grow && st.grow.to != null && st.grow.what in t) t[st.grow.what] = st.grow.to; });
+  return t;
+}
+function tfDrift(c, id) {
+  const t = tfTargets(id); if (!t) return;
+  const mv = (v, to, d) => to == null || v == null ? v : v < to ? Math.min(to, v + d) : Math.max(to, v - d);
+  if (t.height != null) c.height = Math.max(HEIGHT_MIN, mv(c.height, t.height, TF_DRIFT_HEIGHT));
+  if (c.body) { c.body.weight = mv(c.body.weight, t.weight, TF_DRIFT_FRAME); c.body.tone = mv(c.body.tone, t.tone, TF_DRIFT_FRAME); }
+}
 // runGoal(c, id, { mode: "item" | "pick", n, bonus, quiet }) -> the ids of the steps that changed something
 function runGoal(c, id, opts) {
   opts = opts || {}; const G = goalOf(id); if (!G) return [];
@@ -123,14 +140,20 @@ function runGoal(c, id, opts) {
     const dt = c.deck && templateFor(G.sp), deckStep = () => !!dt && deckStepToward(c, dt);   // TF deck steps (src/tfrandom.js)
     for (let k = 0; k < Math.min(opts.n || 1, TF_STEP_MAX); k++) {
       const open = G.steps.filter(st => !st.free && stepOpen(c, st));
-      if (!open.length) { if (speciesNudge(c, G.sp)) { changed.push("nudge"); continue; } break; }   // the body is done: a small stat nudge, not a deck change
-      if (dt && rand() < TF_DECK_SHARE && deckStep()) { changed.push("deck"); continue; }
-      const st = open[randInt(Math.min(G.pickFrom || 3, open.length))]; if (applyStep(c, st, quiet)) changed.push(st.id || st._key); else break;
+      if (!open.length) {   // the body is done: keep drifting size / weight toward the target while they differ, then a small stat nudge
+        const b4 = JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]); tfDrift(c, G.id);
+        if (JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]) !== b4) { changed.push("drift"); continue; }
+        if (speciesNudge(c, G.sp)) { changed.push("nudge"); continue; } break; }   // the body is done: a small stat nudge, not a deck change
+      if (dt && rand() < TF_DECK_SHARE && deckStep()) { changed.push("deck"); tfDrift(c, G.id); continue; }
+      const st = open[randInt(Math.min(G.pickFrom || 3, open.length))]; if (applyStep(c, st, quiet)) { changed.push(st.id || st._key); tfDrift(c, G.id); } else break;
     }
   } else {
     const limit = Math.min(TF_STEP_MAX, 1 + (G.limit || [2]).filter(x => randInt(x) === 0).length + (opts.bonus || 0));
     for (const st of G.steps) { if (changed.length >= limit) break; if (st.free || !stepOpen(c, st)) continue;
-      if (rand() < (st.chance == null ? GOAL_CHANCE : st.chance) && applyStep(c, st, quiet)) changed.push(st.id || st._key); }
+      if (rand() < (st.chance == null ? GOAL_CHANCE : st.chance) && applyStep(c, st, quiet)) { changed.push(st.id || st._key); tfDrift(c, G.id); } }
+    if (!changed.length && !G.steps.some(st => !st.free && stepOpen(c, st))) {   // item mode, body done: a use still drifts size / weight toward the target while they differ
+      const b4 = JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]); tfDrift(c, G.id);
+      if (JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]) !== b4) changed.push("drift"); }
     if (!changed.length && G.failsafe !== false) runGoalHook(c, G.failsafe || GOAL_FAILSAFE);
   }
   G.steps.forEach(st => { if (st.free && stepOpen(c, st)) applyStep(c, st, quiet); });
