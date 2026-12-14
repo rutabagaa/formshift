@@ -9,11 +9,11 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", h
     // Bodies: content/variants/foes.js (imp = a demon variant; imp_hooved / imp_smooth build on it). Small wings only on Smooth (owner call).
     variants: [
       { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a short cock and a big pair of balls, no wings]`,
-        variant: "imp_hooved", kinkTags: ["corrupting", "musky"] },
+        variant: "imp_hooved", kinkTags: ["musky"] },
       { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, small wings, and a puny cock and balls]`,
         variant: "imp_smooth", kinkTags: ["feet"] }
     ],
-    tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
+    tags: ["demon", "supernatural"], kinkTags: ["corrupting", "swallowable"], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
     lust: { max: 50, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
     desc: `[placeholder: describe the imp. A small horned devil, 2 to 3 feet tall, holding out a pen and a very long contract]`,
     mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print", "Drain Will"],

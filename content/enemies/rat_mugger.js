@@ -4,7 +4,7 @@ FS.card("Rat Dirty Grin", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", 
 FS.card("Rat Lunge", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 14 }], text: "Deal 14 damage. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("rat_mugger", { name: "Rat Mugger", species: "rat", archetype: "nervous footpad", hp: 30, reason: "none",
     body: { form: "rat", sex: "m", pro: "he", height: 150, coin: 14 },
-    tags: ["rat"], kinkTags: ["sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["rat"], kinkTags: ["swallowable", "suggestible", "sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 30, resist: 0, likes: ["small"], dislikes: [], note: "Likes them small. Quick to lose his head over a kind word." },
     desc: `A wiry, twitchy rat-man in a patched brown coat, with a big pair of ears, a nervous pink nose, and a thin knife he holds very carefully, as though he were afraid of dropping it. He talks fast, and he apologises as he goes, and his tail lashes the shingle behind him in quick little arcs.`,
     mental: 20, weak: "lust", goal: "hp", moves: ["Rat Cosh Swing", "Rat Dirty Grin", "Rat Lunge"] });

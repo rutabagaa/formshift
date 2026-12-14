@@ -1,6 +1,6 @@
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("hypnosis", { name: "Hypnosis", card: "Fantasize: Hypnosis", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Hypnosis: receiving side. Foes opt in via kinkTags.
+FS.kink("hypnosis", { name: "Hypnosis", card: "Fantasize: Hypnosis", text: "Being entranced and talked under gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["hypnotic"],
     lines: {
-      hypnotic: `[placeholder] You picture the [race]...`
+      hypnotic: `You look into the [race]'s eyes and picture letting go, sinking under and doing whatever [he] says.`
     } });

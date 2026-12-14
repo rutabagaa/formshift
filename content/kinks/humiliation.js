@@ -1,6 +1,6 @@
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("humiliation", { name: "Humiliation", card: "Fantasize: Humiliation", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Humiliation: receiving side. Foes opt in via kinkTags.
+FS.kink("humiliation", { name: "Humiliation", card: "Fantasize: Humiliation", text: "Being mocked and laughed at gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["mocking"],
     lines: {
-      mocking: `[placeholder] You picture the [race]...`
+      mocking: `You picture the [race] laughing at you, loud and mean, with everyone watching, and your face burns.`
     } });

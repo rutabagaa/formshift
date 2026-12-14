@@ -4,7 +4,7 @@ FS.card("Roar", { core: "Trick", replaces: "Flirt", fx: [{ k: "block", n: 6 }, {
 FS.card("Brace", { core: "Physical", replaces: "Guard", fx: [{ k: "block", n: 12 }], text: "Gain 12 block." });
 FS.enemy("orc", { template: "human", name: "Orc Brute", species: "human", archetype: "sweaty bruiser", hp: 40, reason: "none",
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 205, build: "stocky", organs: { cock: { len: 9 } }, coin: 10 },
-    tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["orc", "muscle", "big"], kinkTags: ["suggestible", "proud", "sweaty", "big", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0.15, likes: ["small"], dislikes: ["monstrous"], note: "Big, sweaty and plain. Hits hard, thinks slowly." },
     desc: `An orc brute the size of a doorway, all slab muscle and old scars, with chipped tusks, a shaved head, and a dockhand's shirt so soaked with sweat it's gone see-through. He cracks his knuckles at you one at a time, and grins.`,
     mental: 22, weak: "lust", goal: "hp", moves: ["Heavy Swing", "Haymaker", "Roar", "Brace"] });

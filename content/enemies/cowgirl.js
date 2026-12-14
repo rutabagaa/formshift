@@ -8,7 +8,7 @@ FS.card("Herd Lullaby", { core: "Trick", tags: ["Cow", "Conditioning"], replaces
 FS.card("Big Hug", { core: "Physical", tags: ["Cow"], replaces: "Guard", tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }], text: "Deal 10 damage. Apply 12 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("cowgirl", { name: "Cowgirl", species: "bull", archetype: "doting milkmaid", hp: 44, reason: "converter", heightRange: [198, 214],
     body: { form: "bull", sex: "f", pro: "she", height: 200, build: "soft", frame: { ass: 9, hips: 9 }, organs: { breasts: 16 }, coin: 6 },
-    tags: ["bull", "cow", "big"], kinkTags: ["milky", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["bull", "cow", "big"], kinkTags: ["uddered", "fertile", "milky", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 55, resist: 0, likes: ["small", "tiny"], dislikes: [], note: "[placeholder] Wants to mother you, then milk you." },
     desc: `[placeholder: a cowgirl of {{Hollis Farm}} towers over you, seven feet and then some, with an udder-heavy chest straining a gingham dress. She looks you up and down and tuts. "Oh, you poor scrawny thing. Let's get some milk in you."]`,
     mental: 30, weak: "lust", goal: "lust", moves: ["Udder Smother", "Hip Check", "Fresh Milk", "Herd Lullaby", "Big Hug", "Udder Sway"] });

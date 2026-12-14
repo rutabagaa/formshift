@@ -6,7 +6,7 @@ FS.card("Sand Toss", { core: "Trick", replaces: "Guard", fx: [{ k: "dmg", n: 4 }
 FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", hp: 36, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
    
     body: { form: "fennec", sex: "f", pro: "she", coin: 18 },
-    tags: ["fennec", "pirate", "furred"], kinkTags: ["hypnotic", "footpaws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["fennec", "pirate", "furred"], kinkTags: ["swallowable", "hypnotic", "footpaws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "Small, quick and flirty, and too clever by half." },
     desc: `A fennec pirate, small and quick and sand-coloured, with ears very nearly as big as the rest of her head and a battered tricorn perched between them. She goes barefoot, and her little paws are never still on the boards; a brass charm twirls on a chain round one finger, and her eyes follow you everywhere.`,
     mental: 34, weak: "lust", goal: "mental", moves: ["Hypnotise", "Whisper", "Pocket Watch", "Fox Stare", "Dust Charm", "Sand Toss"] });

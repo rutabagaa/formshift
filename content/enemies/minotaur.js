@@ -5,7 +5,7 @@ FS.card("Rut Musk", { core: "Trick", tags: ["Cow", "Musk"], replaces: "Guard", c
 FS.card("Pin Down", { core: "Physical", tags: ["Cow"], replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
 FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", hp: 44, reason: "contagious",
     body: { form: "bull", sex: "m", pro: "he", height: 204, organs: { cock: { len: 15 } }, coin: 8 },
-    tags: ["bull", "horned", "big"], kinkTags: ["breeder", "rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
+    tags: ["bull", "horned", "big"], kinkTags: ["watched", "breeder", "rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
     lust: { max: 50, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
     desc: `The minotaur is huge before you count the horns: a wall of brown hide and muscle with a brass ring through his nose. He wears a leather belt with a purse on it and nothing else. His enormous cock hangs half-hard between his thighs, dark and wet at the tip, over a pair of balls as big as your fists. You smell him before you see him. Hot musk, sweat and hay, carried on the wind across the whole field. He snorts, scrapes the dirt with a hoof, and lowers his horns.`,
     mental: 30, weak: "lust", goal: "hp", moves: ["Gore", "Bull Rush", "Snort", "Rut Musk", "Pin Down", "Horn Sweep"] });

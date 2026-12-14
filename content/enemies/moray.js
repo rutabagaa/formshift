@@ -5,7 +5,7 @@ FS.card("Shock", { core: "Trick", replaces: "Flirt", fx: [{ k: "dmg", n: 5 }, { 
 FS.enemy("moray", { name: "Moray", species: "eel", archetype: "coiling lurker", hp: 34, reason: "converter", 
     
     body: { form: "eel", sex: "f", pro: "she", height: 190, size: "large", frame: { stretchV: 1.2, stretchA: 0.04, stretchM: -0.72 }, coin: 14 },
-    tags: ["eel", "aquatic", "tailed"], kinkTags: ["wet", "tail", "tentacles"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "eel", n: 1 },
+    tags: ["eel", "aquatic", "tailed"], kinkTags: ["hungry", "wet", "tail", "tentacles"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "eel", n: 1 },
     lust: { max: 38, resist: 0, likes: ["tailed", "slick"], dislikes: [], note: "[placeholder] Patient, slick, and quick when it matters." },
     desc: `[placeholder: a long, dark eel-woman rising out of the water beside the hull, her lower half still coiled below the surface, her pale eyes fixed on [if tailed]your tail[else]your legs[/if].]`,
     mental: 22, weak: "lust", goal: "lust", moves: ["Needle Bite", "Constrict", "Shock"] });

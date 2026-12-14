@@ -9,7 +9,7 @@ FS.card("Take a Little More", { core: "Physical", tele: true, cd: 3, fx: [{ k: "
 FS.enemy("size_thief", { template: "human", name: "Buff orc", species: "human", archetype: "greedy heavy", hp: 46, reason: "contagious", 
     
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 230, build: "stocky", size: "huge", frame: { stretchA: 0.23, stretchM: 0.12 }, organs: { cock: { len: 14, girth: 2.25 } }, coin: 20 },
-    tags: ["orc", "muscle", "big"], kinkTags: ["big", "huge", "sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["orc", "muscle", "big"], kinkTags: ["proud", "big", "huge", "sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 45, resist: 0.1, likes: ["small"], dislikes: [], note: "[placeholder] Likes them small, and smaller after." },
     desc: `[placeholder: the buff orc from the gloryhole, tusks and a gold ring, [if cock][if tiny]looking you over like a snack[else]looking you up and down and stopping at your crotch[/if][else]looking you up and down and stopping at your chest[/if]. He cracks his knuckles and smiles.]`,
     mental: 24, weak: "lust", goal: "lust", moves: ["Greedy Grip", "Siphon", "Measure Up", "Take a Little More"] });

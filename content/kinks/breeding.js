@@ -1,6 +1,6 @@
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("breeding", { name: "Breeding", card: "Fantasize: Breeding", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Breeding: receiving side. Foes opt in via kinkTags.
+FS.kink("breeding", { name: "Breeding", card: "Fantasize: Breeding", text: "Being bred gets to you: pinned down, filled up, claimed. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["breeder"],
     lines: {
-      breeder: `[placeholder] You picture the [race]...`
+      breeder: `You picture the [race] pinning you down and breeding you hard, again and again, until you're dripping with [his] cum.`
     } });

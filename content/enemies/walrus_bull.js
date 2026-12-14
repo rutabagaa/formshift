@@ -3,7 +3,7 @@ FS.card("Crushing Roll", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg",
 FS.enemy("walrus_bull", { name: "Walrus Bull", species: "walrus", archetype: "tusked bruiser", hp: 52, reason: "converter", 
     
     body: { form: "walrus", sex: "m", pro: "he", height: 215, size: "giant", frame: { stretchA: -0.13, stretchM: -0.64 }, organs: { cock: { len: 12, girth: 1.55 } }, coin: 20 },
-    tags: ["walrus", "fat", "aquatic", "big", "muscle"], kinkTags: ["huge", "big", "musky", "fat"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "walrus", n: 1 },
+    tags: ["walrus", "fat", "aquatic", "big", "muscle"], kinkTags: ["hungry", "huge", "big", "musky", "fat"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "walrus", n: 1 },
     lust: { max: 50, resist: 0.15, likes: ["small"], dislikes: [], note: "[placeholder] Huge, slow, and very sure of himself." },
     desc: `[placeholder: a vast tusked bull walrus on a wet spit, whiskers bristling, flippers like hams, [if tiny]looking at you the way you'd look at a fish[else]looking you over without hurry[/if].]`,
     mental: 28, weak: "lust", goal: "hp", moves: ["Tusk Jab", "Crushing Roll", "Roar"] });

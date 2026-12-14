@@ -3660,25 +3660,39 @@ CUR_FILE = "content/items/ward_charm.js";
 FS.item("ward_charm", { name: "Warding Charm", text: "A knot of red thread wound tight around a chip of bone. When you hold something in your mind, it hums, as if it were holding on to it with you.",
     equip: { protect: true } });
 CUR_FILE = "content/kinks/breeding.js";
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("breeding", { name: "Breeding", card: "Fantasize: Breeding", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Breeding: receiving side. Foes opt in via kinkTags.
+FS.kink("breeding", { name: "Breeding", card: "Fantasize: Breeding", text: "Being bred gets to you: pinned down, filled up, claimed. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["breeder"],
     lines: {
-      breeder: `[placeholder] You picture the [race]...`
+      breeder: `You picture the [race] pinning you down and breeding you hard, again and again, until you're dripping with [his] cum.`
+    } });
+CUR_FILE = "content/kinks/breeding_giver.js";
+// Breeder: giving side. Foes opt in via kinkTags.
+FS.kink("breeding_giver", { name: "Breeder", card: "Fantasize: Breeder", text: "Breeding someone gets to you: pinning them down and filling them up. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["fertile"],
+    lines: {
+      fertile: `You picture pinning the [race] down and breeding [him] hard, again and again, until [he] can't take any more and begs for another round.`
     } });
 CUR_FILE = "content/kinks/corruption.js";
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("corruption", { name: "Corruption", card: "Fantasize: Corruption", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Corruption: receiving side. Foes opt in via kinkTags.
+FS.kink("corruption", { name: "Corruption", card: "Fantasize: Corruption", text: "Demonic temptation gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["corrupting"],
     lines: {
-      corrupting: `[placeholder] You picture the [race]...`
+      corrupting: `The [race] grins at you like [he] knows exactly what you'd give up, and the thought makes you hot.`
+    } });
+CUR_FILE = "content/kinks/corruption_giver.js";
+// Corruptor: giving side. Foes opt in via kinkTags.
+FS.kink("corruption_giver", { name: "Corruptor", card: "Fantasize: Corruptor", text: "Leading someone good astray gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["pure"],
+    lines: {
+      pure: `You picture whispering to the [race] until [his] good manners crack, and [he] starts wanting things [he] shouldn't.`
     } });
 CUR_FILE = "content/kinks/exhibitionism.js";
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("exhibitionism", { name: "Exhibitionism", card: "Fantasize: Exhibitionism", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Exhibitionism: receiving side. Foes opt in via kinkTags.
+FS.kink("exhibitionism", { name: "Exhibitionism", card: "Fantasize: Exhibitionism", text: "Being watched and put on show gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["showy"],
     lines: {
-      showy: `[placeholder] You picture the [race]...`
+      showy: `The [race] shows off without a shred of shame, and you picture doing the same, with every eye on you.`
     } });
 CUR_FILE = "content/kinks/feet.js";
 FS.kink("feet", { name: "Feet", card: "Fantasize: Feet", text: "Bare feet fix your attention. Fantasize cards appear as Lust climbs, against foes who fit.",
@@ -3707,25 +3721,46 @@ FS.kink("footpaws", { name: "Footpaws", card: "Fantasize: Footpaws", text: "Paws
       footpaws: `You picture the [race]'s bare [feet] pressed against your face.`
     } });
 CUR_FILE = "content/kinks/humiliation.js";
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("humiliation", { name: "Humiliation", card: "Fantasize: Humiliation", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Humiliation: receiving side. Foes opt in via kinkTags.
+FS.kink("humiliation", { name: "Humiliation", card: "Fantasize: Humiliation", text: "Being mocked and laughed at gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["mocking"],
     lines: {
-      mocking: `[placeholder] You picture the [race]...`
+      mocking: `You picture the [race] laughing at you, loud and mean, with everyone watching, and your face burns.`
+    } });
+CUR_FILE = "content/kinks/humiliation_giver.js";
+// Bully: giving side. Foes opt in via kinkTags.
+FS.kink("humiliation_giver", { name: "Bully", card: "Fantasize: Bully", text: "Bringing someone proud down gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["proud"],
+    lines: {
+      proud: `You picture the [race] on [his] knees in front of you, red-faced and begging, with all [his] swagger gone.`
     } });
 CUR_FILE = "content/kinks/hypnosis.js";
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("hypnosis", { name: "Hypnosis", card: "Fantasize: Hypnosis", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Hypnosis: receiving side. Foes opt in via kinkTags.
+FS.kink("hypnosis", { name: "Hypnosis", card: "Fantasize: Hypnosis", text: "Being entranced and talked under gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["hypnotic"],
     lines: {
-      hypnotic: `[placeholder] You picture the [race]...`
+      hypnotic: `You look into the [race]'s eyes and picture letting go, sinking under and doing whatever [he] says.`
+    } });
+CUR_FILE = "content/kinks/hypnosis_giver.js";
+// Hypnotist: giving side. Foes opt in via kinkTags.
+FS.kink("hypnosis_giver", { name: "Hypnotist", card: "Fantasize: Hypnotist", text: "Putting someone under gets to you: watching them go blank and do as you say. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["suggestible"],
+    lines: {
+      suggestible: `You picture the [race]'s eyes glazing over as you talk [him] under, until [he] does whatever you say and likes it.`
     } });
 CUR_FILE = "content/kinks/milking.js";
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("milking", { name: "Milking", card: "Fantasize: Milking", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Milking: receiving side. Foes opt in via kinkTags.
+FS.kink("milking", { name: "Milking", card: "Fantasize: Milking", text: "Milk gets to you: full udders, warm milk, being milked or drinking it. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["milky"],
     lines: {
-      milky: `[placeholder] You picture the [race]...`
+      milky: `You stare at the [race]'s heavy chest and picture warm milk running down it, and your mouth waters.`
+    } });
+CUR_FILE = "content/kinks/milking_giver.js";
+// Milker: giving side. Foes opt in via kinkTags.
+FS.kink("milking_giver", { name: "Milker", card: "Fantasize: Milker", text: "Milking someone gets to you: full udders, and getting every drop out. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["uddered"],
+    lines: {
+      uddered: `You picture taking hold of the [race]'s heavy chest and milking [him], squeezing until warm milk runs down your wrists and [he] moans for more.`
     } });
 CUR_FILE = "content/kinks/musk.js";
 FS.kink("musk", { name: "Musk", card: "Fantasize: Musk", text: "Strong smells pull you in. Fantasize cards appear as Lust climbs, against foes who fit.",
@@ -3744,11 +3779,25 @@ FS.kink("size", { name: "Size", card: "Fantasize: Size", text: "Big bodies get t
       big: `The [race] is huge. You picture being picked up.`
     } });
 CUR_FILE = "content/kinks/vore.js";
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("vore", { name: "Vore", card: "Fantasize: Vore", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Prey: receiving side. Foes opt in via kinkTags.
+FS.kink("vore", { name: "Prey", card: "Fantasize: Prey", text: "Being prey gets to you: swallowed whole and kept in someone's belly. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["hungry"],
     lines: {
-      hungry: `[placeholder] You picture the [race]...`
+      hungry: `The [race] licks [his] lips, and you picture sliding down [his] throat into a hot, tight belly.`
+    } });
+CUR_FILE = "content/kinks/vore_pred.js";
+// Predator: giving side. Foes opt in via kinkTags.
+FS.kink("vore_pred", { name: "Predator", card: "Fantasize: Predator", text: "Swallowing someone whole gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["swallowable"],
+    lines: {
+      swallowable: `You picture grabbing the [race], stuffing [him] into your mouth and swallowing [him] down whole, squirming all the way into your belly.`
+    } });
+CUR_FILE = "content/kinks/voyeur.js";
+// Voyeur: giving side. Foes opt in via kinkTags.
+FS.kink("voyeur", { name: "Voyeur", card: "Fantasize: Voyeur", text: "Watching someone show off gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
+    tags: ["watched"],
+    lines: {
+      watched: `You watch the [race] show off and picture [him] stripping for you, putting on a show just for your eyes.`
     } });
 CUR_FILE = "content/creation/presets.js";
 // Character creation options (data-driven; docs/FORMATS.md "Creation presets"). ALL copy here is [placeholder]: Brandy is the content source.
@@ -4587,7 +4636,7 @@ FS.card("Bounty Shot", { core: "Physical", tags: ["Physical"], fx: [{ k: "dmg", 
 FS.enemy("bounty_hunter", { template: "human", name: "Bounty Hunter", species: "human", archetype: "bounty hunter", hp: 34, level: 2, hpScale: { per: 4, max: 36 }, reason: "none",
     body: { form: "human", sex: "m", height: 180, coin: 12 },
     variants: ["human", "gnoll", "otter", "rat", "fox", "cat", "dog", "lion", "kobold", "skunk", "goblin", "ice_bear"].flatMap(f => ["m", "f"].map(sex => ({ id: f + "_" + sex, label: f, desc: "[placeholder]", form: f, sex }))),
-    tags: ["hunter"], kinkTags: ["uniform"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["hunter"], kinkTags: ["pure", "uniform"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 50, resist: 1, likes: [], dislikes: [], note: "[placeholder] A professional. Mostly." },
     meet: `[placeholder: a [race] with a coil of rope, a rolled-up copy of your poster and the look of someone counting coin]`,
     desc: `[placeholder: the [race] bounty hunter squares up, net in one hand]`,
@@ -4605,7 +4654,7 @@ FS.card("Herd Lullaby", { core: "Trick", tags: ["Cow", "Conditioning"], replaces
 FS.card("Big Hug", { core: "Physical", tags: ["Cow"], replaces: "Guard", tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }], text: "Deal 10 damage. Apply 12 lust. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("cowgirl", { name: "Cowgirl", species: "bull", archetype: "doting milkmaid", hp: 44, reason: "converter", heightRange: [198, 214],
     body: { form: "bull", sex: "f", pro: "she", height: 200, build: "soft", frame: { ass: 9, hips: 9 }, organs: { breasts: 16 }, coin: 6 },
-    tags: ["bull", "cow", "big"], kinkTags: ["milky", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["bull", "cow", "big"], kinkTags: ["uddered", "fertile", "milky", "huge", "big"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 55, resist: 0, likes: ["small", "tiny"], dislikes: [], note: "[placeholder] Wants to mother you, then milk you." },
     desc: `[placeholder: a cowgirl of {{Hollis Farm}} towers over you, seven feet and then some, with an udder-heavy chest straining a gingham dress. She looks you up and down and tuts. "Oh, you poor scrawny thing. Let's get some milk in you."]`,
     mental: 30, weak: "lust", goal: "lust", moves: ["Udder Smother", "Hip Check", "Fresh Milk", "Herd Lullaby", "Big Hug", "Udder Sway"] });
@@ -4621,7 +4670,7 @@ CUR_FILE = "content/enemies/crown_patrol.js";
 // area list: see BOUNTY_PATROL in src/constants.js. Losing means prison (fx prison); beating them raises your Crown bounty.
 FS.enemy("crown_patrol", { template: "human", name: "Crown Marine", species: "human", archetype: "lawman", hp: 40, reason: "none",
     body: { form: "human", sex: "m", pro: "he", height: 185, coin: 10 },
-    tags: ["crown"], kinkTags: ["uniform"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["crown"], kinkTags: ["proud", "pure", "uniform"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 45, resist: 2, likes: [], dislikes: [], note: "By the book." },
     desc: `A Crown marine in a white coat and brass buttons, with a boarding axe on his belt and a rolled-up wanted poster tucked in beside it. He's very clean, and very upright, and he looks at you like a sum that won't come out right.`,
     mental: 30, weak: "mental", goal: "hp", moves: ["Boarding Axe", "Wink and Grin"] });
@@ -4638,7 +4687,7 @@ FS.card("Sand Toss", { core: "Trick", replaces: "Guard", fx: [{ k: "dmg", n: 4 }
 FS.enemy("fennec", { name: "Fennec Pirate", species: "fennec", archetype: "scoundrel", hp: 36, reason: "none", heightRange: [86, 97],   // about 2'10" to 3'2"
    
     body: { form: "fennec", sex: "f", pro: "she", coin: 18 },
-    tags: ["fennec", "pirate", "furred"], kinkTags: ["hypnotic", "footpaws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["fennec", "pirate", "furred"], kinkTags: ["swallowable", "hypnotic", "footpaws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: ["passing"], dislikes: ["rat", "vermin"], note: "Small, quick and flirty, and too clever by half." },
     desc: `A fennec pirate, small and quick and sand-coloured, with ears very nearly as big as the rest of her head and a battered tricorn perched between them. She goes barefoot, and her little paws are never still on the boards; a brass charm twirls on a chain round one finger, and her eyes follow you everywhere.`,
     mental: 34, weak: "lust", goal: "mental", moves: ["Hypnotise", "Whisper", "Pocket Watch", "Fox Stare", "Dust Charm", "Sand Toss"] });
@@ -4654,7 +4703,7 @@ CUR_FILE = "content/enemies/gnoll.js";
 // The gnoll: Mudge's moves (convict_gnoll), and the foe you fight if you hunt him down in your old body. Not in any encounter table. Placeholder.
 FS.enemy("gnoll", { name: "Gnoll", species: "gnoll", archetype: "brute", hp: 42, reason: "none",
     body: { form: "gnoll", sex: "m", pro: "he", build: "obese", coin: 6, traits: ["stank", "pithair", "butthair"] },
-    tags: ["gnoll", "furred"], kinkTags: ["musky", "huge"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["gnoll", "furred"], kinkTags: ["showy", "watched", "musky", "huge"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: [], dislikes: [], note: "Loud, filthy and shameless." },
     desc: `[if species:gnoll]A huge, fat, spotted gnoll, belly first, with sweat-dark tufts of hair poking out of his armpits and a wheezy giggle, and you can smell him from here.[else]It's Mudge, wearing your old body - [race], [legs] and all - and making himself very much at home in it. There's a grease stain down the front, the whole of it smells of cheap rum and somebody else's bed, and [if cock]your old cock is half-hard and on show for anybody who looks[else]it's sitting with its knees wide open for anybody who looks[/if]. It grins at you with Mudge's grin. "Hehehe. Hello, Mudge."[/if]`,
     mental: 28, weak: "mental", goal: "lust", moves: ["Belly Flop", "Wink and Grin", "Boarding Axe"] });
@@ -4671,7 +4720,7 @@ FS.card("Big Jug", { core: "Trick", tags: ["Potion"], tele: true, cd: 3, fx: [{ 
 FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, prejudice: { orc: "hostile" },   // placeholder fit (cock area, inches) and prejudice
     name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", hp: 34, reason: "none",
     body: { form: "goblin", sex: "f", pro: "she", height: 144, frame: { ass: 8, hips: 8 }, organs: { breasts: 8 }, coin: 14 },
-    tags: ["goblin", "pirate"], kinkTags: ["mocking", "musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
+    tags: ["goblin", "pirate"], kinkTags: ["swallowable", "fertile", "mocking", "musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "Pushy and very horny. She wants a breeding partner, and she isn't one for asking nicely." },
     desc: `A goblin pirate woman, short and very curvy, with green skin, gold hoops in her long ears, and a bandolier of little stoppered bottles slung across a chest that her open shirt does almost nothing to hold in. She looks you over the way a cook looks over a joint of meat, and licks her lips.`,
     mental: 26, weak: "hp", goal: "lust", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
@@ -4724,7 +4773,7 @@ FS.card("Lunge", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 17 }
 FS.card("Jeer", { core: "Trick", replaces: "Flirt", fx: [{ k: "dmg", n: 4 }, { k: "weaken" }], text: "Deal 4 damage. The target's next attack deals half." });
 FS.enemy("goblin_m", { name: "Goblin Pirate (M)", species: "goblin", archetype: "cutthroat", hp: 28, reason: "none",
     body: { form: "goblin", sex: "m", pro: "he", height: 140, coin: 12 },
-    tags: ["goblin", "pirate"], kinkTags: ["mocking", "sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["goblin", "pirate"], kinkTags: ["swallowable", "mocking", "sweaty", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 30, resist: -0.25, likes: ["small"], dislikes: [], note: "Quick to pick a fight, and quicker to lose his head over a pretty face." },
     desc: `A scrawny goblin cutthroat with a rusty cutlass, a red rag knotted round his head, and a great deal more nerve than size. He's all knees and elbows and grin, and he smells strongly of bilge and old sweat.`,
     mental: 22, weak: "lust", goal: "hp", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
@@ -4780,11 +4829,11 @@ FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", h
     // Bodies: content/variants/foes.js (imp = a demon variant; imp_hooved / imp_smooth build on it). Small wings only on Smooth (owner call).
     variants: [
       { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a short cock and a big pair of balls, no wings]`,
-        variant: "imp_hooved", kinkTags: ["corrupting", "musky"] },
+        variant: "imp_hooved", kinkTags: ["musky"] },
       { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, small wings, and a puny cock and balls]`,
         variant: "imp_smooth", kinkTags: ["feet"] }
     ],
-    tags: ["demon", "supernatural"], kinkTags: [], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
+    tags: ["demon", "supernatural"], kinkTags: ["corrupting", "swallowable"], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
     lust: { max: 50, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
     desc: `[placeholder: describe the imp. A small horned devil, 2 to 3 feet tall, holding out a pen and a very long contract]`,
     mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print", "Drain Will"],
@@ -4811,7 +4860,7 @@ FS.card("Rut Musk", { core: "Trick", tags: ["Cow", "Musk"], replaces: "Guard", c
 FS.card("Pin Down", { core: "Physical", tags: ["Cow"], replaces: "Focus", fx: [{ k: "dmg", n: 7 }, { k: "lust", n: 10 }], text: "Deal 7 damage. Apply 10 lust." });
 FS.enemy("minotaur", { name: "Minotaur", species: "bull", archetype: "rutting bull", hp: 44, reason: "contagious",
     body: { form: "bull", sex: "m", pro: "he", height: 204, organs: { cock: { len: 15 } }, coin: 8 },
-    tags: ["bull", "horned", "big"], kinkTags: ["breeder", "rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
+    tags: ["bull", "horned", "big"], kinkTags: ["watched", "breeder", "rutting", "huge", "big"], corruptionOnLoss: 0, lossCurse: ["Rut"], lossCurseChance: 0.5, lossTf: { form: "bull", n: 1 },
     lust: { max: 50, resist: 0.1, likes: ["small", "passing"], dislikes: [], note: "[placeholder] Contagious musk. A roving, horny bull. Charges for big damage." },
     desc: `The minotaur is huge before you count the horns: a wall of brown hide and muscle with a brass ring through his nose. He wears a leather belt with a purse on it and nothing else. His enormous cock hangs half-hard between his thighs, dark and wet at the tip, over a pair of balls as big as your fists. You smell him before you see him. Hot musk, sweat and hay, carried on the wind across the whole field. He snorts, scrapes the dirt with a hoof, and lowers his horns.`,
     mental: 30, weak: "lust", goal: "hp", moves: ["Gore", "Bull Rush", "Snort", "Rut Musk", "Pin Down", "Horn Sweep"] });
@@ -4832,7 +4881,7 @@ FS.card("Shock", { core: "Trick", replaces: "Flirt", fx: [{ k: "dmg", n: 5 }, { 
 FS.enemy("moray", { name: "Moray", species: "eel", archetype: "coiling lurker", hp: 34, reason: "converter", 
     
     body: { form: "eel", sex: "f", pro: "she", height: 190, size: "large", frame: { stretchV: 1.2, stretchA: 0.04, stretchM: -0.72 }, coin: 14 },
-    tags: ["eel", "aquatic", "tailed"], kinkTags: ["wet", "tail", "tentacles"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "eel", n: 1 },
+    tags: ["eel", "aquatic", "tailed"], kinkTags: ["hungry", "wet", "tail", "tentacles"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "eel", n: 1 },
     lust: { max: 38, resist: 0, likes: ["tailed", "slick"], dislikes: [], note: "[placeholder] Patient, slick, and quick when it matters." },
     desc: `[placeholder: a long, dark eel-woman rising out of the water beside the hull, her lower half still coiled below the surface, her pale eyes fixed on [if tailed]your tail[else]your legs[/if].]`,
     mental: 22, weak: "lust", goal: "lust", moves: ["Needle Bite", "Constrict", "Shock"] });
@@ -4847,7 +4896,7 @@ FS.card("Roar", { core: "Trick", replaces: "Flirt", fx: [{ k: "block", n: 6 }, {
 FS.card("Brace", { core: "Physical", replaces: "Guard", fx: [{ k: "block", n: 12 }], text: "Gain 12 block." });
 FS.enemy("orc", { template: "human", name: "Orc Brute", species: "human", archetype: "sweaty bruiser", hp: 40, reason: "none",
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 205, build: "stocky", organs: { cock: { len: 9 } }, coin: 10 },
-    tags: ["orc", "muscle", "big"], kinkTags: ["sweaty", "big", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["orc", "muscle", "big"], kinkTags: ["suggestible", "proud", "sweaty", "big", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0.15, likes: ["small"], dislikes: ["monstrous"], note: "Big, sweaty and plain. Hits hard, thinks slowly." },
     desc: `An orc brute the size of a doorway, all slab muscle and old scars, with chipped tusks, a shaved head, and a dockhand's shirt so soaked with sweat it's gone see-through. He cracks his knuckles at you one at a time, and grins.`,
     mental: 22, weak: "lust", goal: "hp", moves: ["Heavy Swing", "Haymaker", "Roar", "Brace"] });
@@ -4861,7 +4910,7 @@ FS.card("Belly Flop", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n:
 FS.card("Wink and Grin", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust." });
 FS.enemy("otter", { name: "Otter Pirate", species: "otter", archetype: "salty sailor", hp: 36, reason: "none",
     body: { form: "otter", sex: "m", pro: "he", height: 176, coin: 16 },
-    tags: ["otter", "pirate"], kinkTags: ["salty", "musky", "footpaws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["otter", "pirate"], kinkTags: ["watched", "salty", "musky", "footpaws", "feet"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 40, resist: 0, likes: ["furred"], dislikes: [], note: "[placeholder] Salty, musky and flirty." },
     desc: `A sleek brown otter in a [pick]salt-stained[|]faded[/pick] sailor's vest and not much else, with a boarding axe slung easy over one shoulder. He smells of brine and [pick]old sweat[|]a long week at sea[/pick], and he's grinning at you like this is the best part of his day. His tail sways behind him, thick and heavy; his feet are bare and webbed, planted wide on the boards like he's never lost his footing in his life.`,
     mental: 26, weak: "lust", goal: "lust", moves: ["Boarding Axe", "Belly Flop", "Wink and Grin"] });
@@ -4877,7 +4926,7 @@ FS.card("Rum Breath", { core: "Trick", fx: [{ k: "mental", n: 3 }, { k: "lust", 
 FS.enemy("pig_pirate", { name: PIG_PIRATE_NAME, species: "pig", archetype: "pirate captain", hp: 50, level: 3, reason: "none",
     body: { form: "pig", sex: "m", pro: "he", coin: 30 },
     variants: [{ id: "grunt", label: "Grunt", desc: "[placeholder: the pig pirate himself]", variant: "pig_grunt" }],
-    tags: ["pig", "pirate"], kinkTags: ["musky", "salty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["pig", "pirate"], kinkTags: ["proud", "watched", "musky", "salty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 45, resist: 0.1, likes: [], dislikes: [], note: "[placeholder] Loud, sweaty and pleased with himself." },
     desc: `[placeholder: describe the pig pirate. A stout, tattooed boar in a stained captain's coat, a brass ring through his snout, reeking of rum]`,
     mental: 28, weak: "mental", goal: "lust", moves: ["Hog Charge", "Body Slam", "Wicked Grope", "Rum Breath"],
@@ -4892,7 +4941,7 @@ FS.card("Rat Dirty Grin", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", 
 FS.card("Rat Lunge", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 14 }], text: "Deal 14 damage. Wound up a turn ahead. Cooldown 3." });
 FS.enemy("rat_mugger", { name: "Rat Mugger", species: "rat", archetype: "nervous footpad", hp: 30, reason: "none",
     body: { form: "rat", sex: "m", pro: "he", height: 150, coin: 14 },
-    tags: ["rat"], kinkTags: ["sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["rat"], kinkTags: ["swallowable", "suggestible", "sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 30, resist: 0, likes: ["small"], dislikes: [], note: "Likes them small. Quick to lose his head over a kind word." },
     desc: `A wiry, twitchy rat-man in a patched brown coat, with a big pair of ears, a nervous pink nose, and a thin knife he holds very carefully, as though he were afraid of dropping it. He talks fast, and he apologises as he goes, and his tail lashes the shingle behind him in quick little arcs.`,
     mental: 20, weak: "lust", goal: "hp", moves: ["Rat Cosh Swing", "Rat Dirty Grin", "Rat Lunge"] });
@@ -4954,7 +5003,7 @@ FS.card("Take a Little More", { core: "Physical", tele: true, cd: 3, fx: [{ k: "
 FS.enemy("size_thief", { template: "human", name: "Buff orc", species: "human", archetype: "greedy heavy", hp: 46, reason: "contagious", 
     
     body: { form: "human", origin: "orc", sex: "m", pro: "he", height: 230, build: "stocky", size: "huge", frame: { stretchA: 0.23, stretchM: 0.12 }, organs: { cock: { len: 14, girth: 2.25 } }, coin: 20 },
-    tags: ["orc", "muscle", "big"], kinkTags: ["big", "huge", "sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["orc", "muscle", "big"], kinkTags: ["proud", "big", "huge", "sweaty"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 45, resist: 0.1, likes: ["small"], dislikes: [], note: "[placeholder] Likes them small, and smaller after." },
     desc: `[placeholder: the buff orc from the gloryhole, tusks and a gold ring, [if cock][if tiny]looking you over like a snack[else]looking you up and down and stopping at your crotch[/if][else]looking you up and down and stopping at your chest[/if]. He cracks his knuckles and smiles.]`,
     mental: 24, weak: "lust", goal: "lust", moves: ["Greedy Grip", "Siphon", "Measure Up", "Take a Little More"] });
@@ -4984,7 +5033,7 @@ FS.card("Crushing Roll", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg",
 FS.enemy("walrus_bull", { name: "Walrus Bull", species: "walrus", archetype: "tusked bruiser", hp: 52, reason: "converter", 
     
     body: { form: "walrus", sex: "m", pro: "he", height: 215, size: "giant", frame: { stretchA: -0.13, stretchM: -0.64 }, organs: { cock: { len: 12, girth: 1.55 } }, coin: 20 },
-    tags: ["walrus", "fat", "aquatic", "big", "muscle"], kinkTags: ["huge", "big", "musky", "fat"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "walrus", n: 1 },
+    tags: ["walrus", "fat", "aquatic", "big", "muscle"], kinkTags: ["hungry", "huge", "big", "musky", "fat"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "walrus", n: 1 },
     lust: { max: 50, resist: 0.15, likes: ["small"], dislikes: [], note: "[placeholder] Huge, slow, and very sure of himself." },
     desc: `[placeholder: a vast tusked bull walrus on a wet spit, whiskers bristling, flippers like hams, [if tiny]looking at you the way you'd look at a fish[else]looking you over without hurry[/if].]`,
     mental: 28, weak: "lust", goal: "hp", moves: ["Tusk Jab", "Crushing Roll", "Roar"] });

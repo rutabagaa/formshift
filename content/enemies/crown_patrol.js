@@ -2,7 +2,7 @@
 // area list: see BOUNTY_PATROL in src/constants.js. Losing means prison (fx prison); beating them raises your Crown bounty.
 FS.enemy("crown_patrol", { template: "human", name: "Crown Marine", species: "human", archetype: "lawman", hp: 40, reason: "none",
     body: { form: "human", sex: "m", pro: "he", height: 185, coin: 10 },
-    tags: ["crown"], kinkTags: ["uniform"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    tags: ["crown"], kinkTags: ["proud", "pure", "uniform"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 45, resist: 2, likes: [], dislikes: [], note: "By the book." },
     desc: `A Crown marine in a white coat and brass buttons, with a boarding axe on his belt and a rolled-up wanted poster tucked in beside it. He's very clean, and very upright, and he looks at you like a sum that won't come out right.`,
     mental: 30, weak: "mental", goal: "hp", moves: ["Boarding Axe", "Wink and Grin"] });

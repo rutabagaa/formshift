@@ -1,6 +1,6 @@
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("vore", { name: "Vore", card: "Fantasize: Vore", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Prey: receiving side. Foes opt in via kinkTags.
+FS.kink("vore", { name: "Prey", card: "Fantasize: Prey", text: "Being prey gets to you: swallowed whole and kept in someone's belly. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["hungry"],
     lines: {
-      hungry: `[placeholder] You picture the [race]...`
+      hungry: `The [race] licks [his] lips, and you picture sliding down [his] throat into a hot, tight belly.`
     } });

@@ -1,6 +1,6 @@
-// PLACEHOLDER: Writer fills text and the line. Add or rename tags freely (every tag needs a line); foes opt in via kinkTags.
-FS.kink("corruption", { name: "Corruption", card: "Fantasize: Corruption", text: "[placeholder] Fantasize cards appear as Lust climbs, against foes who fit.",
+// Corruption: receiving side. Foes opt in via kinkTags.
+FS.kink("corruption", { name: "Corruption", card: "Fantasize: Corruption", text: "Demonic temptation gets to you. Fantasize cards appear as Lust climbs, against foes who fit.",
     tags: ["corrupting"],
     lines: {
-      corrupting: `[placeholder] You picture the [race]...`
+      corrupting: `The [race] grins at you like [he] knows exactly what you'd give up, and the thought makes you hot.`
     } });

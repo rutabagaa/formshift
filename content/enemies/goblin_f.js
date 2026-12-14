@@ -7,7 +7,7 @@ FS.card("Big Jug", { core: "Trick", tags: ["Potion"], tele: true, cd: 3, fx: [{ 
 FS.enemy("goblin_f", { fit: { min: 6, max: 30 }, prefer: { min: 10, max: 22 }, prejudice: { orc: "hostile" },   // placeholder fit (cock area, inches) and prejudice
     name: "Goblin Pirate (F)", species: "goblin", archetype: "breeder", hp: 34, reason: "none",
     body: { form: "goblin", sex: "f", pro: "she", height: 144, frame: { ass: 8, hips: 8 }, organs: { breasts: 8 }, coin: 14 },
-    tags: ["goblin", "pirate"], kinkTags: ["mocking", "musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
+    tags: ["goblin", "pirate"], kinkTags: ["swallowable", "fertile", "mocking", "musky", "feet"], corruptionOnLoss: 0, lossCurse: ["Sensitive Spot"], lossCurseChance: 0.5, lossTf: null,
     lust: { max: 45, resist: 0, likes: ["cock", "big"], dislikes: [], note: "Pushy and very horny. She wants a breeding partner, and she isn't one for asking nicely." },
     desc: `A goblin pirate woman, short and very curvy, with green skin, gold hoops in her long ears, and a bandolier of little stoppered bottles slung across a chest that her open shirt does almost nothing to hold in. She looks you over the way a cook looks over a joint of meat, and licks her lips.`,
     mental: 26, weak: "hp", goal: "lust", lasting: { chance: 0.45, base: [1, 3], capTemp: { n: -15, hours: 8 } },
