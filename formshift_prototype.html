@@ -1148,7 +1148,12 @@ const MAX_CURSES = 8;             // persistent curses carried at once (the St. 
 const HEIGHT_STEP = 8, HEIGHT_MIN = 60;   // no top: past giant only the words change
 const GOAL_CHANCE = 0.5;   // a goal step's chance in item mode when it sets none (src/goals.js)
 const GOAL_FAILSAFE = { fx: [{ k: "hp", n: 5 }, { k: "lust", n: 3 }] };   // an item goal that changed nothing (CoC: a small heal and some lust); a goal may set its own or false
-const TF_DRIFT_HEIGHT = 4, TF_DRIFT_FRAME = 3;   // each TF change also drifts base height (cm) and frame weight / tone (points) this far toward the target form / variant (never past it). Placeholder pace: brandy to tune
+// Goal-form size steps (src/goals.js sizeSteps): every species / variant goal form targets height, weight, tone, hips and ass.
+// Targets: the form / variant height; weight / tone from its build preset (+ frame); hips / ass from its frame, else TF_SIZE_FRAME_DEFAULT.
+const TF_SIZE_FRAME_DEFAULT = { hips: 5, ass: 5 };
+const TF_SIZE_STEP = { height: [2, 8], weight: [2, 5], tone: [2, 5], hips: [1, 1], ass: [1, 1] };   // per size step: random magnitude toward the target (height cm, the rest points / rating), never past it
+const TF_SIZE_CHANCE = 0.8;   // item mode: roll chance of a size step (GOAL_CHANCE is 0.5)
+const TF_SIZE_WEIGHT = 4;   // pick mode: weight of each open size step against 1 per candidate part step (tuned so size lands about when parts finish)
 const TF_STEP_MAX = 3;   // PACE: one TF application changes at most this many elements (a body area or a size step); content keeps it to 1-2
 // TF thresholds: the first time your body meets the condition (via a transformation), you gain the curse (once per run).
 // v0.6: only one is left, so curses stay rare.
@@ -8203,20 +8208,19 @@ function templateSteps(id) {
     if (pick) steps.push({ id: slot, set: { slot, pick } });
   });
   steps.push(...genderSteps(own.gender || F.gender, sp));
-  if (V) {   // a variant also aims at its own colours and the sizes it sets
+  if (V) {   // a variant also aims at its own colours and the organ sizes it sets
     Object.keys(own.colors || {}).forEach(w => steps.push({ id: "color_" + w, color: { what: w, value: own.colors[w] } }));
     const to = (what, v, n) => { if (v != null) steps.push({ id: "grow_" + what, grow: { what, n, to: v } }); };
-    const fr = Object.assign({}, own.build ? BUILD_PRESETS[own.build] : {}, own.frame || {});
-    to("weight", fr.weight, 1); to("tone", fr.tone, 1); to("hips", fr.hips, 1); to("ass", fr.ass, 1);
     const O = own.organs || {}; to("cock", O.cock && O.cock.len, 1); to("bust", O.breasts, 1); to("pussy", O.pussy && O.pussy.depth, 1); to("balls", O.balls && O.balls.size, 1);
   }
+  steps.splice(1, 0, ...sizeSteps(V ? spec : F));   // the goal form's size: height, weight, tone, hips, ass (forms and variants alike), near the front so item mode reaches them early
   return steps;
 }
 function goalOf(id) {
   if (GOAL_CACHE[id]) return GOAL_CACHE[id];
   const G = GOALS[id] || ((FORMS[id] || VARIANTS[id]) ? { template: id } : null); if (!G) return null;
   const tf = G.template && (FORMS[G.template] || VARIANTS[G.template]) ? (FORMS[G.template] || FORMS[resolveSpec({ variant: G.template }).form]).species : "human";
-  return (GOAL_CACHE[id] = Object.assign({}, G, { id, sp: G.template ? tf : null, steps: (G.template ? templateSteps(G.template) : []).concat(G.gender ? genderSteps(G.gender, tf) : [], G.steps || []) }));
+  return (GOAL_CACHE[id] = Object.assign({}, G, { id, sp: G.template ? tf : null, steps: sizeOverride(G, (G.template ? templateSteps(G.template) : []).concat(G.gender ? genderSteps(G.gender, tf) : [], G.steps || [])) }));
 }
 const goalNum = n => (Array.isArray(n) ? n[0] + randInt(n[1] - n[0] + 1) : n);
 // Is a step open (would it change something)? Chance is not rolled here.
@@ -8234,6 +8238,7 @@ function stepOpen(c, st) {
     if (op === "remove") { if (w === "cock") return hasCock(c) && !organLocked(c, "cock"); if (w === "pussy") return !!pussyOf(c) && !organLocked(c, "pussy");
       if (w === "balls") return !!ballsOf(c) && !organLocked(c, "balls"); if (w === "breasts") return rowsOf(c).length > 1; return false; }
     return false; }
+  if (st.size) return sizeOpen(c, st);
   if (st.grow) { const G = st.grow, n = goalNum(G.n);
     if (["cock", "girth"].includes(G.what) && !hasCock(c)) return false; if (G.what === "balls" && !ballsOf(c)) return false; if (["pussy", "loose"].includes(G.what) && !pussyOf(c)) return false;
     if (G.to == null) return true; const v = growValue(c, G.what, G.which); return n > 0 ? v < G.to : v > G.to; }
@@ -8250,6 +8255,7 @@ function applyStep(c, st, quiet) {
   if (st.set) { const S = st.set, opts = (S.pick || [{ id: S.id, w: 1 }]).filter(o => S.slot === "torso" ? BUILD_PRESETS[o.id] : PARTS[S.slot][o.id]); const pk = weightedPick(opts);
     if (pk) { const before = partOf(c, S.slot); transformPart(c, S.slot, pk.id, !quiet); ok = partOf(c, S.slot) !== before; } }
   else if (st.organ) ok = organFx(c, st.organ, quiet);
+  else if (st.size) ok = sizeApply(c, st, quiet);
   else if (st.grow) { const G = st.grow; let n = goalNum(G.n); if (G.to != null) { const v = growValue(c, G.what, G.which); if (v > G.to && n > 0) n = -n; if (v < G.to && n < 0) n = -n; }
     ok = !!growBody(c, G.what, n, quiet, G.which); }
   else if (st.color) ok = setColor(c, st.color.what, st.color.value || pickOne(st.color.pick), quiet);
@@ -8268,23 +8274,38 @@ function runGoalHook(c, H) {
   if (H.scene) runScene(H.scene);
   return true;
 }
-// ---- size drift: a species / variant form sets a target height and build, but template steps never moved them (only variant frame steps, late in the list).
-// So every TF change also drifts base height and frame weight / tone a little toward the target (TF_DRIFT_* in constants.js). A goal's own grow step for that
-// value (cowgirl height 240) sets the target instead. Drift is quiet: no extra log lines.
-function tfTargets(id) {
-  const G = GOALS[id], tid = (G && G.template) || id; let spec = null;
-  if (VARIANTS[tid]) spec = resolveSpec({ variant: tid }); else if (FORMS[tid]) spec = FORMS[tid];
-  if (!spec) return null;
-  const fr = Object.assign({}, spec.build && BUILD_PRESETS[spec.build] || {}, spec.frame || {}), t = { height: spec.height, weight: fr.weight, tone: fr.tone };
-  ((G && G.steps) || []).forEach(st => { if (st.grow && st.grow.to != null && st.grow.what in t) t[st.grow.what] = st.grow.to; });
-  return t;
+// ---- goal-form size steps: height, weight, tone, hips, ass as ordinary steps in the same pool as parts (CoC-style: small change limit, each step rolls / is picked).
+// A size step moves a random small amount toward its target (TF_SIZE_STEP), never past it. Generated for every form / variant template.
+function sizeSteps(spec) {
+  const fr = Object.assign({}, spec.build && BUILD_PRESETS[spec.build] || {}, spec.frame || {}), out = [];
+  const t = { height: spec.height, weight: fr.weight, tone: fr.tone, hips: fr.hips != null ? fr.hips : TF_SIZE_FRAME_DEFAULT.hips, ass: fr.ass != null ? fr.ass : TF_SIZE_FRAME_DEFAULT.ass };
+  Object.keys(t).forEach(w => { if (t[w] != null) out.push({ id: "size_" + w, size: true, chance: TF_SIZE_CHANCE, grow: { what: w, n: 1, to: t[w] } }); });
+  return out;
 }
-function tfDrift(c, id) {
-  const t = tfTargets(id); if (!t) return;
-  const mv = (v, to, d) => to == null || v == null ? v : v < to ? Math.min(to, v + d) : Math.max(to, v - d);
-  if (t.height != null) c.height = Math.max(HEIGHT_MIN, mv(c.height, t.height, TF_DRIFT_HEIGHT));
-  if (c.body) { c.body.weight = mv(c.body.weight, t.weight, TF_DRIFT_FRAME); c.body.tone = mv(c.body.tone, t.tone, TF_DRIFT_FRAME); }
+function sizeOverride(G, steps) {   // a goal's own grow step with "to" for a size value replaces the generated target; the generated-style size step takes its place (same pool, same magnitudes)
+  const own = (G.steps || []).filter(st => st.grow && st.grow.to != null && TF_SIZE_STEP[st.grow.what]);
+  if (!own.length) return steps;
+  const names = own.map(st => st.grow.what);
+  const repl = own.map(st => ({ id: st.id, size: true, chance: st.chance == null ? TF_SIZE_CHANCE : st.chance, if: st.if, grow: { what: st.grow.what, n: 1, to: st.grow.to } }));
+  const rest = steps.filter(st => !own.includes(st) && !(st.size && names.includes(st.grow.what)));
+  rest.splice(Math.min(1, rest.length), 0, ...repl);
+  return rest;
 }
+const sizeVal = (c, w) => w === "height" ? c.height : (c.body || {})[w];   // base height (growValue adds part height mods)
+function sizeOpen(c, st) { const v = sizeVal(c, st.grow.what); return v != null && Math.abs(v - st.grow.to) > 0.01; }
+function sizeApply(c, st, quiet) {
+  const w = st.grow.what, to = st.grow.to, v = sizeVal(c, w), R = TF_SIZE_STEP[w] || [1, 1]; if (v == null || v === to) return false;
+  const mag = R[0] + randInt(R[1] - R[0] + 1), up = to > v, nv = up ? Math.min(to, v + mag) : Math.max(to, v - mag);
+  if (w === "height") c.height = Math.max(HEIGHT_MIN, nv); else c.body[w] = nv;
+  if (!quiet && c === state.player && US.tfSize && US.tfSize[w]) log("*" + (up ? US.tfSize[w].up : US.tfSize[w].down) + "*");
+  return true;
+}
+// pick mode: the first pickFrom open part steps (default 3, keeps part priority) plus every open size step, picked by weight (part 1, size step TF_SIZE_WEIGHT)
+function pickStep(open, G) {
+  const parts = open.filter(st => !st.size), sizes = open.filter(st => st.size), pool = parts.slice(0, Math.min(G.pickFrom || 3, parts.length)).map(st => ({ st, w: 1 })).concat(sizes.map(st => ({ st, w: TF_SIZE_WEIGHT })));
+  let r = rand() * pool.reduce((a, x) => a + x.w, 0); return (pool.find(x => (r -= x.w) < 0) || pool[pool.length - 1]).st;
+}
+
 // runGoal(c, id, { mode: "item" | "pick", n, bonus, quiet }) -> the ids of the steps that changed something
 function runGoal(c, id, opts) {
   opts = opts || {}; const G = goalOf(id); if (!G) return [];
@@ -8294,20 +8315,14 @@ function runGoal(c, id, opts) {
     const dt = c.deck && templateFor(G.sp), deckStep = () => !!dt && deckStepToward(c, dt);   // TF deck steps (src/tfrandom.js)
     for (let k = 0; k < Math.min(opts.n || 1, TF_STEP_MAX); k++) {
       const open = G.steps.filter(st => !st.free && stepOpen(c, st));
-      if (!open.length) {   // the body is done: keep drifting size / weight toward the target while they differ, then a small stat nudge
-        const b4 = JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]); tfDrift(c, G.id);
-        if (JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]) !== b4) { changed.push("drift"); continue; }
-        if (speciesNudge(c, G.sp)) { changed.push("nudge"); continue; } break; }   // the body is done: a small stat nudge, not a deck change
-      if (dt && rand() < TF_DECK_SHARE && deckStep()) { changed.push("deck"); tfDrift(c, G.id); continue; }
-      const st = open[randInt(Math.min(G.pickFrom || 3, open.length))]; if (applyStep(c, st, quiet)) { changed.push(st.id || st._key); tfDrift(c, G.id); } else break;
+      if (!open.length) { if (speciesNudge(c, G.sp)) { changed.push("nudge"); continue; } break; }   // the body is done: a small stat nudge, not a deck change
+      if (dt && rand() < TF_DECK_SHARE && deckStep()) { changed.push("deck"); continue; }
+      const st = pickStep(open, G); if (applyStep(c, st, quiet)) changed.push(st.id || st._key); else break;
     }
   } else {
     const limit = Math.min(TF_STEP_MAX, 1 + (G.limit || [2]).filter(x => randInt(x) === 0).length + (opts.bonus || 0));
     for (const st of G.steps) { if (changed.length >= limit) break; if (st.free || !stepOpen(c, st)) continue;
-      if (rand() < (st.chance == null ? GOAL_CHANCE : st.chance) && applyStep(c, st, quiet)) { changed.push(st.id || st._key); tfDrift(c, G.id); } }
-    if (!changed.length && !G.steps.some(st => !st.free && stepOpen(c, st))) {   // item mode, body done: a use still drifts size / weight toward the target while they differ
-      const b4 = JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]); tfDrift(c, G.id);
-      if (JSON.stringify([c.height, c.body && c.body.weight, c.body && c.body.tone]) !== b4) changed.push("drift"); }
+      if (rand() < (st.chance == null ? GOAL_CHANCE : st.chance) && applyStep(c, st, quiet)) changed.push(st.id || st._key); }
     if (!changed.length && G.failsafe !== false) runGoalHook(c, G.failsafe || GOAL_FAILSAFE);
   }
   G.steps.forEach(st => { if (st.free && stepOpen(c, st)) applyStep(c, st, quiet); });
@@ -11933,6 +11948,12 @@ const UI_STRINGS = {
   kitSet: name => `Your moves are set to ${name}'s.`,
   noRescue: "*Nobody comes. Game over: load a save.*", loadSave: "Load a save",
   endContinue: "Continue", saveMe: "Save me, someone!", rescueFree: "Free", rescueCostN: n => n + " coin", rescueCantPay: n => "Needs " + n + " coin",   // end-screen buttons after a bad end (Writer): Load a save first, Continue only with a continuation, Save me, someone! (cost shown), New run last
+  // [placeholder] goal-form size steps (src/goals.js sizeApply): Writer to fill
+  tfSize: { height: { up: "You feel yourself grow a little taller.", down: "You feel yourself shrink a little." },
+    weight: { up: "You feel yourself getting heavier.", down: "You feel yourself getting lighter." },
+    tone: { up: "Your body feels a little firmer.", down: "Your body feels a little softer." },
+    hips: { up: "Your hips widen.", down: "Your hips narrow." },
+    ass: { up: "Your ass grows a little.", down: "Your ass shrinks a little." } },
   tfNudge: st => `Your ${st} edges up, the way this body likes it.`,
   // ---- intents and fatigue (Formshift Dev, session three: placeholders for Writer). intent words: small / big / HUGE by INTENT_BANDS.
   intent: { dmg: ["preparing to hit", "a big hit", "a HUGE hit"], lust: ["flirting", "coming on strong", "OVERWHELMING you"], mental: ["needling your will", "pressing on your will", "CRUSHING your will"],
@@ -12796,7 +12817,8 @@ function debugAmbush(enemy, variant) {
 function devForm(id) {
   id = devFind(FORMS, id, "form", F => F.name); const p = state.player, f = FORMS[id];
   Object.keys(f.parts).forEach(s => setPart(p, s, f.parts[s])); setPart(p, "torso", f.build);
-  if (f.height) { p.height = f.height; delete p.sizeCat; }   // the one-click form also takes the form's height (it used to keep yours)
+  if (f.height) { p.height = f.height; delete p.sizeCat; }
+  const fr = f.frame || {}; p.body.hips = fr.hips != null ? fr.hips : TF_SIZE_FRAME_DEFAULT.hips; p.body.ass = fr.ass != null ? fr.ass : TF_SIZE_FRAME_DEFAULT.ass;   // and the goal form's hips / ass   // the one-click form also takes the form's height (it used to keep yours)
   cocksOf(p).forEach((k, i) => setCockType(p, i, cockTypeFor(f.species), true)); if (pussyOf(p)) setPussyType(p, pussyTypeFor(f.species), true); log(`*(dev) Body set to ${f.name}.*`);
 }
 function devPart(slot, id) {

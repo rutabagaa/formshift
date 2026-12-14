@@ -225,6 +225,12 @@ const UI_STRINGS = {
   kitSet: name => `Your moves are set to ${name}'s.`,
   noRescue: "*Nobody comes. Game over: load a save.*", loadSave: "Load a save",
   endContinue: "Continue", saveMe: "Save me, someone!", rescueFree: "Free", rescueCostN: n => n + " coin", rescueCantPay: n => "Needs " + n + " coin",   // end-screen buttons after a bad end (Writer): Load a save first, Continue only with a continuation, Save me, someone! (cost shown), New run last
+  // [placeholder] goal-form size steps (src/goals.js sizeApply): Writer to fill
+  tfSize: { height: { up: "You feel yourself grow a little taller.", down: "You feel yourself shrink a little." },
+    weight: { up: "You feel yourself getting heavier.", down: "You feel yourself getting lighter." },
+    tone: { up: "Your body feels a little firmer.", down: "Your body feels a little softer." },
+    hips: { up: "Your hips widen.", down: "Your hips narrow." },
+    ass: { up: "Your ass grows a little.", down: "Your ass shrinks a little." } },
   tfNudge: st => `Your ${st} edges up, the way this body likes it.`,
   // ---- intents and fatigue (Formshift Dev, session three: placeholders for Writer). intent words: small / big / HUGE by INTENT_BANDS.
   intent: { dmg: ["preparing to hit", "a big hit", "a HUGE hit"], lust: ["flirting", "coming on strong", "OVERWHELMING you"], mental: ["needling your will", "pressing on your will", "CRUSHING your will"],
