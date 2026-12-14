@@ -1,0 +1,86 @@
+# Progression: reputation, affection, flags, jobs
+
+How the progression systems work **as built**. Field-by-field formats stay in [FORMATS.md](FORMATS.md) (Income streams, Tam's fund, Bounty, NPC file); contracts in world terms are in [WORLD.md](WORLD.md) "Bounties". Code: `src/bounty.js`, `src/npc.js`, `src/scenes.js` (fx), `src/body.js` (`checkCond`).
+
+**Rule (brandy1093, 2026-12-14):** rep and NPC affection go up by doing quests, tasks or bounties that an NPC explicitly asks for and that the player is told about, not by silent bumps on ambient events. Conversation choices that visibly warm someone up in the scene are fine.
+
+## 1. Words that sound alike
+
+| Word | What it is | Where |
+|---|---|---|
+| **rep** | Your standing with a faction, -100 to +100. | `state.rep[faction]` |
+| **notoriety / bounty on you** | Coin on the head of your BODY. Moves with a swap. | `player.bounty[faction]`, fx `bounty` |
+| **contract / bounty (job)** | A posted or asked-for job. | `state.bounties[id]` |
+| **affection / stage** | How one NPC feels about you, a number with named stages. | `state.npcs[id].affection` |
+| **flag** | A story fact, true or a stored value. | `state.flags[name]` |
+| **counter** | A named number (night counters). | `state.nights[id]` |
+
+## 2. Factions and rep
+
+- `FACTIONS` (src/constants.js) is id to display name: `freeholders` ("Perryn Freeholders") and `crown` ("Crown Maritime Company"). A new faction is one data entry and shows in Standing by itself.
+- fx `{ k: "rep", f: "crown", n: 3 }` adds and clamps to -100..100. It prints nothing. A contract payout prints "*<Faction>: +N reputation.*" itself (`US.bountyRepLine`); anywhere else the scene needs its own line.
+- Cond `{ repGte: { crown: 25 } }`. There is no `repLt`.
+- The word: `repWord` (src/ui.js): -10 or lower hated, below 0 distrusted, under 5 unknown, under 15 known, under 30 respected, 30+ honoured.
+- An NPC can name a `faction:`; the talk panel shows "Faction, rep word".
+- Rep readers today: only the Crown pardon (`repGte: { crown: PARDON_REP }`, krayne.js and harbour_office.js). Freeholders rep has no reader.
+- Contracts pay rep through `issuerRep` / `sideRep` (section 6). Default turn-in is +5 issuer rep.
+
+## 3. NPC affection and stages
+
+- NPC fields: `affection: { start, min, max }`, `stages: [{ id, at, cond, sticky }]`, optional `lust` and `lustStages`, `likes` / `dislikes` (tag to number), `attracted` (a cond on YOUR body), `faction`.
+- fx `{ k: "affection", npc: "marrow", n: 4 }` (`npc` omitted or `true` = the scene's NPC). Lust: `{ k: "lust", npc, n }`.
+- Inside `npcChange` (src/npc.js): if the NPC's `attracted` cond fails for your body, a positive gain becomes 0 (Pell / lantern_fixer needs a cock; Tam / otter_deckhand needs a masc presentation). An affection gain is shifted by the sum of `likes` / `dislikes` for tags you carry (Tam: otter +3, furred +2, corrupt -2; a gain can drop to 0). Clamped to min/max.
+- Stages: `STAGE_RATCHET = true`: a stage at or above 0 is kept once reached. A stage with a negative `at` (Tam's `cold` at -20) takes over while the value is at or below it, unless a kept stage is `sticky`. Reaching a new stage gives `XP_NPC_STAGE` (10 XP), with no log line.
+- Read it: prose `[if stage:known]` (that stage or higher, scene NPC), `[if stage:<npc>:<stage>]` for another NPC, `[if lust:<stage>]`; conds `{ stage: "known" }`, `affectionGte`, `affectionLt`, `npcFlag` / `notNpcFlag`, `seen`.
+- Shown: Look > Records > Standing lists NPCs you've talked to or named, with a word from `relWord`.
+
+## 4. Flags and counters
+
+- fx `{ k: "flag", f }` sets true, `{ k: "flag", f, v }` stores a value, `{ k: "unflag", f }` clears. Read: `{ flag: "n" }`, `{ notFlag: ["a", "b"] }`, prose `[if flag:n]`, `[if flag:n:v]`. Flags are not namespaced; prefix them (`bounty_<id>_done`, `tam_*`).
+- The names in `PLAN_FLAG_SET` are body-plan flags, not story flags; `{ flag }` / `{ notFlag }` read them as plan flags.
+- Counters: fx `{ k: "nights", id, add }` (or `to`), `{ k: "nightsRoll", id, min, max }` rolls a hidden goal. Conds `{ nights: { id, gte | gt | lt | eq } }`, `{ nightsDone: id }`. Stored as `state.nights[id] = { n, goal }`.
+- Any fx can carry a `cond` and is skipped when it fails. Counting progress only while a job is active: `{ k: "nights", id: "x", add: 1, cond: { bounty: { id: "job_x", state: "active" } } }`.
+- Prose reads fewer things than conds: `[if]` knows flags, stages, seen nodes, NPC flags, body tags and sizes, time of day and weather, but not rep, counters, coin or Tam's fund. For those, set a mirror flag with a `cond`'d fx.
+- Tam's fund: `npcRec("otter_deckhand").fund`, goal `TAM_FUND_GOAL` 180. fx `{ k: "tamFund", n }` or `"rest"`; conds `tamFundGte`, `tamFundLt`, `tamFundAfford`; prose `[tamfund] [tamgoal] [tamleft]`. Filling it sets `tam_funded`.
+- Other useful conds: `coinGte`, `debtLt`, `notWanted`, `tod` / `notTod`, `dayGte`, `item`, `found`, `rumour`, `npcHere` / `npcAway`. Full list: `checkCond` in src/body.js.
+
+## 5. FS.note (lasting marks)
+
+`FS.note("well_cleared", { at: "stangus", text: "..." })` (content/islands/*.js). Once flag `well_cleared` is true, the text is listed under the island's description in the location panel (`islandNotes`, src/world.js). It is a permanent "this changed" mark with no number and no cond. It is not a job log. The text is escaped, so prose tags in it do not run.
+
+## 6. Bounties and contracts (the job system)
+
+One system, two sources: `FS.bounty(id, def)` (hand-made) and `FS.bountyPool(id, def)` (rolled by the board). Fields, board, pools and hunters: [WORLD.md](WORLD.md) "Bounties".
+
+- **Leads** are checked in order when you move or time passes (`bountyProgress`). A lead with `cond` and no `at` advances as soon as its cond holds, which is how progress lines are made. The last lead's place gets the Confront button.
+- **Outcomes** `turnin`, `bribe`, `release`: `{ coin?, issuerRep?, sideRep?, text?, fx? }`, or `false` to remove one. Defaults (`BOUNTY_OUTCOMES`): turn-in full reward + 5 issuer rep; bribe half reward, -3 issuer, +2 side; release no coin, -2 issuer, +3 side. `fx` runs after the payout.
+- **State:** `state.bounties[id] = { state, lead, ... }`. Cond `{ bounty: { id, state: "open" | "active" | "done" | "turnin" | ... } }`. Flags `bounty_<id>_accepted`, `bounty_<id>_<outcome>`, `bounty_<id>_done`. At most `BOUNTY_MAX_ACTIVE` (3) active.
+- **fx:** `bountyAccept {id}` works only while the contract is open, on the board (`bountyOnBoard`: every hand-made contract counts), and its `cond` holds. Also `bountyComplete { outcome, id? }`, `bountyAbandon`, `bountyFight`, `bountyCur`.
+- **Scenes:** `bounty_win_<id>` / `bounty_talk_<id>` override by id; the generic ones are `bounty_win`, `bounty_talk`, `bounty_offer`.
+- **Asked-for job:** `cond: { flag: "ask_<id>" }` keeps it off the board while the flag is unset. The NPC's accept choice does `[{ k: "flag", f: "ask_<id>" }, { k: "bountyAccept", id }]`. If the flag is set earlier than the accept (when the ask is offered, say), the contract is listed on the board in between. A contract needs no `target` and no leads to be a plain tracked ask.
+- **Not listed anywhere:** active contracts do not appear on the Map "Leads" list (rumour `lead` lines only) or in Records. Only the log and the Confront button remind the player.
+
+## 7. Standing / Records
+
+Look > Records (`recordsHtml`, src/ui.js): your record, then Standing: each faction as "name: word (+N)", with a notoriety line if you have a bounty on you; then each NPC you've met as "name: relation word". Read-only, no jobs list.
+
+## 8. Milestones
+
+There is no milestone system. A milestone is an event or scene whose `cond` checks the state a job leaves behind (`{ bounty: { id, state: "turnin" } }`, or a flag) and sets its own flag so it fires once. That flag can then drive ambient text with `[if flag:...]`. Rule: a milestone follows a finished job, not a rep threshold.
+
+## 9. Income
+
+fx `{ k: "income", id, perDay, src }` sets a named coin-a-day stream (`setIncome`, src/player.js); it pays per day with a log line (`payIncome`). `stopIncome` ends it. Conds `incomeActive: id`, `notIncome: id`. Used for Tam's loan (`tam_ship`, `TAM_LOAN_INCOME` 5).
+
+## 10. Known issues
+
+- Flags nothing sets (in normal play): `hollis_angered` (read by St Angus Pastures danger and encounters), `nuki_task_1` / `nuki_task_2` (lock the Gilded Halls and Executive Suites), `nuki_direct` (keeps Nuki away, so his events `t_greet` / `t_ledger` do not deal). Only the dev unlock sets the Nuki flags.
+- Flags nothing reads: `perryn_wall_read`, `tam_owes_favour`.
+- Tam's `regular` stage needs `npcFlag: "loft"`, and nothing sets it.
+- Freeholders rep has no reader; there is no `repLt` cond.
+- Most NPCs have only the `stranger` stage. Of the later stages, only Marrow `known`, Ned `friendly` and Tam `drinking_buddy` are read anywhere.
+- Silent bumps that the rule above retires: `p_nets` pass (+3 Marrow, +2 freeholders); the once-only talk choices Marrow "How does the Fishery run" (+2), Pell "What's the Lantern Guild" (+2), Tam "So what do you do for work?" (+3). Roux report choices (+2 crown) are also silent bumps.
+- Pell's affection never rises for a player without a cock; her jobs would need to pay coin and rep too.
+- No faction for Tsuzumi or St Angus.
+- Active contracts are not listed (section 6), and `bounty_offer` is Harbour Office wording.
+- Stage crossings are silent.

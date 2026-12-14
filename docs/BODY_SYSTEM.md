@@ -356,3 +356,12 @@ A part may add `planFlags: ["grip"]` or drop flags with `notPlanFlags` (the fera
 ## 20. Pliability (how far a hole stretches)
 A hole takes an insertion that fits, or one that "stretches" (up to capacity x `STRETCH_RATIO` x pliability), else it is "toobig" (`holeFit`, `holeState`, conds `fits` / `fitsStretch` / `tooBig`).
 `pliability(c)` (src/body.js) = `PLIABLE.base` (1.35, constants.js; NPCs too) + `capMods: { pliable: N }` / 100 + `PLIABLE.perStep` per step of permanent stretch (`stretchV/A/M`), clamped to `PLIABLE.max`. `pliable` is just another capMods key, so any part, trait, curse, gear, status, flag or `SPECIES_CAPS` entry can set it (`naga: { pliable: 40 }`). `modsOf(c).pliable` carries it. Stretch scenes make you looser for good (the per-step term).
+
+## 21. Stat floor and max HP
+
+- `statOf(c, s)` (src/player.js): base stat plus curses, gear, level picks, body mods, statuses and fight drains, clamped to 0..cap. The body's own penalties (species, build, traits, `bodyStats`) can weaken a stat but never take it to 0 on their own: if the result is below 1 because of a body penalty, and the mind's own stat plus level picks minus strain (Will only) and fight drains is still at least 1, the stat is held at **1**. So a swap or body copy into a body with big penalties (Trixie: Will -25) cannot leave you at 0 Will and end the run as Hollow. Strain or a fight drain can still take it to 0.
+- Max HP (`derive`, src/body.js) is floored at **1**.
+
+## 22. Where TF comes from
+
+See [ITEMS.md](ITEMS.md) section 5 (TF fx and their sources: tonic stall, events, loss scenes, curse ticks). Slots, exploding rolls and size targets: section 8.

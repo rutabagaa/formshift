@@ -33,5 +33,7 @@ Reference:
 - [docs/COMBAT.md](docs/COMBAT.md) — decks, grants, stuck cards, lean, next-hand overwrite.
 - [docs/COMBAT_AUDIT.md](docs/COMBAT_AUDIT.md) — per-enemy table (a smoke test keeps it in step with the data).
 - [docs/DESIGN.md](docs/DESIGN.md) — design north star.
+- [docs/ITEMS.md](docs/ITEMS.md) — items, gear, curses and hooks, timed effects, TF sources.
+- [docs/PROGRESSION.md](docs/PROGRESSION.md) — rep and factions, affection and stages, flags and counters, notes, contracts as jobs, Standing, income.
 
 Archive (not daily reading): [docs/archive/ROADMAP.md](docs/archive/ROADMAP.md), [docs/archive/RESEARCH.md](docs/archive/RESEARCH.md).

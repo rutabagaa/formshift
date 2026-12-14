@@ -24,6 +24,10 @@ The core tag is on the card face, and the lint checks it. **Sub-tags** (Sexual, 
 **Origin** (`inst.o`, set by `originOf`): body, mind, taint, item or status. It decides what a card does on a swap and whether it can be cleansed.
 *Why:* one core tag gives counters, relics and templates one clear thing to read. Sub-tags carry the flavour without becoming rules.
 
+**Multi-hit cards** list the fx once per hit (Peck: three `dmg` 3). The stat bonus (+1 per `STAT_CARD_DIV` = 20 points of the card's stat) and a tag bonus (`cardBonus_<Tag>`, tag riders) each go on the **first** number of their kind only, so extra hits are the plain number. Block soaks each hit in turn.
+
+**Card text rules** are in [STYLE.md](STYLE.md): rules only, real numbers, fixed verbs. **Calibration** (one card a turn, no energy): Strike 9 damage; Guard 8 block; Kick 10; Overhead 16 with Cooldown 2; Sidestep 9 block; Flirt 7 lust; Touch 10 lust (+3 own); Snap Kick 7 damage + 3 block; Jab 7 damage + draw attacks.
+
 ## 3. Win meters and Will
 
 You win or lose on **HP to 0**, **Lust full**, or **Will worn down**. Will erosion (`mental` fx) lowers Will for the fight by its number n. At `WILL_BREAK` or lower the fight ends. Below `WILL_LOW` sexual cards are compelled. Out of fights, strain lowers Will, and Will 0 is Hollow. Card texts still say "Mental" in places.
@@ -63,6 +67,15 @@ Named or recurring foes (the imp, Grunt, Mudge) list a fixed `deck` (lint: max 3
 - **Part gates:** a card with `needs` (a cond, e.g. `{ tag: "tailed" }`, or Titty Squeeze's bovine/sheep + lactating + enormous chest) turns back when the need fails. Lust, bimbo and Corruption cards are sticky and stay until a healer cleanses them.
 *Why:* TF should show up in play, but slowly and by chance, so it feels like drift and not a menu. The nudge keeps a finished TF meaningful without changing more cards.
 
+## 8a. Where deck cards come from
+
+- **Species templates:** a species with no template gets no template cards: cat, dog, fox, horse, ice_bear, kobold, lion, monkey, naga, panda, ram, skunk, tanuki. Stag's template is empty on purpose.
+- **Part cards:** a part may list `cards: [ids]` (content/parts/*.js). Each becomes a mutation entry that needs that part (`need: { part: [slot, id] }`), so a mutation roll can turn a deck card into it while you have the part, and it reverts when the part is gone.
+- **Named decks:** an enemy or NPC with `deck: [ids]` keeps it (convicts, imp, pig pirate); `mutPool` lists the cards mutations prefer.
+- **NPC bodies and swaps:** `npcBodyRec` (src/swap.js) uses the NPC's `deck` if it has one, else its `enemy`'s deck, else `foeDeck({}, rec)`, which has no species and so no template: baseline cards only. An NPC with no `deck` and no `enemy` (Rhess) brings none of its species' cards into a swap.
+- **Learned cards:** fx `{ k: "learn", card }` writes a card into your deck for good.
+- **Curse and gear cards:** `cards` on a curse; `pool` / `skill` on a weapon (docs/ITEMS.md).
+
 ## 9. Swaps, levels
 
 On a body swap, body cards go with the body. Mind cards (learned, `o: "mind"`) and `keepOnSwap` cards stay with the mind and trade places with a baseline or body card. Levels are a stat choice (one stat +`LEVEL_PICK_BIG`, or two stats +`LEVEL_PICK_SPREAD`), stored on the mind as an ordered list (`c.levelPicks`). A level drain removes the newest pick. Levels never teach cards.
@@ -80,7 +93,7 @@ From turn 10 (`FATIGUE_TURN`), at the start of each round both sides lose `FATIG
 
 ## 12. Other built pieces
 
-- **Fight-only grants** (`FS.grant`, `content/cards/grants.js`): while a cond holds, a card stands in for an `over` card in hand and deck. It is never stored and is re-checked after every card. Use these for body, mind, arousal and curse state actions. Do not build a second action system.
+- **Fight-only grants** (`FS.grant(id, { card, cond, over, src })`, `content/cards/grants.js`: Cold Logic at Will 18+, Intrusive Thought below Will 8 / 4, the feral set, Lust and locked placeholders): while a cond holds, a card stands in for an `over` card in hand and deck (else a baseline Strike / Guard). It is never stored and is re-checked after every card. Use these for body, mind, arousal and curse state actions. Do not build a second action system.
 - **Stuck cards:** `stuck: true` cards stay in hand until played or removed with `unstick`. `{ k: "stuck", card, n, self? }` adds them, up to `STUCK_MAX` (6).
 - **Lean** (`LEAN`): playing a template's cards ticks `state.lean`, which weights mutation picks. It decays daily.
 - **Lust takeover and kink cards:** as Lust climbs, hand and draw slots turn into pink cards (combat piles only).

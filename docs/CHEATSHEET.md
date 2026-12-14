@@ -250,6 +250,8 @@ You do not need to send the whole project. One feature per ask is enough, and ch
 
 After any change, run `node scripts/build.js` and open the HTML file to check it.
 
+Progression (rep, affection, flags, counters, notes, jobs, Standing, income): [PROGRESSION.md](PROGRESSION.md). Items, gear, curses, hooks and timed effects: [ITEMS.md](ITEMS.md). Decks and card grants: [COMBAT.md](COMBAT.md).
+
 ## Lasting effects, gear and TF cards (engine map)
 
 Open only these for a curse, passive, mark or gear change. `src/wear.js`: everything below in one file (`activeCurse`, `wearSources`, `gearFitWhy`, `gearSweep`, `bodyFx`, `wearTick`, `blockedBy`). Curses: `content/curses/<id>.js` (fields in FORMATS.md "Lasting effects and gear"). The kept sample is `lactation_placeholder` (`[milk effect]`). Gear: `content/items/<id>.js` (`equip` block). Shops: `content/scenes/gear_shops.js` (outfitter, curios) and `content/scenes/services.js`. Cards they bring: `content/cards/lasting.js`. Species sets: `content/cards/species.js` and `content/cards/sea_tf.js` (unique cards; which decks get them: `content/templates/`). The `pressure` card effect in `src/combat.js`. Walrus reuses seal parts (`content/parts/walrus.js`, `SPECIES_KIN`, `form.partOdds`). Hooks elsewhere: `derive` and `getMods` (`src/body.js`), `statOf` and `advance` (`src/player.js`), `equipWhy` / `unequipGear` (`src/deck.js`), `relieveWhy` (`src/world.js`). Design: [DESIGN.md](DESIGN.md) "Gear balance".
