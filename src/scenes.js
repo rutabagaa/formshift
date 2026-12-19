@@ -55,6 +55,10 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     out.push({ text: `Cleanse ${inst.id} (${cost} coin)`, cond: lk ? { anyOf: [] } : { coinGte: cost }, why: lk ? `The ${lk} holds it.` : `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "cleanseCard", u: inst.u }] }); });
   if (s.gen === "gearSkills") (state.player.gear || []).forEach(g => { const P = ITEMS[g.id].equip.pool || [], cost = GEAR_SKILL_COST;
     P.filter(sk => sk !== g.skill).forEach(sk => out.push({ text: `${ITEMS[g.id].name}: ${sk} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "gearSkill", u: g.u, skill: sk }] })); });
+  if (s.gen === "dailyVial" && TONIC_VIALS.length) {
+    const vid = TONIC_VIALS[Math.max(0, (state.day || 1) - 1) % TONIC_VIALS.length];
+    if (ITEMS[vid]) out.push({ text: US.dailyVial(ITEMS[vid].name, TONIC_VIAL_COST), cond: { coinGte: TONIC_VIAL_COST }, why: `You need ${TONIC_VIAL_COST} coin.`, fx: [{ k: "coin", n: -TONIC_VIAL_COST }, { k: "item", id: vid }] });
+  }
   return out.concat(withExtraChoices(s, sellChoices(s)));   // sellChoices: src/trade.js (a vendor's sell field, the gen: "sell" list)
 }
 // FS.sceneChoice additions: before the last bare "leave" choice (no cond / fx / next), else after the static ones. `s` comes from sceneDef (s._id).

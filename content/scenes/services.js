@@ -11,7 +11,7 @@ FS.scene("svc_purge", { text: `The draught is brown and bitter, and it burns all
 FS.scene("svc_uncurse", { text: `[placeholder: the healer looks you over and names a price for each thing clinging to you]`, gen: "curseRemoval",
     choices: [{ text: "All of it (40 coin)", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }], coinGte: 40 }, why: "You need 40 coin and at least one curse or kink.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] });
 
-FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bottles and hand-lettered labels. Everything is 10 coin. NPC name TBD]`,
+FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bottles and hand-lettered labels. Everything is 10 coin. NPC name TBD]`, gen: "dailyVial",
     choices: [
       { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }] },
       { text: "Buy a cooling tonic to carry (8 coin)", cond: { coinGte: 8 }, why: "You need 8 coin.", fx: [{ k: "coin", n: -8 }, { k: "item", id: "cooling_tonic" }] },

@@ -1140,6 +1140,9 @@ const CORE_TAGS = ["Physical", "Magical", "Item", "Trick", "Strategy", "Status"]
 const STAT_CARD_DIV = 20;   // +1 per 20 points of the card's stat (old: per 4 on the 1-10 scale)
 const PASS_BLOCK = 3;          // passing your turn (no card) braces you for this much block
 const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a full-blooded foe is not 7 stronger)
+const TONIC_VIALS = ["vial_seal", "vial_otter", "vial_rat", "vial_goblin"];   // Perryn tonic stall rotating vial of the day
+const TONIC_VIAL_COST = 15;
+const FOE_DROP_CHANCE = 0.25;  // default chance a beaten foe drops its species vial (or custom drops entry)
 const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the foe's weak track lands x1.5
 const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
@@ -3364,6 +3367,9 @@ FS.card("Wallow", { core: "Physical", sp: "pig", fx: [{ k: "block", n: 8 }, { k:
 // ---- bull / cow (Horn Sweep is new; Hoof Stamp, Titty Squeeze, Herd Call stay in content/cards/cow.js)
 FS.card("Horn Sweep", { core: "Physical", tags: ["Cow"], sp: "bull", fx: [{ k: "dmg", n: 10 }, { k: "weaken" }], text: "Deal 10 damage. The target's next attack deals half." });
 
+// ---- tanuki
+FS.card("Belly Drum", { core: "Trick", sp: "tanuki", fx: [{ k: "block", n: 8 }, { k: "lust", n: 4 }], text: "Gain 8 block. Apply 4 lust." });
+
 // ---- sea strikes and surges (pool utilities stay in content/cards/sea_tf.js)
 
 // Fight-scoped stat drain / buff (cleared when the fight ends). Placeholder names and text.
@@ -3417,6 +3423,7 @@ FS.template("eel", { body: "eel", pools: { Physical: ["Coil", "Spark Lash"], Tri
 FS.template("walrus", { body: "walrus", pools: { Physical: ["Tusk Jab"], pinniped: ["@pinniped"], heavy: ["@heavy"] }, weights: { Physical: 1, pinniped: 1, heavy: 1 } });
 FS.template("human", { body: "human", pools: { Physical: ["@quick"], Trick: ["Analyze"] }, weights: { Physical: 2, Trick: 1 } });
 FS.template("crab", { body: "crab", pools: { Physical: ["Crab Pinch", "Crab Shell Up"] }, weights: { Physical: 1 } });
+FS.template("tanuki", { body: "tanuki", pools: { Trick: ["Belly Drum"] }, weights: { Trick: 1 } });
 CUR_FILE = "content/templates/taint.js";
 // Body-state templates with no species: taint (corruption, lust, bimbo: they stay until cleansed) and generic part cards. Only random mutations draw on these.
 FS.template("bimbo", { need: { anyOf: [{ flag: "bimbo" }, { willLt: 5 }] }, taint: true, sticky: true, pools: { Status: ["Giggle", "Airhead"], Trick: ["Blow a Kiss"] },
@@ -3668,6 +3675,39 @@ CUR_FILE = "content/items/travel_trousers.js";
 // Starting clothes, lower body slot (see travel_clothes.js).
 FS.item("travel_trousers", { name: "Wool Trousers", text: "Sturdy wool trousers, a little itchy, made to last.",
     equip: { slot: "lower", wear: "You are wearing wool trousers[if taur], cut and tied around your animal half as best you could manage[/if][if tailed], with a slit cut for your [tail][/if]." } });
+CUR_FILE = "content/items/vial_bull.js";
+FS.item("vial_bull", { name: "[placeholder: bull vial]", text: "[placeholder: a small glass vial. One step toward bull form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "bull", n: 1 }] });
+CUR_FILE = "content/items/vial_demon.js";
+FS.item("vial_demon", { name: "[placeholder: demon vial]", text: "[placeholder: a small glass vial. One step toward demon form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "demon", n: 1 }] });
+CUR_FILE = "content/items/vial_eel.js";
+FS.item("vial_eel", { name: "[placeholder: eel vial]", text: "[placeholder: a small glass vial. One step toward eel form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "eel", n: 1 }] });
+CUR_FILE = "content/items/vial_fennec.js";
+FS.item("vial_fennec", { name: "[placeholder: fennec vial]", text: "[placeholder: a small glass vial. One step toward fennec form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "fennec", n: 1 }] });
+CUR_FILE = "content/items/vial_gnoll.js";
+FS.item("vial_gnoll", { name: "[placeholder: gnoll vial]", text: "[placeholder: a small glass vial. One step toward gnoll form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "gnoll", n: 1 }] });
+CUR_FILE = "content/items/vial_goblin.js";
+FS.item("vial_goblin", { name: "[placeholder: goblin vial]", text: "[placeholder: a small glass vial. One step toward goblin form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "goblin", n: 1 }] });
+CUR_FILE = "content/items/vial_otter.js";
+FS.item("vial_otter", { name: "[placeholder: otter vial]", text: "[placeholder: a small glass vial. One step toward otter form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "otter", n: 1 }] });
+CUR_FILE = "content/items/vial_pig.js";
+FS.item("vial_pig", { name: "[placeholder: pig vial]", text: "[placeholder: a small glass vial. One step toward pig form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "pig", n: 1 }] });
+CUR_FILE = "content/items/vial_rat.js";
+FS.item("vial_rat", { name: "[placeholder: rat vial]", text: "[placeholder: a small glass vial. One step toward rat form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "rat", n: 1 }] });
+CUR_FILE = "content/items/vial_seal.js";
+FS.item("vial_seal", { name: "[placeholder: seal vial]", text: "[placeholder: a small glass vial. One step toward seal form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "seal", n: 1 }] });
+CUR_FILE = "content/items/vial_walrus.js";
+FS.item("vial_walrus", { name: "[placeholder: walrus vial]", text: "[placeholder: a small glass vial. One step toward walrus form.]",
+    kind: "vial", value: 15, use: [{ k: "tf", form: "walrus", n: 1 }] });
 CUR_FILE = "content/items/ward_charm.js";
 // A warding charm: while worn, it protects one card you pick in SELF > Deck from mutation.
 FS.item("ward_charm", { name: "Warding Charm", text: "A knot of red thread wound tight around a chip of bone. When you hold something in your mind, it hums, as if it were holding on to it with you.",
@@ -4192,7 +4232,7 @@ FS.scene("svc_purge", { text: `The draught is brown and bitter, and it burns all
 FS.scene("svc_uncurse", { text: `[placeholder: the healer looks you over and names a price for each thing clinging to you]`, gen: "curseRemoval",
     choices: [{ text: "All of it (40 coin)", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }], coinGte: 40 }, why: "You need 40 coin and at least one curse or kink.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] });
 
-FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bottles and hand-lettered labels. Everything is 10 coin. NPC name TBD]`,
+FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bottles and hand-lettered labels. Everything is 10 coin. NPC name TBD]`, gen: "dailyVial",
     choices: [
       { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }] },
       { text: "Buy a cooling tonic to carry (8 coin)", cond: { coinGte: 8 }, why: "You need 8 coin.", fx: [{ k: "coin", n: -8 }, { k: "item", id: "cooling_tonic" }] },
@@ -9734,12 +9774,36 @@ function statFor(id, kind) {
   const T = tags.find(x => x.overrides) || tags[0]; return T ? T.stat || null : null;
 }
 const statBonus = (c, id, kind) => { const st = statFor(id, kind); return st ? Math.floor(statOf(c, st) / STAT_CARD_DIV) : 0; };
-// Lines for the card's tooltip: tags with their rules, then what your stats add right now.
+// Lines for the card's tooltip: tags with their rules, then every scaling formula and its live value right now.
 function cardTip(id, c) {
-  c = c || state.player; const card = CARDS[id], kinds = ["dmg", "lust", "mental", "block"].filter(k => card.fx.some(f => f.k === k || (k === "lust" && f.k === "foeLust")));
-  const stat = kinds.map(k => { const st = statFor(id, k); if (!st) return null; const v = statOf(c, st), b = Math.floor(v / STAT_CARD_DIV);
-    return `${STAT_NAMES[st]} ${v}: ${b ? "+" + b : "+0"} ${{ dmg: "damage", lust: "lust", mental: "Will erosion", block: "block" }[k]} (+1 per ${STAT_CARD_DIV})`; }).filter(Boolean);
-  return { tags: cardTags(id).filter(t => t !== card.core).map(t => ({ t, text: TAGS[t] ? TAGS[t].text : "" })), stat };
+  c = c || state.player; const card = CARDS[id], tags = cardTags(id), m = getMods(c), sp = derive(c).species;
+  const lbl = { dmg: "damage", lust: "lust", mental: "Will erosion", block: "block" };
+  const isHit = (f, k) => (f.k === k || (k === "lust" && f.k === "foeLust")) && !f.if && !f.vs;
+  const kinds = ["dmg", "lust", "mental", "block"].filter(k => card.fx.some(f => isHit(f, k)));
+  const stat = [];
+  kinds.forEach(k => {
+    const st = statFor(id, k); if (!st) return;
+    const v = statOf(c, st), raw = Math.floor(v / STAT_CARD_DIV), b = k === "mental" ? Math.round(raw / 2) : raw;
+    const hits = card.fx.filter(f => isHit(f, k)).length;
+    stat.push(`${STAT_NAMES[st]} ${v}: +${b} ${lbl[k]}${hits > 1 ? ` per hit (×${hits} = +${b * hits})` : ""} (+1 per ${STAT_CARD_DIV}${k === "mental" ? ", halved" : ""})`);
+  });
+  card.fx.forEach(f => {
+    if (!f.scale) return;
+    const pts = sp[f.scale.sp] || 0, cur = Math.min(SCALE_CAP, f.scale.n * pts), k = f.k === "foeLust" ? "lust" : f.k;
+    stat.push(`${SPECIES_LABEL[f.scale.sp] || f.scale.sp} parts (${pts}): +${cur} ${lbl[k] || k} (+${f.scale.n} per part, max +${SCALE_CAP})`);
+  });
+  tags.forEach(t => {
+    const R = TAGS[t] || {};
+    if (R.scaleSp) { const pts = sp[R.scaleSp] || 0, per = R.per || 1, cap = R.cap || 3, cur = Math.min(cap, Math.floor(pts / per));
+      stat.push(`${t} (${SPECIES_LABEL[R.scaleSp] || R.scaleSp} parts ${pts}): +${cur} (+1 per ${per}, max +${cap})`); }
+    if (R.plusNoBlock) stat.push(`${t}: +${R.plusNoBlock} vs unblocked target`);
+    if (R.plusWillBelow) stat.push(`${t}: +${R.plusWillBelow[1]} vs Will under ${R.plusWillBelow[0]}`);
+    if (m["cardBonus_" + t]) stat.push(`${t} bonus: +${m["cardBonus_" + t]} (curses/gear)`);
+  });
+  const dmgHits = card.fx.filter(f => isHit(f, "dmg")).length;
+  if (dmgHits && m.attackBonus) stat.push(`Attack bonus: +${m.attackBonus} damage${dmgHits > 1 ? " per hit" : ""} (body/gear)`);
+  if (kinds.includes("lust") && m.lustDealtPct) stat.push(`Lust dealt: ${m.lustDealtPct > 0 ? "+" : ""}${m.lustDealtPct}% (body/gear)`);
+  return { tags: tags.filter(t => t !== card.core).map(t => ({ t, text: TAGS[t] ? TAGS[t].text : "" })), stat };
 }
 function condLabel(k) {
   if (k.anyOf) return k.anyOf.map(condLabel).join(" or ");
@@ -10145,8 +10209,9 @@ function aiPlan(F) {
 const INTENT_KIND = { dmg: "dmg", lust: "lust", mental: "mental", block: "guard", heal: "heal", buff: "buff", selfMental: "buff", drain: "debuff", weaken: "debuff", expose: "debuff", skip: "debuff", stuck: "debuff", tf: "tf", tfPart: "tf", grow: "tf", randomTf: "tf", pressure: "tf" };
 function intentOf(F, id) {
   const c = CARDS[id], sum = {}, me = bodyOf(F);
-  c.fx.forEach(f => { const k = INTENT_KIND[f.k]; if (!k) return; sum[k] = (sum[k] || 0) + (f.n || 0) * (f.chance || 1); });
-  ["dmg", "lust"].forEach(k => { if (sum[k]) sum[k] += statBonus(me, id, k); });
+  const hits = { dmg: 0, lust: 0 };
+  c.fx.forEach(f => { const k = INTENT_KIND[f.k]; if (!k) return; sum[k] = (sum[k] || 0) + (f.n || 0) * (f.chance || 1); if ((k === "dmg" || k === "lust") && !f.if && !f.vs) hits[k] += (f.chance || 1); });
+  ["dmg", "lust"].forEach(k => { if (hits[k]) sum[k] += statBonus(me, id, k) * hits[k]; });
   const sized = ["dmg", "lust", "mental"].filter(k => sum[k] > 0).sort((a, b) => sum[b] - sum[a]).slice(0, 2);
   const words = sized.map(k => { const b = INTENT_BANDS[k]; return US.intent[k][sum[k] >= b[1] ? 2 : sum[k] >= b[0] ? 1 : 0]; });
   if (!words.length) words.push(US.intent[["guard", "heal", "buff", "debuff", "tf"].find(k => k in sum) || "other"]);
@@ -10193,15 +10258,15 @@ function applyCard(A, id) {
   const cb = state.combat, T = otherOf(A), card = CARDS[id], mA = getMods(bodyOf(A)), SA = sheet(A), ST = sheet(T), msg = [], extra = [];
   let gained = 0, tfDone = false, mentalHit = false;
   const tags = cardTags(id), bA = bodyOf(A), bT = bodyOf(T);
-  // the card's first number gets the tag bonuses: cardBonus_<Tag> mods (Demon's Brand), and tag riders (Cow scaling, Potion splash, Hypnosis on a weak mind)
-  let tagBonus = tags.reduce((s, t) => s + (mA["cardBonus_" + t] || 0), 0); let bonusUsed = false;
+  // every non-conditional hit gets the stat bonus (uniform per-hit scaling) and tag bonuses (cardBonus_<Tag>, Cow scaling, Potion splash, Hypnosis)
+  let tagBonus = tags.reduce((s, t) => s + (mA["cardBonus_" + t] || 0), 0), bonusKind = null;
   if (A.me) (bA.curses || []).forEach(id => { const M = CURSES[id] && CURSES[id].mods; if (M && tags.some(t => M["cardBonus_" + t])) feel(bA, id); });
   tags.forEach(t => { const R = TAGS[t] || {};
     if (R.scaleSp) tagBonus += Math.min(R.cap || 3, Math.floor((derive(bA).species[R.scaleSp] || 0) / (R.per || 1)));
     if (R.plusNoBlock && T.block <= 0) tagBonus += R.plusNoBlock;
     if (R.plusWillBelow && willOf(bT) < R.plusWillBelow[0]) tagBonus += R.plusWillBelow[1]; });
-  const first = n => { if (bonusUsed || !tagBonus) return n; bonusUsed = true; return n + tagBonus; };
-  const statUsed = {}, withStat = (kind, n) => { if (statUsed[kind]) return n; statUsed[kind] = true; const b = statBonus(bA, id, kind); return n + (kind === "mental" ? Math.round(b / 2) : b); };   // Will numbers were halved in v0.29, so their stat bonus is halved too
+  const bonusFor = (kind, f, n) => { if (!tagBonus || f.if || f.vs) return n; if (!bonusKind) bonusKind = kind; return bonusKind === kind ? n + tagBonus : n; };
+  const withStat = (kind, f, n) => { if (f.if || f.vs) return n; const b = statBonus(bA, id, kind); return n + (kind === "mental" ? Math.round(b / 2) : b); };   // Will numbers were halved in v0.29, so their stat bonus is halved too
   // resisted by the target's stat (Hex: Will; Mental: Will and mods.mentalResist), never below 1
   const resist = (kind, n) => { let r = 0; tags.forEach(t => { const R = TAGS[t] || {}; if (R.resist && (R.boosts || []).includes(kind)) r += Math.floor(statOf(bT, R.resist) / STAT_CARD_DIV); });
     if (kind === "mental") { r += getMods(bT).mentalResist || 0; r = Math.round(r / 2); } return r ? Math.max(1, n - r) : n; };
@@ -10212,18 +10277,18 @@ function applyCard(A, id) {
     const scale = f.scale ? Math.min(SCALE_CAP, f.scale.n * (derive(bodyOf(A)).species[f.scale.sp] || 0)) : 0;
     switch (f.k) {
       case "dmg": {
-        let n = resist("dmg", withStat("dmg", first(f.n + (f.if || f.vs ? 0 : (mA.attackBonus || 0)) + scale))); if (A.weak) n = Math.ceil(n / 2);
+        let n = resist("dmg", withStat("dmg", f, bonusFor("dmg", f, f.n + (f.if || f.vs ? 0 : (mA.attackBonus || 0)) + scale))); if (A.weak) n = Math.ceil(n / 2);
         n = exposeHit(T, "hp", n); const soak = f.pierce ? 0 : Math.min(T.block, n); T.block -= soak; ST.hp -= n - soak;
         msg.push(soak ? `${n - soak} damage (${soak} blocked)` : `${n} damage`); break; }
-      case "block": { const n = withStat("block", f.n); A.block += n; msg.push(`${n} block`); break; }
+      case "block": { const n = withStat("block", f, f.n); A.block += n; msg.push(`${n} block`); break; }
       case "heal": if (A.me) healPlayer(f.n); else A.hp = Math.min(A.maxHp, A.hp + f.n); msg.push(`heal ${f.n}`); break;
       case "selfDmg": SA.hp -= f.n; msg.push(`lose ${f.n} HP`); break;
       case "lust": case "foeLust": {
         if (f.k === "foeLust" && rand() >= f.chance) break;
-        const n = exposeHit(T, "lust", lustInto(A, T, resist("lust", withStat("lust", first(f.n + scale))), tags));
+        const n = exposeHit(T, "lust", lustInto(A, T, resist("lust", withStat("lust", f, bonusFor("lust", f, f.n + scale))), tags));
         if (n) { lustOnto(T, n); if (T.me) gained += n; msg.push(`${n} lust`); if (f.text) extra.push("*" + f.text + "*"); } else msg.push(`no lust (${T.name} is unmoved)`); break; }
       case "selfLust": { const before = SA.lust; lustOnto(A, f.n); if (A.me) gained += Math.max(0, SA.lust - before); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break; }
-      case "mental": { const n = erodeAmt(exposeHit(T, "mental", resist("mental", withStat("mental", first(f.n + scale))))), got = -applyFightStat(T, "will", -n); mentalHit = true; msg.push(`${T.me ? "your" : T.name + "'s"} Will -${got}`); break; }
+      case "mental": { const n = erodeAmt(exposeHit(T, "mental", resist("mental", withStat("mental", f, bonusFor("mental", f, f.n + scale))))), got = -applyFightStat(T, "will", -n); mentalHit = true; msg.push(`${T.me ? "your" : T.name + "'s"} Will -${got}`); break; }
       case "selfMental": { const d = erodeAmt(Math.abs(f.n)), cur = (A.fightStats && A.fightStats.will) || 0;   // recovering only gives back what this fight took
         const got = f.n >= 0 ? applyFightStat(A, "will", Math.min(d, Math.max(0, -cur))) : applyFightStat(A, "will", -d); mentalHit = true; msg.push(got >= 0 ? `Will +${got}` : `Will ${got}`); break; }
       case "draw": drawCards(A, f.n); msg.push(`draw ${f.n}`); break;
@@ -10369,6 +10434,13 @@ function endCombat(result, cause) {
   if (result === "win") {
     gainXp(state.player, XP_WIN + XP_PER_FOE_LEVEL * (body.level || def.level || 1), "win:" + id);   // beating, overcoming or breaking a foe all count
     log(cause === "lust" ? `*${def.name} is overcome and can't go on: a lust victory.*` : cause === "mental" ? `*${def.name}'s mind gives out: a victory of will.*` : `*${def.name} is beaten.*`);
+    if (!hunt && def.drops !== false) {
+      const list = def.drops ? [].concat(def.drops) : (ITEMS["vial_" + def.species] ? [{ id: "vial_" + def.species, chance: FOE_DROP_CHANCE }] : []);
+      list.forEach(d => { if (d && ITEMS[d.id] && rand() < (d.chance == null ? FOE_DROP_CHANCE : d.chance)) {
+        state.player.items[d.id] = (state.player.items[d.id] || 0) + (d.n || 1);
+        log("*" + US.foeDrop(def.name, ITEMS[d.id].name) + "*");
+      } });
+    }
     if (hunt && cb.thiefKey && state.thieves[cb.thiefKey] && state.thieves[cb.thiefKey].withShip) recoverShip("hunt");
     const fw = forcedWin(foeSex, foeLust), own = !fw && hunt && huntScene("win", id); runScene(fw || own || (cb.bounty ? bountyWinScene(cb.bounty) : hunt ? "win_hunt" : "win_" + id));
     if ((own || (fw && hunt)) && state.mode === "explore") runScene("hunt_offer", null, true);   // a convict's own win scene, then the usual take-your-body-back choice      // victories NEVER grant corruption; only a player's choice inside can
@@ -10909,6 +10981,10 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     out.push({ text: `Cleanse ${inst.id} (${cost} coin)`, cond: lk ? { anyOf: [] } : { coinGte: cost }, why: lk ? `The ${lk} holds it.` : `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "cleanseCard", u: inst.u }] }); });
   if (s.gen === "gearSkills") (state.player.gear || []).forEach(g => { const P = ITEMS[g.id].equip.pool || [], cost = GEAR_SKILL_COST;
     P.filter(sk => sk !== g.skill).forEach(sk => out.push({ text: `${ITEMS[g.id].name}: ${sk} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "gearSkill", u: g.u, skill: sk }] })); });
+  if (s.gen === "dailyVial" && TONIC_VIALS.length) {
+    const vid = TONIC_VIALS[Math.max(0, (state.day || 1) - 1) % TONIC_VIALS.length];
+    if (ITEMS[vid]) out.push({ text: US.dailyVial(ITEMS[vid].name, TONIC_VIAL_COST), cond: { coinGte: TONIC_VIAL_COST }, why: `You need ${TONIC_VIAL_COST} coin.`, fx: [{ k: "coin", n: -TONIC_VIAL_COST }, { k: "item", id: vid }] });
+  }
   return out.concat(withExtraChoices(s, sellChoices(s)));   // sellChoices: src/trade.js (a vendor's sell field, the gen: "sell" list)
 }
 // FS.sceneChoice additions: before the last bare "leave" choice (no cond / fx / next), else after the static ones. `s` comes from sceneDef (s._id).
@@ -11835,7 +11911,9 @@ const UI_STRINGS = {
   drainStatusText: (s, n) => `Your ${s} cap is ${n} until this lifts (rest, a tonic, or time).`,
   clearDrain: "A clear-headed hour: the fight's leftover fog lifts.",
   victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mental: "by breaking their will" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mental: "your will gave out", submit: "you submitted" },
-  tipTags: "Tags", tipStats: "Your stats", tipFrom: "From",
+  tipTags: "Tags", tipStats: "Scaling", tipFrom: "From",
+  foeDrop: (foe, item) => `[placeholder: ${foe} dropped ${item}.]`,
+  dailyVial: (item, cost) => `[placeholder: today\x27s vial] ${item} (${cost} coin)`,
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
   revealH: "Your moveset changes", packSrc: "Pack", noFreeSlot: "No Strike or Guard left for it.", equip: "Equip", unequip: "Put away", wear: "Wear", unwear: "Take off",
   warnTip: { tf: "Heavy: transformation", badend: "Heavy: a bad end is possible", kink: "Heavy: an unusual kink" },

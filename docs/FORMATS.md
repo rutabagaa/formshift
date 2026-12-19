@@ -345,7 +345,7 @@ A few tag fields change numbers:
 The tooltip shows what your stats add right now. Tag mods for curses and parts:
 - `lustTakenVs_<body tag>`: more lust from foes with that tag.
 - `lustTakenTag_<Tag>`: more lust from cards with that tag.
-- `cardBonus_<Tag>`: added to the first number of your cards with that tag.
+- `cardBonus_<Tag>`: added to every non-conditional hit of your cards with that tag (same per-hit rule as stat scaling).
 
 Demon's Brand = `lustTakenVs_demon` + `lustTakenTag_Hex` + `cardBonus_Demon`.
 

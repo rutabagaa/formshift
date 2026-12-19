@@ -17,3 +17,4 @@ FS.template("eel", { body: "eel", pools: { Physical: ["Coil", "Spark Lash"], Tri
 FS.template("walrus", { body: "walrus", pools: { Physical: ["Tusk Jab"], pinniped: ["@pinniped"], heavy: ["@heavy"] }, weights: { Physical: 1, pinniped: 1, heavy: 1 } });
 FS.template("human", { body: "human", pools: { Physical: ["@quick"], Trick: ["Analyze"] }, weights: { Physical: 2, Trick: 1 } });
 FS.template("crab", { body: "crab", pools: { Physical: ["Crab Pinch", "Crab Shell Up"] }, weights: { Physical: 1 } });
+FS.template("tanuki", { body: "tanuki", pools: { Trick: ["Belly Drum"] }, weights: { Trick: 1 } });

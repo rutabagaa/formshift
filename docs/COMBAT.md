@@ -24,7 +24,7 @@ The core tag is on the card face, and the lint checks it. **Sub-tags** (Sexual, 
 **Origin** (`inst.o`, set by `originOf`): body, mind, taint, item or status. It decides what a card does on a swap and whether it can be cleansed.
 *Why:* one core tag gives counters, relics and templates one clear thing to read. Sub-tags carry the flavour without becoming rules.
 
-**Multi-hit cards** list the fx once per hit (Peck: three `dmg` 3). The stat bonus (+1 per `STAT_CARD_DIV` = 20 points of the card's stat) and a tag bonus (`cardBonus_<Tag>`, tag riders) each go on the **first** number of their kind only, so extra hits are the plain number. Block soaks each hit in turn.
+**Multi-hit cards** list the fx once per hit (Peck: three `dmg` 3). Uniform per-hit scaling: the stat bonus (+1 per `STAT_CARD_DIV` = 20 points of the card's stat; halved for Will erosion) and tag bonuses (`cardBonus_<Tag>`, tag riders) apply to **every** non-conditional hit (fx without `if` / `vs`). Conditional `+n` riders (`if` / `vs`) do not double-dip. Hovering any card shows all active scaling formulas and their current values (`cardTip`). Block soaks each hit in turn.
 
 **Card text rules** are in [STYLE.md](STYLE.md): rules only, real numbers, fixed verbs. **Calibration** (one card a turn, no energy): Strike 9 damage; Guard 8 block; Kick 10; Overhead 16 with Cooldown 2; Sidestep 9 block; Flirt 7 lust; Touch 10 lust (+3 own); Snap Kick 7 damage + 3 block; Jab 7 damage + draw attacks.
 

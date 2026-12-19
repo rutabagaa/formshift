@@ -41,6 +41,9 @@ FS.card("Wallow", { core: "Physical", sp: "pig", fx: [{ k: "block", n: 8 }, { k:
 // ---- bull / cow (Horn Sweep is new; Hoof Stamp, Titty Squeeze, Herd Call stay in content/cards/cow.js)
 FS.card("Horn Sweep", { core: "Physical", tags: ["Cow"], sp: "bull", fx: [{ k: "dmg", n: 10 }, { k: "weaken" }], text: "Deal 10 damage. The target's next attack deals half." });
 
+// ---- tanuki
+FS.card("Belly Drum", { core: "Trick", sp: "tanuki", fx: [{ k: "block", n: 8 }, { k: "lust", n: 4 }], text: "Gain 8 block. Apply 4 lust." });
+
 // ---- sea strikes and surges (pool utilities stay in content/cards/sea_tf.js)
 
 // Fight-scoped stat drain / buff (cleared when the fight ends). Placeholder names and text.
