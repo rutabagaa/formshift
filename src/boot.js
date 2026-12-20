@@ -9,6 +9,7 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   $("btnLoad").onclick = () => showSaves(null);
   $("btnNew").onclick = () => { showMenu(); };   // back to the main menu
   $("btnSettings").onclick = showSettings;
+  $("hdrVer").textContent = US.version(GAME_VERSION.replace(/\.0$/, ""));
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
   const dev = /^#dev(?:=(.+))?$/.exec(location.hash || "");
   if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showMenu(); }   // no age gate: a private build

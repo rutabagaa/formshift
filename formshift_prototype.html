@@ -393,6 +393,9 @@ body.menu-open { overflow: hidden; }
 #talkPanel .tp-tags span { font-size: 11px; font-family: var(--font-inline); border: 1px solid var(--brass-dim); padding: 0 5px; color: var(--text); }
 #talkPanel .tp-btns { display: flex; gap: 6px; margin-top: 6px; }
 #talkPanel .tp-btns button { flex: 1; padding: 2px 6px; }
+
+/* title screen: the game header (Save / Menu / Settings, v-string) and the two diamond ornaments of #center stay hidden behind the menu until a run exists */
+body.menu-open.pre-run #header, body.menu-open.pre-run #app { visibility: hidden; }
 /* THEME (PC-98): colours and fonts for the default skin. Only variables, scoped to html.theme-pc98; src/layout_pc98.css uses them.
    The Classic skin is src/theme.css. Pink lust and takeover card colours are deliberately NOT overridden (the lust flood looks the same in both). */
 html.theme-pc98 {
@@ -3586,7 +3589,7 @@ CUR_FILE = "content/curses/mirror_hex.js";
 FS.curse("mirror_hex", { name: "Mirror Hex", removeCost: 20, icon: "\u25C8", brief: "Your next foe's body becomes yours",
   text: "A little mirror charm, waiting for your next fight. When it starts, your body becomes an exact copy of your foe's, and the hex is spent.",
   onFightStart: [{ k: "copyBody", foe: true, name: true, pronouns: true, text: "*The little mirror charm goes cold against you, and your foe's reflection slides out of it and over you like water. Your body pulls, folds and settles into their exact shape, every part, size and colour of it; when it's done, the two of you are staring at the same body.*" }], clearOnFightStart: true });
-FS.sceneChoice("svc_tonics", { text: "Pick up the little mirror charm.", cond: { notCurse: "mirror_hex" }, ifUnmet: "hide", fx: [{ k: "curse", id: "mirror_hex" }] });
+FS.sceneChoice("svc_tonics", { text: "Pick up the little mirror charm.", cond: { notCurse: "mirror_hex" }, ifUnmet: "hide", fx: [{ k: "curse", id: "mirror_hex" }], next: "svc_tonics" });
 CUR_FILE = "content/curses/needy.js";
 FS.curse("Needy", { removeCost: 20, tags: ["Curse", "Demon", "Instinct"], cards: ["Throb"], hourLust: 1, hourLustCap: 50, icon: "\u2766", brief: "Always wanting", mods: { takeoverShift: 1 }, text: "Lust rises 1 an hour outside combat (up to 50). Lust takeover starts one level earlier (once Lust is 5+). An unwanted Throb takes a slot in your deck." });
 CUR_FILE = "content/curses/nipple_rings.js";
@@ -4259,23 +4262,23 @@ FS.scene("svc_purge", { text: `The draught is brown and bitter, and it burns all
 FS.scene("svc_uncurse", { text: `[placeholder: the healer looks you over and names a price for each thing clinging to you]`, gen: "curseRemoval",
     choices: [{ text: "All of it (40 coin)", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }], coinGte: 40 }, why: "You need 40 coin and at least one curse or kink.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] });
 
-FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bottles and hand-lettered labels. Everything is 10 coin. NPC name TBD]`, gen: "dailyVial",
+FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bottles and hand-lettered labels. Prices are on each label. NPC name TBD]`, gen: "dailyVial",
     choices: [
-      { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }] },
-      { text: "Buy a cooling tonic to carry (8 coin)", cond: { coinGte: 8 }, why: "You need 8 coin.", fx: [{ k: "coin", n: -8 }, { k: "item", id: "cooling_tonic" }] },
-      { text: "A clear-headed tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "clearDrain" }] },
-      { text: "Buy a healing ration (6 coin)", cond: { coinGte: 6 }, why: "You need 6 coin.", fx: [{ k: "coin", n: -6 }, { k: "item", id: "healing_ration" }] },
-      { text: "A swelling salve (10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: 1.5 }] },
-      { text: "A shrinking salve (10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: -1.5 }] },
-      { text: "A rosy draught for the chest (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "bust", n: 1 }] },
-      { text: "A pale draught for the chest (10 coin)", cond: { coinGte: 10, tag: "breasts" }, why: "Needs a chest to shrink and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "bust", n: -1 }] },
-      { text: "Deepening drops (10 coin)", cond: { coinGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "pussy", n: 2 }] },
-      { text: "Tightening drops (10 coin)", cond: { coinGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "pussy", n: -2 }] },
-      { text: "A plumping oil (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: 1 }] },
-      { text: "A warming tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: 10 }] },
-      { text: "A cooling tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: -10 }] },
-      { text: "A milky draught (20 coin)", cond: { coinGte: 20, tag: "breasts" }, why: "Needs a chest and 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "curse", id: "lactation_placeholder" }] },
-      { text: "A slimming oil (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: -1 }] },
+      { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }], next: "svc_tonics" },
+      { text: "Buy a cooling tonic to carry (8 coin)", cond: { coinGte: 8 }, why: "You need 8 coin.", fx: [{ k: "coin", n: -8 }, { k: "item", id: "cooling_tonic" }], next: "svc_tonics" },
+      { text: "A clear-headed tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "clearDrain" }], next: "svc_tonics" },
+      { text: "Buy a healing ration (6 coin)", cond: { coinGte: 6 }, why: "You need 6 coin.", fx: [{ k: "coin", n: -6 }, { k: "item", id: "healing_ration" }], next: "svc_tonics" },
+      { text: "A swelling salve (10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: 1.5 }], next: "svc_tonics" },
+      { text: "A shrinking salve (10 coin)", cond: { tag: "cock", coinGte: 10 }, why: "Needs a cock and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "cock", n: -1.5 }], next: "svc_tonics" },
+      { text: "A rosy draught for the chest (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "bust", n: 1 }], next: "svc_tonics" },
+      { text: "A pale draught for the chest (10 coin)", cond: { coinGte: 10, tag: "breasts" }, why: "Needs a chest to shrink and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "bust", n: -1 }], next: "svc_tonics" },
+      { text: "Deepening drops (10 coin)", cond: { coinGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "pussy", n: 2 }], next: "svc_tonics" },
+      { text: "Tightening drops (10 coin)", cond: { coinGte: 10, tag: "pussy" }, why: "Needs a pussy and 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "pussy", n: -2 }], next: "svc_tonics" },
+      { text: "A plumping oil (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: 1 }], next: "svc_tonics" },
+      { text: "A warming tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: 10 }], next: "svc_tonics" },
+      { text: "A cooling tonic (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "libido", n: -10 }], next: "svc_tonics" },
+      { text: "A milky draught (20 coin)", cond: { coinGte: 20, tag: "breasts" }, why: "Needs a chest and 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "curse", id: "lactation_placeholder" }], next: "svc_tonics" },
+      { text: "A slimming oil (10 coin)", cond: { coinGte: 10 }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "grow", what: "ass", n: -1 }], next: "svc_tonics" },
       { text: "Leave" }
     ] });
 
@@ -9516,15 +9519,18 @@ function applyCreateBody() {
 function createSummary(o) {   // a short running preview of what has been picked so far
   o = o || (state.create && state.create.opts) || CREATE_DEFAULTS;
   const L = US.create, bits = [];
-  bits.push((ORIGINS[o.origin] || {}).label || o.origin);
-  bits.push((PRONOUNS[o.pro] ? (US.proOpts.find(p => p[0] === o.pro) || [o.pro, o.pro])[1] : o.pro));
-  if (o.torso) bits.push(o.torso);
-  if (o.height) bits.push(L.heightSize[o.height] || o.height);
-  { const sx = createSexOf(o); bits.push(sx.label, createShapeOf(o).label); }
-  if ((ORIGINS[o.origin] || {}).covering !== "orc" && o.skin) bits.push(o.skin + " skin");
-  bits.push(L.into[o.orient] || o.orient);
+  // only fields whose step the player has already passed (defaults of later steps stay hidden)
+  const steps = createSteps(o), at = state.create ? clamp(state.create.step, 0, steps.length - 1) : steps.length, done = st => steps.indexOf(st) >= 0 && steps.indexOf(st) < at;
+  if (done("origin")) bits.push((ORIGINS[o.origin] || {}).label || o.origin);
+  if (done("name")) bits.push((PRONOUNS[o.pro] ? (US.proOpts.find(p => p[0] === o.pro) || [o.pro, o.pro])[1] : o.pro));
+  if (done("build") && o.torso) bits.push(o.torso);
+  if (done("height") && o.height) bits.push(L.heightSize[o.height] || o.height);
+  if (done("sex")) bits.push(createSexOf(o).label);
+  if (done("shape")) bits.push(createShapeOf(o).label);
+  if (done("skin") && (ORIGINS[o.origin] || {}).covering !== "orc" && o.skin) bits.push(o.skin + " skin");
+  if (done("orient")) bits.push(L.into[o.orient] || o.orient);
   if (CREATE.background[o.background]) bits.push(CREATE.background[o.background].label);
-  const nm = (o.name || "").trim();
+  const nm = done("name") ? (o.name || "").trim() : "";
   return (nm ? nm + " — " : "") + bits.join(", ");
 }
 function createStepId() { const o = state.create.opts, steps = createSteps(o); return steps[clamp(state.create.step, 0, steps.length - 1)]; }
@@ -10171,8 +10177,14 @@ function updateTakeover() {
       cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
     }
   }
-  if (n) log(`*Lust ${Math.round(p.lust)}: takeover level ${level}. ${n} card${n > 1 ? "s" : ""} in your head turn into something else.*`);
-  if (nk) log(`*Your kinks surface: ${nk} card${nk > 1 ? "s" : ""} in your head turn into fantasies.*`);
+  // updateTakeover runs several times a turn: gather the counts and log once per turn (flushTakeoverLog)
+  cb.pendN = (cb.pendN || 0) + n; cb.pendK = (cb.pendK || 0) + nk; cb.pendLevel = level;
+}
+function flushTakeoverLog() {
+  const cb = state.combat; if (!cb) return; const p = state.player, n = cb.pendN || 0, nk = cb.pendK || 0;
+  cb.pendN = 0; cb.pendK = 0;
+  if (n) log(`*Lust ${Math.round(p.lust)}: takeover level ${cb.pendLevel}. ${n} card${n > 1 ? "s" : ""} in your head ${n > 1 ? "turn" : "turns"} into something else.*`);
+  if (nk) log(`*Your kinks surface: ${nk} card${nk > 1 ? "s" : ""} in your head ${nk > 1 ? "turn" : "turns"} into fantasies.*`);
 }
 function revertTakeover(n) {
   const cb = state.combat; let done = 0; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
@@ -10249,7 +10261,7 @@ function makeFighter(me, c, def) {
 function drawCards(F, n) {
   if (typeof F === "number") { n = F; F = state.combat.me; }
   while (n-- > 0) {
-    if (!F.draw.length) { if (!F.discard.length) return; F.draw = shuffle(F.discard); F.discard = []; if (F.me) updateTakeover(); }
+    if (!F.draw.length) { if (!F.discard.length) return; F.draw = shuffle(F.discard); F.discard = []; if (F.me) { updateTakeover(); flushTakeoverLog(); } }
     let id = F.draw.pop(); if (F.me) id = dumbCard(id); F.hand.push(id); if (F.me) runTrig(id, "onDraw");
   }
 }
@@ -10309,7 +10321,7 @@ function startCombat(enemyId, opts) {
   const mo = getMods(p).openBlock || 0, fo = getMods(body).openBlock || 0; cb.me.block += mo; cb.enemy.block += fo;
   drawCards(cb.enemy, handSize(body));
   updateTakeover();
-  roundStart(true);
+  roundStart(true);   // logs the takeover once, after the opening draw
 }
 // A round: you start (block resets, cooldowns tick, draw up to your hand size), the foe has already shown its plan; you play one card (or pass); then the foe acts.
 function turnTick(F, first) {
@@ -10333,6 +10345,7 @@ function roundStart(first) {
   cb.enemy.plan = aiPlan(cb.enemy);
   if (compelOn(p)) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
   if (me.skip) { me.skip = 0; log("*You're dazed and lose your move.*"); finishMyTurn(); }
+  flushTakeoverLog();
 }
 // ---- the foe's choice: its charged move if it wound one up, else the best card in its hand (by its goal), with a little noise
 function aiScore(F, id) {
@@ -10491,7 +10504,7 @@ function applyCard(A, id) {
   if (A.me && card.clear) revertTakeover(2);
   syncDeck(cb.me); syncDeck(cb.enemy);   // TF mutations and the Mental flips (Cold Logic, Intrusive Thought) show at once
   if (gained) lustGainHook(gained);
-  updateTakeover();
+  updateTakeover(); flushTakeoverLog();
 }
 function compelledIn(F) { const cb = state.combat; if (cb.clearHead) return null; return F.hand.find(id => isCompelled(id) && playable(F, id)) || null; }
 function playCard(index) {
@@ -10532,7 +10545,7 @@ function enemyAct() {
     applyCard(F, pl.id);
   }
   endHand(F); drawRound(F, handSize(cb.body));   // the foe redraws too (its stuck cards stay)
-  updateTakeover(); checkCombatEnd();
+  updateTakeover(); checkCombatEnd(); flushTakeoverLog();
 }
 function checkCombatEnd() {
   const cb = state.combat; if (!cb || state.mode === "end") return;
@@ -10585,6 +10598,7 @@ function carryFightDrain() {   // on a loss, some of the fight drain may stick: 
   });
 }
 function endCombat(result, cause) {
+  flushTakeoverLog();
   const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body, foeLust = cb.enemy ? cb.enemy.lust || 0 : 0, foeSex = sexOf(body);
   if (result !== "win") carryFightDrain();
   leanAfterFight(cb);   // at most one lean mutation a fight (src/deck.js)
@@ -11143,7 +11157,7 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     P.filter(sk => sk !== g.skill).forEach(sk => out.push({ text: `${ITEMS[g.id].name}: ${sk} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "gearSkill", u: g.u, skill: sk }] })); });
   if (s.gen === "dailyVial" && TONIC_VIALS.length) {
     const vid = TONIC_VIALS[Math.max(0, (state.day || 1) - 1) % TONIC_VIALS.length];
-    if (ITEMS[vid]) out.push({ text: US.dailyVial(ITEMS[vid].name, TONIC_VIAL_COST), cond: { coinGte: TONIC_VIAL_COST }, why: `You need ${TONIC_VIAL_COST} coin.`, fx: [{ k: "coin", n: -TONIC_VIAL_COST }, { k: "item", id: vid }] });
+    if (ITEMS[vid]) out.push({ text: US.dailyVial(ITEMS[vid].name, TONIC_VIAL_COST), next: "svc_tonics", cond: { coinGte: TONIC_VIAL_COST }, why: `You need ${TONIC_VIAL_COST} coin.`, fx: [{ k: "coin", n: -TONIC_VIAL_COST }, { k: "item", id: vid }] });
   }
   return out.concat(withExtraChoices(s, sellChoices(s)));   // sellChoices: src/trade.js (a vendor's sell field, the gen: "sell" list)
 }
@@ -11161,7 +11175,7 @@ function chooseScene(i) {
   try { return chooseScene0(i); } finally { if (state.mode !== "scene") SCOPE = null; }
 }
 function chooseScene0(i) {
-  const sid = state.scene.id, s = sceneDef(sid, state.scene.v), ch = allChoices(s)[i];
+  const sid = state.scene.id, sv = state.scene.v, s = sceneDef(sid, sv), ch = allChoices(s)[i];
   if (!ch || !choiceGate(ch).ok) return false;
   state.scene = null; state.mode = "explore";
   if (ch.h) advance(ch.h);
@@ -11177,7 +11191,7 @@ function chooseScene0(i) {
   applyFx(ch.fx || [], "choice");
   if (ch.xp) gainXpOnce(sid + ":" + i, ch.xp);   // xp: N on a choice: one-time XP for the run
   if (ch.roll && state.mode !== "end") rollOutcome(ch.roll);
-  if (cn && state.mode !== "combat" && state.mode !== "end") runScene(cn, null, true);
+  if (cn && state.mode !== "combat" && state.mode !== "end") { if (cn === sid && !ch.check) { state.mode = "scene"; state.scene = { id: sid, v: sv }; } else runScene(cn, null, true); }   // a choice that points back at its own scene (a shop) keeps it open without repeating its text
   return true;
 }
 // A hidden weighted roll on a choice: ch.roll = [{ id, w, cond, unique, reason, text, fx, next }]. Uses the seeded RNG. Outcomes whose cond fails (or a unique one already fired) are left out and the
@@ -12046,7 +12060,8 @@ const UI_STRINGS = {
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
   openHours: (a, b) => `${String(a).padStart(2, "0")}:00-${String(b % 24).padStart(2, "0")}:00`, leavesIn: n => `${n}h left`,
   continueTip: "Continue (Space, Enter or 1)", waitTip: "Wait an hour", waitIcon: "zzz",
-  pcNotNow: "Not now.", chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
+  pcNotNow: "Not now.", pcAtSea: "Not available at sea.", relieveTip: "Available out of combat when Lust is over 30.",
+  rarityTip: { common: "Common: can turn up anywhere", local: "Local: tied to this place", timed: "Timed: only at certain hours", unique: "Unique: happens once", fixed: "Fixed: always here", ambush: "Ambush: a fight" }, chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
   tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setUnits: "Units:", unitsImperial: "Imperial (inches)", unitsMetric: "Metric (cm)", unitsNote: "Numbers show on the character sheet only.", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",
   // character sheet
@@ -12141,21 +12156,21 @@ const UI_STRINGS = {
   clothSlot: { upper: "upper body", lower: "lower body", under: "underwear", acc: "accessory", acc1: "accessory 1", acc2: "accessory 2", acc3: "accessory 3" },
   stripped: "(placeholder) You lose your [item].",
  ward: "Ward", chipProt: "Protected", chipLock: "Locked", chipWas: w => `was ${w}`, gives: s => `gives ${s}`, handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
-  flee: n => "Flee", noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender",
+  flee: n => "Flee", noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender", surrenderConfirm: "Confirm Surrender?",
   // scene choices, event hand
   choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "New run", endHint: "The choice is in the cards under the text.",
   checkBadge: (label, dc, pct) => `${label} check, DC ${dc}, ${pct}%`, troubleFinds: "Trouble finds you.", ship: "Ship", notBuilt: "Not built yet", fight: "Fight", fightFoe: name => `Fight: ${name}`, escape: "Escape",
   escapeText: "[placeholder: get away without a fight]", emptyTitle: "Nothing stirs", emptyText: "Wait, or travel elsewhere.", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
   // side actions
   seaHint: "You are between ports. Something is happening on the water: pick a card.", yourself: "Yourself", masturbate: n => `Masturbate: relieve lust (now ${n}, 1h)`,
-  sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `Sail to ${name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
+  sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `${/^(Sail|Set sail)\b/.test(name) ? name : "Sail to " + name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
   services: "Services", walk: "Walk", goTo: (name, h) => `Go to ${name}${h ? ` (${h}h)` : ""}`, lookAround: "Look around",
   talking: "Talking", talkLeave: "(Leave.)", talkHint: "Pick a numbered line under the text.",
   talkCheck: c => `${c.label} ${c.dc} \u2013 ${c.passed ? "passed" : Math.round(c.pct) + "%"}${c.red ? ", red" : ""}${c.mods ? `, ${c.mods > 0 ? "+" : ""}${Math.round(c.mods)} form` : ""}`,
   // dialogue transcript: speaker separator ("NAME - line"), your echo name, the person view's back line (prose tags; [npchim] is that NPC)
   youName: "YOU", sep: " \u2013 ", leaveNpc: "Leave [npchim] be.", npcIntroMissing: n => `[placeholder: a short intro for the ${n}]`,
   // overlays
-  lookTitle: name => `Character Sheet \u2013 ${name}`, trulyName: (a, b) => `${a} (truly ${b})`, knownAs: n => `People here know you as ${n}.`, tabs: { body: "Appearance", measure: "Measurements", deck: "Deck", records: "Records", pack: "Pack" }, close: "Close", done: "Done",
+  lookTitle: name => `Character Sheet \u2013 ${name}`, trulyName: (a, b) => `${a} (truly ${b})`, knownAs: n => `People here know you as ${n}.`, tabs: { body: "Self: Appearance", measure: "Measurements", deck: "Deck", records: "Records", pack: "Items: Pack" }, close: "Close", done: "Done",
   packEmpty: "Your pack is empty.", use: "Use", notNow: "Not while something is happening", goBy: "You go by", tags: "Tags", flags: "Flags", noFlags: "No flags.", reason: "Reason",
   settingsTitle: "Content settings", settingsNote: "Stored in this browser only. They apply immediately.",
   setHide: "Hide explicit text (scenes fade to black; appearance is reduced to a summary)", setTheft: "Disable body swaps (the Imp does not offer the Deal)",
@@ -12281,6 +12296,7 @@ const UI_STRINGS = {
   fatigue: n => `The fight drags on. You are both getting tired (-${n} HP, a little weaker and slower).`
 };
 const US = UI_STRINGS;
+let surrenderArmed = false, surrenderTimer = null;
 
 // ======================================================================
 // UI  (DOM glue; the engine never touches the DOM)
@@ -12581,7 +12597,7 @@ const WARN_GLYPH = { tf: "\u25C8", badend: "\u2620", kink: "\u2665" };
 function eventCardEl(opts) {
   const d = document.createElement("div");
   d.className = "ecard " + opts.cls + (opts.sea ? " sea" : "") + (opts.warn ? " warn" : "") + (opts.disabled ? " cant" : "");   // sea: a blue frame, a wave glyph and a Sea label (events at sea, an event with sea: true, a fight at sea)
-  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div>${opts.warn ? `<div class="ewarn" title="${esc(US.warnTip[opts.warn] || "")}">${WARN_GLYPH[opts.warn] || "!"}</div>` : ""}<div class="eband">${opts.sea ? US.seaWave + " " : ""}${esc(opts.label || (opts.sea ? US.seaBand : ""))}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart">${opts.sea ? US.seaWave : RARITY_GLYPH[opts.cls] || ""}</div>
+  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div>${opts.warn ? `<div class="ewarn" title="${esc(US.warnTip[opts.warn] || "")}">${WARN_GLYPH[opts.warn] || "!"}</div>` : ""}<div class="eband">${opts.sea ? US.seaWave + " " : ""}${esc(opts.label || (opts.sea ? US.seaBand : ""))}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart"${!opts.sea && US.rarityTip[opts.cls] ? ` title="${esc(US.rarityTip[opts.cls])}"` : ""}>${opts.sea ? US.seaWave : RARITY_GLYPH[opts.cls] || ""}</div>
     <div class="etx">${esc(opts.text)}</div><div class="ebad">${(opts.badges || []).map(b => `<span class="${/Corruption/.test(b) ? "corr" : ""}">${esc(b)}</span>`).join("")}</div><div class="esrc">${esc(opts.src)}</div>`;
   d.title = opts.h == null ? opts.title : opts.title + " (" + (opts.label ? opts.label + ", " : "") + opts.h + " hours)" + (opts.warn ? " " + (US.warnTip[opts.warn] || "") : "");
   d.onclick = opts.onclick; return d;
@@ -12660,7 +12676,7 @@ function renderActions() {
     const e = BAD_ENDS[state.endId];
     A.innerHTML = `<h3>${esc(e.title)}</h3>`;   // the bad end text itself is in the log (badEnd)
   } else if (state.mode === "combat") {
-    A.innerHTML = `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${US.surrender}</button>`;
+    A.innerHTML = `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${surrenderArmed ? US.surrenderConfirm : US.surrender}</button>`;
   } else if (state.mode === "talk") {
     A.innerHTML = `<h3>${US.talking}</h3>`;
   } else if (state.mode === "scene" || state.mode === "create") {
@@ -12698,7 +12714,8 @@ function onAction(id) {
   if (id === "rescue") return endRescue();   // after a bad end: the primary button
   if (id === "new") return startNew();
   if (id.slice(0, 3) === "cc:") { chooseCreate(id.slice(3)); render(); return; }
-  if (id === "surrender") surrender();
+  if (id !== "surrender") surrenderArmed = false;
+  if (id === "surrender") { if (!surrenderArmed) { surrenderArmed = true; clearTimeout(surrenderTimer); surrenderTimer = setTimeout(() => { surrenderArmed = false; render(); }, 4000); render(); return; } surrenderArmed = false; surrender(); }   // first click arms, second confirms
   else if (id === "flee") flee();
   else if (id.startsWith("hunt:")) doHunt(id.slice(5));
   else if (id.startsWith("charter:")) charter(id.slice(8));
@@ -12721,6 +12738,7 @@ function onAction(id) {
 }
 function render() {
   if (!state) return;
+  hideTip();   // a re-render can remove the hovered card (combat end, panel switch), so never leave its tooltip floating
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
   endMoreCheck();   // a bad end's continuation scene has finished: back to the end screen
   noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
@@ -12887,7 +12905,10 @@ function pcWireFold(root) { root.querySelectorAll("[data-fold]").forEach(x => { 
 let pcPerson = null;
 const scopeNpc = (s, id) => String(s).replace(/\[((?:npc|Npc)\w*|liketag|disliketag)\]/g, `[$1:${id}]`);   // unscoped NPC tags point at this NPC
 function pcOpenPerson(id) {
-  pcPerson = id; pcTab = "story"; const d = NPCS[id];
+  pcTab = "story";
+  const talks = serviceActions().filter(a => a.kind === "talk" && a.npc === id && !a.why);
+  if (talks.length === 1) { pcPerson = null; onAction("talk:" + id + ":" + talks[0].conv); return; }   // one conversation: go straight in (its own opening line), no intro page first
+  pcPerson = id; const d = NPCS[id];
   log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(npcName(id).toLowerCase()), id)) + "*"); render();
 }
 function personChoices() {
@@ -12923,19 +12944,19 @@ function renderCmd() {
   const p = state.player, free = pcFree(), ashore = pcAshore(), h = free ? curHand() : null, I = state.loc ? ISLANDS[state.loc] : null;
   const restOk = free && (state.aboard || (ashore && h && h.kind !== "ship" && h.kind !== "ambush"));
   const V = [
-    ["look", US.vLook, ashore ? null : US.pcNotNow],
-    ["map", US.mapBtn.toUpperCase(), ashore ? null : US.pcNotNow],
+    ["look", US.vLook, ashore ? null : (state.voyage || state.aboard ? US.pcAtSea : US.pcNotNow)],
+    ["map", US.mapBtn.toUpperCase(), ashore ? null : (state.voyage || state.aboard ? US.pcAtSea : US.pcNotNow)],
     ["move", US.vMove, free && !state.voyage ? null : US.pcNotNow],
     ["rest", state.aboard ? US.vSleep : US.vRest, restOk ? null : US.pcNotNow],
     ["items", US.vItems, null], ["self", US.vSelf, null],
     ["relieve", US.vRelieve, free ? relieveWhy(p) : US.pcNotNow, "lust"],
     ["ship", state.aboard ? US.vAshore : US.vShip, free && (state.aboard || (ashore && state.area === I.dock && !state.flags.ship_stolen)) ? null : state.flags.ship_stolen && !state.aboard ? US.shipStolen : US.pcNotNow],
   ];
-  $("cmdstrip").innerHTML = `<span class="cmdlbl">${US.commandH}</span>` + V.map(([id, txt, why, cls]) => `<button class="verb ${cls || ""}" data-v="${id}" title="${esc(why || "")}"${why ? " disabled" : ""}>${esc(txt)}</button>`).join("") +
+  $("cmdstrip").innerHTML = `<span class="cmdlbl">${US.commandH}</span>` + V.map(([id, txt, why, cls]) => `<button class="verb ${cls || ""}" data-v="${id}" title="${esc(why || (id === "relieve" ? US.relieveTip : ""))}"${why ? " disabled" : ""}>${esc(txt)}</button>`).join("") +
      "";
   $("cmdstrip").querySelectorAll("[data-v]").forEach(x => { x.onclick = () => pcVerb(x.getAttribute("data-v")); });
   const C = $("combatCmds");
-  if (state.mode === "combat") { C.innerHTML = (canFlee() ? `<button data-id="flee">${esc(US.flee(statOf(p, "grace") + statOf(p, "luck")))}</button>` : "") + `<button data-id="surrender">${US.surrender}</button>`;
+  if (state.mode === "combat") { C.innerHTML = (canFlee() ? `<button data-id="flee">${esc(US.flee(statOf(p, "grace") + statOf(p, "luck")))}</button>` : "") + `<button data-id="surrender">${surrenderArmed ? US.surrenderConfirm : US.surrender}</button>`;
     C.querySelectorAll("[data-id]").forEach(x => { x.onclick = () => onAction(x.getAttribute("data-id")); }); }
   else C.innerHTML = "";
 }
@@ -13029,7 +13050,7 @@ function menuLayer() {
   if (!el) { el = document.createElement("div"); el.id = "mainMenu"; document.body.appendChild(el); }
   el.classList.remove("hidden"); document.body.classList.add("menu-open"); closeOverlay(); return el;
 }
-function closeMenu() { const el = document.getElementById("mainMenu"); if (el) el.classList.add("hidden"); document.body.classList.remove("menu-open"); menuItems = []; }
+function closeMenu() { document.body.classList.remove("pre-run"); const el = document.getElementById("mainMenu"); if (el) el.classList.add("hidden"); document.body.classList.remove("menu-open"); menuItems = []; }
 // items: [{ label, fn, off, small }]; body: extra html above the list
 function menuScreen(head, items, back, extra) {
   const el = menuLayer(); menuItems = items; menuBack = back || null; menuSel = Math.max(0, items.findIndex(x => !x.off));
@@ -13052,6 +13073,7 @@ function menuKeys(e) {
 if (typeof window !== "undefined") window.addEventListener("keydown", menuKeys, true);
 const menuTitle = () => `<div class="mm-titlebox"><h1 class="mm-title">Formshift</h1>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}</div>`;
 function showMenu() {
+  document.body.classList.toggle("pre-run", !state || state.mode === "create");
   migrateOldSave(); const last = latestSlot(), live = !!state && state.mode !== "end";
   const items = [];
   if (live) items.push({ label: US.menuResume, fn: () => { closeMenu(); render(); } });
@@ -13158,14 +13180,14 @@ function devSet(map) {
     else if (k === "hour") state.clock = (dayNow() - 1) * 24 + clamp(v, 0, 23);
     else throw new Error(`set: unknown field "${k}" (lust libido corr mental coin hp day hour ${STATS.join(" ")})`);
   });
-  if (state.combat) updateTakeover();
+  if (state.combat) { updateTakeover(); flushTakeoverLog(); }
 }
 function devKink(id, on) {
   const p = state.player; id = devFind(KINKS, id, "kink", K => K.name); const K = KINKS[id];
   if (!on) { p.kinks = p.kinks.filter(x => x !== id); return; }
   if (K.orient) p.kinks = p.kinks.filter(x => !KINKS[x].orient);
   if (!p.kinks.includes(id)) p.kinks.push(id);
-  if (state.combat) updateTakeover();
+  if (state.combat) { updateTakeover(); flushTakeoverLog(); }
 }
 function devCurse(id, on) {
   const p = state.player; id = devFind(CURSES, id, "curse");
@@ -13295,6 +13317,7 @@ if (typeof document !== "undefined" && !window.__FS_NOBOOT) {
   $("btnLoad").onclick = () => showSaves(null);
   $("btnNew").onclick = () => { showMenu(); };   // back to the main menu
   $("btnSettings").onclick = showSettings;
+  $("hdrVer").textContent = US.version(GAME_VERSION.replace(/\.0$/, ""));
   $("btnDebug").onclick = () => { debugOn = !debugOn; render(); };
   const dev = /^#dev(?:=(.+))?$/.exec(location.hash || "");
   if (dev && dev[1]) devBoot(dev[1]); else { urlDev = !!dev; showMenu(); }   // no age gate: a private build

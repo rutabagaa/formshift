@@ -26,7 +26,7 @@ function menuLayer() {
   if (!el) { el = document.createElement("div"); el.id = "mainMenu"; document.body.appendChild(el); }
   el.classList.remove("hidden"); document.body.classList.add("menu-open"); closeOverlay(); return el;
 }
-function closeMenu() { const el = document.getElementById("mainMenu"); if (el) el.classList.add("hidden"); document.body.classList.remove("menu-open"); menuItems = []; }
+function closeMenu() { document.body.classList.remove("pre-run"); const el = document.getElementById("mainMenu"); if (el) el.classList.add("hidden"); document.body.classList.remove("menu-open"); menuItems = []; }
 // items: [{ label, fn, off, small }]; body: extra html above the list
 function menuScreen(head, items, back, extra) {
   const el = menuLayer(); menuItems = items; menuBack = back || null; menuSel = Math.max(0, items.findIndex(x => !x.off));
@@ -49,6 +49,7 @@ function menuKeys(e) {
 if (typeof window !== "undefined") window.addEventListener("keydown", menuKeys, true);
 const menuTitle = () => `<div class="mm-titlebox"><h1 class="mm-title">Formshift</h1>${typeof RUBRIC !== "undefined" ? RUBRIC : ""}</div>`;
 function showMenu() {
+  document.body.classList.toggle("pre-run", !state || state.mode === "create");
   migrateOldSave(); const last = latestSlot(), live = !!state && state.mode !== "end";
   const items = [];
   if (live) items.push({ label: US.menuResume, fn: () => { closeMenu(); render(); } });

@@ -34,7 +34,10 @@ function pcWireFold(root) { root.querySelectorAll("[data-fold]").forEach(x => { 
 let pcPerson = null;
 const scopeNpc = (s, id) => String(s).replace(/\[((?:npc|Npc)\w*|liketag|disliketag)\]/g, `[$1:${id}]`);   // unscoped NPC tags point at this NPC
 function pcOpenPerson(id) {
-  pcPerson = id; pcTab = "story"; const d = NPCS[id];
+  pcTab = "story";
+  const talks = serviceActions().filter(a => a.kind === "talk" && a.npc === id && !a.why);
+  if (talks.length === 1) { pcPerson = null; onAction("talk:" + id + ":" + talks[0].conv); return; }   // one conversation: go straight in (its own opening line), no intro page first
+  pcPerson = id; const d = NPCS[id];
   log("*" + prose(scopeNpc(d.intro || US.npcIntroMissing(npcName(id).toLowerCase()), id)) + "*"); render();
 }
 function personChoices() {
@@ -70,19 +73,19 @@ function renderCmd() {
   const p = state.player, free = pcFree(), ashore = pcAshore(), h = free ? curHand() : null, I = state.loc ? ISLANDS[state.loc] : null;
   const restOk = free && (state.aboard || (ashore && h && h.kind !== "ship" && h.kind !== "ambush"));
   const V = [
-    ["look", US.vLook, ashore ? null : US.pcNotNow],
-    ["map", US.mapBtn.toUpperCase(), ashore ? null : US.pcNotNow],
+    ["look", US.vLook, ashore ? null : (state.voyage || state.aboard ? US.pcAtSea : US.pcNotNow)],
+    ["map", US.mapBtn.toUpperCase(), ashore ? null : (state.voyage || state.aboard ? US.pcAtSea : US.pcNotNow)],
     ["move", US.vMove, free && !state.voyage ? null : US.pcNotNow],
     ["rest", state.aboard ? US.vSleep : US.vRest, restOk ? null : US.pcNotNow],
     ["items", US.vItems, null], ["self", US.vSelf, null],
     ["relieve", US.vRelieve, free ? relieveWhy(p) : US.pcNotNow, "lust"],
     ["ship", state.aboard ? US.vAshore : US.vShip, free && (state.aboard || (ashore && state.area === I.dock && !state.flags.ship_stolen)) ? null : state.flags.ship_stolen && !state.aboard ? US.shipStolen : US.pcNotNow],
   ];
-  $("cmdstrip").innerHTML = `<span class="cmdlbl">${US.commandH}</span>` + V.map(([id, txt, why, cls]) => `<button class="verb ${cls || ""}" data-v="${id}" title="${esc(why || "")}"${why ? " disabled" : ""}>${esc(txt)}</button>`).join("") +
+  $("cmdstrip").innerHTML = `<span class="cmdlbl">${US.commandH}</span>` + V.map(([id, txt, why, cls]) => `<button class="verb ${cls || ""}" data-v="${id}" title="${esc(why || (id === "relieve" ? US.relieveTip : ""))}"${why ? " disabled" : ""}>${esc(txt)}</button>`).join("") +
      "";
   $("cmdstrip").querySelectorAll("[data-v]").forEach(x => { x.onclick = () => pcVerb(x.getAttribute("data-v")); });
   const C = $("combatCmds");
-  if (state.mode === "combat") { C.innerHTML = (canFlee() ? `<button data-id="flee">${esc(US.flee(statOf(p, "grace") + statOf(p, "luck")))}</button>` : "") + `<button data-id="surrender">${US.surrender}</button>`;
+  if (state.mode === "combat") { C.innerHTML = (canFlee() ? `<button data-id="flee">${esc(US.flee(statOf(p, "grace") + statOf(p, "luck")))}</button>` : "") + `<button data-id="surrender">${surrenderArmed ? US.surrenderConfirm : US.surrender}</button>`;
     C.querySelectorAll("[data-id]").forEach(x => { x.onclick = () => onAction(x.getAttribute("data-id")); }); }
   else C.innerHTML = "";
 }

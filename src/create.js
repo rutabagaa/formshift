@@ -47,15 +47,18 @@ function applyCreateBody() {
 function createSummary(o) {   // a short running preview of what has been picked so far
   o = o || (state.create && state.create.opts) || CREATE_DEFAULTS;
   const L = US.create, bits = [];
-  bits.push((ORIGINS[o.origin] || {}).label || o.origin);
-  bits.push((PRONOUNS[o.pro] ? (US.proOpts.find(p => p[0] === o.pro) || [o.pro, o.pro])[1] : o.pro));
-  if (o.torso) bits.push(o.torso);
-  if (o.height) bits.push(L.heightSize[o.height] || o.height);
-  { const sx = createSexOf(o); bits.push(sx.label, createShapeOf(o).label); }
-  if ((ORIGINS[o.origin] || {}).covering !== "orc" && o.skin) bits.push(o.skin + " skin");
-  bits.push(L.into[o.orient] || o.orient);
+  // only fields whose step the player has already passed (defaults of later steps stay hidden)
+  const steps = createSteps(o), at = state.create ? clamp(state.create.step, 0, steps.length - 1) : steps.length, done = st => steps.indexOf(st) >= 0 && steps.indexOf(st) < at;
+  if (done("origin")) bits.push((ORIGINS[o.origin] || {}).label || o.origin);
+  if (done("name")) bits.push((PRONOUNS[o.pro] ? (US.proOpts.find(p => p[0] === o.pro) || [o.pro, o.pro])[1] : o.pro));
+  if (done("build") && o.torso) bits.push(o.torso);
+  if (done("height") && o.height) bits.push(L.heightSize[o.height] || o.height);
+  if (done("sex")) bits.push(createSexOf(o).label);
+  if (done("shape")) bits.push(createShapeOf(o).label);
+  if (done("skin") && (ORIGINS[o.origin] || {}).covering !== "orc" && o.skin) bits.push(o.skin + " skin");
+  if (done("orient")) bits.push(L.into[o.orient] || o.orient);
   if (CREATE.background[o.background]) bits.push(CREATE.background[o.background].label);
-  const nm = (o.name || "").trim();
+  const nm = done("name") ? (o.name || "").trim() : "";
   return (nm ? nm + " — " : "") + bits.join(", ");
 }
 function createStepId() { const o = state.create.opts, steps = createSteps(o); return steps[clamp(state.create.step, 0, steps.length - 1)]; }

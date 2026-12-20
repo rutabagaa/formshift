@@ -271,3 +271,6 @@ body.menu-open { overflow: hidden; }
 #talkPanel .tp-tags span { font-size: 11px; font-family: var(--font-inline); border: 1px solid var(--brass-dim); padding: 0 5px; color: var(--text); }
 #talkPanel .tp-btns { display: flex; gap: 6px; margin-top: 6px; }
 #talkPanel .tp-btns button { flex: 1; padding: 2px 6px; }
+
+/* title screen: the game header (Save / Menu / Settings, v-string) and the two diamond ornaments of #center stay hidden behind the menu until a run exists */
+body.menu-open.pre-run #header, body.menu-open.pre-run #app { visibility: hidden; }

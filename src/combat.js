@@ -282,8 +282,14 @@ function updateTakeover() {
       cb.swaps.push({ repl, orig: s.a[s.i] }); s.a[s.i] = repl; n++; if (s.hand) cb.flash.push(s.i);
     }
   }
-  if (n) log(`*Lust ${Math.round(p.lust)}: takeover level ${level}. ${n} card${n > 1 ? "s" : ""} in your head turn into something else.*`);
-  if (nk) log(`*Your kinks surface: ${nk} card${nk > 1 ? "s" : ""} in your head turn into fantasies.*`);
+  // updateTakeover runs several times a turn: gather the counts and log once per turn (flushTakeoverLog)
+  cb.pendN = (cb.pendN || 0) + n; cb.pendK = (cb.pendK || 0) + nk; cb.pendLevel = level;
+}
+function flushTakeoverLog() {
+  const cb = state.combat; if (!cb) return; const p = state.player, n = cb.pendN || 0, nk = cb.pendK || 0;
+  cb.pendN = 0; cb.pendK = 0;
+  if (n) log(`*Lust ${Math.round(p.lust)}: takeover level ${cb.pendLevel}. ${n} card${n > 1 ? "s" : ""} in your head ${n > 1 ? "turn" : "turns"} into something else.*`);
+  if (nk) log(`*Your kinks surface: ${nk} card${nk > 1 ? "s" : ""} in your head ${nk > 1 ? "turn" : "turns"} into fantasies.*`);
 }
 function revertTakeover(n) {
   const cb = state.combat; let done = 0; cb.swaps = cb.swaps || []; cb.flash = cb.flash || [];
@@ -360,7 +366,7 @@ function makeFighter(me, c, def) {
 function drawCards(F, n) {
   if (typeof F === "number") { n = F; F = state.combat.me; }
   while (n-- > 0) {
-    if (!F.draw.length) { if (!F.discard.length) return; F.draw = shuffle(F.discard); F.discard = []; if (F.me) updateTakeover(); }
+    if (!F.draw.length) { if (!F.discard.length) return; F.draw = shuffle(F.discard); F.discard = []; if (F.me) { updateTakeover(); flushTakeoverLog(); } }
     let id = F.draw.pop(); if (F.me) id = dumbCard(id); F.hand.push(id); if (F.me) runTrig(id, "onDraw");
   }
 }
@@ -420,7 +426,7 @@ function startCombat(enemyId, opts) {
   const mo = getMods(p).openBlock || 0, fo = getMods(body).openBlock || 0; cb.me.block += mo; cb.enemy.block += fo;
   drawCards(cb.enemy, handSize(body));
   updateTakeover();
-  roundStart(true);
+  roundStart(true);   // logs the takeover once, after the opening draw
 }
 // A round: you start (block resets, cooldowns tick, draw up to your hand size), the foe has already shown its plan; you play one card (or pass); then the foe acts.
 function turnTick(F, first) {
@@ -444,6 +450,7 @@ function roundStart(first) {
   cb.enemy.plan = aiPlan(cb.enemy);
   if (compelOn(p)) log("*Your thoughts keep snagging on one thing. Sexual cards in your hand are compelled.*");
   if (me.skip) { me.skip = 0; log("*You're dazed and lose your move.*"); finishMyTurn(); }
+  flushTakeoverLog();
 }
 // ---- the foe's choice: its charged move if it wound one up, else the best card in its hand (by its goal), with a little noise
 function aiScore(F, id) {
@@ -602,7 +609,7 @@ function applyCard(A, id) {
   if (A.me && card.clear) revertTakeover(2);
   syncDeck(cb.me); syncDeck(cb.enemy);   // TF mutations and the Mental flips (Cold Logic, Intrusive Thought) show at once
   if (gained) lustGainHook(gained);
-  updateTakeover();
+  updateTakeover(); flushTakeoverLog();
 }
 function compelledIn(F) { const cb = state.combat; if (cb.clearHead) return null; return F.hand.find(id => isCompelled(id) && playable(F, id)) || null; }
 function playCard(index) {
@@ -643,7 +650,7 @@ function enemyAct() {
     applyCard(F, pl.id);
   }
   endHand(F); drawRound(F, handSize(cb.body));   // the foe redraws too (its stuck cards stay)
-  updateTakeover(); checkCombatEnd();
+  updateTakeover(); checkCombatEnd(); flushTakeoverLog();
 }
 function checkCombatEnd() {
   const cb = state.combat; if (!cb || state.mode === "end") return;
@@ -696,6 +703,7 @@ function carryFightDrain() {   // on a loss, some of the fight drain may stick: 
   });
 }
 function endCombat(result, cause) {
+  flushTakeoverLog();
   const cb = state.combat, id = cb.enemyId, def = ENEMIES[id], hunt = cb.hunt, body = cb.body, foeLust = cb.enemy ? cb.enemy.lust || 0 : 0, foeSex = sexOf(body);
   if (result !== "win") carryFightDrain();
   leanAfterFight(cb);   // at most one lean mutation a fight (src/deck.js)

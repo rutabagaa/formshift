@@ -57,7 +57,7 @@ function allChoices(s) {   // static choices + generated ones (gen: "curseRemova
     P.filter(sk => sk !== g.skill).forEach(sk => out.push({ text: `${ITEMS[g.id].name}: ${sk} (${cost} coin)`, cond: { coinGte: cost }, why: `You need ${cost} coin.`, fx: [{ k: "coin", n: -cost }, { k: "gearSkill", u: g.u, skill: sk }] })); });
   if (s.gen === "dailyVial" && TONIC_VIALS.length) {
     const vid = TONIC_VIALS[Math.max(0, (state.day || 1) - 1) % TONIC_VIALS.length];
-    if (ITEMS[vid]) out.push({ text: US.dailyVial(ITEMS[vid].name, TONIC_VIAL_COST), cond: { coinGte: TONIC_VIAL_COST }, why: `You need ${TONIC_VIAL_COST} coin.`, fx: [{ k: "coin", n: -TONIC_VIAL_COST }, { k: "item", id: vid }] });
+    if (ITEMS[vid]) out.push({ text: US.dailyVial(ITEMS[vid].name, TONIC_VIAL_COST), next: "svc_tonics", cond: { coinGte: TONIC_VIAL_COST }, why: `You need ${TONIC_VIAL_COST} coin.`, fx: [{ k: "coin", n: -TONIC_VIAL_COST }, { k: "item", id: vid }] });
   }
   return out.concat(withExtraChoices(s, sellChoices(s)));   // sellChoices: src/trade.js (a vendor's sell field, the gen: "sell" list)
 }
@@ -75,7 +75,7 @@ function chooseScene(i) {
   try { return chooseScene0(i); } finally { if (state.mode !== "scene") SCOPE = null; }
 }
 function chooseScene0(i) {
-  const sid = state.scene.id, s = sceneDef(sid, state.scene.v), ch = allChoices(s)[i];
+  const sid = state.scene.id, sv = state.scene.v, s = sceneDef(sid, sv), ch = allChoices(s)[i];
   if (!ch || !choiceGate(ch).ok) return false;
   state.scene = null; state.mode = "explore";
   if (ch.h) advance(ch.h);
@@ -91,7 +91,7 @@ function chooseScene0(i) {
   applyFx(ch.fx || [], "choice");
   if (ch.xp) gainXpOnce(sid + ":" + i, ch.xp);   // xp: N on a choice: one-time XP for the run
   if (ch.roll && state.mode !== "end") rollOutcome(ch.roll);
-  if (cn && state.mode !== "combat" && state.mode !== "end") runScene(cn, null, true);
+  if (cn && state.mode !== "combat" && state.mode !== "end") { if (cn === sid && !ch.check) { state.mode = "scene"; state.scene = { id: sid, v: sv }; } else runScene(cn, null, true); }   // a choice that points back at its own scene (a shop) keeps it open without repeating its text
   return true;
 }
 // A hidden weighted roll on a choice: ch.roll = [{ id, w, cond, unique, reason, text, fx, next }]. Uses the seeded RNG. Outcomes whose cond fails (or a unique one already fired) are left out and the

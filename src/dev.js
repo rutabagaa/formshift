@@ -75,14 +75,14 @@ function devSet(map) {
     else if (k === "hour") state.clock = (dayNow() - 1) * 24 + clamp(v, 0, 23);
     else throw new Error(`set: unknown field "${k}" (lust libido corr mental coin hp day hour ${STATS.join(" ")})`);
   });
-  if (state.combat) updateTakeover();
+  if (state.combat) { updateTakeover(); flushTakeoverLog(); }
 }
 function devKink(id, on) {
   const p = state.player; id = devFind(KINKS, id, "kink", K => K.name); const K = KINKS[id];
   if (!on) { p.kinks = p.kinks.filter(x => x !== id); return; }
   if (K.orient) p.kinks = p.kinks.filter(x => !KINKS[x].orient);
   if (!p.kinks.includes(id)) p.kinks.push(id);
-  if (state.combat) updateTakeover();
+  if (state.combat) { updateTakeover(); flushTakeoverLog(); }
 }
 function devCurse(id, on) {
   const p = state.player; id = devFind(CURSES, id, "curse");

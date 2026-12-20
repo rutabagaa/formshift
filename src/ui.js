@@ -1,3 +1,4 @@
+let surrenderArmed = false, surrenderTimer = null;
 
 // ======================================================================
 // UI  (DOM glue; the engine never touches the DOM)
@@ -298,7 +299,7 @@ const WARN_GLYPH = { tf: "\u25C8", badend: "\u2620", kink: "\u2665" };
 function eventCardEl(opts) {
   const d = document.createElement("div");
   d.className = "ecard " + opts.cls + (opts.sea ? " sea" : "") + (opts.warn ? " warn" : "") + (opts.disabled ? " cant" : "");   // sea: a blue frame, a wave glyph and a Sea label (events at sea, an event with sea: true, a fight at sea)
-  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div>${opts.warn ? `<div class="ewarn" title="${esc(US.warnTip[opts.warn] || "")}">${WARN_GLYPH[opts.warn] || "!"}</div>` : ""}<div class="eband">${opts.sea ? US.seaWave + " " : ""}${esc(opts.label || (opts.sea ? US.seaBand : ""))}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart">${opts.sea ? US.seaWave : RARITY_GLYPH[opts.cls] || ""}</div>
+  d.innerHTML = `<div class="eh">${opts.h == null ? "" : opts.h + "h"}</div>${opts.warn ? `<div class="ewarn" title="${esc(US.warnTip[opts.warn] || "")}">${WARN_GLYPH[opts.warn] || "!"}</div>` : ""}<div class="eband">${opts.sea ? US.seaWave + " " : ""}${esc(opts.label || (opts.sea ? US.seaBand : ""))}</div><div class="et${titleFit(opts.title)}">${esc(opts.title)}</div><div class="eart"${!opts.sea && US.rarityTip[opts.cls] ? ` title="${esc(US.rarityTip[opts.cls])}"` : ""}>${opts.sea ? US.seaWave : RARITY_GLYPH[opts.cls] || ""}</div>
     <div class="etx">${esc(opts.text)}</div><div class="ebad">${(opts.badges || []).map(b => `<span class="${/Corruption/.test(b) ? "corr" : ""}">${esc(b)}</span>`).join("")}</div><div class="esrc">${esc(opts.src)}</div>`;
   d.title = opts.h == null ? opts.title : opts.title + " (" + (opts.label ? opts.label + ", " : "") + opts.h + " hours)" + (opts.warn ? " " + (US.warnTip[opts.warn] || "") : "");
   d.onclick = opts.onclick; return d;
@@ -377,7 +378,7 @@ function renderActions() {
     const e = BAD_ENDS[state.endId];
     A.innerHTML = `<h3>${esc(e.title)}</h3>`;   // the bad end text itself is in the log (badEnd)
   } else if (state.mode === "combat") {
-    A.innerHTML = `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${US.surrender}</button>`;
+    A.innerHTML = `<h3>${US.combat}</h3>${dbgNote(corr(US.combatHelp) + " " + US.combatHelp2)}${canFlee() ? btn(US.flee(statOf(state.player, "grace") + statOf(state.player, "luck")), null, "flee") : `<p class="small">${US.noFlee}</p>`}<button class="abtn" data-id="surrender">${surrenderArmed ? US.surrenderConfirm : US.surrender}</button>`;
   } else if (state.mode === "talk") {
     A.innerHTML = `<h3>${US.talking}</h3>`;
   } else if (state.mode === "scene" || state.mode === "create") {
@@ -415,7 +416,8 @@ function onAction(id) {
   if (id === "rescue") return endRescue();   // after a bad end: the primary button
   if (id === "new") return startNew();
   if (id.slice(0, 3) === "cc:") { chooseCreate(id.slice(3)); render(); return; }
-  if (id === "surrender") surrender();
+  if (id !== "surrender") surrenderArmed = false;
+  if (id === "surrender") { if (!surrenderArmed) { surrenderArmed = true; clearTimeout(surrenderTimer); surrenderTimer = setTimeout(() => { surrenderArmed = false; render(); }, 4000); render(); return; } surrenderArmed = false; surrender(); }   // first click arms, second confirms
   else if (id === "flee") flee();
   else if (id.startsWith("hunt:")) doHunt(id.slice(5));
   else if (id.startsWith("charter:")) charter(id.slice(8));
@@ -438,6 +440,7 @@ function onAction(id) {
 }
 function render() {
   if (!state) return;
+  hideTip();   // a re-render can remove the hovered card (combat end, panel switch), so never leave its tooltip floating
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
   endMoreCheck();   // a bad end's continuation scene has finished: back to the end screen
   noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
