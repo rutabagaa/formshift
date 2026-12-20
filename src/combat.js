@@ -90,11 +90,11 @@ function handSize(c) {
   if (statOf(c, "wit") < HAND_WIT_LOW) n -= 1;   // a badly drained Wit can take the hand down to 1
   return clamp(n, HAND_MIN, HAND_MAX);
 }
-function applyFightStat(F, s, n) {   // fight-scoped; stacks; the resulting stat stays in 0..cap
+function applyFightStat(F, s, n) {   // fight-scoped; stacks; no upper cap in a fight, floor 0
   if (!F || !n || !STATS.includes(s)) return 0;
   const c = bodyOf(F), before = statOf(c, s);
   F.fightStats = F.fightStats || {};
-  const cur = F.fightStats[s] || 0, applied = clamp(before + n, 0, capOf(c, s)) - before;
+  const cur = F.fightStats[s] || 0, applied = Math.max(0, before + n) - before;   // no upper cap in a fight; floor 0
   if (!applied) return 0;
   F.fightStats[s] = cur + applied;
   if (!F.fightStats[s]) delete F.fightStats[s];

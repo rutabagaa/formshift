@@ -359,7 +359,7 @@ A hole takes an insertion that fits, or one that "stretches" (up to capacity x `
 
 ## 21. Stat floor and max HP
 
-- `statOf(c, s)` (src/player.js): base stat plus curses, gear, level picks, body mods, statuses and fight drains, clamped to 0..cap. The body's own penalties (species, build, traits, `bodyStats`) can weaken a stat but never take it to 0 on their own: if the result is below 1 because of a body penalty, and the mind's own stat plus level picks minus strain (Will only) and fight drains is still at least 1, the stat is held at **1**. So a swap or body copy into a body with big penalties (Trixie: Will -25) cannot leave you at 0 Will and end the run as Hollow. Strain or a fight drain can still take it to 0.
+- `statOf(c, s)` (src/player.js): base stat plus curses, gear, level picks, body mods, statuses and fight drains, floored at 0. Out of combat it is capped at the cap (`capOf`) shifted by the main species' stat modifier (`SPECIES_STATS`: bull +20 Might lets a mind at 100 reach 120; goblin -10 Might caps at 90). In a fight there is no upper cap, so fight buffs stack freely. The body's own penalties (species, build, traits, `bodyStats`) can weaken a stat but never take it to 0 on their own: if the result is below 1 because of a body penalty, and the mind's own stat plus level picks minus strain (Will only) and fight drains is still at least 1, the stat is held at **1**. So a swap or body copy into a body with big penalties (Trixie: Will -25) cannot leave you at 0 Will and end the run as Hollow. Strain or a fight drain can still take it to 0.
 - Max HP (`derive`, src/body.js) is floored at **1**.
 
 ## 22. Where TF comes from

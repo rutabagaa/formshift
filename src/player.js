@@ -192,7 +192,11 @@ function statOf(c, s) {   // base stat plus modifiers, held between 0 and the st
   // unless strain or a fight drain uses it up. So a swap or body copy (Trixie's body: Will -25) can't leave you at 0 Will and end the run as hollow.
   const drained = (s === "will" ? Math.round(c.strain || 0) : 0) + Math.max(0, -fightStatOf(c, s));
   if (v < 1 && bodyStatMod(c, s) < 0 && ((c.stats || {})[s] || 0) + pickStat(c, s) - drained >= 1) v = 1;
-  return clamp(v, 0, capOf(c, s));
+  // Caps: in a fight there is no upper cap (fight buffs stack freely). Out of combat the cap is capOf, shifted by the main species' SPECIES_STATS
+  // (bull +20 Might: a mind at 100 can reach 120; goblin -10 Might: caps at 90). Floor 0.
+  const fighting = !!(state && state.combat && (c === state.player || c === state.combat.body));
+  const hi = fighting ? Infinity : capOf(c, s) + (((SPECIES_STATS[mainSpecies(c)] || {})[s]) || 0);
+  return clamp(v, 0, hi);
 }
 // Caps: every stat (and "lust" = max Lust, "libido") has a per-character base cap c.caps[key] (default STAT_CAP_DEFAULT) plus capMods from the body's parts,
 // its main species (SPECIES_CAPS), traits, active curses, worn gear (equip.capMods), statuses and flags (FLAG_CAPS). The fx { k: "cap", s, n } moves the base cap.
