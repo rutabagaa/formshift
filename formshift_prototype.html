@@ -3404,7 +3404,7 @@ FS.card("Wallow", { core: "Physical", sp: "pig", fx: [{ k: "block", n: 8 }, { k:
 FS.card("Horn Sweep", { core: "Physical", tags: ["Cow"], sp: "bull", fx: [{ k: "dmg", n: 10 }, { k: "weaken" }], text: "Deal 10 damage. The target's next attack deals half." });
 
 // ---- tanuki
-FS.card("Belly Drum", { core: "Strategy", sp: "tanuki", exhaust: true, fx: [{ k: "selfDmg", pct: 0.1 }, { k: "buff", s: "luck", n: 40 }], text: "Lose 10% of max HP (at least 1 HP, never below 1 HP). Luck +40 for the rest of the fight. Exhaust." });
+FS.card("Belly Drum", { core: "Strategy", sp: "tanuki", fx: [{ k: "selfDmg", pct: 0.1 }, { k: "buff", s: "luck", n: 40 }], text: "Lose 10% of max HP (at least 1 HP, never below 1 HP). Luck +40 for the rest of the fight." });
 
 // ---- sea strikes and surges (pool utilities stay in content/cards/sea_tf.js)
 
@@ -5836,10 +5836,9 @@ FS.event("p_cast_off_vest", { r: "local", at: "perryn", area: "southern_docks", 
       { text: "Leave it" }
     ] });
 CUR_FILE = "content/events/perryn/p_cave_chest.js";
-// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
-// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+// Perryn Beach Cave: hit-or-miss finds. Three distinct approaches per event (different stats, Luck, bold or careful gambles), each with its own reward and penalty mix. ALL PROSE IS PLACEHOLDER for the Writer.
 
-FS.event("p_cave_chest", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1,
+FS.event("p_cave_chest", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1, warn: "tf",
     blurb: "[placeholder] A barnacled chest sits half-buried.", title: "[placeholder] The Buried Chest",
     text: `[placeholder: a small chest, crusted with barnacles, half-buried where the tide reaches.]`,
     choices: [
@@ -5849,27 +5848,31 @@ FS.event("p_cave_chest", { r: "local", at: "perryn", area: "cave", cooldown: 12,
       { text: "[placeholder] Pick the lock", check: { stat: "wit", dc: 60 },
         pass: { text: `[placeholder: the lock gives, and inside is coin and a trinket.]`, fx: [{ k: "coin", n: 12 }] },
         fail: { text: `[placeholder: the lock jams, and something inside sprays a puff of stinging dust.]`, fx: [{ k: "status", id: "drain_wit" }] } },
-      { text: "Leave it" }
+      { text: "[placeholder] Smash it open on the rocks", roll: [
+        { id: "spill", w: 2, text: `[placeholder: the chest bursts and coin scatters across the sand.]`, fx: [{ k: "coin", n: 15 }, { k: "hp", n: -2 }] },
+        { id: "vial", w: 1, text: `[placeholder: a sealed vial inside shatters and soaks you in something warm.]`, fx: [{ k: "lust", n: 10 }, { k: "randomTf", pool: "wild", count: 1 }] },
+        { id: "stub", w: 1, text: `[placeholder: the chest holds, and your arms ache from the effort.]`, fx: [{ k: "status", id: "weak_knees" }] } ] }
     ] });
 CUR_FILE = "content/events/perryn/p_cave_crevice.js";
-// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
-// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+// Perryn Beach Cave: hit-or-miss finds. Three distinct approaches per event (different stats, Luck, bold or careful gambles), each with its own reward and penalty mix. ALL PROSE IS PLACEHOLDER for the Writer.
 
-FS.event("p_cave_crevice", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1,
+FS.event("p_cave_crevice", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1, warn: "tf",
     blurb: "[placeholder] Something glints in a crack in the cave wall.", title: "[placeholder] The Crevice",
     text: `[placeholder: a narrow crack in the wet rock, with a glint of metal deep inside it.]`,
     choices: [
       { text: "[placeholder] Reach in", check: { stat: "luck", dc: 55 },
         pass: { text: `[placeholder: your fingers close on a purse of old coins.]`, fx: [{ k: "coin", n: 14 }] },
-        fail: { text: `[placeholder: something in the crack bites, and you wrench your arm free.]`, fx: [{ k: "hp", n: -5 }] } },
+        fail: { text: `[placeholder: something slick in the crack bites and clings, and you wrench your arm free, flushed.]`, fx: [{ k: "hp", n: -5 }, { k: "lust", n: 8 }] } },
       { text: "[placeholder] Pry it open", check: { stat: "might", dc: 60 },
         pass: { text: `[placeholder: the rock gives, and a scatter of coin falls out.]`, fx: [{ k: "coin", n: 10 }] },
         fail: { text: `[placeholder: the rock slips and your hands come away scraped and shaking.]`, fx: [{ k: "hp", n: -3 }, { k: "status", id: "weak_knees" }] } },
-      { text: "Leave it" }
+      { text: "[placeholder] Feel around blindly with a stick", roll: [
+        { id: "prize", w: 2, text: `[placeholder: the stick hooks a small bundle of coins.]`, fx: [{ k: "coin", n: 8 }] },
+        { id: "ooze", w: 2, text: `[placeholder: the stick comes back coated in warm, tingling ooze that gets on your hands.]`, fx: [{ k: "lust", n: 10 }, { k: "randomTf", pool: "wild", count: 1 }] },
+        { id: "nothing", w: 1, text: `[placeholder: the stick snaps off inside.]`, fx: [{ k: "status", id: "drain_luck" }] } ] }
     ] });
 CUR_FILE = "content/events/perryn/p_cave_ledge.js";
-// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
-// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+// Perryn Beach Cave: hit-or-miss finds. Three distinct approaches per event (different stats, Luck, bold or careful gambles), each with its own reward and penalty mix. ALL PROSE IS PLACEHOLDER for the Writer.
 
 FS.event("p_cave_ledge", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1,
     blurb: "[placeholder] A bundle sits on a ledge above the path.", title: "[placeholder] The High Ledge",
@@ -5878,11 +5881,15 @@ FS.event("p_cave_ledge", { r: "local", at: "perryn", area: "cave", cooldown: 12,
       { text: "[placeholder] Climb for it", check: { stat: "grace", dc: 60 },
         pass: { text: `[placeholder: you reach the ledge and pull the bundle free. It is heavy with coin.]`, fx: [{ k: "coin", n: 16 }] },
         fail: { text: `[placeholder: your foot slips and you land hard on the rock.]`, fx: [{ k: "hp", n: -6 }, { k: "status", id: "drain_grace" }] } },
-      { text: "Leave it" }
+      { text: "[placeholder] Knock it down with a thrown stone", check: { stat: "luck", dc: 65 },
+        pass: { text: `[placeholder: the bundle tumbles down and splits open at your feet.]`, fx: [{ k: "coin", n: 12 }] },
+        fail: { text: `[placeholder: the stone rebounds off the ledge and cracks you on the head.]`, fx: [{ k: "hp", n: -4 }, { k: "status", id: "drain_wit" }] } },
+      { text: "[placeholder] Jump and grab it", check: { stat: "might", dc: 65 },
+        pass: { text: `[placeholder: you catch the ledge, haul yourself up, and take the bundle.]`, fx: [{ k: "coin", n: 14 }, { k: "hp", n: -2 }] },
+        fail: { text: `[placeholder: you miss, fall back, and land in a heap, winded and red-faced.]`, fx: [{ k: "hp", n: -7 }, { k: "status", id: "weak_knees" }] } }
     ] });
 CUR_FILE = "content/events/perryn/p_cave_musk.js";
-// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
-// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+// Perryn Beach Cave: hit-or-miss finds. Three distinct approaches per event (different stats, Luck, bold or careful gambles), each with its own reward and penalty mix. ALL PROSE IS PLACEHOLDER for the Writer.
 
 FS.event("p_cave_musk", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1, warn: "tf",
     blurb: "[placeholder] A sweet, heavy smell drifts from a passage.", title: "[placeholder] The Sweet Air",
@@ -5891,14 +5898,16 @@ FS.event("p_cave_musk", { r: "local", at: "perryn", area: "cave", cooldown: 12, 
       { text: "[placeholder] Brave the passage", check: { stat: "will", dc: 60 },
         pass: { text: `[placeholder: you hold your breath and find a cache at the end.]`, fx: [{ k: "coin", n: 12 }] },
         fail: { text: `[placeholder: the smell gets into you. You stagger out flushed, and not quite as you went in.]`, fx: [{ k: "lust", n: 15 }, { k: "randomTf", pool: "wild", count: 1 }] } },
+      { text: "[placeholder] Creep in low along the floor", check: { stat: "grace", dc: 60 },
+        pass: { text: `[placeholder: below the drifting smell, you find a dropped purse.]`, fx: [{ k: "coin", n: 9 }, { k: "lust", n: 4 }] },
+        fail: { text: `[placeholder: you slip on the damp floor and breathe in a lungful.]`, fx: [{ k: "hp", n: -3 }, { k: "lust", n: 10 }, { k: "status", id: "drain_grace" }] } },
       { text: "[placeholder] Hold your nose and look in", roll: [
         { id: "find", w: 1, text: `[placeholder: just inside, a dropped purse.]`, fx: [{ k: "coin", n: 5 }] },
-        { id: "dizzy", w: 2, text: `[placeholder: the air leaves you light-headed.]`, fx: [{ k: "status", id: "drain_will" }] } ] },
-      { text: "Back away" }
+        { id: "dizzy", w: 2, text: `[placeholder: the air leaves you light-headed.]`, fx: [{ k: "status", id: "drain_will" }] },
+        { id: "warm", w: 1, text: `[placeholder: the sweetness lingers on your tongue and warms you through.]`, fx: [{ k: "lust", n: 8 }, { k: "randomTf", pool: "wild", count: 1 }] } ] }
     ] });
 CUR_FILE = "content/events/perryn/p_cave_pool.js";
-// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
-// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+// Perryn Beach Cave: hit-or-miss finds. Three distinct approaches per event (different stats, Luck, bold or careful gambles), each with its own reward and penalty mix. ALL PROSE IS PLACEHOLDER for the Writer.
 
 FS.event("p_cave_pool", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1, warn: "tf",
     blurb: "[placeholder] A warm tide pool steams in the dark.", title: "[placeholder] The Warm Pool",
@@ -5907,10 +5916,13 @@ FS.event("p_cave_pool", { r: "local", at: "perryn", area: "cave", cooldown: 12, 
       { text: "[placeholder] Wade in and feel around", check: { stat: "luck", dc: 60 },
         pass: { text: `[placeholder: you come up with a handful of coins from the bottom, flushed from the warm water.]`, fx: [{ k: "coin", n: 12 }, { k: "lust", n: 6 }] },
         fail: { text: `[placeholder: the gel clings to you, and a strange warmth spreads under your skin.]`, fx: [{ k: "lust", n: 12 }, { k: "randomTf", pool: "wild", count: 1 }] } },
+      { text: "[placeholder] Dive under for the glint at the bottom", check: { stat: "might", dc: 60 },
+        pass: { text: `[placeholder: you haul up a sodden purse, coughing up brine.]`, fx: [{ k: "coin", n: 18 }, { k: "hp", n: -3 }] },
+        fail: { text: `[placeholder: the gel wraps your legs and drags; you kick free, spent and shaky.]`, fx: [{ k: "hp", n: -5 }, { k: "lust", n: 10 }, { k: "status", id: "weak_knees" }] } },
       { text: "[placeholder] Skim the edge with a stick", roll: [
         { id: "few", w: 2, text: `[placeholder: you hook out a few coins.]`, fx: [{ k: "coin", n: 4 }] },
-        { id: "nothing", w: 2, text: `[placeholder: the stick comes back with nothing but weed.]` } ] },
-      { text: "Back away" }
+        { id: "splash", w: 1, text: `[placeholder: the gel splashes up over your arms and leaves them tingling.]`, fx: [{ k: "lust", n: 8 }] },
+        { id: "nothing", w: 2, text: `[placeholder: the stick comes back with nothing but weed.]` } ] }
     ] });
 CUR_FILE = "content/events/perryn/p_cistern_drip.js";
 FS.event("p_cistern_drip", { r: "local", at: "perryn", area: "old_cistern", blurb: "Something moves in the black water.", title: "The Black Water", h: 1, boost: [{ cond: { weather: ["rain", "storm"] }, mult: 3 }],
@@ -7746,7 +7758,7 @@ function waistOf(c) { return Math.round(bandOf(c) - 2 + Math.max(0, (c.body.weig
 function hipsOf(c) { return Math.round(waistOf(c) + 6 + (c.body.hips || 0) * 1.5); }
 function bustOf(c) { return bandOf(c) + bustSize(c); }
 function weightLb(c) {
-  const d = derive(c), b = c.body, inch = d.heightCm / 2.54, w = b.weight || 0, bmi = 16 + w * 0.2 + Math.max(0, w - 70) * 1.5 + (b.tone || 0) * 0.03;
+  const d = derive(c), b = c.body, inch = d.heightCm / 2.54, w = b.weight || 0, bmi = 16 + w * 0.2 + Math.max(0, w - 70) * 1.5
   let lb = inch * inch * bmi / 703; if (d.tags.has("taur")) lb *= 3.4;
   lb += rowsOf(c).reduce((s, r) => s + (r.size || 0) * 1.2, 0) + (ballsOf(c) ? ballOf(c) * 0.2 * ballsOf(c).count : 0);
   return Math.round(lb / 5) * 5;

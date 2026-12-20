@@ -200,7 +200,7 @@ function waistOf(c) { return Math.round(bandOf(c) - 2 + Math.max(0, (c.body.weig
 function hipsOf(c) { return Math.round(waistOf(c) + 6 + (c.body.hips || 0) * 1.5); }
 function bustOf(c) { return bandOf(c) + bustSize(c); }
 function weightLb(c) {
-  const d = derive(c), b = c.body, inch = d.heightCm / 2.54, w = b.weight || 0, bmi = 16 + w * 0.2 + Math.max(0, w - 70) * 1.5 + (b.tone || 0) * 0.03;
+  const d = derive(c), b = c.body, inch = d.heightCm / 2.54, w = b.weight || 0, bmi = 16 + w * 0.2 + Math.max(0, w - 70) * 1.5
   let lb = inch * inch * bmi / 703; if (d.tags.has("taur")) lb *= 3.4;
   lb += rowsOf(c).reduce((s, r) => s + (r.size || 0) * 1.2, 0) + (ballsOf(c) ? ballOf(c) * 0.2 * ballsOf(c).count : 0);
   return Math.round(lb / 5) * 5;
