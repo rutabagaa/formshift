@@ -1137,6 +1137,7 @@ const DRAIN_STATUS_HOURS = 8;   // a lingering cap cut after a loss lasts this m
 // Will 0 out of a fight is the Hollow bad end. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (the tag table, content/tags/). Numbers PROVISIONAL.
 const WILL_BREAK = 3, MENTAL_TO_WILL = 0.25, WILL_LOSS_STRAIN = 1.25, WILL_LOW = 4;   // WILL_LOW: under it, one card fewer in hand and compulsions bite (was Mental under 15)
 const CORE_TAGS = ["Physical", "Magical", "Item", "Trick", "Strategy", "Status"];   // every card has exactly one core (shown on its face); its tags are sub-tags (hover). docs/COMBAT.md
+const CRIT_SCALE = 0.135, CRIT_DIV = 20, CRIT_CAP = 0.48, CRIT_MULT = 1.5;   // Luck crit chance = min(CRIT_CAP, CRIT_SCALE * ln(1 + Luck / CRIT_DIV)); a crit multiplies the hit by CRIT_MULT
 const STAT_CARD_DIV = 20;   // +1 per 20 points of the card's stat (old: per 4 on the 1-10 scale)
 const PASS_BLOCK = 3;          // passing your turn (no card) braces you for this much block
 const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a full-blooded foe is not 7 stronger)
@@ -1544,6 +1545,22 @@ FS.voice("skunk", { speech: ["*chitter*", "*huff*"], climax: ["[placeholder] chi
 FS.voice("panda", { speech: ["*huff*", "*chuff*"], climax: ["[placeholder] huff", "[placeholder] chuff", "[placeholder] groan"] });
 FS.voice("naga", { speech: ["*hss*", "*ss*"], climax: ["[placeholder] hiss", "[placeholder] sigh", "[placeholder] groan"] });
 FS.voice("monkey", { speech: ["*ook*", "*chirp*"], climax: ["[placeholder] ook", "[placeholder] pant", "[placeholder] shriek"] });
+CUR_FILE = "content/parts/bat.js";
+// Bat: an NPC-only feral body (the giant_bat foe in the Perryn cave). No TF route (noTf on the form and every part). ALL PROSE IS PLACEHOLDER.
+FS.part("head", "bat", { name: "bat head", noun: "face", species: "bat", tags: ["bat"], noTf: true,
+    desc: `[placeholder: a bat's blunt little face, big ears and small bright eyes]`, tf: `[placeholder]` });
+FS.part("covering", "bat", { name: "bat fur", noun: "fur", color: "dark brown", species: "bat", tags: ["bat", "furred"], noTf: true,
+    desc: `[placeholder: short dark fur]`, tf: `[placeholder]` });
+FS.part("arms", "bat", { name: "bat wings", noun: "wings", species: "bat", tags: ["bat", "winged"], noTf: true,
+    desc: `[placeholder: long arms stretched into leathery wings]`, tf: `[placeholder]` });
+FS.part("lowerBody", "bat", { name: "bat feet", noun: "feet", species: "bat", tags: ["bat"], noTf: true, plan: "feral",
+    desc: `[placeholder: small clawed feet made for hanging]`, tf: `[placeholder]` });
+FS.species("bat", { label: "bat", endow: { cockLen: 1, vagDepth: 1, vagLoose: 1 }, shape: { girth: 0.2, ball: 0.2, flare: 1, flareName: "" },
+  tfPriority: ["covering", "arms", "head", "lowerBody", "wings", "tail", "horns"],
+  form: { name: "Bat", species: "bat", height: 60, build: "lean", noTf: true,
+    parts: { head: "bat", covering: "bat", arms: "bat", lowerBody: "bat", tail: "none", wings: "none" },
+    organs: { cock: null, pussy: null, breasts: 0 },
+    desc: "[placeholder] A giant bat. NPC only." } });
 CUR_FILE = "content/parts/body.js";
 // Species-neutral body parts: tailless / wingless, and the three DISPLAY slots the engine derives (never stored on a body; docs/BODY_SYSTEM.md):
 //   torso = the build word from weight + tone (BUILD_RULES in src/constants.js), chest = from the biggest breast row (CHEST_RULES), ass = biped, taur, naga or feral rump (from the lower-body plan).
@@ -2851,6 +2868,22 @@ FS.part("lowerBody", "skunk_feral", { name: "feral skunk body", noun: "legs", fe
 FS.form("feral_skunk", { name: "Feral skunk", species: "skunk", height: 130, build: "average",
     parts: { head: "skunk", covering: "skunk", arms: "skunk_feral", lowerBody: "skunk_feral", tail: "skunk", wings: "none" },
     desc: "A low, four-legged skunk with a long furred body and a huge fluffy tail, and no hands." });
+CUR_FILE = "content/parts/slime.js";
+// Slime: an NPC-only body (the saline_slime foe in the Perryn cave). No TF route (noTf on the form and every part). ALL PROSE IS PLACEHOLDER.
+FS.part("head", "slime", { name: "slime crown", noun: "top", species: "slime", tags: ["slime"], noTf: true,
+    desc: `[placeholder: a rounded crown of clear, salty gel]`, tf: `[placeholder]` });
+FS.part("covering", "slime", { name: "slime skin", noun: "skin", color: "pale blue", species: "slime", tags: ["slime"], noTf: true,
+    desc: `[placeholder: a slick, see-through skin of brine]`, tf: `[placeholder]` });
+FS.part("arms", "slime", { name: "slime limbs", noun: "limbs", species: "slime", tags: ["slime"], noTf: true,
+    desc: `[placeholder: soft reaching limbs that drip]`, tf: `[placeholder]` });
+FS.part("lowerBody", "slime", { name: "slime base", noun: "base", species: "slime", tags: ["slime"], noTf: true, plan: "feral",
+    desc: `[placeholder: a spreading puddle of a base that slides along the rock]`, tf: `[placeholder]` });
+FS.species("slime", { label: "slime", endow: { cockLen: 1, vagDepth: 1, vagLoose: 1 }, shape: { girth: 0.2, ball: 0.2, flare: 1, flareName: "" },
+  tfPriority: ["covering", "arms", "lowerBody", "head", "tail", "wings", "horns"],
+  form: { name: "Slime", species: "slime", height: 120, build: "soft", noTf: true,
+    parts: { head: "slime", covering: "slime", arms: "slime", lowerBody: "slime", tail: "none", wings: "none" },
+    organs: { cock: null, pussy: null, breasts: 0 },
+    desc: "[placeholder] A saline slime. NPC only." } });
 CUR_FILE = "content/parts/stag.js";
 // The stag species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -3368,7 +3401,7 @@ FS.card("Wallow", { core: "Physical", sp: "pig", fx: [{ k: "block", n: 8 }, { k:
 FS.card("Horn Sweep", { core: "Physical", tags: ["Cow"], sp: "bull", fx: [{ k: "dmg", n: 10 }, { k: "weaken" }], text: "Deal 10 damage. The target's next attack deals half." });
 
 // ---- tanuki
-FS.card("Belly Drum", { core: "Trick", sp: "tanuki", fx: [{ k: "block", n: 8 }, { k: "lust", n: 4 }], text: "Gain 8 block. Apply 4 lust." });
+FS.card("Belly Drum", { core: "Strategy", sp: "tanuki", exhaust: true, fx: [{ k: "selfDmg", pct: 0.1 }, { k: "buff", s: "luck", n: 40 }], text: "Lose 10% of max HP (at least 1 HP, never below 1 HP). Luck +40 for the rest of the fight. Exhaust." });
 
 // ---- sea strikes and surges (pool utilities stay in content/cards/sea_tf.js)
 
@@ -4746,6 +4779,21 @@ FS.scene("win_fennec_take", { npc: "fennec", text: `You sit, and she puts both h
 // PINNED: the only source of a kink for now (a placeholder). Hypnosis plus pawplay: she dangles a charm, counts you down, and plants the paw fixation.
 FS.scene("lose_fennec", { text: `She's on you before you've caught your breath, light as a cat, perched on your chest with her charm swinging on its chain an inch from your nose. "Shh. Look at it. Just look." It turns, catching the light, and her voice goes soft and slow, counting backwards from ten. Somewhere around four you stop hearing the numbers. When you come round, your purse is lighter, and her bare paws are resting in your lap, small and soft-padded and warm, toes curling. "There," she says, very pleased with herself. "Now you'll think of me." She hops off and saunters away, and you watch her paws all the way round the corner, and you go on thinking about them for a good while after.`,
     fx: [{ k: "coin", n: -8 }, { k: "mental", n: -3 }, { k: "kink", id: "footpaws" }] });
+CUR_FILE = "content/enemies/giant_bat.js";
+// Perryn Beach Cave: Giant Bat. Foe-only (noTf body), low HP, high Grace, lust-leaning moves. Replaces the goblins here. Placeholder prose for the Writer.
+FS.card("Bat Buffet", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 5 }], text: "Deal 4 damage. Apply 5 lust." });
+FS.card("Swooping Nip", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 8 }], text: "Apply 8 lust." });
+FS.enemy("giant_bat", { name: "Giant Bat", species: "bat", archetype: "fluttering cave hunter", hp: 20, level: 1, grace: 75, luck: 40, reason: "none",
+    body: { form: "bat", sex: "neuter", pro: "it", height: 60, size: "small", coin: 5 },
+    tags: ["bat", "winged"], kinkTags: [], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 30, resist: 0, likes: [], dislikes: [], note: "[placeholder] Curious and clingy." },
+    desc: `[placeholder: a bat the size of a dog drops from the cave roof and circles you, wings brushing close.]`,
+    mental: 14, weak: "hp", goal: "lust", moves: ["Bat Buffet", "Swooping Nip", "Bat Buffet"] });
+FS.scene("win_giant_bat", { npc: "giant_bat", text: `[placeholder: win scene, Giant Bat. It flutters off into the dark, dropping a few coins it had been roosting on.]`,
+    choices: [{ text: "Pick up the coins", fx: [{ k: "coin", n: 5 }] }, { text: "Leave" }] });
+FS.scene("lose_giant_bat", { npc: "giant_bat", text: `[placeholder: loss scene, Giant Bat. It pins you under its wings and paws at you until you stop struggling, then flaps away.]`,
+    fx: [{ k: "lust", n: 12 }],
+    choices: [{ text: "Leave" }] });
 CUR_FILE = "content/enemies/gnoll.js";
 // The gnoll: Mudge's moves (convict_gnoll), and the foe you fight if you hunt him down in your old body. Not in any encounter table. Placeholder.
 FS.enemy("gnoll", { name: "Gnoll", species: "gnoll", archetype: "brute", hp: 42, reason: "none",
@@ -4864,6 +4912,22 @@ FS.scene("lose_herd_bull", { text: `[placeholder: the Herd Bull pins you in the 
       { id: "herd_bound", w: 1, cond: { notCurse: "Herd-Bound" }, text: `[placeholder: the thought of the ship makes you uneasy now.]`, fx: [{ k: "curse", pool: ["Herd-Bound"] }] },
       { id: "the_herd", w: 6, cond: { allOf: [{ curse: "Bull-Broken" }, { curse: "Herd-Bound" }] }, text: `The Herd Bull's horns come down on either side of your head, and you don't try to stand.`, fx: [{ k: "badEnd", id: "herd" }] }
     ] }] });
+CUR_FILE = "content/enemies/horse_man.js";
+// St Angus Meadows: the Horse-man. Physically strong (HP 50, hard hits), easy to beat with lust (lust max 25, negative lust resist).
+// A loss is sexual but changes nothing: reason "none", no lossTf. Placeholder prose for the Writer.
+FS.card("Horse Rear", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 16 }], text: "Deal 16 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Flared Show", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
+FS.enemy("horse_man", { name: "Horse-man", species: "horse", archetype: "heavy stallion", hp: 50, level: 2, grace: 35, heightRange: [200, 220], reason: "none",
+    body: { form: "horse", sex: "m", pro: "he", height: 210, build: "stocky", organs: { cock: { len: 16, girth: 1.35 }, balls: { size: 5 } }, coin: 10 },
+    tags: ["horse", "equine", "big"], kinkTags: ["huge", "hung"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 25, resist: -0.25, likes: [], dislikes: [], note: "[placeholder] All muscle, and very easily worked up." },
+    desc: `[placeholder: a huge horse-man blocks the meadow path, over two metres of muscle, and looks you over slowly. His sheath hangs heavy.]`,
+    mental: 24, weak: "lust", goal: "hp", moves: ["Charge", "Kick", "Horse Rear", "Flared Show"] });
+FS.scene("win_horse_man", { npc: "horse_man", text: `[placeholder: win scene, Horse-man. He snorts, stamps, and backs off into the long grass, leaving his purse behind.]`,
+    choices: [{ text: "Take his coin", fx: [{ k: "coin", n: 10 }] }, { text: "Leave" }] });
+FS.scene("lose_horse_man", { npc: "horse_man", text: `[placeholder: loss scene, Horse-man. Sexual, no TF: he pins you in the grass and takes what he wants, then lets you up.]`,
+    fx: [{ k: "lust", n: 20 }],
+    choices: [{ text: "Leave" }] });
 CUR_FILE = "content/enemies/imp.js";
 // The imp's moveset (it goes with his body: sign the Deal and these are yours). Lust magic with a Corruption kickback, a telegraphed Hellfire, contract tricks.
 FS.card("Brimstone Kiss", { core: "Magical", tags: ["Hex", "Demon"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }, { k: "corr", n: 1 }], text: "Apply 12 lust. The caster gains 1 Corruption." });
@@ -5001,6 +5065,22 @@ FS.scene("win_rat_mugger", { npc: "rat_mugger", text: `The rat-man sits down har
 FS.scene("win_rat_mugger_mouth", { npc: "rat_mugger", text: `He blinks, then understands, and his whole face lights up. "Oh! Yes. Gladly. I am very good at this, I promise." He is on his knees before you can say another word, nimble fingers working you free, and his mouth is warm and eager and quick. He works your [cockadj] cock with a rat's fussy attention, tongue darting, and when you set a hand on his head, his ears flatten and he moans with it.[if balls] He cups your [ballsadj] balls in his other hand, as though weighing them, and rolls them gently.[/if][if much_smaller_than_npc] He has to stretch to manage it, and he does, with a great deal of enthusiasm.[/if] When you cum, he swallows, wipes his mouth on his sleeve, and beams up at you, visibly delighted. "Better than the purse," he says. "Honestly."` });
 FS.scene("lose_rat_mugger", { npc: "rat_mugger", text: `You go down on the shingle, and the rat-man is on you, quick and light, with his knee on your wrist and his small paws in your pockets. "Sorry," he says, "sorry, truly, it is only business," and he comes up with your purse and shakes it, apologising to it. [if bare_below]He glances at how little you have on below the waist, and his nose twitches. "Ah. Well. Nothing to take down there, is there. Not that I would be so rude as to look." He looks. His ears go pink, and he leaves in a hurry.[else]Then he hops up, doffs an imaginary cap, and scampers away along the wrack line with your coin jingling in his coat.[/if]`,
     fx: [{ k: "coin", n: -10 }, { k: "mental", n: -2 }] });
+CUR_FILE = "content/enemies/saline_slime.js";
+// Perryn Beach Cave: Saline Slime. Foe-only (noTf body), high HP, lust-heavy, plus a sticky stat-drain move. Replaces the goblins here. Placeholder prose for the Writer.
+FS.card("Brine Slap", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 6 }], text: "Deal 5 damage. Apply 6 lust." });
+FS.card("Salty Engulf", { core: "Trick", replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust. Cooldown 2." });
+FS.card("Sticky Cling", { core: "Trick", fx: [{ k: "lust", n: 4 }, { k: "drain", s: "grace", n: 8 }], text: "Apply 4 lust. The target's Grace -8 for this fight." });
+FS.enemy("saline_slime", { name: "Saline Slime", species: "slime", archetype: "clinging brine blob", hp: 60, level: 1, grace: 20, reason: "none",
+    body: { form: "slime", sex: "neuter", pro: "it", height: 120, coin: 8 },
+    tags: ["slime", "wet"], kinkTags: ["slick"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 35, resist: 0.1, likes: [], dislikes: [], note: "[placeholder] Slow, patient, and hard to shake off." },
+    desc: `[placeholder: a mound of pale, salty gel slides out of a tide pool in the cave floor and reaches for you.]`,
+    mental: 30, weak: "lust", goal: "lust", moves: ["Brine Slap", "Salty Engulf", "Sticky Cling"] });
+FS.scene("win_saline_slime", { npc: "saline_slime", text: `[placeholder: win scene, Saline Slime. It slumps into a puddle, leaving behind a few coins it had swallowed.]`,
+    choices: [{ text: "Fish out the coins", fx: [{ k: "coin", n: 8 }] }, { text: "Leave" }] });
+FS.scene("lose_saline_slime", { npc: "saline_slime", text: `[placeholder: loss scene, Saline Slime. It folds over you and holds you in warm brine until you are spent, then slides away.]`,
+    fx: [{ k: "lust", n: 20 }, { k: "status", id: "weak_knees" }],
+    choices: [{ text: "Leave" }] });
 CUR_FILE = "content/enemies/seal_matron.js";
 // The Seal Matron: a huge, soft, slick seal-woman on a rock, a sea ambush (content/ship.js). A loss turns you toward the seal form (the source of the seal species). Placeholder text and numbers.
 FS.card("Blubber Bump", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 8 }, { k: "block", n: 3 }], text: "Deal 8 damage. Gain 3 block." });
@@ -5424,7 +5504,7 @@ CUR_FILE = "content/zones/perryn.js";
 FS.zone("perryn", "port_town", { name: "Port Town", kind: "town", dock: true, danger: "safe", drawChance: 0.38, hub: true, absorbs: ["southern_docks", "market_street", "fishery"], links: { underdock: true, beach: true } });
 FS.zone("perryn", "beach", { name: "Beach", kind: "wild", danger: "safe", desc: `[placeholder: a stretch of shingle and driftwood east of the harbour]`, links: { cave: true } });
 FS.zone("perryn", "cave", { name: "Cave", kind: "dungeon", danger: "dangerous", desc: `[placeholder: a sea cave in the cliff, dark and wet, with something living in the back of it]`,
-    encounters: { list: [{ enemy: "goblin_m", w: 2 }, { enemy: "goblin_f", w: 2 }] } });   // placeholder foes: dungeon-like, leads from the Beach
+    encounters: { list: [{ enemy: "giant_bat", w: 2 }, { enemy: "saline_slime", w: 2 }] } });   // placeholder foes: dungeon-like, leads from the Beach
 CUR_FILE = "content/zones/scalefall.js";
 // Zones of scalefall: the landmarks moved over from the island file; the rest are in this file below. FS.zone docs: docs/FORMATS.md "Islands and zones".
 FS.zone("scalefall", "cinder_cave", { name: "Cinder Cave", landmark: true, discover: { from: ["flats"], w: 1 }, travelH: 1,
@@ -5501,7 +5581,7 @@ FS.zone("stangus", "pastures", { name: "Pastures", kind: "wild", aliases: ["back
     ] } });
 FS.zone("stangus", "meadows", { name: "Meadows", kind: "wild", desc: `[placeholder: describe the meadows, where the grass turns sweeter and the air thicker]`, links: { bliss: true },
     danger: { base: "safe", when: [{ cond: { corrGte: 1 }, level: "dangerous" }] },   // dangerous once you carry any corruption
-    encounters: { list: [{ enemy: "imp", w: 2 }, { enemy: "cowgirl", w: 1 }] } });
+    encounters: { list: [{ enemy: "imp", w: 2 }, { enemy: "cowgirl", w: 1 }, { enemy: "horse_man", w: 1 }] } });
 FS.zone("stangus", "bliss", { name: "Bliss", kind: "town", danger: "safe", desc: `[placeholder: describe Bliss, the Temperance Flock's town]`,
     services: [{ text: "Visit the church", scene: "svc_stub", h: 0 }, { text: "Visit the store", scene: "svc_stub", h: 0 }] });   // the Temperance Flock's town
 CUR_FILE = "content/zones/tsuzumi.js";
@@ -5751,6 +5831,83 @@ FS.event("p_cast_off_vest", { r: "local", at: "perryn", area: "southern_docks", 
     choices: [
       { text: "Take the vest", cond: { notItem: "brigandine" }, fx: [{ k: "item", id: "brigandine" }] },
       { text: "Leave it" }
+    ] });
+CUR_FILE = "content/events/perryn/p_cave_chest.js";
+// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
+// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+
+FS.event("p_cave_chest", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1,
+    blurb: "[placeholder] A barnacled chest sits half-buried.", title: "[placeholder] The Buried Chest",
+    text: `[placeholder: a small chest, crusted with barnacles, half-buried where the tide reaches.]`,
+    choices: [
+      { text: "[placeholder] Force the lid", check: { stat: "might", dc: 65 },
+        pass: { text: `[placeholder: the lid cracks open on a pile of coin.]`, fx: [{ k: "coin", n: 18 }] },
+        fail: { text: `[placeholder: the lid snaps back on your fingers.]`, fx: [{ k: "hp", n: -4 }] } },
+      { text: "[placeholder] Pick the lock", check: { stat: "wit", dc: 60 },
+        pass: { text: `[placeholder: the lock gives, and inside is coin and a trinket.]`, fx: [{ k: "coin", n: 12 }] },
+        fail: { text: `[placeholder: the lock jams, and something inside sprays a puff of stinging dust.]`, fx: [{ k: "status", id: "drain_wit" }] } },
+      { text: "Leave it" }
+    ] });
+CUR_FILE = "content/events/perryn/p_cave_crevice.js";
+// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
+// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+
+FS.event("p_cave_crevice", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1,
+    blurb: "[placeholder] Something glints in a crack in the cave wall.", title: "[placeholder] The Crevice",
+    text: `[placeholder: a narrow crack in the wet rock, with a glint of metal deep inside it.]`,
+    choices: [
+      { text: "[placeholder] Reach in", check: { stat: "luck", dc: 55 },
+        pass: { text: `[placeholder: your fingers close on a purse of old coins.]`, fx: [{ k: "coin", n: 14 }] },
+        fail: { text: `[placeholder: something in the crack bites, and you wrench your arm free.]`, fx: [{ k: "hp", n: -5 }] } },
+      { text: "[placeholder] Pry it open", check: { stat: "might", dc: 60 },
+        pass: { text: `[placeholder: the rock gives, and a scatter of coin falls out.]`, fx: [{ k: "coin", n: 10 }] },
+        fail: { text: `[placeholder: the rock slips and your hands come away scraped and shaking.]`, fx: [{ k: "hp", n: -3 }, { k: "status", id: "weak_knees" }] } },
+      { text: "Leave it" }
+    ] });
+CUR_FILE = "content/events/perryn/p_cave_ledge.js";
+// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
+// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+
+FS.event("p_cave_ledge", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1,
+    blurb: "[placeholder] A bundle sits on a ledge above the path.", title: "[placeholder] The High Ledge",
+    text: `[placeholder: an oilskin bundle wedged on a ledge, just out of easy reach, above slick rock.]`,
+    choices: [
+      { text: "[placeholder] Climb for it", check: { stat: "grace", dc: 60 },
+        pass: { text: `[placeholder: you reach the ledge and pull the bundle free. It is heavy with coin.]`, fx: [{ k: "coin", n: 16 }] },
+        fail: { text: `[placeholder: your foot slips and you land hard on the rock.]`, fx: [{ k: "hp", n: -6 }, { k: "status", id: "drain_grace" }] } },
+      { text: "Leave it" }
+    ] });
+CUR_FILE = "content/events/perryn/p_cave_musk.js";
+// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
+// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+
+FS.event("p_cave_musk", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1, warn: "tf",
+    blurb: "[placeholder] A sweet, heavy smell drifts from a passage.", title: "[placeholder] The Sweet Air",
+    text: `[placeholder: a side passage breathes warm, sweet air that makes your head swim.]`,
+    choices: [
+      { text: "[placeholder] Brave the passage", check: { stat: "will", dc: 60 },
+        pass: { text: `[placeholder: you hold your breath and find a cache at the end.]`, fx: [{ k: "coin", n: 12 }] },
+        fail: { text: `[placeholder: the smell gets into you. You stagger out flushed, and not quite as you went in.]`, fx: [{ k: "lust", n: 15 }, { k: "randomTf", pool: "wild", count: 1 }] } },
+      { text: "[placeholder] Hold your nose and look in", roll: [
+        { id: "find", w: 1, text: `[placeholder: just inside, a dropped purse.]`, fx: [{ k: "coin", n: 5 }] },
+        { id: "dizzy", w: 2, text: `[placeholder: the air leaves you light-headed.]`, fx: [{ k: "status", id: "drain_will" }] } ] },
+      { text: "Back away" }
+    ] });
+CUR_FILE = "content/events/perryn/p_cave_pool.js";
+// Perryn Beach Cave: hit-or-miss finds. Each one offers a risky approach (a stat check, sometimes a roll after it) and a safe way out.
+// Outcomes: coin, HP loss, lust, TF pressure / randomTf, temporary stat penalties (weak_knees, drain_*). ALL PROSE IS PLACEHOLDER for the Writer.
+
+FS.event("p_cave_pool", { r: "local", at: "perryn", area: "cave", cooldown: 12, h: 1, warn: "tf",
+    blurb: "[placeholder] A warm tide pool steams in the dark.", title: "[placeholder] The Warm Pool",
+    text: `[placeholder: a tide pool, warmer than it should be, with pale gel drifting under the surface.]`,
+    choices: [
+      { text: "[placeholder] Wade in and feel around", check: { stat: "luck", dc: 60 },
+        pass: { text: `[placeholder: you come up with a handful of coins from the bottom, flushed from the warm water.]`, fx: [{ k: "coin", n: 12 }, { k: "lust", n: 6 }] },
+        fail: { text: `[placeholder: the gel clings to you, and a strange warmth spreads under your skin.]`, fx: [{ k: "lust", n: 12 }, { k: "randomTf", pool: "wild", count: 1 }] } },
+      { text: "[placeholder] Skim the edge with a stick", roll: [
+        { id: "few", w: 2, text: `[placeholder: you hook out a few coins.]`, fx: [{ k: "coin", n: 4 }] },
+        { id: "nothing", w: 2, text: `[placeholder: the stick comes back with nothing but weed.]` } ] },
+      { text: "Back away" }
     ] });
 CUR_FILE = "content/events/perryn/p_cistern_drip.js";
 FS.event("p_cistern_drip", { r: "local", at: "perryn", area: "old_cistern", blurb: "Something moves in the black water.", title: "The Black Water", h: 1, boost: [{ cond: { weather: ["rain", "storm"] }, mult: 3 }],
@@ -9797,6 +9954,9 @@ function cardTip(id, c) {
   const dmgHits = card.fx.filter(f => isHit(f, "dmg")).length;
   if (dmgHits && m.attackBonus) stat.push(`Attack bonus: +${m.attackBonus} damage${dmgHits > 1 ? " per hit" : ""} (body/gear)`);
   if (kinds.includes("lust") && m.lustDealtPct) stat.push(`Lust dealt: ${m.lustDealtPct > 0 ? "+" : ""}${m.lustDealtPct}% (body/gear)`);
+  if (c === state.player && kinds.some(k => k === "dmg" || k === "lust")) { const L = statOf(c, "luck"); stat.push(`Luck ${L}: ${Math.round(critChance(L) * 100)}% chance to crit (x${CRIT_MULT})`); }
+  card.fx.forEach(f => { if (f.k === "selfDmg" && f.pct != null) stat.push(`Costs ${Math.round(f.pct * 100)}% of max HP (${Math.max(1, Math.round(derive(c).maxHp * f.pct))} HP now), never below 1 HP`); });
+  card.fx.forEach(f => { if (f.k === "buff") { const v = statOf(c, f.s); stat.push(`${STAT_NAMES[f.s]} ${v}: ${f.n > 0 ? "+" : ""}${f.n} for the fight${f.s === "luck" ? ` (crit ${Math.round(critChance(v) * 100)}% -> ${Math.round(critChance(v + f.n) * 100)}%)` : ""}`); } });
   return { tags: tags.filter(t => t !== card.core).map(t => ({ t, text: TAGS[t] ? TAGS[t].text : "" })), stat };
 }
 function condLabel(k) {
@@ -10248,6 +10408,9 @@ function lustInto(A, T, base, tags) {   // tags: the card's tags (lustTakenTag_<
 }
 function lustOnto(T, n) { const S = sheet(T); if (T.me) addLust(S, n); else S.lust = clamp(S.lust + n, 0, T.lustMax); }
 function exposeHit(T, track, n) { if (T.expose === track && n > 0) { T.expose = null; return Math.round(n * EXPOSE_MULT); } return n; }
+// Luck crits: only YOUR damage and lust hits (uniform). Chance from Luck on a log curve (CRIT_* in constants.js); a crit multiplies the hit by CRIT_MULT, rounded.
+const critChance = luck => Math.min(CRIT_CAP, CRIT_SCALE * Math.log1p(Math.max(0, luck) / CRIT_DIV));
+function critRoll(A, n) { if (!A.me || n <= 0 || rand() >= critChance(statOf(bodyOf(A), "luck"))) return { n, crit: false }; return { n: Math.round(n * CRIT_MULT), crit: true }; }
 function applyCard(A, id) {
   const cb = state.combat, T = otherOf(A), card = CARDS[id], mA = getMods(bodyOf(A)), SA = sheet(A), ST = sheet(T), msg = [], extra = [];
   let gained = 0, tfDone = false, mentalHit = false;
@@ -10272,15 +10435,18 @@ function applyCard(A, id) {
     switch (f.k) {
       case "dmg": {
         let n = resist("dmg", withStat("dmg", f, bonusFor("dmg", f, f.n + (f.if || f.vs ? 0 : (mA.attackBonus || 0)) + scale))); if (A.weak) n = Math.ceil(n / 2);
-        n = exposeHit(T, "hp", n); const soak = f.pierce ? 0 : Math.min(T.block, n); T.block -= soak; ST.hp -= n - soak;
-        msg.push(soak ? `${n - soak} damage (${soak} blocked)` : `${n} damage`); break; }
+        n = exposeHit(T, "hp", n); const cr = critRoll(A, n); n = cr.n; const soak = f.pierce ? 0 : Math.min(T.block, n); T.block -= soak; ST.hp -= n - soak;
+        msg.push((soak ? `${n - soak} damage (${soak} blocked)` : `${n} damage`) + (cr.crit ? " CRITICAL!" : "")); break; }
       case "block": { const n = withStat("block", f, f.n); A.block += n; msg.push(`${n} block`); break; }
       case "heal": if (A.me) healPlayer(f.n); else A.hp = Math.min(A.maxHp, A.hp + f.n); msg.push(`heal ${f.n}`); break;
-      case "selfDmg": SA.hp -= f.n; msg.push(`lose ${f.n} HP`); break;
+      case "selfDmg": {   // n, or pct: a share of max HP (min 1). Never drops you below 1 HP.
+        let n = f.pct != null ? Math.max(1, Math.round(maxHpOf(A) * f.pct)) : f.n; if (f.pct != null) n = Math.max(0, Math.min(n, SA.hp - 1));   // a pct cost never drops you below 1 HP; flat selfDmg is unchanged
+        SA.hp -= n; msg.push(`lose ${n} HP`); break; }
       case "lust": case "foeLust": {
         if (f.k === "foeLust" && rand() >= f.chance) break;
-        const n = exposeHit(T, "lust", lustInto(A, T, resist("lust", withStat("lust", f, bonusFor("lust", f, f.n + scale))), tags));
-        if (n) { lustOnto(T, n); if (T.me) gained += n; msg.push(`${n} lust`); if (f.text) extra.push("*" + f.text + "*"); } else msg.push(`no lust (${T.name} is unmoved)`); break; }
+        let n = exposeHit(T, "lust", lustInto(A, T, resist("lust", withStat("lust", f, bonusFor("lust", f, f.n + scale))), tags));
+        const cr = critRoll(A, n); n = cr.n;
+        if (n) { lustOnto(T, n); if (T.me) gained += n; msg.push(`${n} lust` + (cr.crit ? " CRITICAL!" : "")); if (f.text) extra.push("*" + f.text + "*"); } else msg.push(`no lust (${T.name} is unmoved)`); break; }
       case "selfLust": { const before = SA.lust; lustOnto(A, f.n); if (A.me) gained += Math.max(0, SA.lust - before); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break; }
       case "mental": { const n = erodeAmt(exposeHit(T, "mental", resist("mental", withStat("mental", f, bonusFor("mental", f, f.n + scale))))), got = -applyFightStat(T, "will", -n); mentalHit = true; msg.push(`${T.me ? "your" : T.name + "'s"} Will -${got}`); break; }
       case "selfMental": { const d = erodeAmt(Math.abs(f.n)), cur = (A.fightStats && A.fightStats.will) || 0;   // recovering only gives back what this fight took

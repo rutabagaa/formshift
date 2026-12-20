@@ -65,6 +65,9 @@ function cardTip(id, c) {
   const dmgHits = card.fx.filter(f => isHit(f, "dmg")).length;
   if (dmgHits && m.attackBonus) stat.push(`Attack bonus: +${m.attackBonus} damage${dmgHits > 1 ? " per hit" : ""} (body/gear)`);
   if (kinds.includes("lust") && m.lustDealtPct) stat.push(`Lust dealt: ${m.lustDealtPct > 0 ? "+" : ""}${m.lustDealtPct}% (body/gear)`);
+  if (c === state.player && kinds.some(k => k === "dmg" || k === "lust")) { const L = statOf(c, "luck"); stat.push(`Luck ${L}: ${Math.round(critChance(L) * 100)}% chance to crit (x${CRIT_MULT})`); }
+  card.fx.forEach(f => { if (f.k === "selfDmg" && f.pct != null) stat.push(`Costs ${Math.round(f.pct * 100)}% of max HP (${Math.max(1, Math.round(derive(c).maxHp * f.pct))} HP now), never below 1 HP`); });
+  card.fx.forEach(f => { if (f.k === "buff") { const v = statOf(c, f.s); stat.push(`${STAT_NAMES[f.s]} ${v}: ${f.n > 0 ? "+" : ""}${f.n} for the fight${f.s === "luck" ? ` (crit ${Math.round(critChance(v) * 100)}% -> ${Math.round(critChance(v + f.n) * 100)}%)` : ""}`); } });
   return { tags: tags.filter(t => t !== card.core).map(t => ({ t, text: TAGS[t] ? TAGS[t].text : "" })), stat };
 }
 function condLabel(k) {
@@ -516,6 +519,9 @@ function lustInto(A, T, base, tags) {   // tags: the card's tags (lustTakenTag_<
 }
 function lustOnto(T, n) { const S = sheet(T); if (T.me) addLust(S, n); else S.lust = clamp(S.lust + n, 0, T.lustMax); }
 function exposeHit(T, track, n) { if (T.expose === track && n > 0) { T.expose = null; return Math.round(n * EXPOSE_MULT); } return n; }
+// Luck crits: only YOUR damage and lust hits (uniform). Chance from Luck on a log curve (CRIT_* in constants.js); a crit multiplies the hit by CRIT_MULT, rounded.
+const critChance = luck => Math.min(CRIT_CAP, CRIT_SCALE * Math.log1p(Math.max(0, luck) / CRIT_DIV));
+function critRoll(A, n) { if (!A.me || n <= 0 || rand() >= critChance(statOf(bodyOf(A), "luck"))) return { n, crit: false }; return { n: Math.round(n * CRIT_MULT), crit: true }; }
 function applyCard(A, id) {
   const cb = state.combat, T = otherOf(A), card = CARDS[id], mA = getMods(bodyOf(A)), SA = sheet(A), ST = sheet(T), msg = [], extra = [];
   let gained = 0, tfDone = false, mentalHit = false;
@@ -540,15 +546,18 @@ function applyCard(A, id) {
     switch (f.k) {
       case "dmg": {
         let n = resist("dmg", withStat("dmg", f, bonusFor("dmg", f, f.n + (f.if || f.vs ? 0 : (mA.attackBonus || 0)) + scale))); if (A.weak) n = Math.ceil(n / 2);
-        n = exposeHit(T, "hp", n); const soak = f.pierce ? 0 : Math.min(T.block, n); T.block -= soak; ST.hp -= n - soak;
-        msg.push(soak ? `${n - soak} damage (${soak} blocked)` : `${n} damage`); break; }
+        n = exposeHit(T, "hp", n); const cr = critRoll(A, n); n = cr.n; const soak = f.pierce ? 0 : Math.min(T.block, n); T.block -= soak; ST.hp -= n - soak;
+        msg.push((soak ? `${n - soak} damage (${soak} blocked)` : `${n} damage`) + (cr.crit ? " CRITICAL!" : "")); break; }
       case "block": { const n = withStat("block", f, f.n); A.block += n; msg.push(`${n} block`); break; }
       case "heal": if (A.me) healPlayer(f.n); else A.hp = Math.min(A.maxHp, A.hp + f.n); msg.push(`heal ${f.n}`); break;
-      case "selfDmg": SA.hp -= f.n; msg.push(`lose ${f.n} HP`); break;
+      case "selfDmg": {   // n, or pct: a share of max HP (min 1). Never drops you below 1 HP.
+        let n = f.pct != null ? Math.max(1, Math.round(maxHpOf(A) * f.pct)) : f.n; if (f.pct != null) n = Math.max(0, Math.min(n, SA.hp - 1));   // a pct cost never drops you below 1 HP; flat selfDmg is unchanged
+        SA.hp -= n; msg.push(`lose ${n} HP`); break; }
       case "lust": case "foeLust": {
         if (f.k === "foeLust" && rand() >= f.chance) break;
-        const n = exposeHit(T, "lust", lustInto(A, T, resist("lust", withStat("lust", f, bonusFor("lust", f, f.n + scale))), tags));
-        if (n) { lustOnto(T, n); if (T.me) gained += n; msg.push(`${n} lust`); if (f.text) extra.push("*" + f.text + "*"); } else msg.push(`no lust (${T.name} is unmoved)`); break; }
+        let n = exposeHit(T, "lust", lustInto(A, T, resist("lust", withStat("lust", f, bonusFor("lust", f, f.n + scale))), tags));
+        const cr = critRoll(A, n); n = cr.n;
+        if (n) { lustOnto(T, n); if (T.me) gained += n; msg.push(`${n} lust` + (cr.crit ? " CRITICAL!" : "")); if (f.text) extra.push("*" + f.text + "*"); } else msg.push(`no lust (${T.name} is unmoved)`); break; }
       case "selfLust": { const before = SA.lust; lustOnto(A, f.n); if (A.me) gained += Math.max(0, SA.lust - before); msg.push(`${f.n > 0 ? "+" : ""}${f.n} own lust`); break; }
       case "mental": { const n = erodeAmt(exposeHit(T, "mental", resist("mental", withStat("mental", f, bonusFor("mental", f, f.n + scale))))), got = -applyFightStat(T, "will", -n); mentalHit = true; msg.push(`${T.me ? "your" : T.name + "'s"} Will -${got}`); break; }
       case "selfMental": { const d = erodeAmt(Math.abs(f.n)), cur = (A.fightStats && A.fightStats.will) || 0;   // recovering only gives back what this fight took

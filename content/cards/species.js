@@ -42,7 +42,7 @@ FS.card("Wallow", { core: "Physical", sp: "pig", fx: [{ k: "block", n: 8 }, { k:
 FS.card("Horn Sweep", { core: "Physical", tags: ["Cow"], sp: "bull", fx: [{ k: "dmg", n: 10 }, { k: "weaken" }], text: "Deal 10 damage. The target's next attack deals half." });
 
 // ---- tanuki
-FS.card("Belly Drum", { core: "Trick", sp: "tanuki", fx: [{ k: "block", n: 8 }, { k: "lust", n: 4 }], text: "Gain 8 block. Apply 4 lust." });
+FS.card("Belly Drum", { core: "Strategy", sp: "tanuki", exhaust: true, fx: [{ k: "selfDmg", pct: 0.1 }, { k: "buff", s: "luck", n: 40 }], text: "Lose 10% of max HP (at least 1 HP, never below 1 HP). Luck +40 for the rest of the fight. Exhaust." });
 
 // ---- sea strikes and surges (pool utilities stay in content/cards/sea_tf.js)
 

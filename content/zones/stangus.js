@@ -21,6 +21,6 @@ FS.zone("stangus", "pastures", { name: "Pastures", kind: "wild", aliases: ["back
     ] } });
 FS.zone("stangus", "meadows", { name: "Meadows", kind: "wild", desc: `[placeholder: describe the meadows, where the grass turns sweeter and the air thicker]`, links: { bliss: true },
     danger: { base: "safe", when: [{ cond: { corrGte: 1 }, level: "dangerous" }] },   // dangerous once you carry any corruption
-    encounters: { list: [{ enemy: "imp", w: 2 }, { enemy: "cowgirl", w: 1 }] } });
+    encounters: { list: [{ enemy: "imp", w: 2 }, { enemy: "cowgirl", w: 1 }, { enemy: "horse_man", w: 1 }] } });
 FS.zone("stangus", "bliss", { name: "Bliss", kind: "town", danger: "safe", desc: `[placeholder: describe Bliss, the Temperance Flock's town]`,
     services: [{ text: "Visit the church", scene: "svc_stub", h: 0 }, { text: "Visit the store", scene: "svc_stub", h: 0 }] });   // the Temperance Flock's town

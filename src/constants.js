@@ -271,6 +271,7 @@ const DRAIN_STATUS_HOURS = 8;   // a lingering cap cut after a loss lasts this m
 // Will 0 out of a fight is the Hollow bad end. Stats add to cards a little: +1 per STAT_CARD_DIV points of the card's stat (the tag table, content/tags/). Numbers PROVISIONAL.
 const WILL_BREAK = 3, MENTAL_TO_WILL = 0.25, WILL_LOSS_STRAIN = 1.25, WILL_LOW = 4;   // WILL_LOW: under it, one card fewer in hand and compulsions bite (was Mental under 15)
 const CORE_TAGS = ["Physical", "Magical", "Item", "Trick", "Strategy", "Status"];   // every card has exactly one core (shown on its face); its tags are sub-tags (hover). docs/COMBAT.md
+const CRIT_SCALE = 0.135, CRIT_DIV = 20, CRIT_CAP = 0.48, CRIT_MULT = 1.5;   // Luck crit chance = min(CRIT_CAP, CRIT_SCALE * ln(1 + Luck / CRIT_DIV)); a crit multiplies the hit by CRIT_MULT
 const STAT_CARD_DIV = 20;   // +1 per 20 points of the card's stat (old: per 4 on the 1-10 scale)
 const PASS_BLOCK = 3;          // passing your turn (no card) braces you for this much block
 const SCALE_CAP = 4;           // "+1 per <species> part" bonuses stop at +4 (a full-blooded foe is not 7 stronger)

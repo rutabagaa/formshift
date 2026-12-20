@@ -99,6 +99,25 @@ From turn 10 (`FATIGUE_TURN`), at the start of each round both sides lose `FATIG
 - **Lust takeover and kink cards:** as Lust climbs, hand and draw slots turn into pink cards (combat piles only).
 - **Renames:** add old to new in `CARD_RENAME`, plus a `MIGRATIONS` step that calls `renameCards`. The lint checks both sides.
 
+## 12a. Luck and critical hits
+
+- **Who:** only YOUR damage hits and lust hits can crit (both, the same way). Foes never crit. A hit that lands for 0 cannot crit.
+- **Chance:** critChance(luck) = min(CRIT_CAP, CRIT_SCALE * ln(1 + max(0, Luck) / CRIT_DIV)), with CRIT_SCALE 0.135, CRIT_DIV 20, CRIT_CAP 0.48 (src/constants.js).
+- **Crit:** the hit is multiplied by CRIT_MULT (1.5), rounded. On a damage hit the crit applies before block soaks it. The combat log adds " CRITICAL!" to the hit.
+- **Tooltip:** any card of yours that deals damage or lust shows your Luck and crit chance. A Luck buff shows the crit chance before and after.
+
+| Luck | Crit chance |
+|---|---|
+| 0 | 0% |
+| 20 | 9.4% |
+| 60 | 18.7% |
+| 100 | 24.2% |
+| 150 | 28.9% |
+| 300 | 37.4% |
+| cap | 48% |
+
+- **Percent HP cost:** { k: "selfDmg", pct: 0.1 } costs that share of max HP (at least 1), and never drops you below 1 HP. Flat selfDmg is unchanged. Belly Drum uses it: 10% max HP, Luck +40 for the fight, Exhaust.
+
 ## Not built yet
 
 Counters that read intent tags, relics that read sub-tags, card-aware event conds, mastery (only for flavour cases).
