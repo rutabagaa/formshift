@@ -25,7 +25,7 @@ FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "
 // Declining (the other choice) just means it can turn up again after a later imp fight. Signing swaps you into that imp's body and deck, and he takes your name (state.thieves.imp, see content/README.md).
 FS.scene("lose_imp", { text: `[placeholder: loss scene, Imp. He has you on your knees and offers two ways to go]`, fx: [{ k: "mental", n: -4 }, { k: "rollFlag", f: "imp_deal_offered", chance: IMP_DEAL_CHANCE }],
     choices: [
-      { text: "Suck him off", fx: [{ k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "lust", n: -20 }], next: "imp_suck" },
+      { text: "Suck him off", gates: [{ cond: { notBeak: true }, ifUnmet: "show", why: "Your beak gets in the way." }], fx: [{ k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "lust", n: -20 }], next: "imp_suck" }, // lint-ok: beak
       { text: "Sign the Deal (you feel like this might be a very bad idea...)", gates: [{ cond: { flag: "imp_deal_offered", notFlag: "imp_deal_signed" }, ifUnmet: "hide" }, { cond: { canSwap: "imp" }, ifUnmet: "show", why: "Something is already wearing your old body, or body swaps are off in your content settings." }], fx: [{ k: "flag", f: "imp_deal_signed" }, { k: "swap", by: "imp", named: true }], next: "imp_deal" }
     ] });
 

@@ -179,7 +179,8 @@ function prose(s, ctx) {
     ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
   Object.assign(num, thiefVals(th));
   if (state) { const F = state.flags || {}, pn = organRefName;
-    num.stoleninches = F.stolen_inches ? fmtNum(F.stolen_inches) : "0";   // Rughar's haul (the size thief)
+    num.stoleninches = F.stolen_inches ? fmtNum(F.stolen_inches) : "0";
+    num.shadyprice = String(+F.shady_price || 0);   // [shadyprice]: the Shady Deal's asking price this time   // Rughar's haul (the size thief)
     num.retrievertook = pn(F.retriever_took); num.clydesdaletook = pn(F.clydesdale_took); }   // the genitals the gloryhole partners took off you
   if (state) { const cv = stocksCur(); num.bounty = String(bountyOf("crown")); num.stocksname = cv ? npcName(cv) : "";
     { const v = npcVals(cv); ["he", "him", "his", "hers", "himself"].forEach(k => { num["stocks" + k] = cv ? v["npc" + k] : ""; }); }   // [stockshe] [stockshim] [stockshis] [stockshers] [stockshimself] (capitalised: [Stockshe])

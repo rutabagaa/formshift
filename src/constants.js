@@ -92,7 +92,7 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
 const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 10, luck: 10, might: -10 }, fennec: { wit: 15, grace: 10, might: -15 }, gnoll: { might: 20, will: 5, wit: -15, charm: -10 },
   otter: { grace: 10, charm: 5, will: -5 }, bull: { might: 20, grace: -10, wit: -5 }, stag: { grace: 10, will: 5, charm: -5 }, demon: { charm: 15, will: -10, luck: 5 },
-  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
+  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, oni: { might: 25, will: 5, wit: -15, grace: -15 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35, sea: 0.25 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.

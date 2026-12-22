@@ -11,7 +11,7 @@ const UI_STRINGS = {
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
   openHours: (a, b) => `${String(a).padStart(2, "0")}:00-${String(b % 24).padStart(2, "0")}:00`, leavesIn: n => `${n}h left`,
   continueTip: "Continue (Space, Enter or 1)", waitTip: "Wait an hour", waitIcon: "zzz",
-  pcNotNow: "Not now.", noRelieveTaur: "You can't reach back there in a taur body.", pcAtSea: "Not available at sea.", relieveTip: "Available out of combat when Lust is over 30.",
+  pcNotNow: "Not now.", noRelieveTaur: "You can't reach back there in a taur body.", noOralBeak: "Your beak gets in the way.", pcAtSea: "Not available at sea.", relieveTip: "Available out of combat when Lust is over 30.",
   rarityTip: { common: "Common: can turn up anywhere", local: "Local: tied to this place", timed: "Timed: only at certain hours", unique: "Unique: happens once", fixed: "Fixed: always here", ambush: "Ambush: a fight" }, chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
   tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setUnits: "Units:", unitsImperial: "Imperial (inches)", unitsMetric: "Metric (cm)", unitsNote: "Numbers show on the character sheet only.", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",

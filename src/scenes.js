@@ -160,7 +160,19 @@ function applyFx(list, src) {
       case "record": state.identity.eventAs = f.art ? f.art : null; log(f.art ? "*Your record changes to match.*" : "*Your record goes back to what it was.*"); break;
       case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
       case "healFull": p.hp = derive(p).maxHp; break;
-      case "coin": p.coin = Math.max(0, p.coin + (f.n > 0 && !f.exact ? coinGain(f.n) : f.n)); break;   // gains are randomised (COIN_GAIN); exact: true keeps a fixed sum
+      case "coin": {   // flag: the amount is the number stored in that flag (a rolled price); pay: true takes it from you, exact
+        const n = f.flag ? (+state.flags[f.flag] || 0) * (f.pay ? -1 : 1) : f.n;
+        p.coin = Math.max(0, p.coin + (n > 0 && !f.exact && !f.flag ? coinGain(n) : n)); break; }
+      case "dealRoll": {   // { k: "dealRoll", pool: [{ id, w }], price: [lo, hi], sell: [lo, hi], priceFlag, itemFlag }
+        // Rolls a shady deal: one pool item, an asking price, and a resale price (stored as that item's value for this run, since merchants pay value x SELL_RATE).
+        const it = weightedPick(f.pool.filter(x => ITEMS[x.id])), between = r => r[0] + randInt(r[1] - r[0] + 1);
+        state.flags[f.itemFlag || "deal_item"] = it.id; state.flags[f.priceFlag || "deal_price"] = between(f.price);
+        state.itemValues = state.itemValues || {}; state.itemValues[it.id] = between(f.sell) * 2; break; }
+      case "dealRead": {   // { k: "dealRead", f, itemFlag, priceFlag }: stores "good" if a merchant would pay more than the asking price for the rolled item, else "bad"
+        const id = state.flags[f.itemFlag || "deal_item"]; state.flags[f.f] = sellPrice(null, id) > (+state.flags[f.priceFlag || "deal_price"] || 0) ? "good" : "bad"; break; }
+      case "dealBuy": {   // { k: "dealBuy", itemFlag }: gives the item this deal rolled
+        const id = state.flags[f.itemFlag || "deal_item"]; if (ITEMS[id]) { p.items[id] = (p.items[id] || 0) + 1; log("*Gained: " + ITEMS[id].name + ".*"); } break; }
+      case "dealCut": state.flags[f.flag] = Math.max(1, Math.round((+state.flags[f.flag] || 0) * (1 - f.pct))); break;   // { k: "dealCut", flag, pct }: a haggle lowers a stored price   // gains are randomised (COIN_GAIN); exact: true keeps a fixed sum
       case "stat": addStat(f.s, f.n); break;
       case "cap": addCap(f.s, f.n); break;   // fx { k: "cap", s: stat | "lust" | "libido", n }: moves that cap for good (the body's base cap)
       case "time": advance(f.n); break;

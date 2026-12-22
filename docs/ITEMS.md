@@ -65,5 +65,5 @@ Yes, a curse or worn item can act on a timer, in two ways, both run by `wearTick
 
 - **Species vials** (`vial_<species>`, `kind: "vial"`): one TF step toward that species. Beaten foes drop their species vial at `FOE_DROP_CHANCE` (0.25) when the item exists. Walrus and eel are foe-only, so they have no vial.
 - **`drops`** on an enemy: a list of `{ id, chance, n }`, each rolled separately (default chance `FOE_DROP_CHANCE`). It replaces the default vial drop; `drops: false` drops nothing.
-- **Endowment tonics:** `stud_tonic` (horse-man drop) and `imp_tonic` (imp drop, also +3 Corruption). With a cock they grow cock and balls; without one, pussy depth and breasts.
-- **Stolen goods** (`pawned_*`, Underdock Shady Deal, bought for 25 coin): sold to merchants for `value` x 0.5.
+- **Endowment tonics:** `stud_tonic` (horse-man drop) and `imp_tonic` (imp drop, also +3 Corruption). Male anatomy only: with a cock, cock and balls grow; with none, a cock and balls grow in. Breasts shrink toward flat and a pussy is removed.
+- **Stolen goods** (`pawned_*`, Underdock Shady Deal): each deal rolls an asking price (15-40 coin) and a resale price (10-60 coin). The resale is stored as that item's value for this run in `state.itemValues` (merchants pay `value` x 0.5). Approaches: buy blind, appraise (Wit: says if it sells above or below the asking price), haggle (Charm: -25% price, or he walks), walk away. Engine fx: `dealRoll`, `dealBuy`, `dealRead`, `dealCut`; `coin` fx with `flag` + `pay: true` charges a stored price; cond `coinGteFlag`.

@@ -14,7 +14,9 @@ function shopPrices() {
 }
 const itemKind = id => { const I = ITEMS[id]; return I.kind || (I.equip ? "gear" : I.use || I.card ? "use" : "loot"); };
 function itemValue(id) {
-  const I = ITEMS[id]; if (!I || I.noSell) return 0; if (typeof I.value === "number") return I.value;
+  const I = ITEMS[id]; if (!I || I.noSell) return 0;
+  if (state && state.itemValues && state.itemValues[id] != null) return state.itemValues[id];   // a value rolled for this run (the Shady Deal, fx dealRoll value)
+  if (typeof I.value === "number") return I.value;
   if (shopPrices()[id]) return shopPrices()[id];
   const r = RARITY_STEP.indexOf(I.rarity || "common") + (I.equip ? 1 : 0); return ITEM_RARITY_VALUE[RARITY_STEP[Math.min(r, RARITY_STEP.length - 1)]];
 }

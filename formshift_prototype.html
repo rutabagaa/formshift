@@ -961,7 +961,7 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
 const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 10, luck: 10, might: -10 }, fennec: { wit: 15, grace: 10, might: -15 }, gnoll: { might: 20, will: 5, wit: -15, charm: -10 },
   otter: { grace: 10, charm: 5, will: -5 }, bull: { might: 20, grace: -10, wit: -5 }, stag: { grace: 10, will: 5, charm: -5 }, demon: { charm: 15, will: -10, luck: 5 },
-  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
+  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, oni: { might: 25, will: 5, wit: -15, grace: -15 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35, sea: 0.25 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
@@ -2523,6 +2523,41 @@ FS.species("naga", {
     climaxPussy: "[placeholder][x]You cum with a [sound], coils tightening on your [hand].[|]You finish.[/x]"
   }
 });
+CUR_FILE = "content/parts/oni.js";
+// The oni (ogre) species: a Tsuzumi swamp form. Heavy, horned and brutish. ALL PROSE IS PLACEHOLDER for the Writer.
+// Data shapes: docs/BODY_SYSTEM.md section 10. Stat shift: SPECIES_STATS.oni in src/constants.js (high Might, low Wit / Grace).
+FS.part("head", "oni", { name: "oni head", noun: "face", species: "oni", tags: ["oni", "tsuzumi"], flags: ["smooth"],
+    desc: `[placeholder] A broad, heavy oni face with a wide mouth, jutting tusks and a pair of short horns.`,
+    tf: `[placeholder] Your face broadens and hardens into an oni's, tusks pushing up from your jaw and horns from your brow.` });
+FS.part("covering", "oni", { name: "oni skin", noun: "skin", color: "red", species: "oni", tags: ["oni", "tsuzumi"], flags: ["smooth"],
+    desc: `[placeholder] Thick, tough [coveringcolor] skin covers you, warm and hard as cured leather.`,
+    tf: `[placeholder] Your skin thickens and flushes a deep [coveringcolor], tough as cured leather.` });
+FS.part("arms", "oni", { name: "oni arms", noun: "hands", species: "oni", tags: ["oni", "tsuzumi"],
+    desc: `[placeholder] Your arms are thick with heavy muscle, ending in big, blunt-fingered hands.`,
+    tf: `[placeholder] Your arms swell with heavy muscle and your hands grow broad and blunt.` });
+FS.part("lowerBody", "oni", { name: "oni legs", noun: "legs", species: "oni", tags: ["oni", "biped", "tsuzumi"],
+    desc: `[placeholder] You stand on thick, pillar-like legs that end in broad, heavy feet.`,
+    tf: `[placeholder] Your legs thicken into heavy pillars and your feet spread broad.` });
+FS.genitals("oni", {
+  m: ["oni cock", "cock", ["cock", "male", "oni"], `[placeholder] Your oni cock is [cockadj] and [girthadj], thick and heavy[if balls]; [ballcount] [ballsadj] balls hang below.[/if]`, `[placeholder] Your sex thickens into a heavy oni cock.`],
+  f: ["oni pussy", "pussy", ["pussy", "female", "oni"], `[placeholder] Your oni pussy is [vdepth] and [vloose], warm and full.`, `[placeholder] Your sex settles into an oni's.`],
+  cards: []
+});
+FS.species("oni", {
+  label: "oni",
+  endow: {"cockLen":8,"vagDepth":6,"vagLoose":2},
+  shape: {"girth":0.26,"ball":0.32,"flare":1,"flareName":""},
+  tfPriority: ["head","covering","arms","lowerBody","tail","horns","genitals"],
+  form: { name: "Oni", species: "oni", height: 215, build: "stocky",
+    parts: { head: "oni", covering: "oni", arms: "oni", lowerBody: "oni", tail: "none", wings: "none" },
+    desc: "[placeholder] A huge, heavy oni with horns, tusks and thick coloured skin." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], thighs tight on your [hand].[|]You finish.[/x]"
+  }
+});
 CUR_FILE = "content/parts/otter.js";
 // The otter species: its label, body numbers, parts, genitals, form preset and relief text.
 // Template and notes: content/README.md
@@ -3197,6 +3232,9 @@ FS.goal("feral_monkey", { template: "feral_monkey" });
 CUR_FILE = "content/goals/naga.js";
 // TF goal "naga": template only.
 FS.goal("naga", { template: "naga" });
+CUR_FILE = "content/goals/oni.js";
+// TF goal "oni": parts, organ types and colours of the oni form, in TF_PRIORITY order (src/goals.js).
+FS.goal("oni", { template: "oni" });
 CUR_FILE = "content/goals/panda.js";
 // TF goal "panda": template only. A Tsuzumi form (parts tagged tsuzumi).
 FS.goal("panda", { template: "panda" });
@@ -3659,13 +3697,16 @@ FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hard
     use: [{ k: "hp", n: 15 }],
     card: { fx: [{ k: "heal", n: 16 }], text: "Heal 16." } });
 CUR_FILE = "content/items/imp_tonic.js";
-// Corrupted +endowment consumable dropped by imps: the stud tonic's growth, plus Corruption. Using it is the player's own choice, so the corr fx is allowed.
+// Corrupted +endowment consumable dropped by imps: the stud tonic's changes, plus Corruption. Using it is the player's own choice, so the corr fx is allowed.
+// Male anatomy only: with a cock, cock and balls grow. With none, a cock (and balls) grows in.
+// Female anatomy shrinks: breasts toward flat, and the pussy closes if present.
 FS.item("imp_tonic", { name: "[placeholder: imp tonic]", text: "[placeholder: a small red vial, warm to the touch, that smells faintly of brimstone.]", kind: "use", value: 20,
   use: [
     { k: "grow", what: "cock", n: 1.5, cond: { tag: "cock" } },
     { k: "grow", what: "balls", n: 1, cond: { tag: "cock" } },
-    { k: "grow", what: "pussy", n: 2, cond: { notTag: "cock", tag: "pussy" } },
-    { k: "grow", what: "bust", n: 1, cond: { notTag: "cock" } },
+    { k: "organ", op: "add", what: "cock", cond: { notTag: "cock" } },
+    { k: "grow", what: "bust", n: -2, cond: { tag: "breasts" } },
+    { k: "organ", op: "remove", what: "pussy", cond: { tag: "pussy" } },
     { k: "corr", n: 3 }
   ] });
 CUR_FILE = "content/items/lace_corset.js";
@@ -3728,13 +3769,16 @@ CUR_FILE = "content/items/smallclothes.js";
 FS.item("smallclothes", { name: "Smallclothes", text: "Plain linen underthings, nothing to look at.",
     equip: { slot: "under", wear: "Plain linen smallclothes underneath." } });
 CUR_FILE = "content/items/stud_tonic.js";
-// +endowment consumable dropped by horse foes (horse_man). With a cock: cock and balls grow. Without one: pussy depth and breasts grow.
+// +endowment consumable dropped by horse foes (horse_man).
+// Male anatomy only: with a cock, cock and balls grow. With none, a cock (and balls) grows in.
+// Female anatomy shrinks: breasts toward flat, and the pussy closes if present.
 FS.item("stud_tonic", { name: "[placeholder: stud tonic]", text: "[placeholder: a heavy little bottle that smells of horse and hay.]", kind: "use", value: 20,
   use: [
     { k: "grow", what: "cock", n: 1.5, cond: { tag: "cock" } },
     { k: "grow", what: "balls", n: 1, cond: { tag: "cock" } },
-    { k: "grow", what: "pussy", n: 2, cond: { notTag: "cock", tag: "pussy" } },
-    { k: "grow", what: "bust", n: 1, cond: { notTag: "cock" } }
+    { k: "organ", op: "add", what: "cock", cond: { notTag: "cock" } },
+    { k: "grow", what: "bust", n: -2, cond: { tag: "breasts" } },
+    { k: "organ", op: "remove", what: "pussy", cond: { tag: "pussy" } }
   ] });
 CUR_FILE = "content/items/travel_clothes.js";
 // The starting clothes (START_GEAR). Clothing is gear with equip.wear (the line the body description shows) and equip.slot:
@@ -4993,7 +5037,7 @@ FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "
 // Declining (the other choice) just means it can turn up again after a later imp fight. Signing swaps you into that imp's body and deck, and he takes your name (state.thieves.imp, see content/README.md).
 FS.scene("lose_imp", { text: `[placeholder: loss scene, Imp. He has you on your knees and offers two ways to go]`, fx: [{ k: "mental", n: -4 }, { k: "rollFlag", f: "imp_deal_offered", chance: IMP_DEAL_CHANCE }],
     choices: [
-      { text: "Suck him off", fx: [{ k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "lust", n: -20 }], next: "imp_suck" },
+      { text: "Suck him off", gates: [{ cond: { notBeak: true }, ifUnmet: "show", why: "Your beak gets in the way." }], fx: [{ k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "lust", n: -20 }], next: "imp_suck" }, // lint-ok: beak
       { text: "Sign the Deal (you feel like this might be a very bad idea...)", gates: [{ cond: { flag: "imp_deal_offered", notFlag: "imp_deal_signed" }, ifUnmet: "hide" }, { cond: { canSwap: "imp" }, ifUnmet: "show", why: "Something is already wearing your old body, or body swaps are off in your content settings." }], fx: [{ k: "flag", f: "imp_deal_signed" }, { k: "swap", by: "imp", named: true }], next: "imp_deal" }
     ] });
 
@@ -5037,6 +5081,26 @@ FS.scene("win_moray", { npc: "moray", text: `[placeholder: win scene, Moray. She
   choices: [{ text: "Take the pearl she was guarding", fx: [{ k: "coin", n: 16 }] }, { text: "Let her coil round you", fx: [{ k: "lust", n: -35 }, { k: "tf", form: "eel", n: 1 }] }, { text: "Leave her to the wreck" }] });
 FS.scene("lose_moray", { npc: "moray", text: `[placeholder: loss scene, Moray. She winds her whole length around you and pulls you down to the rail. [if fits:ass]She finds you open enough, and uses it.[else][if toobig:ass]She tries, and gives up on the first try, and uses her tongue instead.[/if][/if]]`,
   fx: [{ k: "coin", n: -5 }, { k: "lust", n: 25 }] });
+CUR_FILE = "content/enemies/oni_shaman.js";
+// Tsuzumi Swamp: the Oni Shaman. Big and physical, but its signature is a telegraphed charged spell (Oni Rite):
+// wound up a turn ahead (tele), then it lands. If it lands it pushes hard toward the oni form and drains Grace and Wit for the fight,
+// so the player wants to interrupt it by winning (HP or Lust) before it lands. Placeholder prose for the Writer.
+FS.card("Oni Club", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 10 }], text: "Deal 10 damage." });
+FS.card("Oni Rite", { core: "Magical", tele: true, cd: 3, fx: [{ k: "tf", goal: "oni", n: 2 }, { k: "tf", goal: "oni", n: 2 }, { k: "drain", s: "grace", n: 8 }, { k: "drain", s: "wit", n: 8 }, { k: "dmg", n: 6 }],
+    text: "Heavy oni transformation (two pushes of 2 steps toward oni). Drain 8 Grace and 8 Wit for the fight. Deal 6 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Shaman Chant", { core: "Magical", replaces: "Guard", fx: [{ k: "block", n: 8 }], text: "Gain 8 block." });
+FS.card("Oni Leer", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
+FS.enemy("oni_shaman", { name: "Oni Shaman", species: "oni", archetype: "swamp shaman", hp: 55, level: 3, grace: 25, heightRange: [210, 230], reason: "none",
+    body: { form: "oni", sex: "m", pro: "he", height: 220, build: "stocky", organs: { cock: { len: 14, girth: 1.4 }, balls: { size: 5 } }, coin: 14 },
+    tags: ["oni", "big"], kinkTags: ["huge", "magic"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 35, resist: 0, likes: [], dislikes: [], note: "[placeholder] Huge, slow, and sure of its magic." },
+    desc: `[placeholder: a huge oni shaman stands in the swamp mud, horns hung with beads, raising a staff that begins to glow.]`,
+    mental: 26, weak: "lust", goal: "hp", moves: ["Oni Club", "Oni Club", "Oni Rite", "Shaman Chant", "Oni Leer"] });
+FS.scene("win_oni_shaman", { npc: "oni_shaman", text: `[placeholder: win scene, Oni Shaman. It drops its staff in the mud and lumbers off between the reeds.]`,
+    choices: [{ text: "Take its coin", fx: [{ k: "coin", n: 14 }] }, { text: "Leave" }] });
+FS.scene("lose_oni_shaman", { npc: "oni_shaman", text: `[placeholder: loss scene, Oni Shaman. Sexual; the rite's changes, if any landed, stay.]`,
+    fx: [{ k: "lust", n: 20 }],
+    choices: [{ text: "Leave" }] });
 CUR_FILE = "content/enemies/orc.js";
 FS.card("Heavy Swing", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 11 }], text: "Deal 11 damage." });
 FS.card("Haymaker", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 20 }], text: "Deal 20 damage. Wound up a turn ahead. Cooldown 3." });
@@ -5650,6 +5714,7 @@ FS.zone("tsuzumi", "executive_suites", { name: "Executive Suites", kind: "town",
 FS.zone("tsuzumi", "swamp", { name: "Swamp", kind: "wild", aliases: ["path"], desc: `[placeholder: describe the swamp behind the resort]`,
     danger: "dangerous", encounters: { chance: 0.2, list: [   // rare, but strong foes (the old Lantern Path list)
       { enemy: "orc", w: 3, escape: { text: "Show you are a guest", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
+      { enemy: "oni_shaman", w: 2 },
       { enemy: "fennec", w: 1, escape: { text: "Out-think her", cond: { statGte: { wit: 36 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } }
     ] } });
 CUR_FILE = "content/events/common/bounty_hunter.js";
@@ -6242,7 +6307,7 @@ const SEALMAN_SEX = [
   { text: "\"Take me. It will be a stretch.\"", cond: { hasPussy: true, notBlocked: "pussy", fitsStretch: "vag", tooBig: "vag" }, ifUnmet: "hide", fx: [{ k: "stretch", n: 2, hole: "vag" }, { k: "lust", n: -80 }, { k: "flag", f: "seal_man_had" }, { k: "xp", n: 5, key: "seal_man_first", why: "accepted a seal-man's invitation" }], next: "seal_man_take_vag" },
   { text: "\"Use my rear.\"", cond: { notBlocked: "relieve", fits: "ass" }, ifUnmet: "hide", fx: [{ k: "lust", n: -80 }, { k: "flag", f: "seal_man_had" }, { k: "xp", n: 5, key: "seal_man_first", why: "accepted a seal-man's invitation" }], next: "seal_man_take_ass" },
   { text: "\"Use my rear. It will be a stretch.\"", cond: { notBlocked: "relieve", fitsStretch: "ass", tooBig: "ass" }, ifUnmet: "hide", fx: [{ k: "stretch", n: 2, hole: "ass" }, { k: "lust", n: -80 }, { k: "flag", f: "seal_man_had" }, { k: "xp", n: 5, key: "seal_man_first", why: "accepted a seal-man's invitation" }], next: "seal_man_take_ass" },
-  { text: "\"Let me taste you.\"", cond: { notBlocked: "relieve", fits: "mouth" }, ifUnmet: "hide", fx: [{ k: "lust", n: -60 }, { k: "flag", f: "seal_man_had" }], next: "seal_man_mouth" },
+  { text: "\"Let me taste you.\"", cond: { notBlocked: "relieve", fits: "mouth" }, ifUnmet: "hide", gates: [{ cond: { notBeak: true }, ifUnmet: "show", why: "Your beak gets in the way." }], fx: [{ k: "lust", n: -60 }, { k: "flag", f: "seal_man_had" }], next: "seal_man_mouth" }, // lint-ok: beak
   { text: "\"I want you, but I do not think I can take all of you. Find another way.\"", cond: { allOf: [{ tooBig: "ass" }, { anyOf: [{ hasPussy: false }, { tooBig: "vag" }] }] }, ifUnmet: "hide", fx: [{ k: "lust", n: -60 }, { k: "flag", f: "seal_man_had" }], next: "seal_man_wont_fit" },
   { text: "\"On second thought, not today.\"", next: "seal_man_refuse" }
 ];
@@ -6313,24 +6378,43 @@ FS.event("p_seal_witch", { r: "local", at: "perryn", area: "cave", h: 1, warn: "
       { text: "Back away" }
     ] });
 CUR_FILE = "content/events/perryn/p_shady_deal.js";
-// Perryn Underdock: repeatable Shady Deal. A hooded rat figure pawns off a stolen item for 25 coin. Only while Perryn (freeholders) rep is positive.
-// The item is a weighted pick from the stolen pool (a hidden roll inside the buy fx). PINNED for later: a rare ship component or quest item slot in this pool (give it a small weight).
+// Perryn Underdock: repeatable Shady Deal. A hooded rat figure pawns off a stolen item. Only while Perryn (freeholders) rep is positive.
+// Each deal rolls its own asking price (15-40 coin) and its own resale price (10-60 coin, stored as the item's value for this run; merchants pay half of value).
+// So the player reads or moves the deal rather than learning fixed prices:
+//   buy blind | appraise (Wit, DC 60: tells you if it will likely sell above or below the asking price; a miss tells you nothing) | haggle (Charm, DC 60: -25% price, a miss and he walks) | walk away.
+// PINNED for later: a rare ship component or quest item slot in this pool (give it a small weight).
 const SHADY_POOL = [
-  { id: "pawned_locket", w: 3 },       // sells 40
-  { id: "pawned_watch", w: 3 },        // sells 50
-  { id: "pawned_goblet", w: 2 },       // sells 33
-  { id: "pawned_ring", w: 2 },         // sells 55
-  { id: "pawned_candlestick", w: 2 }   // sells 19: the break-even-or-loss one
+  { id: "pawned_locket", w: 3 },
+  { id: "pawned_watch", w: 3 },
+  { id: "pawned_goblet", w: 2 },
+  { id: "pawned_ring", w: 2 },
+  { id: "pawned_candlestick", w: 2 }
   // { id: "<rare ship component or quest item>", w: 1 },   // pinned
 ];
+const SHADY_ROLL = { k: "dealRoll", pool: SHADY_POOL, price: [15, 40], sell: [10, 60], priceFlag: "shady_price", itemFlag: "shady_item" };
+const SHADY_BUY = { text: "[placeholder] Buy it ([shadyprice] coin)", cond: { coinGteFlag: "shady_price" }, why: "You can't afford it.",
+  fx: [{ k: "coin", flag: "shady_price", pay: true }, { k: "dealBuy", itemFlag: "shady_item" }] };
+
 FS.event("p_shady_deal", { r: "local", at: "perryn", area: "underdock", cooldown: 8, h: 1, cond: { repGte: { freeholders: 1 } },
+    fx: [SHADY_ROLL, { k: "unflag", f: "shady_read" }],
     blurb: "[placeholder] A hooded figure beckons from the shadows.", title: "[placeholder] A Shady Deal",
-    text: `[placeholder: a hooded rat figure in the Underdock opens a coat to show something wrapped in cloth, and names a price.]`,
+    text: "[placeholder: a hooded rat figure in the Underdock opens a coat to show something wrapped in cloth, and asks [shadyprice] coin for it.]",
     choices: [
-      { text: "[placeholder] Buy it (25 coin)", cond: { coinGte: 25 }, why: "You need 25 coin.",
-        fx: [{ k: "coin", n: -25, exact: true }, { k: "roll", list: SHADY_POOL.map(x => ({ id: x.id, w: x.w, text: ITEMS[x.id].text, fx: [{ k: "item", id: x.id }] })) }] },
-      { text: "[placeholder] Decline" }
+      SHADY_BUY,
+      { text: "[placeholder] Look it over first", check: { stat: "wit", dc: 60 },
+        pass: { text: "[placeholder: you judge the piece.]", fx: [{ k: "dealRead", f: "shady_read", itemFlag: "shady_item", priceFlag: "shady_price" }], next: "shady_appraised" },
+        fail: { text: "[placeholder: you can't tell what it's worth.]", next: "shady_appraised" } },
+      { text: "[placeholder] Haggle", check: { stat: "charm", dc: 60 },
+        pass: { text: "[placeholder: he grumbles and comes down.]", fx: [{ k: "dealCut", flag: "shady_price", pct: 0.25 }], next: "shady_haggled" },
+        fail: { text: "[placeholder: he takes offence, wraps it up and melts back into the dark.]" } },
+      { text: "[placeholder] Walk away", decline: true }
     ] });
+
+// After appraising: the read is shown only if the check passed (flag shady_read). Resale compared with the asking price.
+FS.scene("shady_appraised", { text: "[placeholder: you turn the piece over.][if flag:shady_read:good] [placeholder: a merchant would likely pay more than [shadyprice] coin for this.][/if][if flag:shady_read:bad] [placeholder: a merchant would likely pay less than [shadyprice] coin for this.][/if]",
+    choices: [SHADY_BUY, { text: "[placeholder] Walk away", decline: true }] });
+FS.scene("shady_haggled", { text: "[placeholder: he names his new price, [shadyprice] coin.]",
+    choices: [SHADY_BUY, { text: "[placeholder] Walk away", decline: true }] });
 CUR_FILE = "content/events/perryn/p_steps_deal.js";
 FS.event("p_steps_deal", { r: "local", at: "perryn", area: "smugglers_steps", blurb: "A boat comes in without lamps.", title: "A Quiet Landing", h: 1, boost: [{ cond: { wanted: "crown" }, mult: 2 }],
     text: `A boat noses in to the landing without lamps, her oars muffled in rags, and stops just short of the bottom step. A voice from the dark asks whether you're the one who asks no questions. [if wanted]From the way it asks, you suspect it knows exactly who you are.[else]You suppose you could be.[/if]`,
@@ -6719,15 +6803,41 @@ FS.event("t_floor", { r: "fixed", at: "tsuzumi", area: "veranda", hours: { from:
 CUR_FILE = "content/events/tsuzumi/t_fox_shrine.js";
 FS.event("t_fox_shrine", { r: "local", at: "tsuzumi", area: "fox_steps", once: true, blurb: "A shrine with fried tofu offerings.", title: "The Fox Shrine", h: 1, text: `[placeholder: at the top of the steps, a small shrine, a bowl of fried tofu, and a stone fox that is watching you rather closely.]`, choices: [{ text: "Leave an offering (3 coin)", cond: { coinGte: 3 }, fx: [{ k: "coin", n: -3 }, { k: "stat", s: "luck", n: 5 }] }, { text: "Eat the tofu", fx: [{ k: "stat", s: "luck", n: -5 }, { k: "mental", n: -2 }] }, { text: "Leave" }] });
 CUR_FILE = "content/events/tsuzumi/t_game.js";
-// Tsuzumi: a repeatable generic game on the courtyard (pier / veranda / springs). Not in the Gilded Halls. Placeholder prose for the Writer.
-FS.event("t_game", { r: "local", at: "tsuzumi", area: "courtyard", cooldown: 6, h: 1, cond: { coinGte: 5 },
+// Tsuzumi: a repeatable game on the courtyard (pier / veranda / springs). Not in the Gilded Halls. Placeholder prose for the Writer.
+// A self-contained instance with stakes and angles:
+//   stake small 5 / medium 15 / bold 40 coin, then play fair (Luck) or cheat (Wit: better payout, but a caught cheat costs coin and Freeholders rep).
+//   fair win: stake x2 back, plus a chance of a bigger payout; a big win on medium/bold also raises Freeholders rep (+1 / +2).
+//   fair loss: stake gone, Lust up a little; on a bold stake, sometimes a tanuki twist (TF pressure toward tanuki).
+//   cheat win: stake x3; cheat fail: stake lost, +Lust, Freeholders rep -2, and on bold a tanuki twist.
+//   watch and study: no coin risk, small Wit or Luck gain. Leave.
+const GAME_PLAY = (stake, mult) => ([
+  { text: "[placeholder] Play fair", check: { stat: "luck", dc: 60 },
+    pass: { text: "[placeholder: the hand goes your way.]", roll: [
+      { w: 3, text: "[placeholder: a clean win. The dealer pays out.]", fx: [{ k: "coin", n: stake * 2, exact: true }] },
+      { w: 1, text: "[placeholder: a big win. The table notices.]", fx: [{ k: "coin", n: stake * 3, exact: true }].concat(mult ? [{ k: "rep", f: "freeholders", n: mult }] : []) } ] },
+    fail: { text: "[placeholder: the hand goes against you.]", roll: [
+      { w: 3, text: "[placeholder: you lose the hand, and your stake.]", fx: [{ k: "coin", n: -stake, exact: true }, { k: "lust", n: 5 }] } ].concat(stake >= 40 ? [
+      { w: 1, text: "[placeholder: you lose, and something in the house sake leaves you feeling a little more tanuki.]", fx: [{ k: "coin", n: -stake, exact: true }, { k: "lust", n: 5 }, { k: "pressure", form: "tanuki", n: 2 }] } ] : []) } },
+  { text: "[placeholder] Cheat", check: { stat: "wit", dc: 65 },
+    pass: { text: "[placeholder: nobody sees it. You walk off heavier.]", fx: [{ k: "coin", n: stake * 3, exact: true }] },
+    fail: { text: "[placeholder: you are caught. It costs you more than the stake.]", fx: [{ k: "coin", n: -stake * 2, exact: true }, { k: "lust", n: 8 }, { k: "rep", f: "freeholders", n: -2 }].concat(stake >= 40 ? [{ k: "pressure", form: "tanuki", n: 2 }] : []) } },
+  { text: "[placeholder] Back out" }
+]);
+FS.scene("t_game_small", { text: "[placeholder: you put down 5 coin.]", choices: GAME_PLAY(5, 0) });
+FS.scene("t_game_medium", { text: "[placeholder: you put down 15 coin.]", choices: GAME_PLAY(15, 1) });
+FS.scene("t_game_bold", { text: "[placeholder: you put down 40 coin. The dealer smiles.]", choices: GAME_PLAY(40, 2) });
+
+FS.event("t_game", { r: "local", at: "tsuzumi", area: "courtyard", cooldown: 6, h: 1,
     blurb: "[placeholder] Someone is running a game for coin.", title: "[placeholder] A Game for Coin",
-    text: `[placeholder: a small crowd around a game of chance on the veranda, and a dealer waving you over.]`,
+    text: "[placeholder: a small crowd around a game of chance on the veranda, and a dealer waving you over.]",
     choices: [
-      { text: "[placeholder] Play for 5 coin", check: { stat: "luck", dc: 60 },
-        pass: { text: `[placeholder: the game goes your way, and the dealer pays out.]`, fx: [{ k: "coin", n: 10, exact: true }] },
-        fail: { text: `[placeholder: the game goes against you, and your stake is gone.]`, fx: [{ k: "coin", n: -5, exact: true }] } },
-      { text: "[placeholder] Watch a round" }
+      { text: "[placeholder] Small stake (5 coin)", cond: { coinGte: 5 }, why: "You need 5 coin.", next: "t_game_small" },
+      { text: "[placeholder] Medium stake (15 coin)", cond: { coinGte: 15 }, why: "You need 15 coin.", next: "t_game_medium" },
+      { text: "[placeholder] Bold stake (40 coin)", cond: { coinGte: 40 }, why: "You need 40 coin.", next: "t_game_bold" },
+      { text: "[placeholder] Watch and study", roll: [
+        { id: "study_wit", w: 1, text: "[placeholder: you watch the dealer's hands and pick up a trick.]", fx: [{ k: "stat", s: "wit", n: 1 }] },
+        { id: "study_luck", w: 1, text: "[placeholder: you watch the table's luck turn and learn to read it.]", fx: [{ k: "stat", s: "luck", n: 1 }] } ] },
+      { text: "[placeholder] Leave", decline: true }
     ] });
 CUR_FILE = "content/events/tsuzumi/t_greet.js";
 FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", fx: [{ k: "learnName", npc: "nuki" }], blurb: "A tanuki comes out to meet you.", title: "The Host Greets You", h: 1,
@@ -8220,6 +8330,7 @@ function choiceGate(ch) {
 // Coin a choice charges for the islands it unlocks (UNLOCK_COST / fx cost), none once the way is known. costTag: the " (30 coin)" shown on its button.
 const unlockCost = ch => (ch.fx || []).reduce((n, f) => n + (f.k === "unlock" && !state.flags[f.f] ? (f.cost != null ? f.cost : UNLOCK_COST[f.island] || 0) : 0), 0);
 const costTag = ch => { const n = unlockCost(ch); return n ? ` (${n} coin)` : ""; };
+const hasBeak = c => flagsOf("head", partOf(c, "head")).includes("beaked");   // a beak in place of lips: oral options are gated with { notBeak: true }
 function checkCond(k, c) {
   if (!k) return true; c = c || state.player;
   const arr = v => (Array.isArray(v) ? v : [v]);
@@ -8231,7 +8342,9 @@ function checkCond(k, c) {
   if (k.willGte != null && willOf(c) < k.willGte) return false;
   if (k.willLt != null && willOf(c) >= k.willLt) return false;
   if (k.lustGte != null && c.lust < k.lustGte) return false;
-  if (k.part && partOf(c, k.part[0]) !== k.part[1]) return false;   // { part: [slot, id] }
+  if (k.part && partOf(c, k.part[0]) !== k.part[1]) return false;
+  if (k.beak != null && hasBeak(c) !== !!k.beak) return false;   // { beak: true } / { beak: false }: the head part carries the "beaked" flag (corvid)
+  if (k.notBeak != null && hasBeak(c) === !!k.notBeak) return false;   // { part: [slot, id] }
   if (k.notPart && partOf(c, k.notPart[0]) === k.notPart[1]) return false;
   // body model (docs/BODY_SYSTEM.md): gender, organs and any growable number (growValue): { measure: { weight: { gte: 50, lt: 80 }, cock: { gte: 10 } } }
   if (k.gender && !arr(k.gender).includes(genderOf(c))) return false;
@@ -8251,6 +8364,7 @@ function checkCond(k, c) {
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
+  if (k.coinGteFlag && c.coin < (+state.flags[k.coinGteFlag] || 0)) return false;   // { coinGteFlag: "shady_price" }: enough coin for the number stored in that flag
   if (k.debtGte != null && (state.debt || 0) < k.debtGte) return false;   // debt to Nuki (fx debt)
   if (k.debtLt != null && (state.debt || 0) >= k.debtLt) return false;
   // bounty (on the body) and rep: bountyGte / bountyLt: N (Crown) or { faction: N }; wanted / notWanted: faction; bountyAfford: faction (you can pay it off); repGte: { faction: N }
@@ -9464,7 +9578,8 @@ function prose(s, ctx) {
     ["he", "him", "his", "hers", "himself"].forEach(k => { o["thief" + k] = tp[k]; }); return o; };
   Object.assign(num, thiefVals(th));
   if (state) { const F = state.flags || {}, pn = organRefName;
-    num.stoleninches = F.stolen_inches ? fmtNum(F.stolen_inches) : "0";   // Rughar's haul (the size thief)
+    num.stoleninches = F.stolen_inches ? fmtNum(F.stolen_inches) : "0";
+    num.shadyprice = String(+F.shady_price || 0);   // [shadyprice]: the Shady Deal's asking price this time   // Rughar's haul (the size thief)
     num.retrievertook = pn(F.retriever_took); num.clydesdaletook = pn(F.clydesdale_took); }   // the genitals the gloryhole partners took off you
   if (state) { const cv = stocksCur(); num.bounty = String(bountyOf("crown")); num.stocksname = cv ? npcName(cv) : "";
     { const v = npcVals(cv); ["he", "him", "his", "hers", "himself"].forEach(k => { num["stocks" + k] = cv ? v["npc" + k] : ""; }); }   // [stockshe] [stockshim] [stockshis] [stockshers] [stockshimself] (capitalised: [Stockshe])
@@ -11148,7 +11263,9 @@ function shopPrices() {
 }
 const itemKind = id => { const I = ITEMS[id]; return I.kind || (I.equip ? "gear" : I.use || I.card ? "use" : "loot"); };
 function itemValue(id) {
-  const I = ITEMS[id]; if (!I || I.noSell) return 0; if (typeof I.value === "number") return I.value;
+  const I = ITEMS[id]; if (!I || I.noSell) return 0;
+  if (state && state.itemValues && state.itemValues[id] != null) return state.itemValues[id];   // a value rolled for this run (the Shady Deal, fx dealRoll value)
+  if (typeof I.value === "number") return I.value;
   if (shopPrices()[id]) return shopPrices()[id];
   const r = RARITY_STEP.indexOf(I.rarity || "common") + (I.equip ? 1 : 0); return ITEM_RARITY_VALUE[RARITY_STEP[Math.min(r, RARITY_STEP.length - 1)]];
 }
@@ -11340,7 +11457,19 @@ function applyFx(list, src) {
       case "record": state.identity.eventAs = f.art ? f.art : null; log(f.art ? "*Your record changes to match.*" : "*Your record goes back to what it was.*"); break;
       case "hp": p.hp = clamp(p.hp + f.n, 1, derive(p).maxHp); break;
       case "healFull": p.hp = derive(p).maxHp; break;
-      case "coin": p.coin = Math.max(0, p.coin + (f.n > 0 && !f.exact ? coinGain(f.n) : f.n)); break;   // gains are randomised (COIN_GAIN); exact: true keeps a fixed sum
+      case "coin": {   // flag: the amount is the number stored in that flag (a rolled price); pay: true takes it from you, exact
+        const n = f.flag ? (+state.flags[f.flag] || 0) * (f.pay ? -1 : 1) : f.n;
+        p.coin = Math.max(0, p.coin + (n > 0 && !f.exact && !f.flag ? coinGain(n) : n)); break; }
+      case "dealRoll": {   // { k: "dealRoll", pool: [{ id, w }], price: [lo, hi], sell: [lo, hi], priceFlag, itemFlag }
+        // Rolls a shady deal: one pool item, an asking price, and a resale price (stored as that item's value for this run, since merchants pay value x SELL_RATE).
+        const it = weightedPick(f.pool.filter(x => ITEMS[x.id])), between = r => r[0] + randInt(r[1] - r[0] + 1);
+        state.flags[f.itemFlag || "deal_item"] = it.id; state.flags[f.priceFlag || "deal_price"] = between(f.price);
+        state.itemValues = state.itemValues || {}; state.itemValues[it.id] = between(f.sell) * 2; break; }
+      case "dealRead": {   // { k: "dealRead", f, itemFlag, priceFlag }: stores "good" if a merchant would pay more than the asking price for the rolled item, else "bad"
+        const id = state.flags[f.itemFlag || "deal_item"]; state.flags[f.f] = sellPrice(null, id) > (+state.flags[f.priceFlag || "deal_price"] || 0) ? "good" : "bad"; break; }
+      case "dealBuy": {   // { k: "dealBuy", itemFlag }: gives the item this deal rolled
+        const id = state.flags[f.itemFlag || "deal_item"]; if (ITEMS[id]) { p.items[id] = (p.items[id] || 0) + 1; log("*Gained: " + ITEMS[id].name + ".*"); } break; }
+      case "dealCut": state.flags[f.flag] = Math.max(1, Math.round((+state.flags[f.flag] || 0) * (1 - f.pct))); break;   // { k: "dealCut", flag, pct }: a haggle lowers a stored price   // gains are randomised (COIN_GAIN); exact: true keeps a fixed sum
       case "stat": addStat(f.s, f.n); break;
       case "cap": addCap(f.s, f.n); break;   // fx { k: "cap", s: stat | "lust" | "libido", n }: moves that cap for good (the body's base cap)
       case "time": advance(f.n); break;
@@ -12141,7 +12270,7 @@ const UI_STRINGS = {
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
   openHours: (a, b) => `${String(a).padStart(2, "0")}:00-${String(b % 24).padStart(2, "0")}:00`, leavesIn: n => `${n}h left`,
   continueTip: "Continue (Space, Enter or 1)", waitTip: "Wait an hour", waitIcon: "zzz",
-  pcNotNow: "Not now.", noRelieveTaur: "You can't reach back there in a taur body.", pcAtSea: "Not available at sea.", relieveTip: "Available out of combat when Lust is over 30.",
+  pcNotNow: "Not now.", noRelieveTaur: "You can't reach back there in a taur body.", noOralBeak: "Your beak gets in the way.", pcAtSea: "Not available at sea.", relieveTip: "Available out of combat when Lust is over 30.",
   rarityTip: { common: "Common: can turn up anywhere", local: "Local: tied to this place", timed: "Timed: only at certain hours", unique: "Unique: happens once", fixed: "Fixed: always here", ambush: "Ambush: a fight" }, chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
   tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setUnits: "Units:", unitsImperial: "Imperial (inches)", unitsMetric: "Metric (cm)", unitsNote: "Numbers show on the character sheet only.", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",

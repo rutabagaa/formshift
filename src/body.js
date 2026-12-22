@@ -196,6 +196,7 @@ function choiceGate(ch) {
 // Coin a choice charges for the islands it unlocks (UNLOCK_COST / fx cost), none once the way is known. costTag: the " (30 coin)" shown on its button.
 const unlockCost = ch => (ch.fx || []).reduce((n, f) => n + (f.k === "unlock" && !state.flags[f.f] ? (f.cost != null ? f.cost : UNLOCK_COST[f.island] || 0) : 0), 0);
 const costTag = ch => { const n = unlockCost(ch); return n ? ` (${n} coin)` : ""; };
+const hasBeak = c => flagsOf("head", partOf(c, "head")).includes("beaked");   // a beak in place of lips: oral options are gated with { notBeak: true }
 function checkCond(k, c) {
   if (!k) return true; c = c || state.player;
   const arr = v => (Array.isArray(v) ? v : [v]);
@@ -207,7 +208,9 @@ function checkCond(k, c) {
   if (k.willGte != null && willOf(c) < k.willGte) return false;
   if (k.willLt != null && willOf(c) >= k.willLt) return false;
   if (k.lustGte != null && c.lust < k.lustGte) return false;
-  if (k.part && partOf(c, k.part[0]) !== k.part[1]) return false;   // { part: [slot, id] }
+  if (k.part && partOf(c, k.part[0]) !== k.part[1]) return false;
+  if (k.beak != null && hasBeak(c) !== !!k.beak) return false;   // { beak: true } / { beak: false }: the head part carries the "beaked" flag (corvid)
+  if (k.notBeak != null && hasBeak(c) === !!k.notBeak) return false;   // { part: [slot, id] }
   if (k.notPart && partOf(c, k.notPart[0]) === k.notPart[1]) return false;
   // body model (docs/BODY_SYSTEM.md): gender, organs and any growable number (growValue): { measure: { weight: { gte: 50, lt: 80 }, cock: { gte: 10 } } }
   if (k.gender && !arr(k.gender).includes(genderOf(c))) return false;
@@ -227,6 +230,7 @@ function checkCond(k, c) {
   if (k.mutCard && !cleansable(c).length) return false;          // a mutated card the healer could cleanse
   if (k.lustLt != null && c.lust >= k.lustLt) return false;
   if (k.coinGte != null && c.coin < k.coinGte) return false;
+  if (k.coinGteFlag && c.coin < (+state.flags[k.coinGteFlag] || 0)) return false;   // { coinGteFlag: "shady_price" }: enough coin for the number stored in that flag
   if (k.debtGte != null && (state.debt || 0) < k.debtGte) return false;   // debt to Nuki (fx debt)
   if (k.debtLt != null && (state.debt || 0) >= k.debtLt) return false;
   // bounty (on the body) and rep: bountyGte / bountyLt: N (Crown) or { faction: N }; wanted / notWanted: faction; bountyAfford: faction (you can pay it off); repGte: { faction: N }
