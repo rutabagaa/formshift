@@ -123,6 +123,8 @@ From turn 10 (`FATIGUE_TURN`), at the start of each round both sides lose `FATIG
 
 ## Not built yet
 
+- **Pinned (brandy, 2026-12-21):** Counterspell (if the foe next move is Magic or Debuff, avoid it) and Parry (if it is Physical / damage, avoid it). Not built yet.
+
 Counters that read intent tags, relics that read sub-tags, card-aware event conds, mastery (only for flavour cases).
 
 ## References

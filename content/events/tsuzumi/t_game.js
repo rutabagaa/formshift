@@ -9,13 +9,13 @@ const GAME_PLAY = (stake, mult) => ([
   { text: "[placeholder] Play fair", check: { stat: "luck", dc: 60 },
     pass: { text: "[placeholder: the hand goes your way.]", roll: [
       { w: 3, text: "[placeholder: a clean win. The dealer pays out.]", fx: [{ k: "coin", n: stake * 2, exact: true }] },
-      { w: 1, text: "[placeholder: a big win. The table notices.]", fx: [{ k: "coin", n: stake * 3, exact: true }].concat(mult ? [{ k: "rep", f: "freeholders", n: mult }] : []) } ] },
+      { w: 1, text: "[placeholder: a big win. The table notices.]", fx: [{ k: "coin", n: stake * 3, exact: true }].concat(mult ? [{ k: "rep", f: "nuki", n: mult }] : []) } ] },
     fail: { text: "[placeholder: the hand goes against you.]", roll: [
       { w: 3, text: "[placeholder: you lose the hand, and your stake.]", fx: [{ k: "coin", n: -stake, exact: true }, { k: "lust", n: 5 }] } ].concat(stake >= 40 ? [
       { w: 1, text: "[placeholder: you lose, and something in the house sake leaves you feeling a little more tanuki.]", fx: [{ k: "coin", n: -stake, exact: true }, { k: "lust", n: 5 }, { k: "pressure", form: "tanuki", n: 2 }] } ] : []) } },
   { text: "[placeholder] Cheat", check: { stat: "wit", dc: 65 },
     pass: { text: "[placeholder: nobody sees it. You walk off heavier.]", fx: [{ k: "coin", n: stake * 3, exact: true }] },
-    fail: { text: "[placeholder: you are caught. It costs you more than the stake.]", fx: [{ k: "coin", n: -stake * 2, exact: true }, { k: "lust", n: 8 }, { k: "rep", f: "freeholders", n: -2 }].concat(stake >= 40 ? [{ k: "pressure", form: "tanuki", n: 2 }] : []) } },
+    fail: { text: "[placeholder: you are caught. It costs you more than the stake.]", fx: [{ k: "coin", n: -stake * 2, exact: true }, { k: "lust", n: 8 }, { k: "rep", f: "nuki", n: -2 }].concat(stake >= 40 ? [{ k: "pressure", form: "tanuki", n: 2 }] : []) } },
   { text: "[placeholder] Back out" }
 ]);
 FS.scene("t_game_small", { text: "[placeholder: you put down 5 coin.]", choices: GAME_PLAY(5, 0) });

@@ -953,15 +953,18 @@ const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with so
 // Token XP for firsts (exploration, investigation, being nosy), each paid once per key for the whole run via gainXpOnce. Small on purpose.
 const XP_FIRST = { talk: 5, area: 3, landmark: 5, found: 5, rumour: 3, island: 8, destination: 5 };
 const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
+// FACTION_DESC: one line per faction, shown under its name in Standing.
+const FACTION_DESC = { freeholders: "[placeholder] The free folk and traders of Port Perryn.", crown: "[placeholder] The Crown Maritime Company and its officers.", nuki: "[placeholder] Nuki and the staff of the Tsuzumi resort.", madame_ren: "[placeholder] Madame Ren and her circle.", oni: "[placeholder] The oni of the Tsuzumi swamp." };
 // Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Read by the Crown pardon cond repGte.
-const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Company" };
+const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Company", nuki: "Nuki's House", madame_ren: "Madame Ren", oni: "The Oni" };   // nuki: Tsuzumi's resort, fronted by Nuki
 // BOUNTY (per faction, rep's dark twin): coin on the head of a BODY (c.bounty[faction]; the poster's form in c.wantedAs[faction]), so it goes with the body in a swap.
 // You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
 // Crown patrols: in a town zone of a Crown port (urban only), or at sea (x BOUNTY_PATROL.sea), while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
 const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 10, luck: 10, might: -10 }, fennec: { wit: 15, grace: 10, might: -15 }, gnoll: { might: 20, will: 5, wit: -15, charm: -10 },
   otter: { grace: 10, charm: 5, will: -5 }, bull: { might: 20, grace: -10, wit: -5 }, stag: { grace: 10, will: 5, charm: -5 }, demon: { charm: 15, will: -10, luck: 5 },
-  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, oni: { might: 25, will: 5, wit: -15, grace: -15 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
+  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, oni: { might: 45, will: 15, wit: -25, grace: -25 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
+const NUKI_DIRECT_REP = 0, NUKI_HALLS_REP = 5, NUKI_SUITES_REP = 20;   // Nuki's House rep: Nuki meets you in person from 0 (once rep is not negative); Gilded Halls opens at 5; Executive Suites at 20
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35, sea: 0.25 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.
@@ -4518,7 +4521,7 @@ CUR_FILE = "content/npcs/nuki.js";
 FS.npc("nuki", { body: { variant: "nuki" }, name: "Nuki", unknownName: "Tanuki host", note: "[placeholder] A shopkeeper's eye for stock. Hard to impress, harder to put off.",
     fit: { min: 10 }, prefer: { min: 20, max: 60 },
     prejudice: { demon: "wary" },
-    schedule: [{ away: true, cond: { notFlag: "nuki_direct" } }, { at: "tsuzumi:gilded_halls" }] });   // away (his events do not deal) until the flag nuki_direct (a Nuki task chain sets it); contact before that is by courier (TBD)
+    faction: "nuki", schedule: [{ away: true, cond: { notFlag: "nuki_direct", repLt: { nuki: NUKI_DIRECT_REP } } }, { at: "tsuzumi:gilded_halls" }] });   // away (his events do not deal) until Nuki's House rep >= NUKI_DIRECT_REP, or the flag nuki_direct
 CUR_FILE = "content/npcs/otter_deckhand.js";
 // Tam, the otter deckhand (id kept as otter_deckhand so saves carry over): a lewd otter who is into guys. Male, he/him. Seen in p_grunt_reaction, and the DIALOGUE PILOT (content/dialogue/otter_deckhand.js). Placeholder numbers: Writer / the user retune freely.
 // Cock AREA = length x girth in inches (a 6" human cock is about 8).
@@ -5704,13 +5707,13 @@ FS.zone("tsuzumi", "courtyard", { name: "Courtyard", kind: "town", dock: true, d
       { text: "Book a room (10 coin)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
     ] });
 FS.zone("tsuzumi", "gilded_halls", { name: "Gilded Halls", kind: "town", danger: "safe", desc: `[placeholder: describe the gilded halls]`, links: { executive_suites: true },
-    lock: { cond: { flag: "nuki_task_1" }, why: `[placeholder: the attendants stop you at the foot of the stairs: not yet, guest]` },   // gated on Nuki's task progress (flag nuki_task_1; a quest sets it)
+    lock: { cond: { anyOf: [{ repGte: { nuki: NUKI_HALLS_REP } }, { flag: "nuki_task_1" }] }, why: `[placeholder: the attendants stop you at the foot of the stairs: not yet, guest]` },   // open at Nuki's House rep >= NUKI_HALLS_REP (src/constants.js); the old flag nuki_task_1 still opens it
     services: [
       { text: "Take a seat at Nuki's table", scene: "svc_nuki_table", h: 1, reqs: [{ cond: { debtLt: NUKI_DEBT_CAP }, why: "You owe Nuki too much. The clerk won't seat you until you settle your tab." }] },
       { text: "Browse the curio stall", scene: "svc_curios", h: 0 }
     ] });
 FS.zone("tsuzumi", "executive_suites", { name: "Executive Suites", kind: "town", danger: "safe", desc: `[placeholder: describe the executive suites]`,
-    lock: { cond: { flag: "nuki_task_2" }, why: `[placeholder: a door with no handle, and a very polite guard]` } });   // a later flag
+    lock: { cond: { anyOf: [{ repGte: { nuki: NUKI_SUITES_REP } }, { flag: "nuki_task_2" }] }, why: `[placeholder: a door with no handle, and a very polite guard]` } });   // TODO: maybe a Madame Ren rep gate instead, once she has content. Now Nuki's House rep >= NUKI_SUITES_REP
 FS.zone("tsuzumi", "swamp", { name: "Swamp", kind: "wild", aliases: ["path"], desc: `[placeholder: describe the swamp behind the resort]`,
     danger: "dangerous", encounters: { chance: 0.2, list: [   // rare, but strong foes (the old Lantern Path list)
       { enemy: "orc", w: 3, escape: { text: "Show you are a guest", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
@@ -6814,13 +6817,13 @@ const GAME_PLAY = (stake, mult) => ([
   { text: "[placeholder] Play fair", check: { stat: "luck", dc: 60 },
     pass: { text: "[placeholder: the hand goes your way.]", roll: [
       { w: 3, text: "[placeholder: a clean win. The dealer pays out.]", fx: [{ k: "coin", n: stake * 2, exact: true }] },
-      { w: 1, text: "[placeholder: a big win. The table notices.]", fx: [{ k: "coin", n: stake * 3, exact: true }].concat(mult ? [{ k: "rep", f: "freeholders", n: mult }] : []) } ] },
+      { w: 1, text: "[placeholder: a big win. The table notices.]", fx: [{ k: "coin", n: stake * 3, exact: true }].concat(mult ? [{ k: "rep", f: "nuki", n: mult }] : []) } ] },
     fail: { text: "[placeholder: the hand goes against you.]", roll: [
       { w: 3, text: "[placeholder: you lose the hand, and your stake.]", fx: [{ k: "coin", n: -stake, exact: true }, { k: "lust", n: 5 }] } ].concat(stake >= 40 ? [
       { w: 1, text: "[placeholder: you lose, and something in the house sake leaves you feeling a little more tanuki.]", fx: [{ k: "coin", n: -stake, exact: true }, { k: "lust", n: 5 }, { k: "pressure", form: "tanuki", n: 2 }] } ] : []) } },
   { text: "[placeholder] Cheat", check: { stat: "wit", dc: 65 },
     pass: { text: "[placeholder: nobody sees it. You walk off heavier.]", fx: [{ k: "coin", n: stake * 3, exact: true }] },
-    fail: { text: "[placeholder: you are caught. It costs you more than the stake.]", fx: [{ k: "coin", n: -stake * 2, exact: true }, { k: "lust", n: 8 }, { k: "rep", f: "freeholders", n: -2 }].concat(stake >= 40 ? [{ k: "pressure", form: "tanuki", n: 2 }] : []) } },
+    fail: { text: "[placeholder: you are caught. It costs you more than the stake.]", fx: [{ k: "coin", n: -stake * 2, exact: true }, { k: "lust", n: 8 }, { k: "rep", f: "nuki", n: -2 }].concat(stake >= 40 ? [{ k: "pressure", form: "tanuki", n: 2 }] : []) } },
   { text: "[placeholder] Back out" }
 ]);
 FS.scene("t_game_small", { text: "[placeholder: you put down 5 coin.]", choices: GAME_PLAY(5, 0) });
@@ -8375,6 +8378,7 @@ function checkCond(k, c) {
     if (k.notWanted && isWanted(k.notWanted, c)) return false;
     if (k.bountyAfford && !(bountyOf(k.bountyAfford, c) > 0 && c.coin >= bountyOf(k.bountyAfford, c))) return false;
     if (k.repGte && !Object.entries(k.repGte).every(([f, n]) => ((state.rep || {})[f] || 0) >= n)) return false;
+    if (k.repLt && !Object.entries(k.repLt).every(([f, n]) => ((state.rep || {})[f] || 0) < n)) return false;   // { repLt: { faction: N } }: rep below N
     if (k.sentenced != null && !!state.sentence !== !!k.sentenced) return false;
     if (k.hunterPay && !(state.hunter && c.coin >= hunterFee())) return false;   // you can pay the bounty hunter off (src/bounty.js)
     if (k.remote != null && hereRemote() !== !!k.remote) return false;   // { remote: true }: ashore in a non-urban zone (src/bounty.js hereRemote)
@@ -11380,7 +11384,8 @@ function chooseScene0(i) {
     const r = rollCheck(ch.check.stat, ch.check.dc), br = r.pass ? ch.pass : ch.fail;
     log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}): rolled ${r.roll} + ${statOf(state.player, ch.check.stat)} = ${r.total}. ${r.pass ? "Success" : "Failure"}.*`);
     if (r.pass && (br && br.xp || ch.xp)) gainXpOnce(sid + ":" + i + ":pass", (br && br.xp) || ch.xp);   // xp on a check: paid on success, once
-    if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
+    if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (br.roll && state.mode !== "end") rollOutcome(br.roll);   // a check branch may roll an outcome list too
+      if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
     return true;
   }
   if (ch.bet) { playBet(ch, sid); return true; }
@@ -12545,7 +12550,7 @@ function recordsHtml() {   // read-only, ONE record: what your character underst
 function standingHtml() {
   const p = state.player, line = (name, val) => `<div class="small"><b>${esc(name)}</b>: ${esc(val)}</div>`;
   const facs = Object.keys(FACTIONS).map(f => { const n = clamp(Math.round((state.rep || {})[f] || 0), -100, 100), b = bountyOf(f, p);
-    return line(FACTIONS[f], `${repWord(n)} (${n > 0 ? "+" : ""}${n})`) + (b > 0 ? `<div class="small">${esc(US.standingNotoriety(FACTIONS[f], notorietyWord(b), b))}</div>` : ""); }).join("");
+    return line(FACTIONS[f], `${repWord(n)} (${n > 0 ? "+" : ""}${n})`) + (FACTION_DESC[f] ? `<div class="small"><i>${esc(FACTION_DESC[f])}</i></div>` : "") + (b > 0 ? `<div class="small">${esc(US.standingNotoriety(FACTIONS[f], notorietyWord(b), b))}</div>` : ""); }).join("");
   const ppl = Object.keys(NPCS).filter(id => { const r = (state.npcs || {})[id]; return r && ((r.talks || 0) > 0 || r.named) && npcUnlocked(id); })
     .map(id => line(npcName(id), relWord(npcRec(id).affection || 0))).join("") || `<div class="small">${esc(US.standingNone)}</div>`;
   return `<div class="rec" id="recStanding" style="margin-top:8px"><b>${US.standingH}</b><div class="small" style="margin-top:4px"><i>${US.standingFactions}</i></div>${facs}<div class="small" style="margin-top:4px"><i>${US.standingPeople}</i></div>${ppl}</div>`;

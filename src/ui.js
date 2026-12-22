@@ -37,7 +37,7 @@ function recordsHtml() {   // read-only, ONE record: what your character underst
 function standingHtml() {
   const p = state.player, line = (name, val) => `<div class="small"><b>${esc(name)}</b>: ${esc(val)}</div>`;
   const facs = Object.keys(FACTIONS).map(f => { const n = clamp(Math.round((state.rep || {})[f] || 0), -100, 100), b = bountyOf(f, p);
-    return line(FACTIONS[f], `${repWord(n)} (${n > 0 ? "+" : ""}${n})`) + (b > 0 ? `<div class="small">${esc(US.standingNotoriety(FACTIONS[f], notorietyWord(b), b))}</div>` : ""); }).join("");
+    return line(FACTIONS[f], `${repWord(n)} (${n > 0 ? "+" : ""}${n})`) + (FACTION_DESC[f] ? `<div class="small"><i>${esc(FACTION_DESC[f])}</i></div>` : "") + (b > 0 ? `<div class="small">${esc(US.standingNotoriety(FACTIONS[f], notorietyWord(b), b))}</div>` : ""); }).join("");
   const ppl = Object.keys(NPCS).filter(id => { const r = (state.npcs || {})[id]; return r && ((r.talks || 0) > 0 || r.named) && npcUnlocked(id); })
     .map(id => line(npcName(id), relWord(npcRec(id).affection || 0))).join("") || `<div class="small">${esc(US.standingNone)}</div>`;
   return `<div class="rec" id="recStanding" style="margin-top:8px"><b>${US.standingH}</b><div class="small" style="margin-top:4px"><i>${US.standingFactions}</i></div>${facs}<div class="small" style="margin-top:4px"><i>${US.standingPeople}</i></div>${ppl}</div>`;

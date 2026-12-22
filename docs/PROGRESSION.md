@@ -17,12 +17,12 @@ How the progression systems work **as built**. Field-by-field formats stay in [F
 
 ## 2. Factions and rep
 
-- `FACTIONS` (src/constants.js) is id to display name: `freeholders` ("Perryn Freeholders") and `crown` ("Crown Maritime Company"). A new faction is one data entry and shows in Standing by itself.
+- `FACTIONS` (src/constants.js) is id to display name: `freeholders` ("Perryn Freeholders"), `crown` ("Crown Maritime Company"), and the Tsuzumi factions `nuki` ("Nuki's House"), `madame_ren` ("Madame Ren") and `oni` ("The Oni"). Each has a one-line `FACTION_DESC` shown in Standing. A new faction is one data entry and shows in Standing by itself.
 - fx `{ k: "rep", f: "crown", n: 3 }` adds and clamps to -100..100. It prints nothing. A contract payout prints "*<Faction>: +N reputation.*" itself (`US.bountyRepLine`); anywhere else the scene needs its own line.
 - Cond `{ repGte: { crown: 25 } }`. There is no `repLt`.
 - The word: `repWord` (src/ui.js): -10 or lower hated, below 0 distrusted, under 5 unknown, under 15 known, under 30 respected, 30+ honoured.
 - An NPC can name a `faction:`; the talk panel shows "Faction, rep word".
-- Rep readers today: only the Crown pardon (`repGte: { crown: PARDON_REP }`, krayne.js and harbour_office.js). Freeholders rep has no reader.
+- Conds: `repGte: { faction: N }` and `repLt: { faction: N }`. Readers: the Crown pardon (`repGte: { crown: PARDON_REP }`), the Underdock Shady Deal (`freeholders` >= 1), and the Tsuzumi gates below.
 - Contracts pay rep through `issuerRep` / `sideRep` (section 6). Default turn-in is +5 issuer rep.
 
 ## 3. NPC affection and stages
@@ -74,13 +74,19 @@ fx `{ k: "income", id, perDay, src }` sets a named coin-a-day stream (`setIncome
 
 ## 10. Known issues
 
-- Flags nothing sets (in normal play): `hollis_angered` (read by St Angus Pastures danger and encounters), `nuki_task_1` / `nuki_task_2` (lock the Gilded Halls and Executive Suites), `nuki_direct` (keeps Nuki away, so his events `t_greet` / `t_ledger` do not deal). Only the dev unlock sets the Nuki flags.
+- Flags nothing sets (in normal play): `hollis_angered` (read by St Angus Pastures danger and encounters). The Nuki flags `nuki_task_1`, `nuki_task_2` and `nuki_direct` are still unset in normal play, but no longer block anything: the Tsuzumi gates now read Nuki's House rep (they still open on the old flags).
 - Flags nothing reads: `perryn_wall_read`, `tam_owes_favour`.
 - Tam's `regular` stage needs `npcFlag: "loft"`, and nothing sets it.
-- Freeholders rep has no reader; there is no `repLt` cond.
+- `madame_ren` and `oni` rep have no readers or sources yet.
 - Most NPCs have only the `stranger` stage. Of the later stages, only Marrow `known`, Ned `friendly` and Tam `drinking_buddy` are read anywhere.
 - Silent bumps that the rule above retires: `p_nets` pass (+3 Marrow, +2 freeholders); the once-only talk choices Marrow "How does the Fishery run" (+2), Pell "What's the Lantern Guild" (+2), Tam "So what do you do for work?" (+3). Roux report choices (+2 crown) are also silent bumps.
 - Pell's affection never rises for a player without a cock; her jobs would need to pay coin and rep too.
-- No faction for Tsuzumi or St Angus.
+- No faction for St Angus.
 - Active contracts are not listed (section 6), and `bounty_offer` is Harbour Office wording.
 - Stage crossings are silent.
+
+## 11. Tsuzumi gates
+
+- Nuki's House rep (`NUKI_DIRECT_REP` 0, `NUKI_HALLS_REP` 5, `NUKI_SUITES_REP` 20 in src/constants.js): Nuki is in person while rep is 0 or more, so `t_greet` / `t_ledger` deal; negative rep keeps him away. Gilded Halls opens at 5. Executive Suites opens at 20 (TODO: maybe Madame Ren rep instead, once she has content).
+- Source of Nuki rep so far: the courtyard game `t_game` (big fair win on medium +1, on bold +2; a caught cheat -2).
+- Pinned (brandy, 2026-12-21): Counterspell and Parry combat cards, see COMBAT.md "Not built yet".

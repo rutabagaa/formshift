@@ -16,13 +16,13 @@ FS.zone("tsuzumi", "courtyard", { name: "Courtyard", kind: "town", dock: true, d
       { text: "Book a room (10 coin)", scene: "svc_room", h: 8, reqs: [{ cond: { coinGte: 10 }, why: "You need 10 coin." }] }
     ] });
 FS.zone("tsuzumi", "gilded_halls", { name: "Gilded Halls", kind: "town", danger: "safe", desc: `[placeholder: describe the gilded halls]`, links: { executive_suites: true },
-    lock: { cond: { flag: "nuki_task_1" }, why: `[placeholder: the attendants stop you at the foot of the stairs: not yet, guest]` },   // gated on Nuki's task progress (flag nuki_task_1; a quest sets it)
+    lock: { cond: { anyOf: [{ repGte: { nuki: NUKI_HALLS_REP } }, { flag: "nuki_task_1" }] }, why: `[placeholder: the attendants stop you at the foot of the stairs: not yet, guest]` },   // open at Nuki's House rep >= NUKI_HALLS_REP (src/constants.js); the old flag nuki_task_1 still opens it
     services: [
       { text: "Take a seat at Nuki's table", scene: "svc_nuki_table", h: 1, reqs: [{ cond: { debtLt: NUKI_DEBT_CAP }, why: "You owe Nuki too much. The clerk won't seat you until you settle your tab." }] },
       { text: "Browse the curio stall", scene: "svc_curios", h: 0 }
     ] });
 FS.zone("tsuzumi", "executive_suites", { name: "Executive Suites", kind: "town", danger: "safe", desc: `[placeholder: describe the executive suites]`,
-    lock: { cond: { flag: "nuki_task_2" }, why: `[placeholder: a door with no handle, and a very polite guard]` } });   // a later flag
+    lock: { cond: { anyOf: [{ repGte: { nuki: NUKI_SUITES_REP } }, { flag: "nuki_task_2" }] }, why: `[placeholder: a door with no handle, and a very polite guard]` } });   // TODO: maybe a Madame Ren rep gate instead, once she has content. Now Nuki's House rep >= NUKI_SUITES_REP
 FS.zone("tsuzumi", "swamp", { name: "Swamp", kind: "wild", aliases: ["path"], desc: `[placeholder: describe the swamp behind the resort]`,
     danger: "dangerous", encounters: { chance: 0.2, list: [   // rare, but strong foes (the old Lantern Path list)
       { enemy: "orc", w: 3, escape: { text: "Show you are a guest", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },

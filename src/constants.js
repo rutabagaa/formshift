@@ -84,15 +84,18 @@ const XP_NPC_STAGE = 10;   // reaching a new (higher) relationship stage with so
 // Token XP for firsts (exploration, investigation, being nosy), each paid once per key for the whole run via gainXpOnce. Small on purpose.
 const XP_FIRST = { talk: 5, area: 3, landmark: 5, found: 5, rumour: 3, island: 8, destination: 5 };
 const CLIMAX_SCENE_DROP = 20;   // a scene fx that drops your Lust by this much or more counts as a climax (onClimax)
+// FACTION_DESC: one line per faction, shown under its name in Standing.
+const FACTION_DESC = { freeholders: "[placeholder] The free folk and traders of Port Perryn.", crown: "[placeholder] The Crown Maritime Company and its officers.", nuki: "[placeholder] Nuki and the staff of the Tsuzumi resort.", madame_ren: "[placeholder] Madame Ren and her circle.", oni: "[placeholder] The oni of the Tsuzumi swamp." };
 // Factions with a reputation track (state.rep[id], fx { k: "rep", f, n }). Read by the Crown pardon cond repGte.
-const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Company" };
+const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Company", nuki: "Nuki's House", madame_ren: "Madame Ren", oni: "The Oni" };   // nuki: Tsuzumi's resort, fronted by Nuki
 // BOUNTY (per faction, rep's dark twin): coin on the head of a BODY (c.bounty[faction]; the poster's form in c.wantedAs[faction]), so it goes with the body in a swap.
 // You are "wanted" while your body has a bounty and still looks like its poster. Never a run-ender: patrols, prison, an impounded ship.
 // Crown patrols: in a town zone of a Crown port (urban only), or at sea (x BOUNTY_PATROL.sea), while wanted by the Crown with at least BOUNTY_PATROL.from, a draw may deal a patrol fight instead (chance per bounty coin, capped).
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
 const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 10, luck: 10, might: -10 }, fennec: { wit: 15, grace: 10, might: -15 }, gnoll: { might: 20, will: 5, wit: -15, charm: -10 },
   otter: { grace: 10, charm: 5, will: -5 }, bull: { might: 20, grace: -10, wit: -5 }, stag: { grace: 10, will: 5, charm: -5 }, demon: { charm: 15, will: -10, luck: 5 },
-  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, oni: { might: 25, will: 5, wit: -15, grace: -15 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
+  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, oni: { might: 45, will: 15, wit: -25, grace: -25 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
+const NUKI_DIRECT_REP = 0, NUKI_HALLS_REP = 5, NUKI_SUITES_REP = 20;   // Nuki's House rep: Nuki meets you in person from 0 (once rep is not negative); Gilded Halls opens at 5; Executive Suites at 20
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35, sea: 0.25 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
 // (flag ship_impounded: no sailing until you pay IMPOUND_FEE at the harbour office). A Crown rep of PARDON_REP buys a pardon there.

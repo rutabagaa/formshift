@@ -83,7 +83,8 @@ function chooseScene0(i) {
     const r = rollCheck(ch.check.stat, ch.check.dc), br = r.pass ? ch.pass : ch.fail;
     log(`*${STAT_NAMES[ch.check.stat]} check (DC ${ch.check.dc}): rolled ${r.roll} + ${statOf(state.player, ch.check.stat)} = ${r.total}. ${r.pass ? "Success" : "Failure"}.*`);
     if (r.pass && (br && br.xp || ch.xp)) gainXpOnce(sid + ":" + i + ":pass", (br && br.xp) || ch.xp);   // xp on a check: paid on success, once
-    if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
+    if (br) { const bn = nextScene(br.next); if (br.text) log(prose(br.text)); applyFx(br.fx || [], "choice"); if (br.roll && state.mode !== "end") rollOutcome(br.roll);   // a check branch may roll an outcome list too
+      if (bn && state.mode !== "combat" && state.mode !== "end") runScene(bn, null, true); }
     return true;
   }
   if (ch.bet) { playBet(ch, sid); return true; }
