@@ -60,3 +60,10 @@ Yes, a curse or worn item can act on a timer, in two ways, both run by `wearTick
 - **fx:** `{ k: "tf", form, n }` (pick mode, toward a species or variant), `{ k: "tf", goal }` (item mode, goal steps), `{ k: "pressure", form, n }`, `{ k: "tfPart", slot, id }`, `{ k: "cowgirl", n }`, `{ k: "randomTf" }`, `{ k: "grow", what, n }`, `{ k: "organ" }`. Slots, exploding rolls and size targets: BODY_SYSTEM.md section 8.
 - **Where they come from now:** the Perryn tonic stall (grow draughts and salves; the milky draught gives the lactation curse), events (p_agent demon, p_lost_property parts, c_drink and s_scarecrow and t_midnight corvid pressure, f_warm demon pressure, sea_seal_rock seal, j_monkey_idol parts), the herd events (cowgirl), enemy loss scenes (imp demon, seal matron, moray, walrus bull, minotaur and herd bull, cowgirl), the goblin pirate's lotions (cock size; ball swell), Hair Trigger's spread (`tfPart` pig pirate), curse ticks (Demon's Earrings pressure).
 - **Gating** stock or offers: `repGte`, `npcFlag`, stages, flags from a finished job, `dayGte`. There is no limited-stock field; `rollFlag` or a day-based flag is the workaround.
+
+## Species vials and foe drops
+
+- **Species vials** (`vial_<species>`, `kind: "vial"`): one TF step toward that species. Beaten foes drop their species vial at `FOE_DROP_CHANCE` (0.25) when the item exists. Walrus and eel are foe-only, so they have no vial.
+- **`drops`** on an enemy: a list of `{ id, chance, n }`, each rolled separately (default chance `FOE_DROP_CHANCE`). It replaces the default vial drop; `drops: false` drops nothing.
+- **Endowment tonics:** `stud_tonic` (horse-man drop) and `imp_tonic` (imp drop, also +3 Corruption). With a cock they grow cock and balls; without one, pussy depth and breasts.
+- **Stolen goods** (`pawned_*`, Underdock Shady Deal, bought for 25 coin): sold to merchants for `value` x 0.5.

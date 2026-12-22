@@ -345,6 +345,7 @@ function relieveText(c) {
   return prose(parts.join(" "), { c });
 }
 function relieveWhy(c) {   // why you cannot masturbate right now (null if you can): needs MASTURBATE_MIN_PCT of max Lust
+  if (planOf(c) === "taur") return US.noRelieveTaur;   // a taur body cannot reach back there
   if (state.sentence) return US.noRelieveLocked;   // locked in the stocks or a cell: hands are not free
   { const bb = blockedBy(c, "relieve"); if (bb) return US.noRelieveWorn(bb); }   // a chastity device or curse (src/wear.js)
   if (c.reliefLockUntil && state.clock < c.reliefLockUntil) return US.noRelieveBody;   // a body trait (reliefLock) shut it off for a while

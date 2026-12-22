@@ -365,3 +365,6 @@ A hole takes an insertion that fits, or one that "stretches" (up to capacity x `
 ## 22. Where TF comes from
 
 See [ITEMS.md](ITEMS.md) section 5 (TF fx and their sources: tonic stall, events, loss scenes, curse ticks). Slots, exploding rolls and size targets: section 8.
+
+- **Displayed weight** (`weightLb`, src/anatomy.js): from height and body fat (`body.weight`), plus breasts and balls. Muscle (`tone`) does not affect it: tone is only the measure of visual muscle.
+- **Relieve as a taur:** Relieve is unavailable while `planOf(c)` is `taur` ("You can't reach back there in a taur body."). `relieveWhy` (src/world.js) gives the reason, shown on the disabled button.

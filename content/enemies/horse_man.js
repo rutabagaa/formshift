@@ -2,7 +2,7 @@
 // A loss is sexual but changes nothing: reason "none", no lossTf. Placeholder prose for the Writer.
 FS.card("Horse Rear", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 16 }], text: "Deal 16 damage. Wound up a turn ahead. Cooldown 3." });
 FS.card("Flared Show", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
-FS.enemy("horse_man", { name: "Horse-man", species: "horse", archetype: "heavy stallion", hp: 50, level: 2, grace: 35, heightRange: [200, 220], reason: "none",
+FS.enemy("horse_man", { drops: [{ id: "stud_tonic", chance: 0.35 }], name: "Horse-man", species: "horse", archetype: "heavy stallion", hp: 50, level: 2, grace: 35, heightRange: [200, 220], reason: "none",
     body: { form: "horse", sex: "m", pro: "he", height: 210, build: "stocky", organs: { cock: { len: 16, girth: 1.35 }, balls: { size: 5 } }, coin: 10 },
     tags: ["horse", "equine", "big"], kinkTags: ["huge", "hung"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 25, resist: -0.25, likes: [], dislikes: [], note: "[placeholder] All muscle, and very easily worked up." },

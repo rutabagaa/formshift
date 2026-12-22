@@ -116,7 +116,10 @@ From turn 10 (`FATIGUE_TURN`), at the start of each round both sides lose `FATIG
 | 300 | 37.4% |
 | cap | 48% |
 
-- **Percent HP cost:** { k: "selfDmg", pct: 0.1 } costs that share of max HP (at least 1), and never drops you below 1 HP. Flat selfDmg is unchanged. Belly Drum uses it: 10% max HP, Luck +40 for the fight, Exhaust.
+- **Percent HP cost:** { k: "selfDmg", pct: 0.1 } costs that share of max HP (at least 1), and never drops you below 1 HP. Flat selfDmg is unchanged. Belly Drum uses it: 10% max HP, Luck +40 for the fight. It does not Exhaust, so it can be played again in the same fight (the HP cost is the limit).
+
+- **Stat caps:** in a fight stats have no upper cap, so fight buffs (Belly Drum, CAW!) stack past 100. Out of combat the cap shifts with the main species stat modifier (`SPECIES_STATS`). See BODY_SYSTEM.md on `statOf`.
+- **Foe drops:** a beaten foe drops its species vial (`vial_<species>`, chance `FOE_DROP_CHANCE` 0.25) unless the enemy sets `drops` (a list of `{ id, chance, n }`, each rolled on its own; `drops: false` = none). Setting `drops` replaces the default vial, so list the vial too if it should stay. Horse-man drops `stud_tonic`; imps drop `vial_demon` and `imp_tonic`.
 
 ## Not built yet
 

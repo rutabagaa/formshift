@@ -3658,6 +3658,16 @@ CUR_FILE = "content/items/healing_ration.js";
 FS.item("healing_ration", { name: "Healing Ration", text: "A dense brick of hardtack and salt fish. It tastes awful, and it mends you.",
     use: [{ k: "hp", n: 15 }],
     card: { fx: [{ k: "heal", n: 16 }], text: "Heal 16." } });
+CUR_FILE = "content/items/imp_tonic.js";
+// Corrupted +endowment consumable dropped by imps: the stud tonic's growth, plus Corruption. Using it is the player's own choice, so the corr fx is allowed.
+FS.item("imp_tonic", { name: "[placeholder: imp tonic]", text: "[placeholder: a small red vial, warm to the touch, that smells faintly of brimstone.]", kind: "use", value: 20,
+  use: [
+    { k: "grow", what: "cock", n: 1.5, cond: { tag: "cock" } },
+    { k: "grow", what: "balls", n: 1, cond: { tag: "cock" } },
+    { k: "grow", what: "pussy", n: 2, cond: { notTag: "cock", tag: "pussy" } },
+    { k: "grow", what: "bust", n: 1, cond: { notTag: "cock" } },
+    { k: "corr", n: 3 }
+  ] });
 CUR_FILE = "content/items/lace_corset.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
 FS.item("lace_corset", { name: "Lace Corset", text: "A tight, laced corset in black and cream. It does wonders for the figure and nothing at all for the lungs, and it won't survive much growing.",
@@ -3674,6 +3684,21 @@ FS.item("parrying_dagger", { name: "Parrying Dagger", text: "A long dagger with 
 CUR_FILE = "content/items/party_jewellery.js";
 // Loot from the beach orgy mess (p_orgy_mess): worth coin only once sold (a vendor with a sell field: the pawn counter, the curio stall). Placeholder text.
 FS.item("party_jewellery", { name: "Party Jewellery", kind: "jewel", value: 36, text: "[placeholder] A gold ring with a tiny red stone and a pearl earring, both a little sticky. Someone will buy them without asking where they came from." });
+CUR_FILE = "content/items/pawned_candlestick.js";
+// Stolen goods from the Underdock Shady Deal (p_shady_deal). Merchants pay value x 0.5 (SELL_RATE), so this sells for 19 coin.
+FS.item("pawned_candlestick", { name: "[placeholder: stolen candlestick]", text: "[placeholder: a bent pewter candlestick.]", kind: "loot", value: 38 });
+CUR_FILE = "content/items/pawned_goblet.js";
+// Stolen goods from the Underdock Shady Deal (p_shady_deal). Merchants pay value x 0.5 (SELL_RATE), so this sells for 33 coin.
+FS.item("pawned_goblet", { name: "[placeholder: stolen goblet]", text: "[placeholder: a dented silver goblet with a rubbed-out crest.]", kind: "loot", value: 66 });
+CUR_FILE = "content/items/pawned_locket.js";
+// Stolen goods from the Underdock Shady Deal (p_shady_deal). Merchants pay value x 0.5 (SELL_RATE), so this sells for 40 coin.
+FS.item("pawned_locket", { name: "[placeholder: stolen locket]", text: "[placeholder: a silver locket, still warm from someone's neck.]", kind: "loot", value: 80 });
+CUR_FILE = "content/items/pawned_ring.js";
+// Stolen goods from the Underdock Shady Deal (p_shady_deal). Merchants pay value x 0.5 (SELL_RATE), so this sells for 55 coin.
+FS.item("pawned_ring", { name: "[placeholder: stolen ring]", text: "[placeholder: a ring with a cloudy green stone.]", kind: "loot", value: 110 });
+CUR_FILE = "content/items/pawned_watch.js";
+// Stolen goods from the Underdock Shady Deal (p_shady_deal). Merchants pay value x 0.5 (SELL_RATE), so this sells for 50 coin.
+FS.item("pawned_watch", { name: "[placeholder: stolen watch]", text: "[placeholder: a brass pocket watch that still ticks.]", kind: "loot", value: 100 });
 CUR_FILE = "content/items/pickpocket_gloves.js";
 // Gear (Phase B): a sidegrade, not flat power. Fields: src/wear.js and FORMATS.md. Writer text (batch 1); placeholder numbers.
 FS.item("pickpocket_gloves", { name: "Pickpocket's Gloves", text: "Thin black gloves with the fingertips cut away. Quick hands, and a weaker grip.",
@@ -3702,6 +3727,15 @@ CUR_FILE = "content/items/smallclothes.js";
 // Starting clothes, underwear slot (see travel_clothes.js).
 FS.item("smallclothes", { name: "Smallclothes", text: "Plain linen underthings, nothing to look at.",
     equip: { slot: "under", wear: "Plain linen smallclothes underneath." } });
+CUR_FILE = "content/items/stud_tonic.js";
+// +endowment consumable dropped by horse foes (horse_man). With a cock: cock and balls grow. Without one: pussy depth and breasts grow.
+FS.item("stud_tonic", { name: "[placeholder: stud tonic]", text: "[placeholder: a heavy little bottle that smells of horse and hay.]", kind: "use", value: 20,
+  use: [
+    { k: "grow", what: "cock", n: 1.5, cond: { tag: "cock" } },
+    { k: "grow", what: "balls", n: 1, cond: { tag: "cock" } },
+    { k: "grow", what: "pussy", n: 2, cond: { notTag: "cock", tag: "pussy" } },
+    { k: "grow", what: "bust", n: 1, cond: { notTag: "cock" } }
+  ] });
 CUR_FILE = "content/items/travel_clothes.js";
 // The starting clothes (START_GEAR). Clothing is gear with equip.wear (the line the body description shows) and equip.slot:
 // upper, lower, under, or acc (the first free of acc1..acc3). One item per slot; wearing another swaps it out. No card.
@@ -4920,7 +4954,7 @@ CUR_FILE = "content/enemies/horse_man.js";
 // A loss is sexual but changes nothing: reason "none", no lossTf. Placeholder prose for the Writer.
 FS.card("Horse Rear", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 16 }], text: "Deal 16 damage. Wound up a turn ahead. Cooldown 3." });
 FS.card("Flared Show", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
-FS.enemy("horse_man", { name: "Horse-man", species: "horse", archetype: "heavy stallion", hp: 50, level: 2, grace: 35, heightRange: [200, 220], reason: "none",
+FS.enemy("horse_man", { drops: [{ id: "stud_tonic", chance: 0.35 }], name: "Horse-man", species: "horse", archetype: "heavy stallion", hp: 50, level: 2, grace: 35, heightRange: [200, 220], reason: "none",
     body: { form: "horse", sex: "m", pro: "he", height: 210, build: "stocky", organs: { cock: { len: 16, girth: 1.35 }, balls: { size: 5 } }, coin: 10 },
     tags: ["horse", "equine", "big"], kinkTags: ["huge", "hung"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 25, resist: -0.25, likes: [], dislikes: [], note: "[placeholder] All muscle, and very easily worked up." },
@@ -4936,7 +4970,7 @@ CUR_FILE = "content/enemies/imp.js";
 FS.card("Brimstone Kiss", { core: "Magical", tags: ["Hex", "Demon"], replaces: "Flirt", fx: [{ k: "lust", n: 12 }, { k: "corr", n: 1 }], text: "Apply 12 lust. The caster gains 1 Corruption." });
 FS.card("Hellfire", { core: "Magical", tags: ["Hex", "Demon"], tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }], text: "Deal 18 damage. Wound up a turn ahead. Cooldown 3." });
 FS.card("Fine Print", { core: "Trick", tags: ["Demon"], replaces: "Guard", fx: [{ k: "block", n: 6 }, { k: "mental", n: 4 }], text: "Gain 6 block. Erode 4 Will." });
-FS.enemy("imp", { name: "Imp", species: "demon", archetype: "contract-pusher", hp: 40, reason: "converter",
+FS.enemy("imp", { drops: [{ id: "vial_demon", chance: 0.25 }, { id: "imp_tonic", chance: 0.35 }], name: "Imp", species: "demon", archetype: "contract-pusher", hp: 40, reason: "converter",
     body: { variant: "imp", sex: "m", pro: "he", corruption: 35, coin: 25 },
     heightRange: [61, 91],   // 2'0" to 3'0", rolled per imp
     // Each imp rolls one variant when it is drawn. It is kept on the body (so Look shows it) and the Deal swaps you into that exact body.
@@ -6278,6 +6312,25 @@ FS.event("p_seal_witch", { r: "local", at: "perryn", area: "cave", h: 1, warn: "
         fail: { text: `[placeholder: she isn't charmed; a hex catches you as you back off]`, fx: [{ k: "grow", what: "plump", n: 1 }] } },
       { text: "Back away" }
     ] });
+CUR_FILE = "content/events/perryn/p_shady_deal.js";
+// Perryn Underdock: repeatable Shady Deal. A hooded rat figure pawns off a stolen item for 25 coin. Only while Perryn (freeholders) rep is positive.
+// The item is a weighted pick from the stolen pool (a hidden roll inside the buy fx). PINNED for later: a rare ship component or quest item slot in this pool (give it a small weight).
+const SHADY_POOL = [
+  { id: "pawned_locket", w: 3 },       // sells 40
+  { id: "pawned_watch", w: 3 },        // sells 50
+  { id: "pawned_goblet", w: 2 },       // sells 33
+  { id: "pawned_ring", w: 2 },         // sells 55
+  { id: "pawned_candlestick", w: 2 }   // sells 19: the break-even-or-loss one
+  // { id: "<rare ship component or quest item>", w: 1 },   // pinned
+];
+FS.event("p_shady_deal", { r: "local", at: "perryn", area: "underdock", cooldown: 8, h: 1, cond: { repGte: { freeholders: 1 } },
+    blurb: "[placeholder] A hooded figure beckons from the shadows.", title: "[placeholder] A Shady Deal",
+    text: `[placeholder: a hooded rat figure in the Underdock opens a coat to show something wrapped in cloth, and names a price.]`,
+    choices: [
+      { text: "[placeholder] Buy it (25 coin)", cond: { coinGte: 25 }, why: "You need 25 coin.",
+        fx: [{ k: "coin", n: -25, exact: true }, { k: "roll", list: SHADY_POOL.map(x => ({ id: x.id, w: x.w, text: ITEMS[x.id].text, fx: [{ k: "item", id: x.id }] })) }] },
+      { text: "[placeholder] Decline" }
+    ] });
 CUR_FILE = "content/events/perryn/p_steps_deal.js";
 FS.event("p_steps_deal", { r: "local", at: "perryn", area: "smugglers_steps", blurb: "A boat comes in without lamps.", title: "A Quiet Landing", h: 1, boost: [{ cond: { wanted: "crown" }, mult: 2 }],
     text: `A boat noses in to the landing without lamps, her oars muffled in rags, and stops just short of the bottom step. A voice from the dark asks whether you're the one who asks no questions. [if wanted]From the way it asks, you suspect it knows exactly who you are.[else]You suppose you could be.[/if]`,
@@ -6665,6 +6718,17 @@ FS.event("t_floor", { r: "fixed", at: "tsuzumi", area: "veranda", hours: { from:
     choices: [{ text: "Bet 5 coin", check: { stat: "luck", dc: 85 }, pass: { text: `"Oho, a lucky streak! There are good things in store for you tonight, my friend, I can certainly tell."`, fx: [{ k: "coin", n: 15, exact: true }, { k: "stat", s: "luck", n: 5 }] }, fail: { text: `[placeholder: you lose]`, fx: [{ k: "coin", n: -5 }] } }, { text: "Watch" }] });
 CUR_FILE = "content/events/tsuzumi/t_fox_shrine.js";
 FS.event("t_fox_shrine", { r: "local", at: "tsuzumi", area: "fox_steps", once: true, blurb: "A shrine with fried tofu offerings.", title: "The Fox Shrine", h: 1, text: `[placeholder: at the top of the steps, a small shrine, a bowl of fried tofu, and a stone fox that is watching you rather closely.]`, choices: [{ text: "Leave an offering (3 coin)", cond: { coinGte: 3 }, fx: [{ k: "coin", n: -3 }, { k: "stat", s: "luck", n: 5 }] }, { text: "Eat the tofu", fx: [{ k: "stat", s: "luck", n: -5 }, { k: "mental", n: -2 }] }, { text: "Leave" }] });
+CUR_FILE = "content/events/tsuzumi/t_game.js";
+// Tsuzumi: a repeatable generic game on the courtyard (pier / veranda / springs). Not in the Gilded Halls. Placeholder prose for the Writer.
+FS.event("t_game", { r: "local", at: "tsuzumi", area: "courtyard", cooldown: 6, h: 1, cond: { coinGte: 5 },
+    blurb: "[placeholder] Someone is running a game for coin.", title: "[placeholder] A Game for Coin",
+    text: `[placeholder: a small crowd around a game of chance on the veranda, and a dealer waving you over.]`,
+    choices: [
+      { text: "[placeholder] Play for 5 coin", check: { stat: "luck", dc: 60 },
+        pass: { text: `[placeholder: the game goes your way, and the dealer pays out.]`, fx: [{ k: "coin", n: 10, exact: true }] },
+        fail: { text: `[placeholder: the game goes against you, and your stake is gone.]`, fx: [{ k: "coin", n: -5, exact: true }] } },
+      { text: "[placeholder] Watch a round" }
+    ] });
 CUR_FILE = "content/events/tsuzumi/t_greet.js";
 FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", fx: [{ k: "learnName", npc: "nuki" }], blurb: "A tanuki comes out to meet you.", title: "The Host Greets You", h: 1,
     text: `A tanuki waddles out from behind the bar to meet you. He stands about 4'4", round in the face and rounder in the tummy, in a moss-green haori over a waistcoat that strains at its bottom button. Under it, his fundoshi does its best with a heavy pair of balls. His bushy tail sways behind him. He looks you over from head to toe, slow, the way a shopkeeper looks over stock, and grins with all his teeth.\n"Well, well! Always a pleasure to see a new guest... Nuki, at your service, my friend. Tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
@@ -11874,6 +11938,7 @@ function relieveText(c) {
   return prose(parts.join(" "), { c });
 }
 function relieveWhy(c) {   // why you cannot masturbate right now (null if you can): needs MASTURBATE_MIN_PCT of max Lust
+  if (planOf(c) === "taur") return US.noRelieveTaur;   // a taur body cannot reach back there
   if (state.sentence) return US.noRelieveLocked;   // locked in the stocks or a cell: hands are not free
   { const bb = blockedBy(c, "relieve"); if (bb) return US.noRelieveWorn(bb); }   // a chastity device or curse (src/wear.js)
   if (c.reliefLockUntil && state.clock < c.reliefLockUntil) return US.noRelieveBody;   // a body trait (reliefLock) shut it off for a while
@@ -12076,7 +12141,7 @@ const UI_STRINGS = {
   vLook: "LOOK", vMove: "MOVE", vRest: "REST", vSleep: "SLEEP", vItems: "ITEMS", vSelf: "SELF", vRelieve: "RELIEVE", vShip: "SHIP", vAshore: "ASHORE",
   openHours: (a, b) => `${String(a).padStart(2, "0")}:00-${String(b % 24).padStart(2, "0")}:00`, leavesIn: n => `${n}h left`,
   continueTip: "Continue (Space, Enter or 1)", waitTip: "Wait an hour", waitIcon: "zzz",
-  pcNotNow: "Not now.", pcAtSea: "Not available at sea.", relieveTip: "Available out of combat when Lust is over 30.",
+  pcNotNow: "Not now.", noRelieveTaur: "You can't reach back there in a taur body.", pcAtSea: "Not available at sea.", relieveTip: "Available out of combat when Lust is over 30.",
   rarityTip: { common: "Common: can turn up anywhere", local: "Local: tied to this place", timed: "Timed: only at certain hours", unique: "Unique: happens once", fixed: "Fixed: always here", ambush: "Ambush: a fight" }, chooseHintPc: "Pick a numbered line, or press 1 to 9.", nobody: "Nobody you know is here.", noPlaces: "Nowhere to walk from here.", goAshore: a => `Go ashore (${a})`,
   tabStory: "Story", tabStatus: "Status", tabPlaces: "Places",
   setTheme: "Look:", themePc98: "PC-98", themeClassic: "Classic", setUnits: "Units:", unitsImperial: "Imperial (inches)", unitsMetric: "Metric (cm)", unitsNote: "Numbers show on the character sheet only.", setProse: "Reading font:", prosePixel: "Pixel (VT323)", prosePlain: "Plain (serif)", proseNote: "PC-98 look only.", confirmNew: "Start a new run? Unsaved progress is lost.",
