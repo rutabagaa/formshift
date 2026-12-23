@@ -1364,6 +1364,7 @@ const STATUSES = {
 
 // ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.
 const NPC_TRACKS = { affection: { start: 0, min: -100, max: 100 }, lust: { start: 0, min: 0, max: 100 } };   // an NPC's own `affection` / `lust` fields override these
+const EVEN_SAFE_CHANCE = 0.25;   // ambush chance for evenSafe entries while their place is safe (0)
 const DANGER = { safe: { chance: 0, label: "Safe" }, rough: { chance: 0.25, label: "Rough" }, dangerous: { chance: 0.45, label: "Dangerous" } };   // sub-area danger: default encounter chance and label
 // ---- Island reach (docs/FORMATS.md "Islands and zones"). `range`: the tier an island needs (0 at the start; 1 after the first core upgrade, 2 after the second, 3 maxed). The upgrades are PLACEHOLDER flags a ship system will set.
 // `access`: [{ cond, why }] extra requirements (e.g. hull_reinforced for Scalefall). `travel`: "sail" (default), "trek" (zone links are treks), "plane" (needs the sea_plane flag). `noCharter`: no passage on other people's boats.
@@ -5757,13 +5758,13 @@ FS.zone("stangus", "pastures", { name: "Pastures", kind: "wild", aliases: ["back
     danger: { base: "rough", when: [{ cond: { flag: "hollis_angered" }, level: "dangerous" }] },   // dangerous once the farm is angered (flag hollis_angered)
     encounters: { list: [
       { enemy: "cowgirl", w: 2 },
-      { enemy: "werewolf", w: 2, cond: { tod: ["night"] } },
+      { enemy: "werewolf", w: 2, cond: { tod: ["night"] }, evenSafe: true },
       { enemy: "herd_bull", w: 2, cond: { flag: "hollis_angered" } },
       { enemy: "minotaur", w: 1, cond: { flag: "hollis_angered" }, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } }
     ] } });
 FS.zone("stangus", "meadows", { name: "Meadows", kind: "wild", desc: `[placeholder: describe the meadows, where the grass turns sweeter and the air thicker]`, links: { bliss: true },
     danger: { base: "safe", when: [{ cond: { corrGte: 1 }, level: "dangerous" }] },   // dangerous once you carry any corruption
-    encounters: { list: [{ enemy: "imp", w: 2, cond: { tod: ["night"] } }, { enemy: "cowgirl", w: 1 }, { enemy: "horse_man", w: 1 }, { enemy: "werewolf", w: 2, cond: { tod: ["night"] } }] } });
+    encounters: { list: [{ enemy: "imp", w: 2, cond: { tod: ["night"] } }, { enemy: "cowgirl", w: 1 }, { enemy: "horse_man", w: 1 }, { enemy: "werewolf", w: 2, cond: { tod: ["night"] }, evenSafe: true }] } });
 FS.zone("stangus", "bliss", { name: "Bliss", kind: "town", danger: "safe", desc: `[placeholder: describe Bliss, the Temperance Flock's town]`,
     services: [{ text: "Visit the church", scene: "svc_stub", h: 0 }, { text: "Visit the store", scene: "svc_stub", h: 0 }] });   // the Temperance Flock's town
 CUR_FILE = "content/zones/tsuzumi.js";
@@ -6769,28 +6770,6 @@ FS.event("s_standing_stone", { r: "local", at: "stangus", area: "standing_stone"
 CUR_FILE = "content/events/stangus/s_well.js";
 FS.event("s_well", { r: "unique", at: "stangus", area: "farmlands", blurb: "An old well choked with weeds.", title: "The Old Well", h: 2, text: `[placeholder: the old well is choked with weeds]`,
     choices: [{ text: "Clear it", check: { stat: "wit", dc: 70 }, pass: { xp: 15, text: `[placeholder: you clear it and find coin at the bottom]`, fx: [{ k: "flag", f: "well_cleared" }, { k: "coin", n: 15 }, { k: "stat", s: "wit", n: 5 }] }, fail: { text: `[placeholder: you clear it badly]`, fx: [{ k: "flag", f: "well_cleared" }] } }, { text: "Leave it" }] });
-CUR_FILE = "content/events/stangus/s_werewolf.js";
-// St Angus meadows, night only: a werewolf is out. The meadows are "safe" by day (no ambush roll), so the night encounter comes as an event card.
-// Angles: hide (Grace), stand your ground and scare it off (Might / Will), follow it to a den (Luck: coin, or it turns on you), or fight. Placeholder prose for the Writer.
-FS.event("s_werewolf", { r: "timed", at: "stangus", area: "meadows", time: ["night"], w: 3, cooldown: 10, h: 1, warn: "tf",
-    blurb: "[placeholder] Something big is moving through the grass.", title: "[placeholder] Howling in the Meadow",
-    text: "[placeholder: a howl carries across the meadow, close, and the grass parts ahead of you as a werewolf comes into view.]",
-    choices: [
-      { text: "[placeholder] Hide in the long grass", check: { stat: "grace", dc: 65 },
-        pass: { text: "[placeholder: you stay still until it passes.]", fx: [{ k: "stat", s: "grace", n: 2 }] },
-        fail: { text: "[placeholder: it hears you move.]", fx: [{ k: "combat", enemy: "werewolf" }] } },
-      { text: "[placeholder] Stand your ground and stare it down", check: { stat: "might", dc: 75 },
-        pass: { text: "[placeholder: it decides you are not worth the trouble and lopes off.]", fx: [{ k: "stat", s: "will", n: 2 }] },
-        fail: { text: "[placeholder: it takes your hesitation for weakness.]", fx: [{ k: "combat", enemy: "werewolf" }] } },
-      { text: "[placeholder] Follow it at a distance", roll: [
-        { id: "wolf_den_coin", w: 2, text: "[placeholder: it leads you to a den with a few things it dragged there.]", fx: [{ k: "coin", n: 18 }, { k: "stat", s: "luck", n: 2 }] },
-        { id: "wolf_den_lust", w: 1, text: "[placeholder: you find the den, and the smell of it leaves you flushed and restless.]", fx: [{ k: "coin", n: 8 }, { k: "lust", n: 12 }] },
-        { id: "wolf_den_caught", w: 2, text: "[placeholder: it doubles back and catches you following.]", fx: [{ k: "combat", enemy: "werewolf" }] } ] },
-      { text: "[placeholder] Fight it", fx: [{ k: "combat", enemy: "werewolf" }] },
-      { text: "[placeholder] Back away", check: { stat: "grace", dc: 55 },
-        pass: { text: "[placeholder: you back off slowly and it lets you go.]" },
-        fail: { text: "[placeholder: it follows.]", fx: [{ k: "combat", enemy: "werewolf" }] } }
-    ] });
 CUR_FILE = "content/events/tsuzumi/t_curious_box.js";
 // Loot source for the Chastity Belt (no longer sold). The Small Iron Key is still sold at the curio stall while the belt is worn. Placeholder text.
 FS.event("t_curious_box", { r: "local", at: "tsuzumi", area: "springs", once: true, blurb: "A small iron box, unlabelled.", title: "A Curious Box", h: 1,
@@ -7132,26 +7111,32 @@ CUR_FILE = "content/events/tsuzumi/t_swamp_bounty.js";
 // Tsuzumi Courtyard: an occasional swamp bounty posted for Nuki's House. Placeholder prose for the Writer.
 // Take a contract on the Kitsune Rogue or the Oni Shaman (both swamp encounters). Winning that fight while the contract is open sets tz_bounty_<target>_done
 // (variants in win_kitsune_rogue / win_oni_shaman). This card then offers the payout: coin + Nuki's House rep.
+// Pay scales with the target enemy level: coin = 20 x level^2, Nuki rep = 2 x level (kitsune_rogue level 2: 80 coin, +4; oni_shaman level 3: 180 coin, +6).
 // Angles: haggle the pay up front (Charm; a failed haggle lowers it), hand a finished contract to a kitsune runner instead (more coin, Madame Ren rep up, Nuki rep down),
 // or abandon an open contract (small Nuki rep loss). Flags: tz_bounty_kitsune / tz_bounty_oni (open), *_done (target beaten), tz_pay_up / tz_pay_down (haggled pay).
 const TZ_CLEAR = [{ k: "unflag", f: "tz_bounty_kitsune" }, { k: "unflag", f: "tz_bounty_oni" }, { k: "unflag", f: "tz_bounty_kitsune_done" }, { k: "unflag", f: "tz_bounty_oni_done" }, { k: "unflag", f: "tz_pay_up" }, { k: "unflag", f: "tz_pay_down" }];
+// Level-scaled pay, read from the enemy definition (enemies load before events).
+const TZ_LEVEL = id => (ENEMIES[id] && ENEMIES[id].level) || 1;
+const TZ_COIN = id => 20 * TZ_LEVEL(id) * TZ_LEVEL(id);
+const TZ_REP = id => 2 * TZ_LEVEL(id);
+const TZ_KITSUNE = "kitsune_rogue", TZ_ONI = "oni_shaman";
 // pay: base coin, plus/minus the haggle result. Exactly one outcome is eligible (pay_up, pay_down, or neither).
 const TZ_PAY = (id, base, rep, extra) => ([
-  { id: id + "_up", w: 1, cond: { flag: "tz_pay_up" }, text: "[placeholder: the clerk counts out the higher price you haggled for.]", fx: [{ k: "coin", n: base + 10 }, { k: "rep", f: "nuki", n: rep }].concat(extra || []) },
-  { id: id + "_down", w: 1, cond: { flag: "tz_pay_down" }, text: "[placeholder: the clerk counts out the lower price, with a small smile.]", fx: [{ k: "coin", n: base - 8 }, { k: "rep", f: "nuki", n: rep }].concat(extra || []) },
+  { id: id + "_up", w: 1, cond: { flag: "tz_pay_up" }, text: "[placeholder: the clerk counts out the higher price you haggled for.]", fx: [{ k: "coin", n: Math.round(base * 1.25) }, { k: "rep", f: "nuki", n: rep }].concat(extra || []) },
+  { id: id + "_down", w: 1, cond: { flag: "tz_pay_down" }, text: "[placeholder: the clerk counts out the lower price, with a small smile.]", fx: [{ k: "coin", n: Math.round(base * 0.8) }, { k: "rep", f: "nuki", n: rep }].concat(extra || []) },
   { id: id + "_base", w: 1, cond: { notFlag: "tz_pay_up", not: { flag: "tz_pay_down" } }, text: "[placeholder: the clerk counts out the posted price.]", fx: [{ k: "coin", n: base }, { k: "rep", f: "nuki", n: rep }].concat(extra || []) }
 ]);
 const TZ_COLLECT = (id, base, rep) => ([
   { text: "[placeholder] Collect from the house clerk", roll: TZ_PAY(id, base, rep, TZ_CLEAR) },
   { text: "[placeholder] Hand it to the kitsune runner instead", roll: [
-    { id: id + "_runner_good", w: 3, text: "[placeholder: the runner pays well and thanks you on Madame Ren's behalf. The house clerk sees it.]", fx: [{ k: "coin", n: base + 15 }, { k: "rep", f: "madame_ren", n: 2 }, { k: "rep", f: "nuki", n: -2 }].concat(TZ_CLEAR) },
+    { id: id + "_runner_good", w: 3, text: "[placeholder: the runner pays well and thanks you on Madame Ren's behalf. The house clerk sees it.]", fx: [{ k: "coin", n: Math.round(base * 1.4) }, { k: "rep", f: "madame_ren", n: 2 }, { k: "rep", f: "nuki", n: -2 }].concat(TZ_CLEAR) },
     { id: id + "_runner_short", w: 1, text: "[placeholder: the runner pays, but short, and smiles about it.]", fx: [{ k: "coin", n: base }, { k: "rep", f: "madame_ren", n: 1 }, { k: "rep", f: "nuki", n: -2 }].concat(TZ_CLEAR) } ] },
   { text: "[placeholder] Leave it for now", decline: true }
 ]);
-FS.scene("tz_bounty_kitsune_pay", { text: "[placeholder: the clerk looks at the token you brought back from the swamp.]", choices: TZ_COLLECT("tz_kitsune", 35, 3) });
-FS.scene("tz_bounty_oni_pay", { text: "[placeholder: the clerk looks at the staff beads you brought back from the swamp.]", choices: TZ_COLLECT("tz_oni", 45, 4) });
+FS.scene("tz_bounty_kitsune_pay", { text: "[placeholder: the clerk looks at the token you brought back from the swamp.]", choices: TZ_COLLECT("tz_kitsune", TZ_COIN(TZ_KITSUNE), TZ_REP(TZ_KITSUNE)) });
+FS.scene("tz_bounty_oni_pay", { text: "[placeholder: the clerk looks at the staff beads you brought back from the swamp.]", choices: TZ_COLLECT("tz_oni", TZ_COIN(TZ_ONI), TZ_REP(TZ_ONI)) });
 
-const TZ_NO_CONTRACT = { notFlag: "tz_bounty_kitsune", not: { anyOf: [{ flag: "tz_bounty_oni" }] } };   // placeholder, replaced below
+const TZ_NO_CONTRACT = { notFlag: "tz_bounty_kitsune", not: { anyOf: [{ flag: "tz_bounty_oni" }] } };   // no contract open
 FS.event("t_swamp_bounty", { r: "local", at: "tsuzumi", area: "courtyard", w: 1.5, cooldown: 12, h: 1,
     blurb: "[placeholder] A swamp bounty is posted by the house.", title: "[placeholder] Swamp Bounty",
     text: "[placeholder: a notice pinned by the courtyard: the house wants troublemakers from the swamp dealt with, and pays in coin and favour.]",
@@ -11968,8 +11953,11 @@ function drawHand() {
   if (state.voyage) area = SEA;
   else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
   const A = area.ambush;
-  if (A && !state.noAmbush && rand() < ambushChance(area)) {
-    const list = A.list.filter(x => checkCond(x.cond) && !(x.cooldown && state.ambushAt && state.ambushAt[x.enemy] != null && state.clock - state.ambushAt[x.enemy] < x.cooldown));   // cooldown: hours before this foe can roam in again
+  const ambushOk = x => checkCond(x.cond) && !(x.cooldown && state.ambushAt && state.ambushAt[x.enemy] != null && state.clock - state.ambushAt[x.enemy] < x.cooldown);   // cooldown: hours before this foe can roam in again
+  // evenSafe: true on a list entry: while the place's own encounter chance is 0 (safe), only such entries can ambush, at EVEN_SAFE_CHANCE (their own cond still applies, e.g. night).
+  const evenOnly = !!(A && ambushChance(area) <= 0 && (A.list || []).some(x => x.evenSafe && ambushOk(x)));
+  if (A && !state.noAmbush && (evenOnly ? rand() < EVEN_SAFE_CHANCE : rand() < ambushChance(area))) {
+    const list = A.list.filter(x => ambushOk(x) && (!evenOnly || x.evenSafe));
     if (list.length) {
       const pick = weightedPick(list); if (pick.cooldown) (state.ambushAt = state.ambushAt || {})[pick.enemy] = state.clock;
       return (state.hand = { kind: "ambush", enemy: pick.enemy, body: makeAmbushBody(pick.enemy), escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });

@@ -93,8 +93,11 @@ function drawHand() {
   if (state.voyage) area = SEA;
   else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
   const A = area.ambush;
-  if (A && !state.noAmbush && rand() < ambushChance(area)) {
-    const list = A.list.filter(x => checkCond(x.cond) && !(x.cooldown && state.ambushAt && state.ambushAt[x.enemy] != null && state.clock - state.ambushAt[x.enemy] < x.cooldown));   // cooldown: hours before this foe can roam in again
+  const ambushOk = x => checkCond(x.cond) && !(x.cooldown && state.ambushAt && state.ambushAt[x.enemy] != null && state.clock - state.ambushAt[x.enemy] < x.cooldown);   // cooldown: hours before this foe can roam in again
+  // evenSafe: true on a list entry: while the place's own encounter chance is 0 (safe), only such entries can ambush, at EVEN_SAFE_CHANCE (their own cond still applies, e.g. night).
+  const evenOnly = !!(A && ambushChance(area) <= 0 && (A.list || []).some(x => x.evenSafe && ambushOk(x)));
+  if (A && !state.noAmbush && (evenOnly ? rand() < EVEN_SAFE_CHANCE : rand() < ambushChance(area))) {
+    const list = A.list.filter(x => ambushOk(x) && (!evenOnly || x.evenSafe));
     if (list.length) {
       const pick = weightedPick(list); if (pick.cooldown) (state.ambushAt = state.ambushAt || {})[pick.enemy] = state.clock;
       return (state.hand = { kind: "ambush", enemy: pick.enemy, body: makeAmbushBody(pick.enemy), escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });

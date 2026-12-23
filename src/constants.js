@@ -495,6 +495,7 @@ const STATUSES = {
 
 // ---------------------------------------------------------------- NPCs, sub-areas, dialogue (docs/FORMATS.md). Writer's defaults: every number here is easy to change.
 const NPC_TRACKS = { affection: { start: 0, min: -100, max: 100 }, lust: { start: 0, min: 0, max: 100 } };   // an NPC's own `affection` / `lust` fields override these
+const EVEN_SAFE_CHANCE = 0.25;   // ambush chance for evenSafe entries while their place is safe (0)
 const DANGER = { safe: { chance: 0, label: "Safe" }, rough: { chance: 0.25, label: "Rough" }, dangerous: { chance: 0.45, label: "Dangerous" } };   // sub-area danger: default encounter chance and label
 // ---- Island reach (docs/FORMATS.md "Islands and zones"). `range`: the tier an island needs (0 at the start; 1 after the first core upgrade, 2 after the second, 3 maxed). The upgrades are PLACEHOLDER flags a ship system will set.
 // `access`: [{ cond, why }] extra requirements (e.g. hull_reinforced for Scalefall). `travel`: "sail" (default), "trek" (zone links are treks), "plane" (needs the sea_plane flag). `noCharter`: no passage on other people's boats.
