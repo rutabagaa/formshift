@@ -189,7 +189,7 @@ const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; 
 // Only places where random encounters can actually happen are marked (an ambush list with a chance above 0); safe and rough get no label.
 // danger: a level word ("safe" | "rough" | "dangerous") or { base, when: [{ cond, level }] } (the last matching `when` wins): the level sets the encounter chance unless the ambush gives its own.
 const dangerLevel = A => { const d = A && A.danger; if (!d) return "safe"; if (typeof d === "string") return d; let lv = d.base || "safe"; (d.when || []).forEach(x => { if (checkCond(x.cond)) lv = x.level; }); return lv; };
-const ambushChance = A => (A && A.ambush ? (A.ambush.chance != null ? A.ambush.chance : (DANGER[dangerLevel(A)] || DANGER.safe).chance) : 0);
+const ambushChance = A => { if (!A || !A.ambush) return 0; let ch = A.ambush.chance != null ? A.ambush.chance : (DANGER[dangerLevel(A)] || DANGER.safe).chance; (A.ambush.chanceWhen || []).forEach(x => { if (checkCond(x.cond)) ch = x.chance; }); return ch; };   // chanceWhen: [{ cond, chance }]: the last matching entry replaces the chance (e.g. night rates)
 const hasEncounters = A => !!(A && A.ambush && ambushChance(A) > 0 && (A.ambush.list || []).some(x => checkCond(x.cond)));
 const dangerText = A => (hasEncounters(A) ? prose(A.dangerLabel || (dangerLevel(A) === "rough" ? DANGER.rough : DANGER.dangerous).label) : "");
 const airFee = a => { const x = ISLANDS[state.loc].areas[a].air; return x && x.cost && !checkCond(x.free) ? x.cost : 0; };   // area.air: { h, cost, free: cond, cond }: a sea-plane / paid pilot route from anywhere on the island

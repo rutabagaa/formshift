@@ -1,6 +1,6 @@
 // [proposal] Night call for the Gift of Tails. The play scenes live in t_en_gift.js.
 // "I am here" increments the En night counter, then en_night_play runs (variants see the new count). Skip does not increment, and never undoes progress.
-FS.event("t_en_night", { r: "local", at: "tsuzumi", area: "gilded_halls", time: ["evening", "night"], cond: { flag: "en_met", notFlag: "en_done" }, warn: "tf", npc: "en", h: 1,
+FS.event("t_en_night", { r: "local", at: "tsuzumi", area: "rens_house", time: ["evening", "night"], cond: { flag: "en_met", notFlag: "en_done" }, warn: "tf", npc: "en", h: 1,
     blurb: "En's door is open, and the lantern is lit.", title: "En's Room",
     text: `En's room is small and warm, with a single paper lantern, a low table with two little cups, and more cushions than any room needs. She is already among them, tails curled around her, the brass bell resting quiet against a cushion. She pats the place beside her without a word.`,
     choices: [

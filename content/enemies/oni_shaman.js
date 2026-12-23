@@ -12,7 +12,12 @@ FS.enemy("oni_shaman", { name: "Oni Shaman", species: "oni", archetype: "swamp s
     lust: { max: 35, resist: 0, likes: [], dislikes: [], note: "[placeholder] Huge, slow, and sure of its magic." },
     desc: `[placeholder: a huge oni shaman stands in the swamp mud, horns hung with beads, raising a staff that begins to glow.]`,
     mental: 26, weak: "lust", goal: "hp", moves: ["Oni Club", "Oni Club", "Oni Rite", "Shaman Chant", "Oni Leer"] });
-FS.scene("win_oni_shaman", { npc: "oni_shaman", text: `[placeholder: win scene, Oni Shaman. It drops its staff in the mud and lumbers off between the reeds.]`,
+FS.scene("win_oni_shaman", { npc: "oni_shaman",
+    variants: [
+      { cond: { flag: "tz_bounty_oni", notFlag: "tz_bounty_oni_done" }, fx: [{ k: "flag", f: "tz_bounty_oni_done" }],
+        text: `[placeholder: win scene, Oni Shaman, while its bounty is open. It drops its staff in the mud and lumbers off. You take the beads from the staff as proof, and can collect in the Courtyard.]` }
+    ],
+    text: `[placeholder: win scene, Oni Shaman. It drops its staff in the mud and lumbers off between the reeds.]`,
     choices: [{ text: "Take its coin", fx: [{ k: "coin", n: 14 }] }, { text: "Leave" }] });
 FS.scene("lose_oni_shaman", { npc: "oni_shaman", text: `[placeholder: loss scene, Oni Shaman. Sexual; the rite's changes, if any landed, stay.]`,
     fx: [{ k: "lust", n: 20 }],

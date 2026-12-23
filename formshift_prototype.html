@@ -963,7 +963,7 @@ const FACTIONS = { freeholders: "Perryn Freeholders", crown: "Crown Maritime Com
 // Stat mods a body's main species gives (on top of the mind's own stats). A swap or a big enough TF changes them.
 const SPECIES_STATS = { human: {}, elf: {}, goblin: { grace: 10, luck: 10, might: -10 }, fennec: { wit: 15, grace: 10, might: -15 }, gnoll: { might: 20, will: 5, wit: -15, charm: -10 },
   otter: { grace: 10, charm: 5, will: -5 }, bull: { might: 20, grace: -10, wit: -5 }, stag: { grace: 10, will: 5, charm: -5 }, demon: { charm: 15, will: -10, luck: 5 },
-  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, oni: { might: 45, will: 15, wit: -25, grace: -25 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
+  rat: { luck: 15, grace: 5, might: -10 }, corvid: { wit: 10, luck: 10, might: -10 }, pig: { might: 10, will: 10, charm: -10 }, seal: { will: 5, charm: 5, grace: -10, luck: 5 }, eel: { grace: 15, wit: 5, might: -10 }, walrus: { might: 15, will: 10, grace: -15, charm: -5 }, werewolf: { might: 20, grace: 10, will: 5, wit: -10 }, oni: { might: 45, will: 15, wit: -25, grace: -25 }, canine: { will: 10, charm: 5 }, equine: { might: 15, grace: 5, wit: -10 } };
 const NUKI_DIRECT_REP = 0, NUKI_HALLS_REP = 5, NUKI_SUITES_REP = 20;   // Nuki's House rep: Nuki meets you in person from 0 (once rep is not negative); Gilded Halls opens at 5; Executive Suites at 20
 const CROWN_PORTS = ["perryn"], BOUNTY_PATROL = { from: 200, per: 0.0004, max: 0.35, sea: 0.25 };   // max: the chance cap (0.35 from 875 coin)
 // Prison: losing to a patrol or turning yourself in. PRISON_HOURS locked; serving clears the Crown bounty; a bounty of BOUNTY_IMPOUND or more also impounds your ship
@@ -1153,7 +1153,7 @@ const FOE_DROP_CHANCE = 0.25;  // default chance a beaten foe drops its species 
 const EXPOSE_MULT = 1.5;       // Analyze-style "expose": the next hit on the foe's weak track lands x1.5
 const TF_PRESSURE_THRESHOLD = 3;   // pressure needed to convert one more part
 const ATTUNE_PARTS = 4;           // visible parts of one species that make you 'attuned' (double TF pressure)
-const SPECIES_KIN = { walrus: ["seal"] };  // once you have a unique part of the key, these species' parts also count toward it (walrus reuses seal body parts)
+const SPECIES_KIN = { walrus: ["seal"], werewolf: ["dog"] };  // once you have a unique part of the key, these species' parts also count toward it (walrus reuses seal body parts)
 const MAX_CURSES = 8;             // persistent curses carried at once (the St. Angus herd can stack several)
 const HEIGHT_STEP = 8, HEIGHT_MIN = 60;   // no top: past giant only the words change
 const GOAL_CHANCE = 0.5;   // a goal step's chance in item mode when it sets none (src/goals.js)
@@ -3127,6 +3127,34 @@ FS.species("walrus", {
     climaxPussy: "[x]You cum with a [sound][if fat], belly rolling[/if][if tusked], tusks scraping the boards[/if].[|]You finish with a deep, long breath.[/x]"
   }
 });
+CUR_FILE = "content/parts/werewolf.js";
+// Werewolf: a night form met in the St Angus pastures and meadows. Reuses the dog's fur, paws, legs and canine organs; its own parts are the wolf head, the hunched legs and the bushy tail.
+// Once you have one of its own parts, dog parts count toward werewolf too (SPECIES_KIN.werewolf in src/constants.js). ALL PROSE IS PLACEHOLDER for the Writer.
+FS.part("head", "werewolf", { name: "wolf head", noun: "muzzle", species: "werewolf", tags: ["werewolf", "wolf", "canine", "furred"],
+    desc: `[placeholder] A long wolf muzzle with sharp teeth, a black nose and tall pointed ears.`,
+    tf: `[placeholder] Your face pushes out into a wolf's muzzle, teeth sharpening and ears rising to points.` });
+FS.part("lowerBody", "werewolf", { name: "wolf legs", noun: "legs", feet: "paws", species: "werewolf", tags: ["werewolf", "wolf", "canine", "biped", "digitigrade"],
+    desc: `[placeholder] Long, powerful legs that bend back at the hock and end in broad clawed paws.`,
+    tf: `[placeholder] Your legs lengthen and bend back at the hock, your feet stretching into clawed paws.` });
+FS.part("tail", "werewolf", { name: "wolf tail", noun: "tail", species: "werewolf", tags: ["werewolf", "wolf", "canine", "tailed"],
+    desc: `[placeholder] A thick, bushy wolf tail.`,
+    tf: `[placeholder] A thick, bushy tail grows out above your rump.` });
+FS.species("werewolf", {
+  label: "werewolf",
+  endow: { cockLen: 8, vagDepth: 6, vagLoose: 2 },
+  shape: { girth: 0.24, ball: 0.3, flare: 1.4, flareName: "knot" },
+  tfPriority: ["head", "covering", "tail", "arms", "lowerBody", "genitals"],
+  organs: { cock: "canine", pussy: "canine" },
+  form: { name: "Werewolf", species: "werewolf", height: 205, build: "muscular",
+    parts: { head: "werewolf", covering: "dog", arms: "dog", lowerBody: "werewolf", tail: "werewolf", wings: "none" },
+    desc: "[placeholder] A tall, heavily built werewolf with a wolf muzzle, dark fur, clawed paws and a bushy tail." },
+  relieve: {
+    cock: ["[placeholder][x]You take your [cock] in your [hand] and stroke until the edge is off.[|]You take the edge off.[/x]"],
+    pussy: ["[placeholder][x]You rub your [pussy] with your [hand] until the edge is off.[|]You take the edge off.[/x]"],
+    climaxCock: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]",
+    climaxPussy: "[placeholder][x]You cum with a [sound], over your [hand].[|]You finish.[/x]"
+  }
+});
 CUR_FILE = "content/variants/felines.js";
 // Colour / build variants of the generic feline (species "cat", content/parts/cat.js). They share every cat part.
 // Lion is a separate species and is not based on these. Each variant is also a TF goal by its own id.
@@ -3166,7 +3194,7 @@ FS.variant("nokot", { base: "human", sex: "m", race: "ogre", height: 240, size: 
 FS.variant("seal_man", { base: "seal", sex: "m", height: 165, size: "large", build: "fat", frame: { belly: 7, stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 8.5, girth: 2 } } }); // [proposal] Selki, beach seal-man
 
 // En, Merrin, Rhess (swap drafts, approved)
-FS.variant("en", { base: "fox", sex: "f", parts: { tail: "kitsune_tails" }, height: 165, size: "average", build: "chubby", frame: { stretchV: 0.2, stretchA: 0.05, stretchM: 0 } });
+FS.variant("en", { base: "fox", sex: "f", parts: { tail: "kitsune_tails" }, height: 165, size: "average", build: "obese", frame: { stretchV: 0.2, stretchA: 0.05, stretchM: 0 } });
 FS.variant("merrin", { base: "ram", sex: "m", height: 185, size: "large", build: "stocky", frame: { stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 9, girth: 2 } } });
 FS.variant("rhess", { base: "corvid", sex: "f", height: 172, size: "average", build: "lean", frame: { stretchV: 0.1, stretchA: 0, stretchM: 0 } });
 FS.variant("beppo", { base: "feral_monkey", sex: "m", height: 120, size: "small", build: "wiry" }); // [proposal] Beppo, feral monkey trickster (animal-bodied)
@@ -3261,6 +3289,9 @@ CUR_FILE = "content/goals/tanuki.js";
 // TF goal "tanuki": parts, organ types and colours of the tanuki form, in TF_PRIORITY order (src/goals.js). Template only: the tanuki cock type brings the ball swell trait with it (content/parts/tanuki.js).
 // Add `gender: "male" | "female" | {...}` or `steps: [...]` here to push the path somewhere specific (docs/BODY_SYSTEM.md "Goals", "Gender targets").
 FS.goal("tanuki", { template: "tanuki" });
+CUR_FILE = "content/goals/werewolf.js";
+// TF goal "werewolf": parts, organ types and colours of the werewolf form, in TF_PRIORITY order (src/goals.js).
+FS.goal("werewolf", { template: "werewolf" });
 CUR_FILE = "content/cards/base.js";
 // Ordinary cards: the 10-slot baseline (Strike x5, Guard x3, Flirt, Focus) and the part / rule signature cards that replace slots in it.
 // One card is played per turn, so each card is worth a whole turn. Fields: text, fx, replaces (card id or list: the slot it takes; else a spare Strike or Guard),
@@ -4474,11 +4505,11 @@ FS.npc("crown_officer", { body: { variant: "crown_officer" }, desc: "A lion in a
     schedule: [{ at: "perryn:southern_docks", tod: ["morning", "afternoon"] }] });
 CUR_FILE = "content/npcs/en.js";
 // [proposal] En, a kitsune courtesan of Madame Ren's house. Event-only (no schedule): she is met through t_en_gift and t_en_night.
-FS.npc("en", { body: { variant: "en" }, name: "En", unknownName: "Plump kitsune courtesan", pro: "she", level: 2,
-    desc: "A plump, unhurried kitsune of Madame Ren's house, with several tails and a smile that is always about to become a laugh.",
-    look: `[Npcname] is a plump, soft kitsune with a gold-red coat gone cream along the belly and throat, and she carries herself like a woman who has never once hurried. Her silks sit loosely, and slip a little further whenever she moves. Several tails fan out behind her, thick and slow, and a small brass bell hangs on the longest of them and chimes whenever she turns. Her smile is lazy and warm, and her eyes are half-lidded and amber.[if bigger_than_npc] She has to tip her chin up to look at you, and she does it with obvious pleasure.[/if][if smaller_than_npc] She has to tip her head back to look up at you, and she does it with obvious pleasure.[/if][if stank] [Npche] does not draw back from you at all; she breathes in, and her smile deepens.[/if]`,
+FS.npc("en", { body: { variant: "en" }, name: "En", unknownName: "Chubby kitsune courtesan", pro: "she", level: 2,
+    desc: "A chubby, heavy kitsune of Madame Ren's house, with a plump round face, frilly clothing, several tails and a smile that is always about to become a laugh.",
+    look: `[Npcname] is a chubby, heavy kitsune with a plump, round face and a gold-red coat gone cream along the belly and throat, and she carries herself like a woman who has never once hurried. Her clothes are frilly, all lace and ruffles over soft silk, and they sit snug over her round belly and full hips. Several tails fan out behind her, thick and slow, and a small brass bell hangs on the longest of them and chimes whenever she turns. Her smile is lazy and warm, and her eyes are half-lidded and amber.[if bigger_than_npc] She has to tip her chin up to look at you, and she does it with obvious pleasure.[/if][if smaller_than_npc] She has to tip her head back to look up at you, and she does it with obvious pleasure.[/if][if stank] [Npche] does not draw back from you at all; she breathes in, and her smile deepens.[/if]`,
     smell: `She smells of warm rice and fresh ink, with a sweet, low musk under it, like silk that has been kept in a drawer with a peach.[if inheat] Your body notices [npchis] scent far too much.[/if]`,
-    intro: `A plump kitsune in loose silks is drifting along the Gilded Halls, tails swaying, a little brass bell chiming on the longest of them, and she is looking directly at you.`,
+    intro: `A chubby kitsune with a plump face, in frilly lace and ruffles, is drifting through Ren's House, tails swaying, a little brass bell chiming on the longest of them, and she is looking directly at you.`,
     note: "[proposal] Courtesan of Madame Ren's house. Offers the Gift: three to five nights of company that end in a wedding-like exchange of bodies. Warm, teasing, unhurried.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
 CUR_FILE = "content/npcs/krayne.js";
@@ -5047,6 +5078,28 @@ FS.scene("lose_imp", { text: `[placeholder: loss scene, Imp. He has you on your 
 FS.scene("imp_suck", { text: `[placeholder: you do it, and it is thorough. He leaves a mark on you, and a taste you do not shake]` });
 
 FS.scene("imp_deal", { text: `[placeholder: you sign. The imp walks off wearing your old body, and you are left in his]` });
+CUR_FILE = "content/enemies/kitsune_rogue.js";
+// Tsuzumi Swamp: Kitsune Rogue. Quick and tricky (high Grace, low HP), leans on lust and a small fox-fire TF push toward the fox form.
+// A swamp bounty target for Nuki's House (content/events/tsuzumi/t_swamp_bounty.js). Placeholder prose for the Writer.
+FS.card("Fox-fire Dart", { core: "Magical", replaces: "Strike", fx: [{ k: "dmg", n: 5 }, { k: "tf", goal: "fox", n: 1 }], text: "Deal 5 damage. Push 1 step toward the fox form." });
+FS.card("Sly Tail Flick", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 9 }], text: "Apply 9 lust." });
+FS.card("Vanishing Trick", { core: "Trick", replaces: "Guard", cd: 2, fx: [{ k: "block", n: 10 }], text: "Gain 10 block. Cooldown 2." });
+FS.card("Pickpocket", { core: "Trick", cd: 3, fx: [{ k: "dmg", n: 3 }, { k: "drain", s: "luck", n: 6 }], text: "Deal 3 damage. The target's Luck -6 for this fight. Cooldown 3." });
+FS.enemy("kitsune_rogue", { name: "Kitsune Rogue", species: "fox", archetype: "swamp cutpurse", hp: 32, level: 2, grace: 70, luck: 50, heightRange: [160, 175], reason: "none",
+    body: { form: "kitsune", sex: "f", pro: "she", height: 168, build: "lean", coin: 16 },
+    tags: ["fox", "kitsune"], kinkTags: ["tails"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 30, resist: 0.15, likes: [], dislikes: [], note: "[placeholder] Quick, amused, and hard to pin down." },
+    desc: `[placeholder: a slim kitsune in dark travelling clothes steps onto the path between the reeds, several tails swaying, a stolen purse swinging from one hand.]`,
+    mental: 30, weak: "hp", goal: "lust", moves: ["Fox-fire Dart", "Sly Tail Flick", "Vanishing Trick", "Pickpocket"] });
+FS.scene("win_kitsune_rogue", { npc: "kitsune_rogue", text: `[placeholder: win scene, Kitsune Rogue. She drops the purse, hisses, and slips away into the reeds.]`,
+    variants: [
+      { cond: { flag: "tz_bounty_kitsune", notFlag: "tz_bounty_kitsune_done" }, fx: [{ k: "flag", f: "tz_bounty_kitsune_done" }],
+        text: `[placeholder: win scene, Kitsune Rogue, while her bounty is open. She drops the stolen purse and bolts into the reeds. You take the house token she was carrying as proof, and can collect in the Courtyard.]` }
+    ],
+    choices: [{ text: "Take the purse", fx: [{ k: "coin", n: 16 }] }, { text: "Leave" }] });
+FS.scene("lose_kitsune_rogue", { npc: "kitsune_rogue", text: `[placeholder: loss scene, Kitsune Rogue. Sexual and teasing; she takes your purse and leaves you in the mud, a little more fox-touched if her fox-fire landed.]`,
+    fx: [{ k: "lust", n: 18 }],
+    choices: [{ text: "Leave" }] });
 CUR_FILE = "content/enemies/minotaur.js";
 // The minotaur's musk is contagious: Rut Musk can start a bull change mid-fight.
 FS.card("Bull Rush", { core: "Physical", tags: ["Cow"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
@@ -5099,7 +5152,12 @@ FS.enemy("oni_shaman", { name: "Oni Shaman", species: "oni", archetype: "swamp s
     lust: { max: 35, resist: 0, likes: [], dislikes: [], note: "[placeholder] Huge, slow, and sure of its magic." },
     desc: `[placeholder: a huge oni shaman stands in the swamp mud, horns hung with beads, raising a staff that begins to glow.]`,
     mental: 26, weak: "lust", goal: "hp", moves: ["Oni Club", "Oni Club", "Oni Rite", "Shaman Chant", "Oni Leer"] });
-FS.scene("win_oni_shaman", { npc: "oni_shaman", text: `[placeholder: win scene, Oni Shaman. It drops its staff in the mud and lumbers off between the reeds.]`,
+FS.scene("win_oni_shaman", { npc: "oni_shaman",
+    variants: [
+      { cond: { flag: "tz_bounty_oni", notFlag: "tz_bounty_oni_done" }, fx: [{ k: "flag", f: "tz_bounty_oni_done" }],
+        text: `[placeholder: win scene, Oni Shaman, while its bounty is open. It drops its staff in the mud and lumbers off. You take the beads from the staff as proof, and can collect in the Courtyard.]` }
+    ],
+    text: `[placeholder: win scene, Oni Shaman. It drops its staff in the mud and lumbers off between the reeds.]`,
     choices: [{ text: "Take its coin", fx: [{ k: "coin", n: 14 }] }, { text: "Leave" }] });
 FS.scene("lose_oni_shaman", { npc: "oni_shaman", text: `[placeholder: loss scene, Oni Shaman. Sexual; the rite's changes, if any landed, stay.]`,
     fx: [{ k: "lust", n: 20 }],
@@ -5272,6 +5330,25 @@ FS.scene("win_walrus_bull", { npc: "walrus_bull", text: `[placeholder: win scene
   choices: [{ text: "Take his ivory chips", fx: [{ k: "coin", n: 22 }] }, { text: "Take what he offers (it will stretch you)", cond: { fitsStretch: "ass", tooBig: "ass" }, fx: [{ k: "stretch", n: 2, hole: "ass" }, { k: "lust", n: -40 }] }, { text: "Take what he offers", cond: { fits: "ass" }, fx: [{ k: "lust", n: -40 }] }, { text: "Leave him on his spit" }] });
 FS.scene("lose_walrus_bull", { npc: "walrus_bull", text: `[placeholder: loss scene, Walrus Bull. He pins you under his bulk. [if much_smaller_than_npc]Next to him you are tiny, and he can't help noticing.[/if] [if toobig:ass]He is far too big for you, and he is not gentle about finding out.[else][if fits:ass]You are barely big enough for him, and he is careful about it, for a walrus.[/if][/if]]`,
   fx: [{ k: "coin", n: -8 }, { k: "lust", n: 20 }] });
+CUR_FILE = "content/enemies/werewolf.js";
+// St Angus pastures and meadows, night only. Werewolf: strong and fast (high HP, hard hits), hunts with lust too.
+// Its bite pushes toward the werewolf form; a loss turns you further (lossTf). Enemy moves only; no new player cards. Placeholder prose for the Writer.
+FS.card("Wolf Claws", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
+FS.card("Savage Bite", { core: "Physical", cd: 2, fx: [{ k: "dmg", n: 7 }, { k: "tf", goal: "werewolf", n: 1 }], text: "Deal 7 damage. Push 1 step toward the werewolf form. Cooldown 2." });
+FS.card("Moonlit Howl", { core: "Trick", tele: true, cd: 3, fx: [{ k: "lust", n: 12 }, { k: "tf", goal: "werewolf", n: 1 }], text: "Apply 12 lust. Push 1 step toward the werewolf form. Wound up a turn ahead. Cooldown 3." });
+FS.card("Prowl", { core: "Trick", replaces: "Guard", fx: [{ k: "block", n: 7 }], text: "Gain 7 block." });
+FS.card("Wolfish Grin", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
+FS.enemy("werewolf", { name: "Werewolf", species: "werewolf", archetype: "night hunter", hp: 58, level: 3, grace: 55, heightRange: [195, 215], reason: "converter",
+    body: { form: "werewolf", sex: "m", pro: "he", height: 205, build: "muscular", organs: { cock: { len: 11, girth: 1.3 }, balls: { size: 5 } }, coin: 12 },
+    tags: ["werewolf", "wolf", "canine", "furred"], kinkTags: ["feral", "hung"], corruptionOnLoss: 0, lossCurse: null, lossTf: { goal: "werewolf", n: 2 },
+    lust: { max: 40, resist: 0.1, likes: [], dislikes: [], note: "[placeholder] Hungry, tireless, and pleased with itself." },
+    desc: `[placeholder: a tall werewolf pads out of the dark between the hedges, yellow eyes catching the moonlight, and licks its teeth.]`,
+    mental: 30, weak: "lust", goal: "hp", moves: ["Wolf Claws", "Savage Bite", "Moonlit Howl", "Prowl", "Wolfish Grin"] });
+FS.scene("win_werewolf", { npc: "werewolf", text: `[placeholder: win scene, Werewolf. It yelps, backs away with its tail low, and lopes off into the dark, leaving a few coins and a torn scrap of clothing.]`,
+    choices: [{ text: "Take the coins", fx: [{ k: "coin", n: 12 }] }, { text: "Leave" }] });
+FS.scene("lose_werewolf", { npc: "werewolf", text: `[placeholder: loss scene, Werewolf. Sexual and rough; it pins you in the grass and has you under the moon, and its bite leaves you a little more wolf than before.]`,
+    fx: [{ k: "lust", n: 22 }],
+    choices: [{ text: "Leave" }] });
 CUR_FILE = "content/bounties/crown_contracts.js";
 // The three hand-made Crown bounties (docs/WORLD.md "Bounties"). Prose by the Writer; the reward numbers are still Dev's placeholders.
 // Posters are read through [bposter] on the board, so [breward] works inside them; the target's name is written out. Hints are shown after accept / found; `here` is the last pointer.
@@ -5533,13 +5610,13 @@ FS.areas("perryn", {
     flavour: [`Somebody coughs in the dark, once, and stops.`, `Water laps at the underside of the planks, close enough to splash you if you stand still too long.`, { text: `Footsteps cross the bridge overhead, slow at first, and then fast.`, tod: ["night"] }, `A lantern with painted glass swings on its hook as you pass, throwing a thin slot of light across the water.`, { text: `Rain runs through the gaps in the planks above and comes down in thin, cold strings all along the walkway.`, weather: ["rain", "storm"] }, `A door opens a crack, somebody looks you over, and it shuts again.`],
     desc: `Below the bridges, the colour drains out of Perryn. The walkways are narrow and slick, barely above the waterline, and [if night]the only light comes from doorways[else]the light comes down in stripes between the planks[/if]. The doors down here open onto rooms nobody rents twice[if corrupt], and something in the dark seems to know you[/if]. People pass close enough to touch you, and some of them do.`,
     brief: `The Underdock is as dark and narrow as you remember, and [pick]somebody brushes past you a little too closely[|]a door creaks shut just as you glance at it[|]water drips steadily from the bridges overhead[/pick].`,
-    encounters: { chance: 0.4, list: [
+    encounters: { chance: 0.15, chanceWhen: [{ cond: { tod: ["night"] }, chance: 0.65 }], list: [   // low by day, high at night
           { enemy: "goblin_m", w: 2, cond: { notTod: ["night"] }, escape: { text: "Slip away into the crowd", cond: { anyOf: [{ statGte: { grace: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
           { enemy: "goblin_f", w: 2, escape: { text: "Shove past her", cond: { anyOf: [{ statGte: { might: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 5 }] } },
           { enemy: "otter", w: 2, escape: { text: "Talk him down", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
           { enemy: "fennec", w: 2, escape: { text: "Out-think her", cond: { anyOf: [{ statGte: { wit: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } },
           { enemy: "size_thief", w: 1, cooldown: 36, cond: { flag: "met_size_orc" }, escape: { text: "Slip him in the crowd", cond: { anyOf: [{ statGte: { grace: 42 } }, { statGte: { wit: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
-          { enemy: "imp", w: 2, cond: { tod: ["evening", "night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
+          { enemy: "imp", w: 2, cond: { tod: ["night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
         ] } },
   fishery: { name: "Fishery", danger: "rough", hub: true,
     flavour: [`A knife goes through a fish with a wet crack; the head goes in one bucket, and the rest in another.`, `Birds squabble over a barrel of heads until a seal-woman throws a bucket of water at them.`, { text: `Fog rolls in off the lagoon, and the crews at the far tables turn into grey shapes with knives.`, weather: ["fog"] }, { text: `A boat comes in heavy, and [npcname:marrow]'s voice carries the length of the boardwalk, calling the crews to the nets.`, tod: ["morning"] }, { text: `[placeholder: evening at the fishery; a joke, a shared smoke, the lagoon going pink]`, tod: ["evening", "night"] }, { text: `Rain sluices the gutting tables clean quicker than any bucket, and nobody complains.`, weather: ["rain"] }],
@@ -5570,7 +5647,7 @@ FS.zone("desert", "port_keene", { name: "Port Keene", kind: "town", danger: "saf
     air: { h: 2, cost: 60, free: { flag: "sea_plane" } } });   // the Crown's port: by trek, by sea-plane, or a paid pilot (60 coin, free with the sea_plane flag)
 FS.zone("desert", "oasis", { name: "Oasis", kind: "wild", danger: "safe", landmark: true, discover: { from: ["zahar", "port_keene"], cond: { flag: "desert_clue" }, w: 0.5 }, found: `[placeholder: a green smudge between the dunes]`, desc: `[placeholder: describe the oasis]` });   // hidden: hard to find, then returnable by trek
 FS.zone("desert", "pyramid", { name: "Pyramid", kind: "dungeon", danger: "dangerous", landmark: true, discover: { from: ["zahar"], cond: { flag: "desert_clue" }, w: 0.5 }, found: `[placeholder: a point of stone where there should only be sand]`, desc: `[placeholder: describe the pyramid, a dungeon]`,
-    encounters: { list: [{ enemy: "imp", w: 1 }] } });
+    encounters: { list: [{ enemy: "imp", w: 1, cond: { tod: ["night"] } }] } });
 FS.zone("desert", "djinn_bazaar", { name: "Djinn Bazaar", kind: "town", danger: "safe", landmark: true, discover: { from: ["oasis"], w: 0.5 }, found: `[placeholder: a stall of brass lamps that was not there a moment ago]`, desc: `[placeholder: describe the Djinn Bazaar]`,
     services: [{ text: "Browse the bazaar", scene: "svc_stub", h: 0 }] });
 CUR_FILE = "content/zones/erdwyl.js";
@@ -5597,7 +5674,7 @@ FS.zone("jungle", "jungle_hills", { name: "Jungle Hills", kind: "wild", danger: 
 FS.zone("jungle", "tokko_mas", { name: "Tokko Mas", kind: "town", danger: "safe", desc: `[placeholder: describe Tokko Mas, the treetop capital]`,
     air: { cond: { flag: "sea_plane" }, h: 2 } });   // the primates' treetop capital: via the Jungle Hills, or straight in by sea-plane
 FS.zone("jungle", "crater", { name: "Crater", kind: "dungeon", danger: "dangerous", desc: `[placeholder: describe the crater]`,
-    encounters: { chance: 0.65, list: [{ enemy: "gnoll", w: 2 }, { enemy: "imp", w: 1 }] },   // highly dangerous
+    encounters: { chance: 0.65, list: [{ enemy: "gnoll", w: 2 }, { enemy: "imp", w: 1, cond: { tod: ["night"] } }] },   // highly dangerous
     services: [{ text: "Visit the camp", scene: "svc_stub", h: 0 }] });   // a camp (stub)
 CUR_FILE = "content/zones/kirr_vashah.js";
 FS.zone("kirr_vashah", "kirr_gate", { name: "The Gate", kind: "stub", dock: true, danger: "safe", desc: `[placeholder: describe the way into Kirr Vashah. Main quest]` });
@@ -5623,14 +5700,14 @@ FS.zone("scalefall", "black_beach", { name: "Black Beach", kind: "wild", dock: t
     services: [{ text: "Read the notice board", scene: "svc_board", h: 0 }] });   // the island needs a reinforced hull (island access), and there is no charter
 FS.zone("scalefall", "ash_barrens", { name: "Ash Barrens", kind: "wild", danger: "dangerous", aliases: ["flats"], desc: `[placeholder: describe the ash barrens]`, links: { jagged_peaks: true },
     encounters: { list: [
-      { enemy: "imp", w: 3, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } },
+      { enemy: "imp", cond: { tod: ["night"] }, w: 3, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } },
       { enemy: "orc", w: 1, escape: { text: "Face him down", cond: { statGte: { will: 42 } }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
     ] } });
 FS.zone("scalefall", "jagged_peaks", { name: "Jagged Peaks", kind: "wild", danger: "dangerous", aliases: ["roost"], desc: `[placeholder: describe the jagged peaks and the roost among them]`, links: { labyrinth: true },
     encounters: { list: [{ enemy: "orc", w: 1 }] } });   // placeholder foes; the old Roost (the dragon's roost) is here
 FS.zone("scalefall", "labyrinth", { name: "Labyrinth", kind: "dungeon", danger: "dangerous", desc: `[placeholder: describe the labyrinth, a dungeon under the peaks]`,
     lock: { cond: { flag: "found_labyrinth" }, hidden: true, why: `[placeholder: you have not found a way in]` },
-    encounters: { list: [{ enemy: "imp", w: 1 }, { enemy: "orc", w: 1 }] } });   // dungeon stub
+    encounters: { list: [{ enemy: "imp", cond: { tod: ["night"] }, w: 1 }, { enemy: "orc", w: 1 }] } });   // dungeon stub
 CUR_FILE = "content/zones/sea.js";
 // The three waters tiers (WATERS in src/constants.js). Each is a zone of the "sea" island: a danger level, an encounter table (foes you meet here while you wait or sail on), and its own events:
 // an event with at: "sea" and cond { waters: "inner" } (or "outer" / "distant"), optionally area: "<zone>", is dealt here and during voyages of that tier.
@@ -5680,12 +5757,13 @@ FS.zone("stangus", "pastures", { name: "Pastures", kind: "wild", aliases: ["back
     danger: { base: "rough", when: [{ cond: { flag: "hollis_angered" }, level: "dangerous" }] },   // dangerous once the farm is angered (flag hollis_angered)
     encounters: { list: [
       { enemy: "cowgirl", w: 2 },
+      { enemy: "werewolf", w: 2, cond: { tod: ["night"] } },
       { enemy: "herd_bull", w: 2, cond: { flag: "hollis_angered" } },
       { enemy: "minotaur", w: 1, cond: { flag: "hollis_angered" }, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } }
     ] } });
 FS.zone("stangus", "meadows", { name: "Meadows", kind: "wild", desc: `[placeholder: describe the meadows, where the grass turns sweeter and the air thicker]`, links: { bliss: true },
     danger: { base: "safe", when: [{ cond: { corrGte: 1 }, level: "dangerous" }] },   // dangerous once you carry any corruption
-    encounters: { list: [{ enemy: "imp", w: 2 }, { enemy: "cowgirl", w: 1 }, { enemy: "horse_man", w: 1 }] } });
+    encounters: { list: [{ enemy: "imp", w: 2, cond: { tod: ["night"] } }, { enemy: "cowgirl", w: 1 }, { enemy: "horse_man", w: 1 }, { enemy: "werewolf", w: 2, cond: { tod: ["night"] } }] } });
 FS.zone("stangus", "bliss", { name: "Bliss", kind: "town", danger: "safe", desc: `[placeholder: describe Bliss, the Temperance Flock's town]`,
     services: [{ text: "Visit the church", scene: "svc_stub", h: 0 }, { text: "Visit the store", scene: "svc_stub", h: 0 }] });   // the Temperance Flock's town
 CUR_FILE = "content/zones/tsuzumi.js";
@@ -5718,8 +5796,10 @@ FS.zone("tsuzumi", "swamp", { name: "Swamp", kind: "wild", aliases: ["path"], de
     danger: "dangerous", encounters: { chance: 0.2, list: [   // rare, but strong foes (the old Lantern Path list)
       { enemy: "orc", w: 3, escape: { text: "Show you are a guest", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
       { enemy: "oni_shaman", w: 2 },
+      { enemy: "kitsune_rogue", w: 2 },
       { enemy: "fennec", w: 1, escape: { text: "Out-think her", cond: { statGte: { wit: 36 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } }
     ] } });
+FS.zone("tsuzumi", "rens_house", { name: "Ren's House", kind: "town", danger: "safe", desc: `[placeholder: describe Madame Ren's kitsune house in the swamp: paper screens, lanterns, incense, cushions]`, links: { swamp: true } });   // Madame Ren's kitsune house, off the swamp; En's Gift of Tails events (t_en_gift, t_en_night) happen here
 CUR_FILE = "content/events/common/bounty_hunter.js";
 // A bounty hunter finds you: only while the Crown wants you (and you still look like your poster), only ashore in a remote (non-urban) zone.
 // The hunter is rolled when the scene opens (fx hunter meet); enemy content/enemies/bounty_hunter.js. Bigger bounties make them likelier (boost). Placeholder prose.
@@ -6689,6 +6769,28 @@ FS.event("s_standing_stone", { r: "local", at: "stangus", area: "standing_stone"
 CUR_FILE = "content/events/stangus/s_well.js";
 FS.event("s_well", { r: "unique", at: "stangus", area: "farmlands", blurb: "An old well choked with weeds.", title: "The Old Well", h: 2, text: `[placeholder: the old well is choked with weeds]`,
     choices: [{ text: "Clear it", check: { stat: "wit", dc: 70 }, pass: { xp: 15, text: `[placeholder: you clear it and find coin at the bottom]`, fx: [{ k: "flag", f: "well_cleared" }, { k: "coin", n: 15 }, { k: "stat", s: "wit", n: 5 }] }, fail: { text: `[placeholder: you clear it badly]`, fx: [{ k: "flag", f: "well_cleared" }] } }, { text: "Leave it" }] });
+CUR_FILE = "content/events/stangus/s_werewolf.js";
+// St Angus meadows, night only: a werewolf is out. The meadows are "safe" by day (no ambush roll), so the night encounter comes as an event card.
+// Angles: hide (Grace), stand your ground and scare it off (Might / Will), follow it to a den (Luck: coin, or it turns on you), or fight. Placeholder prose for the Writer.
+FS.event("s_werewolf", { r: "timed", at: "stangus", area: "meadows", time: ["night"], w: 3, cooldown: 10, h: 1, warn: "tf",
+    blurb: "[placeholder] Something big is moving through the grass.", title: "[placeholder] Howling in the Meadow",
+    text: "[placeholder: a howl carries across the meadow, close, and the grass parts ahead of you as a werewolf comes into view.]",
+    choices: [
+      { text: "[placeholder] Hide in the long grass", check: { stat: "grace", dc: 65 },
+        pass: { text: "[placeholder: you stay still until it passes.]", fx: [{ k: "stat", s: "grace", n: 2 }] },
+        fail: { text: "[placeholder: it hears you move.]", fx: [{ k: "combat", enemy: "werewolf" }] } },
+      { text: "[placeholder] Stand your ground and stare it down", check: { stat: "might", dc: 75 },
+        pass: { text: "[placeholder: it decides you are not worth the trouble and lopes off.]", fx: [{ k: "stat", s: "will", n: 2 }] },
+        fail: { text: "[placeholder: it takes your hesitation for weakness.]", fx: [{ k: "combat", enemy: "werewolf" }] } },
+      { text: "[placeholder] Follow it at a distance", roll: [
+        { id: "wolf_den_coin", w: 2, text: "[placeholder: it leads you to a den with a few things it dragged there.]", fx: [{ k: "coin", n: 18 }, { k: "stat", s: "luck", n: 2 }] },
+        { id: "wolf_den_lust", w: 1, text: "[placeholder: you find the den, and the smell of it leaves you flushed and restless.]", fx: [{ k: "coin", n: 8 }, { k: "lust", n: 12 }] },
+        { id: "wolf_den_caught", w: 2, text: "[placeholder: it doubles back and catches you following.]", fx: [{ k: "combat", enemy: "werewolf" }] } ] },
+      { text: "[placeholder] Fight it", fx: [{ k: "combat", enemy: "werewolf" }] },
+      { text: "[placeholder] Back away", check: { stat: "grace", dc: 55 },
+        pass: { text: "[placeholder: you back off slowly and it lets you go.]" },
+        fail: { text: "[placeholder: it follows.]", fx: [{ k: "combat", enemy: "werewolf" }] } }
+    ] });
 CUR_FILE = "content/events/tsuzumi/t_curious_box.js";
 // Loot source for the Chastity Belt (no longer sold). The Small Iron Key is still sold at the curio stall while the belt is worn. Placeholder text.
 FS.event("t_curious_box", { r: "local", at: "tsuzumi", area: "springs", once: true, blurb: "A small iron box, unlabelled.", title: "A Curious Box", h: 1,
@@ -6710,9 +6812,9 @@ CUR_FILE = "content/events/tsuzumi/t_en_gift.js";
 // Brandy: skipping a night never undoes progress. The swap is lasting; only a proper cleansing (the healer's route) undoes it.
 // Nights: on accept, { k:"nightsRoll", id:"en", min:3, max:5 }. Each "I am here" does { k:"nights", id:"en", add:1 } and then runs en_night_play (fx already applied, so variants see the new count). nightsDone sends you to the last night; eq 1..4 pick the flicker. Skip does not add.
 
-FS.event("t_en_gift", { r: "local", at: "tsuzumi", area: "gilded_halls", time: ["evening", "night"], once: true, cond: { canSwap: "en_gift" }, warn: "tf", npc: "en", h: 1,
+FS.event("t_en_gift", { r: "local", at: "tsuzumi", area: "rens_house", time: ["evening", "night"], once: true, cond: { canSwap: "en_gift" }, warn: "tf", npc: "en", h: 1,
     blurb: "A plump kitsune offers you an old house custom.", title: "The Gift of Tails",
-    text: `The Gilded Halls are loud with music and dice, and a small brass bell is chiming through all of it, closer with every step. A plump kitsune in loose silks stops in front of you, tails swaying, and looks you over from your face to your [feet] and back with the unhurried pleasure of someone choosing a good plum.
+    text: `Ren's House is quiet but for the creak of the swamp outside, and a small brass bell is chiming through all of it, closer with every step. A plump kitsune in frilled silks stops in front of you, tails swaying, and looks you over from your face to your [feet] and back with the unhurried pleasure of someone choosing a good plum.
 "I have been watching you for a while," she says. "I am En, of Madame Ren's house. May I offer you the Gift?" She laughs at your face, softly. "It is an old custom of ours. Two people keep company for a few nights, three or four or five, as the fox-fire decides. On the last night they trade places, body for body, and Madame Ren ties the cord. It is a kind of wedding." She tilts her head. "It is not something to say yes to quickly. It is not something that is easily undone, either."`,
     choices: [
       { text: "\"Tell me more.\"", next: "en_explain" },
@@ -6729,7 +6831,7 @@ FS.scene("en_explain", { npc: "en", fx: [{ k: "learnName", npc: "en" }],
     ] });
 
 FS.scene("en_accept", { npc: "en", fx: [{ k: "learnName", npc: "en" }],
-    text: `Her smile opens, slowly, like a paper lantern being lit. "Then it begins." She brushes two fingers down the inside of your wrist, and the brass bell on her tail chimes once. "Come to my room tonight, when the lanterns are down. Madame Ren will know, and she will be very pleased; she has been waiting for me to ask someone for a long time." She drifts away down the Halls, tails swaying, and does not look back.` });
+    text: `Her smile opens, slowly, like a paper lantern being lit. "Then it begins." She brushes two fingers down the inside of your wrist, and the brass bell on her tail chimes once. "Come to my room tonight, when the lanterns are down. Madame Ren will know, and she will be very pleased; she has been waiting for me to ask someone for a long time." She drifts away down the hall, tails swaying, and does not look back.` });
 
 FS.scene("en_decline", { npc: "en",
     text: `[Npcname] bows her head, and the bell chimes once, softly. "Of course. A Gift is only a Gift when it is wanted." She touches your sleeve. "If you change your mind, I am here most evenings."` });
@@ -6789,7 +6891,7 @@ FS.scene("svc_en_cleanse", { fx: [{ k: "swapBack", scenario: "en_gift" }],
 CUR_FILE = "content/events/tsuzumi/t_en_night.js";
 // [proposal] Night call for the Gift of Tails. The play scenes live in t_en_gift.js.
 // "I am here" increments the En night counter, then en_night_play runs (variants see the new count). Skip does not increment, and never undoes progress.
-FS.event("t_en_night", { r: "local", at: "tsuzumi", area: "gilded_halls", time: ["evening", "night"], cond: { flag: "en_met", notFlag: "en_done" }, warn: "tf", npc: "en", h: 1,
+FS.event("t_en_night", { r: "local", at: "tsuzumi", area: "rens_house", time: ["evening", "night"], cond: { flag: "en_met", notFlag: "en_done" }, warn: "tf", npc: "en", h: 1,
     blurb: "En's door is open, and the lantern is lit.", title: "En's Room",
     text: `En's room is small and warm, with a single paper lantern, a low table with two little cups, and more cushions than any room needs. She is already among them, tails curled around her, the brass bell resting quiet against a cushion. She pats the place beside her without a word.`,
     choices: [
@@ -6843,7 +6945,7 @@ FS.event("t_game", { r: "local", at: "tsuzumi", area: "courtyard", cooldown: 6, 
       { text: "[placeholder] Leave", decline: true }
     ] });
 CUR_FILE = "content/events/tsuzumi/t_greet.js";
-FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", fx: [{ k: "learnName", npc: "nuki" }], blurb: "A tanuki comes out to meet you.", title: "The Host Greets You", h: 1,
+FS.event("t_greet", { r: "local", at: "tsuzumi", area: "veranda", npc: "nuki", w: 0.5, cooldown: 24, fx: [{ k: "learnName", npc: "nuki" }], blurb: "A tanuki comes out to meet you.", title: "The Host Greets You", h: 1,
     text: `A tanuki waddles out from behind the bar to meet you. He stands about 4'4", round in the face and rounder in the tummy, in a moss-green haori over a waistcoat that strains at its bottom button. Under it, his fundoshi does its best with a heavy pair of balls. His bushy tail sways behind him. He looks you over from head to toe, slow, the way a shopkeeper looks over stock, and grins with all his teeth.\n"Well, well! Always a pleasure to see a new guest... Nuki, at your service, my friend. Tell me, how have you found the facilities? I presume the staff have made you feel right at home, kehehe~"`,
     choices: [{ text: "\"I'll have a pear cider, thank you.\"", fx: [{ k: "mental", n: 2 }, { k: "lust", n: -3 }] }, { text: "Just nod" }] });
 CUR_FILE = "content/events/tsuzumi/t_kitchen_staff.js";
@@ -6855,7 +6957,7 @@ CUR_FILE = "content/events/tsuzumi/t_lanterns.js";
 FS.event("t_lanterns", { r: "local", at: "tsuzumi", area: "path", blurb: "Paper lanterns drift by on their own.", title: "Drifting Lanterns", h: 2, text: `[placeholder: paper lanterns drift along the path with nobody holding them]`,
     choices: [{ text: "Follow them", check: { stat: "wit", dc: 70 }, pass: { text: `[placeholder: you learn something]`, fx: [{ k: "mental", n: 3 }, { k: "stat", s: "wit", n: 5 }] }, fail: { text: `[placeholder: you lose the path]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Ignore them" }] });
 CUR_FILE = "content/events/tsuzumi/t_ledger.js";
-FS.event("t_ledger", { r: "unique", at: "tsuzumi", area: "veranda", npc: "nuki", blurb: "The host has a guest book.", title: "The Guest Book", h: 1,
+FS.event("t_ledger", { r: "unique", at: "tsuzumi", area: "veranda", npc: "nuki", w: 0.5, blurb: "The host has a guest book.", title: "The Guest Book", h: 1,
     cond: { notFlag: "nuki_guest" },
     text: `[Npcname] sits at a low table with a heavy guest book open in front of him, a brush already wet. He looks you over, slow, and his grin widens.
 "Well, well! A new name for the book. Always a pleasure." He taps the page. "Nuki, my friend: host of this little island, and keeper of the book. If you'd be so kind?"
@@ -7026,6 +7128,52 @@ FS.event("t_shrine", { r: "local", at: "tsuzumi", area: "path", blurb: "A small 
     choices: [{ text: "\"Please, cleanse me of this curse.\"", cond: { hasCurse: true }, why: "The shrine is quiet. There is nothing on you for it to take.", fx: [{ k: "uncurse", id: "any" }, { k: "mental", n: -2 }] }, { text: "Leave an offering and rest", fx: [{ k: "mental", n: 3 }] }, { text: "Walk on" }] });
 CUR_FILE = "content/events/tsuzumi/t_springs.js";
 FS.event("t_springs", { r: "local", at: "tsuzumi", area: "springs", blurb: "The hot springs are steaming.", title: "Soak in the Springs", h: 2, text: `[placeholder: you soak in the hot springs]`, fx: [{ k: "hp", n: 10 }, { k: "mental", n: 3 }, { k: "lust", n: -8 }] });
+CUR_FILE = "content/events/tsuzumi/t_swamp_bounty.js";
+// Tsuzumi Courtyard: an occasional swamp bounty posted for Nuki's House. Placeholder prose for the Writer.
+// Take a contract on the Kitsune Rogue or the Oni Shaman (both swamp encounters). Winning that fight while the contract is open sets tz_bounty_<target>_done
+// (variants in win_kitsune_rogue / win_oni_shaman). This card then offers the payout: coin + Nuki's House rep.
+// Angles: haggle the pay up front (Charm; a failed haggle lowers it), hand a finished contract to a kitsune runner instead (more coin, Madame Ren rep up, Nuki rep down),
+// or abandon an open contract (small Nuki rep loss). Flags: tz_bounty_kitsune / tz_bounty_oni (open), *_done (target beaten), tz_pay_up / tz_pay_down (haggled pay).
+const TZ_CLEAR = [{ k: "unflag", f: "tz_bounty_kitsune" }, { k: "unflag", f: "tz_bounty_oni" }, { k: "unflag", f: "tz_bounty_kitsune_done" }, { k: "unflag", f: "tz_bounty_oni_done" }, { k: "unflag", f: "tz_pay_up" }, { k: "unflag", f: "tz_pay_down" }];
+// pay: base coin, plus/minus the haggle result. Exactly one outcome is eligible (pay_up, pay_down, or neither).
+const TZ_PAY = (id, base, rep, extra) => ([
+  { id: id + "_up", w: 1, cond: { flag: "tz_pay_up" }, text: "[placeholder: the clerk counts out the higher price you haggled for.]", fx: [{ k: "coin", n: base + 10 }, { k: "rep", f: "nuki", n: rep }].concat(extra || []) },
+  { id: id + "_down", w: 1, cond: { flag: "tz_pay_down" }, text: "[placeholder: the clerk counts out the lower price, with a small smile.]", fx: [{ k: "coin", n: base - 8 }, { k: "rep", f: "nuki", n: rep }].concat(extra || []) },
+  { id: id + "_base", w: 1, cond: { notFlag: "tz_pay_up", not: { flag: "tz_pay_down" } }, text: "[placeholder: the clerk counts out the posted price.]", fx: [{ k: "coin", n: base }, { k: "rep", f: "nuki", n: rep }].concat(extra || []) }
+]);
+const TZ_COLLECT = (id, base, rep) => ([
+  { text: "[placeholder] Collect from the house clerk", roll: TZ_PAY(id, base, rep, TZ_CLEAR) },
+  { text: "[placeholder] Hand it to the kitsune runner instead", roll: [
+    { id: id + "_runner_good", w: 3, text: "[placeholder: the runner pays well and thanks you on Madame Ren's behalf. The house clerk sees it.]", fx: [{ k: "coin", n: base + 15 }, { k: "rep", f: "madame_ren", n: 2 }, { k: "rep", f: "nuki", n: -2 }].concat(TZ_CLEAR) },
+    { id: id + "_runner_short", w: 1, text: "[placeholder: the runner pays, but short, and smiles about it.]", fx: [{ k: "coin", n: base }, { k: "rep", f: "madame_ren", n: 1 }, { k: "rep", f: "nuki", n: -2 }].concat(TZ_CLEAR) } ] },
+  { text: "[placeholder] Leave it for now", decline: true }
+]);
+FS.scene("tz_bounty_kitsune_pay", { text: "[placeholder: the clerk looks at the token you brought back from the swamp.]", choices: TZ_COLLECT("tz_kitsune", 35, 3) });
+FS.scene("tz_bounty_oni_pay", { text: "[placeholder: the clerk looks at the staff beads you brought back from the swamp.]", choices: TZ_COLLECT("tz_oni", 45, 4) });
+
+const TZ_NO_CONTRACT = { notFlag: "tz_bounty_kitsune", not: { anyOf: [{ flag: "tz_bounty_oni" }] } };   // placeholder, replaced below
+FS.event("t_swamp_bounty", { r: "local", at: "tsuzumi", area: "courtyard", w: 1.5, cooldown: 12, h: 1,
+    blurb: "[placeholder] A swamp bounty is posted by the house.", title: "[placeholder] Swamp Bounty",
+    text: "[placeholder: a notice pinned by the courtyard: the house wants troublemakers from the swamp dealt with, and pays in coin and favour.]",
+    choices: [
+      // no contract open
+      { text: "[placeholder] Take the kitsune rogue contract", cond: TZ_NO_CONTRACT, ifUnmet: "hide", fx: [{ k: "flag", f: "tz_bounty_kitsune" }], next: "tz_bounty_taken" },
+      { text: "[placeholder] Take the oni shaman contract", cond: TZ_NO_CONTRACT, ifUnmet: "hide", fx: [{ k: "flag", f: "tz_bounty_oni" }], next: "tz_bounty_taken" },
+      { text: "[placeholder] Haggle, then take the kitsune rogue contract", cond: TZ_NO_CONTRACT, ifUnmet: "hide", check: { stat: "charm", dc: 60 },
+        pass: { text: "[placeholder: the clerk sighs and agrees to pay more.]", fx: [{ k: "flag", f: "tz_bounty_kitsune" }, { k: "flag", f: "tz_pay_up" }] },
+        fail: { text: "[placeholder: the clerk is offended and lowers the price.]", fx: [{ k: "flag", f: "tz_bounty_kitsune" }, { k: "flag", f: "tz_pay_down" }] } },
+      { text: "[placeholder] Haggle, then take the oni shaman contract", cond: TZ_NO_CONTRACT, ifUnmet: "hide", check: { stat: "charm", dc: 65 },
+        pass: { text: "[placeholder: the clerk sighs and agrees to pay more.]", fx: [{ k: "flag", f: "tz_bounty_oni" }, { k: "flag", f: "tz_pay_up" }] },
+        fail: { text: "[placeholder: the clerk is offended and lowers the price.]", fx: [{ k: "flag", f: "tz_bounty_oni" }, { k: "flag", f: "tz_pay_down" }] } },
+      { text: "[placeholder] Settle the kitsune bounty", cond: { flag: "tz_bounty_kitsune_done" }, ifUnmet: "hide", next: "tz_bounty_kitsune_pay" },
+      { text: "[placeholder] Settle the oni bounty", cond: { flag: "tz_bounty_oni_done" }, ifUnmet: "hide", next: "tz_bounty_oni_pay" },
+      { text: "[placeholder] Ask where the target was last seen", cond: { anyOf: [{ flag: "tz_bounty_kitsune", notFlag: "tz_bounty_kitsune_done" }, { flag: "tz_bounty_oni", notFlag: "tz_bounty_oni_done" }] }, ifUnmet: "hide", next: "tz_bounty_hint" },
+      { text: "[placeholder] Abandon the contract", cond: { anyOf: [{ flag: "tz_bounty_kitsune", notFlag: "tz_bounty_kitsune_done" }, { flag: "tz_bounty_oni", notFlag: "tz_bounty_oni_done" }] }, ifUnmet: "hide", fx: [{ k: "rep", f: "nuki", n: -1 }].concat(TZ_CLEAR), next: "tz_bounty_abandon" },
+      { text: "[placeholder] Leave", decline: true }
+    ] });
+FS.scene("tz_bounty_taken", { text: "[placeholder: you take the contract. The target keeps to the swamp behind the resort.]" });
+FS.scene("tz_bounty_hint", { text: "[placeholder: the clerk points you toward the swamp and tells you what the target was last seen doing.]" });
+FS.scene("tz_bounty_abandon", { text: "[placeholder: you hand the contract back. The clerk makes a note of it.]" });
 CUR_FILE = "content/sea_events/sea_barge.js";
 FS.event("sea_barge", { r: "local", at: "sea", route: ["stangus"], blurb: "A cattle barge passes.", title: "A Cattle Barge", h: 1, text: `[placeholder: a cattle barge passes on its way to St. Angus. A minotaur deckhand watches you across the water]`,
     choices: [{ text: "Wave", check: { stat: "charm", dc: 70 }, pass: { text: `[placeholder: he grins and waves back]`, fx: [{ k: "lust", n: 8 }] }, fail: { text: `[placeholder: he looks away]` } }, { text: "Look away" }] });
@@ -11916,7 +12064,7 @@ const areaLock = a => { const A = ISLANDS[state.loc].areas[a], L = A && A.lock; 
 // Only places where random encounters can actually happen are marked (an ambush list with a chance above 0); safe and rough get no label.
 // danger: a level word ("safe" | "rough" | "dangerous") or { base, when: [{ cond, level }] } (the last matching `when` wins): the level sets the encounter chance unless the ambush gives its own.
 const dangerLevel = A => { const d = A && A.danger; if (!d) return "safe"; if (typeof d === "string") return d; let lv = d.base || "safe"; (d.when || []).forEach(x => { if (checkCond(x.cond)) lv = x.level; }); return lv; };
-const ambushChance = A => (A && A.ambush ? (A.ambush.chance != null ? A.ambush.chance : (DANGER[dangerLevel(A)] || DANGER.safe).chance) : 0);
+const ambushChance = A => { if (!A || !A.ambush) return 0; let ch = A.ambush.chance != null ? A.ambush.chance : (DANGER[dangerLevel(A)] || DANGER.safe).chance; (A.ambush.chanceWhen || []).forEach(x => { if (checkCond(x.cond)) ch = x.chance; }); return ch; };   // chanceWhen: [{ cond, chance }]: the last matching entry replaces the chance (e.g. night rates)
 const hasEncounters = A => !!(A && A.ambush && ambushChance(A) > 0 && (A.ambush.list || []).some(x => checkCond(x.cond)));
 const dangerText = A => (hasEncounters(A) ? prose(A.dangerLabel || (dangerLevel(A) === "rough" ? DANGER.rough : DANGER.dangerous).label) : "");
 const airFee = a => { const x = ISLANDS[state.loc].areas[a].air; return x && x.cost && !checkCond(x.free) ? x.cost : 0; };   // area.air: { h, cost, free: cond, cond }: a sea-plane / paid pilot route from anywhere on the island

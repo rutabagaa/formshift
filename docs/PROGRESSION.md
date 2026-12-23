@@ -88,5 +88,7 @@ fx `{ k: "income", id, perDay, src }` sets a named coin-a-day stream (`setIncome
 ## 11. Tsuzumi gates
 
 - Nuki's House rep (`NUKI_DIRECT_REP` 0, `NUKI_HALLS_REP` 5, `NUKI_SUITES_REP` 20 in src/constants.js): Nuki is in person while rep is 0 or more, so `t_greet` / `t_ledger` deal; negative rep keeps him away. Gilded Halls opens at 5. Executive Suites opens at 20 (TODO: maybe Madame Ren rep instead, once she has content).
-- Source of Nuki rep so far: the courtyard game `t_game` (big fair win on medium +1, on bold +2; a caught cheat -2).
+- Source of Nuki rep so far: the courtyard game `t_game` (big fair win on medium +1, on bold +2; a caught cheat -2), and the courtyard swamp bounty `t_swamp_bounty` (occasional, w 1.5, cooldown 12h): take a contract on the Kitsune Rogue (35 coin, +3 Nuki rep) or the Oni Shaman (45 coin, +4), beat it in the swamp, then settle on the same card. Haggle first (Charm) for +10 / -8 coin. Handing a finished contract to a kitsune runner instead pays +15 coin and +2 Madame Ren rep, but -2 Nuki rep. Abandoning an open contract costs 1 Nuki rep.
+- Nuki in the Courtyard is a chance encounter: `t_greet` (cooldown 24h) and `t_ledger` have weight 0.5 (a local card is 3).
+- Ren's House (`tsuzumi:rens_house`, linked from the swamp) is Madame Ren's kitsune house; En's Gift of Tails events `t_en_gift` / `t_en_night` are there (moved from the Gilded Halls).
 - Pinned (brandy, 2026-12-21): Counterspell and Parry combat cards, see COMBAT.md "Not built yet".

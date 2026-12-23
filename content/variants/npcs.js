@@ -19,7 +19,7 @@ FS.variant("nokot", { base: "human", sex: "m", race: "ogre", height: 240, size: 
 FS.variant("seal_man", { base: "seal", sex: "m", height: 165, size: "large", build: "fat", frame: { belly: 7, stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 8.5, girth: 2 } } }); // [proposal] Selki, beach seal-man
 
 // En, Merrin, Rhess (swap drafts, approved)
-FS.variant("en", { base: "fox", sex: "f", parts: { tail: "kitsune_tails" }, height: 165, size: "average", build: "chubby", frame: { stretchV: 0.2, stretchA: 0.05, stretchM: 0 } });
+FS.variant("en", { base: "fox", sex: "f", parts: { tail: "kitsune_tails" }, height: 165, size: "average", build: "obese", frame: { stretchV: 0.2, stretchA: 0.05, stretchM: 0 } });
 FS.variant("merrin", { base: "ram", sex: "m", height: 185, size: "large", build: "stocky", frame: { stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 9, girth: 2 } } });
 FS.variant("rhess", { base: "corvid", sex: "f", height: 172, size: "average", build: "lean", frame: { stretchV: 0.1, stretchA: 0, stretchM: 0 } });
 FS.variant("beppo", { base: "feral_monkey", sex: "m", height: 120, size: "small", build: "wiry" }); // [proposal] Beppo, feral monkey trickster (animal-bodied)

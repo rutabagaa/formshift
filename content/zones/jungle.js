@@ -15,5 +15,5 @@ FS.zone("jungle", "jungle_hills", { name: "Jungle Hills", kind: "wild", danger: 
 FS.zone("jungle", "tokko_mas", { name: "Tokko Mas", kind: "town", danger: "safe", desc: `[placeholder: describe Tokko Mas, the treetop capital]`,
     air: { cond: { flag: "sea_plane" }, h: 2 } });   // the primates' treetop capital: via the Jungle Hills, or straight in by sea-plane
 FS.zone("jungle", "crater", { name: "Crater", kind: "dungeon", danger: "dangerous", desc: `[placeholder: describe the crater]`,
-    encounters: { chance: 0.65, list: [{ enemy: "gnoll", w: 2 }, { enemy: "imp", w: 1 }] },   // highly dangerous
+    encounters: { chance: 0.65, list: [{ enemy: "gnoll", w: 2 }, { enemy: "imp", w: 1, cond: { tod: ["night"] } }] },   // highly dangerous
     services: [{ text: "Visit the camp", scene: "svc_stub", h: 0 }] });   // a camp (stub)

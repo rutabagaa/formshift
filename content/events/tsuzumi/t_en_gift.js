@@ -2,9 +2,9 @@
 // Brandy: skipping a night never undoes progress. The swap is lasting; only a proper cleansing (the healer's route) undoes it.
 // Nights: on accept, { k:"nightsRoll", id:"en", min:3, max:5 }. Each "I am here" does { k:"nights", id:"en", add:1 } and then runs en_night_play (fx already applied, so variants see the new count). nightsDone sends you to the last night; eq 1..4 pick the flicker. Skip does not add.
 
-FS.event("t_en_gift", { r: "local", at: "tsuzumi", area: "gilded_halls", time: ["evening", "night"], once: true, cond: { canSwap: "en_gift" }, warn: "tf", npc: "en", h: 1,
+FS.event("t_en_gift", { r: "local", at: "tsuzumi", area: "rens_house", time: ["evening", "night"], once: true, cond: { canSwap: "en_gift" }, warn: "tf", npc: "en", h: 1,
     blurb: "A plump kitsune offers you an old house custom.", title: "The Gift of Tails",
-    text: `The Gilded Halls are loud with music and dice, and a small brass bell is chiming through all of it, closer with every step. A plump kitsune in loose silks stops in front of you, tails swaying, and looks you over from your face to your [feet] and back with the unhurried pleasure of someone choosing a good plum.
+    text: `Ren's House is quiet but for the creak of the swamp outside, and a small brass bell is chiming through all of it, closer with every step. A plump kitsune in frilled silks stops in front of you, tails swaying, and looks you over from your face to your [feet] and back with the unhurried pleasure of someone choosing a good plum.
 "I have been watching you for a while," she says. "I am En, of Madame Ren's house. May I offer you the Gift?" She laughs at your face, softly. "It is an old custom of ours. Two people keep company for a few nights, three or four or five, as the fox-fire decides. On the last night they trade places, body for body, and Madame Ren ties the cord. It is a kind of wedding." She tilts her head. "It is not something to say yes to quickly. It is not something that is easily undone, either."`,
     choices: [
       { text: "\"Tell me more.\"", next: "en_explain" },
@@ -21,7 +21,7 @@ FS.scene("en_explain", { npc: "en", fx: [{ k: "learnName", npc: "en" }],
     ] });
 
 FS.scene("en_accept", { npc: "en", fx: [{ k: "learnName", npc: "en" }],
-    text: `Her smile opens, slowly, like a paper lantern being lit. "Then it begins." She brushes two fingers down the inside of your wrist, and the brass bell on her tail chimes once. "Come to my room tonight, when the lanterns are down. Madame Ren will know, and she will be very pleased; she has been waiting for me to ask someone for a long time." She drifts away down the Halls, tails swaying, and does not look back.` });
+    text: `Her smile opens, slowly, like a paper lantern being lit. "Then it begins." She brushes two fingers down the inside of your wrist, and the brass bell on her tail chimes once. "Come to my room tonight, when the lanterns are down. Madame Ren will know, and she will be very pleased; she has been waiting for me to ask someone for a long time." She drifts away down the hall, tails swaying, and does not look back.` });
 
 FS.scene("en_decline", { npc: "en",
     text: `[Npcname] bows her head, and the bell chimes once, softly. "Of course. A Gift is only a Gift when it is wanted." She touches your sleeve. "If you change your mind, I am here most evenings."` });

@@ -27,5 +27,7 @@ FS.zone("tsuzumi", "swamp", { name: "Swamp", kind: "wild", aliases: ["path"], de
     danger: "dangerous", encounters: { chance: 0.2, list: [   // rare, but strong foes (the old Lantern Path list)
       { enemy: "orc", w: 3, escape: { text: "Show you are a guest", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
       { enemy: "oni_shaman", w: 2 },
+      { enemy: "kitsune_rogue", w: 2 },
       { enemy: "fennec", w: 1, escape: { text: "Out-think her", cond: { statGte: { wit: 36 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } }
     ] } });
+FS.zone("tsuzumi", "rens_house", { name: "Ren's House", kind: "town", danger: "safe", desc: `[placeholder: describe Madame Ren's kitsune house in the swamp: paper screens, lanterns, incense, cushions]`, links: { swamp: true } });   // Madame Ren's kitsune house, off the swamp; En's Gift of Tails events (t_en_gift, t_en_night) happen here
