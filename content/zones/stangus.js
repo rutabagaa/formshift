@@ -16,6 +16,8 @@ FS.zone("stangus", "pastures", { name: "Pastures", kind: "wild", aliases: ["back
     danger: { base: "rough", when: [{ cond: { flag: "hollis_angered" }, level: "dangerous" }] },   // dangerous once the farm is angered (flag hollis_angered)
     encounters: { list: [
       { enemy: "cowgirl", w: 2 },
+      { enemy: "horse_man", w: 1 },
+      { enemy: "imp", w: 2, cond: { tod: ["night"] } },
       { enemy: "werewolf", w: 2, cond: { tod: ["night"] }, evenSafe: true },
       { enemy: "herd_bull", w: 2, cond: { flag: "hollis_angered" } },
       { enemy: "minotaur", w: 1, cond: { flag: "hollis_angered" }, escape: { text: "Stay downwind and slip past", cond: { anyOf: [{ statGte: { grace: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } }
