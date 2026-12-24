@@ -6,7 +6,7 @@ FS.card("Oni Rite", { core: "Magical", tele: true, cd: 3, fx: [{ k: "tf", goal: 
     text: "Heavy oni transformation (two pushes of 2 steps toward oni). Drain 8 Grace and 8 Wit for the fight. Deal 6 damage. Wound up a turn ahead. Cooldown 3." });
 FS.card("Shaman Chant", { core: "Magical", replaces: "Guard", fx: [{ k: "block", n: 8 }], text: "Gain 8 block." });
 FS.card("Oni Leer", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
-FS.enemy("oni_shaman", { name: "Oni Shaman", species: "oni", archetype: "swamp shaman", hp: 55, level: 3, grace: 25, heightRange: [210, 230], reason: "none",
+FS.enemy("oni_shaman", { drops: [{ id: "trophy_oni_horn", chance: 0.65 }], name: "Oni Shaman", species: "oni", archetype: "swamp shaman", hp: 55, level: 3, grace: 25, heightRange: [210, 230], reason: "none",
     body: { form: "oni", sex: "m", pro: "he", height: 220, build: "stocky", organs: { cock: { len: 14, girth: 1.4 }, balls: { size: 5 } }, coin: 14 },
     tags: ["oni", "big"], kinkTags: ["huge", "magic"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 35, resist: 0, likes: [], dislikes: [], note: "[placeholder] Huge, slow, and sure of its magic." },

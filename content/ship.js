@@ -14,7 +14,9 @@ FS.sea({ name: "At sea", desc: `Open water; [if night]the stars are out in their
     { enemy: "fennec", w: 1, escape: { text: "Out-sail her", cond: { anyOf: [{ statGte: { wit: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } },
     { enemy: "seal_matron", w: 1, escape: { text: "Steer wide of the rock", cond: { anyOf: [{ statGte: { wit: 30 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } },
     { enemy: "moray", w: 1, escape: { text: "Keep clear of the wreck-water", cond: { anyOf: [{ statGte: { grace: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
-    { enemy: "walrus_bull", w: 1, escape: { text: "Row past his spit", cond: { anyOf: [{ statGte: { might: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 5 }] } }
+    { enemy: "walrus_bull", w: 1, escape: { text: "Row past his spit", cond: { anyOf: [{ statGte: { might: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 5 }] } },
+    { enemy: "stormcaller_skua", w: 2, escape: { text: "Duck under the squall-line", cond: { anyOf: [{ statGte: { grace: 40 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
+    { enemy: "siren", w: 2, escape: { text: "Plug your ears and hold course", cond: { anyOf: [{ statGte: { will: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
   ] } });
 
 FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9, "perryn-jungle": 14, "stangus-jungle": 12, "tsuzumi-jungle": 12, "scalefall-jungle": 10,

@@ -64,7 +64,7 @@ Scene fields: `text`, `fx`, `choices`, `npc` (the NPC pronouns and tags refer to
 
 **Event** (`content/events/perryn/meet_ned.js`):
 ~~~js
-FS.event("p_x", { r: "local", at: "perryn", area: "port_town", time: ["evening", "night"], h: 1,
+FS.event("p_x", { r: "local", at: "perryn", area: "port_town" /* zone id or list of zone ids */, time: ["evening", "night"], h: 1,
   blurb: "One short line on the card.", title: "A Title",
   text: `(placeholder) ...`,
   choices: [ { text: "Look closer", next: "p_x_more" }, { text: "Walk past." } ] });

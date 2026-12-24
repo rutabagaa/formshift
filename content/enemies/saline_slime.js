@@ -2,7 +2,7 @@
 FS.card("Brine Slap", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 6 }], text: "Deal 5 damage. Apply 6 lust." });
 FS.card("Salty Engulf", { core: "Trick", replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust. Cooldown 2." });
 FS.card("Sticky Cling", { core: "Trick", fx: [{ k: "lust", n: 4 }, { k: "drain", s: "grace", n: 8 }], text: "Apply 4 lust. The target's Grace -8 for this fight." });
-FS.enemy("saline_slime", { name: "Saline Slime", species: "slime", archetype: "clinging brine blob", hp: 60, level: 1, grace: 20, reason: "none",
+FS.enemy("saline_slime", { drops: [{ id: "trophy_slime_core", chance: 0.55 }], name: "Saline Slime", species: "slime", archetype: "clinging brine blob", hp: 60, level: 1, grace: 20, reason: "none",
     body: { form: "slime", sex: "neuter", pro: "it", height: 120, coin: 8 },
     tags: ["slime", "wet"], kinkTags: ["slick"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 35, resist: 0.1, likes: [], dislikes: [], note: "[placeholder] Slow, patient, and hard to shake off." },

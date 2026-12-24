@@ -5,7 +5,7 @@ FS.card("Savage Bite", { core: "Physical", cd: 2, fx: [{ k: "dmg", n: 7 }, { k: 
 FS.card("Moonlit Howl", { core: "Trick", tele: true, cd: 3, fx: [{ k: "lust", n: 12 }, { k: "tf", goal: "werewolf", n: 1 }], text: "Apply 12 lust. Push 1 step toward the werewolf form. Wound up a turn ahead. Cooldown 3." });
 FS.card("Prowl", { core: "Trick", replaces: "Guard", fx: [{ k: "block", n: 7 }], text: "Gain 7 block." });
 FS.card("Wolfish Grin", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
-FS.enemy("werewolf", { name: "Werewolf", species: "werewolf", archetype: "night hunter", hp: 58, level: 3, grace: 55, heightRange: [195, 215], reason: "converter",
+FS.enemy("werewolf", { drops: [{ id: "trophy_werewolf_fang", chance: 0.6 }], name: "Werewolf", species: "werewolf", archetype: "night hunter", hp: 58, level: 3, grace: 55, heightRange: [195, 215], reason: "converter",
     body: { form: "werewolf", sex: "m", pro: "he", height: 205, build: "muscular", organs: { cock: { len: 11, girth: 1.3 }, balls: { size: 5 } }, coin: 12 },
     tags: ["werewolf", "wolf", "canine", "furred"], kinkTags: ["feral", "hung"], corruptionOnLoss: 0, lossCurse: null, lossTf: { goal: "werewolf", n: 2 },
     lust: { max: 40, resist: 0.1, likes: [], dislikes: [], note: "[placeholder] Hungry, tireless, and pleased with itself." },

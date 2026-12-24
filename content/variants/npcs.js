@@ -23,3 +23,4 @@ FS.variant("en", { base: "fox", sex: "f", parts: { tail: "kitsune_tails" }, heig
 FS.variant("merrin", { base: "ram", sex: "m", height: 185, size: "large", build: "stocky", frame: { stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 9, girth: 2 } } });
 FS.variant("rhess", { base: "corvid", sex: "f", height: 172, size: "average", build: "lean", frame: { stretchV: 0.1, stretchA: 0, stretchM: 0 } });
 FS.variant("beppo", { base: "feral_monkey", sex: "m", height: 120, size: "small", build: "wiry" }); // [proposal] Beppo, feral monkey trickster (animal-bodied)
+FS.variant("centauress_hunter", { base: "horse", plan: "taur", sex: "f", pro: "she", parts: { head: "human", arms: "human" }, height: 215, size: "large", build: "lean", frame: { stretchV: 0.1, stretchA: 0.05, stretchM: 0 } }); // Maren, shy centauress hunter (St. Angus)

@@ -3199,6 +3199,7 @@ FS.variant("en", { base: "fox", sex: "f", parts: { tail: "kitsune_tails" }, heig
 FS.variant("merrin", { base: "ram", sex: "m", height: 185, size: "large", build: "stocky", frame: { stretchA: 0.1, stretchM: 0 }, organs: { cock: { len: 9, girth: 2 } } });
 FS.variant("rhess", { base: "corvid", sex: "f", height: 172, size: "average", build: "lean", frame: { stretchV: 0.1, stretchA: 0, stretchM: 0 } });
 FS.variant("beppo", { base: "feral_monkey", sex: "m", height: 120, size: "small", build: "wiry" }); // [proposal] Beppo, feral monkey trickster (animal-bodied)
+FS.variant("centauress_hunter", { base: "horse", plan: "taur", sex: "f", pro: "she", parts: { head: "human", arms: "human" }, height: 215, size: "large", build: "lean", frame: { stretchV: 0.1, stretchA: 0.05, stretchM: 0 } }); // Maren, shy centauress hunter (St. Angus)
 CUR_FILE = "content/goals/cat.js";
 // TF goal "cat": template only. The form already asks for three breast rows (form.gender and form.organs).
 // Panther, leopard and cougar are variants (content/variants/felines.js) and so are also goals by their own ids.
@@ -3815,6 +3816,9 @@ FS.item("stud_tonic", { name: "[placeholder: stud tonic]", text: "[placeholder: 
     { k: "grow", what: "bust", n: -2, cond: { tag: "breasts" } },
     { k: "organ", op: "remove", what: "pussy", cond: { tag: "pussy" } }
   ] });
+CUR_FILE = "content/items/tam_runed_sextant.js";
+// Rare salvage for Tam's ship story (content/dialogue/otter_deckhand.js), retrieved from the Tsuzumi Swamp wreck (t_tam_sextant).
+FS.item("tam_runed_sextant", { name: "Runed Brass Sextant", text: "[placeholder: a heavy brass navigational sextant etched with Crown survey runes, pulled from a sunken barge in the Tsuzumi Swamp. A harbour broker would pay well for it.]", kind: "loot", value: 120 });
 CUR_FILE = "content/items/travel_clothes.js";
 // The starting clothes (START_GEAR). Clothing is gear with equip.wear (the line the body description shows) and equip.slot:
 // upper, lower, under, or acc (the first free of acc1..acc3). One item per slot; wearing another swaps it out. No card.
@@ -3824,6 +3828,24 @@ CUR_FILE = "content/items/travel_trousers.js";
 // Starting clothes, lower body slot (see travel_clothes.js).
 FS.item("travel_trousers", { name: "Wool Trousers", text: "Sturdy wool trousers, a little itchy, made to last.",
     equip: { slot: "lower", wear: "You are wearing wool trousers[if taur], cut and tied around your animal half as best you could manage[/if][if tailed], with a slit cut for your [tail][/if]." } });
+CUR_FILE = "content/items/trophy_bat_wing.js";
+// Monster trophy dropped by the Giant Bat (Perryn Beach Cave). Accepted by Maren (s_centauress_hunter).
+FS.item("trophy_bat_wing", { name: "Giant Bat Wing", text: "[placeholder: a leathery wing-membrane cut from a cave bat.]", kind: "loot", value: 35 });
+CUR_FILE = "content/items/trophy_moray_jaw.js";
+// Monster trophy dropped by the Moray (ocean ambush). Accepted by Maren (s_centauress_hunter).
+FS.item("trophy_moray_jaw", { name: "Moray Jaw", text: "[placeholder: a pale, double-hinged jawbone lined with needle teeth.]", kind: "loot", value: 45 });
+CUR_FILE = "content/items/trophy_oni_horn.js";
+// Monster trophy dropped by the Oni Shaman (Tsuzumi Swamp). Accepted by Maren (s_centauress_hunter).
+FS.item("trophy_oni_horn", { name: "Oni Horn Shard", text: "[placeholder: a heavy splinter of dark horn, humming faintly with swamp rites.]", kind: "loot", value: 70 });
+CUR_FILE = "content/items/trophy_skua_talon.js";
+// Monster trophy dropped by the Stormcaller Skua (ocean ambush). Accepted by Maren (s_centauress_hunter).
+FS.item("trophy_skua_talon", { name: "Stormcaller Talon", text: "[placeholder: a hooked seabird talon that still crackles when you brush it.]", kind: "loot", value: 65 });
+CUR_FILE = "content/items/trophy_slime_core.js";
+// Monster trophy dropped by the Saline Slime (Perryn Beach Cave). Accepted by Maren (s_centauress_hunter).
+FS.item("trophy_slime_core", { name: "Saline Slime Core", text: "[placeholder: a cloudy salt-gel bead that stays rubbery even out of the brine.]", kind: "loot", value: 40 });
+CUR_FILE = "content/items/trophy_werewolf_fang.js";
+// Monster trophy dropped by the night Werewolf (St. Angus). Accepted by Maren (s_centauress_hunter).
+FS.item("trophy_werewolf_fang", { name: "Werewolf Fang", text: "[placeholder: a long, curved canine tooth from a night werewolf, still faintly warm.]", kind: "loot", value: 40 });
 CUR_FILE = "content/items/vial_bull.js";
 FS.item("vial_bull", { name: "[placeholder: bull vial]", text: "[placeholder: a small glass vial. One step toward bull form.]",
     kind: "vial", value: 15, use: [{ k: "tf", form: "bull", n: 1 }] });
@@ -4466,6 +4488,23 @@ FS.npc("beppo", { body: { variant: "beppo" }, name: "Beppo", unknownName: "Grabb
     intro: `[placeholder: beppo.intro: a grabby feral monkey watching you from a branch, something of yours already in his hands]`,
     note: "Event-only feral monkey trickster. Animal-bodied, not anthro. Snatches, bolts, and presses a cursed idol on anyone who chases him.",
     affection: { start: 0 }, stages: [{ id: "stranger" }] });
+CUR_FILE = "content/npcs/centauress_hunter.js";
+// Maren, the shy centauress hunter: roams St. Angus meadows, pastures, and town dawn-dusk only (never at night).
+// Progresses via monster trophies obtained from monstrous foes in OTHER locations/times (standing progression rule).
+// Placeholder prose for the Writer.
+FS.npc("centauress_hunter", { body: { variant: "centauress_hunter" }, desc: "[placeholder: a shy centauress hunter with a slung bow and a keen eye for monster tracks.]", level: 3,
+    look: `[placeholder: Maren is a lean bay centauress with a hunter's quiver strapped along her equine flank, a plain wool tunic over her human torso, and quick, darting eyes that drop to the grass whenever you catch her looking.]`,
+    smell: `[placeholder: she smells of crushed meadow grass, bow-wax, and warm horsehide.]`,
+    unlock: "s_centauress_hunter", name: "Maren", unknownName: "Shy centauress hunter", pro: "she",
+    intro: `[placeholder: a bay centauress stands near the edge of the path with a bow unstrung in her hands, ear-flicking at every sound and ready to bolt if you step too fast.]`,
+    note: "Shy centauress hunter on St. Angus. Collects trophies from monstrous foes outside daytime St. Angus.",
+    affection: { start: 0 }, lust: { start: 0 },
+    stages: [{ id: "stranger" }, { id: "acquaintance", at: 15 }, { id: "trusted", at: 35 }, { id: "close", at: 60 }],
+    schedule: [
+      { at: "stangus:meadows", tod: ["morning"] },
+      { at: "stangus:pastures", tod: ["afternoon"] },
+      { at: "stangus:angus_town", tod: ["evening"] }
+    ] });
 CUR_FILE = "content/npcs/clydesdale.js";
 // A Gloryhole partner (content/events/perryn/p_gloryhole.js), met there first: he only shows up in the Underdock once flag met_clydesdale is set. Writer text (batch 1).
 FS.npc("clydesdale", { body: { variant: "clydesdale" }, desc: "A huge, slow-spoken draft horse who takes his company where it comes.", level: 4, look: `The Clydesdale is enormous, even stooped nearly double under the beams: a bay draft horse with a broad white blaze, a black mane that falls past his shoulders, and great shaggy white feathers around hooves the size of buckets. He moves slowly, like somebody who has learned the hard way what he can knock over, and he wears nothing but a pair of loose canvas trousers that do very little to hide how much horse there is in the front of them.[if flag:clydesdale_gave:cock] The bulge has a familiar shape to it now.[/if] He catches your eye and gives you a slow, lazy wink.[if much_smaller_than_npc] You come up to somewhere around his belt, and he looks down at you with frank, unhurried interest.[/if][if bigger_than_npc] It's a rare thing for him to meet anybody his own size, and he looks very pleased about it.[/if][if stank] [Npche] keeps a step back from you, as far as the beams allow.[/if]`,
@@ -4727,6 +4766,9 @@ FS.dialogue("otter_deckhand", {
           { text: "\"Want a berth on my boat?\"", cond: { notFlag: ["tam_crew", "tam_fund_settled"], affectionGte: TAM_CREW_AFFECTION }, ifUnmet: "hide", fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
           { text: "\"What are you saving all that coin for?\"", cond: { notFlag: ["tam_funded", "tam_crew"] }, ifUnmet: "hide", next: "fund" },
           { text: "\"So, about that engine money...\"", cond: { flag: "tam_funded", notFlag: ["tam_fund_settled", "tam_crew"] }, ifUnmet: "hide", next: "funded" },
+          { text: "\"Any quicker way to raise that ship money?\"", cond: { notFlag: ["tam_relic_quest", "tam_relic_done", "tam_away"] }, ifUnmet: "hide", next: "relic_pitch" },
+          { text: "\"I brought that runed sextant from the Tsuzumi wreck.\"", cond: { item: "tam_runed_sextant", notFlag: "tam_relic_done" }, ifUnmet: "hide", next: "relic_return" },
+          { text: "[placeholder] \"Come up to the loft with me.\" (frotter)", cond: { npcFlag: "loft", measure: { cock: { gte: 1 } } }, ifUnmet: "hide", next: "frotter" },
           { text: "\"I'd better be going.\"", next: "bye" } ] },
       angus: { say: `"St. Angus. South-southwest, couple of days out." He snorts. "Farm island. Cows, sheep, milk, and more cows, and the barges come in twice a week stinking of hay." Then he leans in. "Mind you, I crewed on one, once, and the farmhands out there... big lads. *Very* big lads. Very friendly lads." He stares off into the middle distance and sighs.`, choices: [{ text: "Ask something else.", back: "hello" }] },
       // Tam's fund: [tamfund] of [tamgoal] coin given ([tamleft] to go). Chunks you can't afford are hidden.
@@ -4752,7 +4794,33 @@ FS.dialogue("otter_deckhand", {
       dare_ok: { say: `It's grog for grog, and he's quick, but you're steady, and by the seventh he's swaying and squinting at you like there's two of you. By the ninth there's a thump, and he's flat on his back with his tail in the air, giggling up at nothing. "All right! All right. You win. Somebody... somebody help me up."`, fx: [{ k: "affection", n: 8 }], choices: [{ text: "Ask something else.", back: "hello" }] },
       dare_bad: { say: `It's grog for grog, and he's quick, and by the sixth the world is tilting. By the eighth you're holding on to whatever's nearest to keep from sliding off it, and Tam is still going, cheerful as anything. "Lightweight!" He pats you on the back. "Don't worry, I'll get you home. Probably."`, fx: [{ k: "status", id: "drunk" }], choices: [{ text: "Ask something else.", back: "hello" }] },
       voice: { say: `[placeholder: he reacts to whatever the voice made you say]`, fx: [{ k: "lust", npc: true, n: 10 }], choices: [{ text: "Ask something else.", back: "hello" }] },
-      loft: { say: `[if wants]He leans in close, grog on his breath and a paw on your knee. "There's a loft over the net store. Nobody goes up there but me and the nets, and the nets don't mind what they hear." He tips his head toward the ladder, grinning. "Want to see it?"[else]"Loft over the net store, where I sleep off the grog." He tips his head toward the ladder. "Come up and help me fold nets, if you're bored." He doesn't sound like he means anything else by it.[/if]`, choices: [{ text: "Follow him up.", fx: [{ k: "npcFlag", f: "loft" }], next: "end" }, { text: "Not now.", back: "hello" }] }
+      relic_pitch: { say: `[placeholder: Tam lowers his voice and leans over the table. He heard a Crown survey barge went down in the Tsuzumi Isle Swamp carrying a Runed Brass Sextant - a harbour broker in Perryn would pay enough for it to buy his ship's engine outright, with a fat cut left over for whoever hauls it out. He scratches his whiskers and asks if you'd chase it down for him.]`,
+        choices: [
+          { text: "[placeholder] \"I'll go fish it out of the Tsuzumi Swamp for you.\"", fx: [{ k: "flag", f: "tam_relic_quest" }, { k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "affection", n: 4 }], next: "relic_accept" },
+          { text: "Ask something else.", back: "hello" }
+        ] },
+      relic_accept: { say: `[placeholder: Tam grins wide and clinks his bottle to yours. "Tsuzumi Swamp, off the old boardwalk. Don't get yourself hexed by the swamp folk - bring it back here and I'll take it straight to the broker."]`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      relic_return: { say: `[placeholder: Tam's jaw drops when you set the muddy Runed Brass Sextant on the table. He wipes the runes with his sleeve, whistles low, and tells you the broker's good for well over a hundred coin - enough to put him right over the line for his ship.]`,
+        choices: [
+          { text: "[placeholder] Split the broker's payout (take 60 coin, put 75 into his ship fund)", fx: [{ k: "item", id: "tam_runed_sextant", n: -1 }, { k: "flag", f: "tam_relic_done" }, { k: "coin", n: 60 }, { k: "tamFund", n: 75 }, { k: "affection", n: 15 }], next: "relic_split" },
+          { text: "[placeholder] Tell him to keep the whole payout for his ship", fx: [{ k: "item", id: "tam_runed_sextant", n: -1 }, { k: "flag", f: "tam_relic_done" }, { k: "tamFund", n: "rest" }, { k: "affection", n: 25 }], next: "relic_gift" }
+        ] },
+      relic_split: { say: `[placeholder: Tam laughs, slaps sixty coin into your hand, and drops the rest straight into his engine tin. "We make a damn good crew, [name]."]`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      relic_gift: { say: `[placeholder: Tam stares at you, whiskers twitching, then hauls you into a damp, salty hug. "You're completely mad - and I owe you a ship."]`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      loft: { say: `[if wants]He leans in close, grog on his breath and a paw on your knee. "There's a loft over the net store. Nobody goes up there but me and the nets, and the nets don't mind what they hear." He tips his head toward the ladder, grinning. "Want to see it?"[else]"Loft over the net store, where I sleep off the grog." He tips his head toward the ladder. "Come up and help me fold nets, if you're bored." He doesn't sound like he means anything else by it.[/if]`,
+        choices: [
+          { text: "[placeholder] Follow him up and grind against him (frotter)", cond: { measure: { cock: { gte: 1 } } }, ifUnmet: "hide", fx: [{ k: "npcFlag", f: "loft" }], next: "frotter" },
+          { text: "Follow him up.", fx: [{ k: "npcFlag", f: "loft" }], next: "end" },
+          { text: "Not now.", back: "hello" }
+        ] },
+      frotter: { narr: `[placeholder: up in the warm, tar-scented net loft, Tam kicks his trousers off with a wicked grin and pulls you down onto a pile of canvas sailcloth. Sleek otter fur, rough paws, and a slick, eager cock pressed flush against yours - frotter.]`,
+        say: `[placeholder: "Come here, captain - let's see how well we rub together."]`,
+        choices: [
+          { text: "[placeholder] Keep it rough and fast, belly to belly", fx: [{ k: "lust", n: -35 }, { k: "lust", npc: true, n: 20 }, { k: "affection", n: 4 }], next: "frotter_end" },
+          { text: "[placeholder] Take it slow, slicking both cocks together in his paws", fx: [{ k: "lust", n: -35 }, { k: "lust", npc: true, n: 25 }, { k: "affection", n: 5 }], next: "frotter_end" },
+          { text: "Pull back for now.", back: "hello" }
+        ] },
+      frotter_end: { say: `[placeholder: breathless and grinning, his tail curled lazily around your calf as you both catch your breath on the nets. "Best part of being ashore, that."]`, choices: [{ text: "Head back down.", next: "end" }] }
     } },
   // shared nodes: any conversation of this NPC can go to them
   shared: {
@@ -4899,7 +4967,7 @@ CUR_FILE = "content/enemies/giant_bat.js";
 // Perryn Beach Cave: Giant Bat. Foe-only (noTf body), low HP, high Grace, lust-leaning moves. Replaces the goblins here. Placeholder prose for the Writer.
 FS.card("Bat Buffet", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 4 }, { k: "lust", n: 5 }], text: "Deal 4 damage. Apply 5 lust." });
 FS.card("Swooping Nip", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 8 }], text: "Apply 8 lust." });
-FS.enemy("giant_bat", { name: "Giant Bat", species: "bat", archetype: "fluttering cave hunter", hp: 20, level: 1, grace: 75, luck: 40, reason: "none",
+FS.enemy("giant_bat", { drops: [{ id: "trophy_bat_wing", chance: 0.55 }], name: "Giant Bat", species: "bat", archetype: "fluttering cave hunter", hp: 20, level: 1, grace: 75, luck: 40, reason: "none",
     body: { form: "bat", sex: "neuter", pro: "it", height: 60, size: "small", coin: 5 },
     tags: ["bat", "winged"], kinkTags: [], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 30, resist: 0, likes: [], dislikes: [], note: "[placeholder] Curious and clingy." },
@@ -5092,15 +5160,36 @@ FS.enemy("kitsune_rogue", { name: "Kitsune Rogue", species: "fox", archetype: "s
     lust: { max: 30, resist: 0.15, likes: [], dislikes: [], note: "[placeholder] Quick, amused, and hard to pin down." },
     desc: `[placeholder: a slim kitsune in dark travelling clothes steps onto the path between the reeds, several tails swaying, a stolen purse swinging from one hand.]`,
     mental: 30, weak: "hp", goal: "lust", moves: ["Fox-fire Dart", "Sly Tail Flick", "Vanishing Trick", "Pickpocket"] });
-FS.scene("win_kitsune_rogue", { npc: "kitsune_rogue", text: `[placeholder: win scene, Kitsune Rogue. She drops the purse, hisses, and slips away into the reeds.]`,
+FS.scene("win_kitsune_rogue", { npc: "kitsune_rogue", text: `[placeholder: win scene, Kitsune Rogue. She drops the purse, hisses, and crouches in the reeds, tails flared and eyes glinting.]`,
     variants: [
       { cond: { flag: "tz_bounty_kitsune", notFlag: "tz_bounty_kitsune_done" }, fx: [{ k: "flag", f: "tz_bounty_kitsune_done" }],
-        text: `[placeholder: win scene, Kitsune Rogue, while her bounty is open. She drops the stolen purse and bolts into the reeds. You take the house token she was carrying as proof, and can collect in the Courtyard.]` }
+        text: `[placeholder: win scene, Kitsune Rogue, while her bounty is open. She drops the stolen purse and the house token she was carrying - proof enough to collect in the Courtyard - and eyes you warily from the reeds.]` }
     ],
-    choices: [{ text: "Take the purse", fx: [{ k: "coin", n: 16 }] }, { text: "Leave" }] });
-FS.scene("lose_kitsune_rogue", { npc: "kitsune_rogue", text: `[placeholder: loss scene, Kitsune Rogue. Sexual and teasing; she takes your purse and leaves you in the mud, a little more fox-touched if her fox-fire landed.]`,
+    choices: [
+      { text: "[placeholder] Pin her in the reeds and take your pleasure instead", fx: [{ k: "nights", id: "kitsune_sex", add: 1 }], next: "kitsune_rogue_win_sex" },
+      { text: "Take the purse", fx: [{ k: "coin", n: 16 }] },
+      { text: "Leave" }
+    ] });
+FS.scene("kitsune_rogue_win_sex", { npc: "kitsune_rogue", text: `[placeholder: sexual post-combat win scene with the Kitsune Rogue. She laughs breathless under you, tails curling around your waist, before slipping into the mist.]`,
+    fx: [{ k: "lust", n: -25 }],
+    variants: [
+      { cond: { nights: { id: "kitsune_sex", gte: 3 }, notFlag: "rens_house_found" }, fx: [{ k: "flag", f: "rens_house_found" }],
+        text: `[placeholder: sexual post-combat win scene (3rd+ time). Afterwards she grins, tucks a lacquered fox-tag into your palm, and murmurs the turns past the red lanterns to Madame Ren's House in the swamp - "Tell them you're a friend of the tails." (Ren's House unlocked!)]` }
+    ],
+    choices: [{ text: "Take her purse and move on", fx: [{ k: "coin", n: 16 }] }, { text: "Leave" }] });
+FS.scene("lose_kitsune_rogue", { npc: "kitsune_rogue", text: `[placeholder: loss scene, Kitsune Rogue. She pins you in the swamp mud with a teasing grin, tails brushing over you as she reaches for your belt.]`,
     fx: [{ k: "lust", n: 18 }],
-    choices: [{ text: "Leave" }] });
+    choices: [
+      { text: "[placeholder] Give in to her teasing and let her have her way", fx: [{ k: "nights", id: "kitsune_sex", add: 1 }], next: "kitsune_rogue_lose_sex" },
+      { text: "Shove her off and leave" }
+    ] });
+FS.scene("kitsune_rogue_lose_sex", { npc: "kitsune_rogue", text: `[placeholder: sexual post-combat loss scene with the Kitsune Rogue. She rides out her fun with you in the reeds, laughing softly before vanishing back into the swamp.]`,
+    fx: [{ k: "lust", n: -20 }],
+    variants: [
+      { cond: { nights: { id: "kitsune_sex", gte: 3 }, notFlag: "rens_house_found" }, fx: [{ k: "flag", f: "rens_house_found" }],
+        text: `[placeholder: sexual post-combat loss scene (3rd+ time). Purring over you, she decides you're far too entertaining to leave on the boardwalk and whispers the secret lantern-path to Madame Ren's House in the swamp. (Ren's House unlocked!)]` }
+    ],
+    choices: [{ text: "Pick yourself up and move on" }] });
 CUR_FILE = "content/enemies/minotaur.js";
 // The minotaur's musk is contagious: Rut Musk can start a bull change mid-fight.
 FS.card("Bull Rush", { core: "Physical", tags: ["Cow"], tele: true, cd: 3, fx: [{ k: "dmg", n: 22 }], text: "Deal 22 damage. Wound up a turn ahead. Cooldown 3." });
@@ -5127,7 +5216,7 @@ CUR_FILE = "content/enemies/moray.js";
 FS.card("Needle Bite", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 9 }, { k: "lust", n: 4 }], text: "Deal 9 damage. Apply 4 lust." });
 FS.card("Constrict", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 10 }, { k: "lust", n: 12 }, { k: "tf", form: "eel", n: 1, chance: 0.3 }], text: "Deal 10 damage. Apply 12 lust. A 3 in 10 chance a part turns eel. Wound up a turn ahead. Cooldown 3." });
 FS.card("Shock", { core: "Trick", replaces: "Flirt", fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 8 }, { k: "weaken" }], text: "Deal 5 damage. Apply 8 lust. The target's next attack deals half." });
-FS.enemy("moray", { name: "Moray", species: "eel", archetype: "coiling lurker", hp: 34, reason: "converter", 
+FS.enemy("moray", { drops: [{ id: "trophy_moray_jaw", chance: 0.55 }], name: "Moray", species: "eel", archetype: "coiling lurker", hp: 34, reason: "converter", 
     
     body: { form: "eel", sex: "f", pro: "she", height: 190, size: "large", frame: { stretchV: 1.2, stretchA: 0.04, stretchM: -0.72 }, coin: 14 },
     tags: ["eel", "aquatic", "tailed"], kinkTags: ["hungry", "wet", "tail", "tentacles"], corruptionOnLoss: 1, lossCurse: null, lossTf: { form: "eel", n: 1 },
@@ -5147,7 +5236,7 @@ FS.card("Oni Rite", { core: "Magical", tele: true, cd: 3, fx: [{ k: "tf", goal: 
     text: "Heavy oni transformation (two pushes of 2 steps toward oni). Drain 8 Grace and 8 Wit for the fight. Deal 6 damage. Wound up a turn ahead. Cooldown 3." });
 FS.card("Shaman Chant", { core: "Magical", replaces: "Guard", fx: [{ k: "block", n: 8 }], text: "Gain 8 block." });
 FS.card("Oni Leer", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
-FS.enemy("oni_shaman", { name: "Oni Shaman", species: "oni", archetype: "swamp shaman", hp: 55, level: 3, grace: 25, heightRange: [210, 230], reason: "none",
+FS.enemy("oni_shaman", { drops: [{ id: "trophy_oni_horn", chance: 0.65 }], name: "Oni Shaman", species: "oni", archetype: "swamp shaman", hp: 55, level: 3, grace: 25, heightRange: [210, 230], reason: "none",
     body: { form: "oni", sex: "m", pro: "he", height: 220, build: "stocky", organs: { cock: { len: 14, girth: 1.4 }, balls: { size: 5 } }, coin: 14 },
     tags: ["oni", "big"], kinkTags: ["huge", "magic"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 35, resist: 0, likes: [], dislikes: [], note: "[placeholder] Huge, slow, and sure of its magic." },
@@ -5233,7 +5322,7 @@ CUR_FILE = "content/enemies/saline_slime.js";
 FS.card("Brine Slap", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 5 }, { k: "lust", n: 6 }], text: "Deal 5 damage. Apply 6 lust." });
 FS.card("Salty Engulf", { core: "Trick", replaces: "Flirt", cd: 2, fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust. Cooldown 2." });
 FS.card("Sticky Cling", { core: "Trick", fx: [{ k: "lust", n: 4 }, { k: "drain", s: "grace", n: 8 }], text: "Apply 4 lust. The target's Grace -8 for this fight." });
-FS.enemy("saline_slime", { name: "Saline Slime", species: "slime", archetype: "clinging brine blob", hp: 60, level: 1, grace: 20, reason: "none",
+FS.enemy("saline_slime", { drops: [{ id: "trophy_slime_core", chance: 0.55 }], name: "Saline Slime", species: "slime", archetype: "clinging brine blob", hp: 60, level: 1, grace: 20, reason: "none",
     body: { form: "slime", sex: "neuter", pro: "it", height: 120, coin: 8 },
     tags: ["slime", "wet"], kinkTags: ["slick"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
     lust: { max: 35, resist: 0.1, likes: [], dislikes: [], note: "[placeholder] Slow, patient, and hard to shake off." },
@@ -5281,6 +5370,31 @@ FS.scene("win_seal_witch", { npc: "seal_witch", text: `[placeholder: win scene, 
     ] });
 FS.scene("lose_seal_witch", { npc: "seal_witch", text: `[placeholder: loss scene, Seal Witch. She pats your new softness approvingly and works one more charm into it.]`,
     fx: [{ k: "grow", what: "plump", n: 1 }, { k: "grow", what: "plump", n: 1 }, { k: "lust", n: 15 }, { k: "coin", n: -5 }] });
+CUR_FILE = "content/enemies/siren.js";
+// Ocean travel ambush: Siren. Cute fishy girl (green scales/skin, gills, fin-hair), very susceptible to lust defeats.
+// Placeholder prose for the Writer.
+FS.card("Luring Song", { core: "Magical", replaces: "Flirt", fx: [{ k: "lust", n: 9 }, { k: "mental", n: 2 }], text: "Apply 9 lust. Target's Will -2." });
+FS.card("Slick Embrace", { core: "Trick", fx: [{ k: "lust", n: 10 }], text: "Apply 10 lust." });
+FS.card("Fin Slap", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 5 }], text: "Deal 5 damage." });
+FS.card("Brine Veil", { core: "Magical", replaces: "Guard", cd: 2, fx: [{ k: "block", n: 8 }], text: "Gain 8 block. Cooldown 2." });
+FS.enemy("siren", { template: "human", drops: false, name: "Siren", species: "human", archetype: "sea temptress", hp: 36, level: 2, grace: 55, luck: 45, heightRange: [152, 168], reason: "none",
+    body: { form: "human", race: "siren", sex: "f", pro: "she", height: 160, build: "lean", coin: 18 },
+    tags: ["aquatic", "fish"], kinkTags: ["wet", "song"], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 22, resist: -0.3, likes: [], dislikes: [], note: "[placeholder] Cute, green-tinted, gill-slit and fin-haired; all tease and song, and easily flustered and overwhelmed by lust herself." },
+    desc: `[placeholder: a cute, greenish fishy girl hauls herself over the gunwale, seawater streaming off her translucent fin-hair and fluttering along the gills at her neck. She grins up at you and starts to hum.]`,
+    mental: 26, weak: "lust", goal: "lust", moves: ["Luring Song", "Slick Embrace", "Fin Slap", "Brine Veil"] });
+FS.scene("win_siren", { npc: "siren", text: `[placeholder: win scene, Siren. Flushed and breathless, her gills flaring, she drops a handful of salvaged coins on the planks and eyes you with a shy, wicked grin before slipping over the rail.]`,
+    choices: [
+      { text: "[placeholder] Pull her back over the rail and take advantage of her fluster", next: "siren_win_sex" },
+      { text: "Pocket her salvaged coin", fx: [{ k: "coin", n: 18 }] },
+      { text: "Let her dive back in" }
+    ] });
+FS.scene("siren_win_sex", { npc: "siren", text: `[placeholder: sexual post-combat win scene with the Siren. Slick, green, giggling and very eager once she's worked up, leaving her salvaged coins behind when she finally slips back into the swell.]`,
+    fx: [{ k: "lust", n: -30 }, { k: "coin", n: 18 }],
+    choices: [{ text: "Take the tiller and sail on" }] });
+FS.scene("lose_siren", { npc: "siren", text: `[placeholder: loss scene, Siren. Sexual, no TF: her song melts your knees and she straddles you on the wet deck until you're spent and dizzy, then laughs and dives overboard.]`,
+    fx: [{ k: "lust", n: 22 }],
+    choices: [{ text: "Catch your breath and sail on" }] });
 CUR_FILE = "content/enemies/size_thief.js";
 // The Size-Thief: Rughar, the buff orc from the Underdock gloryhole (p_gloryhole outcome size_thief, flag met_size_orc), now roaming Perryn's Underdock
 // (content/areas/perryn.js ambush list: needs flag met_size_orc, cooldown 36 hours). Placeholder text and numbers: Writer fills the prose in.
@@ -5317,6 +5431,24 @@ FS.scene("lose_size_thief", { npc: "size_thief", text: `[placeholder: loss scene
 [if toobig:ass]He turns you round and tries to fit himself in, and fails, and keeps trying until your body gives and the planks are wet.[else][if fits:ass]He takes you from behind, slow and sure, and you take all of it.[/if][/if]
 [placeholder: he leaves a mark on you, a gold ring pressed to your skin, and walks off with his hands in his pockets.]`,
   fx: [{ k: "sizeThief" }, { k: "lust", n: -60 }, { k: "coin", n: -12 }, { k: "flag", f: "met_size_orc" }] });
+CUR_FILE = "content/enemies/stormcaller_skua.js";
+// Ocean travel ambush: Stormcaller Skua. Mid-level seabird predator, lightning magic and talons, zero lust (lust-immune).
+// Drops trophy_skua_talon for the centauress hunter (s_centauress_hunter). Placeholder prose for the Writer.
+FS.card("Sky Talon", { core: "Physical", replaces: "Strike", fx: [{ k: "dmg", n: 9 }], text: "Deal 9 damage." });
+FS.card("Static Bolt", { core: "Magical", fx: [{ k: "dmg", n: 8 }, { k: "mental", n: 3 }], text: "Deal 8 damage. Target's Will -3." });
+FS.card("Thunder Dive", { core: "Magical", tele: true, cd: 3, fx: [{ k: "dmg", n: 17 }], text: "Deal 17 damage. Wound up a turn ahead. Cooldown 3." });
+FS.card("Gale Guard", { core: "Magical", replaces: "Guard", cd: 2, fx: [{ k: "block", n: 11 }], text: "Gain 11 block. Cooldown 2." });
+FS.enemy("stormcaller_skua", { drops: [{ id: "trophy_skua_talon", chance: 0.6 }], name: "Stormcaller Skua", species: "corvid", archetype: "lightning seabird", hp: 54, level: 3, grace: 62, luck: 40, heightRange: [150, 175], reason: "none",
+    body: { form: "corvid", sex: "f", pro: "it", height: 162, build: "lean", coin: 0 },
+    tags: ["bird", "winged", "monstrous"], kinkTags: [], corruptionOnLoss: 0, lossCurse: null, lossTf: null,
+    lust: { max: 0, resist: 1, likes: [], dislikes: [], note: "[placeholder] Pure predator and storm-magic; completely unmoved by seduction." },
+    desc: `[placeholder: a huge dark seabird drops out of a sudden squall-cloud onto your rail, feathers bristling with pale blue sparks and hooked talons gouging the wood.]`,
+    mental: 38, weak: "hp", goal: "hp", moves: ["Sky Talon", "Static Bolt", "Thunder Dive", "Gale Guard"] });
+FS.scene("win_stormcaller_skua", { npc: "stormcaller_skua", text: `[placeholder: win scene, Stormcaller Skua. With a harsh shriek it banks off the mast and rides the wind back into the clouds, leaving charred feathers across your deck.]`,
+    choices: [{ text: "Clear the deck and sail on" }] });
+FS.scene("lose_stormcaller_skua", { npc: "stormcaller_skua", text: `[placeholder: loss scene, Stormcaller Skua. Non-sexual: a bolt knocks you flat against the thwart while it tears into your deck stores and claws a few loose bits from the locker before wheeling off.]`,
+    fx: [{ k: "coin", n: -8 }],
+    choices: [{ text: "Pick yourself up and take the tiller" }] });
 CUR_FILE = "content/enemies/walrus_bull.js";
 // The Walrus Bull: a huge tusked bull hauled out on a wreck-spit, a sea ambush (content/ship.js). A loss turns you toward the walrus form (the source of the walrus species). Placeholder text and numbers.
 FS.card("Crushing Roll", { core: "Physical", tele: true, cd: 3, fx: [{ k: "dmg", n: 18 }, { k: "lust", n: 8 }, { k: "tf", form: "walrus", n: 1, chance: 0.3 }], text: "Deal 18 damage. Apply 8 lust. A 3 in 10 chance a part turns walrus. Wound up a turn ahead. Cooldown 3." });
@@ -5339,7 +5471,7 @@ FS.card("Savage Bite", { core: "Physical", cd: 2, fx: [{ k: "dmg", n: 7 }, { k: 
 FS.card("Moonlit Howl", { core: "Trick", tele: true, cd: 3, fx: [{ k: "lust", n: 12 }, { k: "tf", goal: "werewolf", n: 1 }], text: "Apply 12 lust. Push 1 step toward the werewolf form. Wound up a turn ahead. Cooldown 3." });
 FS.card("Prowl", { core: "Trick", replaces: "Guard", fx: [{ k: "block", n: 7 }], text: "Gain 7 block." });
 FS.card("Wolfish Grin", { core: "Trick", replaces: "Flirt", fx: [{ k: "lust", n: 7 }], text: "Apply 7 lust." });
-FS.enemy("werewolf", { name: "Werewolf", species: "werewolf", archetype: "night hunter", hp: 58, level: 3, grace: 55, heightRange: [195, 215], reason: "converter",
+FS.enemy("werewolf", { drops: [{ id: "trophy_werewolf_fang", chance: 0.6 }], name: "Werewolf", species: "werewolf", archetype: "night hunter", hp: 58, level: 3, grace: 55, heightRange: [195, 215], reason: "converter",
     body: { form: "werewolf", sex: "m", pro: "he", height: 205, build: "muscular", organs: { cock: { len: 11, girth: 1.3 }, balls: { size: 5 } }, coin: 12 },
     tags: ["werewolf", "wolf", "canine", "furred"], kinkTags: ["feral", "hung"], corruptionOnLoss: 0, lossCurse: null, lossTf: { goal: "werewolf", n: 2 },
     lust: { max: 40, resist: 0.1, likes: [], dislikes: [], note: "[placeholder] Hungry, tireless, and pleased with itself." },
@@ -5721,7 +5853,8 @@ FS.zone("sea", "inner_waters", { name: "Inner Waters", kind: "sea", dock: true, 
     encounters: { chance: 0.3, list: [
       { enemy: "otter", w: 2, escape: SEA_ESC("Bluff them off", "charm", 36) },
       { enemy: "goblin_m", w: 2, escape: SEA_ESC("Outrun them", "grace", 36) },
-      { enemy: "fennec", w: 1, escape: SEA_ESC("Out-sail her", "wit", 36) } ] } });
+      { enemy: "fennec", w: 1, escape: SEA_ESC("Out-sail her", "wit", 36) },
+      { enemy: "siren", w: 2, escape: SEA_ESC("Plug your ears and hold course", "will", 36) } ] } });
 FS.zone("sea", "outer_reaches", { name: "Outer Reaches", kind: "sea", danger: "dangerous", links: { distant_tides: 4 },
     lock: { cond: { flag: "core_upgrade_1" }, why: `Your boat's mana core is too small for the Outer Reaches; a larger core would get you out past the last of the harbour lights.` },   // the boat upgrade (placeholder flag); leads toward the desert and jungle islands
     desc: `Past the last of the little islands, the swell gets longer and slower. The wind comes from two directions: hot and dry, smelling of warm stone, from the desert side, and damp and heavy with flowers from the jungle side. [if night]The stars are thick overhead, and the glow of your mana core is the only light for miles.[else]There aren't many gulls out here, and the few that come are big and white.[/if] The engine hums lower against the open water.`,
@@ -5731,14 +5864,16 @@ FS.zone("sea", "outer_reaches", { name: "Outer Reaches", kind: "sea", danger: "d
       { enemy: "walrus_bull", w: 2, escape: SEA_ESC("Row past his spit", "might", 36) },
       { enemy: "seal_matron", w: 1, escape: SEA_ESC("Steer wide of the rock", "wit", 30) },
       { enemy: "moray", w: 1, escape: SEA_ESC("Keep clear of the wreck-water", "grace", 36) },
-      { enemy: "pig_pirate", w: 1 } ] } });
+      { enemy: "pig_pirate", w: 1 },
+      { enemy: "stormcaller_skua", w: 2, escape: SEA_ESC("Duck under the squall-line", "grace", 40) },
+      { enemy: "siren", w: 2, escape: SEA_ESC("Plug your ears and hold course", "will", 36) } ] } });
 FS.zone("sea", "distant_tides", { name: "Distant Tides", kind: "sea", danger: "dangerous", 
     lock: { cond: { flag: "core_upgrade_2" }, why: `Your boat's mana core can't carry you into the Distant Tides; they need a much bigger core than the Outer Reaches do.` },
     desc: `Out here the sea doesn't look like the sea you've been crossing. The light falls in broad bands, gold in one and pale blue in the next, and sometimes a second, fainter sky hangs just above the first, with a second pale sun in it. Some patches of water are so still that you can see the clouds reflected in them, and long currents wind under the surface in spirals of green and gold. [if night]The stars come in clusters you don't recognise, and the wake glows a steady green.[else]It's quiet out here, with no gulls and no other boats, only the hum of the engine.[/if]`,
     brief: `The Distant Tides lie wide and still, with the light falling in bands and a faint second sky hanging overhead.`,
     services: [{ text: "Sleep aboard", scene: "svc_ship", h: 8 }],
     encounters: { chance: 0.5, list: [
-      { enemy: "pig_pirate", w: 2 }, { enemy: "orc", w: 1 }, { enemy: "minotaur", w: 1 } ] } });
+      { enemy: "pig_pirate", w: 2 }, { enemy: "orc", w: 1 }, { enemy: "minotaur", w: 1 }, { enemy: "stormcaller_skua", w: 1 } ] } });
 CUR_FILE = "content/zones/stangus.js";
 // Zones of stangus: the landmarks moved over from the island file; the rest are in this file below. FS.zone docs: docs/FORMATS.md "Islands and zones".
 FS.zone("stangus", "standing_stone", { name: "Standing Stone", landmark: true, discover: { from: ["backfields", "farmlands"], w: 1 }, travelH: 1,
@@ -5802,7 +5937,8 @@ FS.zone("tsuzumi", "swamp", { name: "Swamp", kind: "wild", aliases: ["path"], de
       { enemy: "kitsune_rogue", w: 2 },
       { enemy: "fennec", w: 1, escape: { text: "Out-think her", cond: { statGte: { wit: 36 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } }
     ] } });
-FS.zone("tsuzumi", "rens_house", { name: "Ren's House", kind: "town", danger: "safe", desc: `[placeholder: describe Madame Ren's kitsune house in the swamp: paper screens, lanterns, incense, cushions]`, links: { swamp: true } });   // Madame Ren's kitsune house, off the swamp; En's Gift of Tails events (t_en_gift, t_en_night) happen here
+FS.zone("tsuzumi", "rens_house", { name: "Ren's House", kind: "town", danger: "safe", desc: `[placeholder: describe Madame Ren's kitsune house in the swamp: paper screens, lanterns, incense, cushions]`, links: { swamp: true },
+    lock: { cond: { flag: "rens_house_found" }, hidden: true, why: `[placeholder: you have not found the lantern-lit path to Ren's House yet.]` } });   // Unlocked via kitsune post-combat sex (3x, kitsune_rogue) or delayed swamp courier (t_kitsune_courier, 4+ days after first swamp visit). TODO (late game): Nuki telling you about Ren's House.
 CUR_FILE = "content/events/common/bounty_hunter.js";
 // A bounty hunter finds you: only while the Crown wants you (and you still look like your poster), only ashore in a remote (non-urban) zone.
 // The hunter is rolled when the scene opens (fx hunter meet); enemy content/enemies/bounty_hunter.js. Bigger bounties make them likelier (boost). Placeholder prose.
@@ -6660,6 +6796,87 @@ FS.event("s_bull_watch", { r: "local", at: "stangus", area: "farmlands", cond: {
 CUR_FILE = "content/events/stangus/s_cart.js";
 FS.event("s_cart", { r: "local", at: "stangus", area: "landing", blurb: "A farmer is loading a hay cart.", title: "A Hay Cart", h: 1, text: `[placeholder: a farmer is loading a hay cart at the landing and needs a hand]`,
     choices: [{ text: "Help load", check: { stat: "might", dc: 60 }, pass: { text: `[placeholder: you earn a few coins]`, fx: [{ k: "coin", n: 6 }] }, fail: { text: `[placeholder: you strain yourself]`, fx: [{ k: "hp", n: -3 }] } }, { text: "Move on" }] });
+CUR_FILE = "content/events/stangus/s_centauress_hunter.js";
+// St. Angus roaming event: Maren, the shy centauress hunter.
+// Roams meadows, pastures, and St. Angus Town dawn-dusk only (morning, afternoon, evening - never night).
+// Progression rule: trophies drop only from monstrous foes in OTHER locations/times (night Werewolf, Tsuzumi Oni Shaman,
+// Perryn Beach Cave Giant Bat & Saline Slime, Ocean Stormcaller Skua & Moray). Placeholder prose for the Writer.
+const MAREN_TROPHIES = [
+  { id: "trophy_werewolf_fang", label: "Werewolf Fang", coin: 30, aff: 8 },
+  { id: "trophy_oni_horn", label: "Oni Horn Shard", coin: 55, aff: 12 },
+  { id: "trophy_bat_wing", label: "Giant Bat Wing", coin: 25, aff: 6 },
+  { id: "trophy_slime_core", label: "Saline Slime Core", coin: 28, aff: 7 },
+  { id: "trophy_skua_talon", label: "Stormcaller Talon", coin: 50, aff: 11 },
+  { id: "trophy_moray_jaw", label: "Moray Jaw", coin: 35, aff: 8 }
+];
+
+MAREN_TROPHIES.forEach(t => {
+  FS.scene("maren_give_" + t.id, { npc: "centauress_hunter",
+    text: `[placeholder: you hand Maren the ${t.label}. Her hooves shift nervously, then she turns it over in her fingers with quiet awe, tucking it into her saddle-satchel and pressing ${t.coin} coin into your palm before she can talk herself out of it.]`,
+    fx: [{ k: "item", id: t.id, n: -1 }, { k: "coin", n: t.coin }, { k: "affection", n: t.aff }, { k: "nights", id: "maren_trophies", add: 1 }],
+    choices: [{ text: "Leave her to study it" }] });
+});
+
+FS.scene("maren_intro_gentle", { npc: "centauress_hunter",
+  text: `[placeholder: you stop a few paces back and speak softly. Maren's shoulders drop an inch. She introduces herself as Maren and admits she hunts stray beasts on the edges of the fields - and quietly asks if you ever bring back fangs, horns, or talons from real monsters off the island or after dark, because she'll pay well to study them.]`,
+  fx: [{ k: "unlockNpc", id: "centauress_hunter" }, { k: "learnName", npc: "centauress_hunter" }, { k: "flag", f: "maren_met" }, { k: "affection", n: 4 }],
+  choices: [{ text: "Promise to keep an eye out" }] });
+
+FS.scene("maren_story_1", { npc: "centauress_hunter",
+  text: `[placeholder: story beat 1 (1+ trophy). Maren is less jumpy around you now. She sits folded in the clover with her quiver beside her and talks quietly about leaving her family's steading - too loud, too many eyes - and why she tracks monsters from afar to prove she can hold her own nerve. She shows you how to read a heavy spoor before she gets shy and hurries off.]`,
+  fx: [{ k: "flag", f: "maren_story_1" }, { k: "affection", n: 8 }, { k: "stat", s: "wit", n: 2 }],
+  choices: [{ text: "Walk back to the path" }] });
+
+FS.scene("maren_story_2", { npc: "centauress_hunter",
+  text: `[placeholder: story beat 2 (3+ trophies). Maren invites you to share a tin of meadow-tea behind a stone wall out of the wind. She confesses she's been keeping the trophies you brought her strung along her pack-frame like charms, and lets you brush a burr out of her bay flank - shivering, flushing, and not pulling away.]`,
+  fx: [{ k: "flag", f: "maren_story_2" }, { k: "affection", n: 12 }, { k: "lust", npc: true, n: 12 }],
+  choices: [{ text: "Sit with her a while longer" }] });
+
+FS.scene("maren_story_3", { npc: "centauress_hunter",
+  text: `[placeholder: story beat 3 (5+ trophies). Maren meets your eyes without looking away and asks if you'll walk with her to a sheltered hollow off the trail. Out of sight of the road, her shyness gives way to quiet, trembling warmth.]`,
+  fx: [{ k: "flag", f: "maren_story_3" }, { k: "flag", f: "maren_close" }, { k: "affection", n: 15 }],
+  choices: [
+    { text: "[placeholder] Hold her close and let things go further", next: "maren_story_3_intimate" },
+    { text: "[placeholder] Stay beside her in the grass and just talk", fx: [{ k: "mental", n: 6 }] }
+  ] });
+
+FS.scene("maren_story_3_intimate", { npc: "centauress_hunter",
+  text: `[placeholder: tender, explicit-friendly intimate scene with Maren in the sheltered hollow - shy at first, equine flanks warm and trembling, trusting you completely.]`,
+  fx: [{ k: "lust", n: -30 }, { k: "lust", npc: true, n: 25 }, { k: "affection", n: 8 }],
+  choices: [{ text: "Walk back toward the road together" }] });
+
+FS.event("s_centauress_hunter", { r: "local", at: "stangus", area: ["meadows", "pastures", "angus_town"], time: ["morning", "afternoon", "evening"],
+  w: 2, cooldown: 6, npc: "centauress_hunter", h: 1,
+  title: "[placeholder] Shy Centauress Hunter",
+  blurb: "[placeholder] A shy centauress watching the treeline.",
+  text: `[if flag:maren_met][placeholder: Maren spots you across the way and hesitates half a step before trotting over, her bow slung across her back and her fingers worrying the strap of her trophy satchel.][else][placeholder: a bay centauress stands near the edge of the path, bow unstrung and ears flicking nervously at every passerby. She freezes the moment she notices you looking.][/if]`,
+  choices: [
+    // First meeting
+    { text: "[placeholder] Keep your distance and greet her gently", cond: { notFlag: "maren_met" }, ifUnmet: "hide", next: "maren_intro_gentle" },
+    { text: "[placeholder] Ask what tracks she's studying", cond: { notFlag: "maren_met" }, ifUnmet: "hide", check: { stat: "wit", dc: 45 },
+      pass: { text: "[placeholder: you name the print in the mud before she does. She blinks, flushes, and opens up enough to give her name - Maren - and mention she trades coin for monster trophies brought from outside the fields.]", fx: [{ k: "unlockNpc", id: "centauress_hunter" }, { k: "learnName", npc: "centauress_hunter" }, { k: "flag", f: "maren_met" }, { k: "affection", n: 7 }] },
+      fail: { text: "[placeholder: you guess wrong and step too close; her hooves clatter back a pace and she mutters an apology before bolting out of sight.]" } },
+
+    // Story / relationship beats (gated by monster trophies brought from elsewhere)
+    { text: "[placeholder] Ask how she ended up hunting alone out here", cond: { flag: "maren_met", notFlag: "maren_story_1", nights: { id: "maren_trophies", gte: 1 } }, ifUnmet: "hide", next: "maren_story_1" },
+    { text: "[placeholder] Share a quiet break with her out of the wind", cond: { flag: "maren_story_1", notFlag: "maren_story_2", nights: { id: "maren_trophies", gte: 3 } }, ifUnmet: "hide", next: "maren_story_2" },
+    { text: "[placeholder] Walk with her to the sheltered hollow", cond: { flag: "maren_story_2", notFlag: "maren_story_3", nights: { id: "maren_trophies", gte: 5 } }, ifUnmet: "hide", next: "maren_story_3" },
+    { text: "[placeholder] Slip off the trail with Maren for a while", cond: { flag: "maren_close" }, ifUnmet: "hide", next: "maren_story_3_intimate" },
+
+    // Monster trophy turn-ins (each hidden unless you carry that trophy)
+    ...MAREN_TROPHIES.map(t => ({
+      text: `[placeholder] Offer her the ${t.label} (${t.coin} coin)`,
+      cond: { flag: "maren_met", item: t.id }, ifUnmet: "hide",
+      next: "maren_give_" + t.id
+    })),
+
+    // Ambient interaction (no silent relationship skip - story beats require trophies)
+    { text: "[placeholder] Offer to help her spot game for an hour", cond: { flag: "maren_met" }, ifUnmet: "hide", check: { stat: "grace", dc: 50 },
+      pass: { text: "[placeholder: you move quietly beside her along the hedgerow. She relaxes into the silence and thanks you with a small smile and a handful of trail coin.]", fx: [{ k: "coin", n: 10 }, { k: "stat", s: "grace", n: 1 }] },
+      fail: { text: "[placeholder: a dry twig snaps under your foot and flushes a covey of birds. Maren winces, murmurs that it's fine, and slips away to check the far ridge.]" } },
+
+    { text: "Give her space and move on" }
+  ] });
 CUR_FILE = "content/events/stangus/s_cowgirl_feed.js";
 // A doting cowgirl wants to feed you up until you are a fitting member of the herd. Fighting her (and winning) is what makes the Herd Bull hostile.
 FS.event("s_cowgirl_feed", { r: "local", w: 4, at: "stangus", area: "farmlands", blurb: "A big cowgirl leans over the fence.", warn: "tf", title: "A Doting Cowgirl", h: 1,
@@ -6934,6 +7151,31 @@ FS.event("t_kitchen_staff", { r: "local", at: "tsuzumi", area: "back_kitchen", b
 CUR_FILE = "content/events/tsuzumi/t_kitsune.js";
 FS.event("t_kitsune", { r: "local", at: "tsuzumi", area: "veranda", blurb: "A snooty kitsune guest.", title: "A Snooty Kitsune", h: 1, text: `[placeholder: describe the snooty kitsune guest. Romanceable]`,
     choices: [{ text: "\"Excuse me. Might I sit with you?\"", check: { stat: "charm", dc: 90 }, pass: { text: `[placeholder: she is amused]`, fx: [{ k: "flag", f: "kitsune_amused" }, { k: "lust", n: 8 }, { k: "stat", s: "charm", n: 5 }] }, fail: { text: `[placeholder: she is not amused]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Leave her be" }] });
+CUR_FILE = "content/events/tsuzumi/t_kitsune_courier.js";
+// Tsuzumi Swamp: delayed Kitsune Courier event.
+// Appears ONLY after you have visited tsuzumi:swamp at least once, 4+ days (96h) have elapsed since that first visit,
+// and you have still not discovered Ren's House (notFlag: "rens_house_found").
+// Multi-angle interception event that reveals and unlocks tsuzumi:rens_house. Placeholder prose for the Writer.
+FS.event("t_kitsune_courier", { r: "local", at: "tsuzumi", area: "swamp", w: 3, cooldown: 12, h: 1,
+  cond: { notFlag: "rens_house_found", visitedHoursGte: { area: "tsuzumi:swamp", hours: 96 } },
+  title: "[placeholder] Kitsune Courier",
+  blurb: "[placeholder] A fox-eared runner slipping off the path.",
+  text: `[placeholder: a slim kitsune courier with a wax-sealed parcel tucked under one arm steps off the swamp boardwalk onto a narrow plank trail you never noticed before, glancing over their shoulder before disappearing into the reeds.]`,
+  choices: [
+    { text: "[placeholder] Tail them quietly through the reeds", check: { stat: "grace", dc: 50 },
+      pass: { text: "[placeholder: you keep downwind and follow their lantern-glow through three false turns until paper screens and warm incense open out of the mist - Madame Ren's House. You mark the path before stepping back. (Ren's House unlocked!)]", fx: [{ k: "flag", f: "rens_house_found" }] },
+      fail: { text: "[placeholder: your boot slips on a wet root and by the time you look up, the lantern is gone and only mist hangs over the reeds.]", fx: [{ k: "hp", n: -4 }] } },
+    { text: "[placeholder] Step out and bluff that you're expected at the house", check: { stat: "charm", dc: 52 },
+      pass: { text: "[placeholder: the courier eyes you up, shrugs with a sly smile, and waves you toward the hidden lantern-post. 'Don't keep Madame Ren waiting, then.' (Ren's House unlocked!)]", fx: [{ k: "flag", f: "rens_house_found" }, { k: "rep", f: "madame_ren", n: 1 }] },
+      fail: { text: "[placeholder: the courier laughs softly, bows far too low, and melts into the tall reeds before you can grab their sleeve.]" } },
+    { text: "[placeholder] Corner them and demand where the path leads", check: { stat: "might", dc: 55 },
+      pass: { text: "[placeholder: you block the plank bridge; the courier hisses, tosses a few coins to distract you, and spits out the turns to Ren's House before bolting. (Ren's House unlocked!)]", fx: [{ k: "flag", f: "rens_house_found" }, { k: "coin", n: 15 }, { k: "rep", f: "madame_ren", n: -1 }] },
+      fail: { text: "[placeholder: they flick a sting of fox-fire across your knuckles and vault cleanly over the reeds, gone in a heartbeat.]", fx: [{ k: "hp", n: -6 }] } },
+    { text: "[placeholder] Offer 25 coin for directions", cond: { coinGte: 25 }, ifUnmet: "hide",
+      fx: [{ k: "coin", n: -25 }, { k: "flag", f: "rens_house_found" }],
+      text: "[placeholder: the courier bites a coin, grins, and draws the lantern-turns in the mud with the toe of their sandal before hurrying on. (Ren's House unlocked!)]" },
+    { text: "Let them go" }
+  ] });
 CUR_FILE = "content/events/tsuzumi/t_lanterns.js";
 FS.event("t_lanterns", { r: "local", at: "tsuzumi", area: "path", blurb: "Paper lanterns drift by on their own.", title: "Drifting Lanterns", h: 2, text: `[placeholder: paper lanterns drift along the path with nobody holding them]`,
     choices: [{ text: "Follow them", check: { stat: "wit", dc: 70 }, pass: { text: `[placeholder: you learn something]`, fx: [{ k: "mental", n: 3 }, { k: "stat", s: "wit", n: 5 }] }, fail: { text: `[placeholder: you lose the path]`, fx: [{ k: "mental", n: -2 }] } }, { text: "Ignore them" }] });
@@ -7161,6 +7403,30 @@ FS.event("t_swamp_bounty", { r: "local", at: "tsuzumi", area: "courtyard", w: 1.
 FS.scene("tz_bounty_taken", { text: "[placeholder: you take the contract. The target keeps to the swamp behind the resort.]" });
 FS.scene("tz_bounty_hint", { text: "[placeholder: the clerk points you toward the swamp and tells you what the target was last seen doing.]" });
 FS.scene("tz_bounty_abandon", { text: "[placeholder: you hand the contract back. The clerk makes a note of it.]" });
+CUR_FILE = "content/events/tsuzumi/t_tam_sextant.js";
+// Tam's rare-item ship story (content/dialogue/otter_deckhand.js): retrieving the Runed Brass Sextant
+// from a half-sunk Crown survey barge in the Tsuzumi Swamp (different island from Tam in Port Perryn).
+// Multi-angle self-contained salvage instance. Placeholder prose for the Writer.
+FS.event("t_tam_sextant", { r: "local", at: "tsuzumi", area: "swamp", w: 4, cooldown: 4, h: 1,
+  cond: { flag: "tam_relic_quest", notFlag: "tam_relic_got" },
+  title: "[placeholder] Sunken Survey Barge",
+  blurb: "[placeholder] A half-sunk brass barge in the reeds.",
+  text: `[placeholder: off the boardwalk, the canted hull of an old Crown survey barge sits half-swallowed by black mud. Just inside the busted chart-locker glints the brass case Tam described - a runed sextant - while a lean swamp scavenger crouches on a root nearby, eyeing the same locker.]`,
+  choices: [
+    { text: "[placeholder] Wade in and pry the brass locker open by force", check: { stat: "might", dc: 55 },
+      pass: { text: "[placeholder: the rusted hasp groans and snaps. You haul the Runed Brass Sextant free before the mud can claim your boots.]", fx: [{ k: "item", id: "tam_runed_sextant" }, { k: "flag", f: "tam_relic_got" }] },
+      fail: { text: "[placeholder: the iron shears back and slices your palm before you wrench the case loose - bruised and muddy, you still come away with the Runed Brass Sextant.]", fx: [{ k: "hp", n: -10 }, { k: "item", id: "tam_runed_sextant" }, { k: "flag", f: "tam_relic_got" }] } },
+    { text: "[placeholder] Disarm the old ward-clasp and pick the lock cleanly", check: { stat: "wit", dc: 55 },
+      pass: { text: "[placeholder: you trace the salt-crusted rune and pop the latch without a spark, lifting out the Runed Brass Sextant and a small pouch of old survey silver beside it.]", fx: [{ k: "item", id: "tam_runed_sextant" }, { k: "coin", n: 15 }, { k: "flag", f: "tam_relic_got" }] },
+      fail: { text: "[placeholder: the ward spits a hot blue jolt up your wrist, forcing you to yank back before you can open it. The locker stays wedged for now.]", fx: [{ k: "hp", n: -8 }, { k: "lust", n: 8 }] } },
+    { text: "[placeholder] Deal with the swamp scavenger watching the wreck", check: { stat: "charm", dc: 50 },
+      pass: { text: "[placeholder: you talk them into splitting the salvage - they take the loose brass fittings and help you haul out the Runed Brass Sextant untouched.]", fx: [{ k: "item", id: "tam_runed_sextant" }, { k: "flag", f: "tam_relic_got" }] },
+      fail: { text: "[placeholder: they scoff and step down off the root with a knife out - looks like you'll have to fight for it or back off.]", fx: [{ k: "combat", enemy: "kitsune_rogue" }] } },
+    { text: "[placeholder] Pay the scavenger 20 coin to fish the case out for you", cond: { coinGte: 20 }, ifUnmet: "hide",
+      fx: [{ k: "coin", n: -20 }, { k: "item", id: "tam_runed_sextant" }, { k: "flag", f: "tam_relic_got" }],
+      text: "[placeholder: they pocket your coin, slip into the reeds like an eel, and toss the muddy brass case onto the boardwalk at your feet.]" },
+    { text: "Leave the wreck for now" }
+  ] });
 CUR_FILE = "content/sea_events/sea_barge.js";
 FS.event("sea_barge", { r: "local", at: "sea", route: ["stangus"], blurb: "A cattle barge passes.", title: "A Cattle Barge", h: 1, text: `[placeholder: a cattle barge passes on its way to St. Angus. A minotaur deckhand watches you across the water]`,
     choices: [{ text: "Wave", check: { stat: "charm", dc: 70 }, pass: { text: `[placeholder: he grins and waves back]`, fx: [{ k: "lust", n: 8 }] }, fail: { text: `[placeholder: he looks away]` } }, { text: "Look away" }] });
@@ -7404,7 +7670,9 @@ FS.sea({ name: "At sea", desc: `Open water; [if night]the stars are out in their
     { enemy: "fennec", w: 1, escape: { text: "Out-sail her", cond: { anyOf: [{ statGte: { wit: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } },
     { enemy: "seal_matron", w: 1, escape: { text: "Steer wide of the rock", cond: { anyOf: [{ statGte: { wit: 30 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } },
     { enemy: "moray", w: 1, escape: { text: "Keep clear of the wreck-water", cond: { anyOf: [{ statGte: { grace: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
-    { enemy: "walrus_bull", w: 1, escape: { text: "Row past his spit", cond: { anyOf: [{ statGte: { might: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 5 }] } }
+    { enemy: "walrus_bull", w: 1, escape: { text: "Row past his spit", cond: { anyOf: [{ statGte: { might: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "might", n: 5 }] } },
+    { enemy: "stormcaller_skua", w: 2, escape: { text: "Duck under the squall-line", cond: { anyOf: [{ statGte: { grace: 40 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "grace", n: 5 }] } },
+    { enemy: "siren", w: 2, escape: { text: "Plug your ears and hold course", cond: { anyOf: [{ statGte: { will: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
   ] } });
 
 FS.seaHours({ "perryn-stangus": 6, "perryn-tsuzumi": 8, "perryn-scalefall": 12, "stangus-tsuzumi": 7, "stangus-scalefall": 10, "tsuzumi-scalefall": 9, "perryn-jungle": 14, "stangus-jungle": 12, "tsuzumi-jungle": 12, "scalefall-jungle": 10,
@@ -7451,7 +7719,7 @@ function newGame(opts) {
   const seed = (opts.seed != null ? opts.seed : (Date.now() ^ (Math.random() * 4294967296))) >>> 0;
   const sex = opts.sex || "m", origin = ORIGINS[opts.origin] ? opts.origin : "human", orient = ORIENTATIONS[opts.orient] ? opts.orient : "both";
   state = { tfPressure: {}, saveVersion: SAVE_VERSION, gameVersion: GAME_VERSION, rng: seed, seed, player: null, loc: null, area: null, mode: "explore", hand: null, noAmbush: false, clock: START_HOUR,
-    combat: null, scene: null, flags: { islands_gated: true }, debt: 0, rescue: { uses: 0, lastUsed: 0 }, ambushAt: {}, found: {}, explored: {}, rumours: {}, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
+    combat: null, scene: null, flags: { islands_gated: true }, debt: 0, rescue: { uses: 0, lastUsed: 0 }, ambushAt: {}, found: {}, explored: {}, rumours: {}, seenText: {}, losses: {}, thieves: {}, thiefKey: null, npcs: {}, talk: null, visited: {}, firstVisitAt: {}, rep: {}, crew: [], income: {}, sentence: null, stocks: null, shipRecoverAt: null, npcGate: {}, areaCards: {}, fixedTaken: {}, reveal: [], banner: null, foe: null, aboard: false, voyage: null, leadFrom: null, swapCount: 0, log: [], corrLog: [], lastEnd: null, endId: null, turnCount: 0, identity: null, status: {}, dealt: {}, devRoll: null };
   state.player = (typeof characterFromOpts === "function") ? characterFromOpts(opts) : makeCreature({ form: "human", sex, origin, orient, name: opts.name == null ? "Wanderer" : String(opts.name).slice(0, 24), pro: PRONOUNS[opts.pro] ? opts.pro : null, hpFrac: 1, mental: 70, coin: 20 });
   const p = state.player;
   START_GEAR.forEach(id => { const g = addGear(p, id); if (g) equipGear(p, g.u, true); });   // the starting deck: BASE_DECK plus the equipped item cards
@@ -7817,7 +8085,7 @@ function validateSave(s) {
   Object.keys(s.thieves).forEach(k => { const t = s.thieves[k]; if (!ENEMIES[t.by] && !t.npc) t.by = "imp"; t.flags = t.flags || {}; t.rel = t.rel || { affection: 0, stage: 0, flags: {} }; fixBody(t.rec); });
   s.pregDue = Array.isArray(s.pregDue) ? s.pregDue.filter(id => SCENES[id]) : [];
   fixBody(s.player); if (s.foe && s.foe.body) fixBody(s.foe.body); if (s.combat && s.combat.body) fixBody(s.combat.body);
-  s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
+  s.tfPressure = s.tfPressure || {}; s.flags = s.flags || {}; s.firstVisitAt = s.firstVisitAt || {}; Object.keys(s.visited || {}).forEach(k => { if (s.visited[k] && s.firstVisitAt[k] == null) s.firstVisitAt[k] = s.clock || 0; }); s.losses = s.losses || {}; s.corrLog = s.corrLog || []; s.log = s.log || []; s.rng = s.rng >>> 0;
   s.clock = s.clock >= 0 ? s.clock : START_HOUR; s.hand = s.hand || null; s.rescue = s.rescue || { uses: 0, lastUsed: 0 };
   s.income = s.income || {}; s.rep = s.rep || {}; s.crew = Array.isArray(s.crew) ? s.crew.filter(id => NPCS[id]) : [];
   s.seenText = s.seenText || {}; s.npcs = s.npcs || {}; s.visited = s.visited || {}; s.areaCards = s.areaCards || {}; s.fixedTaken = s.fixedTaken || {};
@@ -8598,6 +8866,7 @@ function checkCond(k, c) {
   if (k.tod && !arr(k.tod).includes(todNow())) return false;
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
+  if (k.visitedHoursGte) { const v = (state.firstVisitAt || {})[k.visitedHoursGte.area]; if (v == null || state.clock - v < k.visitedHoursGte.hours) return false; }   // { visitedHoursGte: { area: "tsuzumi:swamp", hours: 96 } }: hours since first visiting that zone
   if (k.bounty) { const x = k.bounty, bid = x.id || bountyCur(); if (!bid || !bountyIs(bid, x.state || "active")) return false; }   // (id omitted: the current contract) { bounty: { id, state: "open" | "active" | "done" | "turnin" | "bribe" | "release" | [..] } }
   if (k.bountyOutcome && !bountyOutcomeDef(bountyCur(), k.bountyOutcome)) return false;   // { bountyOutcome: "bribe" }: the current contract allows that outcome
   if (k.waters != null && ![].concat(k.waters).includes(watersNow())) return false;   // { waters: "inner" | "outer" | "distant" | [..] }: the open water you are sailing or anchored in (voyage or a sea zone); false ashore
@@ -11878,6 +12147,7 @@ const EVENT_HAND_SIZE = 3;
 // an event tied to an NPC (event field npc) is not dealt while that NPC is away (npcWhere "away": a schedule away entry, or fx npcAway)
 const meetDone = e => !!(e.meets && (npcUnlocked(e.meets) || npcLost(e.meets)));   // a meet event (field meets: <npc>) stops once they are unlocked or lost
 const atIsle = (e, loc) => [].concat(e.at).includes(loc);   // event `at` is an island id or a list of them
+const atArea = (e, area) => !e.area || [].concat(e.area).includes(area);   // event `area` is a zone id or a list of them
 const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea"; if (e.at === "sentence") return false; if (meetDone(e)) return false;   // sentence cards are only dealt while you serve one (drawHand)
@@ -11885,7 +12155,7 @@ function eventEligible(id) {
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;
   if (e.weather && ![].concat(e.weather).includes(weatherNow())) return false;
   if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
-  else if (e.r !== "common") { if (!atIsle(e, state.loc)) return false; if (e.area && e.area !== state.area) return false; }
+  else if (e.r !== "common") { if (!atIsle(e, state.loc)) return false; if (!atArea(e, state.area)) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   if (e.cooldown && state.dealt[id] != null && state.clock - state.dealt[id] < e.cooldown) return false;   // cooldown N: not dealt again within N hours of being dealt
   return !npcGone(e) && checkCond(e.cond);
@@ -11900,7 +12170,7 @@ function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) as
   if ((e.at === "sea") !== seaLoc || (seaLoc && e.route)) return false;
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;   // once: true drops any event after it has been picked once (unique does the same for the rarity)
   if (e.weather && ![].concat(e.weather).includes(weatherAt(loc, hr))) return false;
-  if (e.r !== "common") { if (!atIsle(e, loc)) return false; if (e.area && e.area !== area) return false; }
+  if (e.r !== "common") { if (!atIsle(e, loc)) return false; if (!atArea(e, area)) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
   if (roll && e.cooldown && state.dealt[id] != null && hr - state.dealt[id] < e.cooldown) return false;
   return !npcGone(e) && checkCond(e.cond);
@@ -11930,7 +12200,7 @@ function fixedWindowDay(e) {   // the day whose window is open now (a window pas
   return wrap && h < to ? dayNow() - 1 : dayNow();
 }
 function fixedCards(loc, area) {
-  return Object.keys(EVENTS).filter(id => { const e = EVENTS[id]; if (e.r !== "fixed" || e.at !== loc || (e.area && e.area !== area) || meetDone(e)) return false;
+  return Object.keys(EVENTS).filter(id => { const e = EVENTS[id]; if (e.r !== "fixed" || e.at !== loc || !atArea(e, area) || meetDone(e)) return false;
     const d = fixedWindowDay(e); if (d == null || state.fixedTaken[id] === d) return false;
     if (e.days && e.days.indexOf(weekdayOf(d)) < 0) return false;
     if ((e.unique || e.once) && state.flags["done_" + id]) return false;
@@ -12023,6 +12293,7 @@ function waitHour() {   // the card view's corner button: let an hour pass (new 
   const h0 = curHand(); if (!(h0 && h0.kind === "events" && !state.voyage)) return false;
   state.hand = null; state.turnCount++; advance(1); logSys("*You wait an hour.*"); quietLine(); return true;
 }
+function markFirstVisit(loc, area) { if (!loc || !area) return; state.firstVisitAt = state.firstVisitAt || {}; const k = loc + ":" + area; if (state.firstVisitAt[k] == null) state.firstVisitAt[k] = state.clock; }
 function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
@@ -12033,6 +12304,7 @@ function goArea(id) {
   const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
   log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
   if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
+  markFirstVisit(state.loc, id);
   firstXp(key, A.landmark ? "landmark" : "area"); bountyProgress();
   return true;
 }
@@ -12172,6 +12444,7 @@ function quickSail(dest) {   // sail from the dock without boarding first
 }
 function moveTo(dest, aboard, area) {   // area: a zone to land in (open water), else the island's dock
   state.loc = dest; state.area = (area && ISLANDS[dest].areas[area] ? area : null) || ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
+  markFirstVisit(dest, state.area);
   log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest })); firstXp(dest, "island");
   Object.keys(state.thieves || {}).forEach(k => {
     const th = state.thieves[k];

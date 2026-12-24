@@ -21,6 +21,9 @@ FS.dialogue("otter_deckhand", {
           { text: "\"Want a berth on my boat?\"", cond: { notFlag: ["tam_crew", "tam_fund_settled"], affectionGte: TAM_CREW_AFFECTION }, ifUnmet: "hide", fx: [{ k: "recruit", npc: "otter_deckhand" }, { k: "flag", f: "tam_crew" }], next: "crew_yes" },
           { text: "\"What are you saving all that coin for?\"", cond: { notFlag: ["tam_funded", "tam_crew"] }, ifUnmet: "hide", next: "fund" },
           { text: "\"So, about that engine money...\"", cond: { flag: "tam_funded", notFlag: ["tam_fund_settled", "tam_crew"] }, ifUnmet: "hide", next: "funded" },
+          { text: "\"Any quicker way to raise that ship money?\"", cond: { notFlag: ["tam_relic_quest", "tam_relic_done", "tam_away"] }, ifUnmet: "hide", next: "relic_pitch" },
+          { text: "\"I brought that runed sextant from the Tsuzumi wreck.\"", cond: { item: "tam_runed_sextant", notFlag: "tam_relic_done" }, ifUnmet: "hide", next: "relic_return" },
+          { text: "[placeholder] \"Come up to the loft with me.\" (frotter)", cond: { npcFlag: "loft", measure: { cock: { gte: 1 } } }, ifUnmet: "hide", next: "frotter" },
           { text: "\"I'd better be going.\"", next: "bye" } ] },
       angus: { say: `"St. Angus. South-southwest, couple of days out." He snorts. "Farm island. Cows, sheep, milk, and more cows, and the barges come in twice a week stinking of hay." Then he leans in. "Mind you, I crewed on one, once, and the farmhands out there... big lads. *Very* big lads. Very friendly lads." He stares off into the middle distance and sighs.`, choices: [{ text: "Ask something else.", back: "hello" }] },
       // Tam's fund: [tamfund] of [tamgoal] coin given ([tamleft] to go). Chunks you can't afford are hidden.
@@ -46,7 +49,33 @@ FS.dialogue("otter_deckhand", {
       dare_ok: { say: `It's grog for grog, and he's quick, but you're steady, and by the seventh he's swaying and squinting at you like there's two of you. By the ninth there's a thump, and he's flat on his back with his tail in the air, giggling up at nothing. "All right! All right. You win. Somebody... somebody help me up."`, fx: [{ k: "affection", n: 8 }], choices: [{ text: "Ask something else.", back: "hello" }] },
       dare_bad: { say: `It's grog for grog, and he's quick, and by the sixth the world is tilting. By the eighth you're holding on to whatever's nearest to keep from sliding off it, and Tam is still going, cheerful as anything. "Lightweight!" He pats you on the back. "Don't worry, I'll get you home. Probably."`, fx: [{ k: "status", id: "drunk" }], choices: [{ text: "Ask something else.", back: "hello" }] },
       voice: { say: `[placeholder: he reacts to whatever the voice made you say]`, fx: [{ k: "lust", npc: true, n: 10 }], choices: [{ text: "Ask something else.", back: "hello" }] },
-      loft: { say: `[if wants]He leans in close, grog on his breath and a paw on your knee. "There's a loft over the net store. Nobody goes up there but me and the nets, and the nets don't mind what they hear." He tips his head toward the ladder, grinning. "Want to see it?"[else]"Loft over the net store, where I sleep off the grog." He tips his head toward the ladder. "Come up and help me fold nets, if you're bored." He doesn't sound like he means anything else by it.[/if]`, choices: [{ text: "Follow him up.", fx: [{ k: "npcFlag", f: "loft" }], next: "end" }, { text: "Not now.", back: "hello" }] }
+      relic_pitch: { say: `[placeholder: Tam lowers his voice and leans over the table. He heard a Crown survey barge went down in the Tsuzumi Isle Swamp carrying a Runed Brass Sextant - a harbour broker in Perryn would pay enough for it to buy his ship's engine outright, with a fat cut left over for whoever hauls it out. He scratches his whiskers and asks if you'd chase it down for him.]`,
+        choices: [
+          { text: "[placeholder] \"I'll go fish it out of the Tsuzumi Swamp for you.\"", fx: [{ k: "flag", f: "tam_relic_quest" }, { k: "unlock", f: "found_tsuzumi", island: "tsuzumi" }, { k: "affection", n: 4 }], next: "relic_accept" },
+          { text: "Ask something else.", back: "hello" }
+        ] },
+      relic_accept: { say: `[placeholder: Tam grins wide and clinks his bottle to yours. "Tsuzumi Swamp, off the old boardwalk. Don't get yourself hexed by the swamp folk - bring it back here and I'll take it straight to the broker."]`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      relic_return: { say: `[placeholder: Tam's jaw drops when you set the muddy Runed Brass Sextant on the table. He wipes the runes with his sleeve, whistles low, and tells you the broker's good for well over a hundred coin - enough to put him right over the line for his ship.]`,
+        choices: [
+          { text: "[placeholder] Split the broker's payout (take 60 coin, put 75 into his ship fund)", fx: [{ k: "item", id: "tam_runed_sextant", n: -1 }, { k: "flag", f: "tam_relic_done" }, { k: "coin", n: 60 }, { k: "tamFund", n: 75 }, { k: "affection", n: 15 }], next: "relic_split" },
+          { text: "[placeholder] Tell him to keep the whole payout for his ship", fx: [{ k: "item", id: "tam_runed_sextant", n: -1 }, { k: "flag", f: "tam_relic_done" }, { k: "tamFund", n: "rest" }, { k: "affection", n: 25 }], next: "relic_gift" }
+        ] },
+      relic_split: { say: `[placeholder: Tam laughs, slaps sixty coin into your hand, and drops the rest straight into his engine tin. "We make a damn good crew, [name]."]`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      relic_gift: { say: `[placeholder: Tam stares at you, whiskers twitching, then hauls you into a damp, salty hug. "You're completely mad - and I owe you a ship."]`, choices: [{ text: "Ask something else.", back: "hello" }] },
+      loft: { say: `[if wants]He leans in close, grog on his breath and a paw on your knee. "There's a loft over the net store. Nobody goes up there but me and the nets, and the nets don't mind what they hear." He tips his head toward the ladder, grinning. "Want to see it?"[else]"Loft over the net store, where I sleep off the grog." He tips his head toward the ladder. "Come up and help me fold nets, if you're bored." He doesn't sound like he means anything else by it.[/if]`,
+        choices: [
+          { text: "[placeholder] Follow him up and grind against him (frotter)", cond: { measure: { cock: { gte: 1 } } }, ifUnmet: "hide", fx: [{ k: "npcFlag", f: "loft" }], next: "frotter" },
+          { text: "Follow him up.", fx: [{ k: "npcFlag", f: "loft" }], next: "end" },
+          { text: "Not now.", back: "hello" }
+        ] },
+      frotter: { narr: `[placeholder: up in the warm, tar-scented net loft, Tam kicks his trousers off with a wicked grin and pulls you down onto a pile of canvas sailcloth. Sleek otter fur, rough paws, and a slick, eager cock pressed flush against yours - frotter.]`,
+        say: `[placeholder: "Come here, captain - let's see how well we rub together."]`,
+        choices: [
+          { text: "[placeholder] Keep it rough and fast, belly to belly", fx: [{ k: "lust", n: -35 }, { k: "lust", npc: true, n: 20 }, { k: "affection", n: 4 }], next: "frotter_end" },
+          { text: "[placeholder] Take it slow, slicking both cocks together in his paws", fx: [{ k: "lust", n: -35 }, { k: "lust", npc: true, n: 25 }, { k: "affection", n: 5 }], next: "frotter_end" },
+          { text: "Pull back for now.", back: "hello" }
+        ] },
+      frotter_end: { say: `[placeholder: breathless and grinning, his tail curled lazily around your calf as you both catch your breath on the nets. "Best part of being ashore, that."]`, choices: [{ text: "Head back down.", next: "end" }] }
     } },
   // shared nodes: any conversation of this NPC can go to them
   shared: {

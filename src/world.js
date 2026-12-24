@@ -16,6 +16,7 @@ const EVENT_HAND_SIZE = 3;
 // an event tied to an NPC (event field npc) is not dealt while that NPC is away (npcWhere "away": a schedule away entry, or fx npcAway)
 const meetDone = e => !!(e.meets && (npcUnlocked(e.meets) || npcLost(e.meets)));   // a meet event (field meets: <npc>) stops once they are unlocked or lost
 const atIsle = (e, loc) => [].concat(e.at).includes(loc);   // event `at` is an island id or a list of them
+const atArea = (e, area) => !e.area || [].concat(e.area).includes(area);   // event `area` is a zone id or a list of them
 const npcGone = e => !!(e.npc && npcDef(e.npc) && npcWhere(e.npc) === "away");
 function eventEligible(id) {
   const e = EVENTS[id], sea = e.at === "sea"; if (e.at === "sentence") return false; if (meetDone(e)) return false;   // sentence cards are only dealt while you serve one (drawHand)
@@ -23,7 +24,7 @@ function eventEligible(id) {
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;
   if (e.weather && ![].concat(e.weather).includes(weatherNow())) return false;
   if (sea) { if (e.route && !e.route.every(r => r === state.voyage.from || r === state.voyage.dest)) return false; }   // route: every island listed is an end of this voyage
-  else if (e.r !== "common") { if (!atIsle(e, state.loc)) return false; if (e.area && e.area !== state.area) return false; }
+  else if (e.r !== "common") { if (!atIsle(e, state.loc)) return false; if (!atArea(e, state.area)) return false; }
   if (e.time && e.time.indexOf(todNow()) < 0) return false;
   if (e.cooldown && state.dealt[id] != null && state.clock - state.dealt[id] < e.cooldown) return false;   // cooldown N: not dealt again within N hours of being dealt
   return !npcGone(e) && checkCond(e.cond);
@@ -38,7 +39,7 @@ function eventEligibleAt(id, loc, area, hr, roll) {   // a random (non-fixed) as
   if ((e.at === "sea") !== seaLoc || (seaLoc && e.route)) return false;
   if ((e.r === "unique" || e.once) && state.flags["done_" + id]) return false;   // once: true drops any event after it has been picked once (unique does the same for the rarity)
   if (e.weather && ![].concat(e.weather).includes(weatherAt(loc, hr))) return false;
-  if (e.r !== "common") { if (!atIsle(e, loc)) return false; if (e.area && e.area !== area) return false; }
+  if (e.r !== "common") { if (!atIsle(e, loc)) return false; if (!atArea(e, area)) return false; }
   if (e.time && e.time.indexOf(todOf(((hr % 24) + 24) % 24)) < 0) return false;
   if (roll && e.cooldown && state.dealt[id] != null && hr - state.dealt[id] < e.cooldown) return false;
   return !npcGone(e) && checkCond(e.cond);
@@ -68,7 +69,7 @@ function fixedWindowDay(e) {   // the day whose window is open now (a window pas
   return wrap && h < to ? dayNow() - 1 : dayNow();
 }
 function fixedCards(loc, area) {
-  return Object.keys(EVENTS).filter(id => { const e = EVENTS[id]; if (e.r !== "fixed" || e.at !== loc || (e.area && e.area !== area) || meetDone(e)) return false;
+  return Object.keys(EVENTS).filter(id => { const e = EVENTS[id]; if (e.r !== "fixed" || e.at !== loc || !atArea(e, area) || meetDone(e)) return false;
     const d = fixedWindowDay(e); if (d == null || state.fixedTaken[id] === d) return false;
     if (e.days && e.days.indexOf(weekdayOf(d)) < 0) return false;
     if ((e.unique || e.once) && state.flags["done_" + id]) return false;
@@ -161,6 +162,7 @@ function waitHour() {   // the card view's corner button: let an hour pass (new 
   const h0 = curHand(); if (!(h0 && h0.kind === "events" && !state.voyage)) return false;
   state.hand = null; state.turnCount++; advance(1); logSys("*You wait an hour.*"); quietLine(); return true;
 }
+function markFirstVisit(loc, area) { if (!loc || !area) return; state.firstVisitAt = state.firstVisitAt || {}; const k = loc + ":" + area; if (state.firstVisitAt[k] == null) state.firstVisitAt[k] = state.clock; }
 function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
@@ -171,6 +173,7 @@ function goArea(id) {
   const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
   log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
   if (I.subAreas) { state.visited = state.visited || {}; state.visited[key] = true; }
+  markFirstVisit(state.loc, id);
   firstXp(key, A.landmark ? "landmark" : "area"); bountyProgress();
   return true;
 }
@@ -310,6 +313,7 @@ function quickSail(dest) {   // sail from the dock without boarding first
 }
 function moveTo(dest, aboard, area) {   // area: a zone to land in (open water), else the island's dock
   state.loc = dest; state.area = (area && ISLANDS[dest].areas[area] ? area : null) || ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
+  markFirstVisit(dest, state.area);
   log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest })); firstXp(dest, "island");
   Object.keys(state.thieves || {}).forEach(k => {
     const th = state.thieves[k];

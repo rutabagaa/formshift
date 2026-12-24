@@ -9,7 +9,8 @@ FS.zone("sea", "inner_waters", { name: "Inner Waters", kind: "sea", dock: true, 
     encounters: { chance: 0.3, list: [
       { enemy: "otter", w: 2, escape: SEA_ESC("Bluff them off", "charm", 36) },
       { enemy: "goblin_m", w: 2, escape: SEA_ESC("Outrun them", "grace", 36) },
-      { enemy: "fennec", w: 1, escape: SEA_ESC("Out-sail her", "wit", 36) } ] } });
+      { enemy: "fennec", w: 1, escape: SEA_ESC("Out-sail her", "wit", 36) },
+      { enemy: "siren", w: 2, escape: SEA_ESC("Plug your ears and hold course", "will", 36) } ] } });
 FS.zone("sea", "outer_reaches", { name: "Outer Reaches", kind: "sea", danger: "dangerous", links: { distant_tides: 4 },
     lock: { cond: { flag: "core_upgrade_1" }, why: `Your boat's mana core is too small for the Outer Reaches; a larger core would get you out past the last of the harbour lights.` },   // the boat upgrade (placeholder flag); leads toward the desert and jungle islands
     desc: `Past the last of the little islands, the swell gets longer and slower. The wind comes from two directions: hot and dry, smelling of warm stone, from the desert side, and damp and heavy with flowers from the jungle side. [if night]The stars are thick overhead, and the glow of your mana core is the only light for miles.[else]There aren't many gulls out here, and the few that come are big and white.[/if] The engine hums lower against the open water.`,
@@ -19,11 +20,13 @@ FS.zone("sea", "outer_reaches", { name: "Outer Reaches", kind: "sea", danger: "d
       { enemy: "walrus_bull", w: 2, escape: SEA_ESC("Row past his spit", "might", 36) },
       { enemy: "seal_matron", w: 1, escape: SEA_ESC("Steer wide of the rock", "wit", 30) },
       { enemy: "moray", w: 1, escape: SEA_ESC("Keep clear of the wreck-water", "grace", 36) },
-      { enemy: "pig_pirate", w: 1 } ] } });
+      { enemy: "pig_pirate", w: 1 },
+      { enemy: "stormcaller_skua", w: 2, escape: SEA_ESC("Duck under the squall-line", "grace", 40) },
+      { enemy: "siren", w: 2, escape: SEA_ESC("Plug your ears and hold course", "will", 36) } ] } });
 FS.zone("sea", "distant_tides", { name: "Distant Tides", kind: "sea", danger: "dangerous", 
     lock: { cond: { flag: "core_upgrade_2" }, why: `Your boat's mana core can't carry you into the Distant Tides; they need a much bigger core than the Outer Reaches do.` },
     desc: `Out here the sea doesn't look like the sea you've been crossing. The light falls in broad bands, gold in one and pale blue in the next, and sometimes a second, fainter sky hangs just above the first, with a second pale sun in it. Some patches of water are so still that you can see the clouds reflected in them, and long currents wind under the surface in spirals of green and gold. [if night]The stars come in clusters you don't recognise, and the wake glows a steady green.[else]It's quiet out here, with no gulls and no other boats, only the hum of the engine.[/if]`,
     brief: `The Distant Tides lie wide and still, with the light falling in bands and a faint second sky hanging overhead.`,
     services: [{ text: "Sleep aboard", scene: "svc_ship", h: 8 }],
     encounters: { chance: 0.5, list: [
-      { enemy: "pig_pirate", w: 2 }, { enemy: "orc", w: 1 }, { enemy: "minotaur", w: 1 } ] } });
+      { enemy: "pig_pirate", w: 2 }, { enemy: "orc", w: 1 }, { enemy: "minotaur", w: 1 }, { enemy: "stormcaller_skua", w: 1 } ] } });
