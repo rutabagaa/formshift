@@ -5166,15 +5166,31 @@ FS.scene("win_kitsune_rogue", { npc: "kitsune_rogue", text: `[placeholder: win s
         text: `[placeholder: win scene, Kitsune Rogue, while her bounty is open. She drops the stolen purse and the house token she was carrying - proof enough to collect in the Courtyard - and eyes you warily from the reeds.]` }
     ],
     choices: [
-      { text: "[placeholder] Pin her in the reeds and take your pleasure instead", fx: [{ k: "nights", id: "kitsune_sex", add: 1 }], next: "kitsune_rogue_win_sex" },
+      { text: "[placeholder] Pin her down and top her in the reeds", cond: { hasCock: true, notBlocked: "cock" }, ifUnmet: "hide", fx: [{ k: "nights", id: "kitsune_sex", add: 1 }], next: "kitsune_rogue_win_top" },
+      { text: "[placeholder] Pull her on top and let her have her way with you", fx: [{ k: "nights", id: "kitsune_sex", add: 1 }], next: "kitsune_rogue_win_bottom" },
+      { text: "[placeholder] Make her drop to her knees and eat you out", cond: { hasPussy: true, notBlocked: "pussy" }, ifUnmet: "hide", fx: [{ k: "nights", id: "kitsune_sex", add: 1 }], next: "kitsune_rogue_win_oral" },
       { text: "Take the purse", fx: [{ k: "coin", n: 16 }] },
       { text: "Leave" }
     ] });
-FS.scene("kitsune_rogue_win_sex", { npc: "kitsune_rogue", text: `[placeholder: sexual post-combat win scene with the Kitsune Rogue. She laughs breathless under you, tails curling around your waist, before slipping into the mist.]`,
+FS.scene("kitsune_rogue_win_top", { npc: "kitsune_rogue", text: `[placeholder: post-combat win scene (player topping) with the Kitsune Rogue. You pin her in the reeds and take her from behind while her tails lash and curl around your hips, leaving her breathless and grinning before she slips into the mist.]`,
     fx: [{ k: "lust", n: -25 }],
     variants: [
       { cond: { nights: { id: "kitsune_sex", gte: 3 }, notFlag: "rens_house_found" }, fx: [{ k: "flag", f: "rens_house_found" }],
-        text: `[placeholder: sexual post-combat win scene (3rd+ time). Afterwards she grins, tucks a lacquered fox-tag into your palm, and murmurs the turns past the red lanterns to Madame Ren's House in the swamp - "Tell them you're a friend of the tails." (Ren's House unlocked!)]` }
+        text: `[placeholder: post-combat win scene (player topping, 3rd+ time). Afterwards she grins up from the reeds, tucks a lacquered fox-tag into your palm, and murmurs the turns past the red lanterns to Madame Ren's House in the swamp - "Tell them you're a friend of the tails." (Ren's House unlocked!)]` }
+    ],
+    choices: [{ text: "Take her purse and move on", fx: [{ k: "coin", n: 16 }] }, { text: "Leave" }] });
+FS.scene("kitsune_rogue_win_bottom", { npc: "kitsune_rogue", text: `[placeholder: post-combat win scene (player bottoming) with the Kitsune Rogue. Even beaten, she takes the offer with a wicked grin, straddling you in the reeds and working you until you finish, tails brushing over your skin before she slips away.]`,
+    fx: [{ k: "lust", n: -25 }],
+    variants: [
+      { cond: { nights: { id: "kitsune_sex", gte: 3 }, notFlag: "rens_house_found" }, fx: [{ k: "flag", f: "rens_house_found" }],
+        text: `[placeholder: post-combat win scene (player bottoming, 3rd+ time). Purring over you afterwards, she tucks a lacquered fox-tag into your palm and murmurs the turns past the red lanterns to Madame Ren's House in the swamp - "Tell them you're a friend of the tails." (Ren's House unlocked!)]` }
+    ],
+    choices: [{ text: "Take her purse and move on", fx: [{ k: "coin", n: 16 }] }, { text: "Leave" }] });
+FS.scene("kitsune_rogue_win_oral", { npc: "kitsune_rogue", text: `[placeholder: post-combat win scene (fem player receiving oral) with the Kitsune Rogue. She drops between your thighs with a teasing flick of her tails, licking and teasing your pussy until you cum against her mouth before darting off into the mist.]`,
+    fx: [{ k: "lust", n: -25 }],
+    variants: [
+      { cond: { nights: { id: "kitsune_sex", gte: 3 }, notFlag: "rens_house_found" }, fx: [{ k: "flag", f: "rens_house_found" }],
+        text: `[placeholder: post-combat win scene (fem player receiving oral, 3rd+ time). Licking her lips with a sly grin, she tucks a lacquered fox-tag into your palm and murmurs the turns past the red lanterns to Madame Ren's House in the swamp - "Tell them you're a friend of the tails." (Ren's House unlocked!)]` }
     ],
     choices: [{ text: "Take her purse and move on", fx: [{ k: "coin", n: 16 }] }, { text: "Leave" }] });
 FS.scene("lose_kitsune_rogue", { npc: "kitsune_rogue", text: `[placeholder: loss scene, Kitsune Rogue. She pins you in the swamp mud with a teasing grin, tails brushing over you as she reaches for your belt.]`,
