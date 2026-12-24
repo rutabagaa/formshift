@@ -23,12 +23,12 @@ FS.zone("tsuzumi", "gilded_halls", { name: "Gilded Halls", kind: "town", danger:
     ] });
 FS.zone("tsuzumi", "executive_suites", { name: "Executive Suites", kind: "town", danger: "safe", desc: `[placeholder: describe the executive suites]`,
     lock: { cond: { anyOf: [{ repGte: { nuki: NUKI_SUITES_REP } }, { flag: "nuki_task_2" }] }, why: `[placeholder: a door with no handle, and a very polite guard]` } });   // TODO: maybe a Madame Ren rep gate instead, once she has content. Now Nuki's House rep >= NUKI_SUITES_REP
-FS.zone("tsuzumi", "swamp", { name: "Swamp", kind: "wild", aliases: ["path"], desc: `[placeholder: describe the swamp behind the resort]`,
+FS.zone("tsuzumi", "swamp", { name: "Swamp", kind: "wild", aliases: ["path"], delve: { max: 3, labels: ["Edge", "Boardwalks", "Deep Bog", "Heart"], retreat: true, deeperText: "You find yourself having wandered deeper into the swamp.", shallowerText: "You pick your way back toward the edge of the swamp." }, desc: `[placeholder: describe the swamp behind the resort]`,
     danger: "dangerous", encounters: { chance: 0.2, list: [   // rare, but strong foes (the old Lantern Path list)
       { enemy: "orc", w: 3, escape: { text: "Show you are a guest", cond: { anyOf: [{ statGte: { charm: 36 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "charm", n: 5 }] } },
       { enemy: "oni_shaman", w: 2 },
       { enemy: "kitsune_rogue", w: 2 },
       { enemy: "fennec", w: 1, escape: { text: "Out-think her", cond: { statGte: { wit: 36 } }, h: 1, fx: [{ k: "stat", s: "wit", n: 5 }] } }
     ] } });
-FS.zone("tsuzumi", "rens_house", { name: "Ren's House", kind: "town", danger: "safe", desc: `[placeholder: describe Madame Ren's kitsune house in the swamp: paper screens, lanterns, incense, cushions]`, links: { swamp: true },
+FS.zone("tsuzumi", "rens_house", { name: "Ren's House", kind: "town", danger: "safe", inDelve: "swamp", desc: `[placeholder: describe Madame Ren's kitsune house in the swamp: paper screens, lanterns, incense, cushions]`, links: { swamp: true },
     lock: { cond: { flag: "rens_house_found" }, hidden: true, why: `[placeholder: you have not found the lantern-lit path to Ren's House yet.]` } });   // Unlocked via kitsune post-combat sex (3x, kitsune_rogue) or delayed swamp courier (t_kitsune_courier, 4+ days after first swamp visit). TODO (late game): Nuki telling you about Ren's House.

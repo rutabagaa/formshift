@@ -327,6 +327,9 @@ function checkCond(k, c) {
   if (k.notTod && arr(k.notTod).includes(todNow())) return false;
   if (k.dayGte != null && dayNow() < k.dayGte) return false;
   if (k.visitedHoursGte) { const v = (state.firstVisitAt || {})[k.visitedHoursGte.area]; if (v == null || state.clock - v < k.visitedHoursGte.hours) return false; }   // { visitedHoursGte: { area: "tsuzumi:swamp", hours: 96 } }: hours since first visiting that zone
+  if (k.depthGte != null && (state.depth || 0) < k.depthGte) return false;   // delve depth of the zone you are in (0 = entrance); see delve in src/world.js
+  if (k.depthLt != null && (state.depth || 0) >= k.depthLt) return false;
+  if (k.depth) { const d = state.depth || 0, x = k.depth; if (typeof x === "number" ? d !== x : ((x.gte != null && d < x.gte) || (x.lte != null && d > x.lte) || (x.lt != null && d >= x.lt) || (x.eq != null && d !== x.eq))) return false; }   // { depth: N } exact, or { depth: { gte, lte, lt, eq } }
   if (k.bounty) { const x = k.bounty, bid = x.id || bountyCur(); if (!bid || !bountyIs(bid, x.state || "active")) return false; }   // (id omitted: the current contract) { bounty: { id, state: "open" | "active" | "done" | "turnin" | "bribe" | "release" | [..] } }
   if (k.bountyOutcome && !bountyOutcomeDef(bountyCur(), k.bountyOutcome)) return false;   // { bountyOutcome: "bribe" }: the current contract allows that outcome
   if (k.waters != null && ![].concat(k.waters).includes(watersNow())) return false;   // { waters: "inner" | "outer" | "distant" | [..] }: the open water you are sailing or anchored in (voyage or a sea zone); false ashore

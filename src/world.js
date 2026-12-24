@@ -87,9 +87,9 @@ function drawHand() {
   if (state.sentence) {   // serving a sentence: the hand comes from that sentence's cards (events with at: "sentence", sentence: <kind>), never an ambush
     const pool = Object.keys(EVENTS).filter(id => EVENTS[id].at === "sentence" && EVENTS[id].sentence === state.sentence.kind && checkCond(EVENTS[id].cond)), cards = [];
     while (cards.length < EVENT_HAND_SIZE && pool.length) cards.push(pool.splice(randInt(pool.length), 1)[0]);
-    return (state.hand = { kind: "events", cards });
+    return dh({ kind: "events", cards });
   }
-  { const pc = patrolChance(); if (pc && rand() < pc) return (state.hand = { kind: "ambush", enemy: "crown_patrol", body: makeAmbushBody("crown_patrol"), escape: PATROL_ESCAPE }); }
+  { const pc = patrolChance(); if (pc && rand() < pc) return dh({ kind: "ambush", enemy: "crown_patrol", body: makeAmbushBody("crown_patrol"), escape: PATROL_ESCAPE }); }
   let area;
   if (state.voyage) area = SEA;
   else { const I = ISLANDS[state.loc]; if (!I.areas[state.area]) state.area = I.dock || Object.keys(I.areas)[0]; area = I.areas[state.area]; }
@@ -101,11 +101,11 @@ function drawHand() {
     const list = A.list.filter(x => ambushOk(x) && (!evenOnly || x.evenSafe));
     if (list.length) {
       const pick = weightedPick(list); if (pick.cooldown) (state.ambushAt = state.ambushAt || {})[pick.enemy] = state.clock;
-      return (state.hand = { kind: "ambush", enemy: pick.enemy, body: makeAmbushBody(pick.enemy), escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });
+      return dh({ kind: "ambush", enemy: pick.enemy, body: makeAmbushBody(pick.enemy), escape: pick.escape && checkCond(pick.escape.cond) ? pick.escape : null });
     }
   }
   state.noAmbush = false;
-  if (!state.voyage) return (state.hand = { kind: "events", live: true });   // ashore: the cards themselves live in state.areaCards (liveHand)
+  if (!state.voyage) return dh({ kind: "events", live: true });   // ashore: the cards themselves live in state.areaCards (liveHand)
   const pool = Object.keys(EVENTS).filter(eventEligible).map(id => ({ id, w: eventW(id) })), cards = [];
   while (cards.length < EVENT_HAND_SIZE && pool.length) { const x = weightedPick(pool); cards.push(x.id); pool.splice(pool.indexOf(x), 1); }
   if (cards.length < EVENT_HAND_SIZE) {   // thin deck: repeatable cards may appear twice in one hand (uniques never do)
@@ -113,7 +113,9 @@ function drawHand() {
     while (cards.length < EVENT_HAND_SIZE && rep.length) cards.push(rep[randInt(rep.length)]);
   }
   cards.forEach(id => { if (EVENTS[id].cooldown) state.dealt[id] = state.clock; });
-  return (state.hand = { kind: "events", cards });
+  return dh({ kind: "events", cards });
+}
+function dh(h) { if (!(state.delveBack && h && h.kind === "ambush")) state.delveBack = false; return (state.hand = h);
 }
 // What you see: while sailing, a sea hand (or, once the event is over, you arrive); aboard at a dock, the ship screen; otherwise the island hand.
 function curHand() {
@@ -138,6 +140,7 @@ function pickEvent(i) {
   state.hand = null; state.turnCount++; advance(EVENTS[id].h || 1);
   if (state.voyage) state.voyage.stage = 1;
   if (EVENTS[id].r === "unique" || EVENTS[id].unique || EVENTS[id].once) state.flags["done_" + id] = true;
+  delveMark(id);   // delve zones: the event counts as a step once it is fully over
   state.flags["seen_" + id] = true;   // every picked event leaves seen_<id> (cond flag, or boost / cond on what you have seen)
   const ac = accostOf(); if (ac && EVENTS[id].r === "common" && SCENES[ac.scene] && rand() < ac.chance) { runScene(ac.scene); return true; }   // accost hook: a generic explore card here may turn into this scene
   runScene("ev_" + id); return true;
@@ -145,13 +148,13 @@ function pickEvent(i) {
 const accostOf = () => { const A = state.loc && ISLANDS[state.loc].areas[state.area], x = A && A.accost; return x && (!x.cond || checkCond(x.cond)) ? x : null; };   // area.accost: { chance, scene, cond? }
 function fightAmbush() {
   const h = curHand(); if (!h || h.kind !== "ambush") return false;
-  state.hand = null; state.noAmbush = true; state.turnCount++; advance(1); if (state.voyage) state.voyage.stage = 1; startCombat(h.enemy, { body: h.body }); return true;
+  state.hand = null; state.noAmbush = true; state.turnCount++; advance(1); if (state.voyage) state.voyage.stage = 1; if (!state.delveBack) delveMark(null); startCombat(h.enemy, { body: h.body }); return true;
 }
 function escapeAmbush() {
   const h = curHand(); if (!h || h.kind !== "ambush" || !h.escape) return false;
   const esc = h.escape; state.hand = null; state.noAmbush = true; state.turnCount++; advance(esc.h || 1); if (state.voyage) state.voyage.stage = 1;
   if (esc.check && !rollCheck(esc.check.stat, esc.check.dc).pass) { log("*" + prose(esc.fail || "[placeholder: they were quicker than you.]") + "*"); startCombat(h.enemy, { body: h.body }); return true; }   // failed: the fight starts
-  runScene("escape"); applyFx(esc.fx || [], "choice"); return true;
+  if (!state.delveBack) delveMark(null); runScene("escape"); applyFx(esc.fx || [], "choice"); return true;
 }
 function rest() {   // wait: costs hours and heals a little; the hours roll new cards like any others (not at sea, not aboard)
   if (!ashore()) return false;
@@ -162,13 +165,61 @@ function waitHour() {   // the card view's corner button: let an hour pass (new 
   const h0 = curHand(); if (!(h0 && h0.kind === "events" && !state.voyage)) return false;
   state.hand = null; state.turnCount++; advance(1); logSys("*You wait an hour.*"); quietLine(); return true;
 }
+// ---------------------------------------------------------------- delve: zone depth (zone field delve: { max, labels, retreat, lockExit, noAdvance, deeperText, shallowerText, retreatText })
+// state.depth: 0 = entrance .. delve.max = deepest. state.delveStep: an explore step (event card or ambush) still under way: { loc, area, ev, moved }.
+// A step is settled by delveSettle() (called by render before drawing) once you are back in free explore: if you are still in the same delve zone, depth rises by 1.
+const curArea = () => (state && state.loc && ISLANDS[state.loc] && ISLANDS[state.loc].areas[state.area]) || null;
+const delveHere = () => { const A = curArea(); return A && A.delve && !state.voyage && !state.aboard ? A.delve : null; };
+const delveLabel = (D, d) => (D.labels && D.labels[d]) || (d === 0 ? "Entrance" : "Depth " + d);
+function delveText() {   // the depth tag for the location headers, e.g. "Deep Bog (2/3)"; "" outside a delve
+  const D = delveHere(); if (!D) return ""; const d = Math.min(state.depth || 0, D.max); return delveLabel(D, d) + " (" + d + "/" + D.max + ")";
+}
+const delveInterior = (loc, id) => { const A = ISLANDS[loc] && ISLANDS[loc].areas[id]; return A && A.inDelve ? [].concat(A.inDelve) : null; };   // inDelve: "<delve zone>" | [..]: a place inside that delve (Ren's House in the swamp)
+function delveMove(loc, from, toLoc, to) {   // walking between zones: depth survives only between a delve and its interiors
+  const fi = delveInterior(loc, from) || [], ti = delveInterior(loc, to) || [];
+  const keep = loc === toLoc && (ti.includes(from) || fi.includes(to) || fi.some(z => ti.includes(z)));
+  if (!keep) state.depth = 0; state.delveStep = null; state.delveBack = false;
+}
+function delveMark(ev) {   // an event card (ev id) or an ambush fight / escape (null) begins
+  const D = delveHere(); state.delveBack = false; if (!D) { state.delveStep = null; return; }
+  if (ev && [].concat(D.noAdvance || []).includes(ev)) return;   // noAdvance: [event ids] that are not a step (a card you can sit on, a shop)
+  state.delveStep = { loc: state.loc, area: state.area, ev: ev || null };
+}
+function delveSettle() {
+  if (!state) return;
+  const A0 = curArea();   // depth only means something inside a delve or one of its interiors
+  if (state.depth && !(A0 && (A0.delve || A0.inDelve))) state.depth = 0;
+  const S = state.delveStep; if (!S) return;
+  if (state.mode === "end") { state.delveStep = null; return; }
+  if (state.mode !== "explore" || state.scene || state.combat || state.talk || state.sentence) return;   // still in the event, the fight or its aftermath
+  state.delveStep = null;
+  const D = delveHere(); if (!D || state.loc !== S.loc || state.area !== S.area) return;   // carried off, or moved on: nothing to log
+  if (S.moved) return;   // the event moved depth itself
+  if ((state.depth || 0) >= D.max) return;
+  state.depth = (state.depth || 0) + 1;
+  log("*" + prose(D.deeperText || ("You find yourself having wandered deeper into the " + curArea().name.toLowerCase() + ".")) + "*");
+}
+const delveHeld = () => { const D = delveHere(); return !!D && (state.depth || 0) > 0 && !!(D.retreat || D.lockExit); };
+function delveHeldOptions() {   // deep in: the interiors of this delve stay reachable; with retreat, one step back
+  const D = delveHere(), I = ISLANDS[state.loc], out = [];
+  if (D.retreat) out.push({ back: true, name: delveLabel(D, state.depth - 1), text: D.retreatText || (state.depth - 1 === 0 ? "Head back toward the entrance" : "Head back toward the " + delveLabel(D, state.depth - 1).toLowerCase()), h: 1 });
+  Object.keys(I.areas).forEach(a => { const inside = delveInterior(state.loc, a); if (inside && inside.includes(state.area) && isFound(state.loc, a) && !(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a))) out.push({ id: a, name: I.areas[a].name, h: moveHours(null), why: areaLock(a), danger: dangerText(I.areas[a]) }); });
+  return out;
+}
+function delveBack() {   // one step toward the entrance: 1h, then the zone rolls its ambush as usual (that ambush does not push you deeper again)
+  if (!ashore() || !delveHeld()) return false; const D = delveHere(); if (!D.retreat) return false;
+  state.hand = null; state.turnCount++; advance(1); state.noAmbush = false;
+  state.depth = Math.max(0, (state.depth || 0) - 1);
+  log("*" + prose(D.shallowerText || (state.depth === 0 ? "You work your way back to the entrance." : "You work your way back toward the " + delveLabel(D, state.depth).toLowerCase() + ".")) + "*");
+  state.delveBack = true; return true;
+}
 function markFirstVisit(loc, area) { if (!loc || !area) return; state.firstVisitAt = state.firstVisitAt || {}; const k = loc + ":" + area; if (state.firstVisitAt[k] == null) state.firstVisitAt[k] = state.clock; }
 function goArea(id) {
   if (!ashore()) return false;
   const I = ISLANDS[state.loc]; if (!I.areas[id] || id === state.area) return false;
   const opt = areaOptions().find(o => o.id === id); if (!opt || opt.why) return false;
   const fee = opt.air ? airFee(id) : 0; if (fee) { state.player.coin -= fee; log(`*You pay the pilot ${fee} coin.*`); }
-  state.area = id; state.hand = null; state.turnCount++; if (opt.h) advance(opt.h);
+  delveMove(state.loc, state.area, state.loc, id); state.area = id; state.hand = null; state.turnCount++; if (opt.h) advance(opt.h);
   if (opt.trek) { applyFx([{ k: "hp", n: -TREK.hp }], "auto"); logSys("*" + prose(TREK.text) + "*"); }   // trek hook (placeholder): a drain; later fewer choices
   const A = I.areas[id], key = state.loc + ":" + id, first = !(state.visited || {})[key];
   log(prose(first || !A.brief ? A.desc : A.brief, { id: "area:" + state.loc + ":" + id }));   // sub-areas: desc on the first visit (and Look around), brief after
@@ -180,6 +231,7 @@ function goArea(id) {
 // Walking: an island with sub-areas follows each area's links (hours per link, locks with a reason); an old-style island reaches every area in 1 hour.
 function areaOptions() {
   const I = ISLANDS[state.loc]; if (state.sentence) return [];
+  if (delveHeld()) return delveHeldOptions();   // deep in a delve with retreat: only the way back (and interior links) until you reach depth 0
   if (!I.subAreas) return Object.keys(I.areas).filter(a => a !== state.area && isFound(state.loc, a)).map(a => ({ id: a, name: I.areas[a].name, h: moveHours(null), danger: dangerText(I.areas[a]) }));
   const cur = I.areas[state.area], L = cur.links || {}, M = cur.linkMeta || {}, hid = a => !!(I.areas[a].lock && I.areas[a].lock.hidden && areaLock(a));
   const own = Object.keys(L).filter(a => I.areas[a] && isFound(state.loc, a) && !hid(a)).map(a => { const trek = !!M[a];
@@ -312,6 +364,7 @@ function quickSail(dest) {   // sail from the dock without boarding first
   state.aboard = true; if (sail(dest)) return true; state.aboard = false; return false;
 }
 function moveTo(dest, aboard, area) {   // area: a zone to land in (open water), else the island's dock
+  state.depth = 0; state.delveStep = null;   // a new island (or arrival) starts at the entrance
   state.loc = dest; state.area = (area && ISLANDS[dest].areas[area] ? area : null) || ISLANDS[dest].dock || Object.keys(ISLANDS[dest].areas)[0]; state.aboard = !!aboard; state.hand = null; state.turnCount++; state.noAmbush = false;
   markFirstVisit(dest, state.area);
   log(prose(ISLANDS[dest].arrive, { id: "arrive:" + dest })); firstXp(dest, "island");

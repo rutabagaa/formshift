@@ -228,6 +228,14 @@ Conditions, in flags (placeholders until a quest sets them): `hollis_angered` (S
 
 `FS.finish()` (appended by the build, after all content) resolves aliases / absorbs, remaps old area ids in links, events and NPC schedules, and builds the two-way links. The old inline `areas:` of an island and `FS.areas` (Perryn) still work. Saves: migration v42 maps old `island:area` keys through `AREA_ALIAS`. Per-island "what the player influences" notes: `docs/WORLD.md`.
 
+**Delve / zone depth.** A zone with `delve: { max, labels?, retreat?, lockExit?, noAdvance?, deeperText?, shallowerText?, retreatText? }` has a depth track, `state.depth` (0 = entrance .. `max` = deepest; old saves start at 0).
+- `max`: deepest level. `labels`: `max + 1` names for depths 0..max (fallback "Entrance" / "Depth N"). `retreat: true`: while depth > 0 the zone's exits are replaced by "Head back toward the <previous label>" (1h, depth -1, then the zone rolls its ambush as usual; that ambush does not push you deeper again). `lockExit: true`: same exit block without a way back, so only an fx can bring depth to 0 (story dungeons). `noAdvance: [event ids]`: cards that are not a step. `deeperText` / `shallowerText` / `retreatText`: custom lines and button text.
+- Advancing: each event card you pick, and each ambush you fight or try to escape, is one step. When it is fully over (after its scenes and any fight and post-combat scene) and you are still in that zone and not at a bad end, depth rises by 1 (up to max) and the log adds `deeperText` (default "You find yourself having wandered deeper into the <zone>."). An event that starts a fight counts once. At max nothing is logged.
+- Moving to another zone or island resets depth to 0. Exception: a zone with `inDelve: "<delve zone>"` (or a list) is inside that delve: it stays reachable at any depth, and walking between it and the delve keeps your depth (Ren's House in the swamp).
+- Conds: `depthGte: N`, `depthLt: N`, `depth: N` (exact), `depth: { gte, lte, lt, eq }`. Fx: `{ k: "depth", n: <delta> }` or `{ k: "depth", set: <N> }` (clamped 0..max); an event that changes depth itself is not also advanced by its own step.
+- UI: in a delve zone the location header shows the depth, e.g. "Cave · Deep (2/3)".
+- Now on: Perryn Cave, Desert Pyramid, Scalefall Labyrinth, Tsuzumi Swamp (all max 3, retreat). Encounters are not depth-gated unless content adds a depth cond.
+
 ## (c) Dialogue: `content/dialogue/<npc>.js`
 
 ```js

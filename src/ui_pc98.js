@@ -23,7 +23,7 @@ function renderTop() {
   if (state.voyage) h = `${F(US.atSea)}${sep}${F(ISLANDS[state.voyage.from].short)} \u2192 ${F(ISLANDS[state.voyage.dest].short)}`;
   else if (!state.loc) h = F(US.atSea);
   else if (state.aboard) h = `${F(ISLANDS[state.loc].name)}${sep}${F(US.yourShip)}`;
-  else { const I = ISLANDS[state.loc], A = I.areas[state.area], dg = dangerText(A); h = `${F(I.name)}${sep}${F(A.name)}${dg ? ` <span class="danger">${esc(dg)}</span>` : ""}`; }
+  else { const I = ISLANDS[state.loc], A = I.areas[state.area], dg = dangerText(A); const dv = delveText(); h = `${F(I.name)}${sep}${F(A.name)}${dv ? ` &middot; <span class="depth">${esc(dv)}</span>` : ""}${dg ? ` <span class="danger">${esc(dg)}</span>` : ""}`; }
   $("topLoc").innerHTML = h; $("clockBox").textContent = timeText();
 }
 // Collapsible sections: a gold title bar that folds its body; the closed keys are kept in settings.collapsed.
@@ -58,7 +58,7 @@ function renderSide() {
   else if (state.aboard) places = `<div class="here">${US.yourShip}</div>` + seaOptions().map(t => b(esc(t.name), off || t.why, "t" + t.dest, ` <span class="h">${t.h}h</span>`)).join("") +
     b(esc(US.goAshore(ISLANDS[state.loc].areas[ISLANDS[state.loc].dock].name)), off, "disembark");
   else { const A = ISLANDS[state.loc].areas[state.area], ar = areaOptions();
-    const dgHere = dangerText(A); places = `<div class="here">${esc(A.name)}${dgHere ? ` <span class="danger">${esc(dgHere)}</span>` : ""}</div>` + (ar.length ? ar.map(a => b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("") : `<div class="small">${US.noPlaces}</div>`); }
+    const dgHere = dangerText(A); const dvHere = delveText(); places = `<div class="here">${esc(A.name)}${dvHere ? ` <span class="depth">${esc(dvHere)}</span>` : ""}${dgHere ? ` <span class="danger">${esc(dgHere)}</span>` : ""}</div>` + (ar.length ? ar.map(a => a.back ? b(esc(a.text), off, "delveback", ` <span class="h">${a.h}h</span>`) : b(esc(a.name) + (a.danger ? ` <span class="danger">${esc(a.danger)}</span>` : ""), off || a.why, "g" + a.id, a.h ? ` <span class="h">${a.h}h</span>` : "")).join("") : `<div class="small">${US.noPlaces}</div>`); }
   let people = "";
   if (pcAshore()) { const ids = npcsHere();
     const away = npcAround().filter(n => !n.here).map(n => `<div class="small">${esc(US.elsewhere(n.name, n.areaName))}</div>`).join("");   // the ones you know who are elsewhere on the island now

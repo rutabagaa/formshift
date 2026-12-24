@@ -16,6 +16,6 @@ FS.zone("scalefall", "ash_barrens", { name: "Ash Barrens", kind: "wild", danger:
     ] } });
 FS.zone("scalefall", "jagged_peaks", { name: "Jagged Peaks", kind: "wild", danger: "dangerous", aliases: ["roost"], desc: `[placeholder: describe the jagged peaks and the roost among them]`, links: { labyrinth: true },
     encounters: { list: [{ enemy: "orc", w: 1 }] } });   // placeholder foes; the old Roost (the dragon's roost) is here
-FS.zone("scalefall", "labyrinth", { name: "Labyrinth", kind: "dungeon", danger: "dangerous", desc: `[placeholder: describe the labyrinth, a dungeon under the peaks]`,
+FS.zone("scalefall", "labyrinth", { name: "Labyrinth", kind: "dungeon", danger: "dangerous", delve: { max: 3, labels: ["Entrance", "Passages", "Deep", "Heart"], retreat: true }, desc: `[placeholder: describe the labyrinth, a dungeon under the peaks]`,
     lock: { cond: { flag: "found_labyrinth" }, hidden: true, why: `[placeholder: you have not found a way in]` },
     encounters: { list: [{ enemy: "imp", cond: { tod: ["night"] }, w: 1 }, { enemy: "orc", w: 1 }] } });   // dungeon stub

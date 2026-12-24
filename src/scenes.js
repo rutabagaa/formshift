@@ -194,6 +194,7 @@ function applyFx(list, src) {
       case "dispelHex": dispelHex(f.curse); break;
       case "grow": growBody(p, f.what, f.n, false, f.which); break;
       case "color": setColor(p, f.what, f.value || pickOne(f.pick)); break;   // fx { k: "color", what: skin|fur|hair|eyes|cock, value | pick: [...] }
+      case "depth": { const D = delveHere(); if (D) { state.depth = Math.max(0, Math.min(D.max, Math.round(f.set != null ? f.set : (state.depth || 0) + (f.n || 0)))); if (state.delveStep) state.delveStep.moved = true; } break; }   // { k: "depth", n: delta } | { k: "depth", set: N }: shortcuts, being dragged deeper; an event that moves depth itself is not also auto-advanced
       case "discover": discover(f.area, f.island); break;   // fx { k: "discover", area, island? }: a landmark becomes known (and walkable)
       case "rumour": readRumour(f.id); break;
       case "poster": log(posterText() || US.boardEmpty); break;

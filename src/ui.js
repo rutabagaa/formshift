@@ -67,7 +67,8 @@ function whereHtml() {
   const I = ISLANDS[state.loc]; if (!I) return `<b>${US.atSea}</b>`;
   if (state.aboard) return `<b>${US.yourShip}</b> &middot; ${US.dockedAt} ${esc(I.name)}<br>${esc(prose(SHIP.desc))}`;
   const dg = dangerText(I.areas[state.area]);
-  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dg ? ` <span class="danger ${esc(dangerLevel(I.areas[state.area]))}">${esc(dg)}</span>` : ""}<br>${lore(esc(I.desc))}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
+  const dv = delveText();
+  return `<b>${esc(I.name)}</b> &middot; ${esc(I.areas[state.area].name)}${dv ? ` &middot; <span class="depth">${esc(dv)}</span>` : ""}${dg ? ` <span class="danger ${esc(dangerLevel(I.areas[state.area]))}">${esc(dg)}</span>` : ""}<br>${lore(esc(I.desc))}${islandNotes().map(n => `<div style="margin-top:4px">${esc(n)}</div>`).join("")}`;
 }
 function renderSheet() {
   if (isPc98()) return sheetPc98();
@@ -398,7 +399,7 @@ function renderActions() {
   } else {
     const sv = serviceActions(), ar = areaOptions();
     A.innerHTML = (sv.length ? `<h3>${US.services}</h3>` + sv.map(a => btn(a.text + (a.h ? " (" + a.h + "h)" : ""), a.why, a.kind === "hunt" ? "hunt:" + a.key : a.kind === "talk" ? "talk:" + a.npc + ":" + a.conv : a.kind === "board" ? "board" : a.kind === "explore" ? "explore" : a.kind === "voy" ? "voy:" + a.dest : a.kind === "charter" ? "charter:" + a.dest : "s" + a.i)).join("") : "") +
-      (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => btn(US.goTo(a.name, a.h) + (a.danger ? " · " + a.danger : ""), a.why || null, "g" + a.id)).join("") : "") +
+      (ar.length ? `<h3 style="margin-top:12px">${US.walk}</h3>` + ar.map(a => a.back ? btn(a.text + " (" + a.h + "h)", null, "delveback") : btn(US.goTo(a.name, a.h) + (a.danger ? " · " + a.danger : ""), a.why || null, "g" + a.id)).join("") : "") +
       btn(US.lookAround, null, "lookaround") + btn(US.mapBtn, null, "map") +
       (npcAround().length ? `<h3 style="margin-top:12px">${US.aroundH}</h3>` + npcAround().map(n => `<div class="small">${esc(n.here ? n.name : US.elsewhere(n.name, n.areaName))}</div>`).join("") : "") +
       `<h3 style="margin-top:12px">${US.yourself}</h3>` + btn(US.masturbate(Math.round(state.player.lust)), relieveWhy(state.player), "relieve", "relieve");
@@ -434,6 +435,7 @@ function onAction(id) {
   else if (id === "lookself") { showLook(); return; }
   else if (id[0] === "c") chooseScene(+id.slice(1));
   else if (id[0] === "s") doService(+id.slice(1));
+  else if (id === "delveback") delveBack();
   else if (id[0] === "g") goArea(id.slice(1));
   else if (id[0] === "t") sail(id.slice(1));
   render();
@@ -441,6 +443,7 @@ function onAction(id) {
 function render() {
   if (!state) return;
   hideTip();   // a re-render can remove the hovered card (combat end, panel switch), so never leave its tooltip floating
+  delveSettle();   // a finished delve step: deeper by 1, logged after the event / encounter text
   if (state.mode === "explore") curHand();   // settles a finished voyage before anything is drawn
   endMoreCheck();   // a bad end's continuation scene has finished: back to the end screen
   noteDeckChanges();   // a TF that changed your deck logs it before the log is drawn
