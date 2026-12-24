@@ -3,7 +3,7 @@ FS.ship({
   board: `You climb aboard your boat[if large], and it sits noticeably lower in the water[/if].`, leave: `You [pick]climb[|]hop[|]step[/pick] back down onto the dock.`,
   cast: `You cast off from [from], [pick]give the mana-engine a thump until it catches[|]coax the mana-engine into a steady hum[|]wake the mana-engine with a cough and a rattle[/pick], and point the bow toward [to].`, sleepHours: 8,
   desc: `Your skiff is small, weathered, and stubborn: a narrow wooden hull, a bunk under a striped canvas awning, and a locker that sticks in the damp. At the stern, the old mana-engine sits in its dented brass housing, humming to itself[if night] and glowing a soft blue through the vents[/if]; it rattles like it's about to fall apart any day now, but it hasn't yet. The tiller is worn smooth by hands from Pencreak.`,
-  slots: [{ name: "Cargo hold", text: "[placeholder] Later: stored goods." }, { name: "Crew quarters", text: "[placeholder] Later: crew." }, { name: "Captain's cabin", text: "[placeholder] Later: your cabin, and whoever you bring to it." }]
+  slots: [{ name: "Cargo hold", text: "Space for stored goods and trade cargo." }, { name: "Crew quarters", text: "Bunks for any crew you take on." }, { name: "Captain's cabin", text: "Your own cabin, and whoever you bring to it." }]
 });
 
 FS.sea({ name: "At sea", desc: `Open water; [if night]the stars are out in their strange new places, and the wake glows faintly green behind you[else]the boat rises and falls on a long, lazy swell, and the sea is so clear you can see [pick]fish[|]a turtle[|]the shadow of something very big[/pick] far below[/if]. There is nothing else on the horizon in any direction.`,

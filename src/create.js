@@ -59,7 +59,7 @@ function createSummary(o) {   // a short running preview of what has been picked
   if (done("orient")) bits.push(L.into[o.orient] || o.orient);
   if (CREATE.background[o.background]) bits.push(CREATE.background[o.background].label);
   const nm = done("name") ? (o.name || "").trim() : "";
-  return (nm ? nm + " — " : "") + bits.join(", ");
+  return (nm ? nm + " - " : "") + bits.join(", ");
 }
 function createStepId() { const o = state.create.opts, steps = createSteps(o); return steps[clamp(state.create.step, 0, steps.length - 1)]; }
 function logCreateStep() {

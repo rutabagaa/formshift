@@ -1836,34 +1836,34 @@ FS.part("wings", "demon", { name: "leathern wings", noun: "wings", species: "dem
 
 // ---- imp parts (small devil bodies; see content/enemies/imp.js). Short placeholders, no passives or cards of their own.
 FS.part("head", "imp", { name: "imp head", noun: "face", species: "demon", tags: ["demon"],
-      desc: `[placeholder: a small, devilish humanoid face with pointed ears and a sharp-toothed grin]`,
-      tf: `[placeholder: your ears point and your grin fills with sharp teeth]` });
+      desc: `Your face is small and devilish, with pointed ears and a sharp-toothed grin that's always a little too wide.`,
+      tf: `Your face tightens into a small, sharp-featured triangle. Your ears stretch to points, and your grin fills with sharp little teeth.` });
 
 FS.part("horns", "demon_horns", { name: "demon horns", noun: "horns", species: "demon", tags: ["demon", "horns", "horned"],
       desc: `Two backswept horns of dark bone curve from your brow.`,
       tf: `Two horns push up through your brow, hot as coals.` });
 
 FS.part("horns", "imp_horns", { name: "imp horns", noun: "horns", species: "demon", tags: ["demon", "horns", "horned"],
-      desc: `[placeholder: two short curved horns]`,
-      tf: `[placeholder: two short horns push up through your brow]` });
+      desc: `Two short curved horns sit on your brow, smooth and warm.`,
+      tf: `Two small horns push up through your brow and curl back, still warm from the push.` });
 FS.part("covering", "imp_skin", { name: "red skin", noun: "skin", color: "red", species: "demon", tags: ["demon"],
-      desc: `[placeholder: smooth, bare red skin]`,
-      tf: `[placeholder: your skin smooths out and turns red]` });
+      desc: `Your skin is smooth, bare and red all over, and warm to the touch.`,
+      tf: `Your skin smooths out and flushes red, from your scalp to your toes.` });
 FS.part("arms", "imp", { name: "imp claws", noun: "claws", species: "demon", tags: ["demon"],
-      desc: `[placeholder: small hands with sharp black claws]`,
-      tf: `[placeholder: your hands shrink and your nails turn to small black claws]` });
+      desc: `Your hands are small and quick, tipped with sharp black claws.`,
+      tf: `Your hands shrink and your nails push out into sharp black claws. You tap them together, and they click.` });
 FS.part("lowerBody", "imp_goat", { name: "goat legs", noun: "legs", species: "demon", tags: ["demon", "biped", "hooved", "furred"],
-      desc: `[placeholder: short goat-like legs covered in red fur, ending in hooves]`,
-      tf: `[placeholder: your legs bend backward, grow red fur and end in hooves]` });
+      desc: `Your legs are short and goat-like, covered in red fur and bending backward at the knee, with small hooves for feet.`,
+      tf: `Your legs shorten and bend backward, sprouting red fur, and your feet harden into small hooves that click on the floor.` });
 FS.part("lowerBody", "imp_clawed", { name: "clawed imp legs", noun: "legs", species: "demon", tags: ["demon", "biped", "clawed"],
-      desc: `[placeholder: short, smooth red legs ending in feet with sharp black claws]`,
-      tf: `[placeholder: your feet stretch and grow sharp black claws]` });
+      desc: `Your legs are short, smooth and red, and your feet end in sharp black claws that click on hard floors.`,
+      tf: `Your legs shorten and your feet stretch, the toes growing sharp black claws that click when you walk.` });
 FS.part("tail", "imp", { name: "imp tail", noun: "tail", species: "demon", tags: ["demon", "tailed"],
-      desc: `[placeholder: a thin red tail with a small pointed tip]`,
-      tf: `[placeholder: a thin tail with a pointed tip grows from your tailbone]` });
+      desc: `A thin red tail curls behind you, ending in a small pointed tip that twitches when you're excited.`,
+      tf: `A thin tail grows from the base of your spine, red and quick, with a small pointed tip.` });
 FS.part("wings", "imp", { name: "small imp wings", noun: "wings", species: "demon", tags: ["demon", "winged"],
-      desc: `[placeholder: small bat wings, too small for much more than a hop]`,
-      tf: `[placeholder: two small bat wings sprout from your shoulder blades]` });
+      desc: `Small bat wings sit between your shoulder blades, big enough for a hop and not much more.`,
+      tf: `Two small bat wings sprout between your shoulder blades and flap once on their own.` });
 
 FS.genitals("demon", {
   m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is plain and humanlike, [cockadj] and [girthadj], a little redder and warmer than the rest of you[if balls], with [ballcount] [ballsadj] balls the size of [ballobj] under it[/if].`],
@@ -2821,24 +2821,24 @@ CUR_FILE = "content/parts/seal.js";
 // (the lowerBody carries the "slow" tag, like a heavy taur: local moves take time). Source: the Seal Matron at sea (content/enemies/seal_matron.js).
 // All descs are placeholders: Writer fills them in. Use body tags ([if fat], [if slow], [if bigbust]...) for variety.
 FS.part("head", "seal", { name: "seal head", noun: "face", species: "seal", tags: ["seal", "whiskered"],
-    desc: `[placeholder] Your face is a round, whiskered seal's face, with big dark eyes, a damp black nose and no ears to speak of, [if fat]set in a soft double chin[else]just a little jowly[/if].`,
-    tf: `[placeholder] Your face rounds out, your nose goes black and wet, and your ears close up into two small slits.` });
+    desc: `Your face is a round seal's face, whiskered, with big dark eyes, a damp black nose and no ears to speak of, [if fat]set in a soft double chin[else]just a little jowly[/if].`,
+    tf: `Your face rounds out and your nose goes black and damp. Whiskers push through your cheeks, and your ears seal over into two small slits. You snort, and it comes out wet.` });
 FS.part("covering", "seal", { name: "slick seal skin", noun: "skin", color: "grey", species: "seal", tags: ["seal", "slick", "furred"],
-    desc: `[placeholder] Short, dense, silvery-grey fur lies flat over a thick layer of blubber, [pick]always faintly slick[|]smooth as wet stone[/pick].`,
-    tf: `[placeholder] Short silver-grey fur sleeks over you, and a layer of blubber settles in under it.` });
+    desc: `Short, dense, silvery-grey fur lies flat over a thick layer of blubber, [pick]always faintly slick[|]smooth as wet stone[/pick].`,
+    tf: `Short silver-grey fur sleeks flat over you, wet-slick from the first moment, and a layer of blubber settles in underneath. You're warmer. You're heavier.` });
 FS.part("arms", "seal", { name: "paw-flippers", noun: "flippers", species: "seal", tags: ["seal", "flippered"], cards: ["Flipper Slap"],
-    desc: `[placeholder] Your arms end in broad paw-flippers: webbed, dark-padded, with short blunt claws.`,
-    tf: `[placeholder] Your hands broaden and web into paw-flippers, the fingers fusing into thick, dark-padded paddles.` });
+    desc: `Your arms end in broad paw-flippers: webbed, dark-padded, with short blunt claws at the tips.`,
+    tf: `Your hands broaden and web, the fingers fusing into thick, dark-padded paddles with short blunt claws. You try to snap your fingers and get a flat, wet clap.` });
 FS.part("lowerBody", "seal", { name: "seal legs", noun: "legs", species: "seal", tags: ["seal", "aquatic", "slow", "fat"], heightMod: -10,
-    desc: `[placeholder] Your legs are short, thick and padded, ending in broad flipper-feet. They carry you across dry land at a waddle, [if slow]slowly[/if]; in water you would be a different animal.`,
-    tf: `[placeholder] Your legs thicken and shorten, your feet spread into broad flippers, and your hips go heavy and soft.`,
+    desc: `Your legs are short, thick and padded, ending in broad flipper-feet. They carry you across dry land at a waddle[if slow], and a slow one[/if]; in the water they'd carry you much faster.`,
+    tf: `Your legs thicken and shorten, your feet spread into broad flippers, and your hips go heavy and soft. Your first step is a waddle.`,
     passives: [{ id: "blubber", text: "Blubber: start every combat with 3 block.", mods: { openBlock: 3 } }] });
 FS.part("tail", "seal", { name: "thick seal tail", noun: "tail", species: "seal", tags: ["seal", "tailed", "thicktail"],
-    desc: `[placeholder] A thick, heavy, blunt tail trails behind you, [if fat]wide as your thigh[else]strong and muscular[/if].`,
-    tf: `[placeholder] A thick, heavy tail swells out above your rump, blunt and strong.` });
+    desc: `A thick, heavy, blunt tail trails behind you, [if fat]wide as your thigh[else]strong and muscular[/if].`,
+    tf: `A thick, heavy tail swells out above your rump, blunt and strong. It thumps the floor when you sit.` });
 FS.genitals("seal", {
   m: ["seal cock", "cock", ["cock", "male", "seal"], `Your seal cock lives in a slit in your blubber and slides out slick when you are excited, [cockadj] and [girthadj][if balls], while your [ballcount] [ballsadj] balls, the size of [ballobj], stay tucked away inside[/if].`],
-  f: ["seal pussy", "pussy", ["pussy", "female", "seal"], `[placeholder] Your seal pussy is a plump, slick slit, [vdepth] and [vloose], hidden in soft folds.`],
+  f: ["seal pussy", "pussy", ["pussy", "female", "seal"], `Your seal pussy is a plump, slick slit in soft folds, [vdepth] and [vloose].`],
   cards: ["Charm"]
 });
 FS.species("seal", {
@@ -3847,31 +3847,31 @@ CUR_FILE = "content/items/trophy_werewolf_fang.js";
 // Monster trophy dropped by the night Werewolf (St. Angus). Accepted by Maren (s_centauress_hunter).
 FS.item("trophy_werewolf_fang", { name: "Werewolf Fang", text: "[placeholder: a long, curved canine tooth from a night werewolf, still faintly warm.]", kind: "loot", value: 40 });
 CUR_FILE = "content/items/vial_bull.js";
-FS.item("vial_bull", { name: "[placeholder: bull vial]", text: "[placeholder: a small glass vial. One step toward bull form.]",
+FS.item("vial_bull", { name: "Cream Flask", text: "A squat glass bottle of thick, pale cream, still faintly warm, with a smell of clover and fresh hay. There's a tuft of coarse white hair tied round the neck.",
     kind: "vial", value: 15, use: [{ k: "tf", form: "bull", n: 1 }] });
 CUR_FILE = "content/items/vial_demon.js";
-FS.item("vial_demon", { name: "[placeholder: demon vial]", text: "[placeholder: a small glass vial. One step toward demon form.]",
+FS.item("vial_demon", { name: "Ember Phial", text: "A little phial of smoke-dark red liquid that glows faintly at the bottom, like a coal that hasn't gone out. It's warm through the glass, and it smells of woodsmoke and spice.",
     kind: "vial", value: 15, use: [{ k: "tf", form: "demon", n: 1 }] });
 CUR_FILE = "content/items/vial_fennec.js";
-FS.item("vial_fennec", { name: "[placeholder: fennec vial]", text: "[placeholder: a small glass vial. One step toward fennec form.]",
+FS.item("vial_fennec", { name: "Sand Phial", text: "A small stoppered phial of pale gold liquid, warm as sun on stone, with a little drift of fine sand settled at the bottom. It smells of dry heat and desert scrub.",
     kind: "vial", value: 15, use: [{ k: "tf", form: "fennec", n: 1 }] });
 CUR_FILE = "content/items/vial_gnoll.js";
-FS.item("vial_gnoll", { name: "[placeholder: gnoll vial]", text: "[placeholder: a small glass vial. One step toward gnoll form.]",
+FS.item("vial_gnoll", { name: "Spotted Flask", text: "A squat flask of cloudy amber brew with a sharp, musky smell, stoppered with a plug of bone. The glass is scratched all over with claw marks.",
     kind: "vial", value: 15, use: [{ k: "tf", form: "gnoll", n: 1 }] });
 CUR_FILE = "content/items/vial_goblin.js";
-FS.item("vial_goblin", { name: "[placeholder: goblin vial]", text: "[placeholder: a small glass vial. One step toward goblin form.]",
+FS.item("vial_goblin", { name: "Green Fizz", text: "A chipped green bottle of fizzy, sour-smelling brew, stoppered with a cork that's been in and out a few times. Something inside pops now and then.",
     kind: "vial", value: 15, use: [{ k: "tf", form: "goblin", n: 1 }] });
 CUR_FILE = "content/items/vial_otter.js";
-FS.item("vial_otter", { name: "[placeholder: otter vial]", text: "[placeholder: a small glass vial. One step toward otter form.]",
+FS.item("vial_otter", { name: "River Flask", text: "A slim flask of clear, cold water with a slick of fish oil on top and a twist of river weed floating in it. The glass is always a little wet.",
     kind: "vial", value: 15, use: [{ k: "tf", form: "otter", n: 1 }] });
 CUR_FILE = "content/items/vial_pig.js";
-FS.item("vial_pig", { name: "[placeholder: pig vial]", text: "[placeholder: a small glass vial. One step toward pig form.]",
+FS.item("vial_pig", { name: "Mash Jug", text: "A fat little clay jug of thick, sweet mash, stoppered with a plug of cork. It smells of apples, mud, and warm straw.",
     kind: "vial", value: 15, use: [{ k: "tf", form: "pig", n: 1 }] });
 CUR_FILE = "content/items/vial_rat.js";
-FS.item("vial_rat", { name: "[placeholder: rat vial]", text: "[placeholder: a small glass vial. One step toward rat form.]",
+FS.item("vial_rat", { name: "Cellar Flask", text: "A small flask of thin grey liquid that smells of grain sacks, dust, and old rope. The cork is gnawed round the edges.",
     kind: "vial", value: 15, use: [{ k: "tf", form: "rat", n: 1 }] });
 CUR_FILE = "content/items/vial_seal.js";
-FS.item("vial_seal", { name: "[placeholder: seal vial]", text: "[placeholder: a small glass vial. One step toward seal form.]",
+FS.item("vial_seal", { name: "Seal-oil Flask", text: "A round flask of clear oil that smells of cold salt water and fish, slick enough that it nearly slips out of your grip. It stays cold even in the sun.",
     kind: "vial", value: 15, use: [{ k: "tf", form: "seal", n: 1 }] });
 CUR_FILE = "content/items/ward_charm.js";
 // A warding charm: while worn, it protects one card you pick in SELF > Deck from mutation.
@@ -4025,28 +4025,28 @@ CUR_FILE = "content/creation/presets.js";
 //     depth / loose (pussy). Presence of len = a cock, of depth = a pussy, of breasts = a chest. Add a sex option or a shape = one entry; no code.
 //   FS.createOpt("background", id, { label, line, stats: {stat: n}, coin, flag }): an origin story (stat lean, a little coin, a flag a scene can read).
 //   FS.createOpt("prompt", step id, { text }): overrides the step prompt (US.create.prompt has the old ones).
-FS.createOpt("prompt", "sex", { text: "[placeholder] Select your sex. What are you packing?" });
-FS.createOpt("prompt", "shape", { text: "[placeholder] Select your shape." });
-FS.createOpt("prompt", "background", { text: "[placeholder] Select your origin: how you came to be on the Pencreak docks." });
+FS.createOpt("prompt", "sex", { text: "Select your sex." });
+FS.createOpt("prompt", "shape", { text: "Select your shape. Each option sets your hips and the size of your other parts." });
+FS.createOpt("prompt", "background", { text: "Select your work on the Pencreak docks, before the storm." });
 
-FS.createOpt("sex", "f", { label: "Woman", line: "[placeholder] A pussy and a chest.", base: "f", def: "curvy", shapes: {
-  slight: { label: "Slight", line: "[placeholder] Small chest, narrow hips, tight.", ass: 3, breasts: 1, depth: 4, loose: 1 },
-  curvy:  { label: "Curvy", line: "[placeholder] Middling in every direction.", ass: 5, breasts: 3, depth: 6, loose: 2 },
-  full:   { label: "Full", line: "[placeholder] Big chest, wide hips, roomy.", ass: 7, breasts: 6, depth: 8, loose: 3 } } });
-FS.createOpt("sex", "m", { label: "Man", line: "[placeholder] A cock, balls and a flat chest.", base: "m", def: "average", shapes: {
-  slim:    { label: "Slim", line: "[placeholder] Small and neat, narrow hips.", ass: 3, len: 3.5, thick: 0.85, balls: 0.7 },
-  average: { label: "Average", line: "[placeholder] Nothing to apologise for.", ass: 5, len: 6, thick: 1, balls: 1 },
-  hung:    { label: "Hung", line: "[placeholder] Long, thick, and heavy.", ass: 5, len: 8, thick: 1.15, balls: 1.4 } } });
-FS.createOpt("sex", "cuntboy", { label: "Cuntboy", line: "[placeholder] A pussy and a flat chest.", base: "f", flat: true, def: "average", shapes: {
-  slim:    { label: "Slim", line: "[placeholder] Narrow, tight.", ass: 3, depth: 4, loose: 1 },
-  average: { label: "Average", line: "[placeholder] Middling.", ass: 5, depth: 6, loose: 2 },
-  full:    { label: "Full", line: "[placeholder] Wide hips, roomy.", ass: 7, depth: 8, loose: 3 } } });
-FS.createOpt("sex", "herm", { label: "Herm", line: "[placeholder] The full set: a cock, a pussy, and a chest.", base: "herm", def: "average", shapes: {
-  slight:  { label: "Slight", line: "[placeholder] Small all round.", ass: 3, breasts: 1, len: 3.5, thick: 0.85, balls: 0.7, depth: 4, loose: 1 },
-  average: { label: "Average", line: "[placeholder] Middling all round.", ass: 5, breasts: 3, len: 6, thick: 1, balls: 1, depth: 6, loose: 2 },
-  full:    { label: "Full", line: "[placeholder] Generous all round.", ass: 7, breasts: 6, len: 8, thick: 1.15, balls: 1.4, depth: 8, loose: 3 } } });
+FS.createOpt("sex", "f", { label: "Woman", line: "A pussy and breasts.", base: "f", def: "curvy", shapes: {
+  slight: { label: "Slight", line: "A small chest, narrow hips, and a tight pussy.", ass: 3, breasts: 1, depth: 4, loose: 1 },
+  curvy:  { label: "Curvy", line: "A medium chest, rounded hips, and an average pussy.", ass: 5, breasts: 3, depth: 6, loose: 2 },
+  full:   { label: "Full", line: "A big chest, wide hips, and a roomy pussy.", ass: 7, breasts: 6, depth: 8, loose: 3 } } });
+FS.createOpt("sex", "m", { label: "Man", line: "A cock, balls, and a flat chest.", base: "m", def: "average", shapes: {
+  slim:    { label: "Slim", line: "A small cock and balls, and narrow hips.", ass: 3, len: 3.5, thick: 0.85, balls: 0.7 },
+  average: { label: "Average", line: "An average cock and balls.", ass: 5, len: 6, thick: 1, balls: 1 },
+  hung:    { label: "Hung", line: "A long, thick cock and heavy balls.", ass: 5, len: 8, thick: 1.15, balls: 1.4 } } });
+FS.createOpt("sex", "cuntboy", { label: "Cuntboy", line: "A pussy and a flat chest.", base: "f", flat: true, def: "average", shapes: {
+  slim:    { label: "Slim", line: "Narrow hips and a tight pussy.", ass: 3, depth: 4, loose: 1 },
+  average: { label: "Average", line: "Rounded hips and an average pussy.", ass: 5, depth: 6, loose: 2 },
+  full:    { label: "Full", line: "Wide hips and a roomy pussy.", ass: 7, depth: 8, loose: 3 } } });
+FS.createOpt("sex", "herm", { label: "Herm", line: "A cock, balls, a pussy, and breasts.", base: "herm", def: "average", shapes: {
+  slight:  { label: "Slight", line: "Small all over: chest, cock, balls, and a tight pussy.", ass: 3, breasts: 1, len: 3.5, thick: 0.85, balls: 0.7, depth: 4, loose: 1 },
+  average: { label: "Average", line: "Average all over: chest, cock, balls, and pussy.", ass: 5, breasts: 3, len: 6, thick: 1, balls: 1, depth: 6, loose: 2 },
+  full:    { label: "Full", line: "Generous all over: a big chest, a big cock, heavy balls, and a roomy pussy.", ass: 7, breasts: 6, len: 8, thick: 1.15, balls: 1.4, depth: 8, loose: 3 } } });
 
-FS.createOpt("background", "hauler", { label: "Hauler", line: "You worked as a hauler.", stats: { luck: 5 }, coin: 0, flag: "bg_fisher" });  
+FS.createOpt("background", "hauler", { label: "Hauler", line: "You worked as a hauler.", stats: { luck: 5 }, coin: 0, flag: "bg_hauler" });  
 FS.createOpt("background", "fisher", { label: "Fisher", line: "You worked as a fisher.", stats: { luck: 5 }, coin: 0, flag: "bg_fisher" });
 FS.createOpt("background", "slacker", { label: "Slacker", line: "You always worked as little as you could get away with.", stats: {}, coin: 0, flag: "bg_slacker" });
 CUR_FILE = "content/bad_ends/fallen.js";
@@ -4298,19 +4298,19 @@ FS.scene("svc_nuki_table", { game: "nuki_table", text: `[placeholder: Nuki's Hou
 
 // The notice board (Phase D): a service on each island's dock (content/islands/*.js, content/areas/perryn.js). It lists the Crown poster if there is a bounty on you, then today's unread
 // rumours (gen: "board", src/scenes.js). Reading one logs it and runs its fx; you stay at the board.
-FS.scene("svc_board", { gen: "board", text: `[placeholder: the notice board, a slab of planks thick with pins, tacks and layers of old paper. [if rain]The rain has made it all run.[/if]]`,
+FS.scene("svc_board", { gen: "board", text: `The notice board stands by the dock, a slab of planks bristling with pins and tacks, with new paper pinned over old until the corners are an inch thick. [if rain]The rain has run the ink on everything outside the eave, and most of it's grey smears. [/if][if night]A lantern hangs from the post beside it, and the lower notices sit in its shadow. [/if]Some of it has been up for years. A few of the newest notices are still stiff and white.`,
   choices: [{ text: "Walk away", decline: true }] });
 CUR_FILE = "content/scenes/gear_shops.js";
 // The outfitter is a plain clothes shop (Phase B correction): no sidegrade or cursed gear is sold here. Those come from events and loot.
 // The curio stall sells only the Small Iron Key, and only while a chastity belt is worn. Both buy (sell field, src/trade.js): the outfitter only gear.
-FS.scene("svc_outfitter", { sell: { kinds: ["gear"], mult: 0.8 }, text: `[placeholder: a cramped outfitter's stall. Racks of ordinary shirts, skirts and coats, and one dress form with a corset laced on it. The outfitter eyes your frame before your coin. NPC name TBD]`,
+FS.scene("svc_outfitter", { sell: { kinds: ["gear"], mult: 0.8 }, text: `The outfitter's stall is a cramped nook of racks and hooks: shirts, skirts and coats in plain, hard-wearing cloth, and one dress form at the back with a corset laced on it. The outfitter looks over your frame before looking at your coin.[if large] A longer tape comes down off its hook.[/if][if tiny] A short stool comes out from under the counter.[/if][if taur] The outfitter's eyes go down the length of you, and a drawer of different patterns slides open.[/if] "Something plain," the outfitter says, "or something with a bit of lace?"`,
     choices: [
       { text: "A sailor's jersey (12 coin)", cond: { coinGte: 12, notItem: "sailor_jersey" }, why: "You need 12 coin.", fx: [{ k: "coin", n: -12 }, { k: "item", id: "sailor_jersey" }] },
       { text: "A linen skirt (10 coin)", cond: { coinGte: 10, notItem: "linen_skirt" }, why: "You need 10 coin.", fx: [{ k: "coin", n: -10 }, { k: "item", id: "linen_skirt" }] },
       { text: "Lace Corset (30 coin): Charm +10, Might -5, a slim fit only", cond: { coinGte: 30, notItem: "lace_corset" }, why: "You need 30 coin.", fx: [{ k: "coin", n: -30 }, { k: "item", id: "lace_corset" }] },
       { text: "Leave" }
     ] });
-FS.scene("svc_curios", { sell: { mult: 0.9 }, text: `[placeholder: a curio stall wedged in beside the springs. Most of the stock is junk. The tanuki behind the counter will sell you a key, if you look like you need one.]`,
+FS.scene("svc_curios", { sell: { mult: 0.9 }, text: `A curio stall is wedged in beside the hot springs, its shelves crowded with chipped lacquerware, odd keys, and things in jars. Most of it's junk. The tanuki behind the counter watches you browse with half an eye.[if chaste] The tanuki's gaze drops to your hips, and when you look back, a small iron key is already sitting on the counter.[/if]`,
     choices: [
       { text: "The key to it (120 coin)", cond: { coinGte: 120, tag: "chaste", notItem: "chastity_key" }, ifUnmet: "hide", why: "You need 120 coin.", fx: [{ k: "coin", n: -120 }, { k: "item", id: "chastity_key" }] },
       { text: "Leave" }
@@ -4380,11 +4380,11 @@ When it is done you look down at the clutch, still wet and gleaming, and feel th
 CUR_FILE = "content/scenes/selling.js";
 // Selling (src/trade.js). Any scene with a sell field gets a "Sell something" choice that opens this list (one line per item the vendor buys, with its price).
 // sell: { mult?, kinds?: ["gear", "use", "loot", <item kind>], ids?: [item ids], cond? }. Placeholder text.
-FS.scene("svc_sell", { gen: "sell", text: `[placeholder: the trader turns your things over, one by one, and names a price for each]`, choices: [{ text: "Leave" }] });
-FS.scene("svc_pawn", { sell: { mult: 1 }, text: `[placeholder: a pawn counter at the back of the outfitter's, behind a grille. The pawnbroker buys anything and asks nothing.]`, choices: [{ text: "Leave" }] });
-FS.sceneChoice("svc_outfitter", { text: "[placeholder] Ask about the pawn counter", next: "svc_pawn" });
+FS.scene("svc_sell", { gen: "sell", text: `The trader turns your things over one at a time and names a price for each.`, choices: [{ text: "Leave" }] });
+FS.scene("svc_pawn", { sell: { mult: 1 }, text: `Behind the racks, a plank door opens on a narrow counter with a brass grille across it and a scale on the ledge. The pawnbroker sits behind it and doesn't ask where any of it came from. "Put it on the scale," the pawnbroker says.`, choices: [{ text: "Leave" }] });
+FS.sceneChoice("svc_outfitter", { text: "\"Is there somewhere I can sell things?\"", next: "svc_pawn" });
 CUR_FILE = "content/scenes/services.js";
-FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
+FS.scene("svc_healer", { text: `The healer keeps a canvas-roofed stall at the end of the raft, hung with bundles of drying herbs and smelling of vinegar and boiled roots. She looks up from her mortar when you duck in, and her eyes go over you from head to foot, quick and unsentimental. "Sit down," she says. "Tell me what hurts, or I'll find it myself."[if corrupt] Her gaze stops on you a moment longer than it needs to, and her face doesn't change.[/if]`,
     choices: [
       { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }, { k: "clearDrain" }], next: "svc_purge" },
       { text: "\"Can you take this curse off me?\"", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }, { mutCard: true }, { extraChoices: "svc_uncurse" }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
@@ -4394,10 +4394,10 @@ FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC nam
 
 FS.scene("svc_purge", { text: `The draught is brown and bitter, and it burns all the way down. A minute later you're sweating hard[if corrupt], and the sweat comes out faintly purple[/if]; when it finally stops, you feel cleaner than you have in days.` });
 
-FS.scene("svc_uncurse", { text: `[placeholder: the healer looks you over and names a price for each thing clinging to you]`, gen: "curseRemoval",
+FS.scene("svc_uncurse", { text: `She goes over you without hurry: a hand on your wrist, a thumb under your jaw, a long look at something you can't see. Then she counts it off on her fingers. "I can take them one at a time, or all together."`, gen: "curseRemoval",
     choices: [{ text: "All of it (40 coin)", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }], coinGte: 40 }, why: "You need 40 coin and at least one curse or kink.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] });
 
-FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bottles and hand-lettered labels. Prices are on each label. NPC name TBD]`, gen: "dailyVial",
+FS.scene("svc_tonics", { text: `The tonic stall is a counter of little bottles with hand-lettered labels, corked and sealed with coloured wax, lined up by colour. The tonic seller doesn't look up from topping off a funnel. Every bottle has its price scratched on a tag tied round its neck.`, gen: "dailyVial",
     choices: [
       { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }], next: "svc_tonics" },
       { text: "Buy a cooling tonic to carry (8 coin)", cond: { coinGte: 8 }, why: "You need 8 coin.", fx: [{ k: "coin", n: -8 }, { k: "item", id: "cooling_tonic" }], next: "svc_tonics" },
@@ -4428,14 +4428,14 @@ FS.scene("svc_room", { npc: "tanuki_porter", text: `[if likesmen]A chubby, cute 
 FS.scene("svc_warm", { text: `You find a ledge where the rock is warm to the touch and [if scaled]stretch out flat on it, belly to the stone, the way your body has been asking you to all day. The heat soaks right through your scales, and you sleep like the dead, waking slow, heavy, and perfectly content[else]curl up against it. You sleep deeply, and you wake up sweaty and well rested[/if][if winged], with your wings spread out on the stone[/if].`, fx: [{ k: "healFull" }, { k: "lust", n: -20 }, { k: "mental", n: 8 }] });
 
 // The seller line for the pig hex dispel: binding salt, bought here. The dispel itself is in the "lift a curse" list (healer, 120 coin plus one salt).
-FS.scene("svc_salt", { text: `[placeholder: the healer knows the hex on sight. She sells binding salt for 60 coin a pinch, and says the dispel itself is 120 coin more]`,
+FS.scene("svc_salt", { text: `She doesn't need to look for long. She takes your chin in one hand, turns your head to the light, and lets go again. "That's a Grunt hex. They've been turning up all season." She reaches under the counter for a twist of grey paper. "Binding salt. You'll need a pinch to break it, and I sell it. The breaking costs extra."`,
     choices: [
       { text: "Buy a pinch of binding salt (60 coin)", cond: { coinGte: 60 }, why: "You need 60 coin.", fx: [{ k: "coin", n: -60 }, { k: "item", id: "binding_salt" }] },
       { text: "Leave" }
     ] });
 
 // The Port Perryn gunsmith (placeholder NPC): sells gear and, for a fee, changes which card from its pool an item gives (gen "gearSkills").
-FS.scene("svc_gunsmith", { text: `[placeholder: a cramped shop of oiled steel and brass fittings. The gunsmith looks at what you carry before she looks at you. NPC name TBD]`, gen: "gearSkills",
+FS.scene("svc_gunsmith", { text: `The gunsmith's shop is a lean-to wedged between two pilings, every hook and shelf hung with barrels, springs, brass fittings and oily rags. She looks over what you're carrying before she looks at you, and she takes her time about it. "Buying or tuning?"`, gen: "gearSkills",
     choices: [
       { text: "Buy a smith's hammer (25 coin)", cond: { coinGte: 25 }, why: "You need 25 coin.", fx: [{ k: "coin", n: -25 }, { k: "item", id: "hammer" }] },
       { text: "Buy a pistol (40 coin)", cond: { coinGte: 40 }, why: "You need 40 coin.", fx: [{ k: "coin", n: -40 }, { k: "item", id: "pistol" }] },
@@ -5123,30 +5123,42 @@ FS.enemy("imp", { drops: [{ id: "vial_demon", chance: 0.25 }, { id: "imp_tonic",
     // Each imp rolls one variant when it is drawn. It is kept on the body (so Look shows it) and the Deal swaps you into that exact body.
     // Bodies: content/variants/foes.js (imp = a demon variant; imp_hooved / imp_smooth build on it). Small wings only on Smooth (owner call).
     variants: [
-      { id: "hooved", label: "Hooved", desc: `[placeholder: red-furred goat legs with hooves, a short cock and a big pair of balls, no wings]`,
+      { id: "hooved", label: "Hooved", desc: `He stands on red-furred goat legs with hooves. He has no wings, a short cock, and a big pair of balls.`,
         variant: "imp_hooved", kinkTags: ["musky"] },
-      { id: "smooth", label: "Smooth", desc: `[placeholder: smooth red skin all over, sharp clawed feet, small wings, and a puny cock and balls]`,
+      { id: "smooth", label: "Smooth", desc: `He's smooth and red all over, with sharp clawed feet and small bat wings. His cock and balls are puny.`,
         variant: "imp_smooth", kinkTags: ["feet"] }
     ],
     tags: ["demon", "supernatural"], kinkTags: ["corrupting", "swallowable"], corruptionOnLoss: 22, lossCurse: null, lossTf: null, lossChoice: "lose_imp",
-    lust: { max: 50, resist: 0.3, likes: [], dislikes: [], note: "[placeholder] Demon. Losing to it is a choice, and both choices cost Corruption." },
-    desc: `[placeholder: describe the imp. A small horned devil, 2 to 3 feet tall, holding out a pen and a very long contract]`,
+    lust: { max: 50, resist: 0.3, likes: [], dislikes: [], note: "Demon. Losing to it is a choice, and both choices cost Corruption." },
+    desc: `A small red devil with short horns, a sharp-toothed grin, and a pen in one clawed hand. In the other he holds a contract that unrolls down to the floor and keeps going. He's already talking when he sees you: terms, rates, where you sign.`,
     mental: 30, weak: "hp", goal: "lust", moves: ["Brimstone Kiss", "Hellfire", "Fine Print", "Drain Will"],
     deck: ["Brimstone Kiss", "Brimstone Kiss", "Seduce", "Flirt", "Drain Will", "Fine Print", "Fine Print", "Hellfire", "Guard", "Strike"] });   // a stored deck: mostly lewd Hexes
 
-FS.scene("win_imp", { text: `[placeholder: win scene, Imp]`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 10 }] }, { text: "Take the red studs from his ears", cond: { notItem: "demon_earrings" }, ifUnmet: "hide", fx: [{ k: "item", id: "demon_earrings" }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
+FS.scene("win_imp", { text: `The imp sits down hard in the dirt with his contract crumpled under him and his pen snapped in half, and for about a second he stays quiet. [if npctag:hooved]His hooves paw at the ground and his tail whips from side to side.[else]His small wings flap once and give up.[/if] Then he rallies. "Okay! Okay, that's a no! Noted! Customer feedback!" He pats his pockets, comes up with a small leather purse, and holds it out at arm's length, ears flat to his head. "Take it, it's yours, call it a refund!" His eyes flick to your face, then to his ears, where a pair of little red studs wink in the light. "Not the earrings, though. Those are company property."`, choices: [{ text: "Take his purse", fx: [{ k: "coin", n: 10 }] }, { text: "Take the red studs from his ears", cond: { notItem: "demon_earrings" }, ifUnmet: "hide", fx: [{ k: "item", id: "demon_earrings" }] }, { text: "Feed on him", fx: [{ k: "corr", n: 6 }, { k: "tf", form: "demon", n: 1 }, { k: "lust", n: -20 }] }, { text: "Walk away" }] });
 
 // The Deal is offered with chance IMP_DEAL_CHANCE each time you lose to an imp (rolled when this scene opens), until you sign it (flag imp_deal_signed, set on signing, not on offering).
 // Declining (the other choice) just means it can turn up again after a later imp fight. Signing swaps you into that imp's body and deck, and he takes your name (state.thieves.imp, see content/README.md).
-FS.scene("lose_imp", { text: `[placeholder: loss scene, Imp. He has you on your knees and offers two ways to go]`, fx: [{ k: "mental", n: -4 }, { k: "rollFlag", f: "imp_deal_offered", chance: IMP_DEAL_CHANCE }],
+FS.scene("lose_imp", { text: `You go down on your knees, and the imp walks a slow circle around you, tapping his pen on the rolled-up contract under his arm. [x][if npctag:hooved]His hooves click on the boards, and his big balls swing with every step, with a short, eager cock standing out above them.[else]His clawed feet scratch the boards and his small wings buzz, and he holds his tiny cock out in front of him, proud of it.[/if][|]His feet click on the boards, and he looks very pleased with himself.[/x]
+
+"All right, customer, here's how this goes." He stops in front of your face and plants his fists on his hips. "You hit a representative of the company, so there's a service charge. Standard rate. Open up, lick, swallow, and I stamp the receipt." He grins until every sharp little tooth is showing. "No paperwork. No waiting. See? I'm ready already."`, fx: [{ k: "mental", n: -4 }, { k: "rollFlag", f: "imp_deal_offered", chance: IMP_DEAL_CHANCE }],
     choices: [
       { text: "Suck him off", gates: [{ cond: { notBeak: true }, ifUnmet: "show", why: "Your beak gets in the way." }], fx: [{ k: "tf", form: "demon", n: 1 }, { k: "curse", pool: ["Demon's Brand"] }, { k: "libido", n: 10 }, { k: "lust", n: -20 }], next: "imp_suck" }, // lint-ok: beak
       { text: "Sign the Deal (you feel like this might be a very bad idea...)", gates: [{ cond: { flag: "imp_deal_offered", notFlag: "imp_deal_signed" }, ifUnmet: "hide" }, { cond: { canSwap: "imp" }, ifUnmet: "show", why: "Something is already wearing your old body, or body swaps are off in your content settings." }], fx: [{ k: "flag", f: "imp_deal_signed" }, { k: "swap", by: "imp", named: true }], next: "imp_deal" }
     ] });
 
-FS.scene("imp_suck", { text: `[placeholder: you do it, and it is thorough. He leaves a mark on you, and a taste you do not shake]` });
+FS.scene("imp_suck", { text: `[x]"That's it, that's the way, hands behind your back." He steps in close and pushes his cock between your lips. It's [if npctag:hooved]short[else]tiny[/if] and hot, and it tastes of struck matches. He plants a hand on the top of your head and rocks his hips, chattering the whole time. "Tongue. Use the tongue. Ooh, that's good, that's a five-star tongue, I'm putting that in the brochure." [if npctag:hooved]His heavy balls slap against your chin on every thrust, wet and hot, *plap, plap, plap*.[else]His tiny balls bump your chin, and every time he bottoms out he yelps.[/if] You wrap your lips round the base and suck, and he stops talking mid-word.
 
-FS.scene("imp_deal", { text: `[placeholder: you sign. The imp walks off wearing your old body, and you are left in his]` });
+His tail goes rigid. "Oh, yes, here it comes, hold on to something!" He goes up on his toes and cums in your mouth, hot and thin, and you swallow because there's nowhere else for it to go. He keeps pumping, shaking, until he's done, and then he slaps his own thigh.[|]You get on with it. He talks the whole time, he's very pleased with your tongue, and he cums with a yell and slaps his own thigh.[/x]
+
+Something warm settles under your skin, a small hot weight like a stamp pressed down with a thumb, and you know without looking that it's a seal. The taste of matches and ink sits on your tongue and doesn't leave.
+
+"Service complete!" He snaps the contract open and initials something at the bottom. "Pleasure doing business! Come back any time."` });
+
+FS.scene("imp_deal", { text: `The pen is hotter than a pen should be, and the ink is dry on the line before you've finished your name. The contract gives one bright shiver, and the imp's grin goes wide, and the boards tilt under you and the whole world lurches up and away.
+
+When it stops, everything is enormous. The boards are as wide as a road, the sky is a long way up, and your own hands are small and red and black-clawed in front of your face. [x][if hooved]Your legs are short and furred and bend backward, and your hooves clack when you shift your weight. Between them a [cockadj] cock hangs over a pair of [ballsadj] balls that bump your thighs.[else]Your feet are clawed, and your wings give a startled little flap. Below them you've got a [cockadj] cock and a pair of [ballsadj] balls.[/if][|]Your legs are short, your feet are strange, and everything below your waist has changed.[/x]
+
+Above you, your old body is stretching: arms up, spine cracking, a long happy groan in a voice that used to be yours. "Legs!" the imp yells. "Look at these legs! I can see over the *tables*!" He finds your old purse and weighs it in one hand, then grins down at you. "Thanks for the upgrade, customer. Mind how you go. You're a lot easier to step on than you were." He walks off whistling, wearing your face.` });
 CUR_FILE = "content/enemies/kitsune_rogue.js";
 // Tsuzumi Swamp: Kitsune Rogue. Quick and tricky (high Grace, low HP), leans on lust and a small fox-fire TF push toward the fox form.
 // A swamp bounty target for Nuki's House (content/events/tsuzumi/t_swamp_bounty.js). Placeholder prose for the Writer.
@@ -5734,7 +5746,7 @@ CUR_FILE = "content/areas/perryn.js";
 // Market Street and Fishery are new. Flavour and landmark text: Writer (batch 1). Events keep their own area: (southern_docks / underdock).
 FS.areas("perryn", {
   southern_docks: { name: "Southern Docks", dock: true, danger: "safe", drawChance: 0.38, hub: true,
-    flavour: [`A bird lands on a mooring post, shakes out its wings, and takes off again.`, { text: `Fog sits on the water so thick you can't see the end of the jetty; somewhere out in it a foghorn sounds, and another answers.`, weather: ["fog"] }, { text: `A bird walks off down the boardwalk with somebody's lunch, and somebody runs after it, shouting.`, tod: ["morning", "afternoon"] }, { text: `The docks are quiet but for the rigging ticking and a lantern swinging on somebody's bow.`, tod: ["night"] }, { text: `[placeholder: rain on the lagoon; a bright hull; someone laughing under an awning]`, weather: ["rain"] }, { text: `The boats strain at their lines and knock together in the swell, and the harbour-hands go up and down the jetties doubling every knot.`, weather: ["storm"] }, { text: `A fishing boat comes in low in the water, and a line of seal-folk forms along the jetty to take her ropes.`, tod: ["morning"] }, { text: `Crews come off the boats in twos and threes, counting their pay, and turn as one towards Market Street.`, tod: ["evening"] }, `A painted {biplane|flying boat|little seaplane} drones over the lagoon, very low, and everybody looks up.`],   // busy: more cards turn up
+    flavour: [`A bird lands on a mooring post, shakes out its wings, and takes off again.`, { text: `Fog sits on the water so thick you can't see the end of the jetty; somewhere out in it a foghorn sounds, and another answers.`, weather: ["fog"] }, { text: `A bird walks off down the boardwalk with somebody's lunch, and somebody runs after it, shouting.`, tod: ["morning", "afternoon"] }, { text: `The docks are quiet but for the rigging ticking and a lantern swinging on somebody's bow.`, tod: ["night"] }, { text: `Rain drums on the awnings and runs off a bright-painted hull in sheets, and somebody under a canopy is laughing.`, weather: ["rain"] }, { text: `The boats strain at their lines and knock together in the swell, and the harbour-hands go up and down the jetties doubling every knot.`, weather: ["storm"] }, { text: `A fishing boat comes in low in the water, and a line of seal-folk forms along the jetty to take her ropes.`, tod: ["morning"] }, { text: `Crews come off the boats in twos and threes, counting their pay, and turn as one towards Market Street.`, tod: ["evening"] }, `A painted {biplane|flying boat|little seaplane} drones over the lagoon, very low, and everybody looks up.`],   // busy: more cards turn up
     desc: `The jetties are crowded with boats of every kind, from trim white sloops with polished brass to fat little trade ships painted like sweets. [if night]Most of the crews are ashore, and the only sounds are rigging ticking against masts and laughter drifting down from the bridges.[else]Otter- and seal-folk haul crates up the gangways, orcs haggle over prices on the boardwalk, and a gull is [pick]helping itself to someone's lunch[|]sitting on a sleeping sailor[|]fighting another gull over a fish head[/pick].[/if] Your boat sits tied up at the end of a jetty.`,
     brief: `The docks are [if night]quiet, save for the creak of rigging[else]as busy as ever, all crates and gulls and shouting[/if]; your skiff is still tied up at the end of the jetty.`,
     services: [
@@ -5768,7 +5780,7 @@ FS.areas("perryn", {
           { enemy: "imp", w: 2, cond: { tod: ["night"] }, escape: { text: "Refuse the offer", cond: { anyOf: [{ statGte: { will: 42 } }, { item: "sea_charm" }] }, h: 1, fx: [{ k: "stat", s: "will", n: 5 }] } }
         ] } },
   fishery: { name: "Fishery", danger: "rough", hub: true,
-    flavour: [`A knife goes through a fish with a wet crack; the head goes in one bucket, and the rest in another.`, `Birds squabble over a barrel of heads until a seal-woman throws a bucket of water at them.`, { text: `Fog rolls in off the lagoon, and the crews at the far tables turn into grey shapes with knives.`, weather: ["fog"] }, { text: `A boat comes in heavy, and [npcname:marrow]'s voice carries the length of the boardwalk, calling the crews to the nets.`, tod: ["morning"] }, { text: `[placeholder: evening at the fishery; a joke, a shared smoke, the lagoon going pink]`, tod: ["evening", "night"] }, { text: `Rain sluices the gutting tables clean quicker than any bucket, and nobody complains.`, weather: ["rain"] }],
+    flavour: [`A knife goes through a fish with a wet crack; the head goes in one bucket, and the rest in another.`, `Birds squabble over a barrel of heads until a seal-woman throws a bucket of water at them.`, { text: `Fog rolls in off the lagoon, and the crews at the far tables turn into grey shapes with knives.`, weather: ["fog"] }, { text: `A boat comes in heavy, and [npcname:marrow]'s voice carries the length of the boardwalk, calling the crews to the nets.`, tod: ["morning"] }, { text: `The crews sit along the gutting tables with their boots off, passing a pipe, while the lagoon goes pink behind the masts.`, tod: ["evening", "night"] }, { text: `Rain sluices the gutting tables clean quicker than any bucket, and nobody complains.`, weather: ["rain"] }],
     desc: `The Fishery sits on the far side of the lagoon, where the water turns cloudy and the gulls gather thickest. Long gutting tables run the length of the boardwalk, slick with scales, and crews of seal- and otter-folk work through the day's catch with short, quick knives. The smell reaches you long before any of it comes into view. [if night]At night the tables are scrubbed down and empty, and the crews drink in a loose huddle around a brazier, watching you without much warmth.[else]Nobody stops working when you pass, but they all look, and nobody seems especially pleased to have a visitor.[/if]`,
     brief: `The Fishery stinks of fish guts, as always, and the crews [if night]huddle around their brazier[else]keep gutting[/if] without giving you more than a glance.` },
   // Landmarks (Phase D): hidden until found by exploring, a rumour or an event; then you can walk to them directly from anywhere on the island. Writer text (batch 1).
@@ -5832,8 +5844,8 @@ FS.zone("pencreak", "pencreak_docks", { name: "Pencreak Docks", kind: "stub", do
 CUR_FILE = "content/zones/perryn.js";
 // Perryn zones. Port Town folds the old Southern Docks, Market Street and Fishery into one (absorbs: their services / flavour / links merge, old area ids still resolve). Underdock and the landmarks stay in content/areas/perryn.js.
 FS.zone("perryn", "port_town", { name: "Port Town", kind: "town", dock: true, danger: "safe", drawChance: 0.38, hub: true, absorbs: ["southern_docks", "market_street", "fishery"], links: { underdock: true, beach: true } });
-FS.zone("perryn", "beach", { name: "Beach", kind: "wild", danger: "safe", desc: `[placeholder: a stretch of shingle and driftwood east of the harbour]`, links: { cave: true } });
-FS.zone("perryn", "cave", { name: "Cave", kind: "dungeon", danger: "dangerous", delve: { max: 3, labels: ["Mouth", "Tunnels", "Deep", "Heart"], retreat: true }, desc: `[placeholder: a sea cave in the cliff, dark and wet, with something living in the back of it]`,
+FS.zone("perryn", "beach", { name: "Beach", kind: "wild", danger: "safe", desc: `East of the harbour the rafts and pilings give way to a long curve of shingle, grey and round-stoned, heaped along the tideline with bleached driftwood and drifts of weed. Old boats lie upturned above the wrack, and the cove is sheltered enough that the water barely breaks; at the foot of the cliff the tide leaves rock pools behind it.[if night] The stones are dark and wet under the stars, and the harbour lamps hang small and yellow behind you.[/if][if rain] Rain pocks the shingle and hisses on the water, and the far end of the cove is lost in grey.[/if][if fog] Fog lies over the cove, and past the first few yards of stone the sea is only a sound.[/if] A path climbs the rocks at the far end, to the mouth of a sea cave in the cliff.`, links: { cave: true } });
+FS.zone("perryn", "cave", { name: "Cave", kind: "dungeon", danger: "dangerous", delve: { max: 3, labels: ["Mouth", "Tunnels", "Deep", "Heart"], retreat: true }, desc: `The cave mouth is a black split in the cliff, wide enough for a boat at high water, and the floor slopes up into the rock from the shingle. Inside, the walls drip and the floor is wet stone and weed, with tide pools in the low places. Bats hang in rows from the roof, and slime slides slowly over the stone at the back. A narrow side passage in the far wall breathes out warm, sweet air.`,
     encounters: { list: [{ enemy: "giant_bat", w: 2 }, { enemy: "saline_slime", w: 2 }] } });   // placeholder foes: dungeon-like, leads from the Beach
 CUR_FILE = "content/zones/scalefall.js";
 // Zones of scalefall: the landmarks moved over from the island file; the rest are in this file below. FS.zone docs: docs/FORMATS.md "Islands and zones".
@@ -7661,7 +7673,7 @@ FS.scene("sea_roux_report", { text: `He takes that without heat, and without sur
 FS.scene("sea_roux_wave", { text: `He answers the wave with that same small salute, as if you had already done him a courtesy by not making more of it. The engine catches; the little crimson boat runs along the water and then, quite calmly, lifts, and he is a bright fleck heading away down the lane, and then he is only sky.` });
 CUR_FILE = "content/sea_events/sea_seal_rock.js";
 // A sea event (blue card): a rock of basking seals. A second, gentler source of the seal species. Placeholder text.
-FS.event("sea_seal_rock", { r: "local", at: "sea", blurb: "A rock of basking seals.", title: "Seal Rock", h: 2, warn: "tf", text: `[placeholder: a flat rock crowded with basking seals, grey and fat and shining wet. [if fat]They shuffle over to make room for you.[else]They watch you without much interest.[/if]]`,
+FS.event("sea_seal_rock", { r: "local", at: "sea", blurb: "A rock of basking seals.", title: "Seal Rock", h: 2, warn: "tf", text: `A flat grey rock sits out in the swell, so crowded with seal-folk that there's hardly a patch of bare stone: broad, fat, shining wet, and mostly asleep. [if fat]As you ease the boat in, they shuffle apart without opening their eyes, leaving a warm, sloping hollow in the middle of the rock that's exactly your size.[else]As you ease the boat in, a few lift their heads to look you over, then lower them again, uninterested.[/if] The rock is warm, and it smells of salt and fish and sun-warmed fur.`,
     choices: [{ text: "Row in and lie among them", fx: [{ k: "tf", form: "seal", n: 1 }, { k: "lust", n: -10 }] }, { text: "Toss them a fish", fx: [{ k: "mental", n: 2 }] }, { text: "Row on" }] });
 CUR_FILE = "content/sea_events/sea_squall.js";
 FS.event("sea_squall", { r: "common", at: "sea", blurb: "A squall is coming.", title: "A Squall", h: 1, text: `[placeholder: a squall comes down on the ship]`,
@@ -7675,7 +7687,7 @@ FS.ship({
   board: `You climb aboard your boat[if large], and it sits noticeably lower in the water[/if].`, leave: `You [pick]climb[|]hop[|]step[/pick] back down onto the dock.`,
   cast: `You cast off from [from], [pick]give the mana-engine a thump until it catches[|]coax the mana-engine into a steady hum[|]wake the mana-engine with a cough and a rattle[/pick], and point the bow toward [to].`, sleepHours: 8,
   desc: `Your skiff is small, weathered, and stubborn: a narrow wooden hull, a bunk under a striped canvas awning, and a locker that sticks in the damp. At the stern, the old mana-engine sits in its dented brass housing, humming to itself[if night] and glowing a soft blue through the vents[/if]; it rattles like it's about to fall apart any day now, but it hasn't yet. The tiller is worn smooth by hands from Pencreak.`,
-  slots: [{ name: "Cargo hold", text: "[placeholder] Later: stored goods." }, { name: "Crew quarters", text: "[placeholder] Later: crew." }, { name: "Captain's cabin", text: "[placeholder] Later: your cabin, and whoever you bring to it." }]
+  slots: [{ name: "Cargo hold", text: "Space for stored goods and trade cargo." }, { name: "Crew quarters", text: "Bunks for any crew you take on." }, { name: "Captain's cabin", text: "Your own cabin, and whoever you bring to it." }]
 });
 
 FS.sea({ name: "At sea", desc: `Open water; [if night]the stars are out in their strange new places, and the wake glows faintly green behind you[else]the boat rises and falls on a long, lazy swell, and the sea is so clear you can see [pick]fish[|]a turtle[|]the shadow of something very big[/pick] far below[/if]. There is nothing else on the horizon in any direction.`,
@@ -10153,7 +10165,7 @@ function createSummary(o) {   // a short running preview of what has been picked
   if (done("orient")) bits.push(L.into[o.orient] || o.orient);
   if (CREATE.background[o.background]) bits.push(CREATE.background[o.background].label);
   const nm = done("name") ? (o.name || "").trim() : "";
-  return (nm ? nm + " — " : "") + bits.join(", ");
+  return (nm ? nm + " - " : "") + bits.join(", ");
 }
 function createStepId() { const o = state.create.opts, steps = createSteps(o); return steps[clamp(state.create.step, 0, steps.length - 1)]; }
 function logCreateStep() {
@@ -10288,7 +10300,7 @@ function doSwap(by, opts) {
   if (state.player.corruption !== before) state.corrLog.push({ n: state.player.corruption - before, src: "swap", t: state.turnCount });
   state.identity.byTheft = true; state.identity.theftAs = artOf(raceLabel(state.player));
   log(`*You are now ${artOf(raceLabel(state.player))}, and everything that was theirs is yours: the body, the purse, the deck, and the Corruption they were carrying. Your old body is walking away somewhere on the islands, with ${who} in it.*`);
-  if (npc.named && !npc.npc) log(`*(placeholder: the imp's name was ${npc.name}, and now it is yours. He leaves wearing your old body and answering to ${npc.originalName}.)*`);
+  if (npc.named && !npc.npc) log(`*The name on the contract was ${npc.name}; now it's yours. He leaves in your old body and answers to ${npc.originalName}.*`);
   checkEnds();
 }
 function pickThiefLoc() { const ids = Object.keys(ISLANDS).filter(l => l !== state.loc && !ISLANDS[l].sea && !islandLock(l)); return ids[randInt(ids.length)]; }
@@ -12786,8 +12798,8 @@ const UI_STRINGS = {
   clearDrain: "A clear-headed hour: the fight's leftover fog lifts.",
   victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mental: "by breaking their will" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mental: "your will gave out", submit: "you submitted" },
   tipTags: "Tags", tipStats: "Scaling", tipFrom: "From",
-  foeDrop: (foe, item) => `[placeholder: ${foe} dropped ${item}.]`,
-  dailyVial: (item, cost) => `[placeholder: today\x27s vial] ${item} (${cost} coin)`,
+  foeDrop: (foe, item) => `${foe} dropped ${item}.`,
+  dailyVial: (item, cost) => `Buy today's vial: ${item} (${cost} coin)`,
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
   revealH: "Your moveset changes", packSrc: "Pack", noFreeSlot: "No Strike or Guard left for it.", equip: "Equip", unequip: "Put away", wear: "Wear", unwear: "Take off",
   warnTip: { tf: "Heavy: transformation", badend: "Heavy: a bad end is possible", kink: "Heavy: an unusual kink" },
@@ -12851,15 +12863,15 @@ const UI_STRINGS = {
   growHips: (up, adj) => up ? `Your hips flare outward with a slow, warm pull; they are ${adj} now.` : `Your hips draw in a little at a time; they are ${adj} now.`,
   growWeight: (up, build) => up ? `Weight gathers on you, a little at a time, and settles; your build is ${build} now.` : `The weight eases off you, and you carry yourself lighter; your build is ${build} now.`,
   growTone: (up, build) => up ? `Your muscles firm and thicken as you move; your build is ${build} now.` : `Your muscles loosen and go soft; your build is ${build} now.`,
-  naked: "You are not wearing a stitch. (placeholder)",
+  naked: "You're not wearing a stitch.",
   clothSlot: { upper: "upper body", lower: "lower body", under: "underwear", acc: "accessory", acc1: "accessory 1", acc2: "accessory 2", acc3: "accessory 3" },
   stripped: "(placeholder) You lose your [item].",
  ward: "Ward", chipProt: "Protected", chipLock: "Locked", chipWas: w => `was ${w}`, gives: s => `gives ${s}`, handSizeIs: n => `Hand size: ${n} (from Wit).`, inYourDeck: "In your deck while you carry it",
-  flee: n => "Flee", noFlee: "(placeholder: there is no running from this one.)", surrender: "Surrender", surrenderConfirm: "Confirm Surrender?",
+  flee: n => "Flee", noFlee: "There's no running from this one.", surrender: "Surrender", surrenderConfirm: "Confirm Surrender?",
   // scene choices, event hand
   choose: "Choose", chooseHint: "Pick a card under the text.", trouble: "Trouble", troubleHint: "There is nothing else to do right now.", newRun: "New run", endHint: "The choice is in the cards under the text.",
   checkBadge: (label, dc, pct) => `${label} check, DC ${dc}, ${pct}%`, troubleFinds: "Trouble finds you.", ship: "Ship", notBuilt: "Not built yet", fight: "Fight", fightFoe: name => `Fight: ${name}`, escape: "Escape",
-  escapeText: "[placeholder: get away without a fight]", emptyTitle: "Nothing stirs", emptyText: "Wait, or travel elsewhere.", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
+  escapeText: "Get away without a fight.", emptyTitle: "Nothing stirs", emptyText: "Wait, or travel elsewhere.", anywhere: "Anywhere", onRoute: "On this route", island: " (island)", only: " only", rest: h => `Rest / wait (${h}h): redraw`,
   // side actions
   seaHint: "You are between ports. Something is happening on the water: pick a card.", yourself: "Yourself", masturbate: n => `Masturbate: relieve lust (now ${n}, 1h)`,
   sleepBunk: h => `Sleep in your bunk (${h}h, free)`, setSail: "Set sail", sailTo: (name, h) => `${/^(Sail|Set sail)\b/.test(name) ? name : "Sail to " + name} (${h}h)`, ashore: "Ashore", disembark: place => `Disembark to the ${place}`,
@@ -12867,7 +12879,7 @@ const UI_STRINGS = {
   talking: "Talking", talkLeave: "(Leave.)", talkHint: "Pick a numbered line under the text.",
   talkCheck: c => `${c.label} ${c.dc} \u2013 ${c.passed ? "passed" : Math.round(c.pct) + "%"}${c.red ? ", red" : ""}${c.mods ? `, ${c.mods > 0 ? "+" : ""}${Math.round(c.mods)} form` : ""}`,
   // dialogue transcript: speaker separator ("NAME - line"), your echo name, the person view's back line (prose tags; [npchim] is that NPC)
-  youName: "YOU", sep: " \u2013 ", leaveNpc: "Leave [npchim] be.", npcIntroMissing: n => `[placeholder: a short intro for the ${n}]`,
+  youName: "YOU", sep: " - ", leaveNpc: "Leave [npchim] be.", npcIntroMissing: n => `[placeholder: a short intro for the ${n}]`,
   // overlays
   lookTitle: name => `Character Sheet \u2013 ${name}`, trulyName: (a, b) => `${a} (truly ${b})`, knownAs: n => `People here know you as ${n}.`, tabs: { body: "Self: Appearance", measure: "Measurements", deck: "Deck", records: "Records", pack: "Items: Pack" }, close: "Close", done: "Done",
   packEmpty: "Your pack is empty.", use: "Use", notNow: "Not while something is happening", goBy: "You go by", tags: "Tags", flags: "Flags", noFlags: "No flags.", reason: "Reason",
@@ -12957,7 +12969,7 @@ const UI_STRINGS = {
   lookBalls: "[if multicock]Below them all hang[else]Under it hang[/if] your [ballcount] [ballsadj] balls, the size of [ballobj].",
   lookSwollen: "They hang full and aching, past their usual size, like [ballobj], and they want emptying.",
   lookSmooth: "Between your legs you are smooth, with no cock and no pussy and nothing to show where either would be.",
-  lookRear: (tailed, w, loose) => `${tailed ? "Beneath your tail, tucked between" : "Tucked between"} your cheeks, sits a ${w} pucker${loose >= 4 ? ", pink and puffy at the rim, and it no longer quite closes" : loose >= 3 ? ", soft at the rim and a little swollen" : ", neat and closed"}.`,
+  lookRear: (tailed, w, loose) => `${tailed ? "Beneath your tail, tucked between your cheeks, sits" : "Tucked between your cheeks sits"} a ${w} pucker${loose >= 4 ? ", pink and puffy at the rim, and it no longer quite closes" : loose >= 3 ? ", soft at the rim and a little swollen" : ", neat and closed"}.`,
   noRelieveLust: (name, lust, max, need) => `Your ${name || "body"} is not interested yet; you are not worked up enough.`,
   // bounties (src/bounty.js) and open ocean (src/world.js): Writer prose (seabounty pass)
   bountyBoardLine: (title, reward) => `Read the bounty: ${title} (${reward} coin)`, bountyActiveLine: title => `Your contract: ${title}`, bountyBoardEmpty: "No other bounties are posted today.",
@@ -12968,8 +12980,8 @@ const UI_STRINGS = {
   seaOut: name => `Sail out to ${name}`, seaOutHere: "Open water", seaSleep: "Sleep aboard", seaUpgradeWhy: "Your boat's mana core is too small for those waters; a larger core would carry you.",
   // ---- level picks (Formshift Dev, session one: placeholders for Writer)
   levelUpPick: (n, hp) => `Level ${n}. Max HP +${hp}. Choose a boost from your sheet.`, levelPickBtn: n => `Choose level boost${n > 1 ? " (" + n + ")" : ""}`,
-  levelUpText: "(placeholder) You feel yourself grow. Push one thing a long way, or two things a little.", levelBig: (st, n) => `${st} +${n}`, levelSpread: n => `Spread it: two stats +${n} each`, levelLater: "Decide later",
-  levelSpreadText: "(placeholder) Which two? Pick the first.", levelSpreadText2: st => `(placeholder) ${st}, and what else?`, levelPair: (a, b, n) => `${a} +${n}, ${b} +${n}`, levelBack: "Back",
+  levelUpText: "Put the boost into one stat, or split a smaller boost between two.", levelBig: (st, n) => `${st} +${n}`, levelSpread: n => `Spread it: two stats +${n} each`, levelLater: "Decide later",
+  levelSpreadText: "Choose the first stat.", levelSpreadText2: st => `${st} gets the boost. Choose the second stat.`, levelPair: (a, b, n) => `${a} +${n}, ${b} +${n}`, levelBack: "Back",
   levelPicked: t => `You grow: ${t}.`, levelDrained: (n, lv) => `Something drains out of you: ${n > 1 ? n + " levels" : "a level"} gone. You are level ${lv}.`,
   // ---- deck templates (Formshift Dev, session two: placeholders for Writer)
   deckWhyTf: "Your change reaches your moves.", deckWhyKit: "Someone else's habits settle into your moves.", deckWhyLost: "Without that part, a move falls away.",
@@ -12977,16 +12989,16 @@ const UI_STRINGS = {
   noRescue: "*Nobody comes. Game over: load a save.*", loadSave: "Load a save",
   endContinue: "Continue", saveMe: "Save me, someone!", rescueFree: "Free", rescueCostN: n => n + " coin", rescueCantPay: n => "Needs " + n + " coin",   // end-screen buttons after a bad end (Writer): Load a save first, Continue only with a continuation, Save me, someone! (cost shown), New run last
   // [placeholder] goal-form size steps (src/goals.js sizeApply): Writer to fill
-  tfSize: { height: { up: "You feel yourself grow a little taller.", down: "You feel yourself shrink a little." },
-    weight: { up: "You feel yourself getting heavier.", down: "You feel yourself getting lighter." },
-    tone: { up: "Your body feels a little firmer.", down: "Your body feels a little softer." },
-    hips: { up: "Your hips widen.", down: "Your hips narrow." },
-    ass: { up: "Your ass grows a little.", down: "Your ass shrinks a little." },
-    cock: { up: "Your cock grows a little.", down: "Your cock shrinks a little." },
-    girth: { up: "Your cock thickens a little.", down: "Your cock thins a little." },
-    balls: { up: "Your balls grow a little.", down: "Your balls shrink a little." },
-    pussy: { up: "Your pussy deepens a little.", down: "Your pussy tightens a little." },
-    bust: { up: "Your chest grows a little.", down: "Your chest shrinks a little." } },
+  tfSize: { height: { up: "Your spine stretches, and the floor is a little farther away.", down: "Your bones draw in, and the world gets a little bigger." },
+    weight: { up: "Your body fills out, softer and heavier than it was.", down: "Your body slims down, lighter on its feet." },
+    tone: { up: "Your muscles firm up and start to show.", down: "Your muscle goes soft and slack." },
+    hips: { up: "Your hips widen, and your walk changes with them.", down: "Your hips narrow." },
+    ass: { up: "Your ass swells, rounder and heavier behind you.", down: "Your ass shrinks, tighter than before." },
+    cock: { up: "Your cock stretches and grows longer.", down: "Your cock shrinks back, shorter than before." },
+    girth: { up: "Your cock thickens, fuller and heavier.", down: "Your cock thins out." },
+    balls: { up: "Your balls swell, heavier in their sack.", down: "Your balls shrink and draw up tight." },
+    pussy: { up: "Your pussy deepens, softer and roomier inside.", down: "Your pussy tightens, snug and narrow." },
+    bust: { up: "Your chest swells, heavier and fuller on you.", down: "Your chest shrinks, lighter on you." } },
   tfNudge: st => `Your ${st} edges up, the way this body likes it.`,
   // ---- intents and fatigue (Formshift Dev, session three: placeholders for Writer). intent words: small / big / HUGE by INTENT_BANDS.
   intent: { dmg: ["preparing to hit", "a big hit", "a HUGE hit"], lust: ["flirting", "coming on strong", "OVERWHELMING you"], mental: ["needling your will", "pressing on your will", "CRUSHING your will"],

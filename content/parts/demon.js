@@ -31,34 +31,34 @@ FS.part("wings", "demon", { name: "leathern wings", noun: "wings", species: "dem
 
 // ---- imp parts (small devil bodies; see content/enemies/imp.js). Short placeholders, no passives or cards of their own.
 FS.part("head", "imp", { name: "imp head", noun: "face", species: "demon", tags: ["demon"],
-      desc: `[placeholder: a small, devilish humanoid face with pointed ears and a sharp-toothed grin]`,
-      tf: `[placeholder: your ears point and your grin fills with sharp teeth]` });
+      desc: `Your face is small and devilish, with pointed ears and a sharp-toothed grin that's always a little too wide.`,
+      tf: `Your face tightens into a small, sharp-featured triangle. Your ears stretch to points, and your grin fills with sharp little teeth.` });
 
 FS.part("horns", "demon_horns", { name: "demon horns", noun: "horns", species: "demon", tags: ["demon", "horns", "horned"],
       desc: `Two backswept horns of dark bone curve from your brow.`,
       tf: `Two horns push up through your brow, hot as coals.` });
 
 FS.part("horns", "imp_horns", { name: "imp horns", noun: "horns", species: "demon", tags: ["demon", "horns", "horned"],
-      desc: `[placeholder: two short curved horns]`,
-      tf: `[placeholder: two short horns push up through your brow]` });
+      desc: `Two short curved horns sit on your brow, smooth and warm.`,
+      tf: `Two small horns push up through your brow and curl back, still warm from the push.` });
 FS.part("covering", "imp_skin", { name: "red skin", noun: "skin", color: "red", species: "demon", tags: ["demon"],
-      desc: `[placeholder: smooth, bare red skin]`,
-      tf: `[placeholder: your skin smooths out and turns red]` });
+      desc: `Your skin is smooth, bare and red all over, and warm to the touch.`,
+      tf: `Your skin smooths out and flushes red, from your scalp to your toes.` });
 FS.part("arms", "imp", { name: "imp claws", noun: "claws", species: "demon", tags: ["demon"],
-      desc: `[placeholder: small hands with sharp black claws]`,
-      tf: `[placeholder: your hands shrink and your nails turn to small black claws]` });
+      desc: `Your hands are small and quick, tipped with sharp black claws.`,
+      tf: `Your hands shrink and your nails push out into sharp black claws. You tap them together, and they click.` });
 FS.part("lowerBody", "imp_goat", { name: "goat legs", noun: "legs", species: "demon", tags: ["demon", "biped", "hooved", "furred"],
-      desc: `[placeholder: short goat-like legs covered in red fur, ending in hooves]`,
-      tf: `[placeholder: your legs bend backward, grow red fur and end in hooves]` });
+      desc: `Your legs are short and goat-like, covered in red fur and bending backward at the knee, with small hooves for feet.`,
+      tf: `Your legs shorten and bend backward, sprouting red fur, and your feet harden into small hooves that click on the floor.` });
 FS.part("lowerBody", "imp_clawed", { name: "clawed imp legs", noun: "legs", species: "demon", tags: ["demon", "biped", "clawed"],
-      desc: `[placeholder: short, smooth red legs ending in feet with sharp black claws]`,
-      tf: `[placeholder: your feet stretch and grow sharp black claws]` });
+      desc: `Your legs are short, smooth and red, and your feet end in sharp black claws that click on hard floors.`,
+      tf: `Your legs shorten and your feet stretch, the toes growing sharp black claws that click when you walk.` });
 FS.part("tail", "imp", { name: "imp tail", noun: "tail", species: "demon", tags: ["demon", "tailed"],
-      desc: `[placeholder: a thin red tail with a small pointed tip]`,
-      tf: `[placeholder: a thin tail with a pointed tip grows from your tailbone]` });
+      desc: `A thin red tail curls behind you, ending in a small pointed tip that twitches when you're excited.`,
+      tf: `A thin tail grows from the base of your spine, red and quick, with a small pointed tip.` });
 FS.part("wings", "imp", { name: "small imp wings", noun: "wings", species: "demon", tags: ["demon", "winged"],
-      desc: `[placeholder: small bat wings, too small for much more than a hop]`,
-      tf: `[placeholder: two small bat wings sprout from your shoulder blades]` });
+      desc: `Small bat wings sit between your shoulder blades, big enough for a hop and not much more.`,
+      tf: `Two small bat wings sprout between your shoulder blades and flap once on their own.` });
 
 FS.genitals("demon", {
   m: ["demon cock", "cock", ["cock", "male", "demon"], `Your demon cock is plain and humanlike, [cockadj] and [girthadj], a little redder and warmer than the rest of you[if balls], with [ballcount] [ballsadj] balls the size of [ballobj] under it[/if].`],

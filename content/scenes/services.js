@@ -1,4 +1,4 @@
-FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC name TBD]`,
+FS.scene("svc_healer", { text: `The healer keeps a canvas-roofed stall at the end of the raft, hung with bundles of drying herbs and smelling of vinegar and boiled roots. She looks up from her mortar when you duck in, and her eyes go over you from head to foot, quick and unsentimental. "Sit down," she says. "Tell me what hurts, or I'll find it myself."[if corrupt] Her gaze stops on you a moment longer than it needs to, and her face doesn't change.[/if]`,
     choices: [
       { text: "Buy a purging draught (20 coin)", cond: { coinGte: 20 }, why: "You need 20 coin.", fx: [{ k: "coin", n: -20 }, { k: "cleanse", n: 12 }, { k: "mental", n: 10 }, { k: "clearDrain" }], next: "svc_purge" },
       { text: "\"Can you take this curse off me?\"", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }, { mutCard: true }, { extraChoices: "svc_uncurse" }] }, why: "The healer finds nothing on you to lift.", next: "svc_uncurse" },
@@ -8,10 +8,10 @@ FS.scene("svc_healer", { text: `[placeholder: the healer looks you over. NPC nam
 
 FS.scene("svc_purge", { text: `The draught is brown and bitter, and it burns all the way down. A minute later you're sweating hard[if corrupt], and the sweat comes out faintly purple[/if]; when it finally stops, you feel cleaner than you have in days.` });
 
-FS.scene("svc_uncurse", { text: `[placeholder: the healer looks you over and names a price for each thing clinging to you]`, gen: "curseRemoval",
+FS.scene("svc_uncurse", { text: `She goes over you without hurry: a hand on your wrist, a thumb under your jaw, a long look at something you can't see. Then she counts it off on her fingers. "I can take them one at a time, or all together."`, gen: "curseRemoval",
     choices: [{ text: "All of it (40 coin)", cond: { anyOf: [{ hasCurse: true }, { hasKink: true }], coinGte: 40 }, why: "You need 40 coin and at least one curse or kink.", fx: [{ k: "coin", n: -40 }, { k: "uncurseAll" }] }, { text: "Never mind" }] });
 
-FS.scene("svc_tonics", { text: `[placeholder: the tonic stall is all little bottles and hand-lettered labels. Prices are on each label. NPC name TBD]`, gen: "dailyVial",
+FS.scene("svc_tonics", { text: `The tonic stall is a counter of little bottles with hand-lettered labels, corked and sealed with coloured wax, lined up by colour. The tonic seller doesn't look up from topping off a funnel. Every bottle has its price scratched on a tag tied round its neck.`, gen: "dailyVial",
     choices: [
       { text: "Buy a grog bottle (4 coin)", cond: { coinGte: 4 }, why: "You need 4 coin.", fx: [{ k: "coin", n: -4 }, { k: "item", id: "grog_bottle" }], next: "svc_tonics" },
       { text: "Buy a cooling tonic to carry (8 coin)", cond: { coinGte: 8 }, why: "You need 8 coin.", fx: [{ k: "coin", n: -8 }, { k: "item", id: "cooling_tonic" }], next: "svc_tonics" },
@@ -42,14 +42,14 @@ FS.scene("svc_room", { npc: "tanuki_porter", text: `[if likesmen]A chubby, cute 
 FS.scene("svc_warm", { text: `You find a ledge where the rock is warm to the touch and [if scaled]stretch out flat on it, belly to the stone, the way your body has been asking you to all day. The heat soaks right through your scales, and you sleep like the dead, waking slow, heavy, and perfectly content[else]curl up against it. You sleep deeply, and you wake up sweaty and well rested[/if][if winged], with your wings spread out on the stone[/if].`, fx: [{ k: "healFull" }, { k: "lust", n: -20 }, { k: "mental", n: 8 }] });
 
 // The seller line for the pig hex dispel: binding salt, bought here. The dispel itself is in the "lift a curse" list (healer, 120 coin plus one salt).
-FS.scene("svc_salt", { text: `[placeholder: the healer knows the hex on sight. She sells binding salt for 60 coin a pinch, and says the dispel itself is 120 coin more]`,
+FS.scene("svc_salt", { text: `She doesn't need to look for long. She takes your chin in one hand, turns your head to the light, and lets go again. "That's a Grunt hex. They've been turning up all season." She reaches under the counter for a twist of grey paper. "Binding salt. You'll need a pinch to break it, and I sell it. The breaking costs extra."`,
     choices: [
       { text: "Buy a pinch of binding salt (60 coin)", cond: { coinGte: 60 }, why: "You need 60 coin.", fx: [{ k: "coin", n: -60 }, { k: "item", id: "binding_salt" }] },
       { text: "Leave" }
     ] });
 
 // The Port Perryn gunsmith (placeholder NPC): sells gear and, for a fee, changes which card from its pool an item gives (gen "gearSkills").
-FS.scene("svc_gunsmith", { text: `[placeholder: a cramped shop of oiled steel and brass fittings. The gunsmith looks at what you carry before she looks at you. NPC name TBD]`, gen: "gearSkills",
+FS.scene("svc_gunsmith", { text: `The gunsmith's shop is a lean-to wedged between two pilings, every hook and shelf hung with barrels, springs, brass fittings and oily rags. She looks over what you're carrying before she looks at you, and she takes her time about it. "Buying or tuning?"`, gen: "gearSkills",
     choices: [
       { text: "Buy a smith's hammer (25 coin)", cond: { coinGte: 25 }, why: "You need 25 coin.", fx: [{ k: "coin", n: -25 }, { k: "item", id: "hammer" }] },
       { text: "Buy a pistol (40 coin)", cond: { coinGte: 40 }, why: "You need 40 coin.", fx: [{ k: "coin", n: -40 }, { k: "item", id: "pistol" }] },

@@ -51,7 +51,7 @@ function check(ctx) {
   const npcOk = id => has(T.NPCS, id) || has(T.ENEMIES, id);
   const tagRef = (kind, id, tg, where) => {   // a body tag, or "slot:part id"
     if (typeof tg !== "string") return;
-    if (/^(rain|fog|storm|overcast|clear|fits|fitsstretch|toobig|npcfits|npcfitsstretch|npctoobig|size|sizegte|sizelte|npcsize|gaped|insert|bigger_than_npc|smaller_than_npc|same_size_npc|much_bigger_than_npc|much_smaller_than_npc|blocked)(:|$)/.test(tg)) return;   // engine conds (Phase A, src/prose.js condTrue), including [if blocked:cock|pussy|relieve]
+    if (/^(rain|fog|storm|overcast|clear|fits|fitsstretch|toobig|npcfits|npcfitsstretch|npctoobig|size|sizegte|sizelte|npcsize|gaped|insert|bigger_than_npc|smaller_than_npc|same_size_npc|much_bigger_than_npc|much_smaller_than_npc|blocked|npctag)(:|$)/.test(tg)) return;   // engine conds (Phase A, src/prose.js condTrue), including [if blocked:cock|pussy|relieve]
     if (tg.indexOf(":") > 0) { const [s, pid] = tg.split(":"); if (!(T.PARTS[s] && T.PARTS[s][pid])) W(kind, id, `${where}: tag "${tg}" names part ${s}.${pid}, which does not exist`); }
     else if (!knownTags.has(tg)) W(kind, id, `${where}: tag "${tg}" is not carried by any part or derived by the engine`);
   };

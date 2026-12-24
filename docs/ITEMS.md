@@ -15,7 +15,7 @@ How items, gear and curses work **as built**. Field-by-field formats: [FORMATS.m
 
 - **Fields:** `name`, `text` (pack), `use` (fx list run from the Pack "Use" button), `card` (one combat card that joins your draw pile while you carry it), `equip` (gear), `value` (coin value when selling; `0` or `noSell: true` = unsellable), `rarity`.
 - **Count:** items stack; `p.items[id]` is a count. fx `{ k: "item", id, n }` gives (negative takes). Conds `item`, `notItem`.
-- **Use:** `useItem` (src/combat.js) works only in explore mode, spends one and runs `applyFx(it.use, "choice")`, so any scene fx works, TF included (for example `use: [{ k: "tf", form: "seal", n: 1 }]`). No item does a species TF today.
+- **Use:** `useItem` (src/combat.js) works only in explore mode, spends one and runs `applyFx(it.use, "choice")`, so any scene fx works, TF included (for example `use: [{ k: "tf", form: "seal", n: 1 }]`). Species vials (`vial_*`) use this to push 1 step toward their species goal form.
 - **Sources today:** shops (svc_tonics, svc_outfitter, svc_curios, svc_gunsmith, the Perryn market), pickup events (p_left_collar, t_curious_box, p_lost_property and others), foe loot and win scenes.
 
 ## 3. Gear

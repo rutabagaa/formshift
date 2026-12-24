@@ -2,24 +2,24 @@
 // (the lowerBody carries the "slow" tag, like a heavy taur: local moves take time). Source: the Seal Matron at sea (content/enemies/seal_matron.js).
 // All descs are placeholders: Writer fills them in. Use body tags ([if fat], [if slow], [if bigbust]...) for variety.
 FS.part("head", "seal", { name: "seal head", noun: "face", species: "seal", tags: ["seal", "whiskered"],
-    desc: `[placeholder] Your face is a round, whiskered seal's face, with big dark eyes, a damp black nose and no ears to speak of, [if fat]set in a soft double chin[else]just a little jowly[/if].`,
-    tf: `[placeholder] Your face rounds out, your nose goes black and wet, and your ears close up into two small slits.` });
+    desc: `Your face is a round seal's face, whiskered, with big dark eyes, a damp black nose and no ears to speak of, [if fat]set in a soft double chin[else]just a little jowly[/if].`,
+    tf: `Your face rounds out and your nose goes black and damp. Whiskers push through your cheeks, and your ears seal over into two small slits. You snort, and it comes out wet.` });
 FS.part("covering", "seal", { name: "slick seal skin", noun: "skin", color: "grey", species: "seal", tags: ["seal", "slick", "furred"],
-    desc: `[placeholder] Short, dense, silvery-grey fur lies flat over a thick layer of blubber, [pick]always faintly slick[|]smooth as wet stone[/pick].`,
-    tf: `[placeholder] Short silver-grey fur sleeks over you, and a layer of blubber settles in under it.` });
+    desc: `Short, dense, silvery-grey fur lies flat over a thick layer of blubber, [pick]always faintly slick[|]smooth as wet stone[/pick].`,
+    tf: `Short silver-grey fur sleeks flat over you, wet-slick from the first moment, and a layer of blubber settles in underneath. You're warmer. You're heavier.` });
 FS.part("arms", "seal", { name: "paw-flippers", noun: "flippers", species: "seal", tags: ["seal", "flippered"], cards: ["Flipper Slap"],
-    desc: `[placeholder] Your arms end in broad paw-flippers: webbed, dark-padded, with short blunt claws.`,
-    tf: `[placeholder] Your hands broaden and web into paw-flippers, the fingers fusing into thick, dark-padded paddles.` });
+    desc: `Your arms end in broad paw-flippers: webbed, dark-padded, with short blunt claws at the tips.`,
+    tf: `Your hands broaden and web, the fingers fusing into thick, dark-padded paddles with short blunt claws. You try to snap your fingers and get a flat, wet clap.` });
 FS.part("lowerBody", "seal", { name: "seal legs", noun: "legs", species: "seal", tags: ["seal", "aquatic", "slow", "fat"], heightMod: -10,
-    desc: `[placeholder] Your legs are short, thick and padded, ending in broad flipper-feet. They carry you across dry land at a waddle, [if slow]slowly[/if]; in water you would be a different animal.`,
-    tf: `[placeholder] Your legs thicken and shorten, your feet spread into broad flippers, and your hips go heavy and soft.`,
+    desc: `Your legs are short, thick and padded, ending in broad flipper-feet. They carry you across dry land at a waddle[if slow], and a slow one[/if]; in the water they'd carry you much faster.`,
+    tf: `Your legs thicken and shorten, your feet spread into broad flippers, and your hips go heavy and soft. Your first step is a waddle.`,
     passives: [{ id: "blubber", text: "Blubber: start every combat with 3 block.", mods: { openBlock: 3 } }] });
 FS.part("tail", "seal", { name: "thick seal tail", noun: "tail", species: "seal", tags: ["seal", "tailed", "thicktail"],
-    desc: `[placeholder] A thick, heavy, blunt tail trails behind you, [if fat]wide as your thigh[else]strong and muscular[/if].`,
-    tf: `[placeholder] A thick, heavy tail swells out above your rump, blunt and strong.` });
+    desc: `A thick, heavy, blunt tail trails behind you, [if fat]wide as your thigh[else]strong and muscular[/if].`,
+    tf: `A thick, heavy tail swells out above your rump, blunt and strong. It thumps the floor when you sit.` });
 FS.genitals("seal", {
   m: ["seal cock", "cock", ["cock", "male", "seal"], `Your seal cock lives in a slit in your blubber and slides out slick when you are excited, [cockadj] and [girthadj][if balls], while your [ballcount] [ballsadj] balls, the size of [ballobj], stay tucked away inside[/if].`],
-  f: ["seal pussy", "pussy", ["pussy", "female", "seal"], `[placeholder] Your seal pussy is a plump, slick slit, [vdepth] and [vloose], hidden in soft folds.`],
+  f: ["seal pussy", "pussy", ["pussy", "female", "seal"], `Your seal pussy is a plump, slick slit in soft folds, [vdepth] and [vloose].`],
   cards: ["Charm"]
 });
 FS.species("seal", {

@@ -14,5 +14,5 @@ FS.scene("svc_nuki_table", { game: "nuki_table", text: `[placeholder: Nuki's Hou
 
 // The notice board (Phase D): a service on each island's dock (content/islands/*.js, content/areas/perryn.js). It lists the Crown poster if there is a bounty on you, then today's unread
 // rumours (gen: "board", src/scenes.js). Reading one logs it and runs its fx; you stay at the board.
-FS.scene("svc_board", { gen: "board", text: `[placeholder: the notice board, a slab of planks thick with pins, tacks and layers of old paper. [if rain]The rain has made it all run.[/if]]`,
+FS.scene("svc_board", { gen: "board", text: `The notice board stands by the dock, a slab of planks bristling with pins and tacks, with new paper pinned over old until the corners are an inch thick. [if rain]The rain has run the ink on everything outside the eave, and most of it's grey smears. [/if][if night]A lantern hangs from the post beside it, and the lower notices sit in its shadow. [/if]Some of it has been up for years. A few of the newest notices are still stiff and white.`,
   choices: [{ text: "Walk away", decline: true }] });
