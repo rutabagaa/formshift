@@ -39,6 +39,7 @@ const UI_STRINGS = {
   victory: "Victory", defeat: "Defeat", byCause: { hp: "by force", lust: "by lust", mental: "by breaking their will" }, lostCause: { hp: "beaten down", lust: "overwhelmed by lust", mental: "your will gave out", submit: "you submitted" },
   tipTags: "Tags", tipStats: "Scaling", tipFrom: "From",
   foeDrop: (foe, item) => `${foe} dropped ${item}.`,
+  trophyDrop: (foe, item, knowsMaren) => `${foe} dropped ${item}. ${knowsMaren ? "Maren" : "Someone"} might be interested in this.`,
   dailyVial: (item, cost) => `Buy today's vial: ${item} (${cost} coin)`,
   deckH: "Your deck", deckNote: "One card a turn. Your deck is built from your body: parts, species sets, curses, items and Corruption each swap a baseline card for their own.", deckWas: w => `replaces ${w}`, deckDropped: "No slot left (not in your deck)",
   revealH: "Your moveset changes", packSrc: "Pack", noFreeSlot: "No Strike or Guard left for it.", equip: "Equip", unequip: "Put away", wear: "Wear", unwear: "Take off",

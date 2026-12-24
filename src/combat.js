@@ -717,7 +717,9 @@ function endCombat(result, cause) {
       const list = def.drops ? [].concat(def.drops) : (ITEMS["vial_" + def.species] ? [{ id: "vial_" + def.species, chance: FOE_DROP_CHANCE }] : []);
       list.forEach(d => { if (d && ITEMS[d.id] && rand() < (d.chance == null ? FOE_DROP_CHANCE : d.chance)) {
         state.player.items[d.id] = (state.player.items[d.id] || 0) + (d.n || 1);
-        log("*" + US.foeDrop(def.name, ITEMS[d.id].name) + "*");
+        const isTrophy = d.id.startsWith("trophy_") || !!ITEMS[d.id].trophy;
+        const knowsMaren = !!(state.flags.maren_met || (typeof knowsName === "function" && knowsName("centauress_hunter")));
+        log("*" + (isTrophy ? US.trophyDrop(def.name, ITEMS[d.id].name, knowsMaren) : US.foeDrop(def.name, ITEMS[d.id].name)) + "*");
       } });
     }
     if (hunt && cb.thiefKey && state.thieves[cb.thiefKey] && state.thieves[cb.thiefKey].withShip) recoverShip("hunt");
